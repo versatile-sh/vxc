@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.schema.json",
+  "title": "vxc acceptance harness: shared definitions",
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "description": "One normalized finding.",
+      "required": ["file", "line", "col", "linter", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "description": "Path relative to the repository root, with forward slashes."},
+        "line": {"type": "integer", "minimum": 0},
+        "col": {"type": "integer", "minimum": 0},
+        "linter": {"type": "string", "description": "The golangci-lint linter name; vxlint rule ids are mapped to it (no-init is gochecknoinits, forbid-call is forbidigo, deny-import and import-policy are depguard)."},
+        "rule": {"type": "string", "description": "The check inside the linter when the message starts with one (SA1019, var-naming, G104)."},
+        "message": {"type": "string"},
+        "generated": {"type": "boolean", "description": "The file has a generated-code marker before its package clause (golangci-lint's lax rule)."}
+      }
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "version": {"type": "string", "description": "The tool's version line; the vxc tools add the commit of the checkout they were built from."},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Hash of the executable that ran."},
+        "go": {"type": "string", "description": "The Go toolchain that built the executable, as go version reports it, so a skew from the toolchain of the run is visible."}
+      }
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["findings", "lintExit", "fmtRan", "fmtChanged", "fmtExit", "lintWallMs", "lintCpuMs", "lintRssKiB", "fmtWallMs", "errors", "formatterFindings"],
+      "properties": {
+        "findings": {"type": "integer"},
+        "lintExit": {"type": "integer"},
+        "fmtRan": {"type": "boolean"},
+        "fmtChanged": {"type": "integer"},
+        "fmtExit": {"type": "integer"},
+        "lintWallMs": {"type": "integer"},
+        "lintCpuMs": {"type": "integer"},
+        "lintRssKiB": {"type": "integer", "description": "Peak resident memory of the lint step: the larger of the largest process and the sum over its process group."},
+        "fmtWallMs": {"type": "integer"},
+        "errors": {"type": "integer"},
+        "formatterFindings": {"type": "integer"}
+      }
+    },
+    "class": {
+      "enum": ["known", "missing-linter", "ignored-config-key", "generated-file", "exclusion-preset", "depguard-default", "position", "message", "extra-finding", "missing-finding", "formatter", "exit-code"],
+      "description": "known: matched by accept/known-differences.jsonl. missing-linter: vxc-migrate only; golangci-lint only, from a linter vxc migrate did not port. ignored-config-key: vxc-migrate only; from a linter vxc migrate ported without some of its settings. generated-file: in a file with a generated-code marker. exclusion-preset: vxc only, and a golangci-lint exclusion preset of the config drops it. depguard-default: golangci-lint only, from depguard's default Main list. position: same file, linter and message at another line or column. message: same position and linter, another message. extra-finding: vxc only. missing-finding: golangci-lint only. formatter: a file one formatter changes and the other does not, or changes differently. exit-code: the exit codes differ, or a side failed (a failed side is never identical)."
+    },
+    "difference": {
+      "type": "object",
+      "required": ["class", "side"],
+      "additionalProperties": false,
+      "properties": {
+        "class": {"$ref": "#/$defs/class"},
+        "side": {"type": "string", "description": "golangci, vxc-readthrough, vxc-migrate, or both when the difference pairs two findings or names a file."},
+        "finding": {"$ref": "#/$defs/finding"},
+        "other": {"$ref": "#/$defs/finding", "description": "The vxc finding paired with finding, for position and message."},
+        "file": {"type": "string"},
+        "detail": {"type": "string"},
+        "known": {"type": "string", "description": "The lint/DIVERGENCES.md link of the known difference that matched."}
+      }
+    }
+  }
+}

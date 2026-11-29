@@ -1,18 +1,6 @@
-SA4006 appends/appends.go:11:3..134: "this value of t is never used" category="" url=""
-SA4006 appends/appends.go:17:2..198: "this value of s is never used" category="" url=""
-SA4006 appends/appends.go:40:2..524: "this value of b is never used" category="" url=""
-SA4006 appends/appends.go:63:2..789: "this value of es is never used" category="" url=""
 SA4010 appends/appends.go:11:7..134: "this result of append is never used, except maybe in other appends" category="" url=""
 SA4010 appends/appends.go:17:6..198: "this result of append is never used, except maybe in other appends" category="" url=""
 SA4010 appends/appends.go:31:6..381: "this result of append is never used, except maybe in other appends" category="" url=""
 SA4010 appends/appends.go:33:7..426: "this result of append is never used, except maybe in other appends" category="" url=""
 SA4010 appends/appends.go:39:7..506: "this result of append is never used, except maybe in other appends" category="" url=""
 SA4010 appends/appends.go:40:6..524: "this result of append is never used, except maybe in other appends" category="" url=""
-ST1000 appends/appends.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
-nlreturn appends/appends.go:44:2..0: "return with no blank line before" category="" url="" fix "" [appends/appends.go:44:2..548 -> "\n"]
-nlreturn appends/appends.go:50:2..0: "return with no blank line before" category="" url="" fix "" [appends/appends.go:50:2..618 -> "\n"]
-varnamelen appends/appends.go:27:6..0: "variable name 's' is too short for the scope of its usage" category="" url=""
-wastedassign appends/appends.go:11:3..0: "assigned to t, but never used afterwards" category="" url=""
-wastedassign appends/appends.go:17:2..0: "assigned to s, but never used afterwards" category="" url=""
-wastedassign appends/appends.go:40:2..0: "assigned to b, but never used afterwards" category="" url=""
-wastedassign appends/appends.go:63:2..0: "assigned to es, but never used afterwards" category="" url=""

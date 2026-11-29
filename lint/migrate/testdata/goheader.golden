@@ -35,3 +35,6 @@ options:
         "N": "7"
       regexp:
         AUTHOR: '[a-z]+@acme\.com'
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: strict

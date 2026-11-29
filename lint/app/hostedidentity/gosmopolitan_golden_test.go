@@ -17,9 +17,7 @@ import (
 
 const gosmopolitanSpecRoot = "../../rules/nonlatinliteral/testdata/spec"
 
-var gosmopolitanDivergences = map[string]string{
-	"38-type-error": "#334: an unresolved import fails the typed load, so vxlint prints the import's typecheck issue but not the type error of the same package; golangci-lint prints both",
-}
+var gosmopolitanDivergences = map[string]string{}
 
 var gosmopolitanFailures = map[string]string{
 	"09-watch-unknown":         "invalid Unicode script name: Klingon",

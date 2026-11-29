@@ -1,0 +1,2 @@
+SA1019 dial/tagged.go:11:47..315: "(net.Dialer).DualStack has been deprecated since Go 1.12: Fast Fallback is enabled by default. To disable, set FallbackDelay to a negative value. " category="" url=""
+SA1019 dial/tagged.go:8:55..198: "(net.Dialer).DualStack has been deprecated since Go 1.12: Fast Fallback is enabled by default. To disable, set FallbackDelay to a negative value. " category="" url=""

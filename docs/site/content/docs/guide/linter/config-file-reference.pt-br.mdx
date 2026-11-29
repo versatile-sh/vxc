@@ -6,7 +6,7 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:8d5dd25de692 */}
+{/* i18n-section:b31a88f8a557 */}
 
 O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completação e validação em editores que usam o YAML language server:
 
@@ -27,6 +27,12 @@ O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adici
 | `max-same-issues` | inteiro | Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) não tem limite. |
 | `max-issues-per-linter` | inteiro | Mantém no máximo esta quantidade de achados de cada linter, depois de max-same-issues, como issues.max-issues-per-linter do golangci-lint; 0 (o padrão) é sem limite. |
 | `build-tags` | lista de strings | Build tags sob as quais arquivos e analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence. |
+| `generated` | `strict` \| `lax` \| `disable` | Quais arquivos contam como gerados, e têm os achados descartados, como linters.exclusions.generated do golangci-lint: strict, lax ou disable. Sem definir, as regras de sintaxe pulam arquivos com a marca de gerado do go/ast e os analisadores tipados reportam em todo arquivo. |
+| `new` | booleano | true reporta só os achados em linhas novas, como a flag -new; defina no máximo um entre new, new-from-rev, new-from-merge-base e new-from-patch. Uma flag na linha de comando substitui o filtro do arquivo. |
+| `new-from-rev` | string | Reporta só os achados em linhas alteradas entre esta revisão e a árvore de trabalho, mais toda linha de um arquivo não rastreado, como a flag -new-from-rev. |
+| `new-from-merge-base` | string | Como new-from-rev, a partir da base de merge desta revisão com HEAD: o que um pull request para ela adiciona, como a flag -new-from-merge-base. |
+| `new-from-patch` | string | Reporta só os achados em linhas que um arquivo de patch adiciona, como a flag -new-from-patch. |
+| `whole-files` | booleano | true reporta todo achado de um arquivo que tem uma linha nova, não só os achados nas linhas novas, como a flag -whole-files. Usado com os filtros new. |
 | `cache` | booleano | false roda sem o cache de resultados, como --no-cache; o padrão reaproveita os achados de arquivos que não mudaram. |
 | `memory` | mapa | Configurações de memória do runtime Go. GOGC e GOMEMLIMIT no ambiente vencem; depois esta chave da seção da ferramenta; depois o memory: de nível superior em vxc.yml; depois o padrão da ferramenta. Configurável. |
 | `typed-options` | mapa | Configurações de analisadores tipados pelo nome, com as chaves de linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é um erro. |
@@ -229,6 +235,79 @@ Build tags sob as quais os arquivos e os analisadores tipados são selecionados,
 
 ```yaml
 build-tags: [integration]
+```
+
+{/* i18n-section:cfd9340c4191 */}
+
+## `generated`
+
+Tipo: `strict` \| `lax` \| `disable`.
+
+Quais arquivos contam como gerados, e têm os achados descartados, como linters.exclusions.generated do golangci-lint: strict, lax ou disable. Sem definir, as regras de sintaxe pulam arquivos com a marca de gerado do go/ast e os analisadores tipados reportam em todo arquivo.
+
+```yaml
+generated: strict
+```
+
+{/* i18n-section:ac268b91231f */}
+
+## `new`
+
+Tipo: booleano.
+
+true reporta só os achados em linhas novas, como a flag -new; defina no máximo um entre new, new-from-rev, new-from-merge-base e new-from-patch. Uma flag na linha de comando substitui o filtro do arquivo.
+
+```yaml
+new: true
+```
+
+{/* i18n-section:6cb121a4691a */}
+
+## `new-from-rev`
+
+Tipo: string.
+
+Reporta só os achados em linhas alteradas entre esta revisão e a árvore de trabalho, mais toda linha de um arquivo não rastreado, como a flag -new-from-rev.
+
+```yaml
+new-from-rev: origin/main
+```
+
+{/* i18n-section:7aec016b27b6 */}
+
+## `new-from-merge-base`
+
+Tipo: string.
+
+Como new-from-rev, a partir da base de merge desta revisão com HEAD: o que um pull request para ela adiciona, como a flag -new-from-merge-base.
+
+```yaml
+new-from-merge-base: origin/main
+```
+
+{/* i18n-section:9b0127ccb6ee */}
+
+## `new-from-patch`
+
+Tipo: string.
+
+Reporta só os achados em linhas que um arquivo de patch adiciona, como a flag -new-from-patch.
+
+```yaml
+new-from-patch: changes.patch
+```
+
+{/* i18n-section:52760e3ad60e */}
+
+## `whole-files`
+
+Tipo: booleano.
+
+true reporta todo achado de um arquivo que tem uma linha nova, não só os achados nas linhas novas, como a flag -whole-files. Usado com os filtros new.
+
+```yaml
+new: true
+whole-files: true
 ```
 
 {/* i18n-section:d09c4eea7c23 */}

@@ -6,6 +6,3 @@ SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:37:8..506: "argument should be p
 SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:44:18..675: "argument should be pointer-like to avoid allocations" category="" url=""
 SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:50:17..786: "argument should be pointer-like to avoid allocations" category="" url=""
 SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:51:14..853: "argument should be pointer-like to avoid allocations" category="" url=""
-ST1000 CheckSyncPoolValue/CheckSyncPoolValue.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-varnamelen CheckSyncPoolValue/CheckSyncPoolValue.go:18:2..0: "variable name 's' is too short for the scope of its usage" category="" url=""
-varnamelen CheckSyncPoolValue/CheckSyncPoolValue.go:26:2..0: "variable name 'p' is too short for the scope of its usage" category="" url=""

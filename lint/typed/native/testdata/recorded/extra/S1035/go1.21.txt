@@ -1,4 +1,3 @@
-QF1008 shapes/review.go:17:8..326: "could remove embedded field \"Header\" from selector" category="" url="" fix "Remove embedded field \"Header\" from selector" [shapes/review.go:17:8..327 -> ""]
 S1035 shapes/dot.go:6:12..103: "calling net/http.CanonicalHeaderKey on the 'key' argument of (net/http.Header).Get is redundant" category="" url="" fix "Remove call to CanonicalHeaderKey" [shapes/dot.go:6:12..103 -> "k"]
 S1035 shapes/review.go:16:12..311: "calling net/http.CanonicalHeaderKey on the 'key' argument of (net/http.Header).Get is redundant" category="" url="" fix "Remove call to CanonicalHeaderKey" [shapes/review.go:16:12..311 -> "k"]
 S1035 shapes/review.go:17:19..357: "calling net/http.CanonicalHeaderKey on the 'key' argument of (net/http.Header).Get is redundant" category="" url="" fix "Remove call to CanonicalHeaderKey" [shapes/review.go:17:19..357 -> "k"]
@@ -18,20 +17,3 @@ S1035 shapes/shapes.go:28:23..748: "calling net/http.CanonicalHeaderKey on the '
 S1035 shapes/shapes.go:29:12..787: "calling net/http.CanonicalHeaderKey on the 'key' argument of (net/http.Header).Get is redundant" category="" url="" fix "Remove call to CanonicalHeaderKey" [shapes/shapes.go:29:12..787 -> "k"]
 S1035 shapes/shapes.go:30:12..826: "calling net/http.CanonicalHeaderKey on the 'key' argument of (net/http.Header).Get is redundant" category="" url="" fix "Remove call to CanonicalHeaderKey" [shapes/shapes.go:30:12..826 -> "k"]
 S1035 shapes/shapes.go:31:25..878: "calling net/http.CanonicalHeaderKey on the 'key' argument of (net/http.Header).Get is redundant" category="" url="" fix "Remove call to CanonicalHeaderKey" [shapes/shapes.go:31:25..878 -> "k"]
-ST1000 http/http.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/dot.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/review.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1001 shapes/dot.go:3:8..35: "should not use dot imports" category="" url=""
-ST1019 shapes/shapes.go:4:2..36: "package \"net/http\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..51 "other import of \"net/http\""
-varnamelen shapes/review.go:15:48..0: "parameter name 'hs' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/review.go:15:57..0: "parameter name 'k' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:17:12..0: "parameter name 'h' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:17:27..0: "parameter name 'r' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:17:44..0: "parameter name 'e' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:17:56..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:17:65..0: "parameter name 'd' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:17:76..0: "parameter name 'fh' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:17:92..0: "parameter name 'k' is too short for the scope of its usage" category="" url=""

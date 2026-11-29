@@ -93,6 +93,17 @@ func TestRunAddsUpTheMemoryOfTheProcessTree(t *testing.T) {
 	}
 }
 
+func TestRunSplitKeepsStdoutApartFromStderr(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	s, err := measure.RunSplit(t.Context(), time.Now, t.TempDir(), []string{childEnv + "=fail"}, &stdout, &stderr, os.Args[0])
+	if err != nil || s.Exit != 3 {
+		t.Fatalf("exit=%d err=%v, want 3 and no error", s.Exit, err)
+	}
+	if !strings.Contains(stdout.String(), "failing") || stderr.Len() != 0 {
+		t.Fatalf("stdout=%q stderr=%q", stdout.String(), stderr.String())
+	}
+}
+
 func TestRunReturnsTheExitCodeOfAFailingCommand(t *testing.T) {
 	s, err := measure.Run(t.Context(), time.Now, t.TempDir(), []string{childEnv + "=fail"}, &bytes.Buffer{}, os.Args[0])
 	if err != nil || s.Exit != 3 {

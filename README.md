@@ -105,7 +105,7 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 Whether a test's outcome depends on a change is undecidable in general (Rice's theorem), so vxtest over-approximates: the import graph covers the code, and files read at run time are covered by literal paths, by the reads the last run with the same source key recorded in its test log, and, with no such record, by selecting the package on any non-Go change. Known limits: a `.go` file read as data through a path built at run time by a package with no recorded run; a file read by a computed path during package initialization; anything outside the repository (toolchain, environment, network, clock). Run the full suite without caches periodically as the safety net: `vxtest --all -- -count=1` (`--all` alone still answers from the result cache).
 
 ```sh
-go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest   # after the first release that ships it; until then go build ./test/cmd/vxtest in this repository
+go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
 vxtest                                     # go test on the selection against origin/main
 vxtest --dry-run --explain                 # the selection and the reason for each package, nothing run
 vxtest --dry-run --format json             # the same as JSON, every changed file with its class
@@ -177,17 +177,21 @@ vxc's target: at least 10x against every peer in every scenario, on wall time, C
   <img src="docs/assets/section-quick-start-light.svg" alt="Quick start" width="100%">
 </picture>
 
-Requires Go 1.27 or later.
+Install `vxc` and the typed engine it runs, `vxc-typed`, from the release archive for your platform (Linux or macOS, amd64 or arm64, checked against the release's `SHA256SUMS`), or with Go 1.21 or later:
+
+```sh
+go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
+cd your-module
+vxc migrate          # from a .golangci.yml: the vxc.yml it would write, and what it does not carry
+vxc lint
+```
+
+In GitHub Actions, `uses: versatile-sh/vxc@v1.0.0` installs the archive of its tag and runs `vxc lint` with annotations, the cache and `only-new-issues`. Every way to install, step by step: [Getting started](https://vxc.versatile.sh/docs/guide/getting-started).
+
+Each tool also installs as its own binary. This `vxlint` links the typed engine. For the fastest start when most runs need only the syntax rules, install the syntax-only `vxlint` and the typed engine it starts next to it, `vxlint-typed`; the findings are the same ([Where the typed engine runs](docs/configuration.md#where-the-typed-engine-runs)):
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
-cd your-module
-vxlint
-```
-
-That `vxlint` links the typed engine. `vxc` does not: install `go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest` to run typed analyzers from `vxc lint`. For the fastest start when most runs need only the syntax rules, install the syntax-only `vxlint` and the typed engine it starts next to it, `vxlint-typed`; the findings are the same ([Where the typed engine runs](docs/configuration.md#where-the-typed-engine-runs)):
-
-```sh
 go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest github.com/versatile-sh/vxc/lint/cmd/vxlint-typed@latest
 ```
 
@@ -234,8 +238,9 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 |---|---|---|
 | `-workers` | `GOMAXPROCS` | Parallel workers for `lint` and the `parse` and `scan` probes |
 | `-full-parse` | off | Build every function body into the tree, even when no rule reads it. A syntax error inside a body is reported either way, so the flag is kept for compatibility |
+| `-max-same-issues`, `-max-issues-per-linter` | the config, else no cap | Keep at most this many findings with the same text, or per linter, as golangci-lint does; `0` keeps every one; beats the same keys of a read golangci-lint config |
 | `-uniq-by-line` | on | Keep one finding per file and line, as golangci-lint does (the rule that sorts first wins); `-uniq-by-line=false`, or `uniq-by-line: false` in `.vxlint.yml`, reports every finding |
-| `-config`, `-no-config` | the `lint:` section of the nearest `vxc.yml`, else the nearest `.vxlint.yml`, up to the module root | Use a given config file (a `vxc.yml` reads its `lint:` section), or ignore every one |
+| `-config`, `-no-config` | the `lint:` section of the nearest `vxc.yml`, else the nearest `.vxlint.yml`, up to the module root | Use a given config file (a `vxc.yml` reads its `lint:` section), or ignore every one (`vxlint` then runs golangci-lint's default set, `vxfmt` plain gofmt) |
 | `-explain-config` | off | Print the config file the run uses, and any it ignores |
 | `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
 | `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |
@@ -303,7 +308,7 @@ A suite file for `vxbench run` names a directory, an environment, a CPU list, a 
 mise install && lefthook install
 mise run check                                   # lint, race tests, fuzz, conformance, Rust probe, README lint, docs site, Semgrep
 mise run conform                                 # every tool against its peers: at least 100 equal scenarios each
-go test -race ./kit/... ./lint/... ./bench/... ./test/...  # the tests alone, from the workspace root
+go test -race ./kit/... ./lint/... ./test/...     # the tests alone, from the workspace root (bench: cd bench && go test -race ./...)
 VX_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```
 

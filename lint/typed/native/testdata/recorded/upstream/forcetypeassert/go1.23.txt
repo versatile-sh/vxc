@@ -1,7 +1,3 @@
-S1040 a/a.go:6:9..88: "type assertion to the same type: any(nil) already has type any" category="" url=""
-SA4006 a/a.go:17:2..484: "this value of s is never used" category="" url=""
-ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
-ST1000 issue/issue18.go:1:1..64: "package comment should be of the form \"Package issue...\"" category="" url=""
 forcetypeassert a/a.go:13:2..0: "type assertion must be checked" category="" url=""
 forcetypeassert a/a.go:15:2..0: "right hand must be only type assertion" category="" url=""
 forcetypeassert a/a.go:33:6..0: "type assertion must be checked" category="" url=""
@@ -14,7 +10,3 @@ forcetypeassert a/a.go:7:5..0: "type assertion must be checked" category="" url=
 forcetypeassert a/a.go:8:5..0: "right hand must be only type assertion" category="" url=""
 forcetypeassert issue/issue18.go:10:2..0: "right hand must be only type assertion" category="" url=""
 forcetypeassert issue/issue18.go:8:5..0: "right hand must be only type assertion" category="" url=""
-nlreturn a/a.go:42:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:42:3..1059 -> "\n"]
-nlreturn issue/issue18.go:11:2..0: "return with no blank line before" category="" url="" fix "" [issue/issue18.go:11:2..326 -> "\n"]
-varnamelen a/a.go:11:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
-wastedassign a/a.go:17:2..0: "assigned to s, but reassigned without using the value" category="" url=""

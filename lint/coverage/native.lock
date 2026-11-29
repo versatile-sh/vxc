@@ -1,3 +1,4 @@
+bodyclose
 depguard
 dogsled
 errcheck
@@ -8,13 +9,20 @@ goheader
 gosmopolitan
 grouper
 lll
+makezero
 misspell
+nilerr
 nlreturn
+noctx
 nolintlint
 nonamedreturns
 promlinter
+rowserrcheck
 sloglint
+spancheck
+sqlclosecheck
 unparam
 unqueryvet
+unused
 varnamelen
 wastedassign

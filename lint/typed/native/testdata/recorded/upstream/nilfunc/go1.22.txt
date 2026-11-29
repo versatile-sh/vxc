@@ -1,0 +1,7 @@
+nilfunc a/a.go:23:5..396: "comparison of function F == nil is always false" category="" url=""
+nilfunc a/a.go:26:5..502: "comparison of function M == nil is always false" category="" url=""
+nilfunc a/a.go:29:5..606: "comparison of function F != nil is always true" category="" url=""
+nilfunc a/a.go:30:6..685: "comparison of function M != nil is always true" category="" url=""
+nilfunc typeparams/typeparams.go:30:5..629: "comparison of function f == nil is always false" category="" url=""
+nilfunc typeparams/typeparams.go:33:5..738: "comparison of function f == nil is always false" category="" url=""
+nilfunc typeparams/typeparams.go:36:5..850: "comparison of function g == nil is always false" category="" url=""

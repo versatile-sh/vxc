@@ -60,6 +60,34 @@ func (tr *tree) read(name string) string {
 	return string(data)
 }
 
+func TestCheckWithoutPathChecksTheCurrentDirectory(t *testing.T) {
+	tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
+	out, _, err := tr.run("", "-check")
+	if !errors.Is(err, app.ErrChanged) || out != "a.go\n" {
+		t.Fatalf("-check without a path: %q %v", out, err)
+	}
+	formatted := newTree(t, map[string]string{"b.go": clean})
+	if _, _, err := formatted.run("", "-check"); err != nil {
+		t.Fatalf("-check without a path on a formatted tree: %v", err)
+	}
+}
+
+func TestCheckKeepsStandardInputWithStdinFilenameOrLines(t *testing.T) {
+	tr := newTree(t, map[string]string{"b.go": clean})
+	if _, _, err := tr.run(messy, "-check", "-stdin-filename", "a.go"); !errors.Is(err, app.ErrChanged) {
+		t.Fatalf("-check -stdin-filename on unformatted stdin: %v", err)
+	}
+	if _, _, err := tr.run(clean, "-check", "-stdin-filename", "a.go"); err != nil {
+		t.Fatalf("-check -stdin-filename on formatted stdin: %v", err)
+	}
+	if _, _, err := tr.run(messy, "-no-config", "-check", "-lines", "1:2"); err != nil {
+		t.Fatalf("-check -lines on stdin, range without a change: %v", err)
+	}
+	if _, _, err := tr.run(messy, "-no-config", "-check", "-lines", "9:9"); !errors.Is(err, app.ErrChanged) {
+		t.Fatalf("-check -lines on stdin, range with a change: %v", err)
+	}
+}
+
 func TestModes(t *testing.T) {
 	tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
 	out, _, err := tr.run("", "-l", ".")
@@ -367,5 +395,23 @@ func TestGolangciFormattersAreReadWithoutAVxfmtFile(t *testing.T) {
 	out, _, err := tr.run("", "a.go")
 	if err != nil || !strings.Contains(out, "\"fmt\"\n\n\t\"github.com/x/y\"\n\n\t\"example.com/m/z\"") {
 		t.Fatalf("the golangci goimports local-prefixes was not read: %q %v", out, err)
+	}
+}
+
+func TestGolangciConfigWithoutAFormatterIsReadAsPlainGofmtWithItsExclusions(t *testing.T) {
+	src := "package p\n\ntype T struct{}\n\nvar V  = []T{T{}}\n\nvar W interface{}\n"
+	cfg := "version: \"2\"\nformatters:\n  exclusions:\n    paths: ['^gen/']\n  settings:\n    gofmt:\n      simplify: true\n      rewrite-rules:\n        - pattern: 'interface{}'\n          replacement: 'any'\n"
+	tr := newTree(t, map[string]string{"a.go": src, "gen/b.go": src, ".golangci.yml": cfg})
+	out, _, err := tr.run("", "-l", ".")
+	if !errors.Is(err, app.ErrChanged) && err != nil {
+		t.Fatal(err)
+	}
+	if out != "a.go\n" {
+		t.Fatalf("golangci-lint fmt formats a.go and skips the excluded gen/: listed %q", out)
+	}
+	out, _, err = tr.run("", "a.go")
+	want := "package p\n\ntype T struct{}\n\nvar V = []T{T{}}\n\nvar W interface{}\n"
+	if err != nil || out != want {
+		t.Fatalf("golangci-lint fmt formats with go/format alone here, without -s or rewrite rules: %q %v", out, err)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -102,12 +103,30 @@ func CapSameText(fs []Finding, n int, variant PackageVariant) []Finding {
 func UniqByLine(fs []Finding) []Finding { return UniqByLineAs(fs, nil) }
 
 // UniqByLineAs is UniqByLine ranking each finding by the linter name that linter returns for its rule; a nil linter uses the rule.
+// A diagnostic precedes its related entries, findings of one govet or staticcheck analyzer keep their emission order, goconst orders by its string, and nolintlint (sorted last by golangci-lint's nolint filter) loses to every linter.
 func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
-	before := func(a, b string) bool {
+	before := func(a, b *Finding) bool {
+		ra, rb := a.Rule, b.Rule
 		if linter != nil {
-			a, b = linter(a), linter(b)
+			ra, rb = linter(ra), linter(rb)
 		}
-		return ruleBefore(a, b)
+		if ta, tb := ruleTier(ra), ruleTier(rb); ta != tb {
+			return ta < tb
+		}
+		if ra != rb {
+			return ra < rb
+		}
+		na, nb := analyzerOf(a), analyzerOf(b)
+		if na != nb && na != "" && nb != "" {
+			return na < nb
+		}
+		if ar, br := a.IsRelated(), b.IsRelated(); ar != br {
+			return br
+		}
+		if ra == "goconst" {
+			return goconstString(a) < goconstString(b)
+		}
+		return na != "" && na == nb && a.Seq > 0 && b.Seq > 0 && a.Seq < b.Seq
 	}
 	if lines, ok := sortedLines(fs); ok {
 		if lines == len(fs) {
@@ -117,7 +136,7 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 		for i := 0; i < len(fs); {
 			best, j := i, i+1
 			for ; j < len(fs) && sameLine(&fs[i], &fs[j]); j++ {
-				if before(fs[j].Rule, fs[best].Rule) {
+				if before(&fs[j], &fs[best]) {
 					best = j
 				}
 			}
@@ -133,7 +152,7 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 	best := map[key]int{}
 	for i, f := range fs {
 		k := key{f.Pos.Filename, f.Pos.Line}
-		if j, ok := best[k]; !ok || before(f.Rule, fs[j].Rule) {
+		if j, ok := best[k]; !ok || before(&f, &fs[j]) {
 			best[k] = i
 		}
 	}
@@ -148,17 +167,23 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 
 var issueReporters = map[string]bool{"dupl": true, "errcheck": true, "goconst": true, "gocognit": true, "gocyclo": true, "gomoddirectives": true, "gomodguard": true, "gosec": true, "promlinter": true, "revive": true, "unconvert": true, "unused": true}
 
-func ruleBefore(a, b string) bool {
-	if ta, tb := ruleTier(a), ruleTier(b); ta != tb {
-		return ta < tb
+func goconstString(f *Finding) string {
+	rest, ok := strings.CutPrefix(f.Message, "string ")
+	i := strings.LastIndex(rest, " has ")
+	if !ok || i < 0 {
+		return ""
 	}
-	return a < b
+	str := rest[:i]
+	if u, err := strconv.Unquote(str); err == nil {
+		return u
+	}
+	return str
 }
 
 func ruleTier(rule string) int {
 	switch {
 	case rule == "nolintlint":
-		return 1
+		return 3
 	case issueReporters[rule]:
 		return 0
 	}
@@ -298,4 +323,23 @@ func analyzerOf(f *Finding) string {
 		}
 	}
 	return ""
+}
+
+// FirstPerFile keeps, for each rule named in rules, only its first finding in each file, as golangci-lint's
+// max-per-file-from-linter does for its formatters; the findings must be in position order.
+func FirstPerFile(fs []Finding, rules []string) []Finding {
+	if len(rules) == 0 {
+		return fs
+	}
+	type key struct{ file, rule string }
+	seen := map[key]bool{}
+	return slices.DeleteFunc(fs, func(f Finding) bool {
+		if !slices.Contains(rules, f.Rule) {
+			return false
+		}
+		k := key{f.Pos.Filename, f.Rule}
+		dup := seen[k]
+		seen[k] = true
+		return dup
+	})
 }

@@ -125,6 +125,10 @@ linters:
       - path: '(^|/)app/delegate\.go$'
         linters: [gosec]
         text: 'G(204|304|703)'
+      # The migrate commands write a configuration file meant to be committed and read by every contributor, so it is world-readable.
+      - path: '(^|/)(kit/config/suite|lint/migrate/migrate|fmt/migrate/migrate)\.go$'
+        linters: [gosec]
+        text: 'G302'
       # The engine client starts the typed engine executable as a subprocess or a daemon.
       - path: '(^|/)app/engine\.go$'
         linters: [gosec]
@@ -163,6 +167,10 @@ linters:
       - path: '(^|/)app/corpus/'
         linters: [gosec]
         text: 'G(204|301|302|304|306|404|702|703)'
+      # The acceptance harness clones the pinned repositories into its cache, copies them, runs git, go, golangci-lint and the vxc tools on the copies, and reads and writes its outputs there.
+      - path: '(^|/)app/accept/'
+        linters: [gosec]
+        text: 'G(122|204|301|304|306|703)'
       # vxc debug replay runs the current vxc executable with the arguments a bundle's manifest recorded.
       - path: '(^|/)debug/bundle/replay\.go$'
         linters: [gosec]

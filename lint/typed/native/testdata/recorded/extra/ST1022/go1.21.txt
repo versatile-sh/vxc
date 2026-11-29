@@ -1,4 +1,3 @@
-ST1021 shapes/shapes.go:55:1..666: "comment on exported type T should be of the form \"T ...\" (with optional leading article)" category="" url=""
 ST1022 shapes/shapes.go:10:1..181: "comment on exported const BadConst should be of the form \"BadConst ...\"" category="" url=""
 ST1022 shapes/shapes.go:16:1..256: "comment on exported var Exact should be of the form \"Exact ...\"" category="" url=""
 ST1022 shapes/shapes.go:47:1..590: "comment on exported var Block should be of the form \"Block ...\"" category="" url=""

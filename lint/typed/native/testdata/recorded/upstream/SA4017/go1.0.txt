@@ -3,10 +3,3 @@ SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:12:2..159: "foo does
 SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:13:2..229: "baz doesn't have side effects and its return value is ignored" category="" url=""
 SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:21:2..420: "WithContext doesn't have side effects and its return value is ignored" category="" url=""
 SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls_test.go:9:2..107: "Replace doesn't have side effects and its return value is ignored" category="" url=""
-SA5002 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:46:2..898: "this loop will spin, using 100% CPU" category="" url=""
-ST1000 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-nlreturn CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:28:2..0: "return with no blank line before" category="" url="" fix "" [CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:28:2..605 -> "\n"]
-unparam CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:25:21..0: "baz - result 0 (int) is never used" category="" url=""
-unparam CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:25:26..0: "baz - result 1 (int) is never used" category="" url=""
-unparam CheckSideEffectFreeCalls/CheckSideEffectFreeCalls_test.go:16:18..0: "doBenchmark - s is unused" category="" url=""
-unparam CheckSideEffectFreeCalls/CheckSideEffectFreeCalls_test.go:16:28..0: "doBenchmark - b is unused" category="" url=""

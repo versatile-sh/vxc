@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"go/token"
 	"go/types"
+	"os"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
@@ -22,7 +24,11 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/host"
+	"github.com/versatile-sh/vxc/lint/rule"
 )
+
+const contextcheckName = "contextcheck"
 
 // Levers turns each optimisation on; vxlint enables all of them, the benchmarks switch one off at a time.
 type Levers struct {
@@ -34,6 +40,7 @@ type Levers struct {
 	SharedImports     bool
 	Native            bool
 	NativeIR          bool
+	VendorDeps        bool
 }
 
 // DefaultBudget is the smallest source size of packages checked at once, the cap on a machine with little memory.
@@ -45,10 +52,10 @@ func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 // AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
 // native.AwaitingFlip on their ports.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true}
 }
 
-// Options configures one run. A nil Store runs without a cache; DepStore keeps GOROOT and module-cache packages apart.
+// Options configures one run. A nil Store runs without a cache; DepStore keeps GOROOT, module-cache and vendored packages apart.
 // Version and Settings salt every key; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted.
 type Options struct {
 	Dir         string
@@ -65,6 +72,7 @@ type Options struct {
 	Settings    string
 	Hosted      []string
 	Staticcheck *config.Config
+	NoTests     bool
 
 	goMod string
 }
@@ -81,12 +89,14 @@ type Stats struct {
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
+// Uncompiled marks a dependency that was checked without its cgo files.
 type Result struct {
-	Findings []port.Finding
-	Checked  []string
-	Errors   []error
-	CacheErr error
-	Stats    Stats
+	Findings   []port.Finding
+	Checked    []string
+	Errors     []error
+	CacheErr   error
+	Stats      Stats
+	Uncompiled bool
 }
 
 // Run loads the packages of opts.Patterns, checks each along the import graph and returns the findings of the roots.
@@ -104,6 +114,9 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	if opts.NoTests {
+		pkgs = withoutTests(pkgs)
+	}
 	opts.goMod = goModSalt(pkgs, opts.Analyzers)
 	memo, memoOK := cache.Key{}, false
 	if opts.Store != nil {
@@ -115,7 +128,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		}
 	}
 	res, err := runGraph(ctx, env, pkgs, opts)
-	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil {
+	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.Uncompiled {
 		if err := saveMemo(opts.Store, memo, res); err != nil {
 			res.CacheErr = err
 		}
@@ -160,27 +173,31 @@ const (
 func (m mode) String() string { return [...]string{"sig", "facts", "full"}[m] }
 
 type graph struct {
-	confs   *confDigests
-	env     Env
-	opts    Options
-	nodes   []*node
-	byID    map[string]*node
-	byTypes sync.Map
-	facts   []*analysis.Analyzer
-	roots   int
-	mu      sync.Mutex
-	errs    []failure
-	stats   Stats
-	report  map[*analysis.Analyzer]string
-	budget  *budget
-	fset    *token.FileSet
+	confs      *confDigests
+	env        Env
+	opts       Options
+	nodes      []*node
+	byID       map[string]*node
+	byTypes    sync.Map
+	facts      []*analysis.Analyzer
+	roots      int
+	uncompiled bool
+	stdCgo     stdCgo
+	mu         sync.Mutex
+	errs       []failure
+	stats      Stats
+	report     map[*analysis.Analyzer]string
+	budget     *budget
+	fset       *token.FileSet
 
 	factTypes map[string]reflect.Type
 	factsKey  string
 	plans     map[string]*runPlan
+	outScope  *runPlan
 
-	universe *Universe
-	want     *wantSet
+	universe   *Universe
+	want       *wantSet
+	vendorDirs []string
 
 	cacheErr atomic.Pointer[error]
 	noSave   atomic.Bool
@@ -203,6 +220,11 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		g.facts = factAnalyzers(append(all, enabled...))
 	}
 	g.factTypes = factTypesOf(append(enabled, g.facts...))
+	for _, f := range []string{env.GoWork, env.GoMod} {
+		if f != "" && f != "off" && f != os.DevNull {
+			g.vendorDirs = append(g.vendorDirs, filepath.Join(filepath.Dir(f), "vendor")+string(filepath.Separator))
+		}
+	}
 	g.factsKey, g.plans = runKey(g.facts, nil), map[string]*runPlan{}
 	var errs []failure
 	tested := map[string]bool{}
@@ -246,11 +268,15 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		slices.SortFunc(n.deps, func(a, b *node) int { return strings.Compare(a.pkg.ID, b.pkg.ID) })
 		n.pending.Store(int64(len(n.deps)))
 	}
+	inScope := g.contextcheckScope(pkgs)
 	for _, n := range g.nodes {
-		if n.root {
+		switch {
+		case n.root:
 			g.plan(n)
-		} else {
+		case inScope(n.pkg.Path()):
 			n.run, n.runKey = g.facts, g.factsKey
+		default:
+			g.planOutOfScope(n)
 		}
 	}
 	if !acyclic(g.nodes) {
@@ -275,34 +301,108 @@ func cgoImplicit(p *Package) []string {
 }
 
 func (g *graph) compileCgo(ctx context.Context) []error {
-	var need []*node
-	var paths []string
+	var need, deps []*node
 	for _, n := range g.nodes {
-		if n.mode == modeFull && len(n.pkg.CgoFiles) > 0 {
+		switch {
+		case len(n.pkg.CgoFiles) == 0:
+		case n.mode == modeFull:
 			need = append(need, n)
-			if !slices.Contains(paths, n.pkg.Path()) {
-				paths = append(paths, n.pkg.Path())
-			}
+		case !n.pkg.Standard:
+			deps = append(deps, n)
+		case n.mode == modeFacts:
+			g.stdCgo.paths = append(g.stdCgo.paths, n.pkg.Path())
 		}
 	}
-	if len(need) == 0 {
+	if len(need) == 0 && len(deps) == 0 {
 		return nil
 	}
 	c, ok := g.opts.Loader.(Compiler)
 	if !ok {
+		if len(need) == 0 {
+			return nil
+		}
 		return []error{fmt.Errorf("%s: cgo files need the cgo preprocessor, which this loader cannot run; set CGO_ENABLED=0 to check the pure Go files", need[0].pkg.ID)}
 	}
-	compiled, err := c.Compile(ctx, g.opts.Dir, paths)
-	if err != nil {
-		return []error{fmt.Errorf("cgo preprocessing: %w", err)}
-	}
-	for _, n := range need {
-		n.pkg.Compiled = compiled[n.pkg.ID]
-		if len(n.pkg.Compiled) == 0 {
-			return []error{fmt.Errorf("%s: the cgo preprocessor returned no files", n.pkg.ID)}
+	nodes := append(need[:len(need):len(need)], deps...)
+	var paths []string
+	for _, n := range nodes {
+		if !slices.Contains(paths, n.pkg.Path()) {
+			paths = append(paths, n.pkg.Path())
 		}
 	}
-	return nil
+	compiled, err := c.Compile(ctx, g.opts.Dir, paths)
+	var failed *CompileError
+	if err != nil && !errors.As(err, &failed) {
+		if len(need) == 0 {
+			g.uncompiled = true
+			return nil
+		}
+		return []error{fmt.Errorf("cgo preprocessing: %w", err)}
+	}
+	var errs []error
+	for _, n := range nodes {
+		if files := compiled[n.pkg.ID]; len(files) > 0 {
+			n.pkg.Compiled = files
+			continue
+		}
+		if slices.Contains(need, n) {
+			msg := "the cgo preprocessor returned no files"
+			if failed != nil && failed.Packages[n.pkg.Path()] != "" {
+				msg = failed.Packages[n.pkg.Path()]
+			}
+			errs = append(errs, fmt.Errorf("cgo preprocessing: %s: %s", n.pkg.ID, msg))
+			continue
+		}
+		g.uncompiled = true
+	}
+	return errs
+}
+
+type stdCgo struct {
+	once   sync.Once
+	paths  []string
+	files  map[string][]string
+	missed atomic.Bool
+}
+
+func (g *graph) compileStd(ctx context.Context, n *node) bool {
+	c, ok := g.opts.Loader.(Compiler)
+	if !ok {
+		return true
+	}
+	s := &g.stdCgo
+	s.once.Do(func() { s.files, _ = c.Compile(ctx, g.opts.Dir, s.paths) })
+	if files := s.files[n.pkg.ID]; len(files) > 0 {
+		n.pkg.Compiled = files
+		return true
+	}
+	s.missed.Store(true)
+	return false
+}
+
+func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
+	if !slices.ContainsFunc(g.facts, func(a *analysis.Analyzer) bool { return a.Name == contextcheckName }) {
+		return func(string) bool { return true }
+	}
+	var linted []string
+	for _, p := range pkgs {
+		if !p.DepOnly {
+			linted = append(linted, p.Path())
+		}
+	}
+	return host.ContextcheckScope(linted)
+}
+
+func (g *graph) planOutOfScope(n *node) {
+	if g.outScope == nil {
+		kept := slices.DeleteFunc(slices.Clone(g.facts), func(a *analysis.Analyzer) bool { return a.Name == contextcheckName })
+		run := factAnalyzers(kept)
+		g.outScope = &runPlan{run: run, key: runKey(run, nil)}
+	}
+	n.run, n.runKey = g.outScope.run, g.outScope.key
+	if len(n.run) == 0 {
+		n.mode = modeSig
+	}
 }
 
 func (g *graph) plan(n *node) {
@@ -348,7 +448,7 @@ type runPlan struct {
 func runKey(run []*analysis.Analyzer, reports map[*analysis.Analyzer]bool) string {
 	var b bytes.Buffer
 	for _, a := range run {
-		write(&b, a.Name, strconv.FormatBool(reports[a]))
+		write(&b, a.Name, rule.VersionOf(a.Name), strconv.FormatBool(reports[a]))
 	}
 	return b.String()
 }
@@ -420,7 +520,7 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats}
+	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
@@ -446,4 +546,10 @@ func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) 
 		}
 	}
 	return out
+}
+
+func withoutTests(pkgs []*Package) []*Package {
+	return slices.DeleteFunc(slices.Clone(pkgs), func(p *Package) bool {
+		return p.ForTest != ""
+	})
 }

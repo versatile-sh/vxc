@@ -1,0 +1,1 @@
+waitgroup a/a.go:9:9..0: "WaitGroup.Add called from inside new goroutine" category="" url=""

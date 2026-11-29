@@ -4,12 +4,8 @@ import (
 	"strings"
 )
 
-func (p *plan) staticcheck(d *doc, m map[string]any, source string) {
-	if staticcheckDoc(d.strs(m, "checks")) {
-		p.add(source, "staticcheck", "doc-comment", Partial, "the enabled ST1000, ST1020, ST1021 or ST1022 map to doc-comment")
-		p.enable("doc-comment", "error")
-	}
-	p.add(source, "staticcheck", "", Unsupported, "no SA, S1, QF or other ST check is migrated; keep running staticcheck")
+func (p *plan) staticcheck(source string) {
+	p.add(source, "staticcheck", "", Unsupported, "no check is migrated; keep running staticcheck")
 }
 
 func (p *plan) goLint(source string) {

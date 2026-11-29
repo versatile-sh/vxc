@@ -39,7 +39,7 @@ type configFlags struct {
 	none     bool
 	explain  bool
 	explicit bool
-	native   bool
+	native   Reproduced
 }
 
 func (t Tool) loadConfig(f configFlags, root, modRoot string, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, error) {
@@ -54,8 +54,10 @@ func (t Tool) chooseConfig(f configFlags, root, modRoot string, warn io.Writer, 
 	switch {
 	case f.none && f.path != "":
 		return nil, nil, "", errors.New("-config and -no-config cannot be used together")
-	case f.none:
+	case f.none && f.explicit:
 		return nil, nil, "none (-no-config): built-in defaults", nil
+	case f.none:
+		return t.golangciDefaults(root, modRoot, "none (-no-config)", f.native, warn)
 	case f.path != "" && migrate.UnsupportedType(f.path) != "":
 		err := fmt.Errorf("can't load config: can't read viper config: Unsupported Config Type %q", migrate.UnsupportedType(f.path))
 		return nil, nil, "", asConfigError(err)
@@ -103,23 +105,42 @@ func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegatio
 	return cfg, nil, sec.String(), err
 }
 
-func (t Tool) golangci(dir, modRoot, file string, native bool, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, string, error) {
+func (t Tool) golangci(dir, modRoot, file string, native Reproduced, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, string, error) {
 	cfg, d, err := readThrough(dir, modRoot, file, native, warn)
 	err = asConfigError(err)
 	if d == nil {
 		if p := reviveDefaultPath(getenv); t.ReviveSettings != nil && file == "" && p != "" && err == nil {
 			return t.reviveFile(p, warn)
 		}
+		if err == nil && file == "" {
+			return t.golangciDefaults(dir, modRoot, "none", native, warn)
+		}
 		return cfg, nil, "none: built-in defaults", err
 	}
 	return cfg, d, d.config + " (golangci-lint config, read through)", err
 }
 
-func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules.Config, *delegation, error) {
+func readThrough(dir, modRoot, file string, native Reproduced, warn io.Writer) (*rules.Config, *delegation, error) {
 	res, ok, err := migrate.GolangciFile(dir, modRoot, file)
 	if err != nil || !ok {
 		return nil, nil, err
 	}
+	return throughResult(dir, res, native, false)
+}
+
+func (t Tool) golangciDefaults(dir, modRoot, used string, native Reproduced, warn io.Writer) (*rules.Config, *delegation, string, error) {
+	res, err := migrate.GolangciDefaults(dir, modRoot)
+	if err != nil {
+		return nil, nil, "", asConfigError(err)
+	}
+	cfg, d, err := throughResult(dir, res, native, true)
+	if d != nil {
+		d.defaults = true
+	}
+	return cfg, d, used + ": golangci-lint defaults (errcheck, govet, ineffassign, staticcheck, unused)", asConfigError(err)
+}
+
+func throughResult(dir string, res *migrate.Result, native Reproduced, defaults bool) (*rules.Config, *delegation, error) {
 	src := filepath.Join(dir, res.Sources[0].Path)
 	if debug.Enabled() {
 		if u := res.Uncovered(); len(u) > 0 {
@@ -127,8 +148,8 @@ func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules
 		}
 	}
 	delegate, formatters := res.Delegate, []string(nil)
-	if native {
-		delegate, formatters = splitFormatters(res.Delegate)
+	if native != nil {
+		delegate, formatters = splitFormatters(res.Delegate, native(dir, src))
 	}
 	if debug.Enabled() {
 		for _, l := range delegate {
@@ -139,7 +160,7 @@ func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules
 		}
 	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
-	if err == nil {
+	if err == nil && !defaults {
 		err = migrate.WatchUnused(cfg, src, res)
 	}
 	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base}, err
@@ -310,6 +331,10 @@ func (t Tool) pinYear(cfg *rules.Config) {
 		now = time.Now
 	}
 	cfg.Options.FileHeader.Year = now().Year()
+}
+
+func resultCache(noCache bool, cfg *rules.Config) bool {
+	return !noCache && (cfg == nil || cfg.Watcher == nil)
 }
 
 func warnUnused(w io.Writer, cfg *rules.Config) {

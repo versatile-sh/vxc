@@ -9,14 +9,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
 
 var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
-
-var optionKeys = []string{"new", "new-from-rev", "new-from-patch", "new-from-merge-base", "whole-files"}
 
 type selection struct {
 	base, enable, disable []string
@@ -67,6 +66,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if v2 {
 		kind = "golangci-lint v2"
 	}
+	p.v1 = !v2
 	linters := d.obj(m, "linters")
 	var sel selection
 	sel.enable, sel.disable = d.strs(linters, "enable"), d.strs(linters, "disable")
@@ -120,7 +120,10 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	applied := map[string]string{}
 	p.applied = applied
-	handled := map[string]bool{}
+	handled := map[string]bool{"typecheck": true}
+	if v2 {
+		rejectTypecheck(d, linters)
+	}
 	use := func(linter, rule string, st Status, note string) {
 		handled[linter] = true
 		p.add(source, linter, rule, st, note)
@@ -132,7 +135,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	if sel.on("depguard") {
 		s := d.obj(settings, "depguard")
-		if v2 || s["rules"] != nil {
+		if v2 || s["rules"] != nil || s["packages"] == nil {
 			p.importPolicy(d, s, d.obj(m, "run"), use)
 		} else {
 			p.depguard(d, s, use)
@@ -165,6 +168,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			s := d.obj(settings, linter)
 			p.staticcheckSettings(s)
 			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), Migrated, "")
+			p.onlyNegations(source, linter, d.strs(s, "checks"))
 			handled[linter] = true
 		}
 	}
@@ -186,15 +190,18 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			handled[name] = true
 		}
 	}
-	if v2 {
-		for _, n := range d.strs(d.obj(m, "formatters"), "enable") {
-			note := "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it"
-			if n == "gofmt" || n == "goimports" {
-				note = "formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
-			}
-			p.add(source, n, "", Unsupported, note)
-			p.delegate = append(p.delegate, n)
+	formatters := d.strs(d.obj(m, "formatters"), "enable")
+	if !v2 {
+		formatters = config.V1EffectiveFormatters(d.flagStrict(linters, "enable-all"), sel.enable, sel.disable, d.strs(linters, "presets"))
+	}
+	for _, n := range formatters {
+		note := "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it"
+		if n == "gofmt" || n == "goimports" {
+			note = "formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
 		}
+		p.add(source, n, "", Unsupported, note)
+		p.delegate = append(p.delegate, n)
+		handled[n] = true
 	}
 	for _, n := range sel.names() {
 		if !handled[n] {
@@ -216,11 +223,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	p.maxSameIssues(issues, source)
 	p.maxPerLinter(issues, source)
-	for _, k := range optionKeys {
-		if v, ok := issues[k]; ok && v != false && v != "" {
-			p.add(source, "issues."+k, "", Unsupported, "vxlint always reports every finding")
-		}
-	}
+	p.newCodeKeys(d, issues, source)
 	if len(d.list(issues, "exclude")) > 0 {
 		p.add(source, "issues.exclude", "", Unsupported, "message filters are not migrated")
 	}
@@ -251,7 +254,7 @@ func (p *plan) maxSameIssues(issues map[string]any, source string) {
 	case float64:
 		n, set = int(v), true
 	}
-	if !set && !p.delegateGaps || n < 0 {
+	if n < 0 {
 		return
 	}
 	p.maxSame = &n
@@ -270,7 +273,7 @@ func (p *plan) maxPerLinter(issues map[string]any, source string) {
 	case float64:
 		n, set = int(v), true
 	}
-	if !set && !p.delegateGaps || n < 0 {
+	if n < 0 {
 		return
 	}
 	p.maxPer = &n
@@ -323,9 +326,7 @@ func (p *plan) exclusions(d *doc, m map[string]any, v2 bool, source string, appl
 		if issues["exclude-case-sensitive"] != nil {
 			p.add(source, "issues.exclude-case-sensitive", "", Migrated, "text and source of exclusion rules are case-insensitive unless it is true")
 		}
-		if slices.Contains(p.typed, "revive") && (issues["exclude-use-default"] == nil || d.flagStrict(issues, "exclude-use-default")) {
-			p.presetRules(d, "revive", exclusionPresets()["comments"], applied)
-		}
+		p.v1Presets(d, issues, source, applied)
 	}
 	for i, r := range rs {
 		rm, ok := r.(map[string]any)
@@ -463,27 +464,6 @@ func depguardFiles(files []string) (kind string, skip, rest []string) {
 	return
 }
 
-func staticcheckDoc(checks []string) bool {
-	state := map[string]bool{}
-	for _, c := range checks {
-		neg := strings.HasPrefix(c, "-")
-		c = strings.TrimPrefix(c, "-")
-		for _, id := range docChecks {
-			if matchCheck(c, id) {
-				state[id] = !neg
-			}
-		}
-	}
-	for _, on := range state {
-		if on {
-			return true
-		}
-	}
-	return false
-}
-
-var docChecks = []string{"ST1000", "ST1020", "ST1021", "ST1022"}
-
 func (p *plan) hostSettings(d *doc, name string, s map[string]any) (Status, string) {
 	if name == "gocritic" {
 		s = p.ruleguardPaths(s)
@@ -491,7 +471,14 @@ func (p *plan) hostSettings(d *doc, name string, s map[string]any) (Status, stri
 	if !typedapi.TakesSettings(name) {
 		return Partial, "runs with golangci-lint's default settings; its settings are not read yet"
 	}
-	if err := typedapi.CheckSettings(name, s); err != nil {
+	if p.v1 {
+		s = v1Settings(name, s)
+	}
+	kept, dropped, err := typedapi.WithoutUnknownKeys(name, s)
+	if len(dropped) > 0 {
+		s = kept
+	}
+	if err != nil {
 		if te, ok := errors.AsType[*typedapi.TypeError](err); ok {
 			d.failf(name, "%s", strings.Join(te.Messages, "\n* "))
 			return Partial, err.Error()
@@ -505,8 +492,10 @@ func (p *plan) hostSettings(d *doc, name string, s map[string]any) (Status, stri
 	if p.typedOpts == nil {
 		p.typedOpts = map[string]map[string]any{}
 	}
-	p.typedOpts[name] = s
-	return Migrated, ""
+	if len(s) > 0 {
+		p.typedOpts[name] = s
+	}
+	return p.droppedStatus(name, dropped)
 }
 
 func (p *plan) ruleguardPaths(s map[string]any) map[string]any {
