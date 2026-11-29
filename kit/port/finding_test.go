@@ -283,3 +283,14 @@ func TestUniqByLineKeepsTheStaticcheckAnalyzerGolangciLintEmitsFirst(t *testing.
 		}
 	}
 }
+
+func TestUniqByLineKeepsTheFindingOneAnalyzerEmitsFirst(t *testing.T) {
+	field := Finding{Pos: token.Position{Filename: "a_test.go", Line: 180, Column: 73}, Rule: "staticcheck", Message: "SA1019: (p.DecryptRequest).Version is deprecated", Seq: 7}
+	typ := Finding{Pos: token.Position{Filename: "a_test.go", Line: 180, Column: 51}, Rule: "staticcheck", Message: "SA1019: p.DecryptRequest is deprecated", Seq: 8}
+	for _, in := range [][]Finding{{typ, field}, {field, typ}} {
+		got := UniqByLine(slices.Clone(in))
+		if len(got) != 1 || got[0] != field {
+			t.Errorf("kept %v, want the first emitted %v", got, field)
+		}
+	}
+}

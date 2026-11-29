@@ -103,7 +103,7 @@ func CapSameText(fs []Finding, n int, variant PackageVariant) []Finding {
 func UniqByLine(fs []Finding) []Finding { return UniqByLineAs(fs, nil) }
 
 // UniqByLineAs is UniqByLine ranking each finding by the linter name that linter returns for its rule; a nil linter uses the rule.
-// A diagnostic precedes its related entries, goconst orders by its string, and nolintlint (sorted last by golangci-lint's nolint filter) loses to every linter.
+// A diagnostic precedes its related entries, findings of one govet or staticcheck analyzer keep their emission order, goconst orders by its string, and nolintlint (sorted last by golangci-lint's nolint filter) loses to every linter.
 func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 	before := func(a, b *Finding) bool {
 		ra, rb := a.Rule, b.Rule
@@ -123,7 +123,10 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 		if ar, br := a.IsRelated(), b.IsRelated(); ar != br {
 			return br
 		}
-		return ra == "goconst" && goconstString(a) < goconstString(b)
+		if ra == "goconst" {
+			return goconstString(a) < goconstString(b)
+		}
+		return na != "" && na == nb && a.Seq > 0 && b.Seq > 0 && a.Seq < b.Seq
 	}
 	if lines, ok := sortedLines(fs); ok {
 		if lines == len(fs) {
