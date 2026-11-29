@@ -147,3 +147,25 @@ func TestModulesDownloadModeOverridesGOFLAGSMod(t *testing.T) {
 		t.Fatalf("the config's vendor does not win over GOFLAGS -mod=mod: %s", out)
 	}
 }
+
+func TestGOFLAGSWithANonFlagTokenFailsLikeGolangciLint(t *testing.T) {
+	for _, mode := range []string{"", "mod"} {
+		t.Run("mode="+mode, func(t *testing.T) {
+			dir := vendoredReplace(t, mode)
+			t.Setenv("GOFLAGS", `-ldflags=-X\ a=b`)
+			status, errOut := exitStatus(dir, "-config", filepath.Join(dir, ".golangci.yml"))
+			if status != 3 || !strings.Contains(errOut, `level=error msg="Running error: context loading failed`) || !strings.Contains(errOut, `go: parsing $GOFLAGS: non-flag \"a=b\"`) {
+				t.Fatalf("status %d, want 3 with golangci-lint's GOFLAGS message: %s", status, errOut)
+			}
+		})
+	}
+}
+
+func TestValidSpacedGOFLAGSLoadsAsBefore(t *testing.T) {
+	dir := vendoredReplace(t, "mod")
+	t.Setenv("GOFLAGS", "-buildvcs=false  -tags=x")
+	status, errOut := exitStatus(dir, "-config", filepath.Join(dir, ".golangci.yml"))
+	if status != 1 || strings.Contains(errOut, "context loading failed") {
+		t.Fatalf("status %d, want the typed findings of a valid GOFLAGS: %s", status, errOut)
+	}
+}
