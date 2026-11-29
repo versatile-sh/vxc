@@ -265,3 +265,54 @@ func TestAnImportCycleIsATypecheckFindingAtTheFirstFile(t *testing.T) {
 		t.Errorf("the cycle was reported more than once or logged:\n%s\n%s", out, errOut)
 	}
 }
+
+func brokenCgoModule(t *testing.T, cg string, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	all := map[string]string{
+		"go.mod":       "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep\n",
+		"ok/ok.go":     "package ok\n\nfunc Missing() {}\n",
+		"dep/go.mod":   "module example.com/dep\n\ngo 1.22\n",
+		"dep/cg/cg.go": "package cg\n\n// #include \"vxc_missing_header.h\"\nimport \"C\"\n\n" + cg,
+	}
+	for k, v := range files {
+		all[k] = v
+	}
+	write(t, dir, all)
+	return dir
+}
+
+func TestABrokenImportIsAFakePackageWithoutFollowOnErrors(t *testing.T) {
+	dir := brokenCgoModule(t, "type Kind C.int\n\nconst Level = 1\n", map[string]string{
+		"user/u.go":      "package user\n\nimport \"example.com/dep/cg\"\n\nvar N = cg.Level\n",
+		"user/u_test.go": "package user\n\nimport (\n\t\"testing\"\n\n\t\"example.com/dep/cg\"\n)\n\nfunc TestKind(t *testing.T) {\n\tif cg.Kind(0x1) != 1 {\n\t\tt.Fail()\n\t}\n}\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "user/u.go:3:8: could not import example.com/dep/cg (-: # example.com/dep/cg") {
+		t.Errorf("importer line missing:\n%s", out)
+	}
+	if strings.Contains(out, "cannot convert") || strings.Contains(out, "u_test.go") {
+		t.Errorf("a follow-on error of the broken import leaked:\n%s", out)
+	}
+}
+
+func TestACgoPackageWithABrokenImportReportsItsUnprocessedImportOfC(t *testing.T) {
+	dir := brokenCgoModule(t, "const Level = 1\n", map[string]string{
+		"user/a.go": "package user\n\nimport \"example.com/dep/cg\"\n\nvar N = cg.Level\n",
+		"user/b.go": "package user\n\n// int two(void) { return 2; }\nimport \"C\"\n\nvar M = C.two()\n",
+		"user/c.go": "package user\n\n// int three(void) { return 3; }\nimport \"C\"\n\nvar K = C.three()\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1\n%s\n%s", code, out, errOut)
+	}
+	if !strings.Contains(out, "user/b.go:4:8: could not import C (cgo preprocessing failed)") || !strings.Contains(out, "user/a.go:3:8: could not import example.com/dep/cg") {
+		t.Errorf("want the import of C at the first cgo file and the broken import:\n%s", out)
+	}
+	if strings.Contains(out, "user/c.go") {
+		t.Errorf("the import of C was reported more than once:\n%s", out)
+	}
+}
