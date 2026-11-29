@@ -16,8 +16,7 @@ var laxGeneratedMarkers = []string{
 }
 
 // GeneratedHeader reports whether src begins with a strict Go generated-file
-// line comment before any non-comment token. It is conservative and never
-// returns true for input that go/ast.IsGenerated rejects.
+// line comment before any non-comment token, without accepting what go/ast rejects.
 func GeneratedHeader(src []byte) bool {
 	const (
 		prefix = "// Code generated "
