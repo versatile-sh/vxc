@@ -41,3 +41,19 @@ func TestAnAssemblyBackedFuncThatCompilesStaysClean(t *testing.T) {
 		t.Fatalf("a compiling package was reported (exit %d)\n%s\n%s", code, out, errOut)
 	}
 }
+
+func TestABodylessFuncInATestFileIsReportedLikeGolangci(t *testing.T) {
+	for name, pkg := range map[string]string{"internal": "a", "external": "a_test"} {
+		t.Run(name, func(t *testing.T) {
+			files := map[string]string{"a/a.go": "package a\n\nfunc Ext() int { return 1 }\n", "a/a_test.go": "package " + pkg + "\n\nfunc Helper() int\n"}
+			code, out, errOut := runIllTyped(t, gcOnlyModule(t, files))
+			want := "a/a.go:1: : # fx/a [fx/a.test]\na/a_test.go:3:6: missing function body\n"
+			if name == "external" {
+				want = "a/a_test.go:1: : # fx/a_test [fx/a.test]\na/a_test.go:3:6: missing function body\n"
+			}
+			if code != 1 || !strings.HasPrefix(out, want) {
+				t.Fatalf("exit %d, want 1 and output starting\n%s\ngot\n%s\n%s", code, want, out, errOut)
+			}
+		})
+	}
+}

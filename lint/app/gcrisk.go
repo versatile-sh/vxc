@@ -29,7 +29,7 @@ func gcOnlyRisk(pkgs []listedPackage) []string {
 		wg.Go(func() {
 			for i := range next {
 				p := local[i]
-				risky[i] = len(p.SFiles)+len(p.SysoFiles) > 0 || slices.ContainsFunc(slices.Concat(p.GoFiles, p.CgoFiles), func(f string) bool { return fileRisk(filepath.Join(p.Dir, f)) })
+				risky[i] = len(p.SFiles)+len(p.SysoFiles) > 0 || slices.ContainsFunc(slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles), func(f string) bool { return fileRisk(filepath.Join(p.Dir, f)) })
 			}
 		})
 	}
@@ -75,7 +75,7 @@ func compileFails(root, modRoot string, risky, tags []string) bool {
 	if len(risky) == 0 {
 		return false
 	}
-	out, _, err := goOutput(root, modRoot, []string{"list", "-e", "-export", "-json=ImportPath,Error,DepsErrors"}, risky, tags)
+	out, _, err := goOutput(root, modRoot, []string{"list", "-e", "-test", "-export", "-json=ImportPath,Error,DepsErrors"}, risky, tags)
 	if err != nil {
 		return true
 	}
