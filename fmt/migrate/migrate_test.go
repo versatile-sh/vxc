@@ -213,3 +213,83 @@ func TestOnlyUnsupportedFormattersExitOneWithAReason(t *testing.T) {
 		t.Fatalf("exit 1 without a reason on stderr: %q", errOut.String())
 	}
 }
+
+func TestMigrateV1DerivesFormattersAsGolangciLintMigrate(t *testing.T) {
+	cases := []struct {
+		name, golangci string
+		want           []string
+	}{
+		{"enable-all less disable", "linters:\n  enable-all: true\n  disable: [wsl, gci, gofmt]\n", []string{config.GoFumpt, config.GoImports}},
+		{"preset import", "linters:\n  disable-all: true\n  presets: [import]\n", []string{config.Gci, config.GoImports}},
+		{"preset format less disable", "linters:\n  presets: [format]\n  disable: [gci]\n", []string{config.GoFmt, config.GoFumpt, config.GoImports}},
+		{"enable less unknown", "linters:\n  enable: [gofmt, golines, errcheck]\n", []string{config.GoFmt}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			write(t, dir, ".golangci.yml", c.golangci)
+			res, err := migrate.Migrate(migrate.Find(dir))
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := config.Parse([]byte(res.Config))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(cfg.Enable, c.want) {
+				t.Errorf("enable = %v, want %v as golangci-lint migrate 2.15.0 writes formatters.enable", cfg.Enable, c.want)
+			}
+		})
+	}
+}
+
+func TestMigrateV1WritesTheFormatterExclusionsOfGolangciLintMigrate(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", `linters:
+  enable-all: true
+issues:
+  exclude-generated: strict
+  exclude-dirs: [terst]
+  exclude-files: [dbg/dbg.go]
+  exclude-rules:
+    - path: _test\.go
+      text: fieldalignment
+    - path: ^gen/
+      linters: [gofumpt]
+`)
+	res, err := migrate.Migrate(migrate.Find(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Parse([]byte(res.Config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"dbg/dbg.go", "terst", "third_party$", "builtin$", "examples$", "^gen/"}
+	if !slices.Equal(cfg.Exclusions.Paths, want) || cfg.Exclusions.Generated != config.GeneratedLax {
+		t.Errorf("exclusions %+v, want paths %v and generated lax", cfg.Exclusions, want)
+	}
+	write(t, dir, ".golangci.yml", "linters:\n  enable: [gofmt]\nissues:\n  exclude-dirs-use-default: false\n  exclude-dirs: [terst]\n")
+	if res, err = migrate.Migrate(migrate.Find(dir)); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err = config.Parse([]byte(res.Config)); err != nil || !slices.Equal(cfg.Exclusions.Paths, []string{"terst"}) {
+		t.Errorf("exclude-dirs-use-default false: paths %v %v, want only terst", cfg.Exclusions.Paths, err)
+	}
+}
+
+func TestMigrateV1PlainGofmtKeepsOnlyTheDefaultDirs(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", "linters:\n  enable: [errcheck]\nissues:\n  exclude-dirs: [terst]\n")
+	res, err := migrate.MigrateFmt(migrate.Find(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Parse([]byte(res.Config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(cfg.Exclusions.Paths, []string{"third_party$", "builtin$", "examples$"}) {
+		t.Errorf("paths %v: golangci-lint migrate writes exclude-dirs only when a formatter is enabled, the default dirs always", cfg.Exclusions.Paths)
+	}
+}
