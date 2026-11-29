@@ -6,11 +6,12 @@ root=$(cd "$1" && pwd)
 mod=$2
 cd "$root"
 paths=$(cat)
+[ ! -f "$mod/go.work" ] || export GOWORK=$root/$mod/go.work
 all=$(cd "$mod" && go list ./...)
 total=$(printf '%s\n' "$all" | grep -c . || true)
 fallback() { printf '%s %s\n./...\n' "$total" "$total"; exit 0; }
 if printf '%s\n' "$paths" | grep -Ev '^tools/[^/]*\.patch$' | grep -Eq '(^|/)go\.(mod|sum|work(\.sum)?)$|^mise\.toml$|^\.config/lint/|^tools/'; then fallback; fi
-mods=$(go list -m -f '{{.Path}} {{.Dir}}' | sed "s# $root/# #; s# $root\$# .#")
+mods=$("$lib/modules.sh")
 changed=$(mktemp)
 allf=$(mktemp)
 listf=$(mktemp)

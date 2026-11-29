@@ -270,7 +270,7 @@ func writeModFile(t *testing.T, path, body string) {
 func TestCheckReportsASymbolicLinkToAGoFile(t *testing.T) {
 	dir := checkModule(t, formattersConfig, map[string]string{"a.go": "package fx\n\nfunc f()  {}\n"})
 	if err := os.Symlink("a.go", filepath.Join(dir, "alink.go")); err != nil {
-		t.Skip(err)
+		t.Fatal(err)
 	}
 	found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), "gofmt", "strict")
 	if err != nil {
