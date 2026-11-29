@@ -165,6 +165,9 @@ type listError struct {
 type listedPackage struct {
 	Dir, ImportPath, ForTest                              string
 	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles, Imports []string
+	CompiledGoFiles                                       []string
+	ImportMap                                             map[string]string
+	Export                                                string
 	Error                                                 *listError
 	DepsErrors                                            []listError
 	SFiles, SysoFiles                                     []string
@@ -173,8 +176,9 @@ type listedPackage struct {
 }
 
 type listedModule struct {
-	Main    bool
-	Replace *struct{ Version string }
+	Main      bool
+	GoVersion string
+	Replace   *struct{ Version string }
 }
 
 type typecheckInput struct {
@@ -273,7 +277,7 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors,DepOnly,SFiles,SysoFiles,Standard,Module"
+const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,CompiledGoFiles,TestGoFiles,XTestGoFiles,Imports,ImportMap,EmbedFiles,Export,Error,DepsErrors,DepOnly,SFiles,SysoFiles,Standard,Module"
 
 func goList(root, modRoot string, patterns, tags []string, export, deps, noTests bool) (out []byte, dir string, err error) {
 	args := []string{"list", "-e", listFields}
@@ -281,7 +285,7 @@ func goList(root, modRoot string, patterns, tags []string, export, deps, noTests
 		args = append(args, "-test")
 	}
 	if export {
-		args = append(args, "-export")
+		args = append(args, "-compiled", "-export")
 	}
 	if export || deps {
 		args = append(args, "-deps")
@@ -314,6 +318,7 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, e
 		if out, dir, err = goList(root, modRoot, patterns, tags, true, true, noTests); err != nil {
 			return nil, nil, err
 		}
+		export = true
 	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
@@ -353,18 +358,29 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, e
 		c.logged = append(c.logged, lines...)
 	}
 	owns := unitIssues(units, name, typed, found)
+	checked := map[string]bool{}
 	for i, u := range units {
+		direct := fails != nil && fails.direct(u)
 		own := owns[i]
-		if fails != nil && fails.direct(u) {
+		switch {
+		case direct && export && u.pkg.Error == nil:
+			own = u.issues(name, typed, nil)
+			checked[u.pkg.ImportPath] = true
+		case direct:
 			own = slices.DeleteFunc(own, func(f port.Finding) bool { return strings.Contains(f.Message, "invalid type") })
 		}
 		candidate(u, own, nil)
-		if fails != nil && fails.direct(u) {
+		if direct {
 			more, lines := fails.report(u, name)
 			candidate(u, more, lines)
 		}
 	}
-	issues, logged := pickCandidate(all, cands)
+	issues, logged := pickCandidate(all, cands, func(c *typecheckCandidate) []port.Finding {
+		if !checked[c.unit.pkg.ImportPath] {
+			return nil
+		}
+		return fails.check(c.unit, name)
+	})
 	return rebase(issues, base), logged, nil
 }
 
@@ -593,7 +609,7 @@ type typecheckCandidate struct {
 	logged []string
 }
 
-func pickCandidate(all []listedPackage, cands map[string]*typecheckCandidate) ([]port.Finding, []string) {
+func pickCandidate(all []listedPackage, cands map[string]*typecheckCandidate, more func(*typecheckCandidate) []port.Finding) ([]port.Finding, []string) {
 	heights := importHeights(all)
 	low := -1
 	for id := range cands {
@@ -608,7 +624,7 @@ func pickCandidate(all []listedPackage, cands map[string]*typecheckCandidate) ([
 			continue
 		}
 		prior := len(issues)
-		for _, f := range cands[id].issues {
+		for _, f := range slices.Concat(cands[id].issues, more(cands[id])) {
 			if !slices.ContainsFunc(issues[:prior], func(i port.Finding) bool { return i.Pos == f.Pos && i.Message == f.Message }) {
 				issues = append(issues, f)
 			}

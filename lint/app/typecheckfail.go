@@ -1,8 +1,14 @@
 package app
 
 import (
+	"errors"
+	"go/ast"
+	"go/build"
+	"go/importer"
 	"go/parser"
 	"go/token"
+	"go/types"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +20,7 @@ import (
 
 type loadFailures struct {
 	pkgs map[string]*listedPackage
+	byID map[string]*listedPackage
 	leaf map[string]string
 	bare map[string][]bareError
 	memo map[string]bool
@@ -21,10 +28,11 @@ type loadFailures struct {
 }
 
 func newLoadFailures(all []listedPackage) *loadFailures {
-	f := &loadFailures{pkgs: map[string]*listedPackage{}, leaf: map[string]string{}, bare: map[string][]bareError{}, memo: map[string]bool{}}
+	f := &loadFailures{pkgs: map[string]*listedPackage{}, byID: map[string]*listedPackage{}, leaf: map[string]string{}, bare: map[string][]bareError{}, memo: map[string]bool{}}
 	f.cwd, _ = os.Getwd()
 	for i := range all {
 		p := &all[i]
+		f.byID[p.ImportPath] = p
 		if p.ForTest == "" && !strings.Contains(p.ImportPath, " ") {
 			f.pkgs[p.ImportPath] = p
 		}
@@ -187,4 +195,84 @@ func importCycle(e *listError) (string, bool) {
 		stack[i] = strings.TrimSuffix(p, " (test)")
 	}
 	return msg + ": import stack: [" + strings.Join(stack, " ") + "]", true
+}
+
+const cgoNotRun = "cgo preprocessing failed"
+
+var errNoExport = errors.New("no export data")
+
+func (f *loadFailures) check(u typecheckUnit, name func(string) string) []port.Finding {
+	files := u.pkg.CompiledGoFiles
+	if len(files) == 0 {
+		files = slices.Concat(u.pkg.GoFiles, u.pkg.CgoFiles)
+	}
+	fset := token.NewFileSet()
+	var syntax []*ast.File
+	for _, file := range files {
+		if ext := filepath.Ext(file); ext != ".go" && ext != "" {
+			continue
+		}
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(u.pkg.Dir, file)
+		}
+		parsed, err := parser.ParseFile(fset, file, nil, parser.ParseComments)
+		if err != nil {
+			return nil
+		}
+		syntax = append(syntax, parsed)
+	}
+	exported := func(path string) *listedPackage {
+		id := path
+		if m, ok := u.pkg.ImportMap[path]; ok {
+			id = m
+		}
+		if p := f.byID[id]; p != nil && p.Error == nil && p.Export != "" {
+			return p
+		}
+		return nil
+	}
+	gc := importer.ForCompiler(fset, "gc", func(path string) (io.ReadCloser, error) {
+		if p := exported(path); p != nil {
+			return os.Open(p.Export)
+		}
+		return nil, errNoExport
+	})
+	var out []port.Finding
+	conf := types.Config{
+		Importer: importerFunc(func(path string) (*types.Package, error) {
+			switch {
+			case path == "unsafe":
+				return types.Unsafe, nil
+			case path == "C":
+				return nil, errors.New(cgoNotRun)
+			case exported(path) == nil:
+				return nil, errNoExport
+			}
+			return gc.Import(path)
+		}),
+		GoVersion: goVersionOf(u.pkg),
+		Sizes:     types.SizesFor("gc", build.Default.GOARCH),
+		Error: func(err error) {
+			te, ok := errors.AsType[types.Error](err)
+			if !ok || strings.HasPrefix(te.Msg, "could not import ") && te.Msg != "could not import C ("+cgoNotRun+")" {
+				return
+			}
+			pos := te.Fset.Position(te.Pos)
+			out = append(out, port.Finding{Pos: token.Position{Filename: name(pos.Filename), Line: pos.Line, Column: pos.Column}, Rule: typecheckRule, Message: te.Msg})
+		},
+	}
+	path, _, _ := strings.Cut(u.pkg.ImportPath, " ")
+	_, _ = conf.Check(path, fset, syntax, nil)
+	return out
+}
+
+type importerFunc func(path string) (*types.Package, error)
+
+func (f importerFunc) Import(path string) (*types.Package, error) { return f(path) }
+
+func goVersionOf(p listedPackage) string {
+	if p.Module != nil && p.Module.GoVersion != "" {
+		return "go" + strings.TrimPrefix(p.Module.GoVersion, "go")
+	}
+	return ""
 }

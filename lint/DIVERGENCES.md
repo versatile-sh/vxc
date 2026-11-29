@@ -103,12 +103,6 @@ Status: documented in the depguard golden test (`lint/app/importpolicy_golden_te
 
 An import the loader rejects (an internal package of the standard library) is not noticed by vxlint. golangci-lint prints a `typecheck` issue for the package instead, and the depguard findings of the other files are not reported by it.
 
-## namedresult-29-type-error, namedresult-44-type-error-only, namedresult-45-unresolved-import-only
-
-Status: documented in the nonamedreturns golden test (`lint/app/namedresult_golden_test.go`), tracked separately.
-
-golangci-lint reports only the `typecheck` issues when a package does not type-check. vxlint reports the named results of the files it parses and prints no `typecheck` line.
-
 ## html-output-format
 
 Status: not rendered in v1. `output.formats.html` (and `-format html`) is not produced: golangci-lint's html template is GPL-3.0 and is not copied. A config that enables it still runs, and the migrate notes list it as unsupported. The other seven formats (text, json, tab, checkstyle, code-climate, junit-xml, sarif, teamcity) are rendered byte-identical to golangci-lint 2.15.0 (scenarios `output-format-*`).
@@ -145,6 +139,14 @@ Measured over 30 runs each (`golangci-lint run --allow-parallel-runners ./...`, 
 | imp4 (`a`, `c`, `e` tied) | all four lines 23, then four other sets (7) | all four 13, then four other sets (17) | `a` 19, `c` 11 (`-j 1`: `c` 18, `a` 12) |
 
 `vxlint` reports a fixed answer: the failing packages with the lowest import height in the go/packages import graph (the longest chain of imports down to a package with none, standard library included, cycle edges dropped as go/packages drops them), and every failing package tied at that height. That is the set golangci-lint reports when the packages of one height finish together, its most frequent output on the a separate change fixtures with the default concurrency. A golangci-lint run that lost a tie, ran with one slot, or let a deeper package finish first, reports a subset or a different package. Pinned by the tests of `lint/app/illtyped_run_test.go`.
+
+On a large repository the order follows golangci-lint's work, not the import height, and it can be the same in every run. golangci-lint analyzes a package that has tests through its test variant, which type-checks the test files too, and loads the package itself only as a dependency of its importers; that dependency never cancels the run. So when the failing package has large test files, an importer that reaches it through the plain package fails first and is the one reported, although it sits higher in the import graph. Measured on the acceptance run of 2026-11-28 (golangci-lint 2.15.0, at least 5 runs each): yetone/magpie reports `main` 7 runs out of 7, where vxlint reports `internal/gui`; binwiederhier/ntfy `test` 7 out of 7 (vxlint: `server`); goharbor/harbor `testing/server/v2.0/handler` 7 out of 7 (vxlint: it and `server/v2.0/handler`); milvus-io/milvus `internal/storage/localmigrate` 5 out of 5, which the height rule matches. Packages that finish together are reported at random: fatedier/frp (`web/frpc` 4, `web/frps` 2, both 1 of 7), MHSanaei/3x-ui (`internal/web` 5, with `main` 2 of 7), netbirdio/netbird (`client/ui` 4, `client/ui/services` 3 of 7), netdata/netdata (`odbcwrapper` 3, `odbcbridge` 2 of 5), cockroachdb/cockroach (`cloudpb` 3, `optional` 2 of 5). vxlint keeps the lowest-height rule: an estimate of golangci-lint's work matched the stable cases but needed fitted constants and moved milvus and cockroach away from golangci-lint, so it was rejected. `accept/known-differences.jsonl` lists each of these repositories, limited to `typecheck` and the messages of the packages involved.
+
+## typecheck-cgo-output
+
+Status: a nondeterminism of the go toolchain, not of vxlint; seen by the acceptance harness on photoprism/photoprism and sipeed/picoclaw.
+
+When a dependency's cgo fails (a missing C header), the `typecheck` message nests the compiler output of `go list -export`, and that output names a different source file of the package from run to run, sometimes with the error of more than one file: `go list -export` on `github.com/wamuir/graft/tensorflow` printed `version.go` 4 times and `status.go` 2 times in 6 runs. golangci-lint and vxlint each run `go list`, so the nested text differs while the finding, its position and the rest of the message are the same. `accept/known-differences.jsonl` lists these messages for the two repositories, limited to the `message` class.
 
 ## acceptance-small-causes
 
