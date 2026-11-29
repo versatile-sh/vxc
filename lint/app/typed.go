@@ -194,6 +194,7 @@ type typecheckInput struct {
 	untyped   bool
 	base      string
 	noTests   bool
+	broken    []string
 }
 
 func (in typecheckInput) needsExport(typed bool, checked int) bool {
@@ -243,7 +244,8 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
-	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, in.needsExport(typed, checked), in.noTests, checks)
+	hinted := checked > 0 || len(in.broken) > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0
+	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, tags: in.tags, typed: typed, noTests: in.noTests, found: checks, hinted: hinted}.typecheck(in.base, patterns, in.needsExport(typed, checked), in.broken)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -309,34 +311,63 @@ func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, stri
 	return out, dir, err
 }
 
-func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, export, noTests bool, found []port.Finding) ([]port.Finding, []string, error) {
-	out, dir, err := goList(root, modRoot, patterns, tags, export, typed, noTests)
+type peer struct {
+	root, modRoot  string
+	tags           []string
+	typed, noTests bool
+	hinted         bool
+	found          []port.Finding
+}
+
+func (p peer) list(patterns []string, export bool) ([]byte, string, error) {
+	return goList(p.root, p.modRoot, patterns, p.tags, export, p.typed, p.noTests)
+}
+
+func (p peer) typecheck(base string, patterns []string, export bool, broken []string) ([]port.Finding, []string, error) {
+	if p.typed && export && p.hinted {
+		if issues, logged, ok := p.narrow(patterns, broken); ok {
+			return rebase(issues, base), logged, nil
+		}
+	}
+	out, dir, err := p.list(patterns, export)
 	if err != nil {
 		return nil, nil, err
 	}
-	if typed && !export && compileFails(root, modRoot, gcOnlyRisk(decodeList(out)), tags) {
-		if out, dir, err = goList(root, modRoot, patterns, tags, true, true, noTests); err != nil {
+	if p.typed && !export && compileFails(p.root, p.modRoot, gcOnlyRisk(decodeList(out)), p.tags) {
+		if out, dir, err = p.list(patterns, true); err != nil {
 			return nil, nil, err
 		}
 		export = true
 	}
-	absRoot, err := filepath.Abs(root)
+	issues, logged, _, err := p.judge(out, dir, export)
+	return rebase(issues, base), logged, err
+}
+
+func (p peer) namer(dir string) (func(string) string, error) {
+	absRoot, err := filepath.Abs(p.root)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	name := func(file string) string {
+	return func(file string) string {
 		if !filepath.IsAbs(file) {
 			file = filepath.Join(dir, file)
 		}
 		if rel, err := filepath.Rel(absRoot, file); err == nil {
-			return filepath.Join(root, rel)
+			return filepath.Join(p.root, rel)
 		}
 		return file
+	}, nil
+}
+
+func (p peer) judge(out []byte, dir string, export bool) (issues []port.Finding, logged []string, low int, err error) {
+	name, err := p.namer(dir)
+	if err != nil {
+		return nil, nil, -1, err
 	}
 	units := typecheckUnits(out)
 	all := decodeList(out)
 	var fails *loadFailures
-	if typed {
+	if p.typed {
 		fails = newLoadFailures(all)
 	}
 	cands := map[string]*typecheckCandidate{}
@@ -357,14 +388,14 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, e
 		}
 		c.logged = append(c.logged, lines...)
 	}
-	owns := unitIssues(units, name, typed, found)
+	owns := unitIssues(units, name, p.typed, p.found)
 	checked := map[string]bool{}
 	for i, u := range units {
 		direct := fails != nil && fails.direct(u)
 		own := owns[i]
 		switch {
 		case direct && export && u.pkg.Error == nil:
-			own = u.issues(name, typed, nil)
+			own = u.issues(name, p.typed, nil)
 			checked[u.pkg.ImportPath] = true
 		case direct:
 			own = slices.DeleteFunc(own, func(f port.Finding) bool { return strings.Contains(f.Message, "invalid type") })
@@ -375,13 +406,127 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, e
 			candidate(u, more, lines)
 		}
 	}
-	issues, logged := pickCandidate(all, cands, func(c *typecheckCandidate) []port.Finding {
+	issues, logged, low = pickCandidate(all, cands, func(c *typecheckCandidate) []port.Finding {
 		if !checked[c.unit.pkg.ImportPath] {
 			return nil
 		}
 		return fails.check(c.unit, name)
 	})
-	return rebase(issues, base), logged, nil
+	return issues, logged, low, nil
+}
+
+func (p peer) narrow(patterns, broken []string) ([]port.Finding, []string, bool) {
+	out, dir, err := p.list(patterns, false)
+	if err != nil {
+		return nil, nil, false
+	}
+	plain := decodeList(out)
+	name, err := p.namer(dir)
+	if err != nil || slices.ContainsFunc(plain, unplaced) {
+		return nil, nil, false
+	}
+	units, heights := typecheckUnits(out), importHeights(plain)
+	limit := failingHeight(plain, units, heights, name, p.found, broken)
+	for range 2 {
+		dirs, roots := map[string]bool{}, map[string]bool{}
+		for _, u := range units {
+			roots[u.pkg.Dir] = true
+			if heights[u.pkg.ImportPath] <= limit {
+				dirs[u.pkg.Dir] = true
+			}
+		}
+		if len(dirs) == 0 || len(dirs) == len(roots) {
+			return nil, nil, false
+		}
+		narrowed, dir, err := p.list(slices.Sorted(maps.Keys(dirs)), true)
+		if err != nil || !sameLoad(plain, decodeList(narrowed)) {
+			return nil, nil, false
+		}
+		issues, logged, low, err := p.judge(narrowed, dir, true)
+		switch {
+		case err != nil || low < 0:
+			return nil, nil, false
+		case low <= limit:
+			return issues, logged, true
+		}
+		limit = low
+	}
+	return nil, nil, false
+}
+
+func unplaced(l listedPackage) bool {
+	loose := func(e listError) bool { return e.Pos == "" || strings.Contains(e.Err, "import cycle") }
+	return l.Error != nil && loose(*l.Error) || slices.ContainsFunc(l.DepsErrors, loose)
+}
+
+func failingHeight(all []listedPackage, units []typecheckUnit, heights map[string]int, name func(string) string, found []port.Finding, broken []string) int {
+	files := map[string]bool{}
+	for _, f := range found {
+		if f.Rule == typecheckRule {
+			files[filepath.Clean(f.Pos.Filename)] = true
+		}
+	}
+	byID := make(map[string]*listedPackage, len(all))
+	for i := range all {
+		byID[all[i].ImportPath] = &all[i]
+	}
+	bad := map[string]bool{}
+	for _, id := range broken {
+		path, _, _ := strings.Cut(id, " ")
+		bad[path] = true
+	}
+	for _, l := range all {
+		if l.Error != nil {
+			path, _, _ := strings.Cut(l.ImportPath, " ")
+			bad[path] = true
+		}
+	}
+	reach := map[string]bool{}
+	var reaches func(id string) bool
+	reaches = func(id string) bool {
+		if v, ok := reach[id]; ok {
+			return v
+		}
+		reach[id] = false
+		path, _, _ := strings.Cut(id, " ")
+		v := bad[path]
+		if l := byID[id]; l != nil && !v {
+			v = slices.ContainsFunc(l.Imports, reaches)
+		}
+		reach[id] = v
+		return v
+	}
+	limit := -1
+	for _, u := range units {
+		h := heights[u.pkg.ImportPath]
+		if limit >= 0 && h >= limit {
+			continue
+		}
+		if (len(bad) > 0 && reaches(u.pkg.ImportPath)) || slices.ContainsFunc(u.files, func(f string) bool { return files[name(filepath.Join(u.pkg.Dir, f))] }) {
+			limit = h
+		}
+	}
+	return limit
+}
+
+func sameLoad(plain, exported []listedPackage) bool {
+	byID := make(map[string]*listedPackage, len(plain))
+	for i := range plain {
+		byID[plain[i].ImportPath] = &plain[i]
+	}
+	loadError := func(e listError) bool { return !strings.HasPrefix(e.Err, "# ") }
+	same := func(a, b listError) bool { return a.Pos == b.Pos && a.Err == b.Err }
+	return !slices.ContainsFunc(exported, func(l listedPackage) bool {
+		was := byID[l.ImportPath]
+		if was == nil || slices.ContainsFunc(was.Imports, func(imp string) bool { return !slices.Contains(l.Imports, imp) }) {
+			return true
+		}
+		if l.Error != nil && loadError(*l.Error) && (was.Error == nil || !same(*was.Error, *l.Error)) || l.Error == nil && was.Error != nil {
+			return true
+		}
+		deps := slices.DeleteFunc(slices.Clone(l.DepsErrors), func(e listError) bool { return !loadError(e) })
+		return !slices.EqualFunc(deps, was.DepsErrors, same)
+	})
 }
 
 type typecheckUnit struct {
@@ -609,7 +754,7 @@ type typecheckCandidate struct {
 	logged []string
 }
 
-func pickCandidate(all []listedPackage, cands map[string]*typecheckCandidate, more func(*typecheckCandidate) []port.Finding) ([]port.Finding, []string) {
+func pickCandidate(all []listedPackage, cands map[string]*typecheckCandidate, more func(*typecheckCandidate) []port.Finding) ([]port.Finding, []string, int) {
 	heights := importHeights(all)
 	low := -1
 	for id := range cands {
@@ -635,7 +780,7 @@ func pickCandidate(all []listedPackage, cands map[string]*typecheckCandidate, mo
 			}
 		}
 	}
-	return issues, logged
+	return issues, logged, low
 }
 
 func importHeights(all []listedPackage) map[string]int {
