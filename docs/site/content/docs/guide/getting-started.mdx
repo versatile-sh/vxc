@@ -1,6 +1,6 @@
 ---
 title: "Getting started"
-description: "Install vxc with go install and run it on a module."
+description: "Install vxc from a release archive, with go install or as a GitHub Action, move a golangci-lint config with vxc migrate, and run it on a module."
 ---
 
 ## Install
@@ -8,13 +8,37 @@ description: "Install vxc with go install and run it on a module."
 One binary runs every tool:
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@latest
 vxc lint      # the linter
 vxc fmt -l .  # the formatter
 vxc test      # go test on the packages a change can affect
+vxc migrate   # one vxc.yml from a .golangci.yml
 ```
 
-`vxc.versatile.sh/cmd/vxc` resolves from the first release that ships `vxc`. Each tool also installs as its own binary, with the same flags:
+`vxc lint` runs the typed analyzers (`govet`, `staticcheck` and the hosted golangci-lint linters) in a second binary, `vxc-typed`, which it finds next to itself, else on `PATH`. Install both.
+
+### From a release archive
+
+Each release has an archive per platform, Linux and macOS on amd64 and arm64, and a `SHA256SUMS` file. Check the archive against it before you run anything from it:
+
+```sh
+v=1.0.0 os=linux arch=amd64   # os: linux or darwin; arch: amd64 or arm64
+base=https://github.com/versatile-sh/vxc/releases/download/v$v
+curl -fsSLO "$base/vxc_${v}_${os}_${arch}.tar.gz"
+curl -fsSLO "$base/SHA256SUMS"
+grep " vxc_${v}_${os}_${arch}.tar.gz\$" SHA256SUMS | sha256sum -c -   # on macOS: shasum -a 256 -c -
+tar -xzf "vxc_${v}_${os}_${arch}.tar.gz"
+install "vxc_${v}_${os}_${arch}/vxc" "vxc_${v}_${os}_${arch}/vxc-typed" ~/.local/bin/
+```
+
+The archive also holds `vxlint`, `vxfmt` and `vxtest`, the same tools as their own binaries, with `LICENSE`, `NOTICE`, `README.md` and `CHANGELOG.md`.
+
+### With go install
+
+```sh
+go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
+```
+
+Each tool also installs as its own binary, with the same flags; this `vxlint` links the typed engine, so it needs no `vxc-typed`:
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
@@ -22,15 +46,43 @@ go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
 go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
 ```
 
-The binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. To pin a release, use its version instead of `latest`, such as `@v0.3.0`.
+The binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. To pin a release, use its version instead of `latest`, such as `@v1.0.0`.
+
+### In GitHub Actions
+
+```yaml
+- uses: actions/checkout@v7
+- uses: actions/setup-go@v7
+  with:
+    go-version-file: go.mod
+- uses: versatile-sh/vxc@v1.0.0
+  with:
+    only-new-issues: true
+```
+
+The action installs the release archive of its own tag, checked against `SHA256SUMS`, keeps the vxc cache between runs, and prints findings as annotations. Its inputs and a complete workflow: [CI](/docs/guide/linter/ci#github-actions).
 
 ### Which Go you need
 
-Any Go from 1.21 on runs these commands. vxlint, vxfmt and `vxc` are built with Go 1.27.3; when your Go is older, `go install` downloads that toolchain by itself (`GOTOOLCHAIN=auto`, the default) and your own Go stays as it is. vxfmt needs that exact release because its output is byte-identical to gofmt of Go 1.27.3. vxtest builds with Go 1.26 or later.
+A binary from a release archive runs without Go for the syntax rules and the formatter. The typed analyzers type-check your packages, so they need a `go` command on `PATH` and the module's dependencies, as `go vet` does.
+
+With `go install`, any Go from 1.21 on runs the commands above. vxlint, vxfmt and `vxc` are built with Go 1.27.3; when your Go is older, `go install` downloads that toolchain by itself (`GOTOOLCHAIN=auto`, the default) and your own Go stays as it is. vxfmt needs that exact release because its output is byte-identical to gofmt of Go 1.27.3. vxtest builds with Go 1.26 or later.
 
 The code you lint, format or test can declare any `go` version in its `go.mod`.
 
-Prebuilt binaries, which need no Go at all, an install script, a Homebrew tap and a mise entry are coming with the release archives.
+An install script, a Homebrew tap and a mise entry are not available yet.
+
+## Move from golangci-lint
+
+With a `.golangci.yml` in the module, `vxc lint` reads it as it is. To move to one `vxc.yml`, run `vxc migrate` first: it prints the file it would write and a report of what it carries over in full, in part, or not at all.
+
+```sh
+vxc migrate          # dry run: the report and the proposed vxc.yml
+vxc migrate -write   # write vxc.yml
+vxc migrate -strict  # exit 3 and write nothing when vxc.yml would not carry every linter, formatter and setting
+```
+
+`vxc migrate` never edits or deletes the `.golangci.yml`. When the report names a linter that vxc does not run, keep golangci-lint for it. Every mapping: [Migrate](/docs/guide/linter/migrate).
 
 ## Run it
 
