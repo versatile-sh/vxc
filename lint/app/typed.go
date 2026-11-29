@@ -200,13 +200,13 @@ func (in typecheckInput) needsExport(typed bool, checked int) bool {
 	return typed && (in.untyped || in.degraded || checked > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0)
 }
 
-func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string) {
+func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string, dropped bool) {
 	found, failed, logged := runWideTypecheck(in)
 	for _, l := range logged {
 		fmt.Fprintln(errOut, "typechecking error: "+l)
 	}
 	if failed {
-		return found, nil, nil, logged
+		return found, nil, nil, logged, true
 	}
 	for _, e := range in.parseErrs {
 		fmt.Fprintln(errOut, e)
@@ -214,7 +214,7 @@ func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding,
 	for _, e := range in.loadErrs {
 		fmt.Fprintln(errOut, e)
 	}
-	return found, in.parseErrs, in.loadErrs, nil
+	return found, in.parseErrs, in.loadErrs, nil, false
 }
 
 func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, logged []string) {
