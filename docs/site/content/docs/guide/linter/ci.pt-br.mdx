@@ -1,14 +1,14 @@
 ---
 title: "CI e outras configurações"
-description: "Rode o vxlint no GitHub Actions, no GitLab CI e em hooks do git, com -full-parse, anotações ou SARIF."
+description: "Rode o vxlint no GitHub Actions com a action do vxc, no GitLab CI e em hooks do git, com -full-parse, anotações ou SARIF."
 status: available
 ---
 
-{/* i18n-meta:9b5cff98d1d6 */}
+{/* i18n-meta:36a76370cef3 */}
 
-{/* i18n-section:6138ee6e3ecd */}
+{/* i18n-section:c276d494f7d0 */}
 
-O vxlint precisa de uma toolchain Go para compilar e de mais nada em tempo de execução: sem download de módulos, sem cache de build. Um job de CI compila, executa e falha com código de saída 1 ou 2.
+Um job de CI instala uma versão fixada, roda e falha com código de saída 1 ou 2. As regras de sintaxe só leem o código-fonte; os analisadores tipados também precisam de um comando `go` e das dependências do módulo, como o `go vet`.
 
 {/* i18n-section:f0b03bc28fb6 */}
 
@@ -17,46 +17,65 @@ O vxlint precisa de uma toolchain Go para compilar e de mais nada em tempo de ex
 - Passe `-full-parse`, ou defina `full-parse: true` em `.vxlint.yml`. Sem isso, o vxlint pula corpos de função que nenhuma regra lê, e um erro de sintaxe dentro de um deles passa na etapa de lint.
 - Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como configuração inválida ou arquivo que não faz parse. Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. [Códigos de saída](/docs/guide/linter/exit-codes).
 
-{/* i18n-section:b52adc8e921e */}
+{/* i18n-section:f712a8225c8a */}
 
 ## Instalar na CI
 
-Fixe uma release, para que uma regra nova não mude um build sozinha:
+Fixe uma versão, para que uma regra nova não mude um build por conta própria. Use o arquivo da versão para o runner, conferido com o `SHA256SUMS` da versão ([Primeiros passos](/docs/guide/getting-started)), ou compile:
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
 ```
 
-O build leva alguns segundos e exige Go 1.27.3 ou superior.
+O build leva alguns segundos e precisa do Go 1.21 ou mais recente, que baixa o toolchain Go 1.27.3 com que o vxc é compilado. O `vxc lint` aceita as flags do vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v1.0.0` instala só o vxlint.
 
-{/* i18n-section:11e6abb0b63a */}
+{/* i18n-section:7d7e952193c5 */}
 
 ## GitHub Actions
 
-`.github/workflows/vxlint.yml`:
+A action do vxc instala o arquivo da versão da sua tag, conferido com o `SHA256SUMS`, guarda o cache do vxc entre execuções e roda `vxc lint -format github`. `.github/workflows/vxc.yml`:
 
 ```yaml
-name: vxlint
+name: vxc
 on:
   pull_request:
   push:
     branches: [main]
 permissions:
   contents: read
+  pull-requests: read
 jobs:
-  vxlint:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27.3"
-          cache: false
-      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
-      - run: vxlint -full-parse -format github .
+          go-version-file: go.mod
+      - uses: versatile-sh/vxc@v1.0.0
+        with:
+          only-new-issues: true
 ```
 
-`-format github` imprime cada achado como um comando de workflow, que o GitHub mostra como anotação na linha alterada. Um achado `warn` vira `::warning`:
+| Entrada | Padrão | Faz |
+|---|---|---|
+| `version` | a versão da tag da action | A versão do vxc a instalar, como `1.0.0`. Obrigatória quando a action é fixada por SHA de commit |
+| `working-directory` | `.` | Onde o `vxc lint` roda |
+| `args` | `-full-parse` | Flags e um diretório para o `vxc lint`, depois de `-format github` |
+| `only-new-issues` | `false` | `true` mostra só os achados em linhas que a mudança adiciona: o patch do pull request (`-new-from-patch`) em `pull_request`, o intervalo enviado (`-new-from-rev`) em `push`, todos os achados em outros eventos ou quando o commit anterior de um push não pode ser baixado |
+| `cache` | `true` | Guarda o cache do vxc com `actions/cache`, com chave pela versão, pelo runner e pelo hash do `go.sum` e das configurações de lint; ele é salvo também quando o passo de lint falha |
+| `github-token` | `github.token` | Lê o patch do pull request para `only-new-issues`; precisa de `pull-requests: read` |
+
+O runner precisa ser Linux ou macOS. Para fixar a action por SHA de commit, defina também `version`: `uses: versatile-sh/vxc@<sha>` com `version: 1.0.0`.
+
+Sem a action, o mesmo job com `go install`:
+
+```yaml
+      - run: go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+      - run: vxc lint -full-parse -format github .
+```
+
+`-format github` imprime cada achado como um comando de workflow, que o GitHub mostra como uma anotação na linha alterada. Um achado `warn` vira `::warning`:
 
 ```text
 $ vxlint -config recommended.yml -format github .
@@ -69,7 +88,7 @@ $ vxlint -config recommended.yml -format github .
 files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
 ```
 
-O vxlint não detecta o GitHub Actions: sem `-format github`, imprime texto simples. Fixe cada action em um SHA de commit no seu próprio workflow.
+O vxlint não detecta o GitHub Actions: sem `-format github` ele imprime texto simples. Fixe cada action em um SHA de commit no seu próprio workflow.
 
 {/* i18n-section:763ac8e39477 */}
 
@@ -86,7 +105,7 @@ O vxlint não detecta o GitHub Actions: sem `-format github`, imprime texto simp
 
 O job precisa de `security-events: write`. `if: always()` envia o arquivo quando o vxlint sai com 1. O formato SARIF: [Formatos de saída](/docs/guide/linter/output-formats#sarif).
 
-{/* i18n-section:a80f90bc7b42 */}
+{/* i18n-section:9df938005df2 */}
 
 ## GitLab CI
 
@@ -95,11 +114,11 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
-    - vxlint -full-parse .
+    - go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+    - vxc lint -full-parse .
 ```
 
-O vxlint não tem formato GitLab Code Quality nem JUnit. O job falha com código de saída 1 ou 2, e o log lista cada achado como `file:line:col: message`.
+O vxlint não tem formato GitLab Code Quality nem JUnit. O job falha com código de saída 1 ou 2, e o log lista cada achado como `arquivo:linha:coluna: mensagem`.
 
 {/* i18n-section:3192e39c775f */}
 
@@ -175,8 +194,8 @@ vxlint...................................................................Failed
 exec vxlint -full-parse
 ```
 
-{/* i18n-section:ad86cfa0597e */}
+{/* i18n-section:ce704379e7e2 */}
 
 ## Cache
 
-Não há nada para cachear. Um linter tipado em um runner novo compila todas as dependências primeiro; o vxlint só faz parse do código-fonte. Os números a frio e a quente: [Benchmarks](/docs/guide/benchmarks).
+As regras de sintaxe só analisam o código-fonte, então não precisam de cache. Os analisadores tipados guardam os pacotes que verificaram no cache do vxc (`-cache-dir`, padrão `vxc` no diretório de cache do usuário), e uma execução sobre pacotes sem mudança os lê de volta. A action guarda essa pasta entre execuções; em outra CI, guarde-a com o cache da CI e passe `-cache-dir`. Um armazenamento compartilhado para muitos runners: `-remote-cache`. Os números a frio e a quente: [Benchmarks](/docs/guide/benchmarks).
