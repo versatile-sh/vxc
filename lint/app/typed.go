@@ -352,8 +352,9 @@ func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, e
 		}
 		c.logged = append(c.logged, lines...)
 	}
-	for _, u := range units {
-		own := u.issues(name, typed, found)
+	owns := unitIssues(units, name, typed, found)
+	for i, u := range units {
+		own := owns[i]
 		if fails != nil && fails.direct(u) {
 			own = slices.DeleteFunc(own, func(f port.Finding) bool { return strings.Contains(f.Message, "invalid type") })
 		}
@@ -422,6 +423,21 @@ func typecheckUnits(out []byte) []typecheckUnit {
 		list = append(list, units[k])
 	}
 	return list
+}
+
+func unitIssues(units []typecheckUnit, name func(string) string, typed bool, found []port.Finding) [][]port.Finding {
+	out := make([][]port.Finding, len(units))
+	var wg sync.WaitGroup
+	var next atomic.Int64
+	for range min(runtime.GOMAXPROCS(0), len(units)) {
+		wg.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(units); i = int(next.Add(1)) - 1 {
+				out[i] = units[i].issues(name, typed, found)
+			}
+		})
+	}
+	wg.Wait()
+	return out
 }
 
 func (u typecheckUnit) issues(name func(string) string, typed bool, found []port.Finding) []port.Finding {
