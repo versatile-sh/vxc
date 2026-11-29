@@ -464,27 +464,6 @@ func depguardFiles(files []string) (kind string, skip, rest []string) {
 	return
 }
 
-func staticcheckDoc(checks []string) bool {
-	state := map[string]bool{}
-	for _, c := range checks {
-		neg := strings.HasPrefix(c, "-")
-		c = strings.TrimPrefix(c, "-")
-		for _, id := range docChecks {
-			if matchCheck(c, id) {
-				state[id] = !neg
-			}
-		}
-	}
-	for _, on := range state {
-		if on {
-			return true
-		}
-	}
-	return false
-}
-
-var docChecks = []string{"ST1000", "ST1020", "ST1021", "ST1022"}
-
 func (p *plan) hostSettings(d *doc, name string, s map[string]any) (Status, string) {
 	if name == "gocritic" {
 		s = p.ruleguardPaths(s)
