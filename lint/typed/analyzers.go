@@ -189,7 +189,7 @@ func settingsFailure(name string, err error) error {
 	if name == "revive" || strings.HasPrefix(name, "import") {
 		code = 7
 	}
-	return &typedapi.SettingsError{Code: code, Err: err}
+	return &typedapi.ExitError{Code: code, Err: err}
 }
 
 // SetWorkdir sets the directory the hosted dupl and goconst name the other copy of a duplicate relative to.

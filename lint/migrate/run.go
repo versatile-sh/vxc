@@ -28,6 +28,7 @@ func (p *plan) run(d *doc, m map[string]any, source string) int {
 	looseInt(d, run, "run", "concurrency", 0)
 	p.timeout = checkTimeout(d, run)
 	checkChoice(d, run, "modules-download-mode", "invalid modules download path %s, only (mod|readonly|vendor) allowed", "mod", "readonly", "vendor")
+	p.mod = d.str(run, "modules-download-mode")
 	checkChoice(d, run, "relative-path-mode", "get base path: unknown relative path mode: %s", "gomod", "gitroot", "cfg", "wd")
 	checkSortOrder(d, d.obj(m, "output"))
 	p.keyNotes(d, m, source)

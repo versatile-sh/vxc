@@ -113,7 +113,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	env, pkgs, err := opts.Loader.Load(ctx, opts.Dir, opts.Patterns)
 	end()
 	if err != nil {
-		return Result{}, err
+		return Result{}, loadFailure(err)
 	}
 	if opts.NoTests {
 		pkgs = withoutTests(pkgs)

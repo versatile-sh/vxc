@@ -57,6 +57,9 @@ func (k KitLoad) List(ctx context.Context, dir string, patterns []string) ([]*Pa
 	if len(k.Tags) > 0 {
 		cfg.Tags = k.Tags
 	}
+	if cfg.Mod == "mod" && cfg.GOWORK != "off" {
+		return fallback()
+	}
 	res, err := load.Load(cfg, patterns...)
 	if err != nil {
 		return fallback()

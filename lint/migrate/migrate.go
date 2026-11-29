@@ -49,6 +49,8 @@ type Result struct {
 	Generated string `json:"-"`
 	// Base is the folder golangci-lint names files relative to (run.relative-path-mode), else empty.
 	Base string `json:"-"`
+	// Mod is the -mod that run.modules-download-mode sets for the packages vxlint loads, else empty.
+	Mod string `json:"-"`
 }
 
 // Counts totals the report by status.
@@ -269,6 +271,7 @@ func migrateAt(dir, modRoot string, always bool, file string, builtin bool) (*Re
 			res.Generated = p.generatedMode(d, m, s)
 			res.ExitCode = p.run(d, m, s)
 			res.Timeout = p.timeout
+			res.Mod = p.mod
 			res.Output = p.output(d, m, s)
 			return kind, nil
 		})
