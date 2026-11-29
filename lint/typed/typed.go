@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"go/token"
 	"go/types"
+	"os"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
@@ -38,6 +40,7 @@ type Levers struct {
 	SharedImports     bool
 	Native            bool
 	NativeIR          bool
+	VendorDeps        bool
 }
 
 // DefaultBudget is the smallest source size of packages checked at once, the cap on a machine with little memory.
@@ -49,10 +52,10 @@ func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 // AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
 // native.AwaitingFlip on their ports.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true}
 }
 
-// Options configures one run. A nil Store runs without a cache; DepStore keeps GOROOT and module-cache packages apart.
+// Options configures one run. A nil Store runs without a cache; DepStore keeps GOROOT, module-cache and vendored packages apart.
 // Version and Settings salt every key; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted.
 type Options struct {
 	Dir         string
@@ -192,8 +195,9 @@ type graph struct {
 	plans     map[string]*runPlan
 	outScope  *runPlan
 
-	universe *Universe
-	want     *wantSet
+	universe   *Universe
+	want       *wantSet
+	vendorDirs []string
 
 	cacheErr atomic.Pointer[error]
 	noSave   atomic.Bool
@@ -216,6 +220,11 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		g.facts = factAnalyzers(append(all, enabled...))
 	}
 	g.factTypes = factTypesOf(append(enabled, g.facts...))
+	for _, f := range []string{env.GoWork, env.GoMod} {
+		if f != "" && f != "off" && f != os.DevNull {
+			g.vendorDirs = append(g.vendorDirs, filepath.Join(filepath.Dir(f), "vendor")+string(filepath.Separator))
+		}
+	}
 	g.factsKey, g.plans = runKey(g.facts, nil), map[string]*runPlan{}
 	var errs []failure
 	tested := map[string]bool{}

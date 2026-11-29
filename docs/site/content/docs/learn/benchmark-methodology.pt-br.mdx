@@ -51,7 +51,7 @@ Antes de qualquer medição, em cada corpus:
 
 A verificação é o teste de paridade em `lint/internal/paritytest`: `VX_PARITY_DIR=<corpus> go test -tags parity -count=1 -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest`. As contagens de achados que ele confirmou estão nos resultados, por corpus e regra.
 
-{/* i18n-section:c7dff025cb0b */}
+{/* i18n-section:96b6552ca92a */}
 
 ## Aquecido e frio
 
@@ -62,7 +62,7 @@ A verificação é o teste de paridade em `lint/internal/paritytest`: `VX_PARITY
 
 O golangci-lint indexa seu cache de resultados só pelo conteúdo dos arquivos, não pelo ambiente: os mesmos arquivos analisados com `GOOS=windows` e depois no Linux repetem os problemas do Windows (reproduzido com o golangci-lint 2.15.0: um `b_windows.go` com um `init` é reportado no Linux a partir do cache compartilhado, e não com um vazio). Então uma execução que muda `GOOS`, `GOARCH`, tags ou `CGO_ENABLED` nunca compartilha um cache do golangci-lint com uma execução em outro ambiente: cada ambiente recebe sua própria pasta de cache (`GOLANGCI_LINT_CACHE`), como faz a suíte de conformidade, ou o cache é esvaziado. Um cache compartilhado creditaria ao golangci-lint um trabalho que ele não fez e poderia reportar achados errados para o build.
 
-O cache do vxlint tem camadas de resultados e uma camada de dependências. As camadas de resultados são `lint/` (resultados por arquivo das regras de sintaxe) e `typed/` (os pacotes tipados e as listagens do projeto). A camada de dependências é `typed-deps/` e `load/`: os pacotes tipados e as listagens da biblioteca padrão e do cache de módulos, que nunca mudam.
+O cache do vxlint tem camadas de resultados e uma camada de dependências. As camadas de resultados são `lint/` (resultados por arquivo das regras de sintaxe) e `typed/` (os pacotes tipados e as listagens do projeto). A camada de dependências é `typed-deps/` e `load/`: os pacotes tipados e as listagens da biblioteca padrão, do cache de módulos e da pasta `vendor/` do módulo (pacotes vendorizados com chave pelo conteúdo dos arquivos).
 
 No cenário aquecido, todo par mantém seu cache de build do Go. Seus export data e resultados de vet para a biblioteca padrão e as dependências do cache de módulos são seu estado aquecido (a execução aquecida do go vet os repete a partir do `GOCACHE`), e só seu cache de resultados é esvaziado. O vxlint faz o trabalho equivalente: `vxlint cache clean -results` antes de cada execução esvazia as camadas de resultados e mantém a camada de dependências aquecida. Uma medição de regra de sintaxe não tem trabalho de dependência, então para ela isto é o mesmo trabalho que `-no-cache`, que essas medições usam. O frio apaga todas as camadas. Uma repetição servida pelos caches de resultados é seu próprio cenário (`rerun`), com toda ferramenta em cache. O cache de download de módulos continua cheio nos dois cenários: nenhum tempo de rede é medido. Um runner de CI que restaura um cache de build fica mais perto do aquecido.
 
@@ -118,8 +118,6 @@ Cada veredito traz metas ao lado da sua medição. Uma meta é atingida quando a
 Acima de toda meta fica o piso: a meta do vxc é pelo menos 10x contra todo par em todo cenário, em tempo de parede, tempo de CPU, memória de pico e, onde os dois registros as têm, instruções. Um par ou métrica sem registro é não medido, o que não é atingido. A memória de pico é julgada como o conjunto de trabalho acima do processo ocioso de cada lado (idle_rss_mb, o mesmo binário sem trabalho, medido no mesmo registro; o RSS bruto segue registrado e mostrado), e a do vxtest como o seu próprio processo contra o comando go, sem os binários de teste (decisões I1 e I6 do dono, 2026-11-22). [O piso de 10x](/docs/guide/benchmarks#the-10x-floor) lista cada par, corpus, cenário e métrica abaixo dele, e `mise run bench:verdict` falha enquanto qualquer um estiver listado. Uma execução em cache do vxc só conta contra um par sob a regra de justiça do cache: o par não tem cache equivalente, ou roda com o cache que os seus usuários têm.
 
 Acima de toda meta fica o piso: a meta do vxc é ser pelo menos 10x melhor que todo par em todo cenário, em tempo de parede, tempo de CPU, pico de memória e, onde os dois registros os têm, instruções. Um par ou métrica sem registro está sem medição, o que não conta como atingido. A memória de pico é julgada como o conjunto de trabalho acima do processo ocioso de cada lado (idle_rss_mb, o mesmo binário sem trabalho, medido no mesmo registro; o RSS bruto segue registrado e mostrado), e a do vxtest como o seu próprio processo contra o comando go, sem os binários de teste (decisões I1 e I6 do dono, 2026-11-22). A seção "The 10x floor" de `docs/benchmarks/results.md` lista cada par, corpus, cenário e métrica abaixo dele, e `mise run bench:verdict` falha enquanto houver algum na lista. Uma execução do vxc com cache só conta contra um par sob a regra de justiça de cache: o par não tem cache equivalente, ou roda com o cache que seus usuários têm. Uma linha só fica verde por registros: quando os dois lados de um cenário de `scenarios.json` são registrados com `mise run bench`, esse par substitui a linha de sessão do mesmo par, corpus e modo.
-
-{/* i18n-section:deea41349b9e */}
 
 {/* i18n-section:deea41349b9e */}
 
