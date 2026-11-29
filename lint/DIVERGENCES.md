@@ -154,6 +154,12 @@ Status: reference-binary toolchain skew, not a vxlint divergence.
 
 The upstream release binary of golangci-lint 2.15.0 is built with go1.27.0. Its importer reads export data up to version 4, and go1.27.3, the toolchain of the acceptance run, writes version 5 ([go.dev/issue/81188](https://go.dev/issue/81188)). revive's type check fails on every package, revive recovers from it, and every type-aware revive rule (`unhandled-error`, `epoch-naming`, `time-naming`, `time-equal`, `unexported-return`, `var-declaration` among them) reports nothing, with no error and exit 0. On k3s-io/k3s the release binary reports no `unhandled-error` finding; golangci-lint 2.15.0 built with go1.27.3 reports 148, exactly the findings vxlint reports. The acceptance harness (`accept/`) therefore builds golangci-lint 2.15.0 from its module with the toolchain of the run (`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0`, the module sum checked) and records, for every tool, the Go version that built it. golangci-lint's own cache keys its results on its version, not on the Go that built it, so a cache filled by the release binary hands its empty revive results to the rebuilt one: on k3s the rebuilt binary on such a cache reported 140, on a fresh cache 148. The harness keeps a golangci-lint cache per binary for that reason.
 
+## golangci-release-stdlib-version
+
+Status: reference-binary toolchain skew, not a vxlint divergence.
+
+golangci-lint 2.15.0 types the standard library, and a package outside any module, at `runtime.Version()` of its own binary (`goutil.CleanRuntimeVersion` in `pkg/goanalysis/runner_loadingpackage.go`), not at the version of the toolchain it runs. vxlint uses the version of the active toolchain, `go env GOVERSION` of the module with `GOTOOLCHAIN` honoured, which is what golangci-lint reports when it is built with that toolchain, as the acceptance harness builds it ([`golangci-release-export-data`](#golangci-release-export-data)). A golangci-lint built with an older Go, such as the upstream release binary built with go1.27.0, gives older-stdlib results under a newer toolchain: govet `inline` names `declared using go1.27.0` where vxlint names the toolchain's go1.27.3, and staticcheck SA1019 decides on the deprecations of the older release. When the toolchain is newer than the go/types of the vxlint binary, vxlint uses the Go that built it instead.
+
 ## acceptance-small-causes
 
 Status: open bugs, each in one or two repositories, listed so that the acceptance run keeps showing what is left.
