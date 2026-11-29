@@ -2,6 +2,8 @@ package host
 
 import (
 	"fmt"
+	"go/token"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -13,90 +15,146 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-var goconstTypes = map[string]goconst.Type{
-	"assignment": goconst.Assignment, "binary": goconst.Binary, "case": goconst.Case, "return": goconst.Return,
-	"call": goconst.Call, "compositelit": goconst.CompositeLit,
+func intOr(p *int, def int) int {
+	if p == nil {
+		return def
+	}
+	return *p
 }
 
-func goconstFormat(code string) string {
-	if strings.Contains(code, "`") {
-		return code
+func parseGoconstType(name string) (goconst.Type, bool) {
+	switch strings.ToLower(name) {
+	case "assignment":
+		return goconst.Assignment, true
+	case "binary":
+		return goconst.Binary, true
+	case "case":
+		return goconst.Case, true
+	case "return":
+		return goconst.Return, true
+	case "call":
+		return goconst.Call, true
+	case "compositelit":
+		return goconst.CompositeLit, true
+	default:
+		return 0, false
 	}
-	return fmt.Sprintf("%#q", code)
+}
+
+func quoteGoconstCode(v string) string {
+	if strings.ContainsRune(v, '`') {
+		return v
+	}
+	return fmt.Sprintf("%#q", v)
 }
 
 func goconstLinter(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
-	num := func(p *int) int {
-		if p == nil {
-			return 3
+	ignoreCalls := shared.Or(s.IgnoreCalls, true)
+	excluded := make(map[goconst.Type]bool)
+	if len(s.ExcludeTypes) == 0 {
+		if ignoreCalls {
+			excluded[goconst.Call] = true
 		}
-		return *p
+	} else {
+		parsed := make([]goconst.Type, 0, len(s.ExcludeTypes))
+		for _, name := range s.ExcludeTypes {
+			t, ok := parseGoconstType(name)
+			if !ok {
+				return nil, fmt.Errorf("unknown type %s", name)
+			}
+			parsed = append(parsed, t)
+		}
+		if ignoreCalls || len(parsed) != 1 || parsed[0] != goconst.Call {
+			for _, t := range parsed {
+				excluded[t] = true
+			}
+		}
 	}
-	ignoreValues := s.IgnoreStringValues
+
+	patterns := slices.Clone(s.IgnoreStringValues)
 	if s.IgnoreStrings != "" {
-		fmt.Fprintln(shared.Warnings, "goconst: ignore-strings is deprecated, use ignore-string-values")
-		ignoreValues = append(slices.Clone(ignoreValues), s.IgnoreStrings)
+		if shared.Warnings != nil {
+			fmt.Fprintln(shared.Warnings, "goconst: ignore-strings is deprecated, use ignore-string-values")
+		}
+		patterns = append(patterns, s.IgnoreStrings)
 	}
+	for _, pat := range patterns {
+		if _, err := regexp.Compile(pat); err != nil {
+			return nil, fmt.Errorf("invalid ignore-string-values regexp %q: %w", pat, err)
+		}
+	}
+
 	cfg := &goconst.Config{
-		IgnoreStrings:        ignoreValues,
+		IgnoreStrings:        patterns,
 		IgnoreTests:          s.IgnoreTests,
 		MatchWithConstants:   shared.Or(s.MatchConstant, true),
-		MinStringLength:      num(s.MinLen),
-		MinOccurrences:       num(s.MinOccurrences),
+		MinStringLength:      intOr(s.MinLen, 3),
+		MinOccurrences:       intOr(s.MinOccurrences, 3),
 		ParseNumbers:         s.Numbers,
-		NumberMin:            num(s.Min),
-		NumberMax:            num(s.Max),
-		ExcludeTypes:         map[goconst.Type]bool{},
+		NumberMin:            intOr(s.Min, 3),
+		NumberMax:            intOr(s.Max, 3),
+		ExcludeTypes:         excluded,
 		FindDuplicates:       s.FindDuplicates,
 		EvalConstExpressions: s.EvalConstExpressions,
-		IgnoreFunctions:      s.IgnoreFunctions,
+		IgnoreFunctions:      slices.Clone(s.IgnoreFunctions),
 		IgnoreMapKeys:        s.IgnoreMapKeys,
 	}
-	for _, name := range s.ExcludeTypes {
-		t, ok := goconstTypes[strings.ToLower(name)]
-		if !ok {
-			return nil, fmt.Errorf("unknown exclude type %q", name)
-		}
-		cfg.ExcludeTypes[t] = true
-	}
-	ignoreCalls := shared.Or(s.IgnoreCalls, true)
-	if !ignoreCalls && len(s.ExcludeTypes) == 1 && strings.EqualFold(s.ExcludeTypes[0], "call") {
-		cfg.ExcludeTypes = map[goconst.Type]bool{}
-	}
-	if ignoreCalls && len(cfg.ExcludeTypes) == 0 {
-		cfg.ExcludeTypes[goconst.Call] = true
-	}
-	for _, p := range ignoreValues {
-		if _, err := regexp.Compile(p); err != nil {
-			return nil, err
-		}
-	}
+
 	return &analysis.Analyzer{
 		Name: "goconst",
-		Doc:  "Finds repeated strings that could be replaced by a constant",
+		Doc:  "Detects repeated string or numeric literals that could be replaced by constants.",
 		Run: func(pass *analysis.Pass) (any, error) {
 			defer goconst.StringInternPool.Clear()
 			issues, err := goconst.Run(pass.Files, pass.Fset, pass.TypesInfo, cfg)
 			if err != nil {
 				return nil, err
 			}
-			files := shared.Sources(pass)
-			for _, i := range issues {
-				msg := fmt.Sprintf("string %s has %d occurrences, make it a constant", goconstFormat(i.Str), i.OccurrencesCount)
+			sources := shared.Sources(pass)
+			files := shared.Files(pass)
+			for _, iss := range issues {
+				var msg string
 				switch {
-				case i.MatchingConst != "":
-					msg = fmt.Sprintf("string %s has %d occurrences, but such constant %s already exists", goconstFormat(i.Str), i.OccurrencesCount, goconstFormat(i.MatchingConst))
-				case i.DuplicateConst != "":
-					msg = fmt.Sprintf("This constant is a duplicate of %s at %s:%d:%d", goconstFormat(i.DuplicateConst),
-						shared.RelativeToWorkdir(i.DuplicatePos.Filename), i.DuplicatePos.Line, i.DuplicatePos.Column)
-				}
-				src, ok := files[i.Pos.Filename]
-				if !ok {
+				case iss.DuplicateConst != "":
+					dupFile := filepath.ToSlash(shared.RelativeToWorkdir(iss.DuplicatePos.Filename))
+					msg = fmt.Sprintf(
+						"This constant is a duplicate of %s at %s:%d:%d",
+						quoteGoconstCode(iss.DuplicateConst),
+						dupFile,
+						iss.DuplicatePos.Line,
+						iss.DuplicatePos.Column,
+					)
+				case iss.OccurrencesCount > 0 && iss.MatchingConst != "":
+					msg = fmt.Sprintf(
+						"string %s has %d occurrences, but such constant %s already exists",
+						quoteGoconstCode(iss.Str),
+						iss.OccurrencesCount,
+						quoteGoconstCode(iss.MatchingConst),
+					)
+				case iss.OccurrencesCount > 0:
+					msg = fmt.Sprintf(
+						"string %s has %d occurrences, make it a constant",
+						quoteGoconstCode(iss.Str),
+						iss.OccurrencesCount,
+					)
+				default:
 					continue
 				}
-				if pos := src.Pos(i.Pos.Line, i.Pos.Column); pos.IsValid() {
-					pass.Report(analysis.Diagnostic{Pos: pos, Message: msg})
+				var pos token.Pos
+				if src := sources[iss.Pos.Filename]; src != nil {
+					pos = src.Pos(iss.Pos.Line, iss.Pos.Column)
 				}
+				if !pos.IsValid() {
+					if tf := files[iss.Pos.Filename]; tf != nil && iss.Pos.Line >= 1 && iss.Pos.Line <= tf.LineCount() {
+						pos = tf.LineStart(iss.Pos.Line)
+						if iss.Pos.Column > 1 {
+							pos += token.Pos(iss.Pos.Column - 1)
+						}
+					}
+				}
+				if !pos.IsValid() {
+					continue
+				}
+				pass.Report(analysis.Diagnostic{Pos: pos, Message: msg})
 			}
 			return nil, nil
 		},
