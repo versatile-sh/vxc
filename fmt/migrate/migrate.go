@@ -53,7 +53,10 @@ type v2File struct {
 		Exclusions map[string]any `yaml:"exclusions"`
 	} `yaml:"formatters"`
 	Linters struct {
-		Enable []string `yaml:"enable"`
+		Enable    []string `yaml:"enable"`
+		Disable   []string `yaml:"disable"`
+		Presets   []string `yaml:"presets"`
+		EnableAll bool     `yaml:"enable-all"`
 	} `yaml:"linters"`
 	LintersSettings map[string]any `yaml:"linters-settings"`
 	Issues          map[string]any `yaml:"issues"`
@@ -103,19 +106,15 @@ func migrate(path string, fallback bool) (*Result, error) {
 			r.enable(cfg, name)
 		}
 		r.exclusions(cfg, f.Formatters.Exclusions)
-		if _, ok := f.Formatters.Exclusions["paths"]; ok && f.Run.RelativePathMode != "" && f.Run.RelativePathMode != "cfg" {
-			r.note("unsupported", "run.relative-path-mode", "exclusions.paths is read relative to the directory of the configuration file (cfg)")
-		}
+		r.pathMode(f.Formatters.Exclusions, f.Run.RelativePathMode)
 	} else {
 		settings = f.LintersSettings
-		for _, name := range f.Linters.Enable {
-			if slices.Contains(config.Order, name) || name == "swaggo" {
-				r.enable(cfg, name)
-			}
+		l := f.Linters
+		enabled := kitconfig.V1EffectiveFormatters(l.EnableAll, l.Enable, l.Disable, l.Presets)
+		for _, name := range enabled {
+			r.enable(cfg, name)
 		}
-		if v, ok := f.Issues["exclude-generated"].(string); ok {
-			r.exclusions(cfg, map[string]any{"generated": v})
-		}
+		r.v1Exclusions(cfg, f, len(enabled) > 0)
 	}
 	if len(cfg.Enable) == 0 && fallback && !r.lostFormatters() {
 		off := false
@@ -198,6 +197,49 @@ func (r *Result) exclusions(cfg *config.Config, ex map[string]any) {
 		default:
 			r.note("unsupported", "exclusions."+k, "")
 		}
+	}
+}
+
+func (r *Result) v1Exclusions(cfg *config.Config, f *v2File, enabled bool) {
+	ex := map[string]any{}
+	switch v, _ := f.Issues["exclude-generated"].(string); v {
+	case "":
+	case config.GeneratedStrict:
+		r.note("migrated", "issues.exclude-generated", "golangci-lint migrate leaves strict out of formatters.exclusions.generated, so golangci-lint fmt reads it as lax")
+	default:
+		ex["generated"] = v
+	}
+	var paths []any
+	if enabled {
+		for _, k := range []string{"exclude-files", "exclude-dirs"} {
+			for _, p := range asStrings(f.Issues[k]) {
+				paths = append(paths, p)
+			}
+		}
+	}
+	if use, ok := f.Issues["exclude-dirs-use-default"].(bool); !ok || use {
+		for _, p := range kitconfig.V1DefaultExcludeDirs {
+			paths = append(paths, p)
+		}
+	}
+	rules, _ := f.Issues["exclude-rules"].([]any)
+	for _, rule := range rules {
+		m, _ := rule.(map[string]any)
+		p, _ := m["path"].(string)
+		if p != "" && slices.ContainsFunc(asStrings(m["linters"]), func(n string) bool { return slices.Contains(kitconfig.V1Formatters, n) }) {
+			paths = append(paths, p)
+		}
+	}
+	if len(paths) > 0 {
+		ex["paths"] = paths
+	}
+	r.exclusions(cfg, ex)
+	r.pathMode(ex, f.Run.RelativePathMode)
+}
+
+func (r *Result) pathMode(ex map[string]any, mode string) {
+	if _, ok := ex["paths"]; ok && mode != "" && mode != "cfg" {
+		r.note("unsupported", "run.relative-path-mode", "exclusions.paths is read relative to the directory of the configuration file (cfg)")
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -189,15 +190,18 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			handled[name] = true
 		}
 	}
-	if v2 {
-		for _, n := range d.strs(d.obj(m, "formatters"), "enable") {
-			note := "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it"
-			if n == "gofmt" || n == "goimports" {
-				note = "formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
-			}
-			p.add(source, n, "", Unsupported, note)
-			p.delegate = append(p.delegate, n)
+	formatters := d.strs(d.obj(m, "formatters"), "enable")
+	if !v2 {
+		formatters = config.V1EffectiveFormatters(d.flagStrict(linters, "enable-all"), sel.enable, sel.disable, d.strs(linters, "presets"))
+	}
+	for _, n := range formatters {
+		note := "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it"
+		if n == "gofmt" || n == "goimports" {
+			note = "formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
 		}
+		p.add(source, n, "", Unsupported, note)
+		p.delegate = append(p.delegate, n)
+		handled[n] = true
 	}
 	for _, n := range sel.names() {
 		if !handled[n] {
