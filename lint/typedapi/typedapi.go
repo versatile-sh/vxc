@@ -49,14 +49,20 @@ type Stats struct {
 }
 
 // Outcome is what a typed run reports: findings, the errors that fail the run (Analyzers of them from a failing analyzer),
-// cache warnings and stats.
+// cache warnings, stats, and Uncompiled when a dependency fell back without its cgo files.
 type Outcome struct {
-	Findings  []port.Finding
-	Errors    []string
-	Analyzers int `json:",omitempty"`
-	CacheErr  string
-	RemoteErr string
-	Stats     Stats
+	Findings   []port.Finding
+	Errors     []string
+	Analyzers  int  `json:",omitempty"`
+	Uncompiled bool `json:",omitempty"`
+	CacheErr   string
+	RemoteErr  string
+	Stats      Stats
+}
+
+// Degraded reports whether the run left a package unchecked, checked a dependency without its cgo files or met one that failed to typecheck.
+func (o Outcome) Degraded() bool {
+	return o.Uncompiled || o.Stats.DepErrors > 0 || o.Stats.Prefilter > 0
 }
 
 // Reply is the answer of a worker or a daemon to one Request, with Err set when the run could not happen.

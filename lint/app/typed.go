@@ -167,7 +167,14 @@ type listedPackage struct {
 	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles, Imports []string
 	Error                                                 *listError
 	DepsErrors                                            []listError
-	DepOnly                                               bool
+	SFiles, SysoFiles                                     []string
+	DepOnly, Standard                                     bool
+	Module                                                *listedModule
+}
+
+type listedModule struct {
+	Main    bool
+	Replace *struct{ Version string }
 }
 
 type typecheckInput struct {
@@ -178,10 +185,15 @@ type typecheckInput struct {
 	loadErrs  []string
 	found     []port.Finding
 	checks    []port.Finding
+	degraded  bool
 	typed     func() bool
 	untyped   bool
 	base      string
 	noTests   bool
+}
+
+func (in typecheckInput) needsExport(typed bool, checked int) bool {
+	return typed && (in.untyped || in.degraded || checked > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0)
 }
 
 func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string) {
@@ -227,7 +239,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
-	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, in.noTests, checks)
+	issues, logged, err := peerTypecheck(in.root, in.modRoot, in.base, patterns, in.tags, typed, in.needsExport(typed, checked), in.noTests, checks)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -261,15 +273,18 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors,DepOnly"
+const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,EmbedFiles,Error,DepsErrors,DepOnly,SFiles,SysoFiles,Standard,Module"
 
-func goList(root, modRoot string, patterns, tags []string, export, noTests bool) (out []byte, dir string, err error) {
+func goList(root, modRoot string, patterns, tags []string, export, deps, noTests bool) (out []byte, dir string, err error) {
 	args := []string{"list", "-e", listFields}
 	if !noTests {
 		args = append(args, "-test")
 	}
 	if export {
-		args = append(args, "-export", "-deps")
+		args = append(args, "-export")
+	}
+	if export || deps {
+		args = append(args, "-deps")
 	}
 	return goOutput(root, modRoot, args, patterns, tags)
 }
@@ -290,10 +305,15 @@ func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, stri
 	return out, dir, err
 }
 
-func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, noTests bool, found []port.Finding) ([]port.Finding, []string, error) {
-	out, dir, err := goList(root, modRoot, patterns, tags, typed, noTests)
+func peerTypecheck(root, modRoot, base string, patterns, tags []string, typed, export, noTests bool, found []port.Finding) ([]port.Finding, []string, error) {
+	out, dir, err := goList(root, modRoot, patterns, tags, export, typed, noTests)
 	if err != nil {
 		return nil, nil, err
+	}
+	if typed && !export && compileFails(root, modRoot, gcOnlyRisk(decodeList(out)), tags) {
+		if out, dir, err = goList(root, modRoot, patterns, tags, true, true, noTests); err != nil {
+			return nil, nil, err
+		}
 	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {

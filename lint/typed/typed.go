@@ -86,13 +86,14 @@ type Stats struct {
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
+// Uncompiled marks a dependency that was checked without its cgo files.
 type Result struct {
 	Findings   []port.Finding
 	Checked    []string
 	Errors     []error
 	CacheErr   error
 	Stats      Stats
-	uncompiled bool
+	Uncompiled bool
 }
 
 // Run loads the packages of opts.Patterns, checks each along the import graph and returns the findings of the roots.
@@ -124,7 +125,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		}
 	}
 	res, err := runGraph(ctx, env, pkgs, opts)
-	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.uncompiled {
+	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.Uncompiled {
 		if err := saveMemo(opts.Store, memo, res); err != nil {
 			res.CacheErr = err
 		}
@@ -510,7 +511,7 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats, uncompiled: g.uncompiled || g.stdCgo.missed.Load()}
+	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}

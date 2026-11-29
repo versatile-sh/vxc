@@ -223,6 +223,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	}
 	var typedErrs []string
 	var checks []port.Finding
+	var typedOut typedapi.Outcome
 	analyzerErrors := 0
 	if typedRun != nil {
 		tr, err := typedRun()
@@ -233,6 +234,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 			return err
 		}
 		typedErrs = tr.Errors
+		typedOut = tr
 		analyzerErrors = tr.Analyzers
 		if tr.RemoteErr != "" {
 			fmt.Fprintf(errOut, "warning: the remote cache is off for this run: %v\n", tr.RemoteErr)
@@ -267,7 +269,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		port.SortFindings(res.Findings)
 	}
 	var logged []string
-	res.Findings, res.Errors, typedErrs, logged = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests()}, errOut)
+	res.Findings, res.Errors, typedErrs, logged = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests()}, errOut)
 	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
