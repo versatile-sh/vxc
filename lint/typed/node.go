@@ -12,8 +12,10 @@ import (
 	"go/scanner"
 	"go/token"
 	"go/types"
+	"go/version"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -31,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-10"
+const schema = "vxlint-typed-11"
 
 type node struct {
 	g          *graph
@@ -231,11 +233,32 @@ func (n *node) goVersion() string {
 	m := n.pkg.Module
 	switch {
 	case n.pkg.Standard || m == nil:
-		return peerGoVersion
+		var toolchain string
+		if n.g != nil {
+			toolchain = n.g.env.GoVersion
+		}
+		return toolchainVersion(toolchain, runtime.Version())
 	case m.GoVersion == "":
 		return missingDirectiveVersion
 	}
 	return "go" + m.GoVersion
+}
+
+func toolchainVersion(toolchain, built string) string {
+	v, b := release(toolchain), release(built)
+	if !version.IsValid(v) || (version.IsValid(b) && version.Compare(version.Lang(v), version.Lang(b)) > 0) {
+		return b
+	}
+	return v
+}
+
+func release(goVersion string) string {
+	for part := range strings.FieldsSeq(goVersion) {
+		if strings.HasPrefix(part, "go1.") {
+			return part
+		}
+	}
+	return ""
 }
 
 var syntaxOnly = sync.OnceValue(func() map[string]bool {
@@ -249,10 +272,7 @@ var syntaxOnly = sync.OnceValue(func() map[string]bool {
 	return set
 })
 
-const (
-	missingDirectiveVersion = "go1.16"
-	peerGoVersion           = "go1.27.0"
-)
+const missingDirectiveVersion = "go1.16"
 
 var (
 	nodeHit    = debug.NewCounter("typed.node.hit")
