@@ -145,3 +145,9 @@ Measured over 30 runs each (`golangci-lint run --allow-parallel-runners ./...`, 
 | imp4 (`a`, `c`, `e` tied) | all four lines 23, then four other sets (7) | all four 13, then four other sets (17) | `a` 19, `c` 11 (`-j 1`: `c` 18, `a` 12) |
 
 `vxlint` reports a fixed answer: the failing packages with the lowest import height in the go/packages import graph (the longest chain of imports down to a package with none, standard library included, cycle edges dropped as go/packages drops them), and every failing package tied at that height. That is the set golangci-lint reports when the packages of one height finish together, its most frequent output on the a separate change fixtures with the default concurrency. A golangci-lint run that lost a tie, ran with one slot, or let a deeper package finish first, reports a subset or a different package. Pinned by the tests of `lint/app/illtyped_run_test.go`.
+
+## acceptance-small-causes
+
+Status: open bugs, each in one or two repositories, listed so that the acceptance run keeps showing what is left.
+
+The acceptance harness (`accept/`) found findings that vxlint reports and golangci-lint 2.15.0 does not (revive `epoch-naming`, `time-naming`, `time-equal`, `unexported-return` and `var-declaration`; staticcheck `ST1016`; modernize `newexpr` and `reflecttypefor`), and findings it misses (nolintlint on unused `//nolint:revive`, staticcheck `ST1023`, `misspell` on the migrate path). Each one is a single-cause entry of `accept/known-differences.jsonl` limited to its repository, linter and message, with an issue that tracks the fix: a separate change to a separate change. Remove an entry when its issue closes. A cause that reaches three repositories does not belong here.
