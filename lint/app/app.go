@@ -41,6 +41,7 @@ type Tool struct {
 	Install        string
 	Clock          port.Clock
 	Format         Formatter
+	Reproduced     Reproduced
 	ReviveSettings func(path string) (typedapi.ReviveSettings, error)
 }
 
@@ -129,7 +130,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if err != nil {
 		return err
 	}
-	cf.native = t.Format != nil
+	cf.native = t.reproduced()
 	cf.explicit = *names != "" || tf.names != ""
 	cfg, deleg, err := t.loadConfig(cf, root, modRoot, errOut, os.Getenv)
 	if err != nil {
@@ -278,6 +279,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
 	}
+	res.Findings = port.FirstPerFile(res.Findings, formatterNames(deleg))
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg, *maxSame), cfg, *maxPer)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)
 	if !*count {

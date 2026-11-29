@@ -8,37 +8,77 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/kit/port"
 )
 
-const formattersConfig = "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt, goimports]\n"
+const formattersConfig = "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci, gofmt, gofumpt, goimports]\n"
 
 type checkCase struct {
-	name, formatter, src string
-	line                 int
+	name, src string
+	want      []string
 }
 
 var checkCases = []checkCase{
-	{"a double space in the first declaration", "gofmt", "package fx\n\nfunc f(a []int)  int { return 1 }\n", 3},
-	{"an import block out of order places the finding on the first line deleted", "gofmt", "package fx\n\nimport (\n\t\"os\"\n\t\"fmt\"\n)\n\nvar _, _ = os.Args, fmt.Sprint\n", 4},
-	{"a missing blank line places the finding on the line before it", "gofmt", "package fx\n\nvar a = 1\nfunc k() {}\n", 3},
-	{"a missing blank line after the package clause", "gofmt", "package fx\nvar a = 1\nfunc k() {}\n", 1},
-	{"two blank lines place the finding on the second", "gofmt", "package fx\n\n\nvar a = 1\n", 3},
-	{"a run of blank lines places the finding on the second", "gofmt", "package fx\n\nfunc f() {\n\tx := 1\n\n\n\n\t_ = x\n}\n", 6},
-	{"blank lines at the end of the file", "gofmt", "package fx\n\nvar a = 1\n\n\n", 4},
-	{"a missing final newline", "gofmt", "package fx\n\nvar a = 1", 3},
-	{"leading blank lines", "gofmt", "\n\npackage fx\n\nvar a = 1\n", 1},
-	{"trailing spaces", "gofmt", "package fx\n\nvar a = 1\nvar b = 2   \n", 4},
-	{"carriage returns", "gofmt", "package fx\r\n\r\nvar a = 1\r\n", 1},
-	{"gofmt -s simplifies a slice expression", "gofmt", "package fx\n\nfunc f(a []int) {\n\tfor i := range a[:len(a)] {\n\t\t_ = i\n\t}\n}\n", 4},
-	{"goimports merges and sorts single imports", "goimports", "package fx\n\nimport \"strings\"\nimport \"fmt\"\n\nvar _ = strings.ToLower\nvar _ = fmt.Sprint\n", 3},
-	{"goimports adds a missing standard import", "goimports", "package fx\n\nvar _ = strings.ToLower\n", 2},
-	{"goimports leaves a spacing difference to gofmt", "goimports", "package fx\n\nfunc f(a []int)  int { return 1 }\n", 0},
-	{"goimports leaves an import order gofmt fixes to gofmt", "goimports", "package fx\n\nimport (\n\t\"os\"\n\t\"fmt\"\n)\n\nvar _, _ = os.Args, fmt.Sprint\n", 0},
-	{"goimports skips the lines gofmt already reports", "goimports", "package fx\n\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\nvar _ = fmt.Sprint\n", 6},
-	{"goimports unused imports after a gofmt hunk", "goimports", "package fx\n\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"sort\"\n)\n\n\nvar _io = io.EOF\nvar _sort = sort.Ints\nfunc k(){}\n", 5},
-	{"goimports merging imports where gofmt reports the same line", "goimports", "package fx\n\n\nimport \"os\"\nimport \"io\"\n\nvar _ = io.EOF\nvar _ = os.Args\n", 0},
-	{"a formatted file", "gofmt", "package fx\n\nvar a = 1\n", 0},
+	{"a double space in the first declaration", "package fx\n\nfunc f(a []int)  int { return 1 }\n", []string{"gci:3"}},
+	{"an import block out of order places the finding on the first line deleted", "package fx\n\nimport (\n\t\"os\"\n\t\"fmt\"\n)\n\nvar _, _ = os.Args, fmt.Sprint\n", []string{"gci:4"}},
+	{"a missing blank line places the finding on the line before it", "package fx\n\nvar a = 1\nfunc k() {}\n", []string{"gci:3"}},
+	{"a missing blank line after the package clause", "package fx\nvar a = 1\nfunc k() {}\n", []string{"gci:1"}},
+	{"two blank lines place the finding on the second", "package fx\n\n\nvar a = 1\n", []string{"gci:3"}},
+	{"a run of blank lines places the finding on the second", "package fx\n\nfunc f() {\n\tx := 1\n\n\n\n\t_ = x\n}\n", []string{"gci:6"}},
+	{"blank lines at the end of the file", "package fx\n\nvar a = 1\n\n\n", []string{"gci:4"}},
+	{"a missing final newline", "package fx\n\nvar a = 1", []string{"gci:3"}},
+	{"leading blank lines", "\n\npackage fx\n\nvar a = 1\n", []string{"gci:1"}},
+	{"trailing spaces", "package fx\n\nvar a = 1\nvar b = 2   \n", []string{"gci:4", "gofumpt:3"}},
+	{"carriage returns", "package fx\r\n\r\nvar a = 1\r\n", []string{"gci:1"}},
+	{"gofmt -s simplifies a slice expression", "package fx\n\nfunc f(a []int) {\n\tfor i := range a[:len(a)] {\n\t\t_ = i\n\t}\n}\n", []string{"gofmt:4"}},
+	{"goimports merges and sorts single imports", "package fx\n\nimport \"strings\"\nimport \"fmt\"\n\nvar _ = strings.ToLower\nvar _ = fmt.Sprint\n", []string{"gci:3"}},
+	{"goimports adds a missing standard import", "package fx\n\nvar _ = strings.ToLower\n", []string{"goimports:2"}},
+	{"goimports leaves a spacing difference to gofmt", "package fx\n\nfunc f(a []int)  int { return 1 }\n", []string{"gci:3"}},
+	{"goimports leaves an import order gofmt fixes to gofmt", "package fx\n\nimport (\n\t\"os\"\n\t\"fmt\"\n)\n\nvar _, _ = os.Args, fmt.Sprint\n", []string{"gci:4"}},
+	{"goimports skips the lines gofmt already reports", "package fx\n\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\nvar _ = fmt.Sprint\n", []string{"gci:3", "goimports:6"}},
+	{"goimports unused imports after a gofmt hunk", "package fx\n\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"sort\"\n)\n\n\nvar _io = io.EOF\nvar _sort = sort.Ints\nfunc k(){}\n", []string{"gci:3", "goimports:5"}},
+	{"goimports merging imports where gofmt reports the same line", "package fx\n\n\nimport \"os\"\nimport \"io\"\n\nvar _ = io.EOF\nvar _ = os.Args\n", []string{"gci:3"}},
+	{"a formatted file", "package fx\n\nvar a = 1\n", []string{}},
+	{"gofumpt removes an empty line at the start of a block", "package fx\n\nfunc f() {\n\n\tx := 1\n\t_ = x\n}\n", []string{"gofumpt:4"}},
+	{"gofumpt rewrites an octal literal", "package fx\n\nconst o = 0755\n", []string{"gofumpt:3"}},
+	{"gofumpt and gci disagree on the standard import group", "package fx\n\nimport (\n\t\"example.com/x\"\n\t\"fmt\"\n)\n\nvar _, _ = fmt.Sprint, x.X\n", []string{"gci:4"}},
+	{"gofumpt removes a blank line run in a var block", "package fx\n\nvar (\n\ta = 1\n\n\n\tb = 2\n)\n", []string{"gci:6"}},
+	{"gofumpt splits a short variable declaration", "package fx\n\nvar a, b = 1, 2\nvar c int = 3\n", []string{"gofumpt:3"}},
+	{"gci moves a third-party import after the standard ones", "package fx\n\nimport (\n\t\"github.com/x/y\"\n\t\"fmt\"\n)\n\nvar _, _ = fmt.Sprint, y.Y\n", []string{"gci:4"}},
+	{"gci sorts the sections of an import block", "package fx\n\nimport (\n\t\"fmt\"\n\t\"fx/sub\"\n\t\"github.com/x/y\"\n)\n\nvar _, _, _ = fmt.Sprint, y.Y, sub.S\n", []string{"gci:4", "gofumpt:5"}},
+	{"gci collapses blank lines inside a section", "package fx\n\nimport (\n\t\"fmt\"\n\n\n\t\"os\"\n)\n\nvar _, _ = fmt.Sprint, os.Args\n", []string{"gci:5", "gofmt:6"}},
+	{"gofumpt and gofmt disagree on a multiline signature", "package fx\n\nfunc f(a int,\n\tb int) {}\n", []string{"gci:4"}},
+	{"gci formats a file whose only import is formatted", "package fx\n\nimport \"fmt\"\n\nfunc f()  {\n\tfmt.Println( \"x\" )\n}\n", []string{"gci:5"}},
+	{"gofumpt prints adjacent one-line functions as go/format does", "package utils\n\nimport (\n\tapi \"example.com/api\"\n)\n\n// Helper functions for creating pointers.\nfunc StringPtr(s string) *string                                          { return &s }\nfunc Int64Ptr(i int64) *int64                                             { return &i }\nfunc IntPtr(i int) *int                                                   { return &i }\nfunc BoolPtr(b bool) *bool                                                { return &b }\nfunc Int32Ptr(i int32) *int32                                             { return &i }\nfunc WebhookExecResultPtr(r api.WebhookExecResult) *api.WebhookExecResult { return &r }\nfunc WebhookTriggerPtr(t api.Trigger) *api.Trigger                        { return &t }\nfunc PageSizePtr(i int32) *api.PageSize                                   { size := api.PageSize(i); return &size }\nfunc PageNumberPtr(i int32) *api.PageNumber                               { num := api.PageNumber(i); return &num }\n", []string{"gofumpt:16"}},
+	{"gci reordering imports does not shift the line of a later gofumpt change", "package fx\n\nimport (\n\t\"os\"\n\n\t\"fmt\"\n\n\n\t\"io\"\n)\n\nvar _, _, _ = os.Args, fmt.Sprint, io.EOF\n\nconst o = 0755\n\nfunc g() {\n\n\t_ = o\n}\n", []string{"gci:4", "gofmt:8", "gofumpt:14"}},
+}
+
+var formatterNames = []string{"gci", "gofmt", "gofumpt", "goimports"}
+
+func settled(t *testing.T, dir string) []port.Finding {
+	t.Helper()
+	var all []port.Finding
+	for _, name := range formatterNames {
+		found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), name, "strict")
+		if err != nil {
+			t.Fatal(err)
+		}
+		all = append(all, found...)
+	}
+	port.SortFindings(all)
+	return port.FirstPerFile(port.UniqByLine(all), formatterNames)
+}
+
+func reported(dir string, found []port.Finding) []string {
+	var out []string
+	for _, f := range found {
+		out = append(out, strings.TrimPrefix(f.Pos.Filename, dir+string(filepath.Separator))+" "+f.Rule+":"+strconv.Itoa(f.Pos.Line))
+	}
+	slices.Sort(out)
+	return out
 }
 
 func checkModule(t *testing.T, config string, files map[string]string) string {
@@ -62,24 +102,29 @@ func TestCheckPlacesTheFindingWhereGolangciLintDoes(t *testing.T) {
 	for _, c := range checkCases {
 		t.Run(c.name, func(t *testing.T) {
 			dir := checkModule(t, formattersConfig, map[string]string{"a.go": c.src})
-			found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), c.formatter, "strict")
-			if err != nil {
-				t.Fatal(err)
+			var want []string
+			for _, w := range c.want {
+				want = append(want, "a.go "+w)
 			}
-			if c.line == 0 {
-				if len(found) != 0 {
-					t.Fatalf("findings %v, want none", found)
-				}
-				return
-			}
-			if len(found) != 1 {
-				t.Fatalf("findings %v, want one", found)
-			}
-			f := found[0]
-			if f.Pos.Filename != filepath.Join(dir, "a.go") || f.Pos.Line != c.line || f.Pos.Column != 1 || f.Rule != c.formatter || f.Message != "File is not properly formatted" {
-				t.Fatalf("finding %+v, want %s:%d:1", f, filepath.Join(dir, "a.go"), c.line)
+			slices.Sort(want)
+			if got := reported(dir, settled(t, dir)); !slices.Equal(got, want) {
+				t.Fatalf("reported %v, want %v", got, want)
 			}
 		})
+	}
+}
+
+func TestCheckReportsEveryChangeOfTheFormatterAlone(t *testing.T) {
+	dir := checkModule(t, formattersConfig, map[string]string{"a.go": "package fx\n\nvar a  = 1\n\nvar c = 1\nvar d = 1\nvar e = 1\nvar f = 1\nvar g = 1\nvar h = 1\nvar i = 1\n\nvar b  = 2\n"})
+	found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), "gofmt", "strict")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reported(dir, found); !slices.Equal(got, []string{"a.go gofmt:13", "a.go gofmt:3"}) {
+		t.Fatalf("reported %v, want a change at 3 and 13", got)
+	}
+	if got := reported(dir, settled(t, dir)); !slices.Equal(got, []string{"a.go gci:3"}) {
+		t.Fatalf("settled %v, want one gci finding at 3", got)
 	}
 }
 
@@ -145,13 +190,14 @@ func TestCheckMatchesGolangciLint(t *testing.T) {
 	}
 	files := map[string]string{}
 	for i, c := range checkCases {
-		files[filepath.Join("p"+string(rune('a'+i)), "a.go")] = c.src
+		files[filepath.Join("p"+strconv.Itoa(i), "a.go")] = c.src
 	}
 	dir := checkModule(t, formattersConfig+"issues:\n  max-same-issues: 0\n  max-issues-per-linter: 0\n", files)
-	cmd := exec.Command(bin, "run", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs", "./...")
+	cmd := exec.Command(bin, "run", "--allow-parallel-runners", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs", "./...")
 	cmd.Dir = dir
 	var out bytes.Buffer
-	cmd.Stdout = &out
+	var stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &stderr
 	_ = cmd.Run()
 	var report struct {
 		Issues []struct {
@@ -163,25 +209,15 @@ func TestCheckMatchesGolangciLint(t *testing.T) {
 		}
 	}
 	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
-		t.Fatalf("golangci-lint output: %v: %s", err, out.Bytes())
+		t.Fatalf("golangci-lint output: %v: %s %s", err, out.Bytes(), stderr.Bytes())
 	}
-	var want, got []string
+	var want []string
 	for _, i := range report.Issues {
-		want = append(want, i.FromLinter+" "+i.Pos.Filename+":"+strconv.Itoa(i.Pos.Line)+":"+strconv.Itoa(i.Pos.Column))
+		want = append(want, strings.TrimPrefix(i.Pos.Filename, dir+string(filepath.Separator))+" "+i.FromLinter+":"+strconv.Itoa(i.Pos.Line)+":"+strconv.Itoa(i.Pos.Column))
 	}
-	reported := map[string]bool{}
-	for _, name := range []string{"gofmt", "goimports"} {
-		found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), name, "strict")
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, f := range found {
-			at := f.Pos.Filename + ":" + strconv.Itoa(f.Pos.Line) + ":" + strconv.Itoa(f.Pos.Column)
-			if !reported[at] {
-				got = append(got, f.Rule+" "+at)
-			}
-			reported[at] = true
-		}
+	var got []string
+	for _, f := range settled(t, dir) {
+		got = append(got, strings.TrimPrefix(f.Pos.Filename, dir+string(filepath.Separator))+" "+f.Rule+":"+strconv.Itoa(f.Pos.Line)+":"+strconv.Itoa(f.Pos.Column))
 	}
 	slices.Sort(want)
 	slices.Sort(got)
@@ -214,5 +250,33 @@ func TestCheckFollowsTheGeneratedModeOfTheLintRun(t *testing.T) {
 		if !slices.Equal(got, names) {
 			t.Errorf("generated %s: findings %v, want %v", mode, got, names)
 		}
+	}
+}
+
+func removeAll(t *testing.T, path string) {
+	t.Helper()
+	if err := os.RemoveAll(path); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func writeModFile(t *testing.T, path, body string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCheckReportsASymbolicLinkToAGoFile(t *testing.T) {
+	dir := checkModule(t, formattersConfig, map[string]string{"a.go": "package fx\n\nfunc f()  {}\n"})
+	if err := os.Symlink("a.go", filepath.Join(dir, "alink.go")); err != nil {
+		t.Fatal(err)
+	}
+	found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), "gofmt", "strict")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reported(dir, found); !slices.Equal(got, []string{"a.go gofmt:3", "alink.go gofmt:3"}) {
+		t.Fatalf("reported %v, want a.go and alink.go", got)
 	}
 }

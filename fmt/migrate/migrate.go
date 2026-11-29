@@ -42,6 +42,10 @@ type Result struct {
 	Config  string `json:"config"`
 	Notes   []Note `json:"notes"`
 	Written string `json:"written,omitempty"`
+	RunGo   string `json:"-"`
+
+	BuildTags []string `json:"-"`
+	Fix       bool     `json:"-"`
 }
 
 type v2File struct {
@@ -63,8 +67,9 @@ type v2File struct {
 }
 
 type runSection struct {
-	Go               string `yaml:"go"`
-	RelativePathMode string `yaml:"relative-path-mode"`
+	Go               string   `yaml:"go"`
+	BuildTags        []string `yaml:"build-tags"`
+	RelativePathMode string   `yaml:"relative-path-mode"`
 }
 
 // Find returns the golangci-lint configuration in dir or dir/.config/lint, or "".
@@ -97,7 +102,8 @@ func migrate(path string, fallback bool) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &Result{Source: path, Version: "1"}
+	r := &Result{Source: path, Version: "1", RunGo: f.Run.Go, BuildTags: f.Run.BuildTags}
+	r.Fix, _ = f.Issues["fix"].(bool)
 	cfg := &config.Config{}
 	settings := f.Formatters.Settings
 	if strings.HasPrefix(f.Version, "2") {

@@ -57,6 +57,15 @@ func Check(paths []string) error {
 
 // Each calls emit with the files Files would list, in the same order, as the walk finds them, and returns Files's walk error.
 func Each(paths []string, excluded func(rel string) bool, emit func(File)) error {
+	return each(paths, excluded, emit, false)
+}
+
+// EachLinked is Each that also lists a symbolic link to a regular Go file, as the go tool does.
+func EachLinked(paths []string, excluded func(rel string) bool, emit func(File)) error {
+	return each(paths, excluded, emit, true)
+}
+
+func each(paths []string, excluded func(rel string) bool, emit func(File), links bool) error {
 	var walkErrs []error
 	for _, root := range paths {
 		info, err := os.Stat(root)
@@ -77,7 +86,7 @@ func Each(paths []string, excluded func(rel string) bool, emit func(File)) error
 				}
 				return nil
 			}
-			if !d.Type().IsRegular() || !isGoFile(d.Name()) {
+			if !isGoFile(d.Name()) || !listable(path, d, links) {
 				return nil
 			}
 			if excluded != nil && excluded(relPath(path)) {
@@ -91,6 +100,18 @@ func Each(paths []string, excluded func(rel string) bool, emit func(File)) error
 		}
 	}
 	return errors.Join(walkErrs...)
+}
+
+func listable(path string, d fs.DirEntry, links bool) bool {
+	return d.Type().IsRegular() || links && linksToFile(path, d)
+}
+
+func linksToFile(path string, d fs.DirEntry) bool {
+	if d.Type()&fs.ModeSymlink == 0 {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
 }
 
 func relPath(path string) string {

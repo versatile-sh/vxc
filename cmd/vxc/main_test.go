@@ -39,15 +39,17 @@ func TestRun(t *testing.T) {
 	}
 }
 
-func TestLintRunsGofmtAndGoimportsWithoutGolangciLint(t *testing.T) {
+func TestLintRunsEveryFormatterVxfmtReproducesWithoutGolangciLint(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	dir := t.TempDir()
 	files := map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
-		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt, goimports]\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci, gofmt, gofumpt, goimports]\nissues:\n  max-same-issues: 0\n",
 		"a.go":          "package m\n\nfunc f(a []int)  int { return len(a) }\n",
 		"b.go":          "package m\n\nimport \"strings\"\nimport \"fmt\"\n\nvar _ = strings.ToLower\nvar _ = fmt.Sprint\n",
 		"c.go":          "package m\n\nvar c = 1\n",
+		"d.go":          "package m\n\nconst d = 0755\n",
+		"e.go":          "package m\n\nimport (\n\t\"github.com/x/y\"\n\t\"fmt\"\n)\n\nvar _, _ = fmt.Sprint, y.Y\n",
 	}
 	for name, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
@@ -56,7 +58,7 @@ func TestLintRunsGofmtAndGoimportsWithoutGolangciLint(t *testing.T) {
 	}
 	var out, errOut bytes.Buffer
 	code := run([]string{"lint", dir}, strings.NewReader(""), &out, &errOut)
-	want := []string{"a.go:3:1: File is not properly formatted", "b.go:3:1: File is not properly formatted"}
+	want := []string{"a.go:3:1: File is not properly formatted (gci)", "b.go:3:1: File is not properly formatted (gci)", "d.go:3:1: File is not properly formatted (gofumpt)", "e.go:4:1: File is not properly formatted (gci)"}
 	for _, w := range want {
 		if !strings.Contains(out.String(), w) {
 			t.Fatalf("stdout %q lacks %q (stderr %q)", out.String(), w, errOut.String())
