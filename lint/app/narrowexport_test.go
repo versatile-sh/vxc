@@ -22,7 +22,7 @@ func recordedCalls(t *testing.T, failOn string) (calls func() []string) {
 	t.Helper()
 	real, err := exec.LookPath("go")
 	if err != nil {
-		t.Skip("no go on PATH")
+		t.Fatal(err)
 	}
 	bin := t.TempDir()
 	log := filepath.Join(bin, "calls.log")
