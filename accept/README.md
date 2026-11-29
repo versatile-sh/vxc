@@ -81,7 +81,7 @@ The cache is `ACCEPT_CACHE`, by default `vxc-accept` under the user cache direct
 - `repos/<owner>__<name>`: the clones, shallow, at the pinned commit, reused while they are clean;
 - `work/`: the copies the sides run in;
 - `golangci-cache/<side>`: a golangci-lint cache for each side, so the base and the delegated run do not share one;
-- `bin/<commit>`: the vxc tools, built with `-trimpath -buildvcs=false` from the current checkout, or from the checkout `ACCEPT_VXC` names (so a change to the harness does not change the tools under test); a clean commit whose tools are already there is not built again;
+- `bin/<commit>`: the vxc tools, built with `-trimpath -buildvcs=false` from the current checkout, or from the checkout `ACCEPT_VXC` names (so a change to the harness does not change the tools under test); a clean commit whose tools are already there is not built again. With `ACCEPT_VXC_BIN` set to a directory of prebuilt `vxc`, `vxlint` and `vxfmt` and `ACCEPT_VXC_COMMIT` to the commit they were built from, nothing is built and no vxc checkout is needed: `-root` can be any folder holding this `accept/` directory;
 - `tmp/<owner>__<name>`: the `TMPDIR` of every step of that repository, so runs of different repositories in parallel do not share golangci-lint's lock file;
 - `out/<owner>__<name>/`: the side outputs (`<side>.json`) and the comparisons (`comparison-<side>.json`), every difference included;
 - `logs/`: the stdout and stderr of every step.
