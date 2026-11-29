@@ -263,3 +263,35 @@ func TestNothingToMigrateIsANoteNotAFailure(t *testing.T) {
 		t.Fatal("exit 2 accepted")
 	}
 }
+
+func TestPrebuiltToolsSkipTheBuild(t *testing.T) {
+	bin := t.TempDir()
+	for _, n := range vxcBinaries {
+		if err := os.WriteFile(filepath.Join(bin, n), []byte("#!/bin/sh\necho "+n+" 1.0\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	env := map[string]string{"ACCEPT_VXC_BIN": bin}
+	h := &harness{root: t.TempDir(), cache: t.TempDir(), now: time.Now, getenv: func(k string) string { return env[k] }}
+	if _, err := h.build(context.Background()); err == nil || !strings.Contains(err.Error(), "ACCEPT_VXC_COMMIT") {
+		t.Fatalf("without a commit: err %v", err)
+	}
+	env["ACCEPT_VXC_COMMIT"] = "abc123"
+	tools, err := h.build(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tools.commit != "abc123" || tools.vxlint.Version != "vxlint 1.0 (commit abc123)" || tools.vxfmt.Path != filepath.Join(bin, "vxfmt") {
+		t.Fatalf("tools %+v", tools)
+	}
+	s := Side{Side: SideMigrate, Tools: []Tool{tools.vxc, tools.vxlint, tools.vxfmt}}
+	if !h.sameTools(context.Background(), s) {
+		t.Fatal("a side run with the prebuilt tools is not reusable with them")
+	}
+	if err := os.Remove(filepath.Join(bin, "vxfmt")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.build(context.Background()); err == nil || !strings.Contains(err.Error(), "must hold") {
+		t.Fatalf("with a missing tool: err %v", err)
+	}
+}

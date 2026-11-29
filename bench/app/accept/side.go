@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -255,6 +256,20 @@ func (h *harness) buildVxc(ctx context.Context) (vxcTools, error) {
 var vxcBinaries = []string{"vxc", "vxlint", "vxfmt"}
 
 func (h *harness) build(ctx context.Context) (vxcTools, error) {
+	if dir := h.getenv("ACCEPT_VXC_BIN"); dir != "" {
+		bin, err := filepath.Abs(dir)
+		if err != nil {
+			return vxcTools{}, err
+		}
+		commit := h.getenv("ACCEPT_VXC_COMMIT")
+		if commit == "" {
+			return vxcTools{}, errors.New("ACCEPT_VXC_BIN needs ACCEPT_VXC_COMMIT, the vxc commit its tools were built from")
+		}
+		if !allExist(bin, vxcBinaries) {
+			return vxcTools{}, fmt.Errorf("ACCEPT_VXC_BIN %s must hold %s", h.public(bin), strings.Join(vxcBinaries, ", "))
+		}
+		return h.vxcVersions(ctx, bin, commit)
+	}
 	src := h.root
 	if v := h.getenv("ACCEPT_VXC"); v != "" {
 		src = v
@@ -280,6 +295,10 @@ func (h *harness) build(ctx context.Context) (vxcTools, error) {
 			return vxcTools{}, fmt.Errorf("go build vxc: %w: %s", err, out)
 		}
 	}
+	return h.vxcVersions(ctx, bin, commit)
+}
+
+func (h *harness) vxcVersions(ctx context.Context, bin, commit string) (vxcTools, error) {
 	t := vxcTools{commit: commit}
 	for _, x := range []struct {
 		dst        *Tool
