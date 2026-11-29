@@ -2,9 +2,11 @@ package accept
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -23,6 +25,8 @@ import (
 
 const (
 	golangciVersion = "2.15.0"
+	golangciModule  = "github.com/golangci/golangci-lint/v2"
+	golangciSum     = "h1:w94zf8HAYI7hm3164kwKsvZRuqXvY+YxeFoTbu1OLg8="
 	stepTimeout     = 90 * time.Minute
 )
 
@@ -50,6 +54,7 @@ type harness struct {
 	log    io.Writer
 
 	golangciDir string
+	golangciKey string
 	current     string
 	slug        string
 	repoEnv     map[string]string
@@ -57,6 +62,9 @@ type harness struct {
 	buildOnce sync.Once
 	vxc       vxcTools
 	buildErr  error
+
+	golangciMu    sync.Mutex
+	golangciBuilt map[string]Tool
 
 	reuseFailed bool
 }
@@ -69,7 +77,7 @@ type vxcTools struct {
 func (h *harness) toolEnv() []string {
 	env := []string{"GOTOOLCHAIN=local", "GOWORK=off", "GOFLAGS=", "GOOS=", "GOARCH=", "GOEXPERIMENT=", "TMPDIR=" + h.tmpDir()}
 	if h.current != "" {
-		env = append(env, "GOLANGCI_LINT_CACHE="+filepath.Join(h.cache, "golangci-cache", h.current))
+		env = append(env, "GOLANGCI_LINT_CACHE="+filepath.Join(h.cache, "golangci-cache", h.golangciKey, h.current))
 	}
 	if h.golangciDir != "" {
 		env = append(env, "PATH="+h.golangciDir+string(os.PathListSeparator)+h.getenv("PATH"))
@@ -212,15 +220,46 @@ func (h *harness) tool(ctx context.Context, name, path string, versionArgs ...st
 		return Tool{}, err
 	}
 	first, _, _ := strings.Cut(v, "\n")
-	return Tool{Name: name, Version: first, SHA256: sum, Path: path}, nil
+	return Tool{Name: name, Version: first, SHA256: sum, Go: h.buildGo(ctx, path), Path: path}, nil
+}
+
+func (h *harness) buildGo(ctx context.Context, path string) string {
+	v, err := h.output(ctx, "", "go", "version", path)
+	if err != nil {
+		return ""
+	}
+	_, after, ok := strings.Cut(v, ": ")
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(after)
 }
 
 func (h *harness) golangciTool(ctx context.Context) (Tool, error) {
+	h.golangciMu.Lock()
+	defer h.golangciMu.Unlock()
+	run := h.goVersion(ctx, h.root)
+	t, ok := h.golangciBuilt[run]
+	if !ok {
+		var err error
+		if t, err = h.findGolangci(ctx, run); err != nil {
+			return Tool{}, err
+		}
+		if h.golangciBuilt == nil {
+			h.golangciBuilt = map[string]Tool{}
+		}
+		h.golangciBuilt[run] = t
+	}
+	h.golangciDir, h.golangciKey = filepath.Dir(t.Path), t.SHA256[:12]
+	return t, nil
+}
+
+func (h *harness) findGolangci(ctx context.Context, run string) (Tool, error) {
 	path := h.getenv("ACCEPT_GOLANGCI")
 	if path == "" {
-		p, err := exec.LookPath("golangci-lint")
+		p, err := h.buildGolangci(ctx, run)
 		if err != nil {
-			return Tool{}, fmt.Errorf("golangci-lint %s is not on PATH; run through mise (mise run accept:side) or set ACCEPT_GOLANGCI", golangciVersion)
+			return Tool{}, err
 		}
 		path = p
 	}
@@ -242,8 +281,40 @@ func (h *harness) golangciTool(ctx context.Context) (Tool, error) {
 	if !strings.Contains(t.Version, " "+golangciVersion+" ") {
 		return Tool{}, fmt.Errorf("golangci-lint at %s is %q, want %s", h.public(real), t.Version, golangciVersion)
 	}
-	h.golangciDir = filepath.Dir(real)
+	if t.Go != run {
+		fmt.Fprintf(h.log, "vxaccept: golangci-lint at %s was built with %s, the run uses %s\n", h.public(real), cmp.Or(t.Go, "an unknown Go"), run)
+	}
 	return t, nil
+}
+
+func (h *harness) buildGolangci(ctx context.Context, goVersion string) (string, error) {
+	bin := filepath.Join(h.cache, "golangci-bin", golangciVersion+"-"+goVersion)
+	path := filepath.Join(bin, "golangci-lint")
+	if _, err := os.Stat(path); err == nil && h.buildGo(ctx, path) == goVersion {
+		return path, nil
+	}
+	mod := golangciModule + "@v" + golangciVersion
+	out, err := h.output(ctx, h.cache, "go", "mod", "download", "-json", mod)
+	if err != nil {
+		return "", err
+	}
+	var dl struct{ Sum string }
+	if err := json.Unmarshal([]byte(out), &dl); err != nil {
+		return "", fmt.Errorf("go mod download %s: %w", mod, err)
+	}
+	if dl.Sum != golangciSum {
+		return "", fmt.Errorf("go mod download %s: sum %s, want %s", mod, dl.Sum, golangciSum)
+	}
+	if err := os.MkdirAll(bin, 0o750); err != nil {
+		return "", err
+	}
+	cmd := exec.CommandContext(ctx, "go", "install", "-trimpath", golangciModule+"/cmd/golangci-lint@v"+golangciVersion)
+	cmd.Dir = h.cache
+	cmd.Env = append(cmd.Environ(), append(h.toolEnv(), "GOBIN="+bin)...)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("go install golangci-lint %s: %w: %s", golangciVersion, err, out)
+	}
+	return path, nil
 }
 
 func (h *harness) buildVxc(ctx context.Context) (vxcTools, error) {

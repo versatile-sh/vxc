@@ -74,11 +74,12 @@ type Step struct {
 	Error      string   `json:"error,omitempty"`
 }
 
-// Tool is one executable a side ran: its version line and the sha256 of the file.
+// Tool is one executable a side ran: its version line, the sha256 of the file and the Go toolchain that built it.
 type Tool struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
 	SHA256  string `json:"sha256"`
+	Go      string `json:"go,omitempty"`
 	Path    string `json:"-"`
 }
 

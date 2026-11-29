@@ -343,7 +343,7 @@ depends = ["tools"]
 run = "go run ./bench/cmd/fmtgolden -vxfmt .bin/vxfmt -divergences fmt/DIVERGENCES.md"
 
 [tasks.accept]
-description = "Acceptance run: golangci-lint 2.15.0 and vxc (vxlint reading the .golangci.yml, and vxc migrate then vxlint and vxfmt) on every repository pinned in accept/repos.jsonl, compared and classified; writes accept/results/<date>/summary.json and report.md; accept/README.md says how to read them"
+description = "Acceptance run: golangci-lint 2.15.0 (built from its module with the Go toolchain of the run) and vxc (vxlint reading the .golangci.yml, and vxc migrate then vxlint and vxfmt) on every repository pinned in accept/repos.jsonl, compared and classified; writes accept/results/<date>/summary.json and report.md; accept/README.md says how to read them"
 run = "go run ./bench/cmd/vxaccept all"
 
 [tasks."accept:one"]
