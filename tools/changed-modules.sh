@@ -4,7 +4,7 @@ lib=$(cd "$(dirname "$0")" && pwd)
 . "$lib/root-readers.sh"
 cd "${1:-$(git rev-parse --show-toplevel)}"
 root=$(pwd)
-mods=$(go list -m -f '{{.Path}} {{.Dir}}' | sed "s# $root/# #; s# $root\$# .#")
+mods=$("$lib/modules.sh")
 paths=$(cat)
 replaced=$(sed -n 's#.*=>[[:space:]]*\./\([^[:space:]]*\).*#\1#p' go.work 2>/dev/null | sed 's#[.]#\\.#g' | paste -sd'|' -)
 if printf '%s\n' "$paths" | grep -Eq '^(go\.work(\.sum)?|mise\.toml)$' || { [ -n "$replaced" ] && printf '%s\n' "$paths" | grep -Eq "^($replaced)/"; }; then
