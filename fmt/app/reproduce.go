@@ -82,7 +82,7 @@ func langVersion(root, runGo string) (string, bool) {
 	switch {
 	case !ok:
 		return "", false
-	case mf.Toolchain != nil && mf.Toolchain.Name != "":
+	case mf.Toolchain != nil && strings.HasPrefix(mf.Toolchain.Name, "go1"):
 		return trimPrerelease(mf.Toolchain.Name), true
 	case mf.Go != nil && mf.Go.Version != "":
 		return mf.Go.Version, true
