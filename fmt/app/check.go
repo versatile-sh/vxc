@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"go/build"
+	"go/parser"
 	"go/token"
 	"os"
 	"path/filepath"
@@ -12,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	gofumpt "mvdan.cc/gofumpt/format"
 
 	"github.com/versatile-sh/vxc/fmt/config"
 	"github.com/versatile-sh/vxc/fmt/format"
@@ -25,8 +28,8 @@ import (
 
 const unformattedMessage = "File is not properly formatted"
 
-// Check returns one finding per Go file under root the golangci-lint formatter name would change, placed as golangci-lint
-// does, skipping generated files by the linters.exclusions.generated mode generated.
+// Check returns one finding per change the golangci-lint formatter name alone would make to each Go file under root,
+// placed as golangci-lint does, skipping generated files by the linters.exclusions.generated mode generated.
 func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	res, err := migrate.Migrate(golangci)
 	if err != nil {
@@ -42,7 +45,6 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	if !cfg.Enabled(name) {
 		return nil, nil
 	}
-	stages := stagesUpTo(cfg, name)
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err
@@ -61,25 +63,28 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	}
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
-	cfg.Enable = stages
+	cfg.Enable = []string{name}
+	if name == config.GoFumpt {
+		if cfg.Settings.GoFumpt.LangVersion, _ = langVersion(absRoot, res.RunGo); cfg.Settings.GoFumpt.LangVersion != "" {
+			cfg.Settings.GoFumpt.LangVersion = "go" + strings.TrimPrefix(cfg.Settings.GoFumpt.LangVersion, "go")
+		}
+	}
 	pipe, err := pipeline(cfg, proj, src, false)
 	if err != nil {
 		return nil, err
 	}
-	var before *format.Pipeline
-	if len(stages) > 1 {
-		cfg.Enable = stages[:len(stages)-1]
-		if before, err = pipeline(cfg, proj, src, false); err != nil {
-			return nil, err
-		}
+	var fumpt *gofumpt.Options
+	if name == config.GoFumpt {
+		fumpt = &gofumpt.Options{LangVersion: cfg.Settings.GoFumpt.LangVersion, ModulePath: cfg.Settings.GoFumpt.ModulePath}
 	}
 	var mu sync.Mutex
 	var found []port.Finding
 	var failures []error
+	broken := map[string]bool{}
 	var walkErr error
 	engine.RunFeed(func(emit func(string)) {
-		packages := &packageFiles{root: absRoot, modules: map[string]bool{}}
-		walkErr = walk.Each([]string{absRoot}, func(p string) bool {
+		packages := &packageFiles{root: absRoot, modules: map[string]bool{}, cgo: proj.Env.CgoEnabled, ctxt: buildContext(res.BuildTags)}
+		walkErr = walk.EachLinked([]string{absRoot}, func(p string) bool {
 			if !packages.contains(p) {
 				return true
 			}
@@ -87,13 +92,16 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 			return err == nil && cfg.Excluded(filepath.ToSlash(rel))
 		}, func(f walk.File) { emit(f.Path) })
 	}, runtime.GOMAXPROCS(0), func() *format.Checker { return &format.Checker{} }, func(c *format.Checker, path string) {
-		f, err := checkFile(pipe, before, c, generated, path, name)
+		fs, err := checkFile(pipe, fumpt, c, generated, path, name)
 		mu.Lock()
 		defer mu.Unlock()
-		if err != nil {
+		switch {
+		case isSyntaxError(path, err):
+			broken[filepath.Dir(path)] = true
+		case err != nil:
 			failures = append(failures, err)
-		} else if f != nil {
-			found = append(found, *f)
+		default:
+			found = append(found, fs...)
 		}
 	})
 	if walkErr != nil {
@@ -102,17 +110,28 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	if len(failures) > 0 {
 		return nil, failures[0]
 	}
-	slices.SortFunc(found, func(a, b port.Finding) int { return strings.Compare(a.Pos.Filename, b.Pos.Filename) })
+	found = slices.DeleteFunc(found, func(f port.Finding) bool { return broken[filepath.Dir(f.Pos.Filename)] })
+	slices.SortStableFunc(found, func(a, b port.Finding) int {
+		if c := strings.Compare(a.Pos.Filename, b.Pos.Filename); c != 0 {
+			return c
+		}
+		return a.Pos.Line - b.Pos.Line
+	})
 	return found, nil
 }
 
 type packageFiles struct {
 	root    string
 	modules map[string]bool
+	cgo     bool
+	ctxt    build.Context
 }
 
 func (p *packageFiles) contains(path string) bool {
-	if ok, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !ok {
+	if ok, err := p.ctxt.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !ok {
+		return false
+	}
+	if !p.cgo && importsC(path) {
 		return false
 	}
 	for dir := filepath.Dir(path); dir != p.root && len(dir) > len(p.root); dir = filepath.Dir(dir) {
@@ -121,6 +140,25 @@ func (p *packageFiles) contains(path string) bool {
 		}
 	}
 	return true
+}
+
+func buildContext(tags []string) build.Context {
+	ctxt := build.Default
+	ctxt.BuildTags = slices.Concat(ctxt.BuildTags, tags)
+	return ctxt
+}
+
+func importsC(path string) bool {
+	f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly|parser.SkipObjectResolution)
+	if err != nil {
+		return false
+	}
+	for _, im := range f.Imports {
+		if im.Path.Value == `"C"` {
+			return true
+		}
+	}
+	return false
 }
 
 func (p *packageFiles) module(dir string) bool {
@@ -140,20 +178,19 @@ func outputOf(r format.Result, src []byte) []byte {
 	return src
 }
 
-func stagesUpTo(cfg *config.Config, name string) []string {
-	var out []string
-	for _, n := range config.Order {
-		if cfg.Enabled(n) {
-			out = append(out, n)
-		}
-		if n == name {
-			break
-		}
+func isSyntaxError(path string, err error) bool {
+	if err == nil {
+		return false
 	}
-	return out
+	src, rerr := os.ReadFile(filepath.Clean(path))
+	if rerr != nil {
+		return false
+	}
+	_, perr := parser.ParseFile(token.NewFileSet(), path, src, parser.SkipObjectResolution)
+	return perr != nil
 }
 
-func checkFile(pipe, before *format.Pipeline, c *format.Checker, generated, path, name string) (*port.Finding, error) {
+func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, c *format.Checker, generated, path, name string) ([]port.Finding, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
@@ -165,26 +202,29 @@ func checkFile(pipe, before *format.Pipeline, c *format.Checker, generated, path
 	if walk.Generated(generated, path, src) {
 		return nil, nil
 	}
+	after, err := formatted(pipe, fumpt, c, path, src)
+	if err != nil {
+		return nil, err
+	}
+	if bytes.Equal(src, after) {
+		return nil, nil
+	}
+	var out []port.Finding
+	for _, line := range startLines(diff.Diff("a", src, "b", after)) {
+		out = append(out, port.Finding{Pos: token.Position{Filename: path, Line: line, Column: 1}, Rule: name, Message: unformattedMessage})
+	}
+	return out, nil
+}
+
+func formatted(pipe *format.Pipeline, fumpt *gofumpt.Options, c *format.Checker, path string, src []byte) ([]byte, error) {
+	if fumpt != nil {
+		return gofumpt.Source(src, *fumpt)
+	}
 	res, err := pipe.FileWith(context.Background(), c, path, src, false, false)
 	if err != nil {
 		return nil, err
 	}
-	after, prior := outputOf(res, src), src
-	if before != nil {
-		r, err := before.FileWith(context.Background(), c, path, src, false, false)
-		if err != nil {
-			return nil, err
-		}
-		prior = outputOf(r, src)
-	}
-	if bytes.Equal(prior, after) {
-		return nil, nil
-	}
-	line := ownLine(diff.Diff("a", src, "b", after), diff.Diff("a", src, "b", prior))
-	if line == 0 {
-		return nil, nil
-	}
-	return &port.Finding{Pos: token.Position{Filename: path, Line: line, Column: 1}, Rule: name, Message: unformattedMessage}, nil
+	return outputOf(res, src), nil
 }
 
 type chunk struct{ old, deleted, new, added int }
@@ -236,14 +276,4 @@ func startLines(unified []byte) []int {
 		}
 	}
 	return out
-}
-
-func ownLine(after, prior []byte) int {
-	taken := startLines(prior)
-	for _, l := range startLines(after) {
-		if !slices.Contains(taken, l) {
-			return l
-		}
-	}
-	return 0
 }

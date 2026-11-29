@@ -294,3 +294,18 @@ func TestUniqByLineKeepsTheFindingOneAnalyzerEmitsFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestFirstPerFileKeepsTheFirstFindingOfEachNamedRuleInEachFile(t *testing.T) {
+	at := func(file string, line int, rule string) Finding {
+		return Finding{Pos: token.Position{Filename: file, Line: line, Column: 1}, Rule: rule}
+	}
+	in := []Finding{at("a.go", 1, "gofmt"), at("a.go", 2, "gofmt"), at("a.go", 2, "gci"), at("a.go", 3, "gci"), at("a.go", 4, "govet"), at("a.go", 5, "govet"), at("b.go", 1, "gofmt")}
+	want := []Finding{in[0], in[2], in[4], in[5], in[6]}
+	got := FirstPerFile(slices.Clone(in), []string{"gofmt", "gci"})
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if got := FirstPerFile(slices.Clone(in), nil); !slices.Equal(got, in) {
+		t.Fatalf("no rules named: got %v, want all", got)
+	}
+}
