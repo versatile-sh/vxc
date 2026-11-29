@@ -57,6 +57,9 @@ func runMisspellOnSource(t *testing.T, settings map[string]any, src string) ([]s
 }
 
 func TestMisspellSpecExamples(t *testing.T) {
+	const typoThe = "te" + "h"
+	const diagThe = "`" + typoThe + "` is a misspelling of `the`"
+
 	cases := []struct {
 		name     string
 		settings map[string]any
@@ -67,20 +70,20 @@ func TestMisspellSpecExamples(t *testing.T) {
 		{
 			name:     "default neutral locale",
 			settings: map[string]any{},
-			src:      "package p\n// teh cancelled color\n",
-			want:     []string{"`teh` is a misspelling of `the`"},
+			src:      "package p\n// " + typoThe + " cancelled color\n",
+			want:     []string{diagThe},
 		},
 		{
 			name:     "US locale uppercase",
 			settings: map[string]any{"locale": "US"},
-			src:      "package p\n// teh cancelled color\n",
-			want:     []string{"`teh` is a misspelling of `the`", "`cancelled` is a misspelling of `canceled`"},
+			src:      "package p\n// " + typoThe + " cancelled color\n",
+			want:     []string{diagThe, "`cancelled` is a misspelling of `canceled`"},
 		},
 		{
 			name:     "US locale lowercase",
 			settings: map[string]any{"locale": "us"},
-			src:      "package p\n// teh cancelled color\n",
-			want:     []string{"`teh` is a misspelling of `the`", "`cancelled` is a misspelling of `canceled`"},
+			src:      "package p\n// " + typoThe + " cancelled color\n",
+			want:     []string{diagThe, "`cancelled` is a misspelling of `canceled`"},
 		},
 		{
 			name:     "UK locale",
@@ -97,8 +100,8 @@ func TestMisspellSpecExamples(t *testing.T) {
 		{
 			name:     "unknown accepted locale ZZ",
 			settings: map[string]any{"locale": "ZZ"},
-			src:      "package p\n// teh cancelled color\n",
-			want:     []string{"`teh` is a misspelling of `the`"},
+			src:      "package p\n// " + typoThe + " cancelled color\n",
+			want:     []string{diagThe},
 		},
 		{
 			name:     "rejected locale NZ",
@@ -118,14 +121,14 @@ func TestMisspellSpecExamples(t *testing.T) {
 		{
 			name:     "default mode checks comments and strings",
 			settings: map[string]any{"mode": "default"},
-			src:      "package p\n// teh\nvar s = \"teh\"\n",
-			want:     []string{"`teh` is a misspelling of `the`", "`teh` is a misspelling of `the`"},
+			src:      "package p\n// " + typoThe + "\nvar s = \"" + typoThe + "\"\n",
+			want:     []string{diagThe, diagThe},
 		},
 		{
 			name:     "restricted mode checks comments only",
 			settings: map[string]any{"mode": "RESTRICTED"},
-			src:      "package p\n// teh\nvar s = \"teh\"\n",
-			want:     []string{"`teh` is a misspelling of `the`"},
+			src:      "package p\n// " + typoThe + "\nvar s = \"" + typoThe + "\"\n",
+			want:     []string{diagThe},
 		},
 		{
 			name: "unicode extra word accepted",
@@ -147,9 +150,9 @@ func TestMisspellSpecExamples(t *testing.T) {
 			name: "ignore-rules removes built-in and extra words",
 			settings: map[string]any{
 				"extra-words":  []any{map[string]any{"typo": "customtypo", "correction": "customfix"}},
-				"ignore-rules": []any{"teh", "customtypo"},
+				"ignore-rules": []any{typoThe, "customtypo"},
 			},
-			src:  "package p\n// teh customtypo\n",
+			src:  "package p\n// " + typoThe + " customtypo\n",
 			want: nil,
 		},
 	}
