@@ -293,7 +293,7 @@ func migrateAt(dir, modRoot string, always bool, file string, builtin bool) (*Re
 	}
 	dropIn := always && len(res.Sources) > 0 && strings.HasPrefix(res.Sources[0].Kind, "golangci-lint")
 	if s := firstFile(dirs, "staticcheck.conf"); s != "" && !dropIn {
-		if err := read(s, "staticcheck", func(d *doc, m map[string]any, s string) (string, error) { p.staticcheck(d, m, s); return "", nil }); err != nil {
+		if err := read(s, "staticcheck", func(d *doc, m map[string]any, s string) (string, error) { p.staticcheck(s); return "", nil }); err != nil {
 			return nil, err
 		}
 	}
