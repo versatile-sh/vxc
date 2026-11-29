@@ -41,13 +41,15 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/action/install.sh"
     - if: inputs.cache == 'true'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/vxc-cache
         key: vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}
         restore-keys: |
+          vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}-
           vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-
-    - shell: bash
+    - id: lint
+      shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
         VXC_ARGS: ${{ inputs.args }}
@@ -59,3 +61,8 @@ runs:
         VXC_BEFORE: ${{ github.event.before }}
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/action/run.sh"
+    - if: always() && inputs.cache == 'true' && steps.install.outcome == 'success'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/vxc-cache
+        key: vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}

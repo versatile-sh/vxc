@@ -65,11 +65,15 @@ run_in "$repo" VXC_CACHE=true VXC_ARGS="-full-parse ./pkg"
 run_in "$repo/sub" VXC_ONLY_NEW=true VXC_EVENT=pull_request VXC_PR=7
 [[ $(args) == "lint -format github -new-from-patch $tmp/runner/vxc-pull-request.patch" ]] || fail "pull request: $(args)"
 grep -qx '+++ b/a.go' "$tmp/runner/vxc-pull-request.patch" || fail "patch path not relative to the working directory"
-grep -qx '+++ b/top.go' "$tmp/runner/vxc-pull-request.patch" || fail "patch path outside the working directory changed"
+grep -q 'top.go$' "$tmp/runner/vxc-pull-request.patch" && grep -q '^+++ b/top.go' "$tmp/runner/vxc-pull-request.patch" && fail "a file outside the working directory kept as if inside it"
+grep -qx '+++ /dev/null' "$tmp/runner/vxc-pull-request.patch" || fail "a file outside the working directory not dropped"
 run_in "$repo" VXC_ONLY_NEW=true VXC_EVENT=pull_request VXC_PR=7
 grep -qx '+++ b/sub/a.go' "$tmp/runner/vxc-pull-request.patch" || fail "patch changed at the repository root"
 run_in "$repo" VXC_ONLY_NEW=true VXC_EVENT=push VXC_BEFORE="$first"
 [[ $(args) == "lint -format github -new-from-rev $first" ]] || fail "push: $(args)"
+run_in "$repo" VXC_ONLY_NEW=true VXC_EVENT=push VXC_BEFORE=1111111111111111111111111111111111111111
+[[ $(args) == "lint -format github" ]] || fail "push with an unreachable previous commit: $(args)"
+grep -q 'cannot be fetched' "$tmp/runner/out" || fail "unreachable previous commit notice"
 run_in "$repo" VXC_ONLY_NEW=true VXC_EVENT=push VXC_BEFORE=0000000000000000000000000000000000000000
 [[ $(args) == "lint -format github" ]] || fail "first push: $(args)"
 grep -q '::notice' "$tmp/runner/out" || fail "first push notice"

@@ -9,7 +9,7 @@ if [[ ${VXC_ONLY_NEW:-false} == true ]]; then
       gh api -H "Accept: application/vnd.github.v3.diff" "repos/${GITHUB_REPOSITORY:?}/pulls/${VXC_PR:?}" >"$patch.full"
       prefix=$(git rev-parse --show-prefix)
       if [[ -n $prefix ]]; then
-        awk -v p="$prefix" '/^\+\+\+ b\// && substr($0, 7, length(p)) == p { $0 = "+++ b/" substr($0, 7 + length(p)) } { print }' "$patch.full" >"$patch"
+        awk -v p="$prefix" '/^\+\+\+ / { if (substr($0, 1, 6 + length(p)) == "+++ b/" p) $0 = "+++ b/" substr($0, 7 + length(p)); else $0 = "+++ /dev/null" } { print }' "$patch.full" >"$patch"
       else
         mv "$patch.full" "$patch"
       fi
@@ -18,8 +18,11 @@ if [[ ${VXC_ONLY_NEW:-false} == true ]]; then
     push)
       before=${VXC_BEFORE:-}
       if [[ -n $before && ! $before =~ ^0+$ ]]; then
-        git cat-file -e "$before^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$before"
-        args+=(-new-from-rev "$before")
+        if git cat-file -e "$before^{commit}" 2>/dev/null || git fetch -q --no-tags --depth=1 origin "$before" 2>/dev/null; then
+          args+=(-new-from-rev "$before")
+        else
+          echo "::notice title=vxc::only-new-issues: the previous commit of the push cannot be fetched (a force push?), so every finding is reported"
+        fi
       else
         echo "::notice title=vxc::only-new-issues: the push has no previous commit, so every finding is reported"
       fi
