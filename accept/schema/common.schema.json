@@ -25,7 +25,8 @@
       "properties": {
         "name": {"type": "string"},
         "version": {"type": "string", "description": "The tool's version line; the vxc tools add the commit of the checkout they were built from."},
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Hash of the executable that ran."}
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Hash of the executable that ran."},
+        "go": {"type": "string", "description": "The Go toolchain that built the executable, as go version reports it, so a skew from the toolchain of the run is visible."}
       }
     },
     "totals": {

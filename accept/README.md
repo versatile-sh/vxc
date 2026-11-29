@@ -8,7 +8,7 @@ Everything a reader needs to check a run is committed here. Third-party code is 
 | --- | --- |
 | [`repos.jsonl`](repos.jsonl) | The pinned repositories, one JSON object per line: commit, stars when picked, SPDX licence, config path and version, Go version of `go.mod`, the lint and format commands their CI runs (best effort, with a permalink to the CI line) and why each was picked |
 | [`causes.jsonl`](causes.jsonl) | Known causes of differences, one per line, each with the issue that tracks it. The report groups the differences of the run by them; a cause never changes a verdict |
-| [`known-differences.jsonl`](known-differences.jsonl) | Accepted divergences, one per line. Each line has a reason and a link to the [`lint/DIVERGENCES.md`](../lint/DIVERGENCES.md) section that explains it. Today it holds only `v1-staticcheck-scope`, once for each v1 repository |
+| [`known-differences.jsonl`](known-differences.jsonl) | Accepted divergences, one per line. Each line has a reason and a link to the [`lint/DIVERGENCES.md`](../lint/DIVERGENCES.md) section that explains it. Each section it links names the cause |
 | [`schema/`](schema) | JSON Schemas (draft 2020-12) of every file the harness reads or writes: `repos`, `known-differences`, `causes`, `side`, `comparison`, `summary`, and the shared `common` definitions |
 | `results/<date>/` | `summary.json` (see `schema/summary.schema.json`) and `report.md` of one run over every repository |
 
@@ -31,7 +31,7 @@ Each side writes the same normalized shape (`schema/side.schema.json`):
 - the findings, each with its file path relative to the repository root, line, column, golangci-lint linter name, the check inside the linter (`SA1019`, `var-naming`) and the message;
 - the exit codes;
 - the files the formatters change, each with the sha256 of its new content, and the hash of the whole diff;
-- the exact commands, the tool versions with the sha256 of each binary, and the wall time, CPU time and peak memory of each step.
+- the exact commands, the tool versions with the sha256 of each binary and the Go version that built it, and the wall time, CPU time and peak memory of each step.
 
 Two settings are changed on every side so the comparison sees every finding:
 
@@ -65,7 +65,7 @@ For each repository, each vxc side is compared with `golangci` (`schema/comparis
 
 ## Rerunning
 
-You need [mise](https://mise.jdx.dev), git and network access to GitHub and the Go module proxy. mise installs the pinned Go and golangci-lint, and the harness refuses any golangci-lint other than 2.15.0.
+You need [mise](https://mise.jdx.dev), git and network access to GitHub and the Go module proxy. mise installs the pinned Go. The harness builds golangci-lint 2.15.0 itself, with that Go: it checks the sum of `github.com/golangci/golangci-lint/v2@v2.15.0` from `go mod download` against the one it pins, then runs `go install -trimpath github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0` into `$ACCEPT_CACHE/golangci-bin/<version>-<go>/`. The upstream release binary is not used: it is built with an older Go whose importer cannot read the export data of the run's toolchain, and revive's type-aware rules then report nothing ([`golangci-release-export-data`](../lint/DIVERGENCES.md#golangci-release-export-data)). `ACCEPT_GOLANGCI` names another golangci-lint binary instead; the harness still refuses any version other than 2.15.0 and prints a warning when that binary was built with another Go than the run. Every tool in the side outputs and in `summary.json` carries `go`, the Go version that built it, so a skew shows.
 
 ```sh
 mise run accept                                    # every repository; writes accept/results/<today>/
@@ -80,7 +80,8 @@ The cache is `ACCEPT_CACHE`, by default `vxc-accept` under the user cache direct
 
 - `repos/<owner>__<name>`: the clones, shallow, at the pinned commit, reused while they are clean;
 - `work/`: the copies the sides run in;
-- `golangci-cache/<side>`: a golangci-lint cache for each side, so the base and the delegated run do not share one;
+- `golangci-cache/<binary>/<side>`: a golangci-lint cache for each golangci-lint binary (the first 12 hex digits of its sha256) and each side, so the base and the delegated run do not share one, and so a run never reads results another build of 2.15.0 cached: golangci-lint's cache key holds its version, not the Go that built it;
+- `golangci-bin/<version>-<go>/`: the golangci-lint the harness built, reused while it was built with the Go of the run;
 - `bin/<commit>`: the vxc tools, built with `-trimpath -buildvcs=false` from the current checkout, or from the checkout `ACCEPT_VXC` names (so a change to the harness does not change the tools under test); a clean commit whose tools are already there is not built again. With `ACCEPT_VXC_BIN` set to a directory of prebuilt `vxc`, `vxlint` and `vxfmt` and `ACCEPT_VXC_COMMIT` to the commit they were built from, nothing is built and no vxc checkout is needed: `-root` can be any folder holding this `accept/` directory;
 - `tmp/<owner>__<name>`: the `TMPDIR` of every step of that repository, so runs of different repositories in parallel do not share golangci-lint's lock file;
 - `out/<owner>__<name>/`: the side outputs (`<side>.json`) and the comparisons (`comparison-<side>.json`), every difference included;

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -129,6 +130,15 @@ func TestBeginResetsTheRepositoryEnvAndIsolatesTheLintCache(t *testing.T) {
 	h.begin("vxc", Repo{})
 	env := h.toolEnv()
 	if slices.Contains(env, "GOFLAGS=-mod=mod") || !slices.Contains(env, "GOLANGCI_LINT_CACHE=/c/golangci-cache/vxc-migrate") || !slices.Contains(env, "GOOS=") {
+		t.Fatalf("env %q", env)
+	}
+}
+
+func TestLintCacheFollowsTheGolangciBinary(t *testing.T) {
+	h := &harness{cache: "/c", getenv: func(string) string { return "" }}
+	h.golangciKey = "0123456789ab"
+	h.begin(SideGolangci, Repo{})
+	if env := h.toolEnv(); !slices.Contains(env, "GOLANGCI_LINT_CACHE=/c/golangci-cache/0123456789ab/golangci") {
 		t.Fatalf("env %q", env)
 	}
 }
@@ -293,5 +303,54 @@ func TestPrebuiltToolsSkipTheBuild(t *testing.T) {
 	}
 	if _, err := h.build(context.Background()); err == nil || !strings.Contains(err.Error(), "must hold") {
 		t.Fatalf("with a missing tool: err %v", err)
+	}
+}
+
+func TestToolRecordsTheGoThatBuiltIt(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &harness{root: t.TempDir(), cache: t.TempDir(), now: time.Now, getenv: func(string) string { return "" }}
+	tl, err := h.tool(context.Background(), "self", self, "-test.run=^$")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tl.Go != runtime.Version() {
+		t.Fatalf("go %q, want %s", tl.Go, runtime.Version())
+	}
+}
+
+func TestGivenGolangciWarnsOnAToolchainSkew(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "golangci-lint")
+	script := "#!/bin/sh\necho 'golangci-lint has version " + golangciVersion + " built with go1.0 from x on y'\n"
+	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	var log strings.Builder
+	h := &harness{root: t.TempDir(), cache: t.TempDir(), now: time.Now, log: &log, getenv: func(k string) string {
+		if k == "ACCEPT_GOLANGCI" {
+			return bin
+		}
+		return ""
+	}}
+	tl, err := h.golangciTool(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tl.Go != "" || h.golangciDir != filepath.Dir(bin) {
+		t.Fatalf("tool %+v, dir %s", tl, h.golangciDir)
+	}
+	if !strings.Contains(log.String(), "was built with an unknown Go, the run uses go") {
+		t.Fatalf("log %q", log.String())
+	}
+}
+
+func TestGolangciBuildTakesOnlyTheToolchainFromTheRepositoryEnv(t *testing.T) {
+	h := &harness{cache: t.TempDir(), getenv: func(string) string { return "" }}
+	h.begin(SideGolangci, Repo{Env: map[string]string{"GOFLAGS": "-mod=mod", "GOTOOLCHAIN": "go1.27.4", "CGO_ENABLED": "0"}})
+	env := h.golangciBuildEnv("/bin-dir")
+	if slices.Contains(env, "GOFLAGS=-mod=mod") || slices.Contains(env, "CGO_ENABLED=0") || env[len(env)-1] != "GOTOOLCHAIN=go1.27.4" || !slices.Contains(env, "GOBIN=/bin-dir") {
+		t.Fatalf("env %q", env)
 	}
 }
