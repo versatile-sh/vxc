@@ -308,7 +308,7 @@ A suite file for `vxbench run` names a directory, an environment, a CPU list, a 
 mise install && lefthook install
 mise run check                                   # lint, race tests, fuzz, conformance, Rust probe, README lint, docs site, Semgrep
 mise run conform                                 # every tool against its peers: at least 100 equal scenarios each
-go test -race ./kit/... ./lint/... ./bench/... ./test/...  # the tests alone, from the workspace root
+go test -race ./kit/... ./lint/... ./test/...     # the tests alone, from the workspace root (bench: cd bench && go test -race ./...)
 VX_PARITY_DIR=/path/to/module mise run parity   # same findings as vlint on a real module
 ```
 

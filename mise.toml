@@ -205,7 +205,7 @@ description = "vxtest selection replayed on etcd and prometheus: injected faults
 run = "cd test && go test -tags replay -count=1 -v -timeout 60m -run Replay ./app"
 
 [tasks."build:all"]
-description = "go build ./... in every module of go.work (there is no root go.mod): the pre-merge check gate runs it on the merge result, where two branches that each build can break together"
+description = "go build ./... in every module of go.work and in bench (its own bench/go.work; needs access to the private modules it requires) (there is no root go.mod): the pre-merge check gate runs it on the merge result, where two branches that each build can break together"
 run = "tools/build-all.sh"
 
 [tasks."guards:test"]
@@ -217,7 +217,7 @@ description = "Per-package wall of the typed-host suites under -race: fails when
 run = "bash -c 'set -o pipefail; cd lint && go test -race -count=1 -timeout 30m -json ./app/... | ../tools/test-wall.sh 30'"
 
 [tasks."module-sums"]
-description = "Every module of go.work and tools/* resolves outside the workspace: GOWORK=off go mod verify and go mod tidy -diff, so a go.sum hash the tagged module does not have fails here and not in a consumer; `tools/module-sums.sh served X.Y.Z` is the release step that compares the served tags with every go.sum"
+description = "Every module of go.work, bench and tools/* resolves outside the workspace: GOWORK=off go mod verify and go mod tidy -diff, so a go.sum hash the tagged module does not have fails here and not in a consumer; `tools/module-sums.sh served X.Y.Z` is the release step that compares the served tags with every go.sum"
 run = "tools/module-sums.sh"
 
 [tasks."bench:engine"]
