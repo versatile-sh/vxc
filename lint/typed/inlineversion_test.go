@@ -3,6 +3,7 @@ package typed_test
 import (
 	"debug/buildinfo"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,26 +33,27 @@ func vxlintRefusals(t *testing.T, dir string) []string {
 	return got
 }
 
-func toolchainGoVersion(t *testing.T, dir string) string {
-	t.Helper()
+func toolchainGoVersion(dir string) (string, error) {
 	cmd := exec.Command("go", "env", "GOVERSION")
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("go env GOVERSION: %v", err)
+		return "", fmt.Errorf("go env GOVERSION: %w", err)
 	}
 	for part := range strings.FieldsSeq(string(out)) {
 		if strings.HasPrefix(part, "go1.") {
-			return part
+			return part, nil
 		}
 	}
-	t.Fatalf("go env GOVERSION = %q, not a release", out)
-	return ""
+	return "", fmt.Errorf("go env GOVERSION = %q, not a release", out)
 }
 
 func TestInlineRefusesAStdlibCallIntoAFileOlderThanTheStdlib(t *testing.T) {
 	dir := inlineFixture(t)
-	stdlib := toolchainGoVersion(t, dir)
+	stdlib, err := toolchainGoVersion(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := []string{
 		"cannot inline call to ioutil.ReadFile (declared using " + stdlib + ") into a file using go1.13",
 		"cannot inline call to ioutil.ReadFile (declared using " + stdlib + ") into a file using go1.22",
@@ -85,8 +87,11 @@ func TestInlineAgreesWithAGolangciLintBuiltWithTheSameToolchain(t *testing.T) {
 	t.Setenv("GOTOOLCHAIN", info.GoVersion)
 	t.Setenv("GOFLAGS", "")
 	t.Setenv("GOLANGCI_LINT_CACHE", filepath.Join(t.TempDir(), "golangci"))
-	if v := toolchainGoVersion(t, dir); v != info.GoVersion {
-		t.Skipf("toolchain %s, the one that built %s, is not available: go env GOVERSION = %s", info.GoVersion, inv.Peer, v)
+	if v, err := toolchainGoVersion(dir); err != nil || v != info.GoVersion {
+		if os.Getenv("VX_SKIP_PEER_VERSION") != "" {
+			t.Skipf("toolchain %s, the one that built %s, is not available: %q, %v", info.GoVersion, inv.Peer, v, err)
+		}
+		t.Fatalf("toolchain %s, the one that built %s, is not available: %q, %v; set VX_SKIP_PEER_VERSION=1 to skip", info.GoVersion, inv.Peer, v, err)
 	}
 	writeFile(t, filepath.Join(dir, ".golangci.yml"), "version: \"2\"\nlinters:\n  default: none\n  enable: [govet]\n  settings:\n    govet:\n      disable-all: true\n      enable: [inline]\n")
 	cmd := exec.Command(bin, "run", "--output.json.path=stdout", "--output.text.path=", "--show-stats=false", "./...")
