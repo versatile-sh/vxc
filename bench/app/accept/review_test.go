@@ -345,3 +345,12 @@ func TestGivenGolangciWarnsOnAToolchainSkew(t *testing.T) {
 		t.Fatalf("log %q", log.String())
 	}
 }
+
+func TestGolangciBuildTakesOnlyTheToolchainFromTheRepositoryEnv(t *testing.T) {
+	h := &harness{cache: t.TempDir(), getenv: func(string) string { return "" }}
+	h.begin(SideGolangci, Repo{Env: map[string]string{"GOFLAGS": "-mod=mod", "GOTOOLCHAIN": "go1.27.4", "CGO_ENABLED": "0"}})
+	env := h.golangciBuildEnv("/bin-dir")
+	if slices.Contains(env, "GOFLAGS=-mod=mod") || slices.Contains(env, "CGO_ENABLED=0") || env[len(env)-1] != "GOTOOLCHAIN=go1.27.4" || !slices.Contains(env, "GOBIN=/bin-dir") {
+		t.Fatalf("env %q", env)
+	}
+}

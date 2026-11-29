@@ -88,6 +88,14 @@ func (h *harness) toolEnv() []string {
 	return env
 }
 
+func (h *harness) golangciBuildEnv(bin string) []string {
+	env := []string{"GOTOOLCHAIN=local", "GOWORK=off", "GOFLAGS=", "GOOS=", "GOARCH=", "GOEXPERIMENT=", "CGO_ENABLED=", "TMPDIR=" + h.tmpDir(), "GOBIN=" + bin}
+	if v, ok := h.repoEnv["GOTOOLCHAIN"]; ok {
+		env = append(env, "GOTOOLCHAIN="+v)
+	}
+	return env
+}
+
 func (h *harness) tmpDir() string {
 	dir := filepath.Join(h.cache, "tmp", h.slug)
 	_ = os.MkdirAll(dir, 0o750)
@@ -310,7 +318,7 @@ func (h *harness) buildGolangci(ctx context.Context, goVersion string) (string, 
 	}
 	cmd := exec.CommandContext(ctx, "go", "install", "-trimpath", golangciModule+"/cmd/golangci-lint@v"+golangciVersion)
 	cmd.Dir = h.cache
-	cmd.Env = append(cmd.Environ(), append(h.toolEnv(), "GOBIN="+bin)...)
+	cmd.Env = append(cmd.Environ(), h.golangciBuildEnv(bin)...)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("go install golangci-lint %s: %w: %s", golangciVersion, err, out)
 	}
