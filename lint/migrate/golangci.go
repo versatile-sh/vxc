@@ -167,7 +167,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		if family, ok := families[linter]; ok && sel.on(linter) {
 			s := d.obj(settings, linter)
 			p.staticcheckSettings(s)
-			p.useTyped(source, linter, staticcheckChecks(d.strs(s, "checks"), family), Migrated, "")
+			p.useTyped(source, linter, staticcheckChecks(staticcheckListed(d, s), family), Migrated, "")
 			p.onlyNegations(source, linter, d.strs(s, "checks"))
 			handled[linter] = true
 		}

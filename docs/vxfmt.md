@@ -78,7 +78,7 @@ settings:
   gofumpt:
     module-path: ''                         # empty: each file's go.mod, as the gofumpt command reads it (unless ignore-go-mod)
     lang-version: ''                        # empty: each file's go.mod go directive (go1.16 without one)
-    ignore-go-mod: false                    # true: pass module-path and lang-version as given, as golangci-lint does (vxfmt migrate sets it)
+    ignore-go-mod: false                    # true: pass module-path as given and lang-version from the run directory's go.mod when empty (its toolchain line first, go1.17 with no go.mod), as golangci-lint does (vxfmt migrate sets it)
     extra-rules: false
     extra: {group-params: false, clothe-returns: false, balance-calls: false}
     fixed-point: false                      # default false: gofumpt's first pass, as the gofumpt command; true: rerun until stable
