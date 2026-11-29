@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -32,34 +33,173 @@ var Classes = []string{
 	classPosition, classMessage, classExtra, classMissing, classFormatter, classExit,
 }
 
-type presetRule struct {
-	preset, linter string
-	re             *regexp.Regexp
-}
-
-var presetRules = []presetRule{
-	{"comments", "staticcheck", regexp.MustCompile(`(ST1000|ST1020|ST1021|ST1022)`)},
-	{"comments", "revive", regexp.MustCompile(`exported (.+) should have comment( \(or a comment on this block\))? or be unexported`)},
-	{"comments", "revive", regexp.MustCompile(`package comment should be of the form "(.+)..."`)},
-	{"comments", "revive", regexp.MustCompile(`comment on exported (.+) should be of the form "(.+)..."`)},
-	{"comments", "revive", regexp.MustCompile(`should have a package comment`)},
-	{"std-error-handling", "errcheck", regexp.MustCompile(`(?i)Error return value of .((os\.)?std(out|err)\..*|.*Close|.*Flush|os\.Remove(All)?|.*print(f|ln)?|os\.(Un)?Setenv). is not checked`)},
-	{"common-false-positives", "gosec", regexp.MustCompile(`G103: Use of unsafe calls should be audited`)},
-	{"common-false-positives", "gosec", regexp.MustCompile(`G204: Subprocess launched with variable`)},
-	{"common-false-positives", "gosec", regexp.MustCompile(`G304: Potential file inclusion via variable`)},
-	{"legacy", "govet", regexp.MustCompile(`(possible misuse of unsafe.Pointer|should have signature)`)},
-	{"legacy", "staticcheck", regexp.MustCompile(`SA4011`)},
-	{"legacy", "gosec", regexp.MustCompile(`G104`)},
-	{"legacy", "gosec", regexp.MustCompile(`(G301|G302|G307): Expect (directory permissions to be 0750|file permissions to be 0600) or less`)},
-}
-
 func presetFor(presets []string, f Finding) string {
-	for _, p := range presetRules {
-		if p.linter == f.Linter && slices.Contains(presets, p.preset) && p.re.MatchString(f.Message) {
-			return p.preset
+	for _, name := range presets {
+		if matchesPreset(name, f.Linter, f.Message) {
+			return name
 		}
 	}
 	return ""
+}
+
+func matchesPreset(name, linter, msg string) bool {
+	switch name {
+	case "comments":
+		return matchesCommentsPreset(linter, msg)
+	case "std-error-handling":
+		return linter == "errcheck" && matchesStdErrorHandling(msg)
+	case "common-false-positives":
+		return linter == "gosec" && matchesCommonFalsePositives(msg)
+	case "legacy":
+		return matchesLegacyPreset(linter, msg)
+	default:
+		return false
+	}
+}
+
+func matchesCommentsPreset(linter, msg string) bool {
+	switch linter {
+	case "staticcheck":
+		return strings.Contains(msg, "ST1000") ||
+			strings.Contains(msg, "ST1020") ||
+			strings.Contains(msg, "ST1021") ||
+			strings.Contains(msg, "ST1022")
+	case "revive":
+		if strings.Contains(msg, "should have a package comment") {
+			return true
+		}
+		if hasNonEmptyBetween(msg, "exported ", " should have comment or be unexported") ||
+			hasNonEmptyBetween(msg, "exported ", " should have comment (or a comment on this block) or be unexported") {
+			return true
+		}
+		if hasQuotedEllipsisAfter(msg, `package comment should be of the form "`) {
+			return true
+		}
+		return hasCommentOnExportedForm(msg)
+	default:
+		return false
+	}
+}
+
+func hasNonEmptyBetween(s, left, right string) bool {
+	for {
+		i := strings.Index(s, left)
+		if i < 0 {
+			return false
+		}
+		rest := s[i+len(left):]
+		if j := strings.Index(rest, right); j > 0 {
+			return true
+		}
+		s = rest
+	}
+}
+
+func hasQuotedEllipsisAfter(s, prefix string) bool {
+	for {
+		i := strings.Index(s, prefix)
+		if i < 0 {
+			return false
+		}
+		rest := s[i+len(prefix):]
+		if j := strings.Index(rest, `..."`); j > 0 {
+			return true
+		}
+		s = rest
+	}
+}
+
+func hasCommentOnExportedForm(s string) bool {
+	const head = "comment on exported "
+	const mid = ` should be of the form "`
+	for {
+		i := strings.Index(s, head)
+		if i < 0 {
+			return false
+		}
+		rest := s[i+len(head):]
+		if j := strings.Index(rest, mid); j > 0 {
+			after := rest[j+len(mid):]
+			if k := strings.Index(after, `..."`); k > 0 {
+				return true
+			}
+		}
+		s = rest
+	}
+}
+
+func matchesStdErrorHandling(msg string) bool {
+	lower := strings.ToLower(msg)
+	const head = "error return value of "
+	const tail = " is not checked"
+	for {
+		i := strings.Index(lower, head)
+		if i < 0 {
+			return false
+		}
+		rest := lower[i+len(head):]
+		if end := strings.Index(rest, tail); end > 0 {
+			seg := rest[:end]
+			r1, w1 := utf8.DecodeRuneInString(seg)
+			r2, w2 := utf8.DecodeLastRuneInString(seg)
+			if r1 != '\n' && r2 != '\n' && w1+w2 <= len(seg) {
+				if isStdIgnoredCall(seg[w1 : len(seg)-w2]) {
+					return true
+				}
+			}
+		}
+		lower = rest
+	}
+}
+
+func isStdIgnoredCall(target string) bool {
+	if strings.HasPrefix(target, "stdout.") ||
+		strings.HasPrefix(target, "stderr.") ||
+		strings.HasPrefix(target, "os.stdout.") ||
+		strings.HasPrefix(target, "os.stderr.") {
+		return true
+	}
+	if strings.HasSuffix(target, "close") ||
+		strings.HasSuffix(target, "flush") ||
+		strings.HasSuffix(target, "print") ||
+		strings.HasSuffix(target, "printf") ||
+		strings.HasSuffix(target, "println") {
+		return true
+	}
+	switch target {
+	case "os.remove", "os.removeall", "os.setenv", "os.unsetenv":
+		return true
+	}
+	return false
+}
+
+func matchesCommonFalsePositives(msg string) bool {
+	return strings.Contains(msg, "G103: Use of unsafe calls should be audited") ||
+		strings.Contains(msg, "G204: Subprocess launched with variable") ||
+		strings.Contains(msg, "G304: Potential file inclusion via variable")
+}
+
+func matchesLegacyPreset(linter, msg string) bool {
+	switch linter {
+	case "govet":
+		return strings.Contains(msg, "possible misuse of unsafe.Pointer") ||
+			strings.Contains(msg, "should have signature")
+	case "staticcheck":
+		return strings.Contains(msg, "SA4011")
+	case "gosec":
+		if strings.Contains(msg, "G104") {
+			return true
+		}
+		for _, code := range []string{"G301", "G302", "G307"} {
+			if strings.Contains(msg, code+": Expect directory permissions to be 0750 or less") ||
+				strings.Contains(msg, code+": Expect file permissions to be 0600 or less") {
+				return true
+			}
+		}
+		return false
+	default:
+		return false
+	}
 }
 
 type knownRule struct {
