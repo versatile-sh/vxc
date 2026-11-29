@@ -2205,7 +2205,7 @@
    "uses": 111,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7)"
+   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7); `vxc lint` reports it itself, and delegates every formatter when one setting is not read, the module has no `go.mod` or `issues.fix` is on"
   },
   {
    "name": "gofmt",
@@ -2224,7 +2224,7 @@
    "uses": 224,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "with `-s` and `-r`"
+   "note": "with `-s` and `-r`; `vxc lint` reports it itself"
   },
   {
    "name": "gofumpt",
@@ -2243,7 +2243,7 @@
    "uses": 153,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": ""
+   "note": "`vxc lint` reports it itself as golangci-lint's go/format prints it, and delegates every formatter with `extra-rules` or `extra` options, when a setting is not read, when the folder has no `go.mod` or no Go version is found, or when `issues.fix` is on"
   },
   {
    "name": "golines",
@@ -2281,7 +2281,7 @@
    "uses": 249,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": ""
+   "note": "`vxc lint` reports it itself"
   },
   {
    "name": "swaggo",
