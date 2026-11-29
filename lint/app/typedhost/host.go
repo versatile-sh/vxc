@@ -48,6 +48,7 @@ var leverSwitches = map[string]func(*tuning){
 	"scoped-facts":   func(t *tuning) { t.levers.ScopedFacts = false },
 	"shared-imports": func(t *tuning) { t.levers.SharedImports = false },
 	"native":         func(t *tuning) { t.levers.Native = false },
+	"vendor-deps":    func(t *tuning) { t.levers.VendorDeps = false },
 	"list-cache":     func(t *tuning) { t.listCache = false },
 	"memory-budget":  func(t *tuning) { t.budget = 0 },
 }

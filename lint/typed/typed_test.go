@@ -580,3 +580,87 @@ func TestSchemaListsTheTypedAnalyzers(t *testing.T) {
 		t.Fatalf("schema typed = %v, engine = %v", schema.Properties.Typed.Items.Enum, want)
 	}
 }
+
+func vendorFixture(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":                    "module example.com/m\n\ngo 1.22\n\nrequire example.com/v v1.0.0\n",
+		"vendor/modules.txt":        "# example.com/v v1.0.0\n## explicit; go 1.22\nexample.com/v\n",
+		"vendor/example.com/v/v.go": "package v\n\nfunc Logf(format string, args ...interface{}) { _ = format; _ = args }\n\nfunc Body() int { return 1 }\n",
+		"p/p.go":                    "package p\n\nimport \"example.com/v\"\n\nfunc Use() { v.Logf(\"%d\", \"x\") }\n",
+	}
+	for name, body := range files {
+		writeFile(t, filepath.Join(dir, name), body)
+	}
+	return dir
+}
+
+func lintTiers(t *testing.T, dir string, loader typed.Loader, store, deps cache.Store, levers typed.Levers) (findings []string, checked []string) {
+	t.Helper()
+	as, err := typed.Select([]string{"all"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: 2, Version: "v1", Levers: levers})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Errors) > 0 {
+		t.Fatalf("errors: %v", res.Errors)
+	}
+	for _, f := range res.Findings {
+		findings = append(findings, fmt.Sprintf("%s:%d: %s", filepath.Base(f.Pos.Filename), f.Pos.Line, f.Rule))
+	}
+	for _, id := range res.Checked {
+		if strings.HasPrefix(id, "example.com/") {
+			checked = append(checked, id)
+		}
+	}
+	slices.Sort(checked)
+	return findings, checked
+}
+
+func TestVendoredPackagesLiveInTheDependencyTier(t *testing.T) {
+	dir := vendorFixture(t)
+	deps := cache.NewMemory()
+	cold, checked := lintTiers(t, dir, typed.GoList{}, cache.NewMemory(), deps, typed.AllLevers())
+	if len(cold) == 0 || !slices.Equal(checked, []string{"example.com/m/p", "example.com/v"}) {
+		t.Fatalf("cold run: findings %v, checked %v", cold, checked)
+	}
+	warm, checked := lintTiers(t, dir, typed.GoList{}, cache.NewMemory(), deps, typed.AllLevers())
+	if !slices.Equal(warm, cold) || !slices.Equal(checked, []string{"example.com/m/p"}) {
+		t.Fatalf("results cleaned, dependency tier kept: findings %v (cold %v), checked %v, want only p", warm, cold, checked)
+	}
+	edit(t, filepath.Join(dir, "vendor/example.com/v/v.go"), "return 1", "x := 2\n\treturn x")
+	_, checked = lintTiers(t, dir, typed.GoList{}, cache.NewMemory(), deps, typed.AllLevers())
+	if !slices.Contains(checked, "example.com/v") {
+		t.Fatalf("an edited vendored file is checked again, checked %v", checked)
+	}
+	off := typed.AllLevers()
+	off.VendorDeps = false
+	_, checked = lintTiers(t, dir, typed.GoList{}, cache.NewMemory(), deps, off)
+	if !slices.Equal(checked, []string{"example.com/m/p", "example.com/v"}) {
+		t.Fatalf("lever off: vendored packages stay in the project tier, checked %v", checked)
+	}
+}
+
+func TestAHandEditedVendoredFileMissesTheDependencyTier(t *testing.T) {
+	dir := vendorFixture(t)
+	index, err := cache.Open(t.TempDir(), time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listing, deps := cache.NewMemory(), cache.NewMemory()
+	loader := typed.CachedList{List: typed.GoList{}, Store: listing, Index: index}
+	lintTiers(t, dir, loader, cache.NewMemory(), deps, typed.AllLevers())
+	_, checked := lintTiers(t, dir, loader, cache.NewMemory(), deps, typed.AllLevers())
+	if !slices.Equal(checked, []string{"example.com/m/p"}) {
+		t.Fatalf("unedited vendor/ hits the dependency tier, checked %v", checked)
+	}
+	edit(t, filepath.Join(dir, "vendor/example.com/v/v.go"), "return 1", "return 2")
+	_, checked = lintTiers(t, dir, loader, cache.NewMemory(), deps, typed.AllLevers())
+	if !slices.Contains(checked, "example.com/v") {
+		t.Fatalf("a hand edit inside vendor/ must miss the cache, checked %v", checked)
+	}
+}

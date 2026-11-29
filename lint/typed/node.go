@@ -173,6 +173,18 @@ func (n *node) immutable() bool {
 	return mc != "" && strings.HasPrefix(n.pkg.Dir, mc+string(filepath.Separator)) && n.pkg.Module != nil && n.pkg.Module.Version != ""
 }
 
+func (n *node) vendored() bool {
+	if !n.g.opts.Levers.VendorDeps || n.root || n.pkg.Module == nil || n.pkg.Module.Main {
+		return false
+	}
+	for _, root := range n.g.vendorDirs {
+		if strings.HasPrefix(n.pkg.Dir, root) {
+			return true
+		}
+	}
+	return false
+}
+
 func (n *node) bodies() bool {
 	return n.mode != modeSig || !n.g.opts.Levers.SignatureOnlyDeps
 }

@@ -22,7 +22,7 @@ func part(k cache.Key, name string) cache.Key {
 }
 
 func (n *node) store() cache.Store {
-	if n.g.opts.DepStore != nil && n.immutable() {
+	if n.g.opts.DepStore != nil && (n.immutable() || n.vendored()) {
 		return n.g.opts.DepStore
 	}
 	return n.g.opts.Store
