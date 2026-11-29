@@ -48,7 +48,7 @@ Comparison note: on a generated file a plain `golines` run prints nothing and vx
 
 ## golangci-lint 2.15.0 fmt: embedded tool versions
 
-golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7; vxfmt pins x/tools v0.53.0 and gci v0.14.0, the standalone tools it is byte-identical to. The settings golangci-lint passes to gofumpt (an empty module path and the root module's Go version) are no longer a difference: `vxfmt migrate` writes `settings.gofumpt.ignore-go-mod: true` and the root `go.mod` Go version as `lang-version`, and vxfmt then passes gofumpt the same options for every file.
+golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7; vxfmt pins x/tools v0.53.0 and gci v0.14.0, the standalone tools it is byte-identical to. The settings golangci-lint passes to gofumpt (an empty module path and the run module's Go version for every file) are no longer a difference: `vxfmt migrate` writes `settings.gofumpt.ignore-go-mod: true`, and when the config carries no `lang-version` vxfmt takes it from the run directory's `go.mod` (the `toolchain` line first, then `go`; go1.17 when there is no `go.mod`), so gofumpt gets the same options for every file. `vxfmt migrate` writes `lang-version` itself only when the config sits inside the module.
 
 Comparison note: not observed as a byte difference on the five corpora (no file, exit code 0 on both); a reviewer sees none unless a file hits a change between the embedded and the pinned release, and the version gap is inherent to using the standalone tools as the reference.
 
