@@ -70,7 +70,8 @@ run = [
   { task = "fmt:check" },
   { task = "vet" },
   "vlint golangci -out .config/lint -check",
-  "vlint ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/...",
+  "vlint ./kit/... ./lint/... ./fmt/... ./parser/... ./test/...",
+  "cd bench && vlint ./...",
   "for m in kit lint bench fmt parser test; do (cd $m && golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...) || exit 1; done",
   { task = "lint:vx" },
   { task = "lint:complexity" },
@@ -101,7 +102,8 @@ run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdat
 description = "Race tests of every module through vxtest --all, the full suite without selection (the parser's include the check that its generated code is current), then the committed fuzz corpus of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser (seeds and testdata/fuzz only, no random exploration: that is mise run fuzz)"
 depends = ["tools"]
 run = [
-  ".bin/vxtest --all ./kit/... ./lint/... ./bench/... ./fmt/... ./parser/... ./test/... -- -race -count=1 -timeout 30m",
+  ".bin/vxtest --all ./kit/... ./lint/... ./fmt/... ./parser/... ./test/... -- -race -count=1 -timeout 30m",
+  "cd bench && ../.bin/vxtest --all ./... -- -race -count=1 -timeout 30m",
   "go test -count=1 -run '^FuzzRule$' ./lint/rules/doccomment",
   "go test -count=1 -run '^FuzzScanner$' ./parser/scan",
   "go test -count=1 -run '^FuzzPipeline$' ./fmt/format",
@@ -130,20 +132,20 @@ run = [
 
 [tasks.conform]
 description = "Conformance matrix: every scenario of bench/conformance/scenarios on vxlint (golangci-lint, vlint), vxfmt (gofmt, gofmt -s, gofumpt, goimports), vxc_parser (go/parser), vxtest (go test) and kit/load (go list); fails on any difference DIVERGENCES.md does not list, on a peer that is missing or not at its pin, and below 100 equal scenarios per tool and peer; `mise run conform -- -out dir` also writes conformance.json and conformance.md"
-run = "go run ./bench/cmd/vxbench conform -require-peers -min 100"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench conform -require-peers -min 100'
 
 [tasks."conform:linters"]
 description = "Every linter vxlint runs natively, run on its own testdata (honnef.co/go/tools, x/tools govet passes, the hosted linters and golangci-lint 2.15.0's per-linter testdata, read from the module cache): lists each difference from the annotations and, with -peer, from golangci-lint; a report, not a gate: mise run conform:linters -- -peer -only govet"
 depends = ["tools"]
-run = "go run ./bench/cmd/vxconflint -vxc .bin/vxc"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxconflint -vxc .bin/vxc'
 
 [tasks."conform:fast"]
 description = "The conformance matrix without the scenarios tagged slow (three of the four vxtest layouts), the benchmark record check (vxbench results -check) and the exact work of the fast scenarios against their records, the count of scenarios below the 10x floor (printed, never failing), then the docs site drift check; in mise run check and both pre-push gates"
 run = [
-  "go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow",
-  "go run ./bench/cmd/vxbench scenario check",
-  "go run ./bench/cmd/vxbench results -check",
-  "go run ./bench/cmd/vxbench scenario verify -at head -work-only -tags fast",
+  'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench conform -require-peers -exclude-tags slow',
+  'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench scenario check',
+  'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench results -check',
+  'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench scenario verify -at head -work-only -tags fast',
   "node docs/benchmarks/src/verdicts.mjs --floor --report",
   { task = "site:drift" },
   ]
@@ -224,11 +226,11 @@ run = "go test -run '^$' -bench . -benchmem -count 10 ./lint/service | tee bench
 
 [tasks.bench]
 description = "Measure scenarios of docs/benchmarks/scenarios.json at their pins and append one record each to docs/benchmarks/history.jsonl: mise run bench -- <scenario-id>... (VX_BENCH_LOCK names the lock file)"
-run = "go run ./bench/cmd/vxbench scenario run"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench scenario run'
 
 [tasks."bench:verify"]
 description = "Re-run recorded scenarios at the record's commit and fail on drift (instructions beyond the tolerance, different work): mise run bench:verify -- <scenario-id|commit>..."
-run = "go run ./bench/cmd/vxbench scenario verify"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench scenario verify'
 
 [tasks."bench:verdict"]
 description = "The 10x floor: fail when the verdicts are stale, or when any peer, corpus, scenario and metric of the records is below 10x or unmeasured, listing each with its gap; the last step of mise run check and of tools/release.sh publish"
@@ -236,7 +238,7 @@ run = ["node docs/benchmarks/src/verdicts.mjs --check", "node docs/benchmarks/sr
 
 [tasks.results]
 description = "Regenerate the record tables of docs/benchmarks/results.md from history.jsonl and tables.json"
-run = "go run ./bench/cmd/vxbench results"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench results'
 
 [tasks.rust]
 description = "Build and lint the tree-sitter probe"
@@ -340,20 +342,20 @@ run = [
 [tasks."conform:golden"]
 description = "Every golden case the formatters ship (gofmt and go/printer testdata, gofumpt scripts, goimports and gci table tests, golines testdata), read from the toolchain and the module cache at run time, through the vxfmt binary with the matching config, byte for byte; fails on a difference fmt/DIVERGENCES.md does not list under a golden/<peer>/<case> entry"
 depends = ["tools"]
-run = "go run ./bench/cmd/fmtgolden -vxfmt .bin/vxfmt -divergences fmt/DIVERGENCES.md"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/fmtgolden -vxfmt .bin/vxfmt -divergences fmt/DIVERGENCES.md'
 
 [tasks.accept]
 description = "Acceptance run: golangci-lint 2.15.0 (built from its module with the Go toolchain of the run) and vxc (vxlint reading the .golangci.yml, and vxc migrate then vxlint and vxfmt) on every repository pinned in accept/repos.jsonl, compared and classified; writes accept/results/<date>/summary.json and report.md; accept/README.md says how to read them"
-run = "go run ./bench/cmd/vxaccept all"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxaccept all'
 
 [tasks."accept:one"]
 description = "The three acceptance sides and their two comparisons on one pinned repository: mise run accept:one -- prometheus/prometheus; the comparisons land in $ACCEPT_CACHE/out/<owner>__<name>/"
-run = "go run ./bench/cmd/vxaccept one"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxaccept one'
 
 [tasks."accept:side"]
 description = "One acceptance side on one pinned repository, the side chosen by ACCEPT_SIDE=golangci|vxc-readthrough|vxc-migrate (vxc is vxc-migrate), its normalized output written to ACCEPT_OUT (default $ACCEPT_CACHE/out/<owner>__<name>/<side>.json): the proof adapter, one command run twice"
-run = "go run ./bench/cmd/vxaccept side"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxaccept side'
 
 [tasks."accept:compare"]
 description = "Compare two accept:side outputs, golangci first: mise run accept:compare -- base.json change.json; prints the comparison JSON (accept/schema/comparison.schema.json), exit 1 when it is different"
-run = "go run ./bench/cmd/vxaccept compare"
+run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxaccept compare'

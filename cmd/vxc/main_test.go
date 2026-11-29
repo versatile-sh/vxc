@@ -66,3 +66,45 @@ func TestLintRunsGofmtAndGoimportsWithoutGolangciLint(t *testing.T) {
 		t.Fatalf("code %d stdout %q stderr %q", code, out.String(), errOut.String())
 	}
 }
+
+func TestWorkspaceUsesOnlyPublicModules(t *testing.T) {
+	root := filepath.Join("..", "..")
+	data, err := os.ReadFile(filepath.Join(root, "go.work"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dirs []string
+	inUse := false
+	for line := range strings.Lines(string(data)) {
+		s := strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(s, "use ("):
+			inUse = true
+		case inUse && s == ")":
+			inUse = false
+		case inUse && s != "":
+			dirs = append(dirs, s)
+		case strings.HasPrefix(s, "use "):
+			dirs = append(dirs, strings.TrimSpace(strings.TrimPrefix(s, "use ")))
+		}
+	}
+	if len(dirs) == 0 {
+		t.Fatal("go.work lists no modules")
+	}
+	for _, d := range dirs {
+		clean := filepath.Clean(d)
+		if clean == "bench" {
+			t.Fatalf("go.work includes %s, which pulls in private modules", d)
+		}
+		mod, err := os.ReadFile(filepath.Join(root, clean, "go.mod"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(mod)
+		for _, forbidden := range []string{"github.com/versatile-sh/bench-engine", "github.com/versatile-sh/vxc/bench"} {
+			if strings.Contains(text, forbidden) {
+				t.Errorf("%s/go.mod requires private dependency %s", clean, forbidden)
+			}
+		}
+	}
+}
