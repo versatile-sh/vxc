@@ -102,7 +102,6 @@ func gocriticCheckers(ctx *linter.Context, infos []*linter.CheckerInfo, params [
 		p.param.Value = p.value
 	}
 	defer func() {
-		// Case-insensitive aliases can point to the same parameter.
 		for i := len(params) - 1; i >= 0; i-- {
 			params[i].param.Value = saved[i]
 		}
@@ -282,7 +281,6 @@ func normalizeParamValue(checkName, paramName string, defaultVal, raw any) (any,
 				return int(v), nil
 			}
 		case float64:
-			// The positive exclusive bound is exact even when MaxInt rounds up.
 			limit := -float64(math.MinInt)
 			if v >= -limit && v < limit && math.Trunc(v) == v {
 				return int(v), nil
