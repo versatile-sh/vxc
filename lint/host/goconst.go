@@ -47,7 +47,6 @@ func quoteGoconstCode(v string) string {
 	case strconv.CanBackquote(v):
 		return "`" + v + "`"
 	case strings.IndexByte(v, '`') >= 0:
-		// Diagnostics leave values containing a backtick unquoted.
 		return v
 	default:
 		return strconv.Quote(v)
