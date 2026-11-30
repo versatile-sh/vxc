@@ -1,4 +1,4 @@
-// Package gocritic hosts go-critic under golangci-lint's gocritic name, settings and wording.
+// Package gocritic hosts go-critic with settings compatible with golangci-lint.
 package gocritic
 
 import (
@@ -17,6 +17,7 @@ import (
 	"github.com/go-critic/go-critic/linter"
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/host/internal/shared"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -58,7 +59,7 @@ func Linter(s typedapi.GocriticSettings) (*analysis.Analyzer, error) {
 	}
 	return &analysis.Analyzer{
 		Name:       "gocritic",
-		Doc:        "runs go-critic's checkers, with golangci-lint's gocritic settings and wording",
+		Doc:        "runs go-critic checkers with compatible gocritic settings",
 		ResultType: reflect.TypeFor[struct{}](),
 		Run: func(pass *analysis.Pass) (any, error) {
 			p, err := prepare()
@@ -101,8 +102,9 @@ func gocriticCheckers(ctx *linter.Context, infos []*linter.CheckerInfo, params [
 		p.param.Value = p.value
 	}
 	defer func() {
-		for i, p := range params {
-			p.param.Value = saved[i]
+		// Case-insensitive aliases can point to the same parameter.
+		for i := len(params) - 1; i >= 0; i-- {
+			params[i].param.Value = saved[i]
 		}
 	}()
 	return gocriticBuild(ctx, infos)
@@ -141,55 +143,55 @@ func hasAnyTag(info *linter.CheckerInfo, tags []string) bool {
 func validateGocriticOptions(s typedapi.GocriticSettings, knownChecks map[string]*linter.CheckerInfo, knownLower map[string]*linter.CheckerInfo, knownTags map[string]bool) error {
 	switch {
 	case s.EnableAll && s.DisableAll:
-		return errors.New("enable-all and disable-all options must not be combined")
+		return errors.New("choose either enable-all or disable-all")
 	case s.EnableAll && len(s.EnabledTags) > 0:
-		return errors.New("enable-all and enabled-tags options must not be combined")
+		return errors.New("enabled-tags is redundant with enable-all")
 	case s.EnableAll && len(s.EnabledChecks) > 0:
-		return errors.New("enable-all and enabled-checks options must not be combined")
+		return errors.New("enabled-checks is redundant with enable-all")
 	case s.DisableAll && len(s.DisabledTags) > 0:
-		return errors.New("disable-all and disabled-tags options must not be combined")
+		return errors.New("disabled-tags is redundant with disable-all")
 	case s.DisableAll && len(s.DisabledChecks) > 0:
-		return errors.New("disable-all and disabled-checks options must not be combined")
+		return errors.New("disabled-checks is redundant with disable-all")
 	case s.DisableAll && len(s.EnabledTags) == 0 && len(s.EnabledChecks) == 0:
-		return errors.New("all checks were disabled, but no one check was enabled: at least one must be enabled")
+		return errors.New("disable-all requires enabled-tags or enabled-checks")
 	}
 
 	for _, tag := range s.EnabledTags {
 		if !knownTags[tag] {
-			return fmt.Errorf("enabled tag %q doesn't exist, see gocritic's documentation", tag)
+			return fmt.Errorf("unknown checker tag %q in enabled-tags", tag)
 		}
 	}
 	for _, tag := range s.DisabledTags {
 		if !knownTags[tag] {
-			return fmt.Errorf("disabled tag %q doesn't exist, see gocritic's documentation", tag)
+			return fmt.Errorf("unknown checker tag %q in disabled-tags", tag)
 		}
 	}
 	for _, tag := range s.EnabledTags {
 		if slices.Contains(s.DisabledTags, tag) {
-			return fmt.Errorf("tag %q disabled and enabled at one moment", tag)
+			return fmt.Errorf("checker tag %q appears in both enabled-tags and disabled-tags", tag)
 		}
 	}
 
 	for _, name := range s.EnabledChecks {
 		if knownChecks[name] == nil {
-			return fmt.Errorf("enabled check %q doesn't exist, see gocritic's documentation", name)
+			return fmt.Errorf("unknown checker %q in enabled-checks", name)
 		}
 	}
 	for _, name := range s.DisabledChecks {
 		if knownChecks[name] == nil {
-			return fmt.Errorf("disabled check %q doesn't exist, see gocritic documentation", name)
+			return fmt.Errorf("unknown checker %q in disabled-checks", name)
 		}
 	}
 	for _, name := range s.EnabledChecks {
 		if slices.Contains(s.DisabledChecks, name) {
-			return fmt.Errorf("check %q disabled and enabled at one moment", name)
+			return fmt.Errorf("checker %q appears in both enabled-checks and disabled-checks", name)
 		}
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(s.Settings)) {
 		lc := strings.ToLower(name)
 		if knownLower[lc] == nil {
-			return fmt.Errorf("invalid check settings: check %q doesn't exist, see gocritic documentation", lc)
+			return fmt.Errorf("unknown checker %q in settings", name)
 		}
 	}
 	return nil
@@ -258,7 +260,7 @@ func gocriticSelect(s typedapi.GocriticSettings) ([]*linter.CheckerInfo, error) 
 		}
 	}
 	if len(selected) == 0 {
-		return nil, errors.New("eventually all checks were disabled: at least one must be enabled")
+		return nil, errors.New("no checkers selected, enable at least one")
 	}
 	return selected, nil
 }
@@ -276,13 +278,17 @@ func normalizeParamValue(checkName, paramName string, defaultVal, raw any) (any,
 		case int32:
 			return int(v), nil
 		case int64:
-			return int(v), nil
+			if v >= math.MinInt && v <= math.MaxInt {
+				return int(v), nil
+			}
 		case float64:
-			if !math.IsNaN(v) && !math.IsInf(v, 0) && math.Trunc(v) == v && v >= math.MinInt && v <= math.MaxInt {
+			// The positive exclusive bound is exact even when MaxInt rounds up.
+			limit := -float64(math.MinInt)
+			if v >= -limit && v < limit && math.Trunc(v) == v {
 				return int(v), nil
 			}
 		}
-		return nil, fmt.Errorf("checker %s config param %s: got %T, want an integer", checkName, paramName, raw)
+		return nil, fmt.Errorf("checker %s parameter %s: got %v (%T), want an integer in Go int range", checkName, paramName, raw, raw)
 	case bool:
 		v, ok := raw.(bool)
 		if !ok {
@@ -319,6 +325,9 @@ func gocriticParams(s typedapi.GocriticSettings, infos []*linter.CheckerInfo) ([
 	for _, checkKey := range slices.Sorted(maps.Keys(s.Settings)) {
 		info := enabledByLower[strings.ToLower(checkKey)]
 		if info == nil {
+			if shared.Warnings != nil {
+				fmt.Fprintf(shared.Warnings, "gocritic: ignoring parameters for inactive checker %q\n", checkKey)
+			}
 			continue
 		}
 		paramByLower := make(map[string]string, len(info.Params))
@@ -330,10 +339,10 @@ func gocriticParams(s typedapi.GocriticSettings, infos []*linter.CheckerInfo) ([
 			canon, ok := paramByLower[strings.ToLower(paramKey)]
 			if !ok {
 				if len(info.Params) == 0 {
-					return nil, fmt.Errorf("checker %s config param %s doesn't exist: checker doesn't have params", info.Name, paramKey)
+					return nil, fmt.Errorf("cannot set parameter %q on checker %q because it takes no parameters", paramKey, info.Name)
 				}
 				existing := slices.Sorted(maps.Keys(info.Params))
-				return nil, fmt.Errorf("checker %s config param %s doesn't exist, all existing: %v", info.Name, paramKey, existing)
+				return nil, fmt.Errorf("unknown parameter %q for checker %q (available: %s)", paramKey, info.Name, strings.Join(existing, ", "))
 			}
 			cp := info.Params[canon]
 			val, err := normalizeParamValue(info.Name, canon, cp.Value, cfgMap[paramKey])

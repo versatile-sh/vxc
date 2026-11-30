@@ -1,15 +1,19 @@
 package host_test
 
 import (
+	"bytes"
 	"go/ast"
 	"go/importer"
 	"go/parser"
 	"go/token"
 	"go/types"
+	"math"
 	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/host/internal/shared"
 )
 
 func runGocriticOnSource(t *testing.T, settings map[string]any, src string) ([]string, error) {
@@ -78,7 +82,7 @@ func f(b big) int { return len(b) }
 		_, err := gocritic(t, map[string]any{
 			"settings": map[string]any{"appendAssign": map[string]any{"nope": 1}},
 		})
-		want := "checker appendAssign config param nope doesn't exist: checker doesn't have params"
+		want := `cannot set parameter "nope" on checker "appendAssign" because it takes no parameters`
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("err = %v, want %q", err, want)
 		}
@@ -139,4 +143,61 @@ func f(b big) int { return len(b) }
 			t.Errorf("err = %v, want boolean error", err)
 		}
 	})
+}
+
+func TestGocriticIntegerParamBounds(t *testing.T) {
+	config := func(value float64) error {
+		_, err := gocritic(t, map[string]any{
+			"enabled-checks": []any{"hugeParam"},
+			"settings":       map[string]any{"hugeParam": map[string]any{"sizeThreshold": value}},
+		})
+		return err
+	}
+	lower := float64(math.MinInt)
+	if err := config(lower); err != nil {
+		t.Fatalf("smallest int should be accepted: %v", err)
+	}
+	for _, v := range []float64{-lower, math.Nextafter(lower, math.Inf(-1)), math.Inf(1), math.NaN()} {
+		if err := config(v); err == nil || !strings.Contains(err.Error(), "want an integer") {
+			t.Errorf("sizeThreshold=%v: got %v, want an integer error", v, err)
+		}
+	}
+}
+
+func TestGocriticRestoresAliasedParameters(t *testing.T) {
+	const src = `package p
+type big [40]byte
+func f(b big) int { return len(b) }
+`
+	run := func(params map[string]any) {
+		t.Helper()
+		settings := map[string]any{"disable-all": true, "enabled-checks": []any{"hugeParam"}}
+		if params != nil {
+			settings["settings"] = map[string]any{"hugeParam": params}
+		}
+		msgs, err := runGocriticOnSource(t, settings, src)
+		if err != nil || len(msgs) != 0 {
+			t.Fatalf("settings %v: got messages %v, error %v; want no findings", settings, msgs, err)
+		}
+	}
+	run(nil)
+	run(map[string]any{"sizeThreshold": 8, "sizethreshold": 800})
+	run(nil)
+}
+
+func TestGocriticWarnsAboutParametersForInactiveChecker(t *testing.T) {
+	var warnings bytes.Buffer
+	old := shared.Warnings
+	shared.Warnings = &warnings
+	t.Cleanup(func() { shared.Warnings = old })
+	_, err := gocritic(t, map[string]any{
+		"settings": map[string]any{"hugeParam": map[string]any{"sizeThreshold": 8}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `gocritic: ignoring parameters for inactive checker "hugeParam"`
+	if !strings.Contains(warnings.String(), want) {
+		t.Errorf("warnings = %q, want %q", warnings.String(), want)
+	}
 }
