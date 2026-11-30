@@ -13,8 +13,11 @@ import (
 type Region uint8
 
 const (
+	// Neutral keeps the general spelling dictionary.
 	Neutral Region = iota
+	// American uses US spellings.
 	American
+	// British uses UK spellings.
 	British
 	unsupported
 )
@@ -48,7 +51,6 @@ func checkPair(entry typedapi.MisspellWord) error {
 	if entry.Typo == "" || entry.Correction == "" {
 		return fmt.Errorf("process extra words: typo (%q) and correction (%q) fields should not be empty", entry.Typo, entry.Correction)
 	}
-	// Trimming letters leaves only the span from the first nonletter to the last.
 	if strings.TrimFunc(entry.Typo, unicode.IsLetter) != "" {
 		return wordError(entry.Typo, "typo")
 	}
