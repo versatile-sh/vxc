@@ -35,8 +35,6 @@ var presetCatalog = map[string][]presetEntry{
 	},
 }
 
-// literalChoices builds a regular expression from observed diagnostic text.
-// Only the diagnostic's variable fields use regular expression operators.
 func literalChoices(values ...string) string {
 	quoted := make([]string, len(values))
 	for i, value := range values {
