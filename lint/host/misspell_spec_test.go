@@ -175,3 +175,39 @@ func TestMisspellSpecExamples(t *testing.T) {
 		})
 	}
 }
+
+func TestMisspellUsesPassReaderWithPhysicalFilename(t *testing.T) {
+	const typo = "te" + "h"
+	const source = "package p\n//line virtual.go:30\n// " + typo + "\n"
+	name := filepath.Join(t.TempDir(), "buffer.go")
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, name, source, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "misspell" })
+	a, err := host.Linters[i].Configure(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var diagnostics []analysis.Diagnostic
+	pass := &analysis.Pass{
+		Analyzer: a,
+		Fset:     fset,
+		Files:    []*ast.File{f},
+		ReadFile: func(filename string) ([]byte, error) {
+			if filename != name {
+				t.Fatalf("read %q, want physical filename %q", filename, name)
+			}
+			return []byte(source), nil
+		},
+		Report: func(d analysis.Diagnostic) { diagnostics = append(diagnostics, d) },
+	}
+	if _, err := a.Run(pass); err != nil {
+		t.Fatal(err)
+	}
+	start := fset.File(f.FileStart).LineStart(3) + 3
+	if len(diagnostics) != 1 || diagnostics[0].Pos != start || diagnostics[0].End != start+token.Pos(len(typo)) {
+		t.Fatalf("got diagnostics %+v, want one at [%d, %d)", diagnostics, start, start+token.Pos(len(typo)))
+	}
+}
