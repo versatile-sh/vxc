@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jgautheron/goconst"
@@ -42,10 +43,15 @@ func parseGoconstType(name string) (goconst.Type, bool) {
 }
 
 func quoteGoconstCode(v string) string {
-	if strings.ContainsRune(v, '`') {
+	switch {
+	case strconv.CanBackquote(v):
+		return "`" + v + "`"
+	case strings.IndexByte(v, '`') >= 0:
+		// Diagnostics leave values containing a backtick unquoted.
 		return v
+	default:
+		return strconv.Quote(v)
 	}
-	return fmt.Sprintf("%#q", v)
 }
 
 func goconstLinter(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {

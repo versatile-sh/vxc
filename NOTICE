@@ -83,7 +83,9 @@ No golangci-lint code (GPL-3.0) was copied: vxfmt's file selection, formatter or
 migrate were written from its documentation, from reading its source for behaviour, and from black-box runs of
 golangci-lint 2.15.0; only the generated-file marker strings are reproduced, for identical file selection.
 
-lint/host/goconst.go (hosted goconst wrapper): reimplemented clean-room from a behaviour specification; no upstream code was used.
+The hosted goconst adapter in lint/host/goconst.go was reimplemented from a black-box behaviour specification
+for golangci-lint 2.15.0. It retains diagnostic text and quoting for compatibility and calls the separately
+credited MIT goconst library.
 
 lint/typed/errstring/ and lint/typed/noskipenv/, with their fixtures under testdata/, are the errstring and noskipenv
 analyzers of go-lint (https://github.com/versatile-sh/go-lint, v0.4.1), MIT License, Copyright (c) 2026 Versatile

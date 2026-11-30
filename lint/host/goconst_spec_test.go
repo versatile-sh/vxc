@@ -239,6 +239,34 @@ func f() {
 			wantCount:    1,
 		},
 		{
+			name:     "double quote inside a string keeps raw quoting",
+			settings: map[string]any{},
+			src: `package p
+func f() {
+	a := "a\"b"
+	b := "a\"b"
+	c := "a\"b"
+	_, _, _ = a, b, c
+}
+`,
+			wantContains: []string{"string `a\"b` has 3 occurrences, make it a constant"},
+			wantCount:    1,
+		},
+		{
+			name:     "backtick keeps newline verbatim",
+			settings: map[string]any{},
+			src: `package p
+func f() {
+	a := "a\x60\nb"
+	b := "a\x60\nb"
+	c := "a\x60\nb"
+	_, _, _ = a, b, c
+}
+`,
+			wantContains: []string{"string a`\nb has 3 occurrences, make it a constant"},
+			wantCount:    1,
+		},
+		{
 			name:     "find-duplicates reports duplicate constant",
 			settings: map[string]any{"find-duplicates": true},
 			src: `package p
