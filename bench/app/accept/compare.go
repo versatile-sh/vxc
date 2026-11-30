@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -129,7 +130,7 @@ func hasCommentOnExportedForm(s string) bool {
 }
 
 func matchesStdErrorHandling(msg string) bool {
-	lower := strings.ToLower(msg)
+	lower := strings.Map(foldASCIILiteral, msg)
 	const head = "error return value of "
 	const tail = " is not checked"
 	for {
@@ -140,9 +141,9 @@ func matchesStdErrorHandling(msg string) bool {
 		rest := lower[i+len(head):]
 		if end := strings.Index(rest, tail); end > 0 {
 			seg := rest[:end]
-			r1, w1 := utf8.DecodeRuneInString(seg)
-			r2, w2 := utf8.DecodeLastRuneInString(seg)
-			if r1 != '\n' && r2 != '\n' && w1+w2 <= len(seg) {
+			_, w1 := utf8.DecodeRuneInString(seg)
+			_, w2 := utf8.DecodeLastRuneInString(seg)
+			if w1+w2 <= len(seg) && !strings.ContainsRune(seg, '\n') {
 				if isStdIgnoredCall(seg[w1 : len(seg)-w2]) {
 					return true
 				}
@@ -150,6 +151,22 @@ func matchesStdErrorHandling(msg string) bool {
 		}
 		lower = rest
 	}
+}
+
+// foldASCIILiteral folds exactly the Unicode simple-fold classes of ASCII
+// letters. Lowercasing alone misses long s and incorrectly folds dotted I.
+func foldASCIILiteral(r rune) rune {
+	if r >= 'A' && r <= 'Z' {
+		return r + ('a' - 'A')
+	}
+	if r > unicode.MaxASCII {
+		for next := unicode.SimpleFold(r); next != r; next = unicode.SimpleFold(next) {
+			if next >= 'a' && next <= 'z' {
+				return next
+			}
+		}
+	}
+	return r
 }
 
 func isStdIgnoredCall(target string) bool {

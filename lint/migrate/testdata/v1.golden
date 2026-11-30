@@ -50,10 +50,10 @@ exclude-regexp:
 exclusions:
   - linters:
       - staticcheck
-    text: ST1000|ST1020|ST1021|ST1022
+    text: (?:ST1000|ST1020|ST1021|ST1022)
   - linters:
       - revive
-    text: exported .+ should have comment( \(or a comment on this block\))? or be unexported
+    text: 'exported .+(?: should have comment or be unexported| should have comment \(or a comment on this block\) or be unexported)'
   - linters:
       - revive
     text: package comment should be of the form ".+\.\.\."
@@ -86,10 +86,10 @@ exclusions:
     text: G104
   - linters:
       - gosec
-    text: 'G30[127]: Expect (directory permissions to be 0750|file permissions to be 0600) or less'
+    text: '(?:G301|G302|G307): Expect (?:directory permissions to be 0750|file permissions to be 0600) or less'
   - linters:
       - errcheck
-    text: (?i)Error return value of .((os\.)?(stdout|stderr)\..*|.*close|.*flush|os\.remove(all)?|.*print(f|ln)?|os\.(un)?setenv). is not checked
+    text: (?i:Error return value of .(?:(?:stdout\.|stderr\.|os\.stdout\.|os\.stderr\.).*|.*(?:close|flush|print|printf|println)|(?:os\.remove|os\.removeall|os\.setenv|os\.unsetenv)). is not checked)
   - linters:
       - forbidigo
       - no-init

@@ -41,6 +41,8 @@ func TestExclusionPresetSpecExamples(t *testing.T) {
 		{"std-error-handling", "errcheck", "Error return value of `os.Stdout.Write` is not checked", true},
 		{"std-error-handling", "errcheck", "Error return value of `os.Stderr.Write` is not checked", true},
 		{"std-error-handling", "errcheck", "error return value of 'f.close' is not checked", true},
+		{"std-error-handling", "errcheck", "Error return value of `helper.Cloſe` is not checked", true},
+		{"std-error-handling", "errcheck", "Error return value of `helper.Prİnt` is not checked", false},
 		{"std-error-handling", "errcheck", "Error return value of `json.Unmarshal` is not checked", false},
 		{"std-error-handling", "errcheck", "Error return value of `os.WriteFile` is not checked", false},
 		{"std-error-handling", "errcheck", "Error return value of `f.CloseWithError` is not checked", false},
