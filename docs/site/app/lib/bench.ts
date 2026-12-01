@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isToolShown } from '../../src/visibility';
 import { toolRanks } from './tool-ranks';
 import { corpora as registry, type Refs } from './corpora';
 import type { Bench, BenchGroup, Case, CaseParity, CaseRow, Corpus, Feature, Market, Measure, Series, UseCaseRow, Verdict } from './bench-model';
@@ -181,7 +182,7 @@ export function buildBench(dir: string = benchmarksDir(), lang: 'en' | 'pt-br' =
       .filter((h) => h.tool === 'gvlint' && h.corpus === corpus && h.mode === 'warm' && h.median_s !== null && h.rules.join(',') === FIVE)
       .map((h) => ({ session: h.session, date: h.date, s: h.median_s! })),
   }));
-  const shipped = new Set(['vxlint', 'vxfmt', 'vxtest', 'kit/load', 'vxc_parser']);
+  const shipped = new Set(['vxlint', 'vxfmt', 'vxtest', 'kit/load', 'vxc_parser'].filter(isToolShown));
   const verdicts = (data.verdicts ?? []).filter((v) => shipped.has(v.tool) && !internal.test(v.peer)).map((v) => JSON.parse(publicText(JSON.stringify(v))) as Verdict)
     .map((v) => ({ ...v, more: v.more ?? [], less: v.less ?? [], targets: v.targets ?? [], sameResult: v.sameResult ? { ...v.sameResult, corpora: v.sameResult.corpora ?? [] } : null }));
   const cases = normalizeCases(
@@ -190,7 +191,7 @@ export function buildBench(dir: string = benchmarksDir(), lang: 'en' | 'pt-br' =
   return {
     ranks: toolRanks(readFileSync(join(dir, 'results.md'), 'utf8')),
     verdicts,
-    usecases: data.usecases ? { session: data.usecases.session, scope: data.usecases.scope, rows: data.usecases.rows.filter((r) => !internal.test(r.incumbent)) } : null,
+    usecases: data.usecases ? { session: data.usecases.session, scope: data.usecases.scope, rows: data.usecases.rows.filter((r) => isToolShown(r.tool) && !internal.test(r.incumbent)) } : null,
     cases,
     machine: data.machine,
     versions: data.versions.replace(/vlint [^·]*· /, ''),
