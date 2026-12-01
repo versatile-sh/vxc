@@ -1,0 +1,125 @@
+---
+title: "Linters"
+description: "Every golangci-lint linter vxlint runs, native or hosted, with its upstream and licence."
+source: "lint/coverage"
+---
+
+vxlint runs 109 of the linters of golangci-lint 2.15.0: 27 native, written for vxlint, and 82 hosted, whose upstream analyzers run unmodified. Each linter keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working. A linter with several checks lists them on its own page.
+
+## All linters
+
+| Linter | What it checks | Kind | Checks | Upstream | Licence |
+|---|---|---|---|---|---|
+| `arangolint` | Flags ArangoDB driver calls that break the driver's recommended usage. | Hosted |  | [go.augendre.info/arangolint](https://pkg.go.dev/go.augendre.info/arangolint) | MIT |
+| `asasalint` | Flags a slice passed as a single value to a variadic `...any` parameter. | Hosted |  | [github.com/alingse/asasalint](https://pkg.go.dev/github.com/alingse/asasalint) | MIT |
+| `asciicheck` | Flags identifiers that contain non-ASCII characters. | Hosted |  | [github.com/golangci/asciicheck](https://pkg.go.dev/github.com/golangci/asciicheck) | MIT |
+| `bidichk` | Flags dangerous Unicode bidirectional control characters in source files. | Hosted |  | [github.com/breml/bidichk](https://pkg.go.dev/github.com/breml/bidichk) | MIT |
+| `bodyclose` | Flags HTTP response bodies that are never closed. | Native |  | [github.com/timakin/bodyclose](https://pkg.go.dev/github.com/timakin/bodyclose) | MIT |
+| `canonicalheader` | Flags `net/http` header keys that are not in canonical form. | Hosted |  | [github.com/golangci/canonicalheader](https://pkg.go.dev/github.com/golangci/canonicalheader) | MIT |
+| `clickhouselint` | Flags ClickHouse driver batches that are not closed and rows whose error is not checked. | Hosted |  | [github.com/ClickHouse/clickhouse-go-linter](https://pkg.go.dev/github.com/ClickHouse/clickhouse-go-linter) | Apache-2.0 |
+| `containedctx` | Flags structs that hold a `context.Context` in a field. | Hosted |  | [github.com/sivchari/containedctx](https://pkg.go.dev/github.com/sivchari/containedctx) | MIT |
+| `contextcheck` | Flags functions that start a new context instead of passing on the one they received. | Hosted |  | [github.com/kkHAIKE/contextcheck](https://pkg.go.dev/github.com/kkHAIKE/contextcheck) | Apache-2.0 |
+| `copyloopvar` | Flags copies of a loop variable that Go 1.22 made unnecessary. | Hosted |  | [github.com/karamaru-alpha/copyloopvar](https://pkg.go.dev/github.com/karamaru-alpha/copyloopvar) | MIT |
+| `cyclop` | Flags functions and packages whose cyclomatic complexity is above a limit. | Hosted |  | [github.com/bkielbasa/cyclop](https://pkg.go.dev/github.com/bkielbasa/cyclop) | MIT |
+| `decorder` | Checks the order and the count of type, const, var and func declarations. | Hosted |  | [gitlab.com/bosi/decorder](https://pkg.go.dev/gitlab.com/bosi/decorder) | MIT |
+| `depguard` | Restricts which packages a file may import, by allow and deny lists. | Native ([`import-policy`](/docs/guide/linter/rules/import-policy), rule) |  | [github.com/OpenPeeDeeP/depguard/v2](https://pkg.go.dev/github.com/OpenPeeDeeP/depguard/v2) | GPL-3.0 |
+| `dogsled` | Reports assignments that discard too many values into blank identifiers. | Native ([`blank-assign`](/docs/guide/linter/rules/blank-assign), rule) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
+| `dupl` | Flags duplicated code fragments. | Hosted |  | [github.com/golangci/dupl](https://pkg.go.dev/github.com/golangci/dupl) | MIT |
+| `dupword` | Flags a word repeated twice in a row in comments and strings. | Hosted |  | [github.com/Abirdcfly/dupword](https://pkg.go.dev/github.com/Abirdcfly/dupword) | MIT |
+| `durationcheck` | Flags two `time.Duration` values multiplied together. | Hosted |  | [github.com/charithe/durationcheck](https://pkg.go.dev/github.com/charithe/durationcheck) | Apache-2.0 |
+| `embeddedstructfieldcheck` | Requires embedded fields at the top of a struct, set apart by a blank line. | Hosted |  | [github.com/manuelarte/embeddedstructfieldcheck](https://pkg.go.dev/github.com/manuelarte/embeddedstructfieldcheck) | Apache-2.0 |
+| `err113` | Flags errors created or compared in ways that Go 1.13 error wrapping does not support. | Hosted |  | [github.com/Djarvur/go-err113](https://pkg.go.dev/github.com/Djarvur/go-err113) | MIT |
+| `errcheck` | Flags calls whose returned error is ignored. | Native |  | [github.com/kisielk/errcheck](https://pkg.go.dev/github.com/kisielk/errcheck) | MIT |
+| `errchkjson` | Flags values that `encoding/json` cannot encode and error checks that can be dropped. | Hosted |  | [github.com/breml/errchkjson](https://pkg.go.dev/github.com/breml/errchkjson) | MIT |
+| `errname` | Requires sentinel errors to be named `ErrX` and error types `XError`. | Hosted |  | [github.com/Antonboom/errname](https://pkg.go.dev/github.com/Antonboom/errname) | MIT |
+| `errorlint` | Flags error comparisons, type assertions and `fmt.Errorf` verbs that break on wrapped errors. | Hosted |  | [codeberg.org/polyfloyd/go-errorlint](https://pkg.go.dev/codeberg.org/polyfloyd/go-errorlint) | MIT |
+| `exhaustive` | Flags `switch` statements over an enum that miss a member. | Native |  | [github.com/nishanths/exhaustive](https://pkg.go.dev/github.com/nishanths/exhaustive) | BSD-3-Clause |
+| `exhaustruct` (deprecated) | Flags struct literals that leave fields unset. | Hosted |  | [dev.gaijin.team/go/exhaustruct/v4](https://pkg.go.dev/dev.gaijin.team/go/exhaustruct/v4) | MIT |
+| `exptostd` | Flags `golang.org/x/exp` functions that the standard library now provides. | Hosted |  | [github.com/ldez/exptostd](https://pkg.go.dev/github.com/ldez/exptostd) | Apache-2.0 |
+| `fatcontext` | Flags contexts that are nested again on every loop pass or in function literals. | Hosted |  | [go.augendre.info/fatcontext](https://pkg.go.dev/go.augendre.info/fatcontext) | MIT |
+| `forbidigo` | Flags uses of identifiers that a pattern list forbids. | Hosted |  | [github.com/ashanbrown/forbidigo/v2](https://pkg.go.dev/github.com/ashanbrown/forbidigo/v2) | Apache-2.0 |
+| `forcetypeassert` | Flags type assertions that skip the `ok` check and can panic. | Hosted |  | [github.com/gostaticanalysis/forcetypeassert](https://pkg.go.dev/github.com/gostaticanalysis/forcetypeassert) | MIT |
+| `funcorder` | Checks the order of constructors, exported methods and unexported methods in a file. | Hosted |  | [github.com/manuelarte/funcorder](https://pkg.go.dev/github.com/manuelarte/funcorder) | Apache-2.0 |
+| `funlen` | Flags functions that are too long, by lines or statements. | Hosted |  | [github.com/ultraware/funlen](https://pkg.go.dev/github.com/ultraware/funlen) | MIT |
+| `ginkgolinter` | Enforces correct use of the Ginkgo and Gomega testing libraries. | Hosted |  | [github.com/nunnatsa/ginkgolinter](https://pkg.go.dev/github.com/nunnatsa/ginkgolinter) | MIT |
+| `gocheckcompilerdirectives` | Flags malformed `//go:` compiler directives. | Hosted |  | [4d63.com/gocheckcompilerdirectives](https://pkg.go.dev/4d63.com/gocheckcompilerdirectives) | MIT |
+| `gochecknoglobals` | Flags package-level variables. | Hosted |  | [4d63.com/gochecknoglobals](https://pkg.go.dev/4d63.com/gochecknoglobals) | MIT |
+| `gochecknoinits` | Flags `init` functions. | Native ([`no-init`](/docs/guide/linter/rules/no-init), rule) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
+| `gochecksumtype` | Flags `switch` statements over a sum type that miss a variant. | Hosted |  | [github.com/alecthomas/go-check-sumtype](https://pkg.go.dev/github.com/alecthomas/go-check-sumtype) | MIT |
+| `gocognit` | Flags functions whose cognitive complexity is above a limit. | Hosted |  | [github.com/uudashr/gocognit](https://pkg.go.dev/github.com/uudashr/gocognit) | MIT |
+| `goconst` | Flags repeated string literals that could be constants. | Hosted |  | [github.com/jgautheron/goconst](https://pkg.go.dev/github.com/jgautheron/goconst) | MIT |
+| [`gocritic`](/docs/guide/linter/linters/gocritic) | Runs a large set of opinionated checks for bugs, style and performance. | Hosted | [67](/docs/guide/linter/linters/gocritic) | [github.com/go-critic/go-critic](https://pkg.go.dev/github.com/go-critic/go-critic) | MIT |
+| `gocyclo` | Flags functions whose cyclomatic complexity is above a limit. | Hosted |  | [github.com/fzipp/gocyclo](https://pkg.go.dev/github.com/fzipp/gocyclo) | BSD-3-Clause |
+| `godoclint` | Checks the form and placement of doc comments. | Hosted |  | [github.com/godoc-lint/godoc-lint](https://pkg.go.dev/github.com/godoc-lint/godoc-lint) | MIT |
+| `godot` | Requires comments to end in a period. | Hosted |  | [github.com/tetafro/godot](https://pkg.go.dev/github.com/tetafro/godot) | MIT |
+| `godox` | Flags comments that carry a marker such as `TODO`, `BUG` or `FIXME`. | Hosted |  | [github.com/matoous/godox](https://pkg.go.dev/github.com/matoous/godox) | MIT |
+| `goheader` | Checks that every file starts with a configured header comment. | Native ([`file-header`](/docs/guide/linter/rules/file-header), rule) |  | [github.com/denis-tingaikin/go-header](https://pkg.go.dev/github.com/denis-tingaikin/go-header) | GPL-3.0 |
+| `gomoddirectives` | Restricts the directives allowed in `go.mod`, such as `replace` and `retract`. | Hosted |  | [github.com/ldez/gomoddirectives](https://pkg.go.dev/github.com/ldez/gomoddirectives) | Apache-2.0 |
+| `gomodguard` (deprecated) | Blocks imports of modules a list denies. Deprecated for gomodguard_v2. | Hosted |  | [github.com/ryancurrah/gomodguard](https://pkg.go.dev/github.com/ryancurrah/gomodguard) | MIT |
+| `gomodguard_v2` | Blocks imports of modules a list denies, with version rules. | Hosted |  | [github.com/ryancurrah/gomodguard/v2](https://pkg.go.dev/github.com/ryancurrah/gomodguard/v2) | MIT |
+| `goprintffuncname` | Requires printf-like functions to end their name in `f`. | Hosted |  | [github.com/golangci/go-printf-func-name](https://pkg.go.dev/github.com/golangci/go-printf-func-name) | MIT |
+| [`gosec`](/docs/guide/linter/linters/gosec) | Finds security problems: weak crypto, injection, unsafe file handling and hardcoded credentials. | Hosted | [61](/docs/guide/linter/linters/gosec) | [github.com/securego/gosec/v2](https://pkg.go.dev/github.com/securego/gosec/v2) | Apache-2.0 |
+| `gosmopolitan` | Flags string literals in watched writing systems and uses of `time.Local`. | Native |  | [github.com/xen0n/gosmopolitan](https://pkg.go.dev/github.com/xen0n/gosmopolitan) | GPL-3.0 |
+| [`govet`](/docs/guide/linter/linters/govet) | Runs the analyzers of `go vet` for suspicious constructs. | Hosted | [46](/docs/guide/linter/linters/govet) | [golang.org/x/tools](https://pkg.go.dev/golang.org/x/tools) | BSD-3-Clause |
+| `grouper` | Checks how `import`, `const`, `type` and `var` declarations are grouped. | Native ([`decl-groups`](/docs/guide/linter/rules/decl-groups), rule) |  | [github.com/leonklingele/grouper](https://pkg.go.dev/github.com/leonklingele/grouper) | GPL-3.0 |
+| `iface` | Flags interface pollution: identical, unused or opaque interfaces. | Hosted |  | [github.com/uudashr/iface](https://pkg.go.dev/github.com/uudashr/iface) | Apache-2.0 |
+| `importas` | Enforces consistent import aliases. | Hosted |  | [github.com/julz/importas](https://pkg.go.dev/github.com/julz/importas) | Apache-2.0 |
+| `inamedparam` | Requires interface method parameters to be named. | Hosted |  | [github.com/macabu/inamedparam](https://pkg.go.dev/github.com/macabu/inamedparam) | MIT |
+| `ineffassign` | Flags assignments whose value is never used. | Hosted |  | [github.com/gordonklaus/ineffassign](https://pkg.go.dev/github.com/gordonklaus/ineffassign) | MIT |
+| `interfacebloat` | Flags interfaces with too many methods. | Hosted |  | [github.com/sashamelentyev/interfacebloat](https://pkg.go.dev/github.com/sashamelentyev/interfacebloat) | MIT |
+| `intrange` | Flags `for` loops that could range over an integer. | Hosted |  | [github.com/ckaznocha/intrange](https://pkg.go.dev/github.com/ckaznocha/intrange) | MIT |
+| `iotamixing` | Flags const blocks that mix `iota` with other declarations. | Hosted |  | [github.com/AdminBenni/iota-mixing](https://pkg.go.dev/github.com/AdminBenni/iota-mixing) | MIT |
+| `ireturn` | Flags functions that return an interface instead of a concrete type. | Hosted |  | [github.com/butuzov/ireturn](https://pkg.go.dev/github.com/butuzov/ireturn) | MIT |
+| `lll` | Flags lines longer than a limit. | Native ([`max-line-length`](/docs/guide/linter/rules/max-line-length), rule) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
+| `loggercheck` | Checks key and value pairs passed to common loggers. | Hosted |  | [github.com/timonwong/loggercheck](https://pkg.go.dev/github.com/timonwong/loggercheck) | MIT |
+| `maintidx` | Flags functions whose maintainability index is below a limit. | Hosted |  | [github.com/yagipy/maintidx](https://pkg.go.dev/github.com/yagipy/maintidx) | MIT |
+| `makezero` | Flags slices made with a length and then appended to. | Native |  | [github.com/ashanbrown/makezero/v2](https://pkg.go.dev/github.com/ashanbrown/makezero/v2) | Apache-2.0 |
+| `mirror` | Flags `bytes` and `strings` calls that allocate where a mirror function would not. | Hosted |  | [github.com/butuzov/mirror](https://pkg.go.dev/github.com/butuzov/mirror) | MIT |
+| `misspell` | Flags common English misspellings in comments and strings. | Native |  | [github.com/golangci/misspell](https://pkg.go.dev/github.com/golangci/misspell) | MIT |
+| `mnd` | Flags magic numbers. | Hosted |  | [github.com/tommy-muehle/go-mnd/v2](https://pkg.go.dev/github.com/tommy-muehle/go-mnd/v2) | MIT |
+| `modernize` | Suggests newer Go constructs and standard library calls in place of older code. | Hosted |  | [golang.org/x/tools](https://pkg.go.dev/golang.org/x/tools) | BSD-3-Clause |
+| `nakedret` | Flags naked returns in functions longer than a limit. | Hosted |  | [github.com/alexkohler/nakedret/v2](https://pkg.go.dev/github.com/alexkohler/nakedret/v2) | MIT |
+| `nestif` | Flags deeply nested `if` statements. | Hosted |  | [github.com/nakabonne/nestif](https://pkg.go.dev/github.com/nakabonne/nestif) | BSD-2-Clause |
+| `nilerr` | Flags functions that return `nil` when an error was just checked as non-nil. | Native |  | [github.com/gostaticanalysis/nilerr](https://pkg.go.dev/github.com/gostaticanalysis/nilerr) | MIT |
+| `nilnesserr` | Flags an `err != nil` check that returns a different nil error value. | Hosted |  | [github.com/alingse/nilnesserr](https://pkg.go.dev/github.com/alingse/nilnesserr) | MIT |
+| `nilnil` | Flags functions that return `nil, nil`. | Hosted |  | [github.com/Antonboom/nilnil](https://pkg.go.dev/github.com/Antonboom/nilnil) | MIT |
+| `nlreturn` | Requires a blank line before `return` and branch statements. | Native |  | [github.com/ssgreg/nlreturn/v2](https://pkg.go.dev/github.com/ssgreg/nlreturn/v2) | MIT |
+| `noctx` | Flags HTTP requests and other calls made without a context. | Native |  | [github.com/sonatard/noctx](https://pkg.go.dev/github.com/sonatard/noctx) | MIT |
+| `noinlineerr` | Flags error handling in the `if err := ...; err != nil` form. | Hosted |  | [github.com/AlwxSin/noinlineerr](https://pkg.go.dev/github.com/AlwxSin/noinlineerr) | MIT |
+| `nolintlint` | Checks the form of `//nolint` directives and flags unused ones. | Native ([`nolint-unused`](/docs/guide/linter/rules/nolint-unused), rule) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
+| `nonamedreturns` | Flags named function results. | Native ([`named-result`](/docs/guide/linter/rules/named-result), rule) |  | [github.com/firefart/nonamedreturns](https://pkg.go.dev/github.com/firefart/nonamedreturns) | GPL-3.0 |
+| `nosprintfhostport` | Flags `fmt.Sprintf` calls that build a host and port for a URL. | Hosted |  | [github.com/stbenjam/no-sprintf-host-port](https://pkg.go.dev/github.com/stbenjam/no-sprintf-host-port) | MIT |
+| `paralleltest` | Requires tests to call `t.Parallel`. | Hosted |  | [github.com/kunwardeep/paralleltest](https://pkg.go.dev/github.com/kunwardeep/paralleltest) | MIT |
+| `perfsprint` | Flags `fmt.Sprintf` calls that a faster conversion can replace. | Hosted |  | [github.com/catenacyber/perfsprint](https://pkg.go.dev/github.com/catenacyber/perfsprint) | MIT |
+| `prealloc` | Flags slices that could be allocated with their final capacity. | Hosted |  | [github.com/alexkohler/prealloc](https://pkg.go.dev/github.com/alexkohler/prealloc) | MIT |
+| `predeclared` | Flags declarations that shadow Go's predeclared identifiers. | Hosted |  | [github.com/nishanths/predeclared](https://pkg.go.dev/github.com/nishanths/predeclared) | BSD-3-Clause |
+| `promlinter` | Checks Prometheus metric names and help text. | Native |  | [github.com/yeya24/promlinter](https://pkg.go.dev/github.com/yeya24/promlinter) | Apache-2.0 |
+| `protogetter` | Flags direct reads of protobuf fields where a getter is safer. | Hosted |  | [github.com/ghostiam/protogetter](https://pkg.go.dev/github.com/ghostiam/protogetter) | MIT |
+| `reassign` | Flags assignments to variables of other packages. | Hosted |  | [github.com/curioswitch/go-reassign](https://pkg.go.dev/github.com/curioswitch/go-reassign) | MIT |
+| `recvcheck` | Flags types whose methods mix value and pointer receivers. | Hosted |  | [github.com/raeperd/recvcheck](https://pkg.go.dev/github.com/raeperd/recvcheck) | MIT |
+| [`revive`](/docs/guide/linter/linters/revive) | Runs a configurable set of style and correctness rules, the successor of golint. | Hosted | [105](/docs/guide/linter/linters/revive) | [github.com/mgechev/revive](https://pkg.go.dev/github.com/mgechev/revive) | MIT |
+| `rowserrcheck` | Flags `sql.Rows` whose `Err` method is not checked. | Native |  | [github.com/golangci/rowserrcheck](https://pkg.go.dev/github.com/golangci/rowserrcheck) | MIT |
+| `sloglint` | Checks `log/slog` calls: argument style, context use and key and message form. | Native |  | [go-simpler.org/sloglint](https://pkg.go.dev/go-simpler.org/sloglint) | MPL-2.0 |
+| `spancheck` | Flags OpenTelemetry and OpenCensus spans that are not ended or lack error handling. | Native |  | [github.com/jjti/go-spancheck](https://pkg.go.dev/github.com/jjti/go-spancheck) | MIT |
+| `sqlclosecheck` | Flags `sql.Rows` and prepared statements that are never closed. | Native |  | [github.com/ryanrolds/sqlclosecheck](https://pkg.go.dev/github.com/ryanrolds/sqlclosecheck) | MIT |
+| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Runs the Staticcheck suite of bug, simplification, style and quick-fix checks. | Hosted | [160](/docs/guide/linter/linters/staticcheck) | [honnef.co/go/tools](https://pkg.go.dev/honnef.co/go/tools) | MIT |
+| `tagalign` | Checks that struct tags are aligned and sorted. | Hosted |  | [github.com/4meepo/tagalign](https://pkg.go.dev/github.com/4meepo/tagalign) | MIT |
+| `testableexamples` | Flags example functions that have no expected output. | Hosted |  | [github.com/maratori/testableexamples](https://pkg.go.dev/github.com/maratori/testableexamples) | MIT |
+| `testifylint` | Flags misuse of the `testify` assertion library. | Hosted |  | [github.com/Antonboom/testifylint](https://pkg.go.dev/github.com/Antonboom/testifylint) | MIT |
+| `testpackage` | Requires tests to live in a separate `_test` package. | Hosted |  | [github.com/maratori/testpackage](https://pkg.go.dev/github.com/maratori/testpackage) | MIT |
+| `thelper` | Requires test helpers to take `*testing.T` first and call `t.Helper`. | Hosted |  | [github.com/kulti/thelper](https://pkg.go.dev/github.com/kulti/thelper) | MIT |
+| `tparallel` | Flags inconsistent use of `t.Parallel` between a test and its subtests. | Hosted |  | [github.com/moricho/tparallel](https://pkg.go.dev/github.com/moricho/tparallel) | MIT |
+| `unconvert` | Flags type conversions that change nothing. | Hosted |  | [github.com/golangci/unconvert](https://pkg.go.dev/github.com/golangci/unconvert) | BSD-3-Clause |
+| `unparam` | Flags function parameters and results that are never used or always the same. | Native |  | [mvdan.cc/unparam](https://pkg.go.dev/mvdan.cc/unparam) | BSD-3-Clause |
+| `unqueryvet` | Flags `SELECT *` in SQL strings and query builders. | Native |  | [github.com/MirrexOne/unqueryvet](https://pkg.go.dev/github.com/MirrexOne/unqueryvet) | MIT |
+| `unused` | Flags unused constants, variables, functions, types and fields. | Native |  | [honnef.co/go/tools](https://pkg.go.dev/honnef.co/go/tools) | MIT |
+| `usestdlibvars` | Flags literals that a standard library constant or variable already names. | Hosted |  | [github.com/sashamelentyev/usestdlibvars](https://pkg.go.dev/github.com/sashamelentyev/usestdlibvars) | MIT |
+| `usetesting` | Flags `os` and `context` calls that the `testing` package replaces in tests. | Hosted |  | [github.com/ldez/usetesting](https://pkg.go.dev/github.com/ldez/usetesting) | Apache-2.0 |
+| `varnamelen` | Flags variable names too short for the size of their scope. | Native |  | [github.com/blizzy78/varnamelen](https://pkg.go.dev/github.com/blizzy78/varnamelen) | MIT |
+| `wastedassign` | Flags assignments whose value is overwritten before it is read. | Native |  | [github.com/sanposhiho/wastedassign/v2](https://pkg.go.dev/github.com/sanposhiho/wastedassign/v2) | MIT |
+| `whitespace` | Flags needless blank lines at the start and end of blocks. | Hosted |  | [github.com/ultraware/whitespace](https://pkg.go.dev/github.com/ultraware/whitespace) | MIT |
+| `wsl` (deprecated) | Enforces blank lines between statements of different kinds. | Hosted |  | [github.com/bombsimon/wsl/v4](https://pkg.go.dev/github.com/bombsimon/wsl/v4) | MIT |
+
+## Sources of the descriptions
+
+Descriptions on this site are written for vxlint or come from each linter's own permissive upstream, never from the golangci-lint documentation. The licence column is the upstream's. A GPL upstream is reimplemented from its documented behaviour, never hosted.

@@ -20,6 +20,7 @@
     "---Migration---",
     "migrate",
     "---Reference---",
+    "linters",
     "rules",
     "cli",
     "config-file-reference",

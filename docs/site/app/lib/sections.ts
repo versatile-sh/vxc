@@ -10,6 +10,7 @@ export type SidebarNames = {
   contribute: string;
   overview: string;
   rules: string;
+  linters: string;
   results: string;
 };
 
@@ -43,7 +44,7 @@ function spec(names: SidebarNames): Spec[] {
           ],
         },
         { folder: names.migration, items: [`${linter}/migrate`] },
-        { folder: names.reference, items: [`${linter}/cli`, `${linter}/config-file-reference`, `${linter}/lsp-config-reference`, `${linter}/exit-codes`, `${linter}/versioning`] },
+        { folder: names.reference, items: [{ folder: names.linters, index: `${linter}/linters`, items: ['linters:*'] }, `${linter}/cli`, `${linter}/config-file-reference`, `${linter}/lsp-config-reference`, `${linter}/exit-codes`, `${linter}/versioning`] },
         `${linter}/benchmarks`,
       ],
     },
@@ -100,10 +101,12 @@ export function docsTree(tree: PageTree.Root, prefix: string, names: SidebarName
     if (!byPath.has(path) && !p.external) byPath.set(path, p);
   }
   const rules = [...byPath.keys()].filter((p) => p.startsWith(`${linter}/rules/`)).sort();
+  const linters = [...byPath.keys()].filter((p) => p.startsWith(`${linter}/linters/`)).sort();
   const build = (items: Spec[]): PageTree.Node[] =>
     items.flatMap((s): PageTree.Node[] => {
       if (typeof s === 'string') {
         if (s === 'rules:*') return rules.map((r) => byPath.get(r)!);
+        if (s === 'linters:*') return linters.map((r) => byPath.get(r)!);
         const page = byPath.get(s);
         return page ? [page] : [];
       }
