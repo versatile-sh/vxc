@@ -8,10 +8,10 @@ import (
 	"reflect"
 	"strings"
 	"sync"
-	"unicode"
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/internal/misspellcfg"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -28,31 +28,19 @@ func mustNew(s typedapi.MisspellSettings) *analysis.Analyzer {
 
 // New returns the analyzer for the settings, or the error golangci-lint gives for them.
 func New(s typedapi.MisspellSettings) (*analysis.Analyzer, error) {
-	var locale []string
-	switch strings.ToUpper(s.Locale) {
-	case "":
-	case "US":
-		locale = pairs(americanWords)
-	case "UK", "GB":
-		locale = pairs(britishWords)
-	case "NZ", "AU", "CA":
-		return nil, fmt.Errorf("unknown locale: %q", s.Locale)
-	}
-	var extra []string
-	for _, w := range s.ExtraWords {
-		if w.Typo == "" || w.Correction == "" {
-			return nil, fmt.Errorf("process extra words: typo (%q) and correction (%q) fields should not be empty", w.Typo, w.Correction)
-		}
-		for _, f := range [...]struct{ field, word string }{{"typo", w.Typo}, {"correction", w.Correction}} {
-			if strings.ContainsFunc(f.word, func(r rune) bool { return !unicode.IsLetter(r) }) {
-				return nil, fmt.Errorf("process extra words: the word %q in the '%s' field should only contain letters", f.word, f.field)
-			}
-		}
-		extra = append(extra, strings.ToLower(w.Typo), strings.ToLower(w.Correction))
+	region, extra, err := misspellcfg.Normalize(s)
+	if err != nil {
+		return nil, err
 	}
 	restricted, ignore := strings.EqualFold(s.Mode, "restricted"), s.IgnoreRules
 	compiled := sync.OnceValue(func() *rules {
-		list := append(pairs(mainWords), locale...)
+		list := pairs(mainWords)
+		switch region {
+		case misspellcfg.American:
+			list = append(list, pairs(americanWords)...)
+		case misspellcfg.British:
+			list = append(list, pairs(britishWords)...)
+		}
 		list = append(list, extra...)
 		if len(ignore) > 0 {
 			list = removeRules(list, ignore)
