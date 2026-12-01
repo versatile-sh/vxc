@@ -90,6 +90,10 @@ lint/host/misspell.go (hosted misspell wrapper) and lint/internal/misspellcfg/ (
 and native engines) were reimplemented from a behaviour specification, without using the golangci-lint wrapper
 source. This does not change the MIT misspell library or native engine provenance described below.
 
+The hosted goconst adapter in lint/host/goconst.go was reimplemented from a black-box behaviour specification
+for golangci-lint 2.15.0. It retains diagnostic text and quoting for compatibility and calls the separately
+credited MIT goconst library.
+
 lint/typed/errstring/ and lint/typed/noskipenv/, with their fixtures under testdata/, are the errstring and noskipenv
 analyzers of go-lint (https://github.com/versatile-sh/go-lint, v0.4.1), MIT License, Copyright (c) 2026 Versatile
 (versatile.sh). The analyzers are unchanged except that errstring reads the test and generated status of a file directly
