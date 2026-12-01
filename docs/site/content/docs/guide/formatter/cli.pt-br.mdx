@@ -6,10 +6,11 @@ status: available
 
 {/* i18n-meta:0054b0898617 */}
 
-{/* i18n-section:a790c16c9ad8 */}
+{/* i18n-section:b7e761564cbd */}
 
 ```
 vxfmt [flags] [path ...]
+vxfmt lsp [flags]
 vxfmt migrate [-write] [-force] [-format text|json] [dir]
 vxfmt version
 ```
@@ -28,9 +29,12 @@ vxfmt version
 | `-cache-dir dir` | Diretório do cache (padrão `$VXFMT_CACHE`, senão o diretório de cache do usuário) |
 | `-workers n` | Workers paralelos (padrão `GOMAXPROCS`) |
 | `-stdin-filename name` | O arquivo que a entrada padrão representa, para seu módulo e seus vizinhos |
+| `-lines start:end` | Mantém só as alterações que tocam estas linhas (a partir de 1, inclusive): formatação de um trecho de um arquivo ou da entrada padrão. O arquivo é formatado inteiro e as outras alterações são descartadas |
 | `-stats` | Imprime na saída de erro padrão as contagens de arquivos em cache, de passada única, reformatados, alterados e com falha |
 
-Sem caminho, o vxfmt formata a entrada padrão e aceita um fragmento de programa; `-w` é recusado nesse caso.
+Sem caminho, o vxfmt formata a entrada padrão e aceita um fragmento de programa; `-w` é recusado nesse caso. `-lines` aceita um arquivo ou a entrada padrão, nunca vários arquivos nem um diretório. `-check` sem caminho verifica o diretório atual, a menos que `-stdin-filename` ou `-lines` esteja definido, o que o mantém na entrada padrão.
+
+`vxfmt lsp` executa o [language server](/docs/guide/formatter/editors#language-server) e aceita as mesmas flags de uma execução.
 
 {/* i18n-section:262be69344d7 */}
 
