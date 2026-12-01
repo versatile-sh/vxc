@@ -287,7 +287,7 @@ page(
 
 page(
   "learn/architecture",
-  { title: "Architecture", description: "The tiers, the Tier S engine, the probes and the code layout of vxc." },
+  { title: "Architecture", description: "The tiers, the Tier S engine and the code layout of vxc." },
   fromRepo("ARCHITECTURE.md", neutralNames(stripTitle(read("ARCHITECTURE.md")))),
   "ARCHITECTURE.md",
 );
