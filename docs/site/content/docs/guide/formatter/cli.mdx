@@ -6,6 +6,7 @@ status: available
 
 ```
 vxfmt [flags] [path ...]
+vxfmt lsp [flags]
 vxfmt migrate [-write] [-force] [-format text|json] [dir]
 vxfmt version
 ```
@@ -24,9 +25,12 @@ vxfmt version
 | `-cache-dir dir` | Cache directory (default `$VXFMT_CACHE`, else the user cache directory) |
 | `-workers n` | Parallel workers (default `GOMAXPROCS`) |
 | `-stdin-filename name` | The file standard input stands for, for its module and siblings |
+| `-lines start:end` | Keep only the changes that touch these lines (1-based, inclusive): range formatting of one file or of standard input. The file is formatted whole and the other changes are dropped |
 | `-stats` | Print counts of cached, single-pass, reformatted, changed and failed files to standard error |
 
-With no path, vxfmt formats standard input and accepts a program fragment; `-w` is refused there.
+With no path, vxfmt formats standard input and accepts a program fragment; `-w` is refused there. `-lines` takes one file or standard input, never several files or a directory. `-check` with no path checks the current directory, unless `-stdin-filename` or `-lines` is set, which keep it on standard input.
+
+`vxfmt lsp` runs the [language server](/docs/guide/formatter/editors#language-server) and takes the same flags as a run.
 
 ## Exit codes
 

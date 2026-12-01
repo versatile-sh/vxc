@@ -62,4 +62,4 @@ Absolute deltas, not ratios, are applied, so a bundled step needs no guessed sha
 - **hugo**: the Linux job that runs `mage -v check` is the critical path of almost every green pull request, and `staticcheck` alone is a sizeable share of the month, so full staticcheck coverage in vxlint is the lever that would move hugo's wait and bill.
 - **prometheus**: the lint job runs golangci-lint five times with 21 linters; vxlint covers 5 of them, so the lint job stays.
 
-Reproduce: the CI data comes from the public endpoints under "Sources"; the savings come from the `oss-month-*` scenarios of `docs/benchmarks/scenarios.json`, run with `vxbench`. When their records land, the saved columns fill in from them.
+Reproduce: the CI data comes from the public endpoints under "Sources"; the savings come from the `oss-month-*` scenarios of `docs/benchmarks/scenarios.json`. When their records land, the saved columns fill in from them.

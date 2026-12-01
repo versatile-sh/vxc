@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { escapeMdx, neutralNames, rewriteLinks, stripComments, stripTitle } from "../src/markdown";
 import { hiddenTools } from "../src/visibility";
+import { withoutBenchName } from "../src/hidden-names";
 import { assemble, readSource, readTranslation, type Page } from "../src/i18n";
 import labels from "./changes-labels.json";
 
@@ -159,17 +160,22 @@ const FIX = "add a fragment changes/<issue>-<topic>.md instead (see CONTRIBUTING
 
 const lines = (text: string) => normalize(text).split("\n");
 
-/** True when head only lost, or rewrote, lines of base that name a hidden tool. */
-function sameOrHidden(base: string, head: string): boolean {
+/** True when head only lost, or rewrote the way the generator does, lines of base that name a hidden tool. */
+function sameOrHidden(base: string, head: string, lang: Lang): boolean {
   if (normalize(base) === normalize(head)) return true;
-  const raw = new Set(lines(base));
-  const pool = lines(withoutHidden(base));
-  for (const line of lines(head)) {
+  const named = new RegExp(`\\b(${hiddenNames})\\b`, "i");
+  const pool = lines(head);
+  const take = (line: string): boolean => {
     const i = pool.indexOf(line);
-    if (i < 0) return false;
-    pool.splice(i, 1);
+    if (i >= 0) pool.splice(i, 1);
+    return i >= 0;
+  };
+  for (const line of lines(base)) {
+    if (take(line)) continue;
+    if (!named.test(line)) return false;
+    for (const rewrite of [withoutBenchName(line, lang), withoutHidden(line).trim()]) if (rewrite && take(rewrite)) break;
   }
-  return pool.every((line) => !raw.has(line));
+  return pool.length === 0;
 }
 
 /** The rules of the changelog gate: what a diff may change, given the base and head snapshots. */
@@ -177,8 +183,8 @@ export function violations(base: Snapshot, head: Snapshot): string[] {
   if (versions(head.changelog).some((v) => !versions(base.changelog).includes(v))) return [];
   const out: string[] = [];
   if (unreleased(base.changelog) !== unreleased(head.changelog)) out.push(`CHANGELOG.md: the Unreleased section changed; ${FIX}`);
-  if (!sameOrHidden(base.en, head.en)) out.push(`docs/site/content/docs/guide/releases.mdx is generated; ${FIX}`);
-  if (!sameOrHidden(base.pt, head.pt)) out.push(`docs/site/content/docs/guide/releases.pt-br.mdx is generated; ${FIX}`);
+  if (!sameOrHidden(base.en, head.en, "en")) out.push(`docs/site/content/docs/guide/releases.mdx is generated; ${FIX}`);
+  if (!sameOrHidden(base.pt, head.pt, "pt-br")) out.push(`docs/site/content/docs/guide/releases.pt-br.mdx is generated; ${FIX}`);
   return out;
 }
 

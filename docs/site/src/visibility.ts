@@ -14,7 +14,7 @@ export function isHiddenFile(text: string): boolean {
 }
 
 /** Tools left out of the site until they ship: their tiles, tabs, rankings and menu entries are not built. Remove a name to bring the tool back, and set its pages back to `status: available`. */
-export const hiddenTools: readonly string[] = ["vxtest"];
+export const hiddenTools: readonly string[] = ["vxtest", "vxbench"];
 
 /** Whether a tool is shown on the site. */
 export function isToolShown(id: string): boolean {

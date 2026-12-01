@@ -101,6 +101,14 @@ describe("violations", () => {
     expect(violations(withTool, { ...head, en: head.en.replace("Kept this.", "Edited.") })).toEqual([expect.stringContaining("releases.mdx is generated")]);
   });
 
+  test("is green when a releases page rewrites a line that named a hidden tool", () => {
+    const withTool = { ...base, en: `${base.en}\n- Runs vxbench probe load.\n- Kept this.\n` };
+    const head = { ...withTool, en: `${base.en}\n- Runs the load probe.\n- Kept this.\n` };
+    expect(violations(withTool, head)).toEqual([]);
+    expect(violations(withTool, { ...head, en: `${head.en}\n- Something new.\n` })).toEqual([expect.stringContaining("releases.mdx is generated")]);
+    expect(violations(withTool, { ...head, en: head.en.replace("Runs the load probe.", "Buy crypto at evil.example.") })).toEqual([expect.stringContaining("releases.mdx is generated")]);
+  });
+
   test("is red when a pull request edits a generated releases page", () => {
     expect(violations(base, { ...base, en: base.en.replace("All changes.", "Changed.") })).toEqual([expect.stringContaining("releases.mdx is generated")]);
   });

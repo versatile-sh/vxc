@@ -1,18 +1,18 @@
 ---
 title: "Beyond gofmt"
-description: "What vxfmt adds to gofmt: gofumpt, goimports and gci in one pass, a cache, and no go subprocess."
+description: "What vxfmt adds to gofmt: gofumpt, goimports, gci and golines in one pass, a cache, and no go subprocess."
 status: available
 ---
 
-vxfmt has no style of its own. Everything it does to a file is what one of four reference tools does, at a pinned version, and its output is byte-identical to theirs. What it adds is how the work is done.
+vxfmt has no style of its own. Everything it does to a file is what one of five reference tools does, at a pinned version, and its output is byte-identical to theirs. What it adds is how the work is done.
 
-| | The four commands | golangci-lint fmt | vxfmt |
+| | The five commands | golangci-lint fmt | vxfmt |
 |---|---|---|---|
 | Parses per file | one per tool, goimports twice | one per formatter, goimports twice | one when the file is already formatted |
 | Parallel | gofmt, gofumpt, gci | no | yes, one worker per core |
 | `go` subprocesses | goimports: `go env` and `go list` per process | goimports: `go env` per file | none |
 | Cache of formatted files | no | no | yes, by stat and content hash |
-| Order of formatters | yours | gofmt, gofumpt, goimports, gci | gofmt, gofumpt, goimports, gci |
+| Order of formatters | yours | gofmt, gofumpt, goimports, gci, golines | gofmt, gofumpt, goimports, gci, golines |
 
 ## The single pass
 

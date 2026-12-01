@@ -75,14 +75,13 @@ Uma diferença que o vxc mantém de propósito fica listada no `DIVERGENCES.md` 
 
 Ferramentas que parecem pares mas implementam outra regra, como a `exported` do revive e as ST1000 a ST1022 do staticcheck diante do `doc-comment`, aparecem no relatório como não pares, em vez de comparadas.
 
-{/* i18n-section:04d257545074 */}
+{/* i18n-section:3ac3a0f7784c */}
 
 ## Execute
 
 ```
 mise run conform
 mise run conform -- -out /tmp/conform        # also writes conformance.json and conformance.md
-go run ./bench/cmd/vxbench conform -tools vxfmt -tags messy
 ```
 
 `mise run conform` precisa de todos os pares na versão fixada (as fixações estão em `mise.toml`); um par ausente ou em outra versão faz a execução falhar em vez de ser ignorado. `mise run check` executa `mise run conform:fast`, todos os cenários exceto os marcados como `slow`, em cerca de 25 segundos; a suíte inteira leva cerca de 35 segundos.
