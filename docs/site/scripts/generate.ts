@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 import { hiddenTools, isToolShown } from "../src/visibility";
+import { withoutBenchName } from "../src/hidden-names";
 import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle, stripComments } from "../src/markdown";
 import { usageTable } from "./vxlint-usage";
 import { releasesPage, writePartials } from "./changes";
@@ -53,6 +54,7 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
 /** Sections that belong to a hidden tool though their heading does not name it, per page. */
 const hiddenSections: Record<string, string[]> = {
   "learn/architecture": ["Test selection"],
+  "learn/benchmark-methodology": ["Reproduce"],
 };
 
 /** Table rows and column headers of a hidden tool that do not name it, per page. */
@@ -82,8 +84,9 @@ function dropHidden(body: string, path: string): string {
   let skipLevel = 0;
   let columns: number[] = [];
   let item = false;
-  for (const line of body.split("\n")) {
-    if (/^\s*```/.test(line)) fenced = !fenced;
+  for (const rawLine of body.split("\n")) {
+    if (/^\s*```/.test(rawLine)) fenced = !fenced;
+    const line = fenced || /^\s*(```|#{1,6}\s)/.test(rawLine) ? rawLine : withoutBenchName(rawLine);
     const heading = !fenced && /^(#{1,6})\s/.exec(line);
     if (heading) {
       item = false;

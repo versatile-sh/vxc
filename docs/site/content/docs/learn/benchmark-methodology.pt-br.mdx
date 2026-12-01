@@ -76,7 +76,7 @@ Todo número mostrado, comparado ou usado como veredito (uma razão, um melhor o
 - `src/current.mjs` decide, e todo consumidor o lê: `verdicts.mjs` (o piso de 10x, os vereditos, `results.md`, a linha do README) e o site da documentação (o destaque da página inicial, a calculadora de economia, a grade de benchmarks). Um par só conta quando os seus dois registros são atuais. No piso, um par obsoleto aparece à parte com o motivo e conta como não medido: nunca atingido, nunca abaixo. No site ele aparece como "remedindo", sem número.
 - `verdicts.mjs` escreve `src/current.json`, os ids dos registros atuais, para um build sem git (a imagem de contêiner do site); `verdicts.mjs --check` falha quando ele está desatualizado.
 
-{/* i18n-section:cb885a63dee3 */}
+{/* i18n-section:bfa68144687a */}
 
 ## Decisões do piso
 
@@ -90,7 +90,7 @@ Sete linhas do piso de 10x não chegam a 10x nos termos em que foram medidas pri
 | I4 | Camada T a frio em módulos do porte do kubernetes quando os pares rodarem Go 1.28 | O piso a frio vale para módulos pequenos e médios; os grandes ficam limitados | `floor.bounded` em `src/verdict-spec.json` lista as linhas `tier-t-*` a frio em corpora grandes com a aritmética, fora da lista vermelha. A manchete de CI é "CI de PR com um cache compartilhado da main" |
 | I7 | vxc_parser contra go/parser quando a saída tem de ser go/ast | Mesmo trabalho é "uma árvore completa com todo corpo, no armazenamento do vxc, a mesma informação" | O trabalho do veredito do parser diz isso; a aceitação é escalonada em 4x, depois 6x, depois 10x |
 
-Um cenário com `pending` está definido mas ainda não é mensurável: `vxbench scenario run` o recusa com o motivo, e o piso o lista como sem medição.
+Um cenário com `pending` está definido mas ainda não é mensurável: o executor de cenários o recusa com o motivo, e o piso o lista como sem medição.
 
 {/* i18n-section:7557ad940137 */}
 
@@ -143,7 +143,7 @@ Repositórios públicos em commits fixados. "Arquivos Go" é o que o vxlint anal
 | [hugo](https://github.com/gohugoio/hugo) | Um gerador de sites estáticos; médio | `68434ddaf` | 913 |
 | [kubernetes](https://github.com/kubernetes/kubernetes) | Um orquestrador de contêineres; o maior | `43cbb94ee` | 5,820 |
 
-{/* i18n-section:12cb4923cc27 */}
+{/* i18n-section:004cb6f48589 */}
 
 ## Isolamento
 
@@ -154,17 +154,17 @@ Cada execução é isolada da mesma forma:
 | Núcleos fixos | `taskset -c 0-3` em quatro núcleos físicos distintos, conferidos com `lscpu -e`; os irmãos SMT ficam ociosos | Toda ferramenta recebe o mesmo poder de cálculo, e nenhuma pega emprestado um irmão ocupado |
 | Threads | `GOMAXPROCS=4` | Uma ferramenta Go não inicia mais threads que núcleos |
 | Prioridade | `nice 19` | O trabalho de fundo do desktop mantém sua parcela previsível |
-| Limite de memória | Cada execução em um `systemd-run --user --scope` com `MemoryMax=8G` e `MemorySwapMax=0` (`vxbench compare -memory`) | Uma ferramenta que excede o limite é interrompida e reportada, nunca levada ao swap |
+| Limite de memória | Cada execução em um `systemd-run --user --scope` com `MemoryMax=8G` e `MemorySwapMax=0` (a comparação pareada) | Uma ferramenta que excede o limite é interrompida e reportada, nunca levada ao swap |
 | Uma de cada vez | Um bloqueio de medição; uma execução que sobrepôs outro trabalho pesado é descartada e repetida | Dois benchmarks na mesma máquina se atrapalham |
 | Entradas fixadas | Cada corpus em um commit registrado; cada ferramenta em uma versão registrada | O resultado pode ser reproduzido |
 
-{/* i18n-section:d616eba4c424 */}
+{/* i18n-section:01b9181cfe16 */}
 
 ## Execuções e estatística
 
 Em palavras simples: rode as duas ferramentas muitas vezes, alternando, para que um minuto lento da máquina atinja as duas. Reporte a execução do meio, porque uma execução lenta não deve mover o resultado. Dê uma faixa para a razão em vez de um número só e diga se a diferença é maior que o ruído.
 
-Com precisão, `vxbench compare -a "<cmd A>" -b "<cmd B>"`:
+Com precisão, a comparação pareada:
 
 - Roda A e B alternadamente (A, B, A, B, ...) após um par de aquecimento descartado, por `-runs` execuções medidas de cada lado. As razões publicadas usam 20 execuções por lado.
 - Reporta, para tempo de parede, tempo de CPU e pico de memória, a mediana e o mínimo de cada lado, a razão das medianas B/A, seu intervalo de 95% e um valor p, e então uma linha de veredito por métrica.
@@ -175,15 +175,15 @@ Com precisão, `vxbench compare -a "<cmd A>" -b "<cmd B>"`:
 | Bootstrap, percentil | Intervalo de 95% da razão das medianas: os dois lados são reamostrados com reposição 10.000 vezes a partir de um gerador com semente, e os percentis 2,5 e 97,5 das razões reamostradas são os limites. As mesmas execuções e a mesma semente dão o mesmo intervalo | As execuções são independentes dentro de um lado. Com cerca de 10 execuções o intervalo fica um pouco estreito demais, por isso as razões publicadas usam 20 ou mais |
 | Mann–Whitney U, bilateral | Se os tempos de um lado tendem a ser maiores, sem assumir distribuição normal | Amostras independentes. Distribuição exata sem empates e com no máximo 25 execuções por lado; caso contrário, aproximação normal com correção de empates e de continuidade. Testa um deslocamento, não a razão |
 
-O veredito diz "A faster" ou "B faster" só quando p \< 0,05 e o intervalo exclui 1; caso contrário diz "no significant difference", o que não é evidência de igualdade. Em um caso de mesmo trabalho vários pares são comparados com o vxlint no mesmo corpus, então seus valores p são ajustados em conjunto pelo método de Holm (veja [Estatística de um caso](#estatística-de-um-caso)). As execuções a frio da sessão `golangci-equal-2026-11-22` usaram `vxbench run` com três execuções por lado e trazem só uma razão das medianas; as execuções de CI a frio dos casos usam `vxbench compare -mode cold`, com um intervalo e um valor p. Com três execuções por lado, o menor p bilateral de Mann–Whitney é 0,1, com cinco 0,008, então um par de três execuções reporta a razão e o intervalo, mas nenhum veredito, por maior que seja a diferença.
+O veredito diz "A faster" ou "B faster" só quando p \< 0,05 e o intervalo exclui 1; caso contrário diz "no significant difference", o que não é evidência de igualdade. Em um caso de mesmo trabalho vários pares são comparados com o vxlint no mesmo corpus, então seus valores p são ajustados em conjunto pelo método de Holm (veja [Estatística de um caso](#estatística-de-um-caso)). As execuções a frio da sessão `golangci-equal-2026-11-22` usaram o executor de suítes com três execuções por lado e trazem só uma razão das medianas; as execuções de CI a frio dos casos usam a comparação pareada, com um intervalo e um valor p. Com três execuções por lado, o menor p bilateral de Mann–Whitney é 0,1, com cinco 0,008, então um par de três execuções reporta a razão e o intervalo, mas nenhum veredito, por maior que seja a diferença.
 
 `-ok-exit` lista os códigos de saída que contam como execução válida (padrão 0 e 1, já que um linter sai com 1 quando há achados); uma execução fora da lista é descartada e reportada. `-reset-a` e `-reset-b` rodam um comando, sem medir, antes de cada execução daquele lado, como uma limpeza de cache. `-out` grava cada execução bruta em TSV.
 
-{/* i18n-section:1a8b2163dc5f */}
+{/* i18n-section:e38111ac8572 */}
 
 ## O que é medido
 
-O `vxbench` lê a contabilidade do kernel de cada processo filho em `wait4`:
+O executor de benchmarks lê a contabilidade do kernel de cada processo filho em `wait4`:
 
 | Coluna | Fonte | Ressalva |
 |---|---|---|
@@ -254,7 +254,7 @@ O teste registra quantos achados cada cláusula removeu de cada lado; as contage
 
 O cenário `cold-ci` de todo par dos casos 1 e 2, reunido em um caso porque é o que um runner de CI paga em todo checkout novo: os pares tipados compilam toda dependência em um cache de build vazio antes de poderem verificar qualquer coisa, e o vxlint lê só a sintaxe.
 
-{/* i18n-section:d5952e476334 */}
+{/* i18n-section:5ca5a1846fb7 */}
 
 ### Paridade dos casos
 
@@ -265,13 +265,13 @@ Antes de qualquer medição de tempo, cada par roda seu teste de paridade nos ci
 - o gochecknoinits não imprime coluna: ele não é um par, então isso nunca se aplica;
 - o caso 2 aplica o subconjunto acima.
 
-Um par só é publicado quando as listas são iguais em **todo** corpus; uma diferença em qualquer lugar tira o par, com o motivo, daquele caso. O comando cronometrado de um forbidigo avulso passa os padrões sem suas mensagens, porque o `vxbench compare` divide um comando nos espaços; as mensagens mudam o texto de um achado, não o trabalho.
+Um par só é publicado quando as listas são iguais em **todo** corpus; uma diferença em qualquer lugar tira o par, com o motivo, daquele caso. O comando cronometrado de um forbidigo avulso passa os padrões sem suas mensagens, porque o a comparação pareada divide um comando nos espaços; as mensagens mudam o texto de um achado, não o trabalho.
 
-{/* i18n-section:3aad3de0f28a */}
+{/* i18n-section:79166a4c09ab */}
 
 ### Estatística de um caso
 
-Todo par é um `vxbench compare` com o par como A e o vxlint como B, sob o [isolamento](#isolamento) acima: intercalado, quatro núcleos físicos, `nice 19`, `GOMAXPROCS=4`, o limite de 8 GB, o bloqueio de medição (`flock ~/.cache/gvl-bench/measure.lock`), e só quando há pelo menos 10 GB de memória disponíveis. Todo corpus é um clone privado no commit fixado, então nenhuma outra sessão pode adicionar ou mudar um arquivo durante uma medição.
+Todo par é medido pela comparação pareada com o par como A e o vxlint como B, sob o [isolamento](#isolamento) acima: intercalado, quatro núcleos físicos, `nice 19`, `GOMAXPROCS=4`, o limite de 8 GB, o bloqueio de medição (`flock ~/.cache/gvl-bench/measure.lock`), e só quando há pelo menos 10 GB de memória disponíveis. Todo corpus é um clone privado no commit fixado, então nenhuma outra sessão pode adicionar ou mudar um arquivo durante uma medição.
 
 | Cenário | Execuções por lado | Aquecimento |
 |---|---|---|
@@ -288,15 +288,15 @@ Cada par tem suas próprias execuções do vxlint, então um caso tem uma median
 
 Todo número em `results.md` e nos blocos medidos de `src/data.json` vem de um registro de `history.jsonl`, a única fonte da verdade.
 
-{/* i18n-section:0c2dcfce67f1 */}
+{/* i18n-section:4c6a25e13160 */}
 
 ### O registro
 
-Uma linha de `history.jsonl` é um comando medido em um corpus. Um registro é imutável: nunca é editado nem removido, um registro posterior o corrige, e seu id são os 10 primeiros dígitos hexadecimais do SHA-256 da sua linha. `vxbench results -check` falha quando uma linha presente em `origin/main` foi alterada ou removida. O arquivo em uma tag de lançamento é o conjunto de registros daquele lançamento: `git show vX.Y.Z:docs/benchmarks/history.jsonl`.
+Uma linha de `history.jsonl` é um comando medido em um corpus. Um registro é imutável: nunca é editado nem removido, um registro posterior o corrige, e seu id são os 10 primeiros dígitos hexadecimais do SHA-256 da sua linha. A verificação dos resultados falha quando uma linha presente em `origin/main` foi alterada ou removida. O arquivo em uma tag de lançamento é o conjunto de registros daquele lançamento: `git show vX.Y.Z:docs/benchmarks/history.jsonl`.
 
 Uma correção é um registro com `source: correction`, `corrects` (os ids que ela corrige) e o motivo em `note`; com `invalid: true`, os registros que ela nomeia não são publicáveis: toda tabela gerada, os vereditos e o relatório os deixam de fora, um documento que os cita falha na verificação, e a lista de Remedição os mostra com o motivo. As primeiras correções marcam como inválidas as linhas de execução completa do kubernetes da sessão `usecases-2026-11-22-k8s` (vxlint com cache contra golangci-lint com os caches zerados) e nomeiam o binário da linha gofumpt do vxfmt 0.1.1-dev.
 
-Um registro de formato 2 (`"v": 2`, escrito por `vxbench scenario run`) contém todo campo necessário para executá-lo de novo:
+Um registro de formato 2 (`"v": 2`, escrito pelo executor de cenários) contém todo campo necessário para executá-lo de novo:
 
 | Campo | Contém |
 |---|---|
@@ -326,14 +326,14 @@ Registros sem `v` são legado (escritos antes de 2026-11-23 ou importados com `s
 
 As contagens de alocações e os contadores de trabalho das próprias ferramentas (arquivos analisados, pacotes carregados, binários ligados, testes executados) ainda não são registrados: cada ferramenta precisaria reportá-los, e eles entrarão em `work` quando o fizerem.
 
-{/* i18n-section:e5afee9b4349 */}
+{/* i18n-section:e2c4f52e7265 */}
 
 ### Produzir um número
 
 1. Adicione o cenário a `scenarios.json`: ferramenta, corpus, modo, argv, estado de cache, CPUs, execuções. Placeholders de build (`{vxc}` construído a partir de `./cmd/vxc`) tornam o binário do vxc parte do registro. O runner recusa um cenário cuja declaração de cache o seu comando não impõe (um lado vxc sem cache de resultados que não tem `-no-cache`, um par sem cache de resultados e sem `reset`, um cache quente sem `prime`) e um par cujos lados diferem em se um cache de resultados serve a resposta: o trabalho igual é verificado antes de qualquer execução.
 2. `VX_BENCH_LOCK=<lock file> mise run bench -- <scenario-id>...`, a partir de um checkout commitado (ele recusa mudanças não commitadas, de modo que o commit do registro nomeia o código-fonte medido), constrói os binários com `-trimpath -buildvcs=false` (o hash depende apenas do código-fonte e do toolchain), verifica o pin do corpus e os pins dos pares, prepara ou zera os caches, executa o aquecimento e as execuções sob `taskset`, `nice 19` e o teto de memória, conta instruções com `perf stat` e acrescenta um registro de formato 2 por cenário. Um cenário com `baseline` medido na mesma chamada recebe a razão, seu intervalo bootstrap e o p de Mann-Whitney.
 3. Adicione uma tabela a `tables.json` (os registros que ela seleciona e suas colunas) e um bloco `<!-- table:<id> -->` a `results.md`, depois `mise run results`. Uma tabela de `results.md` que não é gerada precisa trazer `<!-- unbacked: reason -->`, o que a coloca na lista de Remedição.
-4. `mise run check` executa `vxbench results -check` (em `conform:fast`): ele falha quando `results.md` está desatualizado, uma tabela não tem bloco nem marca unbacked, uma sessão ou registro citado em `results.md`, neste arquivo ou no README, ou uma `session` de `data.json`, não está em `history.jsonl`, um objeto medido de `data.json` não tem sessão nem motivo `unbacked`, um registro de formato 2 não tem um campo de reprodução, um registro datado depois de 2026-11-22 não é de formato 2, ou uma linha de `origin/main` foi editada.
+4. `mise run check` executa a verificação dos resultados (em `conform:fast`): ele falha quando `results.md` está desatualizado, uma tabela não tem bloco nem marca unbacked, uma sessão ou registro citado em `results.md`, neste arquivo ou no README, ou uma `session` de `data.json`, não está em `history.jsonl`, um objeto medido de `data.json` não tem sessão nem motivo `unbacked`, um registro de formato 2 não tem um campo de reprodução, um registro datado depois de 2026-11-22 não é de formato 2, ou uma linha de `origin/main` foi editada.
 
 {/* i18n-section:b18ab018770d */}
 
@@ -341,56 +341,13 @@ As contagens de alocações e os contadores de trabalho das próprias ferramenta
 
 `mise run bench:verify -- <scenario-id|commit>` executa de novo o último registro de cada cenário (ou todo cenário registrado naquele commit): ele compila o vxc no commit do registro em um worktree temporário, confere a mesma árvore do corpus e as mesmas versões dos pares, roda o mesmo comando e falha quando o trabalho difere ou as instruções se afastam além da tolerância. `conform:fast` roda os cenários marcados `fast` (corpora pequenos) com `-at head -work-only`: o trabalho exato da árvore atual deve ser igual ao último registro, então uma mudança de comportamento nesses corpora deve vir com um novo registro.
 
-{/* i18n-section:146901c81cc2 */}
-
-## Reproduzir
-
-Compile as ferramentas:
-
-```sh
-(cd lint && go build -o ../vxlint ./cmd/vxlint)
-(cd bench && go build -o ../vxbench ./cmd/vxbench)
-```
-
-Verifique a paridade em um checkout do corpus e então meça um par:
-
-```sh
-VX_PARITY_DIR=/path/to/prometheus go test -tags parity -count=1 -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest
-
-./vxbench compare -runs 20 -dir /path/to/prometheus \
-  -a "golangci-lint run -c golangci-equal.yml ./..." -reset-a "golangci-lint cache clean" \
-  -b "$PWD/vxlint -rules no-init,forbid-call,deny-import ." \
-  -out runs.tsv
-```
-
-O `golangci-equal.yml` ativa apenas `gochecknoinits`, `forbidigo` e `depguard`, com as configurações do teste de paridade (`lint/internal/paritytest/golangci_test.go`). Para um arquivo de suíte com comandos, como `bench/suites/go/suite.json`, `vxbench run -out out <suite.json>` roda cada um com um aquecimento e cinco execuções sob o mesmo isolamento, com `GO_CORPUS`, `VXLINT`, `VXBENCH`, `VX_GOCACHE` e `VX_TREESITTER` apontando para o corpus, os binários e um cache de build vazio.
-
-{/* i18n-section:f0074be1283c */}
-
-## Qualidade de detecção: `vxbench mutate`
-
-`vxbench mutate -corpus dir -rule <id> -n N -seed S -tools vxlint` mede o recall. Ele copia o corpus para `~/.cache/gvl-bench/mutate/` (o original nunca é escrito), injeta uma violação por mutante em um ponto elegível aleatório, roda cada ferramenta em todo mutante e remove a cópia ao terminar. Um mutante é detectado quando a ferramenta reporta um achado no arquivo e na linha injetados. `golangci=<config>` adiciona uma configuração do golangci-lint que implementa a mesma regra.
-
-| Regra | Mutadores |
-|---|---|
-| `doc-comment` | Apagar o comentário de documentação de uma função exportada; adicionar um comentário como primeira linha do corpo de uma função (alternando) |
-| `clock-seam` | `_ = time.Now()` no topo de uma função em um pacote que não é raiz de composição, kit de testes nem pacote de relógio, adicionando o import |
-| `env-root` | `_ = os.Getenv("...")` no mesmo tipo de pacote, adicionando o import |
-| `layout` | Um import em branco, a partir de um arquivo de `core/` ou `port/`, de um pacote que essas camadas não podem importar |
-| `adr-ref` | Um comentário com o id de um registro de design no corpo de uma função |
-
-| Método | Uso | Premissas e limites |
-|---|---|---|
-| Intervalo de Wilson | Intervalo de 95% do recall = detectados / N | Os mutantes são sorteios independentes dos pontos elegíveis. O recall é uma propriedade dos padrões injetados, não de toda violação real |
-| Teste de McNemar | Se duas ferramentas diferem nos mesmos mutantes, a partir dos mutantes que só uma delas detectou | Resultados pareados. Binomial exata quando a contagem discordante é menor que 25, qui-quadrado com correção de continuidade caso contrário |
-
-{/* i18n-section:a16867e44e36 */}
+{/* i18n-section:2493e6b08f52 */}
 
 ## O scanner
 
-`vxbench probe scan [-engine custom|std] [-workers n] <dir>` lê todo arquivo `.go` sob o diretório (vendor e testdata incluídos) para a memória, tokeniza uma vez para aquecer, depois uma vez medida, e imprime MB/s, tokens/s, ns por token, alocações e a parcela do coletor de lixo. Rode os dois motores alternadamente, dez vezes cada, sob o isolamento acima e com pelo menos 10 GB de memória livre, e reporte a mediana e o mínimo. O `go/scanner` paga por uma tabela de linhas que o `parser/scan` não constrói; o relatório diz isso ao lado da razão. O portão de paridade é `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
+A sonda scan lê todo arquivo `.go` sob o diretório (vendor e testdata incluídos) para a memória, tokeniza uma vez para aquecer, depois uma vez medida, e imprime MB/s, tokens/s, ns por token, alocações e a parcela do coletor de lixo. Rode os dois motores alternadamente, dez vezes cada, sob o isolamento acima e com pelo menos 10 GB de memória livre, e reporte a mediana e o mínimo. O `go/scanner` paga por uma tabela de linhas que o `parser/scan` não constrói; o relatório diz isso ao lado da razão. O portão de paridade é `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
 
-`vxbench probe parser [-parser vxc|vxc-goast|shallow|goparser] [-workers n] <dir>` lê todo arquivo `.go` dentro do diretório para a memória, faz o parse uma vez para aquecer e depois uma vez com cronômetro, e imprime o tempo, MB/s, alocações por arquivo, a fatia do coletor de lixo e o RSS de pico. `vxc` é o vxc_parser no seu armazém de nós com corpos preguiçosos, `vxc-goast` acrescenta a conversão para go/ast, `shallow` é o caminho atual do vxlint (scan, corpos cortados do texto, go/parser) e `goparser` faz o parse de todo corpo. `vxc-goast` e `shallow` fazem o mesmo trabalho (uma árvore go/ast sem instruções nos corpos); `vxc` é o armazém que uma regra leria quando as regras passarem para ele. Execute os quatro motores em sequência, dez rodadas, sob o isolamento acima, e leia as razões pareadas por rodada. `BenchmarkParse` em `bench/probe` (`VX_PARSER_CORPUS=<dir> VX_PARSER_BENCH=<corpus>`) executa os mesmos quatro num único processo para o benchstat. O gate de igualdade é `VX_PARSER_CORPUS=<dir> mise run parity-parser`.
+A sonda parser lê todo arquivo `.go` dentro do diretório para a memória, faz o parse uma vez para aquecer e depois uma vez com cronômetro, e imprime o tempo, MB/s, alocações por arquivo, a fatia do coletor de lixo e o RSS de pico. `vxc` é o vxc_parser no seu armazém de nós com corpos preguiçosos, `vxc-goast` acrescenta a conversão para go/ast, `shallow` é o caminho atual do vxlint (scan, corpos cortados do texto, go/parser) e `goparser` faz o parse de todo corpo. `vxc-goast` e `shallow` fazem o mesmo trabalho (uma árvore go/ast sem instruções nos corpos); `vxc` é o armazém que uma regra leria quando as regras passarem para ele. Execute os quatro motores em sequência, dez rodadas, sob o isolamento acima, e leia as razões pareadas por rodada. `BenchmarkParse` em `bench/probe` (`VX_PARSER_CORPUS=<dir> VX_PARSER_BENCH=<corpus>`) executa os mesmos quatro num único processo para o benchstat. O gate de igualdade é `VX_PARSER_CORPUS=<dir> mise run parity-parser`.
 
 {/* i18n-section:0212f93d5e5f */}
 
@@ -398,17 +355,17 @@ O `golangci-equal.yml` ativa apenas `gochecknoinits`, `forbidigo` e `depguard`, 
 
 `mise run bench:engine` roda `BenchmarkLint` dez vezes por agenda em um corpus gerado e grava `bench.out`. Compare duas revisões com [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). Uma mudança no motor que deixe qualquer agenda mais lenta além do ruído que o benchstat reporta não é integrada sem um motivo no seu pull request.
 
-{/* i18n-section:7c57d5768306 */}
+{/* i18n-section:56c587395c43 */}
 
 ## Casos de uso de mercado
 
-As tabelas acima cronometram uma ferramenta em um corpus. Os casos de uso cronometram o mesmo par de trabalho igual nas situações em que uma empresa paga por lint, e transformam os segundos medidos em dinheiro e energia. Cada um é um script em `bench/usecases/`, executado sob o isolamento acima (`flock` no bloqueio de medição, `vxbench compare` com `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` e um escopo `systemd-run` com `MemoryMax=8G`, `MemorySwapMax=0`). Os scripts trabalham em clones dos corpora em `~/.cache/gvl-bench/usecases/work`; os próprios corpora nunca são gravados.
+As tabelas acima cronometram uma ferramenta em um corpus. Os casos de uso cronometram o mesmo par de trabalho igual nas situações em que uma empresa paga por lint, e transformam os segundos medidos em dinheiro e energia. Cada um é um script em `bench/usecases/`, executado sob o isolamento acima (`flock` no bloqueio de medição, a comparação pareada com `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` e um escopo `systemd-run` com `MemoryMax=8G`, `MemorySwapMax=0`). Os scripts trabalham em clones dos corpora em `~/.cache/gvl-bench/usecases/work`; os próprios corpora nunca são gravados.
 
 Como grandes empresas executam essas verificações, segundo as notas de mercado do estudo (`vxfmt-market.md`, `bench-market.md`, `peers.md` no harness de pesquisa): toda empresa que seleciona trabalho por mudança também executa tudo em um agendamento (post-submit no Google, a cada poucas horas na Meta, TIA na Microsoft, a cada deploy na Shopify); a Uber valida milhares de diffs por dia por uma fila de merge em um monorepo Bazel; os runners de CI começam de um clone novo e restauram caches de build quando podem, e o cache de testes do próprio Go falha em um checkout novo porque indexa os arquivos pela data de modificação. Os cinco casos de uso seguem esse formato.
 
 | Caso de uso | Script | O que executa | Estatística |
 |---|---|---|---|
-| Ciclo interno do desenvolvedor | `uc1-inner-loop.sh` | kubernetes em `43cbb94ee`, os arquivos de um PR real mesclado editados de novo antes de cada execução: o mais recente dos últimos 200 merges de PR que tocou exatamente um arquivo `.go` do módulo raiz fora de `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), e o mais recente que tocou exatamente dez (`5ea8f9b0cf0`); as duas ferramentas fazem lint do menor conjunto de diretórios que contém os arquivos, recursivamente; caches de build e de lint quentes, como em uma máquina de desenvolvedor. As execuções de gofmt e goimports da mesma edição ficam registradas ao lado, sem lado do vxc nesta passagem | `vxbench compare`, 20 execuções intercaladas, intervalo de bootstrap e p de Mann-Whitney |
+| Ciclo interno do desenvolvedor | `uc1-inner-loop.sh` | kubernetes em `43cbb94ee`, os arquivos de um PR real mesclado editados de novo antes de cada execução: o mais recente dos últimos 200 merges de PR que tocou exatamente um arquivo `.go` do módulo raiz fora de `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), e o mais recente que tocou exatamente dez (`5ea8f9b0cf0`); as duas ferramentas fazem lint do menor conjunto de diretórios que contém os arquivos, recursivamente; caches de build e de lint quentes, como em uma máquina de desenvolvedor. As execuções de gofmt e goimports da mesma edição ficam registradas ao lado, sem lado do vxc nesta passagem | a comparação pareada, 20 execuções intercaladas, intervalo de bootstrap e p de Mann-Whitney |
 | CI de pull request | `uc2-pr-replay.sh` | PRs reais mesclados com checkout um de cada vez: 8 commits do prometheus da lista de replay do estudo, estratificados pelos arquivos alterados, e 4 merges de PR do kubernetes, estratificados do mesmo modo a partir dos últimos 200 merges first-parent; o módulo inteiro com lint, uma vez com todo cache vazio (um runner novo) e uma vez com os caches de build e de lint restaurados de um snapshot tirado no head fixado (um runner que restaura o cache de `main`) | uma execução por ferramenta por PR, as duas a partir do mesmo checkout; a razão é a mediana sobre os PRs da razão por PR, com um intervalo de bootstrap com semente sobre os PRs e um teste de sinais bilateral exato |
 | Execução completa do monorepo | `uc3-full-run.sh` | kubernetes, módulo inteiro, cache de build quente com o cache de resultados de lint esvaziado (20 execuções), e a frio (3 execuções); vxlint sempre com `-no-cache` (a primeira sessão o executou com cache, então suas linhas são inválidas) | como em Execuções e estatística; as linhas a frio não trazem intervalo |
 | Execução completa noturna | nenhum, derivado | a execução completa a frio da linha anterior, precificada | aritmética sobre medianas medidas |

@@ -8,7 +8,7 @@ import { ui } from "../app/lib/ui";
 import { hiddenTools, isHiddenFile, isToolShown } from "../src/visibility";
 
 const content = join(import.meta.dir, "../content/docs");
-const folders: Record<string, string> = { vxtest: "guide/test-runner" };
+const folders: Record<string, string> = { vxtest: "guide/test-runner", vxbench: "guide/bench" };
 const bench = join(import.meta.dir, "../../benchmarks");
 
 describe("a tool that does not ship yet", () => {
@@ -42,6 +42,19 @@ describe("a tool that does not ship yet", () => {
       });
     });
   }
+
+  test("is named by no page that is built, in either language", () => {
+    const named = new RegExp(`\\b(${hiddenTools.join("|")})\\b`, "i");
+    const found: string[] = [];
+    for (const file of new Glob("**/*.mdx").scanSync(content)) {
+      const text = readFileSync(join(content, file), "utf8");
+      if (isHiddenFile(text)) continue;
+      text.split("\n").forEach((line, i) => {
+        if (named.test(line)) found.push(`${file}:${i + 1}`);
+      });
+    }
+    expect(found).toEqual([]);
+  });
 
   test("a tool that ships is shown", () => {
     expect(isToolShown("vxlint")).toBe(true);

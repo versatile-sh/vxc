@@ -193,7 +193,6 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `bench/conformance/` | txtar scenarios run on each vxc tool and its peers, compared after documented normalisers, with each module's `DIVERGENCES.md`; the generators of the scenarios are its tests | `kit/load`, `parser`, the tool binaries and the peers |
 | | `bench/suites/` | Benchmark suite files for the Go and TypeScript comparisons | none |
 | | `bench/app/` | Composition root: the benchmark runner, compare, mutate and probes | everything |
-| | `bench/cmd/vxbench/` | Thin main | `bench/app` |
 | | `tools/rust/treesitter-probe/` | Cargo crate for the parser comparison | tree-sitter, rayon |
 | `fmt` | `fmt/format/` | One file through the enabled formatters: the single pass, else the chain | `gomod`, `fmt/internal/*`, gofumpt, gci |
 | | `fmt/gomod/` | Module context from disk: main modules, build list, vendoring, each file's go.mod, goimports' `Source` and the package index | `fmt/internal/goimports`, `golang.org/x/mod` |

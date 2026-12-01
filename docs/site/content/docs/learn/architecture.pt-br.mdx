@@ -162,7 +162,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:80ddeb38988c */}
+{/* i18n-section:1534ce77e7f6 */}
 
 ## Layout do código
 
@@ -213,7 +213,6 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `bench/conformance/` | cenários txtar rodados em cada ferramenta do vxc e nos seus pares, comparados depois de normalizadores documentados, com o `DIVERGENCES.md` de cada módulo; os geradores dos cenários são os seus testes | `kit/load`, `parser`, os binários das ferramentas e os pares |
 | | `bench/suites/` | Arquivos de suíte de benchmark para as comparações de Go e TypeScript | nenhum |
 | | `bench/app/` | Raiz de composição: o executor de benchmark, compare, mutate e as sondas | tudo |
-| | `bench/cmd/vxbench/` | Main enxuto | `bench/app` |
 | | `tools/rust/treesitter-probe/` | Crate Cargo para a comparação de parsers | tree-sitter, rayon |
 | `fmt` | `fmt/format/` | Um arquivo pelos formatadores habilitados: a passada única, senão a cadeia | `gomod`, `fmt/internal/*`, gofumpt, gci |
 | | `fmt/gomod/` | Contexto de módulo lido do disco: módulos principais, build list, vendoring, o go.mod de cada arquivo, o `Source` do goimports e o índice de pacotes | `fmt/internal/goimports`, `golang.org/x/mod` |

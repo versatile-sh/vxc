@@ -68,7 +68,6 @@ Tools that look like peers but implement a different rule, such as revive's `exp
 ```
 mise run conform
 mise run conform -- -out /tmp/conform        # also writes conformance.json and conformance.md
-go run ./bench/cmd/vxbench conform -tools vxfmt -tags messy
 ```
 
 `mise run conform` needs every peer at its pinned version (the pins are in `mise.toml`); a peer that is missing or at another version fails the run instead of being skipped. `mise run check` runs `mise run conform:fast`, every scenario except those tagged `slow`, in about 25 seconds; the whole suite takes about 35 seconds.
