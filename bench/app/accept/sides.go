@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -205,6 +206,7 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		}
 		s.Notes = append(s.Notes, notes...)
 	}
+	mode := ""
 	lintArgs := []string{t.vxlint.Path, "-format", "json", "."}
 	fmtArgs := []string{t.vxfmt.Path, "-config", "vxc.yml", "-w", "."}
 	switch {
@@ -225,6 +227,10 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		}
 		s.Overrides = append(s.Overrides, o...)
 		lintArgs = []string{t.vxlint.Path, "-format", "json", "-config", "vxc.yml", "-delegate=false", "."}
+		if m := modulesMode(filepath.Join(d.tree, r.Config)); m != "" {
+			mode = m
+			s.Overrides = append(s.Overrides, "env GOFLAGS=-mod="+m+" (run.modules-download-mode of "+r.Config+"; a vxc.yml cannot carry it)")
+		}
 	default:
 		o, err := uncapGolangci(filepath.Join(d.tree, r.Config))
 		if err != nil {
@@ -237,7 +243,16 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		s.Overrides = append(s.Overrides, noCapFlags...)
 	}
 	var out bytes.Buffer
+	prevEnv := h.repoEnv
+	if mode != "" {
+		h.repoEnv = maps.Clone(prevEnv)
+		if h.repoEnv == nil {
+			h.repoEnv = map[string]string{}
+		}
+		h.repoEnv["GOFLAGS"] = "-mod=" + mode
+	}
 	lint := h.run(ctx, d.log(s.Side, "lint"), "lint", d.tree, "copy of clone", &out, lintArgs...)
+	h.repoEnv = prevEnv
 	s.Steps = append(s.Steps, lint)
 	s.Lint.Exit = lint.Exit
 	if lint.Exit <= 1 {
@@ -364,6 +379,22 @@ func child(m *yaml.Node, key string) *yaml.Node {
 		}
 	}
 	return nil
+}
+
+func modulesMode(path string) string {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var cfg struct {
+		Run struct {
+			Mode string `yaml:"modules-download-mode"`
+		} `yaml:"run"`
+	}
+	if yaml.Unmarshal(b, &cfg) != nil {
+		return ""
+	}
+	return cfg.Run.Mode
 }
 
 func presets(path string) []string {

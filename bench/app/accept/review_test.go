@@ -367,3 +367,24 @@ func TestGolangciBuildTakesOnlyTheToolchainFromTheRepositoryEnv(t *testing.T) {
 		t.Fatalf("env %q", env)
 	}
 }
+
+func TestModulesModeReadsRunModulesDownloadMode(t *testing.T) {
+	dir := t.TempDir()
+	for body, want := range map[string]string{
+		"version: \"2\"\nrun:\n  modules-download-mode: vendor\n": "vendor",
+		"{\"run\": {\"modules-download-mode\": \"readonly\"}}":    "readonly",
+		"version: \"2\"\nrun:\n  timeout: 5m\n":                   "",
+		"":                                                        "",
+	} {
+		p := filepath.Join(dir, ".golangci.yml")
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := modulesMode(p); got != want {
+			t.Fatalf("%q: got %q want %q", body, got, want)
+		}
+	}
+	if got := modulesMode(filepath.Join(dir, "missing.yml")); got != "" {
+		t.Fatalf("missing config: %q", got)
+	}
+}
