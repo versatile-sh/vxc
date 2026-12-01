@@ -297,3 +297,31 @@ func TestTypecheckRaceOfNpsAndPodmanIsKnown(t *testing.T) {
 		}
 	}
 }
+
+func TestReviveRuleOrderOfWeKnoraIsKnown(t *testing.T) {
+	const repo = "Tencent/WeKnora"
+	exported := Finding{File: "a/adapter.go", Line: 85, Col: 1, Linter: "revive", Rule: "exported", Message: "exported: exported method A.H should have comment or be unexported"}
+	unused := Finding{File: "a/adapter.go", Line: 85, Col: 41, Linter: "revive", Rule: "unused-parameter", Message: "unused-parameter: parameter 'c' seems to be unused, consider removing or renaming it as _"}
+	other := Finding{File: "a/adapter.go", Line: 90, Col: 1, Linter: "revive", Rule: "exported", Message: "exported: exported method A.G should have comment or be unexported"}
+	vet := Finding{File: "a/adapter.go", Line: 85, Col: 41, Linter: "govet", Message: "unusedresult: x"}
+	for name, tc := range map[string]struct {
+		repo, path   string
+		base, change []Finding
+		verdict      string
+	}{
+		"golangci-lint keeps unused-parameter":   {repo, SideReadthrough, []Finding{unused}, []Finding{exported}, verdictKnown},
+		"migrate path":                           {repo, SideMigrate, []Finding{unused}, []Finding{exported}, verdictKnown},
+		"golangci-lint keeps exported":           {repo, SideReadthrough, []Finding{exported}, []Finding{exported}, verdictIdentical},
+		"a missing line":                         {repo, SideReadthrough, []Finding{unused, other}, []Finding{exported}, verdictDifferent},
+		"an extra line":                          {repo, SideReadthrough, []Finding{unused}, []Finding{exported, other}, verdictDifferent},
+		"two rules against one on the same line": {repo, SideReadthrough, []Finding{unused, exported}, []Finding{exported, unused, {File: unused.File, Line: 85, Col: 5, Linter: "revive", Rule: "var-naming", Message: "var-naming: x"}}, verdictDifferent},
+		"another revive rule on the line":        {repo, SideReadthrough, []Finding{unused}, []Finding{{File: unused.File, Line: 85, Col: 5, Linter: "revive", Rule: "var-naming", Message: "var-naming: x"}}, verdictDifferent},
+		"the same rule at another column":        {repo, SideReadthrough, []Finding{unused}, []Finding{{File: unused.File, Line: 85, Col: 2, Linter: "revive", Rule: "unused-parameter", Message: unused.Message}}, verdictDifferent},
+		"another linter on the line":             {repo, SideReadthrough, []Finding{vet}, []Finding{exported}, verdictDifferent},
+		"another repository":                     {"o/n", SideReadthrough, []Finding{unused}, []Finding{exported}, verdictDifferent},
+	} {
+		if c := committedVerdict(t, tc.repo, tc.path, tc.base, tc.change); c.Verdict != tc.verdict {
+			t.Errorf("%s: verdict %s, want %s; classes %v", name, c.Verdict, tc.verdict, c.Classes)
+		}
+	}
+}

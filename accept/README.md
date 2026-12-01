@@ -54,6 +54,7 @@ For each repository, each vxc side is compared with `golangci` (`schema/comparis
 | `depguard-default` | Reported by golangci-lint only, from depguard's default `Main` list, which golangci-lint applies when the config has no depguard rules |
 | `position` | Same file, linter and message, at another line or column |
 | `message` | Same position and linter, with another message |
+| `rule` | Same file and line, reported by revive on both sides as `exported` and `unused-parameter` (`lint/DIVERGENCES.md#revive-rule-order`); different unless `known-differences.jsonl` lists it |
 | `extra-finding` | Reported by vxc only, with no cause above |
 | `missing-finding` | Reported by golangci-lint only, with no cause above |
 | `formatter` | A file that one side's formatters change and the other's do not, or change differently. For `vxc-readthrough`, which has no formatter step, the formatter findings of the two lint runs are compared instead |
