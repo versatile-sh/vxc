@@ -1,14 +1,14 @@
 ---
 title: "Benchmarks"
-description: "Todo resultado medido do vxlint, do vxfmt, do vxtest, do parser e do carregador de pacotes, por ferramenta, com seu corpus, versões e ressalvas. Mesmo resultado antes de qualquer proporção."
+description: "Todo resultado medido do vxlint, do vxfmt, do parser e do carregador de pacotes, por ferramenta, com seu corpus, versões e ressalvas. Mesmo resultado antes de qualquer proporção."
 source: "docs/benchmarks/results.md"
 ---
 
-{/* i18n-meta:0491ee31d04a */}
+{/* i18n-meta:dc8b21042a7c */}
 
-{/* i18n-section:177487f735c6 */}
+{/* i18n-section:852988380ffa */}
 
-Todos os resultados abaixo foram medidos como descreve a [Metodologia de benchmark](/docs/learn/benchmark-methodology) e estão agrupados por ferramenta: [vxlint](#vxlint), [vxfmt](#vxfmt), [vxtest](#vxtest), o [parser](#parser) e o [resolver](#resolver). Uma proporção só aparece onde os dois lados provaram antes dar o mesmo resultado.
+Todos os resultados abaixo foram medidos como descreve a [Metodologia de benchmark](/docs/learn/benchmark-methodology) e estão agrupados por ferramenta: [vxlint](#vxlint), [vxfmt](#vxfmt), o [parser](#parser) e o [resolver](#resolver). Uma proporção só aparece onde os dois lados provaram antes dar o mesmo resultado.
 
 Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM instalados (o kernel informa um MemTotal de cerca de 46 GiB por causa da memória reservada), Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
 
@@ -26,7 +26,7 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
 | Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
 
-{/* i18n-section:963f2c500a71 */}
+{/* i18n-section:ac486e8aee71 */}
 
 ## Vereditos
 
@@ -48,9 +48,6 @@ Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado �
 | vxlint camada tipada | staticcheck | não provado |  |  |  |  | ainda sem preço | a quente \>= 5x (bloqueante): não medido; ram \>= 1x (bloqueante): não medido | pendente |
 | vxlint camada tipada | go vet | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 | vxlint camada tipada | golangci-lint | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxtest | go test | não provado |  |  |  |  | ainda sem preço | roadmap | pendente |
-| vxtest | gotestsum | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxtest | gta | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 
 **vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore completa de cada arquivo com todo corpo, no armazenamento do próprio vxc, a mesma informação da árvore go/ast do go/parser (I7, dono, 2026-11-22: mesmo trabalho é a mesma informação, não a saída go/ast; aceitação escalonada em 4x, 6x, 10x)); ainda não medido como mesmo trabalho. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para o armazenamento; sem API pública.
 
@@ -277,13 +274,13 @@ Custo fixo em um módulo pequeno. Uma execução a quente do vxlint no cobra cus
 
 O que `-timings` mostra no kubernetes (um worker): load 94 ms, parse-bodies 92 ms (824 arquivos), doc-comment 61 ms, clock-seam 54 ms em 471,624 visitas de nós, check-bodies 38 ms, adr-ref 30 ms; as outras regras abaixo de 15 ms cada.
 
-{/* i18n-section:43c661f8cce0 */}
+{/* i18n-section:abb3da8204c3 */}
 
 ## Casos de uso de mercado e economia
 
-O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra golangci-lint 2.15.0 só com `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga pelo lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Só a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que deixa os dois lados mais lentos. Esta passada mediu apenas o par de lint; vxfmt e vxtest são medidos em suas próprias seções.
+O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga por lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Apenas a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que atrasa os dois lados. Esta passada mediu só o par de lint; o vxfmt é medido na sua própria seção.
 
-{/* i18n-section:682083088ce1 */}
+{/* i18n-section:f07825f83311 */}
 
 ### Medido
 
@@ -300,12 +297,12 @@ CI de PR (8 commits do prometheus, 1,935x com runner novo e 509x com cache resta
 
 Kubernetes, módulo inteiro: as duas ferramentas reportam 3,623 achados com 0 diferenças depois que a exclusão de `_test.go` do forbidigo saiu do `golangci-equal.yml`, a causa dos 7 achados a mais de 838 contra 831 antes. As linhas de execução completa da sessão `usecases-2026-11-22-k8s` não são trabalho igual e ficam fora de toda tabela: o vxlint rodou sem `-no-cache`, como o script uc3 faz, então seu cache de resultados continuou ligado, enquanto os caches do golangci-lint foram zerados antes de cada execução. Um registro de correção as marca como inválidas; o custo noturno derivado delas também é retirado. Elas estão na lista de Remedição como dois cenários: vxlint com `-no-cache` contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache.
 
-As mesmas edições pelos formatadores e runners de teste atuais, cada execução depois de uma edição nova, mediana; esta passada executou apenas as ferramentas atuais, então não há lado do vxc nem razão:
+As mesmas edições pelos formatadores atuais, cada execução depois de uma edição nova, mediana; esta passada executou apenas as ferramentas atuais, então não há lado do vxc nem razão:
 
-| Edição | `gofmt -l` (20 execuções) | `goimports -l`, x/tools v0.53.0 (20 execuções) | `go test` dos pacotes editados (3 execuções) |
+| Edição | `gofmt -l` (20 execuções) | `goimports -l`, x/tools v0.53.0 (20 execuções) |
 |---|---|---|---|
-| 1 arquivo | 0.025 s, 8 MB | 0.041 s, 12 MB | 1.01 s, 0.65 s CPU, 92 MB |
-| 10 arquivos | 0.051 s, 10 MB | 0.091 s, 13 MB | 16.0 s, 29.1 s CPU, 2,949 MB; saída 1 em todas as execuções, porque `test/e2e_node` precisa do próprio harness |
+| 1 arquivo | 0.025 s, 8 MB | 0.041 s, 12 MB |
+| 10 arquivos | 0.051 s, 10 MB | 0.091 s, 13 MB|
 
 {/* i18n-section:48bd89b92b3d */}
 
@@ -612,217 +609,6 @@ Antes do a separate change, um arquivo que o perfil altera nunca era colocado em
 - O ciclo de desenvolvimento era dominado por arquivos que continuam sem formatação, não pelos formatadores; um cache negativo removeu 99% dele.
 - Imprimir todo arquivo para provar que ele é igual à sua origem é o desperdício estrutural do perfil gofmt (99,97% do kubernetes já está formatado).
 
-{/* i18n-section:9eea2b8defd0 */}
-
-## vxtest
-
-O vxtest contra go test e gotestsum em commits reais do etcd: os mesmos resultados de teste, depois a CPU.
-
-<ToolBenchmarks tool="vxtest" />
-
-{/* i18n-section:464c49ca3e24 */}
-
-## vxtest: seleção em etcd e prometheus
-
-vxtest no commit desta seção, em clones com histórico completo de etcd (`f872eb465`) e prometheus (`06170caae`), todos os módulos do workspace (diretórios `use` do `go.work`), Go 1.27.3, `GOPROXY=off`.
-
-{/* i18n-section:76b59962c22a */}
-
-### Segurança
-
-O que estas linhas mostram é 0 falhas perdidas observadas nas falhas injetadas e nos commits abaixo, não que nenhuma possa ser perdida: saber se o resultado de um teste depende de uma mudança é indecidível em geral (teorema de Rice), então o vxtest superestima e lista seus casos inseguros conhecidos, com o recurso de contingência de cada um, em [test/DIVERGENCES.md](https://github.com/versatile-sh/vxc/blob/main/test/DIVERGENCES.md#safety-claim). As proporções de seleção abaixo foram medidas antes de uma mudança fora de Go passar a selecionar também os pacotes testados sem execução registrada; com uma execução registrada (`vxtest` com seu cache de resultados, o padrão) elas crescem apenas pelos pacotes cuja execução registrada leu o arquivo alterado; sem uma, uma mudança fora de Go seleciona todos os pacotes testados. Ainda não medido de novo.
-
-`mise run replay` (apenas seleção; o oráculo é uma execução completa de `go test -short -count=1 -json` registrada em cada commit, ou uma execução completa de `go test -run ^$` depois de uma falha injetada):
-
-| Verificação | etcd | prometheus | Perdidas |
-|---|---|---|---|
-| Panic de `init` injetado em um arquivo de biblioteca, todo pacote com falha selecionado | 6 falhas, 2 a 59 pacotes com falha | 4 falhas, 1 a 10 pacotes com falha | 0 |
-| Uma mudança em `server/main.go` seleciona `tests/v3/e2e`, cujos testes executam o `bin/etcd` construído | selecionado (22 de 185 pacotes) | n/a | 0 |
-| Commits registrados: pacotes com falha na execução completa | 4 commits | 9 commits | 0 na política padrão |
-
-Cada execução completa registrada teve exatamente um pacote com falha, o mesmo em todo commit do seu repositório (`server/v3/embed`, `cmd/prometheus`): uma falha do ambiente, não da mudança. Ela é reportada à parte, como falha de base, e é o único pacote que um commit só de docs perde quando `--ignore` descarta os docs. O replay de commits, portanto, mostra pouco; as falhas injetadas são a prova.
-
-{/* i18n-section:02a8d065ab6b */}
-
-### Quanto ele seleciona
-
-Sobre os últimos 200 commits first-parent (pacotes selecionados sobre todos os pacotes do workspace, pacotes sem testes incluídos):
-
-| Corpus | Política | Média | Mediana | p90 | Commits que executam todo pacote |
-|---|---|---|---|---|---|
-| etcd | padrão | 0.216 | 0.005 | 1.000 | 22 |
-| etcd | `--outside all` | 0.699 | 1.000 | 1.000 | 129 |
-| prometheus | padrão | 0.135 | 0.098 | 0.279 | 5 |
-| prometheus | `--outside all` | 0.466 | 0.198 | 1.000 | 79 |
-
-Sob `--outside all`, um arquivo fora de todo pacote forçou uma execução completa em 89 commits do etcd (`CHANGELOG/` 59, `.github/` 44, `scripts/` 35, `Documentation/` 8) e 65 do prometheus (`docs/` 52, `.github/` 21, `.agents/` 9), e uma mudança em `go.mod`, `go.sum` ou `go.work` em 40 e 14. O padrão agora seleciona um pacote para um arquivo externo apenas quando um dos seus testes abre esse arquivo por um caminho literal, e um diff de `go.mod` que só move versões de `require` seleciona os pacotes desses módulos e seus dependentes; as execuções completas que restam são mudanças de módulo que não são simples atualizações (uma linha `go` ou `toolchain`, `replace`, `go.work`) e arquivos Go sem pacote. As falhas injetadas acima continuam com 0 perdidas no padrão; as únicas perdas dos commits registrados são as falhas de base, em um commit só de docs (etcd `c13fd851a6a3`) e em um só de jsonnet (prometheus `1ef2a2952c2f`).
-
-As contagens de pacotes prometem demais. Ponderada pelo tempo de execução de cada pacote na execução completa registrada, a seleção é uma fatia maior:
-
-| Commit | Pacotes selecionados | Parcela do tempo de execução selecionada |
-|---|---|---|
-| etcd 7294df1ec72f | 33 de 100 | 18.1 de 96.8 s (0.19) |
-| etcd 8d2f46d8895e | 53 de 100 | 70.0 de 96.3 s (0.73) |
-| prometheus 9aee60fd0d7f | 9 de 92 | 327.7 de 449.9 s (0.73) |
-| prometheus b50814fd7d2d | 15 de 92 | 342.3 de 441.4 s (0.78) |
-| prometheus df0d3cc5bde0 | 16 de 92 | 394.3 de 435.5 s (0.91) |
-| prometheus 963274c60e35 | 27 de 92 | 395.2 de 430.6 s (0.92) |
-| prometheus e298fe608727, a601c670cc21 | 34 de 92 | 398.9 de 431.1 s, 430.5 de 462.8 s (0.93) |
-
-No prometheus o tempo de execução está em poucos pacotes (`tsdb`, `promql`, `scrape`, `cmd/prometheus`) que a maioria das mudanças alcança, então a seleção economiza pouco ali; a alavanca no prometheus está dentro desses pacotes (seleção por teste, sharding), não na seleção de pacotes. Esses tempos são o `Elapsed` próprio dos pacotes; a compilação e o link dos pacotes selecionados vêm além disso.
-
-{/* i18n-section:5eb742afed50 */}
-
-### Granularidade de teste (`--granularity test`)
-
-`mise run replay` com a tag `replay`, `TestReplayInjectedFunctionFaults`: uma falha no nível do corpo injetada em uma função do etcd (`f872eb465`), uma execução completa de `go test -short -count=1 -json` como oráculo, depois a seleção de `--granularity test` comparada com ela. Uma falha é perdida quando um teste que falha no oráculo não está na seleção.
-
-| Falha | Modo pacote: pacotes, com falha (testes, pacotes) | Modo teste: testes executados | Perdidas |
-|---|---|---|---|
-| `lessor.Grant` | 53, 3 testes em 3 pacotes | 826 | 0 |
-| `storeTxnCommon.rangeKeys` | 51, 2 testes em 4 pacotes | 1093 | 0 |
-| `WAL.Reopen` | 63, nenhum | 792 | 0 |
-| `OpResponse.Put` | 79, nenhum | 1229 | 0 |
-| `writeFields` | 53, 1 teste em 1 pacote | 1102 | 0 |
-| `RaftCluster.Member` | 61, 5 testes em 5 pacotes | 1189 | 0 |
-| `wrapTLS` | 82, 3 testes em 3 pacotes | 376 | 0 |
-| `batchTx.Lock` | 60, 6 testes em 6 pacotes | 1162 | 0 |
-| `fifo.Schedule` | 52, 3 testes em 7 pacotes | 899 | 0 |
-| `fifo.Pending` | 52, nenhum | 311 | 0 |
-
-10 falhas, 0 perdidas. No commit `f60b69af` do etcd, a granularidade de teste reduziu a seleção de 34 para 9 pacotes. O padrão continua `package`. Os segundos de CPU economizados não foram medidos nesta passada: o replay verifica a seleção, não o tempo.
-
-{/* i18n-section:bd2a6e3a7c02 */}
-
-## vxtest contra go test e gotestsum (etcd, PR típico)
-
-Suíte completa contra o subconjunto afetado, n=3 por lado. Sessão `vxtest-v1-2026-11-22` em `history.jsonl`. etcd em três commits first-parent reais, rotulados pelo que move o custo (os pacotes que a mudança alcança), não pelo tamanho do diff, todo módulo de `go.work`, `-short -count=1`; o vxtest seleciona contra o commit pai com `--no-cache` (apenas seleção, cache de resultados desligado). `vxbench compare`, execuções intercaladas, núcleos 0-3, `GOMAXPROCS=4`, `MemoryMax=8G`, sob o bloqueio de medição, cache de build quente compartilhado pelos dois lados, Go 1.27.3. Mediana (os segundos de CPU são usuário mais sistema de toda a árvore de processos). Com 3 execuções por lado, o menor p possível de Mann-Whitney é 0.1, então nenhuma linha é significativa a 0.05; mais execuções virão.
-
-| Commit (mudança) | Ferramenta | CPU s | Parede s | RSS de pico MB | CPU contra vxtest | Execuções | Registro |
-|---|---|---|---|---|---|---|---|
-| `5b75ac62cf04` (mudança só de testes: 2 arquivos de teste (+53 -20), 2 de 184 pacotes selecionados) | go test | 71.0 | 76.7 | 445 | 21.7x | 3 | `fcc20648cd` legado |
-| `5b75ac62cf04` (mudança só de testes: 2 arquivos de teste (+53 -20), 2 de 184 pacotes selecionados) | vxtest | 3.3 | 2.8 | 443 | 1.0x | 3 | `a748437cdc` legado |
-| `f60b69afdf11` (mudança folha na CLI puxada pelo framework e2e: 34 de 185 pacotes selecionados) | go test | 71.4 | 53.7 | 442 | 2.6x | 3 | `6091096dea` legado |
-| `f60b69afdf11` (mudança folha na CLI puxada pelo framework e2e: 34 de 185 pacotes selecionados) | vxtest | 27.6 | 10.8 | 443 | 1.0x | 3 | `3fcbb3f253` legado |
-| `f60b69afdf11` (mudança folha na CLI puxada pelo framework e2e: 34 de 185 pacotes selecionados) | gotestsum | 70.2 | 39.3 | 442 | 2.5x | 3 | `dff010c4ed` legado |
-| `f60b69afdf11` (mudança folha na CLI puxada pelo framework e2e: 34 de 185 pacotes selecionados) | vxtest | 28.5 | 9.4 | 442 | 1.0x | 3 | `a75807af40` legado |
-| `7294df1ec72f` (mudança no armazenamento do servidor: 45 de 183 pacotes selecionados) | go test | 67.6 | 48.5 | 442 | 1.9x | 3 | `e7f1049824` legado |
-| `7294df1ec72f` (mudança no armazenamento do servidor: 45 de 183 pacotes selecionados) | vxtest | 36.1 | 14.6 | 443 | 1.0x | 3 | `0de3c6715c` legado |
-
-Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-A comparação é a suíte completa contra o subconjunto afetado com resultado provado igual. Para cada commit, a suíte completa rodou no commit e no seu pai e o vxtest rodou no commit, tudo com `-short -count=1 -json` (núcleos 12-15, fora do bloqueio, tempos não usados):
-
-| Commit | Pacotes que o vxtest executou | Pacotes que ele pulou | Testes comparados nos pacotes executados | Divergências contra a execução completa (testes / pacotes) | Testes comparados nos pacotes pulados, pai contra commit | Divergências (testes / pacotes) | Pacotes pulados com falha no pai e no commit | Saída go test / vxtest |
-|---|---|---|---|---|---|---|---|---|
-| `5b75ac62cf04` (mudança só de testes: 2 arquivos de teste (+53 -20), 2 de 184 pacotes selecionados) | 2 | 182 | 280 | 0 / 0 | 2,789 | 0 / 0 | 1 | 1 / 0 |
-| `f60b69afdf11` (mudança folha na CLI puxada pelo framework e2e: 1 linha removida em `etcdctl/ctlv3/command`, 34 de 185 pacotes selecionados (`tests/framework` a importa)) | 34 | 151 | 1,077 | 0 / 0 | 2,001 | 0 / 0 | 1 | 1 / 0 |
-| `7294df1ec72f` (mudança no armazenamento do servidor: `server/storage/quota.go` e seu teste (+86 -4), 45 de 183 pacotes selecionados) | 45 | 138 | 1,394 | 0 / 0 | 1,675 | 0 / 0 | 0 | 1 / 1 |
-
-Todo teste que o vxtest executou teve o resultado da execução completa, e todo pacote pulado teve os mesmos resultados antes e depois da mudança, então nada do que foi pulado poderia ter mudado. Os códigos de saída diferem nos commits pequeno e médio por um motivo: o `server/v3/embed` falha nesta máquina no pai e no commit (uma falha de base do ambiente, não da mudança); o vxtest o pula ali e sai com 0, e o executa no commit grande, onde falha nos dois. Ainda não medido: prometheus, a reexecução sem mudança com o cache de resultados, um runner de CI novo, `--vet off`.
-
-{/* i18n-section:3fbbd6754d70 */}
-
-### Para onde vai a CPU (etcd, preliminar)
-
-Os mesmos três commits rastreados com `--trace` (uma execução cada, núcleos 12-15 fora do bloqueio, um cache de build quente preparado por `go test -run ^$`, `-short -count=1`). go test é `vxtest --all --no-cache`, que executa `go test` com `-debug-actiongraph`; para ele, a execução dos testes e o trabalho do próprio comando go são um só número. Segundos de CPU:
-
-| Commit | Ferramenta | Total | Link (binários) | Compilação | Vet | Execução dos testes (+ go) | Seleção |
-|---|---|---|---|---|---|---|---|
-| mudança só de testes | go test | 75.1 | 59.9 (99) | 0.0 | 0.0 | 14.7 | 0.5 |
-| | vxtest | 3.7 | 1.9 (2) | 0.0 | 0.0 | 1.0 | 0.8 |
-| mudança folha na CLI | go test | 73.3 | 57.9 (100) | 0.0 | 0.0 | 14.9 | 0.5 |
-| | vxtest | 28.7 | 25.4 (25) | 0.0 | 0.0 | 2.5 | 0.8 |
-| mudança no armazenamento do servidor | go test | 87.2 | 62.5 (100) | 0.0 | 0.0 | 24.0 | 0.7 |
-| | vxtest | 40.6 | 33.1 (33) | 0.0 | 1.1 | 5.4 | 0.9 |
-
-Com um cache de build quente, linkar os binários de teste é de 70 a 80% da CPU das duas ferramentas: o go nunca guarda em cache um binário de teste linkado, e `-count=1` relinka todos. O ganho do vxtest são menos links, um por pacote selecionado com testes; na mudança folha na CLI, os 25 binários que ele linka executam em sua maioria testes pulados sob `-short`, então o tempo de link domina também a seleção. O cache de resultados elimina o link em um acerto (chaves de código-fonte, sem build).
-
-{/* i18n-section:f50eb3a2ee7a */}
-
-### Links sem informação de depuração (etcd, preliminar)
-
-O `go test` linka todo binário que executa com `-s -w` (`cmd/go/internal/test/test.go`, `OmitDebug` a menos que `-c` ou uma flag de profile), enquanto o vxtest constrói com `go test -c`, que mantém DWARF e a tabela de símbolos, então cada link dele custava mais que o do go test (cerca de 1.0 contra 0.6 CPU s por binário na tabela acima). O vxtest agora passa `-ldflags=-s -w` (acrescentado a um `-ldflags` em `GOFLAGS`). `go test -c` de cinco binários de teste do servidor etcd (`etcdserver`, `storage/mvcc`, `storage/backend`, `embed`, `etcdserver/api/v3rpc`) em `f872eb4`, cache de build quente, bloqueio pesado, uma CPU em uma máquina carregada, duas execuções alternadas cada, com o `perf stat` contando o comando go e seus filhos:
-
-| Link | Instruções | CPU s | Binários |
-|---|---|---|---|
-| com DWARF (antes) | 33.1e9, 33.2e9 | 4.99, 5.08 | 142.5 MB |
-| `-s -w` (depois) | 19.5e9, 19.1e9 | 3.41, 3.06 | 97.7 MB |
-
-42% menos instruções e cerca de 36% menos CPU por link, 31% menos disco para os binários guardados na pasta de cache. A saída não muda: `TestStrippedBinariesPrintWhatGoTestPrints` compara os eventos `-json` do vxtest com os do go test (uma linha de `runtime.Caller`, um subteste com falha, um trace de panic de mapa nil), com e sem `-race`.
-
-{/* i18n-section:4a19bf2f52d4 */}
-
-### Reexecução com outras flags de teste (etcd, preliminar)
-
-Os binários linkados mantidos são indexados pelos seus insumos de link (toolchain, plataforma, flags de build e código-fonte), não mais pelas flags de teste, e todo pacote que executa mantém seu binário. etcd `client/pkg` em `f872eb4` (8 pacotes com testes), `vxtest --all --cache C -- -short`, depois o mesmo com `-- -short -run Test`, bloqueio pesado, uma CPU em uma máquina carregada, uma execução cada, `perf stat` sobre o vxtest e seus filhos:
-
-| vxtest | Instruções | CPU s | Links | Binários mantidos |
-|---|---|---|---|---|
-| antes | 19.7e9 | 3.74 | 8 executados | 14 MB (apenas pacotes sem cache) |
-| depois | 2.1e9 | 0.45 | 0 executados, 8 reutilizados | 69 MB (todo pacote, antes de `-s -w`) |
-
-A mesma reutilização vale depois de um arquivo de testdata ou uma variável de ambiente lida por um teste serem alterados, e sob `-count=1`: os testes rodam de novo, o link não. O custo é disco, um binário por pacote testado.
-
-{/* i18n-section:4523a5490982 */}
-
-### Reexecução sem mudança (etcd, preliminar)
-
-etcd em `f60b69afdf11`, todo módulo de `go.work`, `vxtest --all --cache` e depois o mesmo comando de novo sem nada alterado, `-short`, núcleos 12-15 fora do bloqueio, `GOMAXPROCS=4`, cache de build quente; uma execução de aquecimento, depois n=3. A execução de antes, uma execução rastreada da sessão `vxtest-rerun-2026-11-22` (depois: o binário de teste linkado é mantido para cada pacote cujo resultado não está em cache):
-
-| Corpus | Commit | CPU s | Parede s | Execuções | Fases | Registro |
-|---|---|---|---|---|---|---|
-| etcd | f60b69afdf11 | 9.2 | 29.9 | 1 | vxtest --all --cache, reexecução sem mudança antes dos binários de teste mantidos, -short, núcleos 12-15 fora do bloqueio, GOMAXPROCS=4; fases: compile 0.00 s de CPU (642 ações, 642 em cache), go 0.86 s de CPU (1 ações, 0 em cache), link 6.94 s de CPU (5 ações, 0 em cache), select 0.58 s de CPU (1 ações, 0 em cache), test 0.40 s de CPU (100 ações, 95 em cache), vet 0.00 s de CPU (632 ações, 632 em cache) | `e93f416828` legado |
-
-Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-Os cinco pacotes que são reexecutados são dois que falham nesta máquina em todo commit (`pkg/v3/expect`, `server/v3/embed`) e três cujo `TestMain` nunca chama `m.Run` sob `-short`, então não escrevem log de teste (`tests/v3/common`, `tests/integration/clientv3/concurrency`, `tests/integration/clientv3/examples`). O go test também não os guarda em cache (sem log de teste, sem entradas para indexar), então seus resultados ainda rodam; só o link é economizado. Os binários mantidos ocupam 142 MB para esses cinco. A própria reexecução do go test na mesma árvore levou de 6.2 a 7.3 CPU s na sessão `vxtest-prelim-2026-11-22` (suas linhas `etcd-rerun` abaixo, contra um binário do vxtest daquela época). As execuções de depois do vxtest (1.1, 1.2 e 1.2 CPU s) não têm registro bruto e estão na lista de remedição; a comparação com bloqueio dos dois está pendente.
-
-| Cenário | go test CPU s, cada execução | vxtest CPU s, cada execução | go test CPU s | vxtest CPU s | go test parede s | vxtest parede s | Execuções | Registro |
-|---|---|---|---|---|---|---|---|---|
-| etcd-rerun |  |  | 8.3 | 119.6 | 25.4 | 330.4 | 3 | `c1753f2854` / `919bfb8a08` legado |
-| etcd-rerun |  | 107.3-114.9 | 8.3 | 108.3 | 25.4 | 264.8 | 3 | `25389e58a9` / `919bfb8a08` legado |
-| etcd-vet | 68.2-69.1 | 70.1-72.7 | 68.9 | 70.7 | 115.4 | 126.0 | 3 | `d77161186a` / `3422e84e81` legado |
-| etcd-fresh | 269.4-301.4 | 62.2-64.0 | 293.4 | 63.3 | 638.1 | 168.8 | 3 | `e12e71a58d` / `1491d4444b` legado |
-| etcd-rerun |  | 8.9-117.4 | 8.3 | 23.7 | 25.4 | 36.7 | 3 | `87c2039709` / `919bfb8a08` legado |
-
-Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-{/* i18n-section:6f643fca766f */}
-
-### Custo das regras de segurança (auditoria Rice, etcd, preliminar)
-
-Main do vxc antes das correções da auditoria (`9f847f0`) contra as correções do a separate change, os mesmos commits do etcd, em uma execução cujo `history.jsonl` não foi commitado. Cada linha nomeia a regra que causa a diferença ([segurança](https://github.com/versatile-sh/vxc/blob/main/docs/site/content/docs/guide/test-runner/safety.mdx)).
-
-| Medida | Antes | Depois | Regra |
-|---|---|---|---|
-| Parcela selecionada nos últimos 200 commits de first-parent, sem execução registrada (cache vazio): média / mediana / p90 / commits que executam tudo | 0.216 / 0.005 / 1.000 / 22 | 0.519 / 0.546 / 1.000 / 22 | uma mudança fora de Go seleciona todo pacote testado sem registro |
-| O mesmo com docs ignorados (`*.md`, `Documentation/**`, `.github/**`, `CHANGELOG/**`) | 0.215 / 0.005 / 1.000 / 22 | 0.340 / 0.261 / 1.000 / 22 | mesma regra, nos outros arquivos fora de Go |
-| `5b75ac62cf04` mudança só de teste, `--no-cache -short -count=1`, CPU s (mediana de 3) | 3.18, 2 pacotes | 3.17, 2 pacotes | nenhuma |
-| `f60b69afdf11` mudança em CLI folha | 26.6, 34 pacotes (parede 8.2 s) | 25.3, 38 pacotes (parede 12.0 s) | helpers de exec dentro do fecho de um `main` (+4 pacotes) |
-| `7294df1ec72f` mudança no storage do servidor | 31.7, 45 pacotes (parede 12.4 s) | 32.4, 52 pacotes (parede 14.7 s) | a mesma (+7 pacotes) |
-| `f60b69afdf11` repetição sem mudança com o cache de resultados, CPU s | 0.97, 95 de 100 em cache | 3.53, 73 em cache | binários cujos pacotes importam `os/exec` nunca respondem pelo cache (22 pacotes reexecutam) |
-
-3 execuções por lado, `vxbench compare`, intercaladas, 4 threads sob o wrapper de medição, cache de build aquecido; com 3 execuções o menor p de Mann-Whitney é 0.1. O Prometheus está ausente: seu clone de replay é parcial (`blob:none`) e o replay não conseguiu buscar os blobs. Com uma execução registrada (o cache padrão, ou um cache remoto compartilhado com a `main`) as duas primeiras linhas voltam aos leitores registrados. O `go.mod` na chave de resultado custa um miss por pacote em um commit que altera um `go.mod`, não medido.
-
-Granularidade de teste após as correções em nível de teste da auditoria, main do vxc `f5d5694`, `-granularity package` contra `-granularity test` nos mesmos commits e flags:
-
-| Commit | Nível de pacote, CPU s / parede s | Nível de teste, CPU s / parede s | O que o nível de teste fez |
-|---|---|---|---|
-| `5b75ac62cf04` só teste | 3.1 / 1.8 | 7.7 / 6.0 | 3 declarações alteradas; 1 pacote inteiro, 1 só compilado, 0 testes estreitados |
-| `f60b69afdf11` CLI folha | 29.1 / 13.4 | 34.1 / 16.3 | 871 testes em 26 pacotes, 16 inteiros, 11 só compilados |
-| `7294df1ec72f` storage do servidor | 32.9 / 15.0 | 37.8 / 18.7 | 994 testes em 35 pacotes, 16 inteiros, 17 só compilados |
-
-Nesses commits o nível de teste custa de 15 a 148% mais CPU que o nível de pacote: a verificação de tipos do repositório inteiro da análise, e os pacotes só compilados agora linkados e verificados com vet (`go test -run '^()$'`) em vez de `go build`, pesam mais que os testes que ele pula sob `-short`. O padrão continua `package`.
-
-Regras mais estreitas que mantêm a mesma segurança, ainda não construídas: spawners e consumidores de exec por grafo de chamadas (um teste que alcança `exec.Cmd.Start`, `Run`, `Output` ou `os.StartProcess`) em vez de por import; o log de teste de um binário Go iniciado mesclado ao registro de seu pai; registros preparados por uma execução completa na `main`.
-
-{/* i18n-section:5fc282a28a0c */}
-
-### Falhas injetadas no tsuru (verificação de falha perdida)
-
-Panics em `init` injetados em seis arquivos de biblioteca do tsuru (`28b7842cf`), cada um comparado com um `go test -count=1 -run ^$ ./...` completo: o vxtest deixou de fora `volume` (duas falhas) e `provision/kubernetes` (uma) embora elas tenham falhado. Nenhum dos dois importa o pacote com a falha, e ambos falham na árvore limpa sem falha alguma (duas execuções, cada uma depois de um timeout de 30 s: o `TestMain` precisa do MongoDB em `127.0.0.1:27017`). São falhas do ambiente, não omissões: nenhuma falha os alcança, então nenhuma é observável por eles.
-
 {/* i18n-section:241d2a4f1cb0 */}
 
 ## Parser
@@ -831,11 +617,11 @@ O parser dentro do vxlint, contra o go/parser nos mesmos arquivos. As linhas vê
 
 <ToolBenchmarks tool="parser" />
 
-{/* i18n-section:ff4c9c0c2657 */}
+{/* i18n-section:13710e001789 */}
 
 ## Resolver
 
-O kit/load, o carregador de pacotes dentro do vxlint e do vxtest, contra o go list: os mesmos pacotes e campos, depois o tempo.
+O kit/load, o carregador de pacotes dentro do vxlint, contra o go list: os mesmos pacotes e campos, depois o tempo.
 
 <ToolBenchmarks tool="resolver" />
 
@@ -978,7 +764,7 @@ Os cinco casos de [methodology.md](/docs/learn/benchmark-methodology), sessão `
 
 Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
-{/* i18n-section:aab533256ca6 */}
+{/* i18n-section:917d2afa539b */}
 
 ## Lista de remedição
 
@@ -998,13 +784,11 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 | `vxc-parser-wire-2026-11-22` | 10 |
 | `vxfmt-v1-2026-11-22` | 131 |
 | `preliminary-2026-11-22` | 44 |
-| `vxtest-v1-2026-11-22` | 10 |
 | `usecases-2026-11-22` | 4 |
 | `usecases-2026-11-22-k8s` | 6 |
 | `cases-2026-11-22` | 34 |
 | `lint-cache-2026-11-22` | 18 |
 | `lint-cache-main-2026-11-22` | 12 |
-| `vxtest-prelim-2026-11-22` | 10 |
 | `gvtest-p2-etcd` | 3 |
 | `gvfmt-cobra` | 18 |
 | `gvfmt-etcd` | 18 |
@@ -1014,7 +798,6 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 | `gvfmt-kubernetes-slow` | 5 |
 | `gvfmt-noop` | 1 |
 | `vxfmt-breakdown-2026-11-22` | 45 |
-| `vxtest-rerun-2026-11-22` | 1 |
 
 | Registro inválido | Sessão | Ferramenta | Corpus | Modo | Por quê |
 |---|---|---|---|---|---|
@@ -1039,7 +822,7 @@ Dois kernels SSE2 em assembly Plan 9 para amd64, com alternativas em Go puro nas
 
 O SWAR como kernel do amd64 (+1,0%) e o `simd/archsimd` atrás de `GOEXPERIMENT=simd` (-5,3%, mas nunca compilado para quem usa `go install`) foram medidos e descartados; a tabela de táticas guarda cada um.
 
-{/* i18n-section:b16825780622 */}
+{/* i18n-section:5880f7b924a5 */}
 
 ## Pendências de medição
 
@@ -1061,9 +844,6 @@ Gerado com os vereditos: cada par medido cujo tempo de CPU, pico de memória ou 
 | kit/load contra go list | todos | todos | medição de tempo do mesmo trabalho provado |
 | kit/load contra go list (all fields) | todos | todos | medição de tempo do mesmo trabalho provado |
 | vxc_parser contra go/parser | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxtest contra go test | todos | todos | prova de paridade e medição de tempo |
-| vxtest contra gotestsum | todos | todos | prova de paridade e medição de tempo |
-| vxtest contra gta | todos | todos | prova de paridade e medição de tempo |
 | vxc_parser contra shallow parse | prometheus | warm | cpu_s |
 | vxc_parser+goast contra shallow parse | prometheus | warm | cpu_s |
 | go/parser contra shallow parse | prometheus | warm | cpu_s |

@@ -36,35 +36,30 @@ fmt:
   settings:
     goimports:
       local-prefixes: [example.com/me]
-test:
-  granularity: test
-  vet: auto
-  ignore: [docs/**, '*.md']
 ```
 
 | Section | Takes | Per-tool file |
 |---|---|---|
 | `lint:` | every key of `.vxlint.yml` (this page) | `.vxlint.yml` or `.vxlint.yaml` |
 | `fmt:` | every key of `.vxfmt.yml` | `.vxfmt.yml` or `.vxfmt.yaml` |
-| `test:` | every vxtest flag, by its name and with its value (`ignore` takes a list) | `.vxtest.yml` or `.vxtest.yaml` |
 | `load:` | nothing yet: reserved | none |
 | `strict` (top level) | `true` (default) or `false` | none |
 | `memory` (top level) | `gc_percent`, `limit`: see [Memory](#memory) | none |
 
 No other top-level key exists: apart from `memory`, the tools share no setting today (vxlint's `exclude` is globs, vxfmt's `exclusions.paths` regular expressions), so each one stays in its section. Every key is optional and configurable, and [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lists each one with its allowed values.
 
-Each tool looks for `vxc.yml` the way it looks for its own file: vxlint from the linted folder up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root. `-config vxc.yml` reads the tool's section of that file, and fails when it has none.
+Each tool looks for `vxc.yml` the way it looks for its own file: vxlint from the linted folder up to the module root and vxfmt from the current directory up to the filesystem root. `-config vxc.yml` reads the tool's section of that file, and fails when it has none.
 
 Precedence, highest first:
 
-| Source | lint | fmt | test |
-|---|---|---|---|
-| Command-line flags | yes | yes | yes |
-| Environment variables | none | `VXFMT_GOFUMPT_FIXED_POINT` | `VXTEST_CACHE`, `VXTEST_REMOTE` |
-| The tool's section of `vxc.yml` | yes | yes | yes |
-| The per-tool file | `.vxlint.yml` (`.gvlint.yml` with a warning) | `.vxfmt.yml` | `.vxtest.yml` |
-| golangci-lint config | `.golangci.yml`, read through | none | none |
-| Built-in defaults | golangci-lint's default set (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), as `golangci-lint run` runs with no config; vxlint's own rules run only with a file or `-rules` | plain gofmt, as `golangci-lint fmt` runs with no config | the flag defaults |
+| Source | lint | fmt |
+|---|---|---|
+| Command-line flags | yes | yes |
+| Environment variables | none | `VXFMT_GOFUMPT_FIXED_POINT` |
+| The tool's section of `vxc.yml` | yes | yes |
+| The per-tool file | `.vxlint.yml` (`.gvlint.yml` with a warning) | `.vxfmt.yml` |
+| golangci-lint config | `.golangci.yml`, read through | none |
+| Built-in defaults | golangci-lint's default set (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), as `golangci-lint run` runs with no config; vxlint's own rules run only with a file or `-rules` | plain gofmt, as `golangci-lint fmt` runs with no config |
 
 `run.modules-download-mode` of a golangci-lint config sets the `-mod` of the `go` commands that list and load its packages, the typed engine and the peer checks included, as golangci-lint passes it to `go list`: `mod` and `readonly` load dependencies from the module cache, `vendor` from `vendor/`, and unset follows `go`, which uses `vendor/` when the folder exists. A `vxc.yml` cannot carry the mode, so there export `GOFLAGS=-mod=<mode>`.
 

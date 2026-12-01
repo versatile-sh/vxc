@@ -12,3 +12,11 @@ export function isHiddenFile(text: string): boolean {
   const value = (key: string) => fm.split('\n').find((l) => l.startsWith(`${key}:`))?.slice(key.length + 1).trim();
   return isHidden({ status: value('status'), draft: value('draft') === 'true' });
 }
+
+/** Tools left out of the site until they ship: their tiles, tabs, rankings and menu entries are not built. Remove a name to bring the tool back, and set its pages back to `status: available`. */
+export const hiddenTools: readonly string[] = ["vxtest"];
+
+/** Whether a tool is shown on the site. */
+export function isToolShown(id: string): boolean {
+  return !hiddenTools.includes(id);
+}

@@ -68,12 +68,12 @@ São aplicadas diferenças absolutas, não razões, então um passo em pacote n�
 
 <OssCiMonth part="totals" />
 
-{/* i18n-section:8965f1311f93 */}
+{/* i18n-section:3644de2b357b */}
 
-## O que isso diz hoje
+## O que isto diz hoje
 
-- **etcd**: os testes de unidade são uma fatia pequena do mês; as suítes e2e, de integração e de robustez dominam, e o caminho crítico dos pull requests verdes é um job e2e ou de integração, então um teste de unidade mais rápido não encurta a espera de um pull request.
-- **hugo**: o job Linux que roda `mage -v check` é o caminho crítico de quase todo pull request verde, e só o `staticcheck` é uma fatia considerável do mês, então o vxtest e a cobertura completa do staticcheck no vxlint são as duas alavancas que mexeriam na espera e na conta do hugo.
-- **prometheus**: o job de lint roda o golangci-lint cinco vezes com 21 linters; o vxlint cobre 5 deles, então o job de lint continua.
+- **etcd**: os testes unitários são uma fatia pequena do mês; as suítes e2e, de integração e de robustez dominam, e o caminho crítico dos pull requests verdes é um job e2e ou de integração, então um teste unitário mais rápido não encurta a espera por um pull request.
+- **hugo**: o job Linux que roda `mage -v check` é o caminho crítico de quase todo pull request verde, e só o `staticcheck` já é uma parcela considerável do mês, então a cobertura completa do staticcheck no vxlint é a alavanca que moveria a espera e a conta do hugo.
+- **prometheus**: o job de lint roda o golangci-lint cinco vezes com 21 linters; o vxlint cobre 5 deles, então o job de lint permanece.
 
-Para reproduzir: os dados de CI vêm dos endpoints públicos em "Fontes"; as economias vêm dos cenários `oss-month-*` de `docs/benchmarks/scenarios.json`, rodados com o `vxbench`. Quando os registros deles chegarem, as colunas de economia se preenchem a partir deles.
+Reproduza: os dados de CI vêm dos endpoints públicos em "Sources"; as economias vêm dos cenários `oss-month-*` de `docs/benchmarks/scenarios.json`, executados com `vxbench`. Quando os registros deles chegarem, as colunas de economia são preenchidas a partir deles.

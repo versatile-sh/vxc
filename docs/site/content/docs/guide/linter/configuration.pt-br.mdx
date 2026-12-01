@@ -26,7 +26,7 @@ Adicione esta linha no topo do arquivo para ter completação e validação em e
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:cd58c016dd56 */}
+{/* i18n-section:7a743efba849 */}
 
 ## Um arquivo para a suíte: vxc.yml
 
@@ -44,35 +44,30 @@ fmt:
   settings:
     goimports:
       local-prefixes: [example.com/me]
-test:
-  granularity: test
-  vet: auto
-  ignore: [docs/**, '*.md']
 ```
 
 | Seção | Aceita | Arquivo por ferramenta |
 |---|---|---|
 | `lint:` | toda chave de `.vxlint.yml` (esta página) | `.vxlint.yml` ou `.vxlint.yaml` |
 | `fmt:` | toda chave de `.vxfmt.yml` | `.vxfmt.yml` ou `.vxfmt.yaml` |
-| `test:` | toda flag do vxtest, pelo nome e com o seu valor (`ignore` aceita uma lista) | `.vxtest.yml` ou `.vxtest.yaml` |
 | `load:` | nada por enquanto: reservada | nenhum |
 | `strict` (nível superior) | `true` (padrão) ou `false` | nenhum |
 | `memory` (nível superior) | `gc_percent`, `limit`: veja [Memória](#memory) | nenhum |
 
 Não existe outra chave de nível superior: além de `memory`, as ferramentas não compartilham nenhuma configuração hoje (o `exclude` do vxlint são globs, o `exclusions.paths` do vxfmt são expressões regulares), então cada uma fica na sua seção. Toda chave é opcional e configurável, e o [vxc.schema.json](https://github.com/versatile-sh/vxc/blob/main/docs/vxc.schema.json) lista cada uma com os valores permitidos.
 
-Cada ferramenta procura o `vxc.yml` do mesmo jeito que procura o próprio arquivo: o vxlint a partir da pasta analisada até a raiz do módulo, o vxfmt a partir da pasta atual até a raiz do sistema de arquivos, o vxtest a partir da pasta de execução até a raiz do repositório. `-config vxc.yml` lê a seção da ferramenta desse arquivo e falha quando ela não existe.
+Cada ferramenta procura o `vxc.yml` do mesmo jeito que procura o próprio arquivo: o vxlint a partir da pasta analisada até a raiz do módulo e o vxfmt a partir da pasta atual até a raiz do sistema de arquivos. `-config vxc.yml` lê a seção da ferramenta desse arquivo e falha quando ela não existe.
 
 Precedência, da mais alta para a mais baixa:
 
-| Fonte | lint | fmt | test |
-|---|---|---|---|
-| Flags da linha de comando | sim | sim | sim |
-| Variáveis de ambiente | nenhuma | `VXFMT_GOFUMPT_FIXED_POINT` | `VXTEST_CACHE`, `VXTEST_REMOTE` |
-| Seção da ferramenta no `vxc.yml` | sim | sim | sim |
-| Arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com um aviso) | `.vxfmt.yml` | `.vxtest.yml` |
-| Configuração do golangci-lint | `.golangci.yml`, lido de forma transparente | nenhuma | nenhuma |
-| Padrões embutidos | o conjunto padrão do golangci-lint (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), como o `golangci-lint run` roda sem config; as regras próprias do vxlint só rodam com um arquivo ou `-rules` | gofmt simples, como o `golangci-lint fmt` roda sem config | os padrões das flags |
+| Fonte | lint | fmt |
+|---|---|---|
+| Flags da linha de comando | sim | sim |
+| Variáveis de ambiente | nenhuma | `VXFMT_GOFUMPT_FIXED_POINT` |
+| Seção da ferramenta no `vxc.yml` | sim | sim |
+| Arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com um aviso) | `.vxfmt.yml` |
+| Configuração do golangci-lint | `.golangci.yml`, lido de forma transparente | nenhuma |
+| Padrões embutidos | o conjunto padrão do golangci-lint (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), como o `golangci-lint run` roda sem config; as regras próprias do vxlint só rodam com um arquivo ou `-rules` | gofmt simples, como o `golangci-lint fmt` roda sem config |
 
 `run.modules-download-mode` de uma configuração do golangci-lint define o `-mod` dos comandos `go` que listam e carregam os pacotes dela, incluindo o motor tipado e as verificações de pares, como o golangci-lint o passa ao `go list`: `mod` e `readonly` carregam as dependências do cache de módulos, `vendor` carrega de `vendor/`, e sem valor segue o `go`, que usa `vendor/` quando a pasta existe. Um `vxc.yml` não comporta o modo, então ali exporte `GOFLAGS=-mod=<modo>`.
 

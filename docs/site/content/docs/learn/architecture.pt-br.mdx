@@ -162,7 +162,7 @@ parser/version       the version pass: the gates that need no types (type alias,
 - **Tabela de portões.** Um teste extrai todo portão de versão do código do go/types e falha quando aparece um que nem a passada de versão nem a sua lista de portões do verificador de tipos cita.
 - **Fases.** A seguir, as regras sintáticas do vxlint sobre o armazém (fase 3).
 
-{/* i18n-section:0cbe739d0a12 */}
+{/* i18n-section:80ddeb38988c */}
 
 ## Layout do código
 
@@ -224,14 +224,6 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 | | `fmt/internal/gofmt/`, `goimports/`, `stdlib/`, `diff/` | Gerados a partir do GOROOT e do x/tools por `fmt/internal/vendor`, mais um arquivo escrito à mão que expõe cada um como biblioteca | biblioteca padrão, `astutil` |
 | | `fmt/internal/paritytest/` | Teste diferencial contra os binários de referência, atrás da tag `parity`, com a suíte de quebra em `testdata/breaking` | tudo |
 | | `fmt/app/`, `fmt/cmd/vxfmt/` | Raiz de composição (flags, ambiente, config, workers, modos de saída) e o main enxuto | tudo em `fmt`, `kit/engine` |
-| `test` | `test/selection/` | Puro: a classe de gatilho de cada arquivo alterado, o pacote dono, o fecho de dependência reversa pelos imports de teste e a regra de subprocesso | `kit/load` |
-| | `test/gitdiff/` | Adaptador: os arquivos alterados desde uma revisão ou uma base de merge, via `git diff --name-status --no-renames -z` e `git ls-files --others` | `test/selection` |
-| | `test/app/` | Raiz de composição: flags, `go env -json`, `kit/load`, o resumo, `go test` com as flags repassadas; a tag `replay` reexecuta falhas e commits do etcd e do prometheus | tudo em `test`, `kit/load` |
-| | `test/resultcache/` | Adaptador: o cache de resultados sobre o `kit/cache`: chaves de origem dos binários de teste, entradas do log de teste hasheadas por conteúdo | `kit/cache`, `kit/load` |
-| | `test/spawntrace/` | Adaptador: roda um comando sob um tracer ptrace e seccomp (Linux amd64, arm64) e lista os arquivos que ele e cada processo que ele inicia abrem, consultam (stat) ou executam, e nos quais o cache de resultados baseia a chave de um spawner | nenhuma |
-| | `test/cost/` | O livro de custos (segundos e pico de memória por pacote, por repositório), o agendador (o mais longo primeiro, dentro dos workers e de um orçamento de memória) e a divisão em shards (o mais longo primeiro para o shard menos carregado) | biblioteca padrão |
-| | `test/cacheprog/` | Servidor `GOCACHEPROG`: get, put e close sobre JSON, corpos como arquivos em um `kit/cache.Dir` local, um Store remoto do `kit/cache` lido em um miss local e escrito logo após cada put | `kit/cache` |
-| | `test/cmd/vxtest/` | Main enxuto | `test/app` |
 
 {/* i18n-section:24f10c7b571d */}
 
