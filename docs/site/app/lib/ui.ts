@@ -90,7 +90,7 @@ const en: Strings = {
   },
   grid: {
     lines: ['One toolchain,', 'built one tool at a time.'],
-    lead: 'Every part of vxc carries its status. Only vxlint and vxbench run today; the rest is the plan, stated as a plan.',
+    lead: 'Every part of vxc carries its status. vxlint and vxfmt run today; the rest of the plan stays marked as a plan.',
   },
   how: {
     lines: ['Parse once.', 'Run every rule.'],
@@ -229,7 +229,7 @@ const ptBr: Strings = {
   },
   grid: {
     lines: ['Uma toolchain,', 'construída uma ferramenta por vez.'],
-    lead: 'Cada parte do vxc mostra seu estado. Só o vxlint e o vxbench rodam hoje; o resto é o plano, dito como plano.',
+    lead: 'Cada parte do vxc mostra seu estado. O vxlint e o vxfmt rodam hoje; o resto do plano continua marcado como plano.',
   },
   how: {
     lines: ['Um parse.', 'Todas as regras.'],

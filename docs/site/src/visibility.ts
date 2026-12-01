@@ -1,5 +1,5 @@
 /** Statuses of things that do not ship yet; their pages stay in the repository but out of the build. */
-export const unreleased = ['planned', 'research', 'internal', 'coming-soon'];
+export const unreleased = ['planned', 'research', 'internal', 'coming-soon', 'developer'];
 
 /** Whether a page is left out of the site: a draft, or a status of something not shipped. */
 export function isHidden(data: { status?: string | null; draft?: boolean | null }): boolean {

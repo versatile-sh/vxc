@@ -79,9 +79,26 @@ already parsed tree. fmt/internal/gcicore copies gci's pkg/format and pkg/gci Lo
 debug logging, so vxfmt does not link zap and net/http. The gofumpt test scripts, the gci and goimports test tables and cmd/gofmt/testdata are read from the
 module cache and GOROOT at test time; none is copied into this repository.
 
-No golangci-lint code (GPL-3.0) was copied: vxfmt's file selection, formatter order, generated-file matching and
-migrate were written from its documentation, from reading its source for behaviour, and from black-box runs of
-golangci-lint 2.15.0; only the generated-file marker strings are reproduced, for identical file selection.
+No golangci-lint code (GPL-3.0) was copied: vxfmt's file selection, generated-file matching and acceptance generated-file
+detection (lint/golang/generated.go, fmt/walk/walk.go, bench/app/accept/sides.go) were reimplemented clean-room from a
+behaviour specification; no upstream code was used. Formatter order and migrate follow documented behaviour and black-box
+runs of golangci-lint 2.15.0; only the generated-file marker strings are reproduced, for identical file selection.
+
+lint/migrate/run.go (Go version trimming and checking): reimplemented clean-room from a behaviour specification; no upstream code was used.
+
+lint/migrate/presets.go and bench/app/accept/compare.go (exclusion presets): reimplemented clean-room from a behaviour specification; no upstream code was used.
+
+lint/host/misspell.go (hosted misspell wrapper) and lint/internal/misspellcfg/ (settings shared by the hosted
+and native engines) were reimplemented from a behaviour specification, without using the golangci-lint wrapper
+source. This does not change the MIT misspell library or native engine provenance described below.
+
+The hosted goconst adapter in lint/host/goconst.go was reimplemented from a black-box behaviour specification
+for golangci-lint 2.15.0. It retains diagnostic text and quoting for compatibility and calls the separately
+credited MIT goconst library.
+
+The hosted gocritic adapter in lint/host/gocritic/gocritic.go was reimplemented from a black-box behaviour
+specification for golangci-lint 2.15.0. Configuration errors use vxc's own wording. The adapter reports
+findings from the separately credited MIT go-critic library.
 
 lint/typed/errstring/ and lint/typed/noskipenv/, with their fixtures under testdata/, are the errstring and noskipenv
 analyzers of go-lint (https://github.com/versatile-sh/go-lint, v0.4.1), MIT License, Copyright (c) 2026 Versatile
