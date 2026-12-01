@@ -157,13 +157,28 @@ const MARKER = /^\{\/\* i18n-(meta|section):[0-9a-f]{12} \*\/\}$/;
 const normalize = (text: string) => text.split("\n").map((l) => l.trim()).filter((l) => l && !INCLUDE.test(l) && !MARKER.test(l)).join("\n");
 const FIX = "add a fragment changes/<issue>-<topic>.md instead (see CONTRIBUTING.md, Changelog)";
 
+const lines = (text: string) => normalize(text).split("\n");
+
+/** True when head only lost, or rewrote, lines of base that name a hidden tool. */
+function sameOrHidden(base: string, head: string): boolean {
+  if (normalize(base) === normalize(head)) return true;
+  const raw = new Set(lines(base));
+  const pool = lines(withoutHidden(base));
+  for (const line of lines(head)) {
+    const i = pool.indexOf(line);
+    if (i < 0) return false;
+    pool.splice(i, 1);
+  }
+  return pool.every((line) => !raw.has(line));
+}
+
 /** The rules of the changelog gate: what a diff may change, given the base and head snapshots. */
 export function violations(base: Snapshot, head: Snapshot): string[] {
   if (versions(head.changelog).some((v) => !versions(base.changelog).includes(v))) return [];
   const out: string[] = [];
   if (unreleased(base.changelog) !== unreleased(head.changelog)) out.push(`CHANGELOG.md: the Unreleased section changed; ${FIX}`);
-  if (normalize(base.en) !== normalize(head.en)) out.push(`docs/site/content/docs/guide/releases.mdx is generated; ${FIX}`);
-  if (normalize(base.pt) !== normalize(head.pt)) out.push(`docs/site/content/docs/guide/releases.pt-br.mdx is generated; ${FIX}`);
+  if (!sameOrHidden(base.en, head.en)) out.push(`docs/site/content/docs/guide/releases.mdx is generated; ${FIX}`);
+  if (!sameOrHidden(base.pt, head.pt)) out.push(`docs/site/content/docs/guide/releases.pt-br.mdx is generated; ${FIX}`);
   return out;
 }
 
