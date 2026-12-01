@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { escapeMdx, neutralNames, rewriteLinks, stripComments, stripTitle } from "../src/markdown";
+import { hiddenTools } from "../src/visibility";
 import { assemble, readSource, readTranslation, type Page } from "../src/i18n";
 import labels from "./changes-labels.json";
 
@@ -39,7 +40,18 @@ export function readFragments(dir = fragmentsDir): Fragment[] {
     .map((f) => parseFragment(`changes/${f}`, readFileSync(join(dir, f), "utf8")));
 }
 
-const prose = (text: string) => escapeMdx(rewriteLinks(stripComments(neutralNames(text)), "CHANGELOG.md"));
+const hiddenNames = hiddenTools.join("|");
+const lastOfList = new RegExp(`,\\s*(\`?\\w+\`?)\\s+(and|e|or|ou)\\s+\`?(${hiddenNames})\`?(?![\\w'-])`, "g");
+const inList = new RegExp(`(,|\\s(?:and|e|or|ou))\\s+\`?(${hiddenNames})\`?(?![\\w'-])`, "g");
+
+/** Takes a hidden tool out of the lists of a fragment and drops a bullet that still names it. */
+export function withoutHidden(text: string): string {
+  const named = new RegExp(`\\b(${hiddenNames})\\b`, "i");
+  const items = text.split(/\n(?=- )/).map((item) => item.replace(lastOfList, " $2 $1").replace(inList, ""));
+  return items.filter((item) => !named.test(item)).join("\n");
+}
+
+const prose = (text: string) => escapeMdx(rewriteLinks(stripComments(neutralNames(withoutHidden(text))), "CHANGELOG.md"));
 const partialPath = (lang: Lang) => `../../partials/changes.${lang}.mdx`;
 const includeBlock = (lang: Lang) => `import Changes from "${partialPath(lang)}";\n\n<Changes />`;
 

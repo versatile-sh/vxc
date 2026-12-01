@@ -20,7 +20,7 @@ writeFileSync(
   [
     "# vxc",
     "",
-    "> High-performance Go tools: lint, format and test in milliseconds. vxlint, the linter, ships today: syntax rules per file, no package loading, no type checking. vxfmt and vxtest are planned. Built by versatile.sh.",
+    "> High-performance Go tools: lint and format in milliseconds. vxlint, the linter, and vxfmt, the formatter, ship today. Built by versatile.sh.",
     "",
     "Every page is also available as Markdown at its address plus `.md`. The whole English documentation in one file: " + `${site}/llms-full.txt`,
     "",

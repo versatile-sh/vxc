@@ -26,7 +26,7 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
 | Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
 
-{/* i18n-section:963f2c500a71 */}
+{/* i18n-section:ac486e8aee71 */}
 
 ## Vereditos
 
@@ -48,9 +48,6 @@ Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado �
 | vxlint camada tipada | staticcheck | não provado |  |  |  |  | ainda sem preço | a quente \>= 5x (bloqueante): não medido; ram \>= 1x (bloqueante): não medido | pendente |
 | vxlint camada tipada | go vet | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 | vxlint camada tipada | golangci-lint | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxtest | go test | não provado |  |  |  |  | ainda sem preço | roadmap | pendente |
-| vxtest | gotestsum | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxtest | gta | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
 
 **vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore completa de cada arquivo com todo corpo, no armazenamento do próprio vxc, a mesma informação da árvore go/ast do go/parser (I7, dono, 2026-11-22: mesmo trabalho é a mesma informação, não a saída go/ast; aceitação escalonada em 4x, 6x, 10x)); ainda não medido como mesmo trabalho. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para o armazenamento; sem API pública.
 
@@ -277,13 +274,13 @@ Custo fixo em um módulo pequeno. Uma execução a quente do vxlint no cobra cus
 
 O que `-timings` mostra no kubernetes (um worker): load 94 ms, parse-bodies 92 ms (824 arquivos), doc-comment 61 ms, clock-seam 54 ms em 471,624 visitas de nós, check-bodies 38 ms, adr-ref 30 ms; as outras regras abaixo de 15 ms cada.
 
-{/* i18n-section:43c661f8cce0 */}
+{/* i18n-section:abb3da8204c3 */}
 
 ## Casos de uso de mercado e economia
 
-O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra golangci-lint 2.15.0 só com `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga pelo lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Só a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que deixa os dois lados mais lentos. Esta passada mediu apenas o par de lint; vxfmt e vxtest são medidos em suas próprias seções.
+O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga por lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Apenas a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que atrasa os dois lados. Esta passada mediu só o par de lint; o vxfmt é medido na sua própria seção.
 
-{/* i18n-section:682083088ce1 */}
+{/* i18n-section:f07825f83311 */}
 
 ### Medido
 
@@ -300,12 +297,12 @@ CI de PR (8 commits do prometheus, 1,935x com runner novo e 509x com cache resta
 
 Kubernetes, módulo inteiro: as duas ferramentas reportam 3,623 achados com 0 diferenças depois que a exclusão de `_test.go` do forbidigo saiu do `golangci-equal.yml`, a causa dos 7 achados a mais de 838 contra 831 antes. As linhas de execução completa da sessão `usecases-2026-11-22-k8s` não são trabalho igual e ficam fora de toda tabela: o vxlint rodou sem `-no-cache`, como o script uc3 faz, então seu cache de resultados continuou ligado, enquanto os caches do golangci-lint foram zerados antes de cada execução. Um registro de correção as marca como inválidas; o custo noturno derivado delas também é retirado. Elas estão na lista de Remedição como dois cenários: vxlint com `-no-cache` contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache.
 
-As mesmas edições pelos formatadores e runners de teste atuais, cada execução depois de uma edição nova, mediana; esta passada executou apenas as ferramentas atuais, então não há lado do vxc nem razão:
+As mesmas edições pelos formatadores atuais, cada execução depois de uma edição nova, mediana; esta passada executou apenas as ferramentas atuais, então não há lado do vxc nem razão:
 
-| Edição | `gofmt -l` (20 execuções) | `goimports -l`, x/tools v0.53.0 (20 execuções) | `go test` dos pacotes editados (3 execuções) |
+| Edição | `gofmt -l` (20 execuções) | `goimports -l`, x/tools v0.53.0 (20 execuções) |
 |---|---|---|---|
-| 1 arquivo | 0.025 s, 8 MB | 0.041 s, 12 MB | 1.01 s, 0.65 s CPU, 92 MB |
-| 10 arquivos | 0.051 s, 10 MB | 0.091 s, 13 MB | 16.0 s, 29.1 s CPU, 2,949 MB; saída 1 em todas as execuções, porque `test/e2e_node` precisa do próprio harness |
+| 1 arquivo | 0.025 s, 8 MB | 0.041 s, 12 MB |
+| 10 arquivos | 0.051 s, 10 MB | 0.091 s, 13 MB|
 
 {/* i18n-section:48bd89b92b3d */}
 
@@ -767,7 +764,7 @@ Os cinco casos de [methodology.md](/docs/learn/benchmark-methodology), sessão `
 
 Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
-{/* i18n-section:aab533256ca6 */}
+{/* i18n-section:917d2afa539b */}
 
 ## Lista de remedição
 
@@ -787,13 +784,11 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 | `vxc-parser-wire-2026-11-22` | 10 |
 | `vxfmt-v1-2026-11-22` | 131 |
 | `preliminary-2026-11-22` | 44 |
-| `vxtest-v1-2026-11-22` | 10 |
 | `usecases-2026-11-22` | 4 |
 | `usecases-2026-11-22-k8s` | 6 |
 | `cases-2026-11-22` | 34 |
 | `lint-cache-2026-11-22` | 18 |
 | `lint-cache-main-2026-11-22` | 12 |
-| `vxtest-prelim-2026-11-22` | 10 |
 | `gvtest-p2-etcd` | 3 |
 | `gvfmt-cobra` | 18 |
 | `gvfmt-etcd` | 18 |
@@ -803,7 +798,6 @@ Gerado por `vxbench results` a partir de `history.jsonl`. `legacy`: registrado a
 | `gvfmt-kubernetes-slow` | 5 |
 | `gvfmt-noop` | 1 |
 | `vxfmt-breakdown-2026-11-22` | 45 |
-| `vxtest-rerun-2026-11-22` | 1 |
 
 | Registro inválido | Sessão | Ferramenta | Corpus | Modo | Por quê |
 |---|---|---|---|---|---|
@@ -828,7 +822,7 @@ Dois kernels SSE2 em assembly Plan 9 para amd64, com alternativas em Go puro nas
 
 O SWAR como kernel do amd64 (+1,0%) e o `simd/archsimd` atrás de `GOEXPERIMENT=simd` (-5,3%, mas nunca compilado para quem usa `go install`) foram medidos e descartados; a tabela de táticas guarda cada um.
 
-{/* i18n-section:b16825780622 */}
+{/* i18n-section:5880f7b924a5 */}
 
 ## Pendências de medição
 
@@ -850,9 +844,6 @@ Gerado com os vereditos: cada par medido cujo tempo de CPU, pico de memória ou 
 | kit/load contra go list | todos | todos | medição de tempo do mesmo trabalho provado |
 | kit/load contra go list (all fields) | todos | todos | medição de tempo do mesmo trabalho provado |
 | vxc_parser contra go/parser | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxtest contra go test | todos | todos | prova de paridade e medição de tempo |
-| vxtest contra gotestsum | todos | todos | prova de paridade e medição de tempo |
-| vxtest contra gta | todos | todos | prova de paridade e medição de tempo |
 | vxc_parser contra shallow parse | prometheus | warm | cpu_s |
 | vxc_parser+goast contra shallow parse | prometheus | warm | cpu_s |
 | go/parser contra shallow parse | prometheus | warm | cpu_s |

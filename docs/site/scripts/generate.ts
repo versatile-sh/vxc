@@ -12,11 +12,126 @@ const out = join(import.meta.dir, "../content/docs");
 const read = (path: string) => readFileSync(join(repo, path), "utf8");
 const written: string[] = [];
 
+const hiddenName = new RegExp(`\\b(${hiddenTools.join("|")})\\b`, "i");
+const hiddenListed = new RegExp(`(,| and| or)\\s*(\`(${hiddenTools.join("|")})[^\`]*\`|\\b(${hiddenTools.join("|")})\\b)(?![\\w'-])(\\s*\\([^)]*\\))?|\`[^\`]*(${hiddenTools.join("|")})[^\`]*\`,\\s*|\\b(${hiddenTools.join("|")}),\\s*`, "gi");
+const hiddenColumn = new Set(hiddenTools.map((tool) => tool.replace(/^vx/, "")));
+
+/** Prose that names a hidden tool, as source text → site text per page; a sentence is never dropped by itself, and an entry that no longer matches fails the generator. */
+const proseRewrites: Record<string, Array<[string, string]>> = {
+  "guide/linter/configuration": [
+    ["up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root.", "up to the module root and vxfmt from the current directory up to the filesystem root."],
+    ["test:\n  granularity: test\n  vet: auto\n  ignore: [docs/**, '*.md']\n", ""],
+  ],  "contribute/index": [
+    ["It builds `vxfmt`, `vxlint` and `vxtest` from the checkout", "It builds `vxfmt` and `vxlint` from the checkout"],
+    ["), `vxlint` on every module and `vxtest --all` for the race tests (the full suite, no selection). It also runs", ") and `vxlint` on every module. It also runs"],
+    ["for 10 minutes each (vxtest has no fuzz target).", "for 10 minutes each."],
+    ["says what a vxfmt, vxlint or vxtest flag does is a row of `TestDocClaims` in `fmt/app`, `lint/app` or `test/app`:", "says what a vxfmt or vxlint flag does is a row of `TestDocClaims` in `fmt/app` or `lint/app`:"],
+  ],
+  "guide/benchmarks": [
+    ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
+    ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
+  ],
+  "guide/usecases": [
+    ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
+    ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
+    ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
+    ["The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship", "The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass"],
+    ["its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.", "its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md."],
+  ],
+  "learn/benchmark-methodology": [
+    ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
+    ["The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship", "The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass"],
+    ["its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.", "its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md."],
+    ["shown), and vxtest's as its own process against the go command, test binaries excluded (owner decisions I1 and I6, 2026-11-22).", "shown; owner decision I1, 2026-11-22)."],
+  ],
+};
+
+/** Sections that belong to a hidden tool though their heading does not name it, per page. */
+const hiddenSections: Record<string, string[]> = {
+  "learn/architecture": ["Test selection"],
+};
+
+/** Table rows and column headers of a hidden tool that do not name it, per page. */
+const hiddenRows: Record<string, RegExp> = {
+  "learn/architecture": /^\| (`test` )?\| `test\//,
+};
+const hiddenColumnHeaders: Record<string, string[]> = {
+  "guide/usecases": ["`go test`"],
+  "guide/benchmarks": ["`go test`"],
+};
+
+const unresolvedProse: string[] = [];
+
+function applyRewrites(body: string, path: string): string {
+  let text = body;
+  for (const [from, to] of proseRewrites[path] ?? []) {
+    if (!text.includes(from)) fail(`proseRewrites["${path}"] no longer matches the source: ${from.slice(0, 80)}`);
+    text = text.replace(from, () => to);
+  }
+  return text;
+}
+
+function dropHidden(body: string, path: string): string {
+  const out: string[] = [];
+  body = applyRewrites(body, path);
+  let fenced = false;
+  let skipLevel = 0;
+  let columns: number[] = [];
+  let item = false;
+  for (const line of body.split("\n")) {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    const heading = !fenced && /^(#{1,6})\s/.exec(line);
+    if (heading) {
+      item = false;
+      if (skipLevel && heading[1].length > skipLevel) continue;
+      skipLevel = 0;
+      if (hiddenName.test(line) || hiddenSections[path]?.includes(line.replace(/^#+\s+/, "").trim())) {
+        skipLevel = heading[1].length;
+        continue;
+      }
+    }
+    if (skipLevel) continue;
+    if (fenced || /^\s*```/.test(line)) {
+      if (!hiddenName.test(line)) out.push(line);
+      continue;
+    }
+    if (/^\s*\|/.test(line)) {
+      const cells = line.trim().replace(/^\||\|$/g, "").split("|");
+      const hiddenHeader = (c: string) => hiddenColumn.has(c.trim()) || (hiddenColumnHeaders[path] ?? []).some((h) => c.trim().startsWith(h));
+      if (!columns.length && cells.some(hiddenHeader)) {
+        columns = cells.map((c, i) => (hiddenHeader(c) ? i : -1)).filter((i) => i >= 0);
+      }
+      if (hiddenRows[path]?.test(line)) continue;
+      if (columns.length) {
+        out.push(`|${cells.filter((_, i) => !columns.includes(i)).join("|")}|`);
+        continue;
+      }
+      const row = line.replace(hiddenListed, "");
+      if (!hiddenName.test(row)) out.push(row);
+      continue;
+    }
+    columns = [];
+    if (/^\s*([-*]|\d+\.)\s/.test(line)) {
+      item = hiddenName.test(line);
+      if (!item) out.push(line);
+      continue;
+    }
+    if (item && /^\s+\S/.test(line)) continue;
+    item = false;
+    if (!hiddenName.test(line)) {
+      out.push(line);
+      continue;
+    }
+    unresolvedProse.push(`${path}\n  ${line}`);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
 function page(path: string, fm: { title: string; description: string; status?: string; draft?: boolean }, body: string, from: string) {
   const lines = ["---", `title: ${JSON.stringify(fm.title)}`, `description: ${JSON.stringify(fm.description)}`];
   if (fm.status) lines.push(`status: ${fm.status}`);
   if (fm.draft) lines.push("draft: true");
-  lines.push(`source: ${JSON.stringify(from)}`, "---", "", body.trim(), "");
+  lines.push(`source: ${JSON.stringify(from)}`, "---", "", dropHidden(body, path).trim(), "");
   const file = join(out, `${path}.mdx`);
   mkdirSync(dirname(file), { recursive: true });
   if (/^(guide\/linter\/|guide\/benchmarks$|learn\/benchmark-methodology$|learn\/performance$)/.test(path) && internal.test(body)) fail(`${path} names an internal tool`);
@@ -837,3 +952,5 @@ page(
   "docs/benchmarks/src/data.json",
 );
 console.log(`generated ${written.length} pages in total`);
+
+if (unresolvedProse.length) fail(`prose that names a hidden tool needs an entry in proseRewrites:\n${unresolvedProse.join("\n")}`);

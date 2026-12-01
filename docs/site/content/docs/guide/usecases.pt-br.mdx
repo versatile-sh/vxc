@@ -6,11 +6,11 @@ source: "docs/benchmarks/results.md"
 
 {/* i18n-meta:6462d1c692ce */}
 
-{/* i18n-section:2d8335d5f417 */}
+{/* i18n-section:6c7ac0ca1b73 */}
 
-O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra golangci-lint 2.15.0 só com `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga pelo lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Só a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que deixa os dois lados mais lentos. Esta passada mediu apenas o par de lint; vxfmt e vxtest são medidos em suas próprias seções.
+O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga por lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Apenas a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que atrasa os dois lados. Esta passada mediu só o par de lint; o vxfmt é medido na sua própria seção.
 
-{/* i18n-section:682083088ce1 */}
+{/* i18n-section:f07825f83311 */}
 
 ### Medido
 
@@ -27,12 +27,12 @@ CI de PR (8 commits do prometheus, 1,935x com runner novo e 509x com cache resta
 
 Kubernetes, módulo inteiro: as duas ferramentas reportam 3,623 achados com 0 diferenças depois que a exclusão de `_test.go` do forbidigo saiu do `golangci-equal.yml`, a causa dos 7 achados a mais de 838 contra 831 antes. As linhas de execução completa da sessão `usecases-2026-11-22-k8s` não são trabalho igual e ficam fora de toda tabela: o vxlint rodou sem `-no-cache`, como o script uc3 faz, então seu cache de resultados continuou ligado, enquanto os caches do golangci-lint foram zerados antes de cada execução. Um registro de correção as marca como inválidas; o custo noturno derivado delas também é retirado. Elas estão na lista de Remedição como dois cenários: vxlint com `-no-cache` contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache.
 
-As mesmas edições pelos formatadores e runners de teste atuais, cada execução depois de uma edição nova, mediana; esta passada executou apenas as ferramentas atuais, então não há lado do vxc nem razão:
+As mesmas edições pelos formatadores atuais, cada execução depois de uma edição nova, mediana; esta passada executou apenas as ferramentas atuais, então não há lado do vxc nem razão:
 
-| Edição | `gofmt -l` (20 execuções) | `goimports -l`, x/tools v0.53.0 (20 execuções) | `go test` dos pacotes editados (3 execuções) |
+| Edição | `gofmt -l` (20 execuções) | `goimports -l`, x/tools v0.53.0 (20 execuções) |
 |---|---|---|---|
-| 1 arquivo | 0.025 s, 8 MB | 0.041 s, 12 MB | 1.01 s, 0.65 s CPU, 92 MB |
-| 10 arquivos | 0.051 s, 10 MB | 0.091 s, 13 MB | 16.0 s, 29.1 s CPU, 2,949 MB; saída 1 em todas as execuções, porque `test/e2e_node` precisa do próprio harness |
+| 1 arquivo | 0.025 s, 8 MB | 0.041 s, 12 MB |
+| 10 arquivos | 0.051 s, 10 MB | 0.091 s, 13 MB|
 
 {/* i18n-section:48bd89b92b3d */}
 
@@ -66,27 +66,27 @@ Num runner novo sem cache, os mesmos 1,000 PRs custam 3,727 minutos de runner, 4
 
 A linha de espera do desenvolvedor é aritmética sobre as medianas medidas de 1 arquivo: 42,000 x 0.955 s = 11.1 horas contra 42,000 x 0.031 s = 0.36 hora. É tempo que o desenvolvedor espera pelo hook, não dinheiro; nenhum salário é assumido.
 
-{/* i18n-section:f208662e03d0 */}
+{/* i18n-section:2a52fc26c8a9 */}
 
 ## Como os casos de uso foram medidos
 
-As tabelas acima cronometram uma ferramenta em um corpus. Os casos de uso cronometram o mesmo par de trabalho igual nas situações em que uma empresa paga por lint, e transformam os segundos medidos em dinheiro e energia. Cada um é um script em `bench/usecases/`, executado sob o isolamento acima (`flock` no bloqueio de medição, `vxbench compare` com `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` e um escopo `systemd-run` com `MemoryMax=8G`, `MemorySwapMax=0`). Os scripts trabalham em clones dos corpora em `~/.cache/gvl-bench/usecases/work`; os próprios corpora nunca são gravados.
+As tabelas acima cronometram uma ferramenta em um corpus. Os casos de uso cronometram o mesmo par de trabalho igual nas situações em que uma empresa paga por lint, e convertem os segundos medidos em dinheiro e energia. Cada um é um script em `bench/usecases/`, executado sob o isolamento acima (`flock` no lock de medição, `vxbench compare` com `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` e um escopo `systemd-run` com `MemoryMax=8G`, `MemorySwapMax=0`). Os scripts trabalham em clones dos corpora em `~/.cache/gvl-bench/usecases/work`; os corpora em si nunca são escritos.
 
-Como grandes empresas executam essas verificações, segundo as notas de mercado do estudo (`studies/go-versatile-lint/notes/vxtest-market.md`, `vxfmt-market.md`, `bench-market.md`, `peers.md` no harness de pesquisa): toda empresa que seleciona trabalho por mudança também executa tudo em um agendamento (post-submit no Google, a cada poucas horas na Meta, TIA na Microsoft, a cada deploy na Shopify); a Uber valida milhares de diffs por dia por uma fila de merge em um monorepo Bazel; os runners de CI começam de um clone novo e restauram caches de build quando podem, e o cache de testes do próprio Go falha em um checkout novo porque indexa os arquivos pela data de modificação. Os cinco casos de uso seguem esse formato.
+Como grandes empresas rodam essas verificações, a partir das notas de mercado do estudo (`vxfmt-market.md`, `bench-market.md`, `peers.md` no research harness): todas as que selecionam trabalho por mudança também rodam tudo em um agendamento (post-submit do Google, a cada poucas horas na Meta, TIA da Microsoft, a cada deploy na Shopify); a Uber valida milhares de diffs por dia por uma merge queue em um monorepo Bazel; os runners de CI começam de um clone novo e restauram caches de build quando podem, e o cache de testes do próprio Go erra em um checkout novo porque indexa os arquivos pelo horário de modificação. Os cinco casos de uso seguem esse formato.
 
-| Caso de uso | Script | O que executa | Estatística |
+| Caso de uso | Script | O que roda | Estatística |
 |---|---|---|---|
-| Ciclo interno do desenvolvedor | `uc1-inner-loop.sh` | kubernetes em `43cbb94ee`, os arquivos de um PR real mesclado editados de novo antes de cada execução: o mais recente dos últimos 200 merges de PR que tocou exatamente um arquivo `.go` do módulo raiz fora de `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), e o mais recente que tocou exatamente dez (`5ea8f9b0cf0`); as duas ferramentas fazem lint do menor conjunto de diretórios que contém os arquivos, recursivamente; caches de build e de lint quentes, como em uma máquina de desenvolvedor. As execuções de gofmt, goimports e `go test` da mesma edição ficam registradas ao lado, sem lado do vxc até o vxfmt e o vxtest serem distribuídos | `vxbench compare`, 20 execuções intercaladas, intervalo de bootstrap e p de Mann-Whitney |
-| CI de pull request | `uc2-pr-replay.sh` | PRs reais mesclados com checkout um de cada vez: 8 commits do prometheus da lista de replay do estudo, estratificados pelos arquivos alterados, e 4 merges de PR do kubernetes, estratificados do mesmo modo a partir dos últimos 200 merges first-parent; o módulo inteiro com lint, uma vez com todo cache vazio (um runner novo) e uma vez com os caches de build e de lint restaurados de um snapshot tirado no head fixado (um runner que restaura o cache de `main`) | uma execução por ferramenta por PR, as duas a partir do mesmo checkout; a razão é a mediana sobre os PRs da razão por PR, com um intervalo de bootstrap com semente sobre os PRs e um teste de sinais bilateral exato |
-| Execução completa do monorepo | `uc3-full-run.sh` | kubernetes, módulo inteiro, cache de build quente com o cache de resultados de lint esvaziado (20 execuções), e a frio (3 execuções); vxlint sempre com `-no-cache` (a primeira sessão o executou com cache, então suas linhas são inválidas) | como em Execuções e estatística; as linhas a frio não trazem intervalo |
-| Execução completa noturna | nenhum, derivado | a execução completa a frio da linha anterior, precificada | aritmética sobre medianas medidas |
-| Vazão da fila de merge | nenhum, derivado | PRs por hora que um runner valida um de cada vez: 3600 dividido pelo tempo de parede mediano por PR das linhas de CI de PR | aritmética sobre medianas medidas |
+| Ciclo interno do desenvolvedor | `uc1-inner-loop.sh` | kubernetes em `43cbb94ee`, os arquivos de um PR real mesclado editados de novo antes de cada execução: o mais recente dos últimos 200 merges de PR que tocou exatamente um arquivo `.go` do módulo raiz fora de `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), e o mais recente que tocou exatamente dez (`5ea8f9b0cf0`); as duas ferramentas analisam o menor conjunto de diretórios que contém os arquivos, de forma recursiva; caches de build e de lint aquecidos, como em uma máquina de desenvolvedor. As execuções de gofmt e goimports da mesma edição são registradas ao lado, sem lado vxc nesta passada | `vxbench compare`, 20 execuções intercaladas, intervalo bootstrap e p de Mann-Whitney |
+| CI de pull request | `uc2-pr-replay.sh` | PRs reais mesclados com checkout um de cada vez: 8 commits do prometheus da lista de replay do estudo, estratificados por arquivos alterados, e 4 merges de PR do kubernetes, estratificados do mesmo jeito a partir dos últimos 200 merges de primeiro pai; o módulo inteiro analisado, uma vez com todos os caches vazios (um runner novo) e uma vez com os caches de build e de lint restaurados de um snapshot tirado no head fixado (um runner que restaura o cache de `main`) | uma execução por ferramenta por PR, ambas do mesmo checkout; a razão é a mediana sobre os PRs da razão por PR, com um intervalo bootstrap com semente sobre os PRs e um teste do sinal exato bilateral |
+| Execução completa em monorepo | `uc3-full-run.sh` | kubernetes, módulo inteiro, cache de build aquecido com o cache de resultados do lint esvaziado (20 execuções), e frio (3 execuções); vxlint sempre com `-no-cache` (a primeira sessão o executou com cache, então suas linhas são inválidas) | como em Execuções e estatísticas; as linhas frias não trazem intervalo |
+| Execução completa noturna | nenhum, derivado | a execução completa fria da linha anterior, precificada | aritmética sobre medianas medidas |
+| Vazão da merge queue | nenhum, derivado | PRs por hora que um runner valida um de cada vez: 3600 dividido pelo tempo mediano de relógio por PR das linhas de CI de PR | aritmética sobre medianas medidas |
 
-O estado do cache faz parte de cada cenário. O ciclo interno é uma reexecução com cache dos dois lados: o golangci-lint mantém seus caches de build e de resultado e falha só nos pacotes editados, e o vxlint mantém seu cache de resultado por arquivo do mesmo modo. O CI de pull request em um runner novo e a execução completa a frio começam com todo cache das duas ferramentas vazio; ali `VX_NOCACHE=-no-cache` faz os scripts executarem o vxlint sem o seu cache. O vxlint medido na sessão `usecases-2026-11-22` (main em `048f231`) não tem cache, então suas execuções a quente e a frio fazem o mesmo trabalho.
+O estado do cache faz parte de cada cenário. O ciclo interno é uma reexecução com cache nos dois lados: o golangci-lint mantém seus caches de build e de resultado e erra apenas nos pacotes editados, e o vxlint mantém seu cache de resultado por arquivo do mesmo modo. O CI de pull request em um runner novo e a execução completa fria começam com todos os caches das duas ferramentas vazios; ali `VX_NOCACHE=-no-cache` faz os scripts executarem o vxlint sem o seu cache. O vxlint medido na sessão `usecases-2026-11-22` (main em `048f231`) não tem cache, então suas execuções aquecida e fria fazem o mesmo trabalho.
 
-Antes de qualquer razão, os achados das duas ferramentas são comparados linha a linha para aquele escopo e commit exatos (`parity.sh` para o ciclo interno e a execução completa; as saídas das próprias execuções medidas para o replay de PRs). Um PR cujos achados diferem, ou em que o golangci-lint falha em vez de reportar, é descartado e contado.
+Antes de qualquer razão, os achados das duas ferramentas são comparados linha a linha para aquele escopo e commit exatos (`parity.sh` para o ciclo interno e a execução completa; as saídas das próprias execuções medidas para o replay de PR). Um PR cujos achados diferem, ou em que o golangci-lint falha em vez de reportar, é descartado e contado.
 
-Fora de todo número: o clone, o download de módulos (o cache de módulos continua cheio, o que favorece o golangci-lint, o único lado que precisa de módulos), a restauração do cache (não medida, antes da execução cronometrada), o build e os testes. A sessão de casos de uso mediu o par de lint; suas linhas de formatador e de teste trazem apenas o tempo da ferramenta atual. vxfmt e vxtest contra suas ferramentas atuais são medidos em suas próprias seções de results.md.
+Fora de todos os números: o clone, o download de módulos (o cache de módulos permanece preenchido, o que favorece o golangci-lint, o único lado que precisa de módulos), a restauração do cache (não medida, antes da execução cronometrada), o build e os testes. A sessão de casos de uso mediu o par de lint; suas linhas de formatador trazem apenas o tempo da ferramenta estabelecida. As medições do vxfmt contra suas ferramentas estabelecidas ficam em sua própria seção de results.md.
 
 {/* i18n-section:9ff6a41ab5b2 */}
 
