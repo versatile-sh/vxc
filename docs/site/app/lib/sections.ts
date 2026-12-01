@@ -35,6 +35,7 @@ function spec(names: SidebarNames): Spec[] {
             `${linter}/automatic-fixes`,
             `${linter}/ignore-files`,
             `${linter}/ignore-comments`,
+            `${linter}/false-positives`,
             `${linter}/multi-file-analysis`,
             `${linter}/output-formats`,
             `${linter}/type-aware`,
@@ -53,7 +54,7 @@ function spec(names: SidebarNames): Spec[] {
         { folder: names.configure, items: [`${formatter}/quickstart`, `${formatter}/configuration`, `${formatter}/coding-agents`, `${formatter}/editors`, `${formatter}/ci`] },
         { folder: names.features, items: [`${formatter}/ignore-files`, `${formatter}/ignore-comments`, `${formatter}/sorting`, `${formatter}/beyond-gofmt`] },
         { folder: names.migration, items: [`${formatter}/migrate`] },
-        { folder: names.reference, items: [`${formatter}/cli`, `${formatter}/config-file-reference`, `${formatter}/language-support`, `${formatter}/unsupported-features`] },
+        { folder: names.reference, items: [`${formatter}/cli`, `${formatter}/formatters`, `${formatter}/config-file-reference`, `${formatter}/language-support`, `${formatter}/unsupported-features`] },
       ],
     },
     {

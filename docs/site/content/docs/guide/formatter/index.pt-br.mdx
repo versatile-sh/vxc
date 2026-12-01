@@ -1,16 +1,16 @@
 ---
 title: "vxfmt"
-description: "Um formatador Go que roda gofmt, gofumpt, goimports e gci em uma só passada, idêntico byte a byte a cada um, em paralelo e com cache."
+description: "Um formatador Go que roda gofmt, gofumpt, goimports, gci e golines em uma só passada, idêntico byte a byte a cada um, em paralelo e com cache."
 status: available
 ---
 
-{/* i18n-meta:71594cf73b15 */}
+{/* i18n-meta:8d6b38a59620 */}
 
-{/* i18n-section:2b9062738976 */}
+{/* i18n-section:1729c5916dd6 */}
 
 <ToolBenchmarks tool="vxfmt" compact />
 
-O vxfmt roda gofmt (com `-s` e `-r`), gofumpt, goimports e gci em um só processo. Sua saída é idêntica byte a byte à dos quatro comandos executados um após o outro na ordem do golangci-lint, em versões fixadas: gofmt do Go 1.27.3, gofumpt v0.12.0, goimports do golang.org/x/tools v0.53.0 e gci v0.14.0.
+O vxfmt roda gofmt (com `-s` e `-r`), gofumpt, goimports, gci e golines em um só processo. Sua saída é idêntica byte a byte à dos cinco comandos executados um após o outro na ordem do golangci-lint, em versões fixadas: gofmt do Go 1.27.3, gofumpt v0.12.0, goimports do golang.org/x/tools v0.53.0, gci v0.14.0 e golines v0.16.0. Cada formatador, suas configurações e o equivalente no golangci-lint estão na página [Formatadores](/docs/guide/formatter/formatters).
 
 {/* i18n-section:706249b54b0b */}
 
