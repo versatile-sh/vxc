@@ -20,6 +20,16 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
+// RuleNames returns the name of every revive rule the host can run, in revive order.
+func RuleNames() []string {
+	all := config.AllRules()
+	names := make([]string, len(all))
+	for i, r := range all {
+		names[i] = r.Name()
+	}
+	return names
+}
+
 type reviveRun struct {
 	config lint.Config
 	rules  []lint.Rule

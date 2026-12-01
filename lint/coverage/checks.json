@@ -1,0 +1,1938 @@
+{
+ "gocritic": [
+  {
+   "id": "appendAssign",
+   "description": "Detects suspicious append result assignments",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "appendCombine",
+   "description": "Detects `append` chains to the same slice that can be done in a single `append` call",
+   "tags": [
+    "performance"
+   ]
+  },
+  {
+   "id": "badCond",
+   "description": "Detects suspicious condition expressions",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "badRegexp",
+   "description": "Detects suspicious regexp patterns",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "boolExprSimplify",
+   "description": "Detects bool expressions that can be simplified",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "builtinShadow",
+   "description": "Detects when predeclared identifiers are shadowed in assignments",
+   "tags": [
+    "style",
+    "opinionated"
+   ]
+  },
+  {
+   "id": "builtinShadowDecl",
+   "description": "Detects top-level declarations that shadow the predeclared identifiers",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "captLocal",
+   "description": "Detects capitalized names for local variables",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "caseOrder",
+   "description": "Detects erroneous case order inside switch statements",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "codegenComment",
+   "description": "Detects malformed 'code generated' file comments",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "commentFormatting",
+   "description": "Detects comments with non-idiomatic formatting",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "commentedOutCode",
+   "description": "Detects commented-out code inside function bodies",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "commentedOutImport",
+   "description": "Detects commented-out imports",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "defaultCaseOrder",
+   "description": "Detects when default case in switch isn't on 1st or last position",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "deferInLoop",
+   "description": "Detects loops inside functions that use defer",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "deprecatedComment",
+   "description": "Detects malformed 'deprecated' doc-comments",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "docStub",
+   "description": "Detects comments that silence go lint complaints about doc-comment",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "dupBranchBody",
+   "description": "Detects duplicated branch bodies inside conditional statements",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "dupCase",
+   "description": "Detects duplicated case clauses inside switch or select statements",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "dupImport",
+   "description": "Detects multiple imports of the same package under different aliases",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "dupOption",
+   "description": "Detects duplicated option function arguments in variadic function calls",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "dupSubExpr",
+   "description": "Detects suspicious duplicated sub-expressions",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "elseif",
+   "description": "Detects else with nested if statement that can be replaced with else-if",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "emptyFallthrough",
+   "description": "Detects fallthrough that can be avoided by using multi case values",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "evalOrder",
+   "description": "Detects unwanted dependencies on the evaluation order",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "exitAfterDefer",
+   "description": "Detects calls to exit/fatal inside functions that use defer",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "filepathJoin",
+   "description": "Detects problems in filepath.Join() function calls",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "flagName",
+   "description": "Detects suspicious flag names",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "hexLiteral",
+   "description": "Detects hex literals that have mixed case letter digits",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "hugeParam",
+   "description": "Detects params that incur excessive amount of copying",
+   "tags": [
+    "performance"
+   ]
+  },
+  {
+   "id": "ifElseChain",
+   "description": "Detects repeated if-else statements and suggests to replace them with switch statement",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "importShadow",
+   "description": "Detects when imported package names shadowed in the assignments",
+   "tags": [
+    "style",
+    "opinionated"
+   ]
+  },
+  {
+   "id": "initClause",
+   "description": "Detects non-assignment statements inside if/switch init clause",
+   "tags": [
+    "style",
+    "opinionated",
+    "experimental"
+   ]
+  },
+  {
+   "id": "mapKey",
+   "description": "Detects suspicious map literal keys",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "methodExprCall",
+   "description": "Detects method expression call that can be replaced with a method call",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "nestingReduce",
+   "description": "Finds where nesting level could be reduced",
+   "tags": [
+    "style",
+    "opinionated",
+    "experimental"
+   ]
+  },
+  {
+   "id": "newDeref",
+   "description": "Detects immediate dereferencing of `new` expressions",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "nilValReturn",
+   "description": "Detects return statements those results evaluate to nil",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "octalLiteral",
+   "description": "Detects old-style octal literals",
+   "tags": [
+    "style",
+    "experimental",
+    "opinionated"
+   ]
+  },
+  {
+   "id": "paramTypeCombine",
+   "description": "Detects if function parameters could be combined by type and suggest the way to do it",
+   "tags": [
+    "style",
+    "opinionated"
+   ]
+  },
+  {
+   "id": "ptrToRefParam",
+   "description": "Detects input and output parameters that have a type of pointer to referential type",
+   "tags": [
+    "style",
+    "opinionated",
+    "experimental"
+   ]
+  },
+  {
+   "id": "rangeAppendAll",
+   "description": "Detects append all its data while range it",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "rangeExprCopy",
+   "description": "Detects expensive copies of `for` loop range expressions",
+   "tags": [
+    "performance"
+   ]
+  },
+  {
+   "id": "rangeValCopy",
+   "description": "Detects loops that copy big objects during each iteration",
+   "tags": [
+    "performance"
+   ]
+  },
+  {
+   "id": "regexpPattern",
+   "description": "Detects suspicious regexp patterns",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "regexpSimplify",
+   "description": "Detects regexp patterns that can be simplified",
+   "tags": [
+    "style",
+    "experimental",
+    "opinionated"
+   ]
+  },
+  {
+   "id": "ruleguard",
+   "description": "Runs user-defined rules using ruleguard linter",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "singleCaseSwitch",
+   "description": "Detects switch statements that could be better written as if statement",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "sloppyReassign",
+   "description": "Detects suspicious/confusing re-assignments",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "sloppyTypeAssert",
+   "description": "Detects redundant type assertions",
+   "tags": [
+    "diagnostic"
+   ]
+  },
+  {
+   "id": "sortSlice",
+   "description": "Detects suspicious sort.Slice calls",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "sqlQuery",
+   "description": "Detects issue in Query() and Exec() calls",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "todoCommentWithoutDetail",
+   "description": "Detects TODO comments without detail/assignee",
+   "tags": [
+    "style",
+    "opinionated",
+    "experimental"
+   ]
+  },
+  {
+   "id": "tooManyResultsChecker",
+   "description": "Detects function with too many results",
+   "tags": [
+    "style",
+    "opinionated",
+    "experimental"
+   ]
+  },
+  {
+   "id": "truncateCmp",
+   "description": "Detects potential truncation issues when comparing ints of different sizes",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "typeAssertChain",
+   "description": "Detects repeated type assertions and suggests to replace them with type switch statement",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "typeDefFirst",
+   "description": "Detects method declarations preceding the type definition itself",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "typeSwitchVar",
+   "description": "Detects type switches that can benefit from type guard clause with variable",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "typeUnparen",
+   "description": "Detects unneeded parenthesis inside type expressions and suggests to remove them",
+   "tags": [
+    "style",
+    "opinionated"
+   ]
+  },
+  {
+   "id": "underef",
+   "description": "Detects dereference expressions that can be omitted",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "unlabelStmt",
+   "description": "Detects redundant statement labels",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  },
+  {
+   "id": "unlambda",
+   "description": "Detects function literals that can be simplified",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "id": "unnamedResult",
+   "description": "Detects unnamed results that may benefit from names",
+   "tags": [
+    "style",
+    "opinionated",
+    "experimental"
+   ]
+  },
+  {
+   "id": "unnecessaryBlock",
+   "description": "Detects unnecessary braced statement blocks",
+   "tags": [
+    "style",
+    "opinionated",
+    "experimental"
+   ]
+  },
+  {
+   "id": "unnecessaryDefer",
+   "description": "Detects redundantly deferred calls",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "weakCond",
+   "description": "Detects conditions that are unsafe due to not being exhaustive",
+   "tags": [
+    "diagnostic",
+    "experimental"
+   ]
+  },
+  {
+   "id": "whyNoLint",
+   "description": "Ensures that `//nolint` comments include an explanation",
+   "tags": [
+    "style",
+    "experimental"
+   ]
+  }
+ ],
+ "gosec": [
+  {
+   "id": "G101",
+   "description": "Look for hardcoded credentials"
+  },
+  {
+   "id": "G102",
+   "description": "Bind to all interfaces"
+  },
+  {
+   "id": "G103",
+   "description": "Audit the use of unsafe block"
+  },
+  {
+   "id": "G104",
+   "description": "Audit errors not checked"
+  },
+  {
+   "id": "G106",
+   "description": "Audit the use of ssh.InsecureIgnoreHostKey function"
+  },
+  {
+   "id": "G107",
+   "description": "Url provided to HTTP request as taint input"
+  },
+  {
+   "id": "G108",
+   "description": "Profiling endpoint is automatically exposed"
+  },
+  {
+   "id": "G109",
+   "description": "Converting strconv.Atoi result to int32/int16"
+  },
+  {
+   "id": "G110",
+   "description": "Detect io.Copy instead of io.CopyN when decompression"
+  },
+  {
+   "id": "G111",
+   "description": "Detect http.Dir('/') as a potential risk"
+  },
+  {
+   "id": "G112",
+   "description": "Detect ReadHeaderTimeout not configured as a potential risk"
+  },
+  {
+   "id": "G113",
+   "description": "HTTP request smuggling via conflicting headers or bare LF in body parsing"
+  },
+  {
+   "id": "G114",
+   "description": "Use of net/http serve function that has no support for setting timeouts"
+  },
+  {
+   "id": "G115",
+   "description": "Type conversion which leads to integer overflow"
+  },
+  {
+   "id": "G116",
+   "description": "Detect Trojan Source attacks using bidirectional Unicode characters"
+  },
+  {
+   "id": "G117",
+   "description": "Potential exposure of secrets via JSON/YAML/XML/TOML marshaling"
+  },
+  {
+   "id": "G118",
+   "description": "Context propagation failure leading to goroutine/resource leaks"
+  },
+  {
+   "id": "G119",
+   "description": "Unsafe redirect policy may propagate sensitive headers"
+  },
+  {
+   "id": "G120",
+   "description": "Unbounded form parsing in HTTP handlers can cause memory exhaustion"
+  },
+  {
+   "id": "G121",
+   "description": "Unsafe CrossOriginProtection bypass patterns"
+  },
+  {
+   "id": "G122",
+   "description": "Filesystem TOCTOU race risk in filepath.Walk/WalkDir callbacks"
+  },
+  {
+   "id": "G123",
+   "description": "TLS resumption may bypass VerifyPeerCertificate when VerifyConnection is unset"
+  },
+  {
+   "id": "G124",
+   "description": "Insecure HTTP cookie configuration missing Secure, HttpOnly, or SameSite attributes"
+  },
+  {
+   "id": "G201",
+   "description": "SQL query construction using format string"
+  },
+  {
+   "id": "G202",
+   "description": "SQL query construction using string concatenation"
+  },
+  {
+   "id": "G203",
+   "description": "Use of unescaped data in HTML templates"
+  },
+  {
+   "id": "G204",
+   "description": "Audit use of command execution"
+  },
+  {
+   "id": "G301",
+   "description": "Poor file permissions used when creating a directory"
+  },
+  {
+   "id": "G302",
+   "description": "Poor file permissions used when creation file or using chmod"
+  },
+  {
+   "id": "G303",
+   "description": "Creating tempfile using a predictable path"
+  },
+  {
+   "id": "G304",
+   "description": "File path provided as taint input"
+  },
+  {
+   "id": "G305",
+   "description": "File path traversal when extracting zip archive"
+  },
+  {
+   "id": "G306",
+   "description": "Poor file permissions used when writing to a file"
+  },
+  {
+   "id": "G307",
+   "description": "Poor file permissions used when creating a file with os.Create"
+  },
+  {
+   "id": "G401",
+   "description": "Detect the usage of MD5 or SHA1"
+  },
+  {
+   "id": "G402",
+   "description": "Look for bad TLS connection settings"
+  },
+  {
+   "id": "G403",
+   "description": "Ensure minimum RSA key length of 2048 bits"
+  },
+  {
+   "id": "G404",
+   "description": "Insecure random number source (rand)"
+  },
+  {
+   "id": "G405",
+   "description": "Detect the usage of DES or RC4"
+  },
+  {
+   "id": "G406",
+   "description": "Detect the usage of deprecated MD4 or RIPEMD160"
+  },
+  {
+   "id": "G407",
+   "description": "Use of hardcoded IV/nonce for encryption"
+  },
+  {
+   "id": "G408",
+   "description": "Stateful misuse of ssh.PublicKeyCallback leading to auth bypass"
+  },
+  {
+   "id": "G501",
+   "description": "Import blocklist: crypto/md5"
+  },
+  {
+   "id": "G502",
+   "description": "Import blocklist: crypto/des"
+  },
+  {
+   "id": "G503",
+   "description": "Import blocklist: crypto/rc4"
+  },
+  {
+   "id": "G504",
+   "description": "Import blocklist: net/http/cgi"
+  },
+  {
+   "id": "G505",
+   "description": "Import blocklist: crypto/sha1"
+  },
+  {
+   "id": "G506",
+   "description": "Import blocklist: golang.org/x/crypto/md4"
+  },
+  {
+   "id": "G507",
+   "description": "Import blocklist: golang.org/x/crypto/ripemd160"
+  },
+  {
+   "id": "G601",
+   "description": "Implicit memory aliasing in RangeStmt"
+  },
+  {
+   "id": "G602",
+   "description": "Possible slice bounds out of range"
+  },
+  {
+   "id": "G701",
+   "description": "SQL injection via taint analysis"
+  },
+  {
+   "id": "G702",
+   "description": "Command injection via taint analysis"
+  },
+  {
+   "id": "G703",
+   "description": "Path traversal via taint analysis"
+  },
+  {
+   "id": "G704",
+   "description": "SSRF via taint analysis"
+  },
+  {
+   "id": "G705",
+   "description": "XSS via taint analysis"
+  },
+  {
+   "id": "G706",
+   "description": "Log injection via taint analysis"
+  },
+  {
+   "id": "G707",
+   "description": "SMTP command/header injection via taint analysis"
+  },
+  {
+   "id": "G708",
+   "description": "Server-side template injection via taint analysis"
+  },
+  {
+   "id": "G709",
+   "description": "Unsafe deserialization of untrusted data via taint analysis"
+  },
+  {
+   "id": "G710",
+   "description": "Open redirect via taint analysis"
+  }
+ ],
+ "govet": [
+  {
+   "id": "appends",
+   "description": "check for missing values after append"
+  },
+  {
+   "id": "asmdecl",
+   "description": "report mismatches between assembly files and Go declarations"
+  },
+  {
+   "id": "assign",
+   "description": "check for useless assignments"
+  },
+  {
+   "id": "atomic",
+   "description": "check for common mistakes using the sync/atomic package"
+  },
+  {
+   "id": "atomicalign",
+   "description": "check for non-64-bits-aligned arguments to sync/atomic functions"
+  },
+  {
+   "id": "bools",
+   "description": "check for common mistakes involving boolean operators"
+  },
+  {
+   "id": "buildtag",
+   "description": "check //go:build and // +build directives"
+  },
+  {
+   "id": "cgocall",
+   "description": "detect some violations of the cgo pointer passing rules"
+  },
+  {
+   "id": "composites",
+   "description": "check for unkeyed composite literals"
+  },
+  {
+   "id": "copylocks",
+   "description": "check for locks erroneously passed by value"
+  },
+  {
+   "id": "deepequalerrors",
+   "description": "check for calls of reflect.DeepEqual on error values"
+  },
+  {
+   "id": "defers",
+   "description": "report common mistakes in defer statements"
+  },
+  {
+   "id": "directive",
+   "description": "check Go toolchain directives such as //go:debug"
+  },
+  {
+   "id": "errorsas",
+   "description": "report passing non-pointer or non-error values to errors.As"
+  },
+  {
+   "id": "fieldalignment",
+   "description": "find structs that would use less memory if their fields were sorted"
+  },
+  {
+   "id": "findcall",
+   "description": "find calls to a particular function"
+  },
+  {
+   "id": "framepointer",
+   "description": "report assembly that clobbers the frame pointer before saving it"
+  },
+  {
+   "id": "hostport",
+   "description": "check format of addresses passed to net.Dial"
+  },
+  {
+   "id": "httpmux",
+   "description": "report using Go 1.22 enhanced ServeMux patterns in older Go versions"
+  },
+  {
+   "id": "httpresponse",
+   "description": "check for mistakes using HTTP responses"
+  },
+  {
+   "id": "ifaceassert",
+   "description": "detect impossible interface-to-interface type assertions"
+  },
+  {
+   "id": "inline",
+   "description": "apply fixes based on 'go:fix inline' comment directives"
+  },
+  {
+   "id": "loopclosure",
+   "description": "check references to loop variables from within nested functions"
+  },
+  {
+   "id": "lostcancel",
+   "description": "check cancel func returned by context.WithCancel is called"
+  },
+  {
+   "id": "nilfunc",
+   "description": "check for useless comparisons between functions and nil"
+  },
+  {
+   "id": "nilness",
+   "description": "check for redundant or impossible nil comparisons"
+  },
+  {
+   "id": "printf",
+   "description": "check consistency of Printf format strings and arguments"
+  },
+  {
+   "id": "reflectvaluecompare",
+   "description": "check for comparing reflect.Value values with == or reflect.DeepEqual"
+  },
+  {
+   "id": "shadow",
+   "description": "check for possible unintended shadowing of variables"
+  },
+  {
+   "id": "shift",
+   "description": "check for shifts that equal or exceed the width of the integer"
+  },
+  {
+   "id": "sigchanyzer",
+   "description": "check for unbuffered channel of os.Signal"
+  },
+  {
+   "id": "slog",
+   "description": "check for invalid structured logging calls"
+  },
+  {
+   "id": "sortslice",
+   "description": "check the argument type of sort.Slice"
+  },
+  {
+   "id": "stdmethods",
+   "description": "check signature of methods of well-known interfaces"
+  },
+  {
+   "id": "stdversion",
+   "description": "report uses of too-new standard library symbols"
+  },
+  {
+   "id": "stringintconv",
+   "description": "check for string(int) conversions"
+  },
+  {
+   "id": "structtag",
+   "description": "check that struct field tags conform to reflect.StructTag.Get"
+  },
+  {
+   "id": "testinggoroutine",
+   "description": "report calls to (*testing.T).Fatal from goroutines started by a test"
+  },
+  {
+   "id": "tests",
+   "description": "check for common mistaken usages of tests and examples"
+  },
+  {
+   "id": "timeformat",
+   "description": "check for calls of (time.Time).Format or time.Parse with 2006-02-01"
+  },
+  {
+   "id": "unmarshal",
+   "description": "report passing non-pointer or non-interface values to unmarshal"
+  },
+  {
+   "id": "unreachable",
+   "description": "check for unreachable code"
+  },
+  {
+   "id": "unsafeptr",
+   "description": "check for invalid conversions of uintptr to unsafe.Pointer"
+  },
+  {
+   "id": "unusedresult",
+   "description": "check for unused results of calls to some functions"
+  },
+  {
+   "id": "unusedwrite",
+   "description": "checks for unused writes"
+  },
+  {
+   "id": "waitgroup",
+   "description": "check for misuses of sync.WaitGroup"
+  }
+ ],
+ "revive": [
+  {
+   "id": "add-constant"
+  },
+  {
+   "id": "argument-limit"
+  },
+  {
+   "id": "atomic"
+  },
+  {
+   "id": "banned-characters"
+  },
+  {
+   "id": "bare-return"
+  },
+  {
+   "id": "blank-imports"
+  },
+  {
+   "id": "bool-literal-in-expr"
+  },
+  {
+   "id": "call-to-gc"
+  },
+  {
+   "id": "cognitive-complexity"
+  },
+  {
+   "id": "comment-spacings"
+  },
+  {
+   "id": "comments-density"
+  },
+  {
+   "id": "confusing-naming"
+  },
+  {
+   "id": "confusing-results"
+  },
+  {
+   "id": "constant-logical-expr"
+  },
+  {
+   "id": "context-as-argument"
+  },
+  {
+   "id": "context-keys-type"
+  },
+  {
+   "id": "cyclomatic"
+  },
+  {
+   "id": "datarace"
+  },
+  {
+   "id": "deep-exit"
+  },
+  {
+   "id": "defer"
+  },
+  {
+   "id": "dot-imports"
+  },
+  {
+   "id": "duplicated-imports"
+  },
+  {
+   "id": "early-return"
+  },
+  {
+   "id": "empty-block"
+  },
+  {
+   "id": "empty-lines"
+  },
+  {
+   "id": "enforce-map-style"
+  },
+  {
+   "id": "enforce-repeated-arg-type-style"
+  },
+  {
+   "id": "enforce-slice-style"
+  },
+  {
+   "id": "enforce-switch-style"
+  },
+  {
+   "id": "epoch-naming"
+  },
+  {
+   "id": "error-naming"
+  },
+  {
+   "id": "error-return"
+  },
+  {
+   "id": "error-strings"
+  },
+  {
+   "id": "errorf"
+  },
+  {
+   "id": "exported"
+  },
+  {
+   "id": "file-header"
+  },
+  {
+   "id": "file-length-limit"
+  },
+  {
+   "id": "filename-format"
+  },
+  {
+   "id": "flag-parameter"
+  },
+  {
+   "id": "forbidden-call-in-wg-go"
+  },
+  {
+   "id": "function-length"
+  },
+  {
+   "id": "function-result-limit"
+  },
+  {
+   "id": "get-return"
+  },
+  {
+   "id": "identical-branches"
+  },
+  {
+   "id": "identical-ifelseif-branches"
+  },
+  {
+   "id": "identical-ifelseif-conditions"
+  },
+  {
+   "id": "identical-switch-branches"
+  },
+  {
+   "id": "identical-switch-conditions"
+  },
+  {
+   "id": "if-return"
+  },
+  {
+   "id": "import-alias-naming"
+  },
+  {
+   "id": "import-shadowing"
+  },
+  {
+   "id": "imports-blocklist"
+  },
+  {
+   "id": "increment-decrement"
+  },
+  {
+   "id": "indent-error-flow"
+  },
+  {
+   "id": "inefficient-map-lookup"
+  },
+  {
+   "id": "line-length-limit"
+  },
+  {
+   "id": "marshal-receiver"
+  },
+  {
+   "id": "max-control-nesting"
+  },
+  {
+   "id": "max-public-structs"
+  },
+  {
+   "id": "modifies-parameter"
+  },
+  {
+   "id": "modifies-value-receiver"
+  },
+  {
+   "id": "multiline-if-init"
+  },
+  {
+   "id": "nested-structs"
+  },
+  {
+   "id": "optimize-operands-order"
+  },
+  {
+   "id": "package-comments"
+  },
+  {
+   "id": "package-directory-mismatch"
+  },
+  {
+   "id": "package-naming"
+  },
+  {
+   "id": "range"
+  },
+  {
+   "id": "range-val-address"
+  },
+  {
+   "id": "range-val-in-closure"
+  },
+  {
+   "id": "receiver-naming"
+  },
+  {
+   "id": "redefines-builtin-id"
+  },
+  {
+   "id": "redundant-build-tag"
+  },
+  {
+   "id": "redundant-import-alias"
+  },
+  {
+   "id": "redundant-test-main-exit"
+  },
+  {
+   "id": "string-format"
+  },
+  {
+   "id": "string-of-int"
+  },
+  {
+   "id": "struct-tag"
+  },
+  {
+   "id": "superfluous-else"
+  },
+  {
+   "id": "time-date"
+  },
+  {
+   "id": "time-equal"
+  },
+  {
+   "id": "time-naming"
+  },
+  {
+   "id": "unchecked-type-assertion"
+  },
+  {
+   "id": "unconditional-recursion"
+  },
+  {
+   "id": "unexported-naming"
+  },
+  {
+   "id": "unexported-return"
+  },
+  {
+   "id": "unhandled-error"
+  },
+  {
+   "id": "unnecessary-format"
+  },
+  {
+   "id": "unnecessary-if"
+  },
+  {
+   "id": "unnecessary-stmt"
+  },
+  {
+   "id": "unreachable-code"
+  },
+  {
+   "id": "unsecure-url-scheme"
+  },
+  {
+   "id": "unused-parameter"
+  },
+  {
+   "id": "unused-receiver"
+  },
+  {
+   "id": "use-any"
+  },
+  {
+   "id": "use-errors-new"
+  },
+  {
+   "id": "use-fmt-print"
+  },
+  {
+   "id": "use-slices-concat"
+  },
+  {
+   "id": "use-slices-sort"
+  },
+  {
+   "id": "use-waitgroup-go"
+  },
+  {
+   "id": "useless-break"
+  },
+  {
+   "id": "useless-fallthrough"
+  },
+  {
+   "id": "var-declaration"
+  },
+  {
+   "id": "var-naming"
+  },
+  {
+   "id": "waitgroup-by-value"
+  }
+ ],
+ "staticcheck": [
+  {
+   "id": "SA1000",
+   "description": "Invalid regular expression"
+  },
+  {
+   "id": "SA1001",
+   "description": "Invalid template"
+  },
+  {
+   "id": "SA1002",
+   "description": "Invalid format in `time.Parse`"
+  },
+  {
+   "id": "SA1003",
+   "description": "Unsupported argument to functions in `encoding/binary`"
+  },
+  {
+   "id": "SA1004",
+   "description": "Suspiciously small untyped constant in `time.Sleep`"
+  },
+  {
+   "id": "SA1005",
+   "description": "Invalid first argument to `exec.Command`"
+  },
+  {
+   "id": "SA1006",
+   "description": "`Printf` with dynamic first argument and no further arguments"
+  },
+  {
+   "id": "SA1007",
+   "description": "Invalid URL in `net/url.Parse`"
+  },
+  {
+   "id": "SA1008",
+   "description": "Non-canonical key in `http.Header` map"
+  },
+  {
+   "id": "SA1010",
+   "description": "`(*regexp.Regexp).FindAll` called with `n == 0`, which will always return zero results"
+  },
+  {
+   "id": "SA1011",
+   "description": "Various methods in the `strings` package expect valid UTF-8, but invalid input is provided"
+  },
+  {
+   "id": "SA1012",
+   "description": "A nil `context.Context` is being passed to a function, consider using `context.TODO` instead"
+  },
+  {
+   "id": "SA1013",
+   "description": "`io.Seeker.Seek` is being called with the whence constant as the first argument, but it should be the second"
+  },
+  {
+   "id": "SA1014",
+   "description": "Non-pointer value passed to `Unmarshal` or `Decode`"
+  },
+  {
+   "id": "SA1015",
+   "description": "Using `time.Tick` in a way that will leak. Consider using `time.NewTicker`, and only use `time.Tick` in tests, commands and endless functions"
+  },
+  {
+   "id": "SA1016",
+   "description": "Trapping a signal that cannot be trapped"
+  },
+  {
+   "id": "SA1017",
+   "description": "Channels used with `os/signal.Notify` should be buffered"
+  },
+  {
+   "id": "SA1018",
+   "description": "`strings.Replace` called with `n == 0`, which does nothing"
+  },
+  {
+   "id": "SA1019",
+   "description": "Using a deprecated function, variable, constant or field"
+  },
+  {
+   "id": "SA1020",
+   "description": "Using an invalid host:port pair with a `net.Listen`-related function"
+  },
+  {
+   "id": "SA1021",
+   "description": "Using `bytes.Equal` to compare two `net.IP`"
+  },
+  {
+   "id": "SA1023",
+   "description": "Modifying the buffer in an `io.Writer` implementation"
+  },
+  {
+   "id": "SA1024",
+   "description": "A string cutset contains duplicate characters"
+  },
+  {
+   "id": "SA1025",
+   "description": "It is not possible to use `(*time.Timer).Reset`'s return value correctly"
+  },
+  {
+   "id": "SA1026",
+   "description": "Cannot marshal channels or functions"
+  },
+  {
+   "id": "SA1027",
+   "description": "Atomic access to 64-bit variable must be 64-bit aligned"
+  },
+  {
+   "id": "SA1028",
+   "description": "`sort.Slice` can only be used on slices"
+  },
+  {
+   "id": "SA1029",
+   "description": "Inappropriate key in call to `context.WithValue`"
+  },
+  {
+   "id": "SA1030",
+   "description": "Invalid argument in call to a `strconv` function"
+  },
+  {
+   "id": "SA1031",
+   "description": "Overlapping byte slices passed to an encoder"
+  },
+  {
+   "id": "SA1032",
+   "description": "Wrong order of arguments to `errors.Is`"
+  },
+  {
+   "id": "SA2000",
+   "description": "`(*sync.WaitGroup).Add` called inside the goroutine, leading to a race condition"
+  },
+  {
+   "id": "SA2001",
+   "description": "Empty critical section, did you mean to defer the unlock?"
+  },
+  {
+   "id": "SA2002",
+   "description": "Called `testing.T.FailNow` or `SkipNow` in a goroutine, which isn't allowed"
+  },
+  {
+   "id": "SA2003",
+   "description": "Deferred `Lock` right after locking, likely meant to defer `Unlock` instead"
+  },
+  {
+   "id": "SA3000",
+   "description": "`TestMain` doesn't call `os.Exit`, hiding test failures"
+  },
+  {
+   "id": "SA3001",
+   "description": "Assigning to `b.N` in benchmarks distorts the results"
+  },
+  {
+   "id": "SA4000",
+   "description": "Binary operator has identical expressions on both sides"
+  },
+  {
+   "id": "SA4001",
+   "description": "`\u0026*x` gets simplified to `x`, it does not copy `x`"
+  },
+  {
+   "id": "SA4003",
+   "description": "Comparing unsigned values against negative values is pointless"
+  },
+  {
+   "id": "SA4004",
+   "description": "The loop exits unconditionally after one iteration"
+  },
+  {
+   "id": "SA4005",
+   "description": "Field assignment that will never be observed. Did you mean to use a pointer receiver?"
+  },
+  {
+   "id": "SA4006",
+   "description": "A value assigned to a variable is never read before being overwritten. Forgotten error check or dead code?"
+  },
+  {
+   "id": "SA4008",
+   "description": "The variable in the loop condition never changes, are you incrementing the wrong variable?"
+  },
+  {
+   "id": "SA4009",
+   "description": "A function argument is overwritten before its first use"
+  },
+  {
+   "id": "SA4010",
+   "description": "The result of `append` will never be observed anywhere"
+  },
+  {
+   "id": "SA4011",
+   "description": "Break statement with no effect. Did you mean to break out of an outer loop?"
+  },
+  {
+   "id": "SA4012",
+   "description": "Comparing a value against NaN even though no value is equal to NaN"
+  },
+  {
+   "id": "SA4013",
+   "description": "Negating a boolean twice (`!!b`) is the same as writing `b`. This is either redundant, or a typo."
+  },
+  {
+   "id": "SA4014",
+   "description": "An if/else if chain has repeated conditions and no side-effects; if the condition didn't match the first time, it won't match the second time, either"
+  },
+  {
+   "id": "SA4015",
+   "description": "Calling functions like `math.Ceil` on floats converted from integers doesn't do anything useful"
+  },
+  {
+   "id": "SA4016",
+   "description": "Certain bitwise operations, such as `x ^ 0`, do not do anything useful"
+  },
+  {
+   "id": "SA4017",
+   "description": "Discarding the return values of a function without side effects, making the call pointless"
+  },
+  {
+   "id": "SA4018",
+   "description": "Self-assignment of variables"
+  },
+  {
+   "id": "SA4019",
+   "description": "Multiple, identical build constraints in the same file"
+  },
+  {
+   "id": "SA4020",
+   "description": "Unreachable case clause in a type switch"
+  },
+  {
+   "id": "SA4021",
+   "description": "`x = append(y)` is equivalent to `x = y`"
+  },
+  {
+   "id": "SA4022",
+   "description": "Comparing the address of a variable against nil"
+  },
+  {
+   "id": "SA4023",
+   "description": "Impossible comparison of interface value with untyped nil"
+  },
+  {
+   "id": "SA4024",
+   "description": "Checking for impossible return value from a builtin function"
+  },
+  {
+   "id": "SA4025",
+   "description": "Integer division of literals that results in zero"
+  },
+  {
+   "id": "SA4026",
+   "description": "Go constants cannot express negative zero"
+  },
+  {
+   "id": "SA4027",
+   "description": "`(*net/url.URL).Query` returns a copy, modifying it doesn't change the URL"
+  },
+  {
+   "id": "SA4028",
+   "description": "`x % 1` is always zero"
+  },
+  {
+   "id": "SA4029",
+   "description": "Ineffective attempt at sorting slice"
+  },
+  {
+   "id": "SA4030",
+   "description": "Ineffective attempt at generating random number"
+  },
+  {
+   "id": "SA4031",
+   "description": "Checking never-nil value against nil"
+  },
+  {
+   "id": "SA4032",
+   "description": "Comparing `runtime.GOOS` or `runtime.GOARCH` against impossible value"
+  },
+  {
+   "id": "SA5000",
+   "description": "Assignment to nil map"
+  },
+  {
+   "id": "SA5001",
+   "description": "Deferring `Close` before checking for a possible error"
+  },
+  {
+   "id": "SA5002",
+   "description": "The empty for loop (`for {}`) spins and can block the scheduler"
+  },
+  {
+   "id": "SA5003",
+   "description": "Defers in infinite loops will never execute"
+  },
+  {
+   "id": "SA5004",
+   "description": "`for { select { ...` with an empty default branch spins"
+  },
+  {
+   "id": "SA5005",
+   "description": "The finalizer references the finalized object, preventing garbage collection"
+  },
+  {
+   "id": "SA5007",
+   "description": "Infinite recursive call"
+  },
+  {
+   "id": "SA5008",
+   "description": "Invalid struct tag"
+  },
+  {
+   "id": "SA5009",
+   "description": "Invalid Printf call"
+  },
+  {
+   "id": "SA5010",
+   "description": "Impossible type assertion"
+  },
+  {
+   "id": "SA5012",
+   "description": "Passing odd-sized slice to function expecting even size"
+  },
+  {
+   "id": "SA6000",
+   "description": "Using `regexp.Match` or related in a loop, should use `regexp.Compile`"
+  },
+  {
+   "id": "SA6001",
+   "description": "Missing an optimization opportunity when indexing maps by byte slices"
+  },
+  {
+   "id": "SA6002",
+   "description": "Storing non-pointer values in `sync.Pool` allocates memory"
+  },
+  {
+   "id": "SA6003",
+   "description": "Converting a string to a slice of runes before ranging over it"
+  },
+  {
+   "id": "SA6005",
+   "description": "Inefficient string comparison with `strings.ToLower` or `strings.ToUpper`"
+  },
+  {
+   "id": "SA6006",
+   "description": "Using io.WriteString to write `[]byte`"
+  },
+  {
+   "id": "SA9001",
+   "description": "Defers in range loops may not run when you expect them to"
+  },
+  {
+   "id": "SA9002",
+   "description": "Using a non-octal `os.FileMode` that looks like it was meant to be in octal."
+  },
+  {
+   "id": "SA9003",
+   "description": "Empty body in an if or else branch",
+   "tags": [
+    "non-default"
+   ]
+  },
+  {
+   "id": "SA9004",
+   "description": "Only the first constant has an explicit type"
+  },
+  {
+   "id": "SA9005",
+   "description": "Trying to marshal a struct with no public fields nor custom marshaling"
+  },
+  {
+   "id": "SA9006",
+   "description": "Dubious bit shifting of a fixed size integer value"
+  },
+  {
+   "id": "SA9007",
+   "description": "Deleting a directory that shouldn't be deleted"
+  },
+  {
+   "id": "SA9008",
+   "description": "`else` branch of a type assertion is probably not reading the right value"
+  },
+  {
+   "id": "SA9009",
+   "description": "Ineffectual Go compiler directive"
+  },
+  {
+   "id": "SA9010",
+   "description": "Returned function should be called in defer"
+  },
+  {
+   "id": "S1000",
+   "description": "Use plain channel send or receive instead of single-case select"
+  },
+  {
+   "id": "S1001",
+   "description": "Replace for loop with call to copy"
+  },
+  {
+   "id": "S1002",
+   "description": "Omit comparison with boolean constant"
+  },
+  {
+   "id": "S1003",
+   "description": "Replace call to `strings.Index` with `strings.Contains`"
+  },
+  {
+   "id": "S1004",
+   "description": "Replace call to `bytes.Compare` with `bytes.Equal`"
+  },
+  {
+   "id": "S1005",
+   "description": "Drop unnecessary use of the blank identifier"
+  },
+  {
+   "id": "S1006",
+   "description": "Use `for { ... }` for infinite loops"
+  },
+  {
+   "id": "S1007",
+   "description": "Simplify regular expression by using raw string literal"
+  },
+  {
+   "id": "S1008",
+   "description": "Simplify returning boolean expression"
+  },
+  {
+   "id": "S1009",
+   "description": "Omit redundant nil check on slices, maps, and channels"
+  },
+  {
+   "id": "S1010",
+   "description": "Omit default slice index"
+  },
+  {
+   "id": "S1011",
+   "description": "Use a single `append` to concatenate two slices"
+  },
+  {
+   "id": "S1012",
+   "description": "Replace `time.Now().Sub(x)` with `time.Since(x)`"
+  },
+  {
+   "id": "S1016",
+   "description": "Use a type conversion instead of manually copying struct fields"
+  },
+  {
+   "id": "S1017",
+   "description": "Replace manual trimming with `strings.TrimPrefix`"
+  },
+  {
+   "id": "S1018",
+   "description": "Use `copy` for sliding elements"
+  },
+  {
+   "id": "S1019",
+   "description": "Simplify `make` call by omitting redundant arguments"
+  },
+  {
+   "id": "S1020",
+   "description": "Omit redundant nil check in type assertion"
+  },
+  {
+   "id": "S1021",
+   "description": "Merge variable declaration and assignment"
+  },
+  {
+   "id": "S1023",
+   "description": "Omit redundant control flow"
+  },
+  {
+   "id": "S1024",
+   "description": "Replace `x.Sub(time.Now())` with `time.Until(x)`"
+  },
+  {
+   "id": "S1025",
+   "description": "Don't use `fmt.Sprintf(\"%s\", x)` unnecessarily"
+  },
+  {
+   "id": "S1028",
+   "description": "Simplify error construction with `fmt.Errorf`"
+  },
+  {
+   "id": "S1029",
+   "description": "Range over the string directly"
+  },
+  {
+   "id": "S1030",
+   "description": "Use `bytes.Buffer.String` or `bytes.Buffer.Bytes`"
+  },
+  {
+   "id": "S1031",
+   "description": "Omit redundant nil check around loop"
+  },
+  {
+   "id": "S1032",
+   "description": "Use `sort.Ints(x)`, `sort.Float64s(x)`, and `sort.Strings(x)`"
+  },
+  {
+   "id": "S1033",
+   "description": "Unnecessary guard around call to `delete`"
+  },
+  {
+   "id": "S1034",
+   "description": "Use result of type assertion to simplify cases"
+  },
+  {
+   "id": "S1035",
+   "description": "Redundant call to `net/http.CanonicalHeaderKey` in method call on `net/http.Header`"
+  },
+  {
+   "id": "S1036",
+   "description": "Unnecessary guard around map access"
+  },
+  {
+   "id": "S1037",
+   "description": "Elaborate way of sleeping"
+  },
+  {
+   "id": "S1038",
+   "description": "Unnecessarily complex way of printing formatted string"
+  },
+  {
+   "id": "S1039",
+   "description": "Unnecessary use of `fmt.Sprint`"
+  },
+  {
+   "id": "S1040",
+   "description": "Type assertion to current type"
+  },
+  {
+   "id": "ST1000",
+   "description": "Incorrect or missing package comment",
+   "tags": [
+    "non-default"
+   ]
+  },
+  {
+   "id": "ST1001",
+   "description": "Dot imports are discouraged"
+  },
+  {
+   "id": "ST1003",
+   "description": "Poorly chosen identifier",
+   "tags": [
+    "non-default"
+   ]
+  },
+  {
+   "id": "ST1005",
+   "description": "Incorrectly formatted error string"
+  },
+  {
+   "id": "ST1006",
+   "description": "Poorly chosen receiver name"
+  },
+  {
+   "id": "ST1008",
+   "description": "A function's error value should be its last return value"
+  },
+  {
+   "id": "ST1011",
+   "description": "Poorly chosen name for variable of type `time.Duration`"
+  },
+  {
+   "id": "ST1012",
+   "description": "Poorly chosen name for error variable"
+  },
+  {
+   "id": "ST1013",
+   "description": "Should use constants for HTTP error codes, not magic numbers"
+  },
+  {
+   "id": "ST1015",
+   "description": "A switch's default case should be the first or last case"
+  },
+  {
+   "id": "ST1016",
+   "description": "Use consistent method receiver names",
+   "tags": [
+    "non-default"
+   ]
+  },
+  {
+   "id": "ST1017",
+   "description": "Don't use Yoda conditions"
+  },
+  {
+   "id": "ST1018",
+   "description": "Avoid zero-width and control characters in string literals"
+  },
+  {
+   "id": "ST1019",
+   "description": "Importing the same package multiple times"
+  },
+  {
+   "id": "ST1020",
+   "description": "The documentation of an exported function should start with the function's name",
+   "tags": [
+    "non-default"
+   ]
+  },
+  {
+   "id": "ST1021",
+   "description": "The documentation of an exported type should start with type's name",
+   "tags": [
+    "non-default"
+   ]
+  },
+  {
+   "id": "ST1022",
+   "description": "The documentation of an exported variable or constant should start with variable's name",
+   "tags": [
+    "non-default"
+   ]
+  },
+  {
+   "id": "ST1023",
+   "description": "Redundant type in variable declaration",
+   "tags": [
+    "non-default"
+   ]
+  },
+  {
+   "id": "QF1001",
+   "description": "Apply De Morgan's law"
+  },
+  {
+   "id": "QF1002",
+   "description": "Convert untagged switch to tagged switch"
+  },
+  {
+   "id": "QF1003",
+   "description": "Convert if/else-if chain to tagged switch"
+  },
+  {
+   "id": "QF1004",
+   "description": "Use `strings.ReplaceAll` instead of `strings.Replace` with `n == -1`"
+  },
+  {
+   "id": "QF1005",
+   "description": "Expand call to `math.Pow`"
+  },
+  {
+   "id": "QF1006",
+   "description": "Lift `if`+`break` into loop condition"
+  },
+  {
+   "id": "QF1007",
+   "description": "Merge conditional assignment into variable declaration"
+  },
+  {
+   "id": "QF1008",
+   "description": "Omit embedded fields from selector expression"
+  },
+  {
+   "id": "QF1009",
+   "description": "Use `time.Time.Equal` instead of `==` operator"
+  },
+  {
+   "id": "QF1010",
+   "description": "Convert slice of bytes to string when printing it"
+  },
+  {
+   "id": "QF1011",
+   "description": "Omit redundant type from variable declaration"
+  },
+  {
+   "id": "QF1012",
+   "description": "Use `fmt.Fprintf(x, ...)` instead of `x.Write(fmt.Sprintf(...))`"
+  }
+ ]
+}

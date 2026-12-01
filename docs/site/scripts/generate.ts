@@ -6,11 +6,15 @@ import { hiddenTools, isToolShown } from "../src/visibility";
 import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle, stripComments } from "../src/markdown";
 import { usageTable } from "./vxlint-usage";
 import { releasesPage, writePartials } from "./changes";
+import { linterMeta, linterReferences } from "./linter-reference";
+import { assemble, readSource } from "../src/i18n";
 
 const repo = join(import.meta.dir, "../../..");
 const out = join(import.meta.dir, "../content/docs");
 const read = (path: string) => readFileSync(join(repo, path), "utf8");
 const written: string[] = [];
+
+type Fields = { title: string; description: string; status?: string; draft?: boolean };
 
 const hiddenName = new RegExp(`\\b(${hiddenTools.join("|")})\\b`, "i");
 const hiddenListed = new RegExp(`(,| and| or)\\s*(\`(${hiddenTools.join("|")})[^\`]*\`|\\b(${hiddenTools.join("|")})\\b)(?![\\w'-])(\\s*\\([^)]*\\))?|\`[^\`]*(${hiddenTools.join("|")})[^\`]*\`,\\s*|\\b(${hiddenTools.join("|")}),\\s*`, "gi");
@@ -127,7 +131,7 @@ function dropHidden(body: string, path: string): string {
   return out.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
-function page(path: string, fm: { title: string; description: string; status?: string; draft?: boolean }, body: string, from: string) {
+function page(path: string, fm: Fields, body: string, from: string, pt?: { fm: Fields; body: string }) {
   const lines = ["---", `title: ${JSON.stringify(fm.title)}`, `description: ${JSON.stringify(fm.description)}`];
   if (fm.status) lines.push(`status: ${fm.status}`);
   if (fm.draft) lines.push("draft: true");
@@ -135,8 +139,20 @@ function page(path: string, fm: { title: string; description: string; status?: s
   const file = join(out, `${path}.mdx`);
   mkdirSync(dirname(file), { recursive: true });
   if (/^(guide\/linter\/|guide\/benchmarks$|learn\/benchmark-methodology$|learn\/performance$)/.test(path) && internal.test(body)) fail(`${path} names an internal tool`);
-  writeFileSync(file, lines.join("\n"));
+  const en = lines.join("\n");
+  writeFileSync(file, en);
   written.push(relative(out, file));
+  if (pt) writeFileSync(file.replace(/\.mdx$/, ".pt-br.mdx"), twin(en, pt, path, from));
+}
+
+function twin(en: string, pt: { fm: Fields; body: string }, path: string, from: string): string {
+  const source = readSource(en);
+  const ptLines = ["---", `title: ${JSON.stringify(pt.fm.title)}`, `description: ${JSON.stringify(pt.fm.description)}`, `source: ${JSON.stringify(from)}`, "---", "", pt.body.trim(), ""];
+  const translated = readSource(ptLines.join("\n"));
+  if (translated.sections.length !== source.sections.length) fail(`${path}: the pt-br text has ${translated.sections.length} sections, the English ${source.sections.length}`);
+  const done = new Map<string, string>([[source.meta.hash, translated.meta.text]]);
+  source.sections.forEach((sec, i) => done.set(sec.hash, translated.sections[i]!.text));
+  return assemble(source, done);
 }
 
 function fromRepo(source: string, text: string): string {
@@ -899,6 +915,10 @@ page(
 const rulesMeta = { title: "Rules", pages: [...ordered.map((r) => r.id), "nolint-unused"] };
 writeFileSync(join(out, "guide/linter/rules/meta.json"), `${JSON.stringify(rulesMeta, null, 2)}\n`);
 writeFileSync(join(out, "guide/linter/rules/meta.pt-br.json"), `${JSON.stringify({ ...rulesMeta, title: "Regras" }, null, 2)}\n`);
+
+for (const r of linterReferences()) page(r.path, r.en, r.en.body, "lint/coverage", { fm: r.pt, body: r.pt.body });
+writeFileSync(join(out, "guide/linter/linters/meta.json"), `${JSON.stringify(linterMeta(), null, 2)}\n`);
+writeFileSync(join(out, "guide/linter/linters/meta.pt-br.json"), `${JSON.stringify(linterMeta(), null, 2)}\n`);
 
 const stale = readdirSync(join(out, "guide/linter/rules")).filter((f) => f.endsWith(".mdx") && !f.endsWith(".pt-br.mdx") && !written.includes(`guide/linter/rules/${f}`));
 for (const f of stale) rmSync(join(out, "guide/linter/rules", f));

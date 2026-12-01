@@ -16,7 +16,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed"
 )
 
-var update = flag.Bool("update", false, "rewrite docs/linters-coverage.md")
+var update = flag.Bool("update", false, "rewrite docs/linters-coverage.md and checks.json")
 
 func TestDocIsCurrent(t *testing.T) {
 	inv, err := coverage.Load()
