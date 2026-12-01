@@ -70,7 +70,7 @@ func TestCompareClassifiesEveryDifference(t *testing.T) {
 	}
 }
 
-func TestKnownDifferencesMakeAVerdictIdentical(t *testing.T) {
+func TestKnownDifferencesMakeAVerdictKnown(t *testing.T) {
 	base := newSide(SideGolangci, Repo{Repo: "o/n"})
 	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
 	change.Notes = []Note{{Tool: "vxlint", Linter: "govet", Status: "migrated"}}
@@ -80,7 +80,7 @@ func TestKnownDifferencesMakeAVerdictIdentical(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Verdict != verdictIdentical || c.Classes[classKnown] != 1 || c.Differences[0].Known == "" {
+	if c.Verdict != verdictKnown || c.Classes[classKnown] != 1 || c.Differences[0].Known == "" {
 		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
 	}
 	if _, err := Compare(base, change, []Known{{Repo: "*", Linter: "*", Kind: "*", Match: "x", Reason: "r"}}); err == nil {

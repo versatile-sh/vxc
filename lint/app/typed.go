@@ -184,7 +184,7 @@ type listedModule struct {
 type typecheckInput struct {
 	root      string
 	modRoot   string
-	tags      []string
+	build     buildFlags
 	parseErrs []*service.FileError
 	loadErrs  []string
 	found     []port.Finding
@@ -245,7 +245,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
 	hinted := checked > 0 || len(in.broken) > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0
-	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, tags: in.tags, typed: typed, noTests: in.noTests, found: checks, hinted: hinted}.typecheck(in.base, patterns, in.needsExport(typed, checked), in.broken)
+	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, build: in.build, typed: typed, noTests: in.noTests, found: checks, hinted: hinted}.typecheck(in.base, patterns, in.needsExport(typed, checked), in.broken)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -281,7 +281,7 @@ const typecheckRule = "typecheck"
 
 const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,CompiledGoFiles,TestGoFiles,XTestGoFiles,Imports,ImportMap,EmbedFiles,Export,Error,DepsErrors,DepOnly,SFiles,SysoFiles,Standard,Module"
 
-func goList(root, modRoot string, patterns, tags []string, export, deps, noTests bool) (out []byte, dir string, err error) {
+func goList(root, modRoot string, patterns []string, build buildFlags, export, deps, noTests bool) (out []byte, dir string, err error) {
 	args := []string{"list", "-e", listFields}
 	if !noTests {
 		args = append(args, "-test")
@@ -292,13 +292,50 @@ func goList(root, modRoot string, patterns, tags []string, export, deps, noTests
 	if export || deps {
 		args = append(args, "-deps")
 	}
-	return goOutput(root, modRoot, args, patterns, tags)
+	return goOutput(root, modRoot, args, patterns, build)
 }
 
-func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, string, error) {
-	if len(tags) > 0 {
-		args = append(args, "-tags="+strings.Join(tags, ","))
+type buildFlags struct {
+	tags []string
+	mod  string
+}
+
+func (f buildFlags) args() []string {
+	var out []string
+	if len(f.tags) > 0 {
+		out = append(out, "-tags="+strings.Join(f.tags, ","))
 	}
+	if f.mod != "" {
+		out = append(out, "-mod="+f.mod)
+	}
+	return out
+}
+
+func modFlag(d *delegation) string {
+	if d == nil {
+		return ""
+	}
+	return d.mod
+}
+
+func goEnviron(environ []string, mod string) []string {
+	if mod == "" {
+		return environ
+	}
+	flags := "-mod=" + mod
+	var kept []string
+	for _, kv := range environ {
+		if v, ok := strings.CutPrefix(kv, "GOFLAGS="); ok {
+			flags = strings.TrimSpace(v + " -mod=" + mod)
+			continue
+		}
+		kept = append(kept, kv)
+	}
+	return append(kept, "GOFLAGS="+flags)
+}
+
+func goOutput(root, modRoot string, args, patterns []string, build buildFlags) ([]byte, string, error) {
+	args = append(args, build.args()...)
 	cmd := exec.CommandContext(context.Background(), "go", append(args, patterns...)...)
 	if !insideModule(modRoot) {
 		cmd.Dir = root
@@ -313,14 +350,14 @@ func goOutput(root, modRoot string, args, patterns, tags []string) ([]byte, stri
 
 type peer struct {
 	root, modRoot  string
-	tags           []string
+	build          buildFlags
 	typed, noTests bool
 	hinted         bool
 	found          []port.Finding
 }
 
 func (p peer) list(patterns []string, export bool) ([]byte, string, error) {
-	return goList(p.root, p.modRoot, patterns, p.tags, export, p.typed, p.noTests)
+	return goList(p.root, p.modRoot, patterns, p.build, export, p.typed, p.noTests)
 }
 
 func (p peer) typecheck(base string, patterns []string, export bool, broken []string) ([]port.Finding, []string, error) {
@@ -333,7 +370,7 @@ func (p peer) typecheck(base string, patterns []string, export bool, broken []st
 	if err != nil {
 		return nil, nil, err
 	}
-	if p.typed && !export && compileFails(p.root, p.modRoot, gcOnlyRisk(decodeList(out)), p.tags) {
+	if p.typed && !export && compileFails(p.root, p.modRoot, gcOnlyRisk(decodeList(out)), p.build) {
 		if out, dir, err = p.list(patterns, true); err != nil {
 			return nil, nil, err
 		}
