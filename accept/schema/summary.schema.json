@@ -20,8 +20,8 @@
     },
     "headline": {
       "type": "array",
-      "description": "Verdicts per vxc path: identical, different with both sides run, and failed (a side failed).",
-      "items": {"type": "object", "additionalProperties": false, "required": ["path", "identical", "different", "failed"], "properties": {"path": {"type": "string"}, "identical": {"type": "integer"}, "different": {"type": "integer"}, "failed": {"type": "integer"}}}
+      "description": "Verdicts per vxc path: identical, known (every difference known or accepted), different with both sides run, and failed (a side failed).",
+      "items": {"type": "object", "additionalProperties": false, "required": ["path", "identical", "different", "failed"], "properties": {"path": {"type": "string"}, "identical": {"type": "integer"}, "known": {"type": "integer"}, "different": {"type": "integer"}, "failed": {"type": "integer"}}}
     },
     "causes": {
       "type": "array",
@@ -55,7 +55,7 @@
           "stars": {"type": "integer"},
           "configVersion": {"type": "string"},
           "goFiles": {"type": "integer"},
-          "verdict": {"enum": ["identical", "different"]},
+          "verdict": {"enum": ["identical", "known", "different"]},
           "matched": {"type": "integer"},
           "golangci": {"$ref": "common.schema.json#/$defs/totals"},
           "vxc": {"$ref": "common.schema.json#/$defs/totals"},

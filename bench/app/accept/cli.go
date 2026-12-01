@@ -41,7 +41,7 @@ type Env struct {
 	Err    io.Writer
 }
 
-// Main runs vxaccept with args and returns the exit status: 0 when every compared repository is identical, 1 when
+// Main runs vxaccept with args and returns the exit status: 0 when every compared repository is identical or known, 1 when
 // one differs, 2 on a usage or run error.
 func Main(ctx context.Context, args []string, e Env) int {
 	if len(args) == 0 {
@@ -123,6 +123,10 @@ func newHarness(root string, e Env) (*harness, error) {
 
 func (h *harness) repos() ([]Repo, error) {
 	return readJSONL[Repo](filepath.Join(h.root, "accept", "repos.jsonl"))
+}
+
+func (h *harness) causeRules() ([]CauseRule, error) {
+	return readJSONL[CauseRule](filepath.Join(h.root, "accept", "causes.jsonl"))
 }
 
 func (h *harness) knownDiffs() ([]Known, error) {
@@ -269,7 +273,7 @@ type outcome struct {
 	cmps  []Comparison
 }
 
-func (h *harness) compareRepo(ctx context.Context, r Repo, known []Known, reuse bool) (outcome, error) {
+func (h *harness) compareRepo(ctx context.Context, r Repo, known []Known, causes []CauseRule, reuse bool) (outcome, error) {
 	base, err := h.cachedSide(ctx, SideGolangci, r, reuse)
 	if err != nil {
 		return outcome{}, fmt.Errorf("%s %s: %w", r.Repo, SideGolangci, err)
@@ -282,6 +286,9 @@ func (h *harness) compareRepo(ctx context.Context, r Repo, known []Known, reuse 
 		}
 		c, err := Compare(base, change, known)
 		if err != nil {
+			return outcome{}, err
+		}
+		if c, err = Accept(c, causes, r.ConfigV); err != nil {
 			return outcome{}, err
 		}
 		if err := writeJSON(filepath.Join(h.cache, "out", slug(r.Repo), "comparison-"+name+".json"), c); err != nil {
@@ -316,7 +323,11 @@ func (h *harness) cmdOne(ctx context.Context, args []string, reuse bool, out io.
 	if r.Exclude != "" {
 		return 2, fmt.Errorf("%s is excluded: %s", r.Repo, r.Exclude)
 	}
-	o, err := h.compareRepo(ctx, r, known, reuse)
+	causes, err := h.causeRules()
+	if err != nil {
+		return 2, err
+	}
+	o, err := h.compareRepo(ctx, r, known, causes, reuse)
 	if err != nil {
 		return 2, err
 	}
@@ -329,7 +340,7 @@ func (h *harness) cmdOne(ctx context.Context, args []string, reuse bool, out io.
 }
 
 func verdictCode(v string) int {
-	if v == verdictIdentical {
+	if v == verdictIdentical || v == verdictKnown {
 		return 0
 	}
 	return 1
@@ -350,7 +361,7 @@ func (h *harness) cmdAll(ctx context.Context, date, only string, reuse bool, out
 			sel[strings.ToLower(s)] = true
 		}
 	}
-	causes, err := readJSONL[CauseRule](filepath.Join(h.root, "accept", "causes.jsonl"))
+	causes, err := h.causeRules()
 	if err != nil {
 		return 2, err
 	}
@@ -369,7 +380,7 @@ func (h *harness) cmdAll(ctx context.Context, date, only string, reuse bool, out
 			excluded = append(excluded, Excluded{Repo: r.Repo, Stars: r.Stars, Commit: r.Commit, Reason: r.Exclude})
 			continue
 		}
-		o, err := h.compareRepo(ctx, r, known, reuse)
+		o, err := h.compareRepo(ctx, r, known, causes, reuse)
 		if err != nil {
 			return 2, err
 		}
@@ -439,6 +450,21 @@ func (h *harness) cmdCompare(args []string, out io.Writer) (int, error) {
 	}
 	c, err := Compare(base, change, known)
 	if err != nil {
+		return 2, err
+	}
+	repos, err := h.repos()
+	if err != nil {
+		return 2, err
+	}
+	r, err := findRepo(repos, base.Repo)
+	if err != nil {
+		return 2, err
+	}
+	causes, err := h.causeRules()
+	if err != nil {
+		return 2, err
+	}
+	if c, err = Accept(c, causes, r.ConfigV); err != nil {
 		return 2, err
 	}
 	b, err := json.MarshalIndent(c, "", "  ")
