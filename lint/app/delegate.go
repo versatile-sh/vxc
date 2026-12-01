@@ -36,6 +36,7 @@ type delegation struct {
 	peerLinters []string
 	base        string
 	output      migrate.Output
+	mod         string
 }
 
 type golangciIssue struct {

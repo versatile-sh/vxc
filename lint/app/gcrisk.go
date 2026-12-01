@@ -71,11 +71,11 @@ func fileRisk(path string) bool {
 	})
 }
 
-func compileFails(root, modRoot string, risky, tags []string) bool {
+func compileFails(root, modRoot string, risky []string, build buildFlags) bool {
 	if len(risky) == 0 {
 		return false
 	}
-	out, _, err := goOutput(root, modRoot, []string{"list", "-e", "-test", "-export", "-json=ImportPath,Error,DepsErrors"}, risky, tags)
+	out, _, err := goOutput(root, modRoot, []string{"list", "-e", "-test", "-export", "-json=ImportPath,Error,DepsErrors"}, risky, build)
 	if err != nil {
 		return true
 	}
