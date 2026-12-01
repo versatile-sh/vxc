@@ -67,7 +67,7 @@ function spec(names: SidebarNames): Spec[] {
       ],
     },
     { separator: true },
-    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/benchmark-grid', '/docs/guide/usecases', '/docs/guide/ci-month', '/docs/learn/benchmark-methodology', '/docs/learn/conformance', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
+    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/benchmark-grid', '/docs/guide/usecases', '/docs/guide/ci-month', '/docs/guide/parity', '/docs/learn/benchmark-methodology', '/docs/learn/conformance', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
     {
       folder: names.contribute,
       items: [
