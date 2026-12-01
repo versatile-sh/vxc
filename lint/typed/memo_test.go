@@ -7,6 +7,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 func memoInputs() (Env, []*Package, Options) {
@@ -85,5 +86,18 @@ func TestRunMemoRoundTrips(t *testing.T) {
 	}
 	if _, ok := loadMemo(s, cache.Key{8}); ok {
 		t.Fatal("a missing memo loads")
+	}
+}
+
+func TestRunMemoKeyChangesWithTheRuleVersion(t *testing.T) {
+	env, pkgs, opts := memoInputs()
+	name := Registry["printf"].Name
+	rule.Typed{Name: name, Version: "1", Run: func(*rule.Pass) error { return nil }}.Analyzer()
+	one, _ := runMemoKey(env, pkgs, opts)
+	rule.Typed{Name: name, Version: "2", Run: func(*rule.Pass) error { return nil }}.Analyzer()
+	two, _ := runMemoKey(env, pkgs, opts)
+	rule.Typed{Name: name, Run: func(*rule.Pass) error { return nil }}.Analyzer()
+	if one == two {
+		t.Fatal("a new rule version leaves the memo key unchanged")
 	}
 }

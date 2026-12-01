@@ -96,6 +96,11 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 	if len(names) == 0 {
 		t.Fatal("no native check reads the configuration")
 	}
+	names = slices.DeleteFunc(names, func(n string) bool { return !selected(t, n) })
+	if len(names) == 0 {
+		t.Log("-oracle.rules leaves out every check that reads the configuration")
+		return
+	}
 	as, err := typed.Select(names)
 	if err != nil {
 		t.Fatal(err)
@@ -132,7 +137,7 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 					continue
 				}
 				verdicts := f.compareAs(t, pairs, false)
-				f.recorded(t, "."+v.name, verdicts)
+				f.recordedAll(t, "."+v.name, verdicts)
 				for name, vd := range verdicts {
 					for _, d := range vd.diffs {
 						t.Errorf("%s %s: %s", f.dir, name, d)
@@ -160,6 +165,10 @@ func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {
 	for _, v := range govetSettingsVariants {
 		t.Run(v.name, func(t *testing.T) {
 			names := slices.Sorted(maps.Keys(v.settings))
+			if !slices.ContainsFunc(names, func(n string) bool { return selected(t, n) }) {
+				t.Logf("-oracle.rules leaves out %v", names)
+				return
+			}
 			as, err := typed.Select(names)
 			if err != nil {
 				t.Fatal(err)
@@ -186,7 +195,7 @@ func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {
 					continue
 				}
 				verdicts := f.compareAs(t, pairs, false)
-				f.recorded(t, "."+v.name, verdicts)
+				f.recordedAll(t, "."+v.name, verdicts)
 				for name, vd := range verdicts {
 					for _, d := range vd.diffs {
 						t.Errorf("%s %s: %s", f.dir, name, d)

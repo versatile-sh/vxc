@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -71,9 +72,20 @@ func (p *Pass) Result(a *analysis.Analyzer) any { return p.upstream.ResultOf[a] 
 // Analysis returns the go/analysis pass behind this one: the escape hatch for helpers not yet written against Pass.
 func (p *Pass) Analysis() *analysis.Pass { return p.upstream }
 
+var versions sync.Map
+
+// VersionOf returns the Version of the Typed rule built under name, or "" when it has none; the cache key carries it.
+func VersionOf(name string) string {
+	v, _ := versions.Load(name)
+	s, _ := v.(string)
+	return s
+}
+
 // Typed is a rule over type-checked packages; Run is called once per package, after the analyzers in Requires ran.
+// Version changes whenever the rule's findings can change, so results cached under the old rule are not reused.
 type Typed struct {
 	Name     string
+	Version  string
 	Doc      string
 	URL      string
 	Requires []*analysis.Analyzer
@@ -82,6 +94,7 @@ type Typed struct {
 
 // Analyzer builds the go/analysis analyzer the engine runs for the rule.
 func (t Typed) Analyzer() *analysis.Analyzer {
+	versions.Store(t.Name, t.Version)
 	return &analysis.Analyzer{
 		Name:     t.Name,
 		Doc:      t.Doc,

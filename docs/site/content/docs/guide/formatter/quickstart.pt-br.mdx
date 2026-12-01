@@ -19,11 +19,11 @@ go build -o ~/go/bin/vxfmt ./fmt/cmd/vxfmt
 vxfmt version
 ```
 
-{/* i18n-section:aedfe30e321f */}
+{/* i18n-section:20d0d5631afb */}
 
 ## Formatar um módulo
 
-Sem arquivo de configuração, o vxfmt roda o gofmt com `-s`:
+Sem arquivo de configuração, o vxfmt roda o gofmt simples, como o `golangci-lint fmt` sem configuração:
 
 ```sh
 vxfmt -l .     # list the files that would change

@@ -2,6 +2,3 @@ S1016 CheckSimplerStructConversion/convert.go:18:6..156: "should convert v1 (typ
 S1016 CheckSimplerStructConversion/convert.go:19:6..218: "should convert v1 (type t1) to t2 instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert.go:19:6..218 -> "t2(v1)"]
 S1016 CheckSimplerStructConversion/convert.go:20:6..274: "should convert v1 (type t1) to t2 instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert.go:20:6..274 -> "t2(v1)"]
 S1016 CheckSimplerStructConversion/convert.go:21:6..324: "should convert v1 (type t1) to t3 instead of using struct literal" category="" url="" fix "Use type conversion" [CheckSimplerStructConversion/convert.go:21:6..324 -> "t3(v1)"]
-ST1000 CheckSimplerStructConversion/convert.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-varnamelen CheckSimplerStructConversion/convert.go:16:2..0: "variable name 'v1' is too short for the scope of its usage" category="" url=""
-varnamelen CheckSimplerStructConversion/convert.go:17:2..0: "variable name 'v2' is too short for the scope of its usage" category="" url=""

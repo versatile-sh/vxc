@@ -1,12 +1,3 @@
-ST1000 a/cgo.go:7:1..7:10: "at least one file in a package should have a package comment" category="" url=""
-ST1000 a/cgo3.go:5:1..5:10: "at least one file in a package should have a package comment" category="" url=""
-ST1000 b/b.go:8:1..258: "at least one file in a package should have a package comment" category="" url=""
-ST1000 c/c.go:7:1..226: "at least one file in a package should have a package comment" category="" url=""
-ST1000 go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:5:1..5:10: "at least one file in a package should have a package comment" category="" url=""
-ST1000 go-build/42/424b2e678f90541b7eb33b594c64d0d76c1710704145d3cc92b0772fdbdba116-d:1:1..1:10: "at least one file in a package should have a package comment" category="" url=""
-ST1000 go-build/61/612fb932570f779ee2aafb0a0ba7774c12567f2c7d60fd9491c3fa02ee34f795-d:5:1..5:10: "at least one file in a package should have a package comment" category="" url=""
-ST1000 go-build/c9/c960c4e11c7b3accb3cc7e73c495e6935870bc23a11b1db66dc10d248e12aaf8-d:1:1..1:10: "at least one file in a package should have a package comment" category="" url=""
-ST1000 typeparams/typeparams.go:7:1..7:10: "at least one file in a package should have a package comment" category="" url=""
 cgocall a/cgo.go:16:6..0: "possibly passing Go type with embedded pointer to C" category="" url=""
 cgocall a/cgo.go:17:6..0: "possibly passing Go type with embedded pointer to C" category="" url=""
 cgocall a/cgo.go:20:6..0: "possibly passing Go type with embedded pointer to C" category="" url=""
@@ -25,12 +16,3 @@ cgocall typeparams/typeparams.go:16:6..0: "possibly passing Go type with embedde
 cgocall typeparams/typeparams.go:17:6..0: "possibly passing Go type with embedded pointer to C" category="" url=""
 cgocall typeparams/typeparams.go:20:6..0: "possibly passing Go type with embedded pointer to C" category="" url=""
 cgocall typeparams/typeparams.go:21:6..0: "possibly passing Go type with embedded pointer to C" category="" url=""
-nlreturn a/cgo.go:66:58..0:0: "return with no blank line before" category="" url="" fix "" [a/cgo.go:66:58..66:58 -> "\n"]
-nlreturn a/cgo3.go:20:2..0:0: "return with no blank line before" category="" url="" fix "" [a/cgo3.go:20:2..20:2 -> "\n"]
-nlreturn go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:101:2..0:0: "return with no blank line before" category="" url="" fix "" [go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:101:2..101:2 -> "\n"]
-nlreturn go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:67:2..0:0: "return with no blank line before" category="" url="" fix "" [go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:67:2..67:2 -> "\n"]
-nlreturn go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:84:2..0:0: "return with no blank line before" category="" url="" fix "" [go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:84:2..84:2 -> "\n"]
-nlreturn go-build/61/612fb932570f779ee2aafb0a0ba7774c12567f2c7d60fd9491c3fa02ee34f795-d:50:2..0:0: "return with no blank line before" category="" url="" fix "" [go-build/61/612fb932570f779ee2aafb0a0ba7774c12567f2c7d60fd9491c3fa02ee34f795-d:50:2..50:2 -> "\n"]
-varnamelen a/cgo.go:27:6..0:0: "variable name 's' is too short for the scope of its usage" category="" url=""
-varnamelen go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:58:20..0:0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
-varnamelen go-build/0f/0fa653daa6f834e2356c81601a09bfeeca537d1a9d86f7b8146928757bdd7671-d:59:2..0:0: "variable name 'p' is too short for the scope of its usage" category="" url=""

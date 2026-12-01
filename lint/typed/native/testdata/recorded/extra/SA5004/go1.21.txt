@@ -1,9 +1,3 @@
-S1000 shapes/shapes.go:32:4..297: "should use a simple channel send/receive instead of select with a single case" category="" url=""
-S1000 shapes/shapes.go:46:3..413: "should use a simple channel send/receive instead of select with a single case" category="" url=""
-S1000 shapes/shapes.go:52:3..467: "should use a simple channel send/receive instead of select with a single case" category="" url=""
-S1000 shapes/shapes.go:57:3..503: "should use a simple channel send/receive instead of select with a single case" category="" url=""
-S1000 shapes/shapes.go:67:4..578: "should use a simple channel send/receive instead of select with a single case" category="" url=""
-S1000 shapes/shapes.go:73:3..629: "should use a simple channel send/receive instead of select with a single case" category="" url=""
 SA5004 shapes/gen.go:9:3..128: "should not have an empty default case in a for+select loop; the loop will spin" category="" url="" fix "Remove empty default branch" [shapes/gen.go:9:3..128 -> ""]
 SA5004 shapes/shapes.go:12:3..128: "should not have an empty default case in a for+select loop; the loop will spin" category="" url="" fix "Remove empty default branch" [shapes/shapes.go:12:3..128 -> ""]
 SA5004 shapes/shapes.go:19:3..190: "should not have an empty default case in a for+select loop; the loop will spin" category="" url="" fix "Remove empty default branch" [shapes/shapes.go:19:3..190 -> ""]
@@ -11,17 +5,3 @@ SA5004 shapes/shapes.go:33:4..311: "should not have an empty default case in a f
 SA5004 shapes/shapes.go:42:3..388: "should not have an empty default case in a for+select loop; the loop will spin" category="" url="" fix "Remove empty default branch" [shapes/shapes.go:42:3..388 -> ""]
 SA5004 shapes/shapes.go:68:4..592: "should not have an empty default case in a for+select loop; the loop will spin" category="" url="" fix "Remove empty default branch" [shapes/shapes.go:68:4..592 -> ""]
 SA5004 shapes/shapes.go:7:3..92: "should not have an empty default case in a for+select loop; the loop will spin" category="" url="" fix "Remove empty default branch" [shapes/shapes.go:7:3..92 -> ""]
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-unreachable shapes/shapes.go:10:2..148: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:10:1..149 -> ""]
-unreachable shapes/shapes.go:16:2..218: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:16:1..219 -> ""]
-unreachable shapes/shapes.go:23:2..276: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:23:1..277 -> ""]
-unreachable shapes/shapes.go:30:2..323: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:30:1..324 -> ""]
-unreachable shapes/shapes.go:37:2..395: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:37:1..396 -> ""]
-unreachable shapes/shapes.go:45:2..433: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:45:1..434 -> ""]
-unreachable shapes/shapes.go:56:2..531: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:56:1..532 -> ""]
-unreachable shapes/shapes.go:62:2..553: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:62:1..554 -> ""]
-unreachable shapes/shapes.go:65:2..604: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:65:1..605 -> ""]
-unreachable shapes/shapes.go:72:2..649: "unreachable code" category="" url="" fix "Remove" [shapes/shapes.go:72:1..650 -> ""]
-varnamelen shapes/shapes.go:3:13..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:3:26..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

@@ -1,9 +1,2 @@
 SA4004 CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:26:3..291: "the surrounding loop is unconditionally terminated" category="" url=""
 SA4004 CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:35:3..441: "the surrounding loop is unconditionally terminated" category="" url=""
-ST1000 CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-nilness CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:13:2..0: "range over nil map" category="nilderef" url=""
-nilness CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:4:2..0: "range over nil map" category="nilderef" url=""
-nlreturn CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:17:3..0: "break with no blank line before" category="" url="" fix "" [CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:17:3..201 -> "\n"]
-nlreturn CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:26:3..0: "break with no blank line before" category="" url="" fix "" [CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:26:3..286 -> "\n"]
-nlreturn CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:35:3..0: "break with no blank line before" category="" url="" fix "" [CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:35:3..436 -> "\n"]
-nlreturn CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:8:3..0: "break with no blank line before" category="" url="" fix "" [CheckIneffectiveLoop/CheckIneffectiveLoop_generics.go:8:3..92 -> "\n"]

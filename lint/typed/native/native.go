@@ -219,6 +219,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet"
 	"github.com/versatile-sh/vxc/lint/typed/native/unreachable"
+	"github.com/versatile-sh/vxc/lint/typed/native/unused"
 	"github.com/versatile-sh/vxc/lint/typed/native/unusedresult"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
 	"github.com/versatile-sh/vxc/lint/typed/native/waitgroup"
@@ -458,4 +459,5 @@ var Linters = []Linter{
 	{Analyzer: testifylint.Analyzer, Configure: testifylint.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
+	{Analyzer: unused.Analyzer, Configure: unused.Configure},
 }

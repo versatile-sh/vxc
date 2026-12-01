@@ -18,11 +18,3 @@ S1003 shapes/shapes.go:44:6..1130: "should use strings.Contains(s,\n\t\"a\") ins
 S1003 shapes/shapes.go:48:5..1161: "should use strings.Contains(s, \"a\") instead" category="" url="" fix "Simplify use of strings.Index" [shapes/shapes.go:48:5..1161 -> "strings.Contains(s, \"a\")"]
 S1003 shapes/shapes.go:55:9..1265: "should use strings.Contains(s, \"a\") instead" category="" url="" fix "Simplify use of strings.Index" [shapes/shapes.go:55:9..1265 -> "strings.Contains(s, \"a\")"]
 S1003 shapes/shapes.go:59:9..1338: "should use strings.Contains(s[0], s[1]) instead" category="" url="" fix "Simplify use of strings.Index" [shapes/shapes.go:59:9..1338 -> "strings.Contains(s[0], s[1])"]
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1017 shapes/shapes.go:41:6..1018: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:41:6..1018 -> "strings.Index(s, \"a\") != -1"]
-ST1019 shapes/shapes.go:5:2..44: "package \"strings\" is being imported more than once" category="" url="" related shapes/shapes.go:6:2..59 "other import of \"strings\""
-nlreturn shapes/shapes.go:55:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:55:2..1232 -> "\n"]
-varnamelen shapes/shapes.go:18:12..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:18:22..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:18:32..0: "parameter name 'r' is too short for the scope of its usage" category="" url=""

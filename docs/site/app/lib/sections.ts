@@ -81,7 +81,6 @@ function spec(names: SidebarNames): Spec[] {
         '/docs/learn/architecture',
         '/docs/guide/type-checker',
         '/docs/learn/terminology',
-        { folder: 'vxbench', index: '/docs/guide/bench', items: ['/docs/guide/bench/run', '/docs/guide/bench/compare', '/docs/guide/bench/mutate', '/docs/guide/bench/probe'] },
       ],
     },
   ];

@@ -1,6 +1,3 @@
 S1021 CheckDeclareAssign/LintDeclareAssign.go:13:3..260: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [CheckDeclareAssign/LintDeclareAssign.go:13:3..344 -> "var x string = \"\""]
 S1021 CheckDeclareAssign/LintDeclareAssign.go:4:2..35: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [CheckDeclareAssign/LintDeclareAssign.go:4:2..117 -> "var x int = 1"]
 S1021 CheckDeclareAssign/LintDeclareAssign.go:8:2..144: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [CheckDeclareAssign/LintDeclareAssign.go:8:2..226 -> "var y interface{} = 1"]
-ST1000 CheckDeclareAssign/LintDeclareAssign.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-wastedassign CheckDeclareAssign/LintDeclareAssign.go:27:2..0: "assigned to a, but reassigned without using the value" category="" url=""
-wastedassign CheckDeclareAssign/LintDeclareAssign.go:32:2..0: "assigned to b, but reassigned without using the value" category="" url=""

@@ -35,6 +35,7 @@ func TestSettings(t *testing.T) {
 		{"ineffassign", "ineffassignescaping", map[string]any{"check-escaping-errors": true}},
 		{"ineffassign", "ineffassignescapingoff", map[string]any{"check-escaping-errors": false}},
 		{"unused", "unusedfields", map[string]any{"field-writes-are-uses": false}},
+		{"unused", "unusedsameline", map[string]any{"local-variables-are-used": false, "parameters-are-used": false}},
 	}
 	for _, c := range cases {
 		t.Run(c.pkg, func(t *testing.T) {

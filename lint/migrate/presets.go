@@ -1,57 +1,95 @@
 package migrate
 
 import (
-	"fmt"
-	"sync"
+	"regexp"
+	"strings"
 )
 
-type presetRule struct{ linter, text string }
-
-var exclusionPresets = sync.OnceValue(func() map[string][]presetRule {
-	return map[string][]presetRule{
-		"comments": {
-			{"staticcheck", "(ST1000|ST1020|ST1021|ST1022)"},
-			{"revive", `exported (.+) should have comment( \(or a comment on this block\))? or be unexported`},
-			{"revive", `package comment should be of the form "(.+)..."`},
-			{"revive", `comment on exported (.+) should be of the form "(.+)..."`},
-			{"revive", `should have a package comment`},
-		},
-		"std-error-handling": {
-			{"errcheck", "(?i)Error return value of .((os\\.)?std(out|err)\\..*|.*Close|.*Flush|os\\.Remove(All)?|.*print(f|ln)?|os\\.(Un)?Setenv). is not checked"},
-		},
-		"common-false-positives": {
-			{"gosec", "G103: Use of unsafe calls should be audited"},
-			{"gosec", "G204: Subprocess launched with variable"},
-			{"gosec", "G304: Potential file inclusion via variable"},
-		},
-		"legacy": {
-			{"govet", "(possible misuse of unsafe.Pointer|should have signature)"},
-			{"staticcheck", "SA4011"},
-			{"gosec", "G104"},
-			{"gosec", "(G301|G302|G307): Expect (directory permissions to be 0750|file permissions to be 0600) or less"},
-		},
-	}
-})
-
-func (p *plan) presets(d *doc, names []string, applied map[string]string) {
-	for _, n := range names {
-		rules, ok := exclusionPresets()[n]
-		if !ok {
-			if d.err == nil {
-				d.err = fmt.Errorf("%s: invalid preset: %s", d.path, n)
-			}
-			return
-		}
-		p.presetRules(d, "", rules, applied)
-	}
+type presetEntry struct {
+	linter string
+	text   string
 }
 
-func (p *plan) presetRules(d *doc, linter string, rules []presetRule, applied map[string]string) {
-	for _, r := range rules {
-		if linter != "" && r.linter != linter {
+var presetCatalog = map[string][]presetEntry{
+	"comments": {
+		{linter: "staticcheck", text: literalChoices("ST1000", "ST1020", "ST1021", "ST1022")},
+		{linter: "revive", text: missingExportedComment()},
+		{linter: "revive", text: malformedComment("package comment")},
+		{linter: "revive", text: malformedComment(regexp.QuoteMeta("comment on exported ") + ".+")},
+		{linter: "revive", text: `should have a package comment`},
+	},
+	"std-error-handling": {
+		{linter: "errcheck", text: uncheckedStandardError()},
+	},
+	"common-false-positives": {
+		{linter: "gosec", text: `G103: Use of unsafe calls should be audited`},
+		{linter: "gosec", text: `G204: Subprocess launched with variable`},
+		{linter: "gosec", text: `G304: Potential file inclusion via variable`},
+	},
+	"legacy": {
+		{linter: "govet", text: `possible misuse of unsafe\.Pointer`},
+		{linter: "govet", text: `should have signature`},
+		{linter: "staticcheck", text: `SA4011`},
+		{linter: "gosec", text: `G104`},
+		{linter: "gosec", text: permissionWarning()},
+	},
+}
+
+func literalChoices(values ...string) string {
+	quoted := make([]string, len(values))
+	for i, value := range values {
+		quoted[i] = regexp.QuoteMeta(value)
+	}
+	return "(?:" + strings.Join(quoted, "|") + ")"
+}
+
+func missingExportedComment() string {
+	const missing = " should have comment"
+	const unexport = " or be unexported"
+	return regexp.QuoteMeta("exported ") + ".+" +
+		literalChoices(missing+unexport, missing+" (or a comment on this block)"+unexport)
+}
+
+func malformedComment(subjectPattern string) string {
+	return subjectPattern + regexp.QuoteMeta(` should be of the form "`) + ".+" + regexp.QuoteMeta(`..."`)
+}
+
+func uncheckedStandardError() string {
+	streams := literalChoices("stdout.", "stderr.", "os.stdout.", "os.stderr.") + ".*"
+	suffixes := ".*" + literalChoices("close", "flush", "print", "printf", "println")
+	exact := literalChoices("os.remove", "os.removeall", "os.setenv", "os.unsetenv")
+	target := "(?:" + strings.Join([]string{streams, suffixes, exact}, "|") + ")"
+	return "(?i:" + regexp.QuoteMeta("Error return value of ") + "." + target + "." +
+		regexp.QuoteMeta(" is not checked") + ")"
+}
+
+func permissionWarning() string {
+	return literalChoices("G301", "G302", "G307") + regexp.QuoteMeta(": Expect ") +
+		literalChoices("directory permissions to be 0750", "file permissions to be 0600") +
+		regexp.QuoteMeta(" or less")
+}
+
+func (p *plan) presets(d *doc, names []string, applied map[string]string) {
+	seen := make(map[string]bool, len(names))
+	for _, name := range names {
+		if seen[name] {
 			continue
 		}
-		ex, _ := exclusionOf(d, map[string]any{"linters": []any{r.linter}, "text": r.text}, applied)
-		p.drops = append(p.drops, ex)
+		entries, ok := presetCatalog[name]
+		if !ok {
+			d.failf("presets", "invalid preset: %s", name)
+			return
+		}
+		seen[name] = true
+		for _, e := range entries {
+			linter := e.linter
+			if mapped, ok := applied[linter]; ok {
+				linter = mapped
+			}
+			p.drops = append(p.drops, outExclusion{
+				Linters: []string{linter},
+				Text:    e.text,
+			})
+		}
 	}
 }

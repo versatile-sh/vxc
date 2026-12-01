@@ -288,7 +288,7 @@ page(
 
 page(
   "learn/architecture",
-  { title: "Architecture", description: "The tiers, the Tier S engine, the probes and the code layout of vxc." },
+  { title: "Architecture", description: "The tiers, the Tier S engine and the code layout of vxc." },
   fromRepo("ARCHITECTURE.md", neutralNames(stripTitle(read("ARCHITECTURE.md")))),
   "ARCHITECTURE.md",
 );
@@ -476,6 +476,12 @@ const keyExamples: Record<string, string> = {
   severities: 'severities:\n  - path: "_test\\\\.go$"\n    level: warn',
   "full-parse": "full-parse: true",
   cache: "cache: false",
+  generated: "generated: strict",
+  new: "new: true",
+  "new-from-rev": "new-from-rev: origin/main",
+  "new-from-merge-base": "new-from-merge-base: origin/main",
+  "new-from-patch": "new-from-patch: changes.patch",
+  "whole-files": "new: true\nwhole-files: true",
   typed: "typed: [govet, staticcheck]",
   "typed-options": "typed-options:\n  errcheck: {check-type-assertions: true}\n  unused: {field-writes-are-uses: false}",
   "typed-engine": "typed-engine: subprocess",

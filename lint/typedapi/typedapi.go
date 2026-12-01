@@ -19,7 +19,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-// Request asks for one typed run over the module at Root; Stop asks a daemon to exit instead.
+// Request asks for one typed run over the module at Root, without tests if NoTests; Stop asks a daemon to exit instead.
 type Request struct {
 	Root     string
 	Cwd      string
@@ -35,6 +35,7 @@ type Request struct {
 	Settings map[string]map[string]any
 	Build    string
 	Stop     bool
+	NoTests  bool
 }
 
 // Stats counts the packages a typed run listed, checked and replayed from the cache.
@@ -48,14 +49,21 @@ type Stats struct {
 }
 
 // Outcome is what a typed run reports: findings, the errors that fail the run (Analyzers of them from a failing analyzer),
-// cache warnings and stats.
+// cache warnings, stats, Uncompiled when a dependency fell back without its cgo files, and Broken, the packages that failed to check.
 type Outcome struct {
-	Findings  []port.Finding
-	Errors    []string
-	Analyzers int `json:",omitempty"`
-	CacheErr  string
-	RemoteErr string
-	Stats     Stats
+	Findings   []port.Finding
+	Errors     []string
+	Broken     []string `json:",omitempty"`
+	Analyzers  int      `json:",omitempty"`
+	Uncompiled bool     `json:",omitempty"`
+	CacheErr   string
+	RemoteErr  string
+	Stats      Stats
+}
+
+// Degraded reports whether the run left a package unchecked, checked a dependency without its cgo files or met one that failed to typecheck.
+func (o Outcome) Degraded() bool {
+	return o.Uncompiled || o.Stats.DepErrors > 0 || o.Stats.Prefilter > 0
 }
 
 // Reply is the answer of a worker or a daemon to one Request, with Err set when the run could not happen.
@@ -99,7 +107,7 @@ const (
 
 // Levers lists the engine optimisations -typed-off can switch off, for measurement; native:<check> switches one ported
 // check or linter back to its hosted analyzer.
-var Levers = []string{"critical-path", "cutoff", "list-cache", "memory-budget", "native", "prefilter", "scoped-facts", "shared-imports", "signature-deps"}
+var Levers = []string{"critical-path", "cutoff", "list-cache", "memory-budget", "native", "prefilter", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
 
 // HostedPrefix starts a -typed-off entry that names one ported check to run hosted.
 const HostedPrefix = "native:"
