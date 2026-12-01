@@ -12,6 +12,7 @@
     "---Features---",
     "ignore-files",
     "ignore-comments",
+    "false-positives",
     "multi-file-analysis",
     "output-formats",
     "exit-codes",

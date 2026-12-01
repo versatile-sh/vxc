@@ -19,6 +19,7 @@ const (
 	classDepguard      = "depguard-default"
 	classPosition      = "position"
 	classMessage       = "message"
+	classRule          = "rule"
 	classExtra         = "extra-finding"
 	classMissing       = "missing-finding"
 	classFormatter     = "formatter"
@@ -32,7 +33,7 @@ const (
 // Classes lists every difference class, in the order the report prints them.
 var Classes = []string{
 	classKnown, classMissingLinter, classIgnoredKey, classGenerated, classPreset, classDepguard,
-	classPosition, classMessage, classExtra, classMissing, classFormatter, classExit,
+	classPosition, classMessage, classRule, classExtra, classMissing, classFormatter, classExit,
 }
 
 func presetFor(presets []string, f Finding) string {
@@ -325,6 +326,7 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 	a, b, matched := exact(base.Lint.Findings, change.Lint.Findings)
 	a, b = c.pair(a, b, func(f Finding) string { return fmt.Sprintf("%s\x00%s\x00%d\x00%d", f.File, f.Linter, f.Line, f.Col) }, classMessage)
 	a, b = c.pair(a, b, func(f Finding) string { return f.File + "\x00" + f.Linter + "\x00" + f.Message }, classPosition)
+	a, b = c.pairRules(a, b)
 	for i := range a {
 		c.onlyBase(a[i])
 	}
@@ -548,6 +550,38 @@ func (c *comparer) pair(a, b []Finding, group func(Finding) string, class string
 		}
 	}
 	return restA, restB
+}
+
+func (c *comparer) pairRules(a, b []Finding) (restA, restB []Finding) {
+	used := make([]bool, len(b))
+	for i := range a {
+		best := -1
+		for k, o := range b {
+			if !used[k] && sameLineOtherRule(a[i], o) && (best < 0 || distance(a[i], o) < distance(a[i], b[best])) {
+				best = k
+			}
+		}
+		if best < 0 {
+			restA = append(restA, a[i])
+			continue
+		}
+		used[best] = true
+		c.add(classRule, "both", &a[i], &b[best], "")
+	}
+	for j, f := range b {
+		if !used[j] {
+			restB = append(restB, f)
+		}
+	}
+	return restA, restB
+}
+
+func orderedRule(rule string) bool {
+	return rule == "exported" || rule == "unused-parameter"
+}
+
+func sameLineOtherRule(a, b Finding) bool {
+	return a.Linter == "revive" && b.Linter == "revive" && a.File == b.File && a.Line == b.Line && a.Rule != b.Rule && orderedRule(a.Rule) && orderedRule(b.Rule)
 }
 
 func distance(a, b Finding) int {
