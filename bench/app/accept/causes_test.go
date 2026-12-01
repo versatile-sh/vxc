@@ -252,3 +252,48 @@ func TestAcceptedTypecheckIsGolangciSideOnly(t *testing.T) {
 		t.Fatalf("a message outside could not import: verdict %s", c.Verdict)
 	}
 }
+
+func committedVerdict(t *testing.T, repo, path string, base, change []Finding) Comparison {
+	t.Helper()
+	known, err := readJSONL[Known](filepath.Join("..", "..", "..", "accept", "known-differences.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, ch := newSide(SideGolangci, Repo{Repo: repo}), newSide(path, Repo{Repo: repo})
+	b.Lint.Findings, ch.Lint.Findings = base, change
+	c, err := Compare(b, ch, known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, err = Accept(c, acceptedRules(t), "1"); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestTypecheckRaceOfNpsAndPodmanIsKnown(t *testing.T) {
+	const btrfs = " (/home/runner/go/pkg/mod/go.podman.io/storage@v1/drivers/btrfs/version.go:6:10: fatal error: btrfs/version.h: No such file or directory)"
+	const vendored = " (vendor/go.podman.io/storage/drivers/btrfs/btrfs.go:11:10: fatal error: btrfs/ioctl.h: No such file or directory)"
+	npcCmd := finding("cmd/npc/npc.go", 1, 0, "typecheck", ": # ehang.io/nps/cmd/npc\ncmd/npc/sdk.go:46:6: main redeclared in this block\n\tcmd/npc/npc.go:44:6: other declaration of main")
+	npcGui := finding("gui/npc/npc.go", 10, 2, "typecheck", "could not import fyne.io/fyne/v2/app (-: # github.com/go-gl/gl/v3.2-core/gl\nPackage gl was not found in the pkg-config search path.)")
+	driver := finding("libpod/driver/driver.go", 5, 2, "typecheck", "could not import go.podman.io/storage"+btrfs)
+	layer := finding("libpod/layers/layer.go", 3, 17, "typecheck", "could not import go.podman.io/storage"+btrfs)
+	for name, tc := range map[string]struct {
+		repo, path   string
+		base, change []Finding
+		verdict      string
+	}{
+		"nps, golangci-lint reports gui/npc":      {"ehang-io/nps", SideReadthrough, []Finding{npcGui}, []Finding{npcCmd}, verdictKnown},
+		"nps, golangci-lint reports both":         {"ehang-io/nps", SideReadthrough, []Finding{npcCmd, npcGui}, []Finding{npcCmd}, verdictKnown},
+		"podman, golangci-lint reports driver":    {"podman-container-tools/podman", SideReadthrough, []Finding{driver}, []Finding{driver, layer}, verdictKnown},
+		"podman, golangci-lint reports layers":    {"podman-container-tools/podman", SideReadthrough, []Finding{layer}, []Finding{driver, layer}, verdictKnown},
+		"another repository":                      {"o/n", SideReadthrough, []Finding{npcGui}, []Finding{npcCmd}, verdictDifferent},
+		"nps, another failing package":            {"ehang-io/nps", SideReadthrough, nil, []Finding{finding("cmd/nps/nps.go", 1, 0, "typecheck", ": # ehang.io/nps/cmd/nps\nx")}, verdictDifferent},
+		"podman, vxc only, another import":        {"podman-container-tools/podman", SideReadthrough, nil, []Finding{finding("a.go", 1, 1, "typecheck", "could not import x (y)")}, verdictDifferent},
+		"podman migrate, the vendored path stays": {"podman-container-tools/podman", SideMigrate, []Finding{driver}, []Finding{finding(driver.File, driver.Line, driver.Col, "typecheck", "could not import go.podman.io/storage"+vendored), layer}, verdictDifferent},
+	} {
+		if c := committedVerdict(t, tc.repo, tc.path, tc.base, tc.change); c.Verdict != tc.verdict {
+			t.Errorf("%s: verdict %s, want %s; classes %v", name, c.Verdict, tc.verdict, c.Classes)
+		}
+	}
+}
