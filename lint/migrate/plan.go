@@ -43,6 +43,7 @@ type denyList struct {
 type plan struct {
 	delegateGaps bool
 	timeout      time.Duration
+	mod          string
 	cfgDir       string
 	modRoot      string
 	pathMode     string

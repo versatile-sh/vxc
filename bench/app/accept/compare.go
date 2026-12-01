@@ -154,8 +154,6 @@ func matchesStdErrorHandling(msg string) bool {
 	}
 }
 
-// foldASCIILiteral folds exactly the Unicode simple-fold classes of ASCII
-// letters. Lowercasing alone misses long s and incorrectly folds dotted I.
 func foldASCIILiteral(r rune) rune {
 	if r >= 'A' && r <= 'Z' {
 		return r + ('a' - 'A')
