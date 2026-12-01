@@ -5,7 +5,7 @@ description: "Instale o vxc a partir de um arquivo de versão, com go install ou
 
 {/* i18n-meta:fcff331c9c86 */}
 
-{/* i18n-section:2213d6725137 */}
+{/* i18n-section:e0cc46125226 */}
 
 ## Instalar
 
@@ -19,7 +19,7 @@ vxc migrate   # one vxc.yml from a .golangci.yml
 
 O `vxc lint` roda os analisadores tipados (`govet`, `staticcheck` e os linters do golangci-lint hospedados) em um segundo binário, o `vxc-typed`, que ele procura ao lado de si mesmo e, se não achar, no `PATH`. Instale os dois.
 
-{/* i18n-section:f7258b1f9a04 */}
+{/* i18n-section:e68abd6522c8 */}
 
 ### A partir de um arquivo de versão
 
@@ -37,7 +37,7 @@ install "vxc_${v}_${os}_${arch}/vxc" "vxc_${v}_${os}_${arch}/vxc-typed" ~/.local
 
 O arquivo também traz `vxlint` e `vxfmt`, as mesmas ferramentas como binários próprios, com `LICENSE`, `NOTICE`, `README.md` e `CHANGELOG.md`.
 
-{/* i18n-section:b18a4e13655a */}
+{/* i18n-section:fdbcc9fd7624 */}
 
 ### Com go install
 
@@ -70,7 +70,7 @@ Os binários vão para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando 
 
 A action instala o arquivo da versão da sua própria tag, conferido com o `SHA256SUMS`, guarda o cache do vxc entre execuções e mostra os achados como anotações. As entradas dela e um workflow completo: [CI](/docs/guide/linter/ci#github-actions).
 
-{/* i18n-section:f65299041ab3 */}
+{/* i18n-section:9d516f8bea99 */}
 
 ### Qual Go você precisa
 

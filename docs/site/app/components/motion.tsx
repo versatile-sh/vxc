@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { aimIris, canIris, pageLink, pointOf } from '@/lib/iris';
 
-/** The hash of the link a plain left click follows within this page ('' for the top), or null when the click leaves the page or another handler owns it. */
+/** The hash a plain click follows within this page ('' for the top), or null when it leaves the page. */
 export function samePageHash(event: MouseEvent): string | null {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
   const link = event.target instanceof Element ? event.target.closest('a') : null;
@@ -14,7 +14,7 @@ export function samePageHash(event: MouseEvent): string | null {
   return url.hash === '#top' ? '' : url.hash;
 }
 
-/** The element a hash names, or null when the page has none. */
+/** The element a hash names, or null. */
 function anchorOf(hash: string): HTMLElement | null {
   try {
     return document.getElementById(decodeURIComponent(hash.slice(1)));
@@ -31,7 +31,7 @@ export function ownScroll(node: HTMLElement): boolean {
   return typeof node.closest === 'function' && node.closest(OWN_SCROLL) !== null;
 }
 
-/** Eases wheel scrolling, takes every link to a place of the same page as one smooth scroll (the browser's own jump and the router never see it) and opens every page reached by a link at its top: versatile.sh's smooth-scroll.tsx at a0c3c7f on React Router. */
+/** Eases wheel scrolling, takes same-page links as one smooth scroll and opens linked pages at their top: versatile.sh's smooth-scroll.tsx at a0c3c7f. */
 export function SmoothScroll() {
   const { pathname } = useLocation();
   const lenis = useRef<Lenis | null>(null);
@@ -64,6 +64,8 @@ export function SmoothScroll() {
       if (!target) return;
       event.preventDefault();
       window.history.replaceState(window.history.state, '', hash);
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
       if (lenis.current) lenis.current.scrollTo(target, { offset: offset.current });
       else target.scrollIntoView();
     }

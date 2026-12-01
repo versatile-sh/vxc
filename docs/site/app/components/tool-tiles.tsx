@@ -20,7 +20,7 @@ type Copy = { rail: string; same: string; guide: string; bench: string; cpu: str
 
 const LOCK_MS = 2500;
 
-/** One tile per shipped tool beside a sticky rail of their names: what it does, the peers its verdicts prove it equal to, three commands, and the CPU time of the records the hero chart draws. A rail link scrolls to its tile once, and the rail keeps the tile it names current until the scroll ends. */
+/** One tile per shipped tool beside a sticky rail of their names; a rail link scrolls to its tile once. */
 export function ToolTiles({ tools, race, verdicts, lang, p, t }: { tools: { id: string; name: string; what: string; href: string }[]; race: RaceTab[]; verdicts: Verdict[]; lang: Lang; p: string; t: Copy }) {
   const shown = tiles.filter((x) => tools.some((y) => y.id === x.id));
   const [current, setCurrent] = useState<ToolId | undefined>(shown[0]?.id);
