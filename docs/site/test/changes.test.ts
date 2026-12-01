@@ -94,6 +94,13 @@ describe("violations", () => {
     expect(violations(base, head)).toEqual([]);
   });
 
+  test("is green when a releases page only loses a hidden tool", () => {
+    const withTool = { ...base, en: `${base.en}\n- Added vxtest, the test runner.\n- Kept this.\n` };
+    const head = { ...withTool, en: `${base.en}\n- Kept this.\n` };
+    expect(violations(withTool, head)).toEqual([]);
+    expect(violations(withTool, { ...head, en: head.en.replace("Kept this.", "Edited.") })).toEqual([expect.stringContaining("releases.mdx is generated")]);
+  });
+
   test("is red when a pull request edits a generated releases page", () => {
     expect(violations(base, { ...base, en: base.en.replace("All changes.", "Changed.") })).toEqual([expect.stringContaining("releases.mdx is generated")]);
   });

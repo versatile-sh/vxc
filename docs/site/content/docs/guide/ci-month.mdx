@@ -59,7 +59,7 @@ Absolute deltas, not ratios, are applied, so a bundled step needs no guessed sha
 ## What this says today
 
 - **etcd**: unit tests are a small slice of its month; the e2e, integration and robustness suites dominate, and the critical path of green pull requests is an e2e or integration job, so a faster unit test cannot shorten the wait for a pull request.
-- **hugo**: the Linux job that runs `mage -v check` is the critical path of almost every green pull request, and `staticcheck` alone is a sizeable share of the month, so vxtest and full staticcheck coverage in vxlint are the two levers that would move hugo's wait and bill.
+- **hugo**: the Linux job that runs `mage -v check` is the critical path of almost every green pull request, and `staticcheck` alone is a sizeable share of the month, so full staticcheck coverage in vxlint is the lever that would move hugo's wait and bill.
 - **prometheus**: the lint job runs golangci-lint five times with 21 linters; vxlint covers 5 of them, so the lint job stays.
 
 Reproduce: the CI data comes from the public endpoints under "Sources"; the savings come from the `oss-month-*` scenarios of `docs/benchmarks/scenarios.json`, run with `vxbench`. When their records land, the saved columns fill in from them.

@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { Glob } from "bun";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildRace, buildSavings } from "../app/lib/race";
+import { shownLine } from "../app/lib/ci-month";
 import { ui } from "../app/lib/ui";
 import { hiddenTools, isHiddenFile, isToolShown } from "../src/visibility";
 
@@ -44,5 +46,40 @@ describe("a tool that does not ship yet", () => {
   test("a tool that ships is shown", () => {
     expect(isToolShown("vxlint")).toBe(true);
     expect(isToolShown("vxfmt")).toBe(true);
+  });
+
+  test("leaves no broken sentence where a hidden tool was taken out of the prose", () => {
+    const broken = [/\b(and|or|until)\s*[.;)]/, /(^|\s)\(\s*\)/, /,\s*,/, /\b(vxfmt|vxlint) (ship|are measured)\b/, /\b(and|or) (and|or)\b/];
+    const found: string[] = [];
+    for (const file of new Glob("**/*.mdx").scanSync(content)) {
+      if (file.includes("test-runner") || file.includes(".pt-br.")) continue;
+      let fenced = false;
+      readFileSync(join(content, file), "utf8").split("\n").forEach((line, i) => {
+        if (/^\s*```/.test(line)) fenced = !fenced;
+        if (fenced || line.startsWith("|")) return;
+        const prose = line.replace(/`[^`]*`/g, "CODE");
+        for (const rule of broken) if (rule.test(prose)) found.push(`${file}:${i + 1}: ${rule}`);
+      });
+    }
+    expect(found).toEqual([]);
+  });
+});
+
+describe("a changelog fragment", () => {
+  test("loses a hidden tool from its lists in both languages", async () => {
+    const { withoutHidden } = await import("../scripts/changes");
+    expect(withoutHidden("- Start-up in vxfmt, vxlint, vxtest and vxc.")).toBe("- Start-up in vxfmt, vxlint and vxc.");
+    expect(withoutHidden("- Builds `vxc`, `vxlint`, `vxfmt` and `vxtest` without access.")).toBe("- Builds `vxc`, `vxlint` and `vxfmt` without access.");
+    expect(withoutHidden("- Compila `vxlint`, `vxfmt` e `vxtest` sem acesso.")).toBe("- Compila `vxlint` e `vxfmt` sem acesso.");
+    expect(withoutHidden("- Only vxtest changes.\n- vxlint changes.")).toBe("- vxlint changes.");
+  });
+});
+
+describe("the CI month data", () => {
+  test("shows no hidden tool in a line's text or scenario", () => {
+    const month = JSON.parse(readFileSync(join(bench, "src/oss-ci-month.json"), "utf8")) as { lines: Parameters<typeof shownLine>[0][] };
+    expect(month.lines.length).toBeGreaterThan(0);
+    const text = JSON.stringify(month.lines.map(shownLine));
+    for (const tool of hiddenTools) expect(text).not.toContain(tool);
   });
 });
