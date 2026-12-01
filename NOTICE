@@ -90,6 +90,10 @@ lint/host/misspell.go (hosted misspell wrapper) and lint/internal/misspellcfg/ (
 and native engines) were reimplemented from a behaviour specification, without using the golangci-lint wrapper
 source. This does not change the MIT misspell library or native engine provenance described below.
 
+The hosted goconst adapter in lint/host/goconst.go was reimplemented from a black-box behaviour specification
+for golangci-lint 2.15.0. It retains diagnostic text and quoting for compatibility and calls the separately
+credited MIT goconst library.
+
 The hosted gocritic adapter in lint/host/gocritic/gocritic.go was reimplemented from a black-box behaviour
 specification for golangci-lint 2.15.0. Configuration errors use vxc's own wording. The adapter reports
 findings from the separately credited MIT go-critic library.
