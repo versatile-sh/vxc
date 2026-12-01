@@ -75,6 +75,7 @@ func TestGoSumModulesCarryNoCopyleftLicence(t *testing.T) {
 	cache := strings.TrimSpace(goEnv(t, "GOMODCACHE"))
 	named, _ := moduleFileEntries(t, root)
 	checked := map[module.Version]bool{}
+	cached := 0
 	for _, e := range named {
 		if !strings.HasSuffix(e.file, "go.sum") || checked[e.mod] {
 			continue
@@ -89,6 +90,9 @@ func TestGoSumModulesCarryNoCopyleftLicence(t *testing.T) {
 			continue
 		}
 		files, _ := filepath.Glob(filepath.Join(cache, escPath+"@"+escVersion, "*"))
+		if len(files) > 0 {
+			cached++
+		}
 		for _, f := range files {
 			base := strings.ToUpper(filepath.Base(f))
 			if !strings.HasPrefix(base, "LICEN") && !strings.HasPrefix(base, "COPYING") {
@@ -101,6 +105,9 @@ func TestGoSumModulesCarryNoCopyleftLicence(t *testing.T) {
 	}
 	if len(checked) == 0 {
 		t.Fatal("no go.sum line found")
+	}
+	if cached*10 < len(checked)*9 {
+		t.Fatalf("only %d of %d go.sum modules are in the module cache; run go mod download first", cached, len(checked))
 	}
 }
 
