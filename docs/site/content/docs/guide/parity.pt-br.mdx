@@ -1,0 +1,52 @@
+---
+title: "Paridade em 100 repositórios"
+description: "golangci-lint e vxc rodados nos mesmos commits fixados de 100 repositórios Go públicos: 96 dão os mesmos achados, 3 diferem por causas nomeadas, 1 falha no próprio golangci-lint. Só resultados funcionais."
+---
+
+{/* i18n-meta:e4f2a577e948 */}
+
+{/* i18n-section:2d6a783e8c7c */}
+
+O harness de aceitação (`accept/` no repositório) roda o golangci-lint 2.15.0 e o vxc no mesmo commit fixado de cada repositório, normaliza os achados e os resultados de formatação dos dois e os compara. O vxc roda de duas formas: `vxc-readthrough` (o vxlint lê o `.golangci.yml` existente) e `vxc-migrate` (`vxc migrate`, depois vxlint e vxfmt). Um repositório é **idêntico** quando todo achado e todo código de saída coincidem.
+
+Execução [46648212785](https://github.com/versatile-labs/acceptance/actions/runs/46648212785) em runners hospedados do GitHub: commit do vxc `f61acca3`, golangci-lint 2.15.0 compilado com go1.27.3, 100 repositórios, 5 excluídos. Os dados estão commitados em `accept/results/2026-12-01-gha/`.
+
+{/* i18n-section:29e8bc1987d3 */}
+
+## Veredito por caminho do vxc
+
+| Caminho do vxc | Idêntico | Diferente | Falhou |
+| --- | ---: | ---: | ---: |
+| vxc-readthrough | 96 | 3 | 1 |
+| vxc-migrate | 96 | 3 | 1 |
+
+{/* i18n-section:c6614f21390f */}
+
+## Robustez
+
+Como cada ferramenta terminou em cada um dos 100 repositórios, seja qual for o veredito.
+
+| Ferramenta | ok | crash | timeout | OOM |
+| --- | ---: | ---: | ---: | ---: |
+| golangci-lint | 99 | 1 | 0 | 0 |
+| vxc-readthrough | 99 | 1 | 0 | 0 |
+| vxc-migrate | 99 | 1 | 0 | 0 |
+
+Não há repositório em que uma ferramenta termina e outra falha.
+
+{/* i18n-section:4d74e0364844 */}
+
+## Os quatro que não são idênticos
+
+| Repositório | Veredito | Causa |
+| --- | --- | --- |
+| robertkrimen/otto | diferente | A execução do golangci-lint reporta as formas v5 `wsl_v5` e `exhaustruct_v5`, que o vxlint não roda (ele roda `exhaustruct`), então os achados deles faltam |
+| podman-container-tools/podman | diferente | A corrida de typecheck do golangci-lint escolhe qual pacote com falha ele reporta ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), e o runner não tem um header ou biblioteca C; acompanhado em a separate change e a separate change |
+| ehang-io/nps | diferente | A corrida de typecheck do golangci-lint escolhe qual pacote com falha ele reporta ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), e o runner não tem um header ou biblioteca C; acompanhado em a separate change e a separate change |
+| mudler/LocalAI | falhou | O próprio golangci-lint falha na árvore, então a comparação não pode ser idêntica |
+
+{/* i18n-section:96972ea3b195 */}
+
+## Escopo
+
+Esta página traz só resultados funcionais: se os achados coincidem. Não traz número de velocidade nem de memória; esses estão em [Benchmarks](/docs/guide/benchmarks) e vêm da fila de medição local, não desta execução.

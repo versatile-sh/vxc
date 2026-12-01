@@ -1,0 +1,40 @@
+---
+title: "Parity on 100 repositories"
+description: "golangci-lint and vxc run on the same pinned commits of 100 public Go repositories: 96 give the same findings, 3 differ for named causes, 1 fails in golangci-lint itself. Functional results only."
+---
+
+The acceptance harness (`accept/` in the repository) runs golangci-lint 2.15.0 and vxc on the same pinned commit of each repository, normalizes the findings and the formatter results of both, and compares them. vxc runs two ways: `vxc-readthrough` (vxlint reads the existing `.golangci.yml`) and `vxc-migrate` (`vxc migrate`, then vxlint and vxfmt). A repository is **identical** when every finding and every exit code matches.
+
+Run [46648212785](https://github.com/versatile-labs/acceptance/actions/runs/46648212785) on GitHub-hosted runners: vxc commit `f61acca3`, golangci-lint 2.15.0 built with go1.27.3, 100 repositories, 5 excluded. The data is committed in `accept/results/2026-12-01-gha/`.
+
+## Verdict per vxc path
+
+| vxc path | Identical | Different | Failed |
+| --- | ---: | ---: | ---: |
+| vxc-readthrough | 96 | 3 | 1 |
+| vxc-migrate | 96 | 3 | 1 |
+
+## Robustness
+
+How each tool ended on each of the 100 repositories, whatever the verdict.
+
+| Tool | ok | crash | timeout | OOM |
+| --- | ---: | ---: | ---: | ---: |
+| golangci-lint | 99 | 1 | 0 | 0 |
+| vxc-readthrough | 99 | 1 | 0 | 0 |
+| vxc-migrate | 99 | 1 | 0 | 0 |
+
+There is no repository where one tool completes and another fails.
+
+## The four that are not identical
+
+| Repository | Verdict | Cause |
+| --- | --- | --- |
+| robertkrimen/otto | different | The golangci-lint run reports the v5 forms `wsl_v5` and `exhaustruct_v5`, which vxlint does not run (it runs `exhaustruct`), so their findings are missing |
+| podman-container-tools/podman | different | golangci-lint's typecheck race picks which failing package it reports ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), and the runner lacks a C header or library; tracked separately and a separate change |
+| ehang-io/nps | different | golangci-lint's typecheck race picks which failing package it reports ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), and the runner lacks a C header or library; tracked separately and a separate change |
+| mudler/LocalAI | failed | golangci-lint itself fails on the tree, so the comparison cannot be identical |
+
+## Scope
+
+This page states functional results only: whether the findings match. It carries no speed or memory figure; those are in [Benchmarks](/docs/guide/benchmarks) and come from the local measurement queue, not from this run.
