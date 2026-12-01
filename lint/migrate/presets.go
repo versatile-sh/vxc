@@ -3,6 +3,7 @@ package migrate
 import (
 	"regexp"
 	"strings"
+	"sync"
 )
 
 type presetEntry struct {
@@ -10,30 +11,32 @@ type presetEntry struct {
 	text   string
 }
 
-var presetCatalog = map[string][]presetEntry{
-	"comments": {
-		{linter: "staticcheck", text: literalChoices("ST1000", "ST1020", "ST1021", "ST1022")},
-		{linter: "revive", text: missingExportedComment()},
-		{linter: "revive", text: malformedComment("package comment")},
-		{linter: "revive", text: malformedComment(regexp.QuoteMeta("comment on exported ") + ".+")},
-		{linter: "revive", text: `should have a package comment`},
-	},
-	"std-error-handling": {
-		{linter: "errcheck", text: uncheckedStandardError()},
-	},
-	"common-false-positives": {
-		{linter: "gosec", text: `G103: Use of unsafe calls should be audited`},
-		{linter: "gosec", text: `G204: Subprocess launched with variable`},
-		{linter: "gosec", text: `G304: Potential file inclusion via variable`},
-	},
-	"legacy": {
-		{linter: "govet", text: `possible misuse of unsafe\.Pointer`},
-		{linter: "govet", text: `should have signature`},
-		{linter: "staticcheck", text: `SA4011`},
-		{linter: "gosec", text: `G104`},
-		{linter: "gosec", text: permissionWarning()},
-	},
-}
+var presetCatalog = sync.OnceValue(func() map[string][]presetEntry {
+	return map[string][]presetEntry{
+		"comments": {
+			{linter: "staticcheck", text: literalChoices("ST1000", "ST1020", "ST1021", "ST1022")},
+			{linter: "revive", text: missingExportedComment()},
+			{linter: "revive", text: malformedComment("package comment")},
+			{linter: "revive", text: malformedComment(regexp.QuoteMeta("comment on exported ") + ".+")},
+			{linter: "revive", text: `should have a package comment`},
+		},
+		"std-error-handling": {
+			{linter: "errcheck", text: uncheckedStandardError()},
+		},
+		"common-false-positives": {
+			{linter: "gosec", text: `G103: Use of unsafe calls should be audited`},
+			{linter: "gosec", text: `G204: Subprocess launched with variable`},
+			{linter: "gosec", text: `G304: Potential file inclusion via variable`},
+		},
+		"legacy": {
+			{linter: "govet", text: `possible misuse of unsafe\.Pointer`},
+			{linter: "govet", text: `should have signature`},
+			{linter: "staticcheck", text: `SA4011`},
+			{linter: "gosec", text: `G104`},
+			{linter: "gosec", text: permissionWarning()},
+		},
+	}
+})
 
 func literalChoices(values ...string) string {
 	quoted := make([]string, len(values))
@@ -75,7 +78,7 @@ func (p *plan) presets(d *doc, names []string, applied map[string]string) {
 		if seen[name] {
 			continue
 		}
-		entries, ok := presetCatalog[name]
+		entries, ok := presetCatalog()[name]
 		if !ok {
 			d.failf("presets", "invalid preset: %s", name)
 			return
