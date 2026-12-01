@@ -10,7 +10,6 @@
     "linter",
     "formatter",
     "test-runner",
-    "bench",
     "---Resources---",
     "benchmarks",
     "benchmark-grid",
