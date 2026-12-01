@@ -34,15 +34,15 @@ Como cada ferramenta terminou em cada um dos 100 repositórios, seja qual for o 
 
 Não há repositório em que uma ferramenta termina e outra falha.
 
-{/* i18n-section:f2334b511dc8 */}
+{/* i18n-section:4d74e0364844 */}
 
 ## Os quatro que não são idênticos
 
 | Repositório | Veredito | Causa |
 | --- | --- | --- |
-| robertkrimen/otto | diferente | Os linters `wsl_v5` e `exhaustruct` não estão no vxc v1, então os achados deles faltam |
-| podman-container-tools/podman | diferente | Um pacote não carrega no runner (falta um header C ou uma dependência cgo); o mesmo acontece no ambiente das duas ferramentas |
-| ehang-io/nps | diferente | Um pacote não carrega no runner (falta uma dependência cgo); o mesmo acontece no ambiente das duas ferramentas |
+| robertkrimen/otto | diferente | A execução do golangci-lint reporta as formas v5 `wsl_v5` e `exhaustruct_v5`, que o vxlint não roda (ele roda `exhaustruct`), então os achados deles faltam |
+| podman-container-tools/podman | diferente | A corrida de typecheck do golangci-lint escolhe qual pacote com falha ele reporta ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), e o runner não tem um header ou biblioteca C; acompanhado em a separate change e a separate change |
+| ehang-io/nps | diferente | A corrida de typecheck do golangci-lint escolhe qual pacote com falha ele reporta ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), e o runner não tem um header ou biblioteca C; acompanhado em a separate change e a separate change |
 | mudler/LocalAI | falhou | O próprio golangci-lint falha na árvore, então a comparação não pode ser idêntica |
 
 {/* i18n-section:96972ea3b195 */}

@@ -30,9 +30,9 @@ There is no repository where one tool completes and another fails.
 
 | Repository | Verdict | Cause |
 | --- | --- | --- |
-| robertkrimen/otto | different | The `wsl_v5` and `exhaustruct` linters are not in vxc v1, so their findings are missing |
-| podman-container-tools/podman | different | A package does not load on the runner (missing C header or cgo dependency); the same happens in the environment of both tools |
-| ehang-io/nps | different | A package does not load on the runner (missing cgo dependency); the same happens in the environment of both tools |
+| robertkrimen/otto | different | The golangci-lint run reports the v5 forms `wsl_v5` and `exhaustruct_v5`, which vxlint does not run (it runs `exhaustruct`), so their findings are missing |
+| podman-container-tools/podman | different | golangci-lint's typecheck race picks which failing package it reports ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), and the runner lacks a C header or library; tracked separately and a separate change |
+| ehang-io/nps | different | golangci-lint's typecheck race picks which failing package it reports ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), and the runner lacks a C header or library; tracked separately and a separate change |
 | mudler/LocalAI | failed | golangci-lint itself fails on the tree, so the comparison cannot be identical |
 
 ## Scope
