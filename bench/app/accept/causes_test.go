@@ -149,6 +149,7 @@ func failedLint(name string, exit int) Side {
 }
 
 func acceptedRules(t *testing.T) []CauseRule {
+	t.Helper()
 	rules, err := readJSONL[CauseRule](filepath.Join("..", "..", "..", "accept", "causes.jsonl"))
 	if err != nil {
 		t.Fatal(err)
@@ -157,6 +158,7 @@ func acceptedRules(t *testing.T) []CauseRule {
 }
 
 func accepted(t *testing.T, base, change Side) Comparison {
+	t.Helper()
 	c, err := Compare(base, change, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -222,5 +224,31 @@ func TestAcceptedV1ScopeLintersOnly(t *testing.T) {
 	base.Lint.Findings = append(base.Lint.Findings, finding("a.go", 3, 1, "errcheck", "Error return value of `f` is not checked"))
 	if c := accepted(t, base, change); c.Verdict != verdictDifferent || c.Classes[classMissing] != 1 {
 		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
+	}
+}
+
+func TestVxcCrashNeverCountsAsTheSameFailure(t *testing.T) {
+	base := failedLint(SideGolangci, 3)
+	for _, text := range []string{"panic: nil type in emitConv", "goroutine 1 [running]:", "typed-ir-panic", "internal error: x", "fatal error: runtime: out of memory", "SIGSEGV"} {
+		change := failedLint(SideReadthrough, 3)
+		change.Lint.Errors = []string{text}
+		if c := accepted(t, base, change); c.Verdict != verdictDifferent {
+			t.Fatalf("%q: verdict %s classes %v", text, c.Verdict, c.Classes)
+		}
+	}
+}
+
+func TestAcceptedTypecheckIsGolangciSideOnly(t *testing.T) {
+	env := finding("a.go", 1, 1, "typecheck", "could not import x (-: # x\nPackage gl was not found in the pkg-config search path.)")
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
+	change.Lint.Findings = []Finding{env}
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent {
+		t.Fatalf("a vxc-only typecheck finding: verdict %s classes %v", c.Verdict, c.Classes)
+	}
+	bare := finding("a.go", 1, 1, "typecheck", "build failed: fatal error: x.h: No such file or directory")
+	base.Lint.Findings, change.Lint.Findings = []Finding{bare}, nil
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent {
+		t.Fatalf("a message outside could not import: verdict %s", c.Verdict)
 	}
 }

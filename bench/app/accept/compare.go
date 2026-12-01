@@ -338,7 +338,7 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 	} else {
 		c.formatterFindings(base.Lint.FormatterFindings, change.Lint.FormatterFindings, change.Side)
 	}
-	sameFailure := len(failedSteps(base)) > 0 && slices.Equal(failedSteps(base), failedSteps(change))
+	sameFailure := len(failedSteps(base)) > 0 && slices.Equal(failedSteps(base), failedSteps(change)) && !crashed(base) && !crashed(change)
 	for _, s := range []Side{base, change} {
 		if f := Failures(s); len(f) > 0 {
 			how := " failed: "
@@ -380,6 +380,12 @@ func badStep(st Step) bool {
 		bad = bad || st.Exit != 0
 	}
 	return bad
+}
+
+var crashSignature = regexp.MustCompile(`panic:|goroutine \d|typed-ir-panic|internal error|SIGSEGV|fatal error: runtime|runtime error:`)
+
+func crashed(s Side) bool {
+	return slices.ContainsFunc(Failures(s), crashSignature.MatchString)
 }
 
 func failedSteps(s Side) []string {

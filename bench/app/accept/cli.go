@@ -273,16 +273,12 @@ type outcome struct {
 	cmps  []Comparison
 }
 
-func (h *harness) compareRepo(ctx context.Context, r Repo, known []Known, reuse bool) (outcome, error) {
+func (h *harness) compareRepo(ctx context.Context, r Repo, known []Known, causes []CauseRule, reuse bool) (outcome, error) {
 	base, err := h.cachedSide(ctx, SideGolangci, r, reuse)
 	if err != nil {
 		return outcome{}, fmt.Errorf("%s %s: %w", r.Repo, SideGolangci, err)
 	}
 	o := outcome{repo: r, base: base, sides: map[string]Side{}}
-	causes, err := h.causeRules()
-	if err != nil {
-		return outcome{}, err
-	}
 	for _, name := range ChangeSides {
 		change, err := h.cachedSide(ctx, name, r, reuse)
 		if err != nil {
@@ -327,7 +323,11 @@ func (h *harness) cmdOne(ctx context.Context, args []string, reuse bool, out io.
 	if r.Exclude != "" {
 		return 2, fmt.Errorf("%s is excluded: %s", r.Repo, r.Exclude)
 	}
-	o, err := h.compareRepo(ctx, r, known, reuse)
+	causes, err := h.causeRules()
+	if err != nil {
+		return 2, err
+	}
+	o, err := h.compareRepo(ctx, r, known, causes, reuse)
 	if err != nil {
 		return 2, err
 	}
@@ -380,7 +380,7 @@ func (h *harness) cmdAll(ctx context.Context, date, only string, reuse bool, out
 			excluded = append(excluded, Excluded{Repo: r.Repo, Stars: r.Stars, Commit: r.Commit, Reason: r.Exclude})
 			continue
 		}
-		o, err := h.compareRepo(ctx, r, known, reuse)
+		o, err := h.compareRepo(ctx, r, known, causes, reuse)
 		if err != nil {
 			return 2, err
 		}
