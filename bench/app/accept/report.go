@@ -29,10 +29,11 @@ type Summary struct {
 	Causes    []Cause        `json:"causes"`
 }
 
-// Headline counts the verdicts of one vxc path, failed comparisons apart from different ones.
+// Headline counts the verdicts of one vxc path, known ones (every difference accepted) and failed comparisons apart from different ones.
 type Headline struct {
 	Path      string `json:"path"`
 	Identical int    `json:"identical"`
+	Known     int    `json:"known"`
 	Different int    `json:"different"`
 	Failed    int    `json:"failed"`
 }
@@ -113,6 +114,8 @@ func summarize(date, command string, tools []Tool, goVersion string, repos []Rep
 		for _, r := range repos {
 			switch {
 			case r.Path != p:
+			case r.Verdict == verdictKnown:
+				h.Known++
 			case len(r.Failed) > 0:
 				h.Failed++
 			case r.Verdict == verdictIdentical:
@@ -187,11 +190,11 @@ func WriteReport(w io.Writer, s Summary) error {
 		fmt.Fprintf(&b, "| %s | %s | `%s` |\n", t.Name, cell(t.Version), t.SHA256)
 	}
 	fmt.Fprintf(&b, "\nRepositories: %d run, %d excluded. Verdicts: %s. Differences: %s.\n\n", len(s.Repos)/max(1, len(ChangeSides)), len(s.Excluded), verdicts(s.Verdicts), classList(s.Classes))
-	b.WriteString("| vxc path | identical | different | failed |\n| --- | ---: | ---: | ---: |\n")
+	b.WriteString("| vxc path | identical | known | different | failed |\n| --- | ---: | ---: | ---: | ---: |\n")
 	for _, h := range s.Headline {
-		fmt.Fprintf(&b, "| %s | %d | %d | %d |\n", h.Path, h.Identical, h.Different, h.Failed)
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d |\n", h.Path, h.Identical, h.Known, h.Different, h.Failed)
 	}
-	b.WriteString("\nFailed: a side of the comparison failed (a step did not run, exited with an error, or left no output), so it is never identical; it is counted apart from different.\n\n")
+	b.WriteString("\nFailed: a side of the comparison failed (a step did not run, exited with an error, or left no output), so it is never identical; it is counted apart from different. Known: every difference is a known one or an accepted cause (accept/causes.jsonl), including the same failure on both sides.\n\n")
 	writeCauses(&b, s.Causes)
 	if len(s.Excluded) > 0 {
 		b.WriteString("## Excluded\n\n| Repository | Stars | Commit | Reason |\n| --- | ---: | --- | --- |\n")

@@ -19,6 +19,8 @@ type CauseRule struct {
 	Class  string `json:"class"`
 	Linter string `json:"linter"`
 	Match  string `json:"match"`
+	// Accepted makes Accept turn the differences this line matches into known ones.
+	Accepted bool `json:"accepted,omitempty"`
 }
 
 // Cause is one cause of differences across the run: the repositories and differences it hits.
@@ -187,4 +189,29 @@ func RankCauses(meta map[string]*Cause, breakdowns map[string][]BreakdownRow) []
 		return cmp.Or(cmp.Compare(b.Repos, a.Repos), cmp.Compare(b.Differences, a.Differences))
 	})
 	return out
+}
+
+// Accept turns each difference whose first matching cause line is accepted into a known one and derives the verdict
+// again: known when only known differences are left, different when any other remains.
+func Accept(c Comparison, rules []CauseRule, config string) (Comparison, error) {
+	rs, err := compileCauses(rules)
+	if err != nil {
+		return c, err
+	}
+	c.Differences = slices.Clone(c.Differences)
+	for i, d := range c.Differences {
+		if d.Class == classKnown {
+			continue
+		}
+		for _, r := range rs {
+			if r.matches(c.Path, config, d) {
+				if r.Accepted {
+					c.Differences[i].Class, c.Differences[i].Known, c.Differences[i].Detail = classKnown, r.Issue, "would be "+d.Class+": "+r.Title
+				}
+				break
+			}
+		}
+	}
+	c.tally()
+	return c, nil
 }

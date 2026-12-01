@@ -82,13 +82,14 @@ func TestCausesRankByRepositoriesAndFallBackToClassAndLinter(t *testing.T) {
 func TestHeadlineCountsFailedApart(t *testing.T) {
 	rs := []RepoResult{
 		{Repo: "a/a", Path: SideReadthrough, Verdict: verdictIdentical},
+		{Repo: "k/k", Path: SideReadthrough, Verdict: verdictKnown, Failed: []string{SideGolangci, SideReadthrough}},
 		{Repo: "b/b", Path: SideReadthrough, Verdict: verdictDifferent},
 		{Repo: "c/c", Path: SideReadthrough, Verdict: verdictDifferent, Failed: []string{SideGolangci}},
 		{Repo: "a/a", Path: SideMigrate, Verdict: verdictDifferent, Failed: []string{SideMigrate}},
 	}
 	s := summarize("d", "c", nil, "go", rs)
 	s.Excluded = []Excluded{{Repo: "x/x", Commit: "0123456789abcdef", Reason: "a book"}}
-	want := []Headline{{Path: SideReadthrough, Identical: 1, Different: 1, Failed: 1}, {Path: SideMigrate, Failed: 1}}
+	want := []Headline{{Path: SideReadthrough, Identical: 1, Known: 1, Different: 1, Failed: 1}, {Path: SideMigrate, Failed: 1}}
 	for i, h := range want {
 		if s.Headline[i] != h {
 			t.Fatalf("headline %d = %+v, want %+v", i, s.Headline[i], h)
@@ -136,5 +137,90 @@ func TestCommittedCauseRankingFollowsFromTheBreakdowns(t *testing.T) {
 				t.Fatalf("%s: cause %d is %+v from the breakdowns, %+v committed", f, i, a, c)
 			}
 		}
+	}
+}
+
+func failedLint(name string, exit int) Side {
+	s := newSide(name, Repo{Repo: "o/n", Commit: "c"})
+	s.Steps = []Step{{Name: "lint", Exit: exit}}
+	s.Lint.Exit = exit
+	s.Lint.Errors = []string{"typechecking error: no non-test Go files in " + name + "/proto"}
+	return s
+}
+
+func acceptedRules(t *testing.T) []CauseRule {
+	rules, err := readJSONL[CauseRule](filepath.Join("..", "..", "..", "accept", "causes.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rules
+}
+
+func accepted(t *testing.T, base, change Side) Comparison {
+	c, err := Compare(base, change, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err = Accept(c, acceptedRules(t), "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestSameFailureOnBothSidesIsKnown(t *testing.T) {
+	c := accepted(t, failedLint(SideGolangci, 7), failedLint(SideReadthrough, 7))
+	if c.Verdict != verdictKnown || c.Classes[classKnown] != 2 || c.Classes[classExit] != 0 {
+		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
+	}
+}
+
+func TestOneSidedOrDifferentFailuresStayDifferent(t *testing.T) {
+	for name, change := range map[string]Side{
+		"other exit":       failedLint(SideReadthrough, 3),
+		"change completes": newSide(SideReadthrough, Repo{Repo: "o/n", Commit: "c"}),
+	} {
+		if c := accepted(t, failedLint(SideGolangci, 7), change); c.Verdict != verdictDifferent {
+			t.Fatalf("%s: verdict %s classes %v", name, c.Verdict, c.Classes)
+		}
+	}
+	if c := accepted(t, newSide(SideGolangci, Repo{Repo: "o/n", Commit: "c"}), failedLint(SideReadthrough, 7)); c.Verdict != verdictDifferent {
+		t.Fatalf("a change side that fails alone is known: %s", c.Verdict)
+	}
+}
+
+func TestSameFailurePlusAFindingDifferenceStaysDifferent(t *testing.T) {
+	base, change := failedLint(SideGolangci, 7), failedLint(SideReadthrough, 7)
+	change.Lint.Findings = []Finding{finding("a.go", 1, 1, "govet", "only vxc")}
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent || c.Classes[classExtra] != 1 {
+		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
+	}
+}
+
+func TestAcceptedTypecheckNeedsTheRunnerEnvironmentSignature(t *testing.T) {
+	env := finding("a.go", 1, 1, "typecheck", "could not import x (-: # x\nPackage gl was not found in the pkg-config search path.)")
+	other := finding("a.go", 1, 1, "typecheck", "could not import y (undefined: z)")
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
+	base.Lint.Findings = []Finding{env}
+	if c := accepted(t, base, change); c.Verdict != verdictKnown {
+		t.Fatalf("an unloadable cgo package of the runner: verdict %s classes %v", c.Verdict, c.Classes)
+	}
+	base.Lint.Findings = []Finding{other}
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent {
+		t.Fatalf("a typecheck finding without the signature: verdict %s", c.Verdict)
+	}
+}
+
+func TestAcceptedV1ScopeLintersOnly(t *testing.T) {
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
+	base.Lint.Findings = []Finding{finding("a.go", 1, 1, "wsl_v5", "missing whitespace"), finding("a.go", 2, 1, "exhaustruct_v5", "missing fields")}
+	if c := accepted(t, base, change); c.Verdict != verdictKnown {
+		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
+	}
+	base.Lint.Findings = append(base.Lint.Findings, finding("a.go", 3, 1, "errcheck", "Error return value of `f` is not checked"))
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent || c.Classes[classMissing] != 1 {
+		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
 	}
 }

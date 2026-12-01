@@ -26,6 +26,7 @@ const (
 
 	verdictIdentical = "identical"
 	verdictDifferent = "different"
+	verdictKnown     = "known"
 )
 
 // Classes lists every difference class, in the order the report prints them.
@@ -337,9 +338,14 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 	} else {
 		c.formatterFindings(base.Lint.FormatterFindings, change.Lint.FormatterFindings, change.Side)
 	}
+	sameFailure := len(failedSteps(base)) > 0 && slices.Equal(failedSteps(base), failedSteps(change))
 	for _, s := range []Side{base, change} {
 		if f := Failures(s); len(f) > 0 {
-			c.addFile(classExit, "", s.Side+" failed: "+strings.Join(f[:min(2, len(f))], "; "))
+			how := " failed: "
+			if sameFailure {
+				how = " failed the same way as the other side: "
+			}
+			c.addFile(classExit, "", s.Side+how+strings.Join(f[:min(2, len(f))], "; "))
 		}
 	}
 	if base.Lint.Exit != change.Lint.Exit {
@@ -358,18 +364,32 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 func Failures(s Side) []string {
 	var out []string
 	for _, st := range s.Steps {
-		bad := st.Exit < 0 || st.Error != ""
-		switch st.Name {
-		case "lint", "vxlint migrate", "vxfmt migrate":
-			bad = bad || st.Exit > 1
-		case "fmt", "migrate":
-			bad = bad || st.Exit != 0
-		}
-		if bad {
+		if badStep(st) {
 			out = append(out, fmt.Sprintf("%s exited %d %s", st.Name, st.Exit, st.Error))
 		}
 	}
 	return append(out, s.Lint.Errors...)
+}
+
+func badStep(st Step) bool {
+	bad := st.Exit < 0 || st.Error != ""
+	switch st.Name {
+	case "lint", "vxlint migrate", "vxfmt migrate":
+		bad = bad || st.Exit > 1
+	case "fmt", "migrate":
+		bad = bad || st.Exit != 0
+	}
+	return bad
+}
+
+func failedSteps(s Side) []string {
+	var out []string
+	for _, st := range s.Steps {
+		if badStep(st) {
+			out = append(out, fmt.Sprintf("%s %d", st.Name, st.Exit))
+		}
+	}
+	return out
 }
 
 func fileLinter(f Finding) string {
@@ -590,18 +610,26 @@ func (c *comparer) result(base, change Side, matched int) Comparison {
 	if cmp.Differences == nil {
 		cmp.Differences = []Difference{}
 	}
-	for _, d := range c.out {
-		cmp.Classes[d.Class]++
+	cmp.tally()
+	return cmp
+}
+
+func (c *Comparison) tally() {
+	c.Classes, c.ByLinter, c.Verdict = map[string]int{}, map[string]int{}, verdictIdentical
+	for _, d := range c.Differences {
+		c.Classes[d.Class]++
 		linter := "fmt"
 		if d.Finding != nil {
 			linter = d.Finding.Linter
 		} else if d.Class == classExit {
 			linter = "exit"
 		}
-		cmp.ByLinter[d.Class+"/"+linter]++
-		if d.Class != classKnown {
-			cmp.Verdict = verdictDifferent
+		c.ByLinter[d.Class+"/"+linter]++
+		switch {
+		case d.Class != classKnown:
+			c.Verdict = verdictDifferent
+		case c.Verdict == verdictIdentical:
+			c.Verdict = verdictKnown
 		}
 	}
-	return cmp
 }
