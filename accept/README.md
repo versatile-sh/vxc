@@ -42,6 +42,8 @@ Every such change is listed under `overrides`. When `vxc migrate` writes no caps
 
 ## Reading a verdict
 
+The comparison and summary include `typecheckFindings` per side, a subset of `findings`. An `identical` verdict can mean the tools reported the same load error. Do not use a comparison for timing when either side reports a typecheck finding. Historical summaries without this counter do not prove it was zero.
+
 For each repository, each vxc side is compared with `golangci` (`schema/comparison.schema.json`). The verdict is `identical` with no difference at all, `known` when the only differences are `known` ones (a line of `known-differences.jsonl`, or a cause line of `causes.jsonl` marked `accepted`), and `different` otherwise. An accepted cause is the environment's or the tree's, never a vxc defect: the same failure on both sides (same failing steps, same exit statuses, so nothing completed to compare), a typecheck finding for a package the runner cannot load (cgo header, pkg-config library), and linters v1 configs never had (`wsl_v5`, `exhaustruct_v5`, unported linters of `vxc migrate`). A side that fails alone, other exit statuses, or any other finding stays `different`. The harness first sets aside the findings that are equal in file, line, column, linter and message. It then sorts what is left into one class each:
 
 | Class | Meaning |

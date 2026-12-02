@@ -629,6 +629,11 @@ func totals(s Side) Totals {
 		Findings: len(s.Lint.Findings), LintExit: s.Lint.Exit, FmtRan: s.Fmt.Ran, FmtChanged: len(s.Fmt.Changed), FmtExit: s.Fmt.Exit,
 		Errors: len(s.Lint.Errors), FormatFinds: len(s.Lint.FormatterFindings),
 	}
+	for _, finding := range s.Lint.Findings {
+		if linter, _, _ := strings.Cut(finding.Linter, "/"); linter == "typecheck" {
+			t.TypecheckFinds++
+		}
+	}
 	for _, st := range s.Steps {
 		switch st.Name {
 		case "lint":
