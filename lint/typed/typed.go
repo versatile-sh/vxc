@@ -343,7 +343,7 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 	}
 	var errs []error
 	for _, n := range nodes {
-		if files := compiled[n.pkg.ID]; len(files) > 0 {
+		if files := g.cgoFiles(compiled, n.pkg); len(files) > 0 {
 			n.pkg.Compiled = files
 			continue
 		}
