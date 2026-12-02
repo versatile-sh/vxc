@@ -75,7 +75,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		switch d.str(linters, "default") {
 		case "none":
 		case "all":
-			sel.all = true
+			// Enumerate the V2 reference set so unsupported linters are delegated by name.
+			sel.base = d.allLinters()
 		case "fast":
 			sel.base = d.fastLinters()
 		default:
