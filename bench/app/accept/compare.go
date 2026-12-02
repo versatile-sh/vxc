@@ -577,7 +577,7 @@ func (c *comparer) pairRules(a, b []Finding) (restA, restB []Finding) {
 }
 
 func orderedRule(rule string) bool {
-	return rule == "exported" || rule == "unused-parameter"
+	return rule == "exported" || rule == "unused-parameter" || rule == "receiver-naming"
 }
 
 func sameLineOtherRule(a, b Finding) bool {
