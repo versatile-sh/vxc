@@ -83,6 +83,15 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 		settings = d.obj(linters, "settings")
 	} else {
+		// A v1 disable still applies when vxlint hosts the linter under its newer name.
+		for _, name := range sel.disable {
+			switch name {
+			case "goerr113":
+				sel.disable = append(sel.disable, "err113")
+			case "gomnd":
+				sel.disable = append(sel.disable, "mnd")
+			}
+		}
 		switch {
 		case d.flagStrict(linters, "disable-all"):
 		case d.flagStrict(linters, "enable-all"), len(d.strs(linters, "presets")) > 0, d.flagStrict(linters, "fast"):
