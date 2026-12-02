@@ -1,26 +1,32 @@
 ---
 title: "Paridade em 100 repositórios"
-description: "golangci-lint e vxc rodados nos mesmos commits fixados de 100 repositórios Go públicos: 96 dão os mesmos achados, 3 diferem por causas nomeadas, 1 falha no próprio golangci-lint. Só resultados funcionais."
+description: "golangci-lint e vxc rodados nos mesmos commits fixados de 100 repositórios Go públicos: 83 dão os mesmos achados, 16 diferem só por causas documentadas e 1 diferia até sua causa ser documentada. Só resultados funcionais."
 ---
 
-{/* i18n-meta:e4f2a577e948 */}
+{/* i18n-meta:e68f236cc97c */}
 
-{/* i18n-section:2d6a783e8c7c */}
+{/* i18n-section:164ab91b9b10 */}
 
 O harness de aceitação (`accept/` no repositório) roda o golangci-lint 2.15.0 e o vxc no mesmo commit fixado de cada repositório, normaliza os achados e os resultados de formatação dos dois e os compara. O vxc roda de duas formas: `vxc-readthrough` (o vxlint lê o `.golangci.yml` existente) e `vxc-migrate` (`vxc migrate`, depois vxlint e vxfmt). Um repositório é **idêntico** quando todo achado e todo código de saída coincidem.
 
-Execução [46648212785](https://github.com/versatile-labs/acceptance/actions/runs/46648212785) em runners hospedados do GitHub: commit do vxc `f61acca3`, golangci-lint 2.15.0 compilado com go1.27.3, 100 repositórios, 5 excluídos. Os dados estão commitados em `accept/results/2026-12-01-gha/`.
+Execução [46739874168](https://github.com/versatile-labs/acceptance/actions/runs/46739874168) em runners hospedados do GitHub: commit do vxc `497e946e`, golangci-lint 2.15.0 compilado com go1.27.3, 100 repositórios, 5 excluídos. Os veredictos estão commitados em `accept/results/2026-12-02-gha-97/runs.json` (os 100 repositórios) e, com a comparação completa, em `summary.json` e `report.md` da mesma pasta (97 repositórios). A etapa de agregação da própria execução falhou (o binário do golangci-lint foi compilado com go1.27.3 e o runner usou go1.27.4), então `summary.json` e `report.md` foram reconstruídos localmente a partir das saídas dos jobs da execução com `vxaccept -reuse`, comparados com as causas do vxc `3aba9b48`; fiber, wails e podman não puderam ser reaproveitados sem rodar o vxc de novo, então estão só em `runs.json`.
 
-{/* i18n-section:29e8bc1987d3 */}
+{/* i18n-section:d5dc5564f06b */}
 
 ## Veredito por caminho do vxc
 
-| Caminho do vxc | Idêntico | Diferente | Falhou |
-| --- | ---: | ---: | ---: |
-| vxc-readthrough | 96 | 3 | 1 |
-| vxc-migrate | 96 | 3 | 1 |
+Um repositório é **conhecido** quando toda diferença corresponde a uma causa documentada (`accept/known-differences.jsonl`, `accept/causes.jsonl`), por exemplo a ordem em que o golangci-lint mantém um de vários relatórios do revive na mesma linha.
 
-{/* i18n-section:c6614f21390f */}
+| Caminho do vxc | Origem | Idêntico | Conhecido | Diferente | Falhou |
+| --- | --- | ---: | ---: | ---: | ---: |
+| vxc-readthrough | Veredictos da própria execução, 100 repositórios | 83 | 16 | 1 | 0 |
+| vxc-migrate | Veredictos da própria execução, 100 repositórios | 83 | 16 | 1 | 0 |
+| vxc-readthrough | Comparado de novo com as causas atuais, 97 repositórios | 81 | 16 | 0 | 0 |
+| vxc-migrate | Comparado de novo com as causas atuais, 97 repositórios | 81 | 16 | 0 | 0 |
+
+O único repositório que diferiu na execução, Tencent/WeKnora, é conhecido quando comparado de novo: seu único achado extra e seu único achado ausente do revive em `internal/types/mcp.go:238` são a ordem de regras do revive, agora coberta por uma linha de causa ([a separate change](a separate change)).
+
+{/* i18n-section:e902a3799cfb */}
 
 ## Robustez
 
@@ -32,21 +38,10 @@ Como cada ferramenta terminou em cada um dos 100 repositórios, seja qual for o 
 | vxc-readthrough | 99 | 1 | 0 | 0 |
 | vxc-migrate | 99 | 1 | 0 | 0 |
 
-Não há repositório em que uma ferramenta termina e outra falha.
+Não há repositório em que uma ferramenta termina e outra falha. O único crash é o mudler/LocalAI, em que o próprio golangci-lint falha na árvore (um pacote sem arquivos Go fora de teste) e o vxc falha do mesmo jeito.
 
-{/* i18n-section:4d74e0364844 */}
-
-## Os quatro que não são idênticos
-
-| Repositório | Veredito | Causa |
-| --- | --- | --- |
-| robertkrimen/otto | diferente | A execução do golangci-lint reporta as formas v5 `wsl_v5` e `exhaustruct_v5`, que o vxlint não roda (ele roda `exhaustruct`), então os achados deles faltam |
-| podman-container-tools/podman | diferente | A corrida de typecheck do golangci-lint escolhe qual pacote com falha ele reporta ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), e o runner não tem um header ou biblioteca C; acompanhado em a separate change e a separate change |
-| ehang-io/nps | diferente | A corrida de typecheck do golangci-lint escolhe qual pacote com falha ele reporta ([vxc#1257](a separate change), `lint/DIVERGENCES.md#typecheck-package-race`), e o runner não tem um header ou biblioteca C; acompanhado em a separate change e a separate change |
-| mudler/LocalAI | falhou | O próprio golangci-lint falha na árvore, então a comparação não pode ser idêntica |
-
-{/* i18n-section:96972ea3b195 */}
+{/* i18n-section:bc62d742e1f3 */}
 
 ## Escopo
 
-Esta página traz só resultados funcionais: se os achados coincidem. Não traz número de velocidade nem de memória; esses estão em [Benchmarks](/docs/guide/benchmarks) e vêm da fila de medição local, não desta execução.
+Esta página traz só resultados funcionais: se os achados coincidem. Não traz número de velocidade nem de memória; esses estão em [Benchmarks](/docs/guide/benchmarks).

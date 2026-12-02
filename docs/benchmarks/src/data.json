@@ -5427,7 +5427,7 @@
     "SSA and data-flow rules",
     "Runs existing go/analysis analyzers",
     "Autofix",
-    "Eight ported rules against more than a hundred linters"
+    "Seven golangci-lint linters and formatters not covered yet (six typed linters, one formatter; docs/linters-coverage.md)"
    ],
    "speed": {
     "warm": null,
