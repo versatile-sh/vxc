@@ -1,0 +1,5 @@
+SA5010 assert/assert.go:20:6..223: "impossible type assertion; A and B contradict each other:\n\twrong type for M method\n\t\thave func() int\n\t\twant func() string" category="" url=""
+SA5010 assert/assert.go:21:9..237: "impossible type assertion; A and D contradict each other:\n\twrong type for M method\n\t\thave func() int\n\t\twant func() string" category="" url=""
+SA5010 assert/assert.go:50:22..566: "impossible type assertion; A and B contradict each other:\n\twrong type for M method\n\t\thave func() int\n\t\twant func() string" category="" url=""
+SA5010 assert/assert.go:57:37..689: "impossible type assertion; unexported and other contradict each other:\n\twrong type for m method\n\t\thave func() int\n\t\twant func() bool" category="" url=""
+SA5010 assert/assert.go:64:26..763: "impossible type assertion; A and Embeds contradict each other:\n\twrong type for M method\n\t\thave func() int\n\t\twant func() string" category="" url=""

@@ -1,7 +1,6 @@
 go 1.27.3
 
 use (
-	./bench
 	./cmd/vxc
 	./fmt
 	./kit
@@ -11,7 +10,6 @@ use (
 )
 
 replace (
-	github.com/versatile-sh/vxc/bench v0.4.0 => ./bench
 	github.com/versatile-sh/vxc/fmt v0.4.0 => ./fmt
 	github.com/versatile-sh/vxc/kit v0.4.0 => ./kit
 	github.com/versatile-sh/vxc/lint v0.4.0 => ./lint

@@ -71,3 +71,5 @@ formatters-only.yml	0	-	delegate
 hosted-int-abc.yml	3	cannot parse 'linters.settings.gocyclo.min-complexity' as int	-
 hosted-string-list.yml	3	'linters.settings.godot.scope' expected type 'string'	-
 hosted-bool-abc.yml	3	cannot parse 'linters.settings.usetesting.os-temp-dir' as bool	-
+typecheck-enable.yml	3	typecheck is not a linter, it cannot be enabled or disabled	-
+typecheck-disable.yml	3	typecheck is not a linter, it cannot be enabled or disabled	-

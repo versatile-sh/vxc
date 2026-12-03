@@ -1,0 +1,8 @@
+SA1032 ErrorsOrder/ErrorsOrder.go:19:6..264: "arguments have the wrong order" category="" url=""
+SA1032 ErrorsOrder/ErrorsOrder.go:22:5..363: "arguments have the wrong order" category="" url=""
+SA1032 ErrorsOrder/ErrorsOrder.go:26:6..467: "arguments have the wrong order" category="" url=""
+SA1032 ErrorsOrder/ErrorsOrder.go:29:5..568: "arguments have the wrong order" category="" url=""
+SA1032 ErrorsOrder/ErrorsOrder.go:33:6..678: "arguments have the wrong order" category="" url=""
+SA1032 ErrorsOrder/ErrorsOrder.go:36:5..785: "arguments have the wrong order" category="" url=""
+SA1032 ErrorsOrder/ErrorsOrder.go:40:6..897: "arguments have the wrong order" category="" url=""
+SA1032 ErrorsOrder/ErrorsOrder.go:43:5..1006: "arguments have the wrong order" category="" url=""

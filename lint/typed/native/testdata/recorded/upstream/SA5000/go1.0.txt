@@ -1,0 +1,2 @@
+SA5000 CheckNilMaps/CheckNilMaps.go:18:3..233: "assignment to nil map" category="" url=""
+SA5000 CheckNilMaps/CheckNilMaps.go:7:2..68: "assignment to nil map" category="" url=""

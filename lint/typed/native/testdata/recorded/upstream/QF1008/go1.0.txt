@@ -17,15 +17,3 @@ QF1008 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-partial-multi
 QF1008 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-qualified.go:11:15..162: "could remove embedded field \"T2\" from selector" category="" url="" fix "Remove embedded field \"T2\" from selector" [CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-qualified.go:11:15..163 -> ""]
 QF1008 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-recursive.go:26:9..237: "could remove embedded field \"T3\" from selector" category="" url="" fix "Remove embedded field \"T3\" from selector" [CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-recursive.go:26:9..238 -> ""]
 QF1008 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-unexported.go:13:21..253: "could remove embedded field \"unexportedSamePackageInner\" from selector" category="" url="" fix "Remove embedded field \"unexportedSamePackageInner\" from selector" [CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-unexported.go:13:21..254 -> ""]
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-anon.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-basic.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-call.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-depth.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-multi.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-multi2.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-partial-multi.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-qualified.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-recursive.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-shadowing.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelector/CheckExplicitEmbeddedSelector-unexported.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExplicitEmbeddedSelectorassist/assist.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

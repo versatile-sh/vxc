@@ -10,22 +10,31 @@ import (
 	"honnef.co/go/tools/analysis/facts/purity"
 	"honnef.co/go/tools/go/ir"
 	"honnef.co/go/tools/staticcheck/sa5012"
+
+	vxcnilness "github.com/versatile-sh/vxc/lint/typed/native/facts/nilness"
+	vxcpurity "github.com/versatile-sh/vxc/lint/typed/native/facts/purity"
+	vxcir "github.com/versatile-sh/vxc/lint/typed/native/ir"
+	vxcbuildir "github.com/versatile-sh/vxc/lint/typed/native/ir/buildir"
+	vxcsa5012 "github.com/versatile-sh/vxc/lint/typed/native/sa5012"
 )
 
 var (
 	buildIR    = purity.Analyzer.Requires[0]
-	irFactOnly = []*analysis.Analyzer{purity.Analyzer, nilness.Analysis, sa5012.Analyzer}
+	irBuilders = []*analysis.Analyzer{buildIR, vxcbuildir.Analyzer}
+	irFactOnly = []*analysis.Analyzer{purity.Analyzer, nilness.Analysis, sa5012.Analyzer, vxcpurity.Analyzer, vxcnilness.Analyzer, vxcsa5012.Facts}
 	irSkips    sync.Map
 	pureStd    = map[string]bool{"errors": true, "fmt": true, "sort": true, "strings": true, "net/http": true, "time": true}
 )
 
 var hookIR = sync.OnceFunc(func() {
-	ir.SkipBodies = func(pkg *types.Package) func(*types.Func) bool {
+	skip := func(pkg *types.Package) func(*types.Func) bool {
 		if f, ok := irSkips.Load(pkg); ok {
 			return f.(func(*types.Func) bool)
 		}
 		return nil
 	}
+	ir.SkipBodies = skip
+	vxcir.SkipBodies = skip
 })
 
 func (n *node) skipsIR() bool {
@@ -37,11 +46,16 @@ func (n *node) skipsIR() bool {
 		if n.reports[a] {
 			return false
 		}
-		if a != buildIR && slices.Contains(closure(a.Requires), buildIR) && !slices.Contains(irFactOnly, a) {
+		if !slices.Contains(irBuilders, a) && buildsIR(a) && !slices.ContainsFunc(irFactOnly, func(f *analysis.Analyzer) bool { return f.Name == a.Name }) {
 			return false
 		}
 	}
 	return true
+}
+
+func buildsIR(a *analysis.Analyzer) bool {
+	deps := closure(a.Requires)
+	return slices.ContainsFunc(irBuilders, func(b *analysis.Analyzer) bool { return slices.Contains(deps, b) })
 }
 
 func factless(fn *types.Func) bool {

@@ -1,0 +1,10 @@
+{
+  "title": "Linters",
+  "pages": [
+    "staticcheck",
+    "govet",
+    "gocritic",
+    "gosec",
+    "revive"
+  ]
+}

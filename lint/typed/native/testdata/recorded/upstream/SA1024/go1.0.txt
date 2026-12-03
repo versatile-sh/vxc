@@ -1,0 +1,1 @@
+SA1024 CheckNonUniqueCutset/CheckNonUniqueCutset.go:10:26..207: "cutset contains duplicate characters" category="" url=""

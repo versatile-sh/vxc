@@ -1,4 +1,3 @@
-S1021 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:71:2..927: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:71:2..948 -> "var x sync.Locker = new(sync.Mutex)"]
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:19:2..221: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:25:2..314: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:28:2..374: "empty critical section" category="" url=""
@@ -8,8 +7,3 @@ SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:67:2..857: "empty 
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:75:2..971: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:83:2..1092: "empty critical section" category="" url=""
 SA2001 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:8:2..80: "empty critical section" category="" url=""
-ST1000 CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-varnamelen CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:12:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:23:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:35:2..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
-wastedassign CheckEmptyCriticalSection/CheckEmptyCriticalSection.go:51:2..0: "assigned to i, but never used afterwards" category="" url=""

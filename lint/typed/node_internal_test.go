@@ -2,6 +2,7 @@ package typed
 
 import (
 	"fmt"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -33,11 +34,30 @@ func TestAModuleWithoutAGoDirectiveIsCheckedAsGo116(t *testing.T) {
 	}{
 		{&Module{Path: "m"}, "go1.16"},
 		{&Module{Path: "m", GoVersion: "1.22"}, "go1.22"},
-		{nil, ""},
+		{nil, release(runtime.Version())},
 	} {
 		if got := (&node{pkg: &Package{Module: tc.mod}}).goVersion(); got != tc.want {
 			t.Errorf("goVersion(%+v) = %q, want %q", tc.mod, got, tc.want)
 		}
+	}
+}
+
+func TestAStandardLibraryPackageIsCheckedAtTheToolchainVersion(t *testing.T) {
+	for _, tc := range []struct{ toolchain, built, want string }{
+		{"go1.27.3", "go1.27.3", "go1.27.3"},
+		{"go1.27.0", "go1.27.3", "go1.27.0"},
+		{"go1.27.4 X:nocoverageredesign", "go1.27.3", "go1.27.4"},
+		{"go1.28.0", "go1.27.3", "go1.27.3"},
+		{"devel go1.28-abc Sat", "go1.27.3", "go1.27.3"},
+		{"", "go1.27.3", "go1.27.3"},
+	} {
+		if got := toolchainVersion(tc.toolchain, tc.built); got != tc.want {
+			t.Errorf("toolchainVersion(%q, %q) = %q, want %q", tc.toolchain, tc.built, got, tc.want)
+		}
+	}
+	n := &node{g: &graph{env: Env{GoVersion: runtime.Version()}}, pkg: &Package{Standard: true}}
+	if got, want := n.goVersion(), release(runtime.Version()); got != want {
+		t.Errorf("goVersion of a standard library package = %q, want %q", got, want)
 	}
 }
 

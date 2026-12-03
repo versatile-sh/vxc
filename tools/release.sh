@@ -15,8 +15,8 @@ cmd=${1:?usage: release.sh prepare|publish X.Y.Z}
 v=${2:?usage: release.sh prepare|publish X.Y.Z}
 [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must be X.Y.Z" >&2; exit 2; }
 base=github.com/versatile-sh/vxc
-# every module of the workspace, by directory
-mods=$(sed -n '/^use (/,/^)/p' go.work | grep -oE '\./[^ ]+' | sed 's#^\./##')
+# every module of the workspace and bench (its own bench/go.work), by directory
+mods=$(tools/modules.sh | cut -d' ' -f2)
 alt=$(echo $mods | tr ' ' '|')
 path() { [[ $1 == cmd/vxc ]] && echo "vxc.versatile.sh/cmd/vxc" || echo "$base/$1"; }
 
@@ -39,7 +39,8 @@ prepare)
   # go.work keeps local development on the working tree: the workspace cannot override a version it has no tag for
   others=$(perl -0ne 'print $1 if /\nreplace \((.*?)\n\)\n/s' go.work | grep -vF "$base/" | grep . || true)
   perl -0pi -e 's/\nreplace \(.*?\n\)\n//s' go.work
-  { printf '\nreplace (\n'; for m in $mods; do [[ $m == cmd/* ]] || printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; [[ -z $others ]] || printf '%s\n' "$others"; printf ')\n'; } >> go.work
+  { printf '\nreplace (\n'; for m in $mods; do [[ $m == cmd/* || $m == bench ]] || printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; [[ -z $others ]] || printf '%s\n' "$others"; printf ')\n'; } >> go.work
+  sed -i -E "s#^(\t$base/($alt)) v[0-9][^ ]* =>#\1 v$v =>#" bench/go.work
   # go mod tidy against a file proxy of the tree is what a consumer's go command does, so go.sum gets the lines it needs in its order;
   # a module's hash covers its go.mod and go.sum, so repeat until nothing moves
   px=$(mktemp -d)

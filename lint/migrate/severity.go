@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 )
 
 func (p *plan) severityRules(d *doc, sev map[string]any, rs []map[string]any, v2 bool, source string) {
@@ -34,7 +35,7 @@ func severityRuleError(d *doc, r map[string]any) error {
 func (p *plan) severityEntries(d *doc, sev map[string]any, rs []map[string]any, v2 bool, applied map[string]string) {
 	fold := !v2 && !d.flagStrict(sev, "case-sensitive")
 	for _, r := range rs {
-		if r["path"] == nil && r["path-except"] == nil && r["text"] == nil && r["source"] == nil {
+		if r["path"] == nil && r["path-except"] == nil && r["text"] == nil && r["source"] == nil && !namesFormatter(d.strs(r, "linters")) {
 			continue
 		}
 		e := outSeverity{outExclusion: exclusionFields(d, r, applied), Level: levelOf(d.str(r, "severity"))}
@@ -43,4 +44,8 @@ func (p *plan) severityEntries(d *doc, sev map[string]any, rs []map[string]any, 
 		}
 		p.severities = append(p.severities, e)
 	}
+}
+
+func namesFormatter(linters []string) bool {
+	return slices.ContainsFunc(linters, func(l string) bool { return slices.Contains(formatterNames, l) })
 }

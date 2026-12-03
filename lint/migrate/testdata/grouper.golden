@@ -29,3 +29,6 @@ options:
     import-require-single-import: true
     const-require-grouping: true
     type-require-single-type: true
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: strict

@@ -120,7 +120,7 @@ func (t Tool) inSubprocess(p placement) typedRunner {
 		if err != nil {
 			return typedapi.Outcome{}, err
 		}
-		r.Environ, r.Build = os.Environ(), typedapi.Release()
+		r.Build = typedapi.Release()
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
 		stdin, err := cmd.StdinPipe()
@@ -157,7 +157,7 @@ func suffix(stderr []byte) string {
 
 func (t Tool) inDaemon(p placement, errOut io.Writer) typedRunner {
 	return func(r typedapi.Request) (typedapi.Outcome, error) {
-		r.Environ, r.Build = os.Environ(), typedapi.Release()
+		r.Build = typedapi.Release()
 		o, err := t.askDaemon(p, r)
 		if err == nil {
 			return o, nil
