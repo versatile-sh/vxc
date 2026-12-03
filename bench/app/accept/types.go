@@ -144,17 +144,18 @@ type Difference struct {
 
 // Totals is the size of one side in a comparison.
 type Totals struct {
-	Findings    int   `json:"findings"`
-	LintExit    int   `json:"lintExit"`
-	FmtRan      bool  `json:"fmtRan"`
-	FmtChanged  int   `json:"fmtChanged"`
-	FmtExit     int   `json:"fmtExit"`
-	LintWallMs  int64 `json:"lintWallMs"`
-	LintCPUMs   int64 `json:"lintCpuMs"`
-	LintRSSKiB  int64 `json:"lintRssKiB"`
-	FmtWallMs   int64 `json:"fmtWallMs"`
-	Errors      int   `json:"errors"`
-	FormatFinds int   `json:"formatterFindings"`
+	Findings       int   `json:"findings"`
+	LintExit       int   `json:"lintExit"`
+	FmtRan         bool  `json:"fmtRan"`
+	FmtChanged     int   `json:"fmtChanged"`
+	FmtExit        int   `json:"fmtExit"`
+	LintWallMs     int64 `json:"lintWallMs"`
+	LintCPUMs      int64 `json:"lintCpuMs"`
+	LintRSSKiB     int64 `json:"lintRssKiB"`
+	FmtWallMs      int64 `json:"fmtWallMs"`
+	Errors         int   `json:"errors"`
+	FormatFinds    int   `json:"formatterFindings"`
+	TypecheckFinds int   `json:"typecheckFindings"`
 }
 
 // Comparison is the verdict on one repository, the shape schema/comparison.schema.json describes.
