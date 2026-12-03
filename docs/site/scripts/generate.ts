@@ -289,6 +289,24 @@ page(
   "docs/configuration.md",
 );
 
+const typedParts = sections(parts.get("Typed analyzers") ?? fail('docs/configuration.md has no section "Typed analyzers"'), 3);
+const typedPart = (name: string) => typedParts.get(name) ?? fail(`"Typed analyzers" of docs/configuration.md has no subsection "${name}"`);
+page(
+  "guide/linter/cache",
+  { title: "Cache", description: "How vxlint caches findings and typed packages, what a key holds, how to share the cache between machines, and where the typed engine runs.", status: "available" },
+  fromRepo(
+    "docs/configuration.md",
+    [take("Result cache").replace(/^## Result cache\n+/, ""), "## Typed cache", typedPart("Cache").replace(/^### Cache\n+/, ""), "## Where the typed engine runs", typedPart("Where the typed engine runs").replace(/^### Where the typed engine runs\n+/, ""), "## Limits", typedPart("Limits").replace(/^### Limits\n+/, "")].join("\n\n"),
+  ),
+  "docs/configuration.md",
+);
+page(
+  "guide/linter/new-code",
+  { title: "New code only", description: "Report only the findings on lines a change adds, so a team can adopt vxlint on a codebase with old findings.", status: "available" },
+  fromRepo("docs/configuration.md", take("New code only").replace(/^## New code only\n+/, "")),
+  "docs/configuration.md",
+);
+
 const output = take("Output and exit codes").replace(/^## Output and exit codes\n+/, "");
 const [formats, codes] = [output.slice(0, output.indexOf("| Exit code")), output.slice(output.indexOf("| Exit code"))];
 page(
@@ -325,7 +343,7 @@ page(
       "",
       "## There is no",
       "",
-      "- Threshold flag such as a maximum number of warnings: set a rule to `error` to make it fail the run.",
+      "- Threshold flag other than `-max-warnings N`, which exits 1 when more than N warnings are left; to make a rule fail the run, set it to `error`.",
       "- Flag that turns warnings into a failure.",
     ].join("\n"),
   "docs/configuration.md",

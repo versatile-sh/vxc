@@ -15,6 +15,8 @@
     "false-positives",
     "multi-file-analysis",
     "output-formats",
+    "cache",
+    "new-code",
     "exit-codes",
     "custom-rules",
     "---Migration---",
