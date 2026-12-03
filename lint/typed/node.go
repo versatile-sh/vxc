@@ -405,6 +405,7 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 				}
 				src = b
 			}
+			src = cgoLines(n.pkg.Dir, name, src, n.pkg.CgoFiles)
 			f, err := parser.ParseFile(fset, name, src, pmode)
 			if err != nil {
 				typeErrs = append(typeErrs, err)
