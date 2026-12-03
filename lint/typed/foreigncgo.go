@@ -2,9 +2,8 @@ package typed
 
 import "slices"
 
-// cgoFiles keeps the imports of a foreign test variant while reusing only the
-// generated sources of its ordinary package. Go's recompileForTest copies the
-// package's source lists and redirects imports to the packages under test.
+// cgoFiles reuses the ordinary package's generated cgo sources for a foreign
+// test variant and keeps that variant's own import graph.
 func (g *graph) cgoFiles(compiled map[string][]string, p *Package) []string {
 	if files := compiled[p.ID]; len(files) != 0 {
 		return files
