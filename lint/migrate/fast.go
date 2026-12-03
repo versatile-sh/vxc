@@ -8,6 +8,8 @@ func (d *doc) fastLinters() []string {
 	return d.inventoryLinters(func(l coverage.Linter) bool { return l.Fast })
 }
 
+// allLinters returns the pinned v2 linter set so an unsupported enabled
+// linter is named and can be delegated.
 func (d *doc) allLinters() []string {
 	return d.inventoryLinters(func(l coverage.Linter) bool { return l.Kind == "linter" })
 }
