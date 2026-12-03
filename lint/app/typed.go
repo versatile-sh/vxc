@@ -654,7 +654,7 @@ func (u typecheckUnit) issues(name func(string) string, typed bool, found []port
 	fset := token.NewFileSet()
 	for _, f := range u.files {
 		path := filepath.Join(u.pkg.Dir, f)
-		_, err := parser.ParseFile(fset, path, nil, parser.ParseComments)
+		_, err := parser.ParseFile(fset, path, nil, parser.ParseComments|parser.SkipObjectResolution)
 		if list, ok := errors.AsType[scanner.ErrorList](err); ok {
 			for _, e := range list {
 				add(path, e.Pos.Line, e.Pos.Column, e.Msg)
