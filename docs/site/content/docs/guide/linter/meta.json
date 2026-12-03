@@ -18,6 +18,7 @@
     "exit-codes",
     "custom-rules",
     "---Migration---",
+    "migrate-from-golangci-lint",
     "migrate",
     "---Reference---",
     "linters",
