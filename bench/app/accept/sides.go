@@ -167,6 +167,15 @@ func readGolangciOutput(l *Lint, path, root string) {
 	}
 }
 
+func noConfigVXCArgs(t vxcTools, migrate bool) (lint, format []string) {
+	lint = []string{t.vxlint.Path, "-no-config", "-format", "json"}
+	if migrate {
+		lint = append(lint, "-delegate=false")
+	}
+	lint = append(lint, noCapFlags...)
+	return append(lint, "."), []string{t.vxfmt.Path, "-no-config", "-w", "."}
+}
+
 func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error) {
 	if name == "vxc" {
 		name = SideMigrate
@@ -210,10 +219,8 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 	lintArgs := []string{t.vxlint.Path, "-format", "json", "."}
 	fmtArgs := []string{t.vxfmt.Path, "-config", "vxc.yml", "-w", "."}
 	switch {
-	case none && name == SideMigrate:
-		lintArgs = []string{t.vxlint.Path, "-format", "json", "-delegate=false", "."}
-		fmtArgs = []string{t.vxfmt.Path, "-w", "."}
 	case none:
+		lintArgs, fmtArgs = noConfigVXCArgs(t, name == SideMigrate)
 	case name == SideMigrate:
 		mig := h.run(ctx, d.log(s.Side, "migrate"), "migrate", d.tree, "copy of clone", nil, t.vxc.Path, "migrate", "-write", ".")
 		s.Steps = append(s.Steps, mig)
@@ -239,7 +246,7 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		s.Overrides = append(s.Overrides, o...)
 	}
 	if none {
-		lintArgs = slices.Insert(lintArgs, len(lintArgs)-1, noCapFlags...)
+		s.Overrides = append(s.Overrides, "-no-config")
 		s.Overrides = append(s.Overrides, noCapFlags...)
 	}
 	var out bytes.Buffer

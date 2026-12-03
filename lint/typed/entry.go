@@ -77,7 +77,7 @@ func (n *node) factSet() factSet {
 
 func (n *node) save() {
 	s := n.store()
-	if s == nil || n.g.noSave.Load() || n.uncompiled {
+	if s == nil || n.g.noSave.Load() || n.uncompiled || n.cut {
 		return
 	}
 	err := s.Put(part(n.key, "export"), n.export)
