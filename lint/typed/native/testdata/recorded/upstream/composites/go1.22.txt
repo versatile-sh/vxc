@@ -1,7 +1,3 @@
-ST1000 a/a.go:7:1..231: "at least one file in a package should have a package comment" category="" url=""
-ST1000 a/flag/flag.go:5:1..172: "at least one file in a package should have a package comment" category="" url=""
-ST1000 typeparams/lib/lib.go:5:1..171: "at least one file in a package should have a package comment" category="" url=""
-ST1000 typeparams/typeparams.go:5:1..178: "at least one file in a package should have a package comment" category="" url=""
 composites a/a.go:101:3..1785: "go/scanner.Error struct literal uses unkeyed fields" category="" url="" fix "Add field names to struct literal" [a/a.go:101:17..1758 -> "Pos: "] [a/a.go:101:35..1776 -> "Msg: "]
 composites a/a.go:116:2..2292: "*unicode.CaseRange struct literal uses unkeyed fields" category="" url="" fix "Add field names to struct literal" [a/a.go:116:3..2280 -> "Lo: "] [a/a.go:116:6..2283 -> "Hi: "] [a/a.go:116:9..2286 -> "Delta: "]
 composites a/a.go:117:3..2373: "unicode.CaseRange struct literal uses unkeyed fields" category="" url="" fix "Add field names to struct literal" [a/a.go:117:21..2361 -> "Lo: "] [a/a.go:117:24..2364 -> "Hi: "] [a/a.go:117:27..2367 -> "Delta: "]

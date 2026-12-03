@@ -96,3 +96,20 @@ func TestJudgeNamesTheDirectivesThatSuppressedNothing(t *testing.T) {
 		t.Fatalf("unused = %q, want %q", got, want)
 	}
 }
+
+func TestDirectiveNamingTheReportedLinterIsCredited(t *testing.T) {
+	src := []byte("package p\n\nfunc f() {\n\tprintln(1) //nolint:forbidigo\n}\n")
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "p.go", src, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := nolint.ParseSource(fset, f, src)
+	found := []port.Finding{{Pos: token.Position{Filename: "p.go", Line: 4, Column: 2}, Rule: "forbidigo"}}
+	if kept := x.Suppress(found); len(kept) != 0 {
+		t.Fatalf("finding survived: %v", kept)
+	}
+	if got := x.Judge(nolint.Options{}, func(string) bool { return true }, true); len(got) != 0 {
+		t.Fatalf("directive judged unused: %v", got)
+	}
+}

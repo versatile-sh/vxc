@@ -6,17 +6,3 @@ SA4009 args/args.go:46:13..486: "argument a is overwritten before first use" cat
 SA4009 args/args.go:55:16..568: "argument n is overwritten before first use" category="" url="" related args/args.go:56:2..584 "assignment to n"
 SA4009 args/args.go:61:15..623: "argument xs is overwritten before first use" category="" url="" related args/args.go:62:2..647 "assignment to xs"
 SA4009 args/args.go:8:21..86: "argument v is overwritten before first use" category="" url="" related args/args.go:9:2..105 "assignment to v"
-ST1000 args/args.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-nlreturn args/args.go:10:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:10:2..107 -> "\n"]
-nlreturn args/args.go:19:3..0: "return with no blank line before" category="" url="" fix "" [args/args.go:19:3..233 -> "\n"]
-nlreturn args/args.go:38:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:38:2..389 -> "\n"]
-nlreturn args/args.go:43:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:43:2..458 -> "\n"]
-nlreturn args/args.go:58:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:58:2..595 -> "\n"]
-nlreturn args/args.go:5:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:5:2..49 -> "\n"]
-nlreturn args/args.go:63:2..0: "return with no blank line before" category="" url="" fix "" [args/args.go:63:2..649 -> "\n"]
-shadow args/args.go:33:3..356: "declaration of \"n\" shadows declaration at line 31" category="" url=""
-unparam args/args.go:3:12..0: "plain - a is unused" category="" url=""
-unparam args/args.go:55:16..0: "(R).set - n is unused" category="" url=""
-unparam args/args.go:61:15..0: "variadic - xs is unused" category="" url=""
-varnamelen args/args.go:31:13..0: "parameter name 'n' is too short for the scope of its usage" category="" url=""
-wastedassign args/args.go:33:3..0: "assigned to n, but reassigned without using the value" category="" url=""

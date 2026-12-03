@@ -15,10 +15,11 @@ func module(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	files := map[string]string{
-		"go.mod":   "module example.com/m\n\ngo 1.22\n",
-		"m.go":     "// Package m is a fixture.\npackage m\n\n// Documented is fine.\nfunc Documented() error { return nil }\n\nfunc Missing() {}\n",
-		"use.go":   "package m\n\n// Use drops an error.\nfunc Use() { Documented() }\n",
-		"clean.go": "package m\n",
+		"go.mod":      "module example.com/m\n\ngo 1.22\n",
+		"m.go":        "// Package m is a fixture.\npackage m\n\n// Documented is fine.\nfunc Documented() error { return nil }\n\nfunc Missing() {}\n",
+		"use.go":      "package m\n\n// Use drops an error.\nfunc Use() { Documented() }\n",
+		"clean.go":    "package m\n",
+		".vxlint.yml": "rules: {}\n",
 	}
 	for name, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
@@ -71,6 +72,9 @@ func write(t *testing.T, dir string, files map[string]string) {
 		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
+		if strings.HasPrefix(filepath.Base(name), ".golangci.") {
+			_ = os.Remove(filepath.Join(dir, ".vxlint.yml"))
+		}
 	}
 }
 
@@ -114,7 +118,7 @@ func TestLintFollowsASymlinkedRoot(t *testing.T) {
 
 func TestLintHonoursTheTagsFlagAndGOFLAGS(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n", "a.go": "package m\n", "t.go": "//go:build integration\n\npackage m\n\nfunc Tagged() {}\n"})
+	write(t, dir, map[string]string{"go.mod": "module example.com/m\n", ".vxlint.yml": "rules: {}\n", "a.go": "package m\n", "t.go": "//go:build integration\n\npackage m\n\nfunc Tagged() {}\n"})
 	t.Setenv("GOFLAGS", "")
 	if err := app.Lint([]string{dir}, &bytes.Buffer{}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("without the tag: %v", err)
@@ -217,7 +221,7 @@ func TestRulesFlagSelectsNolintUnused(t *testing.T) {
 func TestAGeneratedFileThatDoesNotParseFailsLikeAHandWrittenOne(t *testing.T) {
 	run := func(header string) (string, string, error) {
 		dir := t.TempDir()
-		write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "g.go": header + "\npackage m\n\nfunc F() {\n\tx := \n}\n\nvar y = 'ab'\n"})
+		write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {}\n", "g.go": header + "\npackage m\n\nfunc F() {\n\tx := \n}\n\nvar y = 'ab'\n"})
 		var out, errOut bytes.Buffer
 		err := app.Lint([]string{dir}, &out, &errOut)
 		return strings.ReplaceAll(out.String(), dir, "."), strings.ReplaceAll(errOut.String(), dir, "."), err

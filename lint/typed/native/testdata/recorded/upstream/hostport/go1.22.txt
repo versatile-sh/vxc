@@ -1,13 +1,3 @@
-SA5009 a/a.go:45:37..1449: "Printf format %s reads arg #1, but call has only 0 args" category="" url=""
-SA5009 a/a.go:46:37..1495: "Printf format %d reads arg #2, but call has only 1 args" category="" url=""
-SA5009 a/a.go:47:37..1549: "Printf format %d has arg #2 of wrong type string" category="" url=""
-ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
-errcheck a/a.go:10:10..0: "Error return value of `net.Dial` is not checked" category="" url=""
-errcheck a/a.go:12:10..0: "Error return value of `net.Dial` is not checked" category="" url=""
-errcheck a/a.go:22:11..0: "Error return value of `net.Dial` is not checked" category="" url=""
-errcheck a/a.go:28:18..0: "Error return value of `net.DialTimeout` is not checked" category="" url=""
-errcheck a/a.go:35:14..0: "Error return value of `dialer.Dial` is not checked" category="" url=""
-errcheck a/a.go:39:13..0: "Error return value of `dialer.Dial` is not checked" category="" url=""
 hostport a/a.go:10:30..176: "address format \"%s:%d\" does not work with IPv6" category="" url="" fix "Replace fmt.Sprintf with net.JoinHostPort" [a/a.go:10:18..168 -> "net.JoinHostPort"] [a/a.go:10:30..178 -> ""] [a/a.go:10:45..184 -> "fmt.Sprintf(\"%d\", "] [a/a.go:10:49..188 -> ")"]
 hostport a/a.go:12:30..289: "address format \"%s:%s\" does not work with IPv6" category="" url="" fix "Replace fmt.Sprintf with net.JoinHostPort" [a/a.go:12:18..281 -> "net.JoinHostPort"] [a/a.go:12:30..291 -> ""]
 hostport a/a.go:16:25..424: "address format \"%s:%d\" does not work with IPv6 (passed to net.Dial at L39)" category="" url="" fix "Replace fmt.Sprintf with net.JoinHostPort" [a/a.go:16:13..416 -> "net.JoinHostPort"] [a/a.go:16:25..426 -> ""] [a/a.go:16:47..442 -> "\"123\""]
@@ -16,9 +6,3 @@ hostport a/a.go:26:23..834: "address format \"%s:%d\" does not work with IPv6 (p
 hostport a/a.go:34:27..1062: "address format \"%s:%d\" does not work with IPv6 (passed to net.Dial at L35)" category="" url="" fix "Replace fmt.Sprintf with net.JoinHostPort" [a/a.go:34:15..1054 -> "net.JoinHostPort"] [a/a.go:34:27..1064 -> ""] [a/a.go:34:42..1070 -> "fmt.Sprintf(\"%d\", "] [a/a.go:34:46..1074 -> ")"]
 hostport a/a.go:47:37..1549: "address format \"%s:%d\" does not work with IPv6" category="" url="" fix "Replace fmt.Sprintf with net.JoinHostPort" [a/a.go:47:25..1541 -> "net.JoinHostPort"] [a/a.go:47:37..1551 -> ""] [a/a.go:47:54..1559 -> "fmt.Sprintf(\"%d\", "] [a/a.go:47:60..1565 -> ")"]
 hostport a/a.go:53:37..1740: "address format \"%s:%d\" does not work with IPv6" category="" url="" fix "Replace fmt.Sprintf with net.JoinHostPort" [a/a.go:53:25..1732 -> "net.JoinHostPort"] [a/a.go:53:37..1742 -> ""] [a/a.go:53:59..1755 -> "fmt.Sprintf(\"%d\", "] [a/a.go:53:63..1759 -> ")"]
-noctx a/a.go:10:10..0: "net.Dial must not be called. use (*net.Dialer).DialContext" category="" url=""
-noctx a/a.go:12:10..0: "net.Dial must not be called. use (*net.Dialer).DialContext" category="" url=""
-noctx a/a.go:22:11..0: "net.Dial must not be called. use (*net.Dialer).DialContext" category="" url=""
-noctx a/a.go:28:18..0: "net.DialTimeout must not be called. use (*net.Dialer).DialContext with (*net.Dialer).Timeout" category="" url=""
-noctx a/a.go:53:17..0: "net.Dial must not be called. use (*net.Dialer).DialContext" category="" url=""
-noctx a/a.go:62:17..0: "net.Dial must not be called. use (*net.Dialer).DialContext" category="" url=""

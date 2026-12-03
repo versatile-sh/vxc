@@ -7,12 +7,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/proc"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 // Module is the module a package belongs to, as the go command reports it.
@@ -122,9 +126,14 @@ func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[st
 		return nil, err
 	}
 	out := map[string][]string{}
+	var failed *CompileError
 	for _, p := range pkgs {
 		if p.Error != nil {
-			return nil, fmt.Errorf("%s: %s", p.ImportPath, strings.TrimSpace(p.Error.Err))
+			if failed == nil {
+				failed = &CompileError{Packages: map[string]string{}}
+			}
+			failed.Packages[p.ImportPath] = strings.TrimSpace(p.Error.Err)
+			continue
 		}
 		for _, f := range p.CompiledGoFiles {
 			if !filepath.IsAbs(f) {
@@ -133,7 +142,27 @@ func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[st
 			out[p.ImportPath] = append(out[p.ImportPath], f)
 		}
 	}
+	if failed != nil {
+		for path := range failed.Packages {
+			delete(out, path)
+		}
+		return out, failed
+	}
 	return out, nil
+}
+
+// CompileError reports the packages whose cgo preprocessing failed; Compile still returns the packages that succeeded.
+// A dependency that fails keeps the C-less fallback, an analyzed package must succeed.
+type CompileError struct{ Packages map[string]string }
+
+// Error names every package whose cgo preprocessing failed, with the first failure's text.
+func (e *CompileError) Error() string {
+	var first string
+	for _, p := range slices.Sorted(maps.Keys(e.Packages)) {
+		first = p + ": " + e.Packages[p]
+		break
+	}
+	return fmt.Sprintf("cgo preprocessing failed for %d package(s), first %s", len(e.Packages), first)
 }
 
 type compiled struct {
@@ -189,7 +218,28 @@ func goCmd(ctx context.Context, dir string, environ []string, args ...string) ([
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := proc.Run(cmd); err != nil {
-		return nil, fmt.Errorf("go %s: %w: %s", args[0], err, strings.TrimSpace(stderr.String()))
+		return nil, &goFailureError{verb: args[0], status: err, stderr: stderr.String()}
 	}
 	return stdout.Bytes(), nil
+}
+
+type goFailureError struct {
+	verb   string
+	status error
+	stderr string
+}
+
+func (e *goFailureError) Error() string {
+	return fmt.Sprintf("go %s: %v: %s", e.verb, e.status, strings.TrimSpace(e.stderr))
+}
+
+func (e *goFailureError) Unwrap() error { return e.status }
+
+func loadFailure(err error) error {
+	gf, ok := errors.AsType[*goFailureError](err)
+	if !ok {
+		return err
+	}
+	msg := "Running error: context loading failed: failed to load packages: failed to load packages: failed to load with go/packages: err: " + gf.status.Error() + ": stderr: " + gf.stderr
+	return &typedapi.ExitError{Code: 3, Err: errors.New("level=error msg=" + strconv.Quote(msg))}
 }

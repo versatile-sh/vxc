@@ -1,9 +1,3 @@
 SA2003 locks/locks.go:70:3..797: "deferring Lock right after having locked already; did you mean to defer Unlock?" category="" url=""
 SA2003 locks/locks.go:73:2..844: "deferring RLock right after having locked already; did you mean to defer RUnlock?" category="" url=""
 SA2003 locks/locks.go:78:2..918: "deferring Lock right after having locked already; did you mean to defer Unlock?" category="" url=""
-ST1000 locks/locks.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
-fieldalignment locks/locks.go:10:15..98: "G has 24 leading bytes of pointer data but optimal value is 16" category="" url="" fix "Rearrange fields" [locks/locks.go:10:15..123 -> "struct {\n\tv  T\n\tmu sync.Mutex\n}"]
-nlreturn locks/locks.go:18:2..0: "return with no blank line before" category="" url="" fix "" [locks/locks.go:18:2..183 -> "\n"]
-nlreturn locks/locks.go:79:2..0: "return with no blank line before" category="" url="" fix "" [locks/locks.go:79:2..920 -> "\n"]
-varnamelen locks/locks.go:21:15..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen locks/locks.go:35:14..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""

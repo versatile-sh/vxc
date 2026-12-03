@@ -12,8 +12,10 @@ import (
 	"go/scanner"
 	"go/token"
 	"go/types"
+	"go/version"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -31,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-9"
+const schema = "vxlint-typed-11"
 
 type node struct {
 	g          *graph
@@ -46,16 +48,17 @@ type node struct {
 	pending    atomic.Int64
 	prio, seq  int
 
-	key       cache.Key
-	out       cache.Key
-	export    []byte
-	records   factSet
-	loaded    factSet
-	findings  []finding
-	hit       bool
-	checked   bool
-	depErrors bool
-	failed    bool
+	key        cache.Key
+	out        cache.Key
+	export     []byte
+	records    factSet
+	loaded     factSet
+	findings   []finding
+	hit        bool
+	checked    bool
+	depErrors  bool
+	failed     bool
+	uncompiled bool
 
 	analyzerErrs []error
 
@@ -170,6 +173,18 @@ func (n *node) immutable() bool {
 	return mc != "" && strings.HasPrefix(n.pkg.Dir, mc+string(filepath.Separator)) && n.pkg.Module != nil && n.pkg.Module.Version != ""
 }
 
+func (n *node) vendored() bool {
+	if !n.g.opts.Levers.VendorDeps || n.root || n.pkg.Module == nil || n.pkg.Module.Main {
+		return false
+	}
+	for _, root := range n.g.vendorDirs {
+		if strings.HasPrefix(n.pkg.Dir, root) {
+			return true
+		}
+	}
+	return false
+}
+
 func (n *node) bodies() bool {
 	return n.mode != modeSig || !n.g.opts.Levers.SignatureOnlyDeps
 }
@@ -229,12 +244,33 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 func (n *node) goVersion() string {
 	m := n.pkg.Module
 	switch {
-	case m == nil:
-		return ""
+	case n.pkg.Standard || m == nil:
+		var toolchain string
+		if n.g != nil {
+			toolchain = n.g.env.GoVersion
+		}
+		return toolchainVersion(toolchain, runtime.Version())
 	case m.GoVersion == "":
 		return missingDirectiveVersion
 	}
 	return "go" + m.GoVersion
+}
+
+func toolchainVersion(toolchain, built string) string {
+	v, b := release(toolchain), release(built)
+	if !version.IsValid(v) || (version.IsValid(b) && version.Compare(version.Lang(v), version.Lang(b)) > 0) {
+		return b
+	}
+	return v
+}
+
+func release(goVersion string) string {
+	for part := range strings.FieldsSeq(goVersion) {
+		if strings.HasPrefix(part, "go1.") {
+			return part
+		}
+	}
+	return ""
 }
 
 var syntaxOnly = sync.OnceValue(func() map[string]bool {
@@ -285,6 +321,15 @@ func (n *node) process(ctx context.Context) {
 	if hit {
 		nodeHit.Add(1)
 		return
+	}
+	if n.mode == modeFacts && n.pkg.Standard && len(n.pkg.CgoFiles) > 0 && len(n.pkg.Compiled) == 0 {
+		if n.uncompiled = !n.g.compileStd(ctx, n); !n.uncompiled {
+			if srcs, err = n.read(); err != nil {
+				n.failed = true
+				n.g.fail(n.pkg.ID, err)
+				return
+			}
+		}
 	}
 	end := nodeCheck.Start()
 	err = n.check(ctx, srcs)

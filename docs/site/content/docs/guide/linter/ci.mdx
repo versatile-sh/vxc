@@ -1,10 +1,10 @@
 ---
 title: "CI and other setup"
-description: "Run vxlint in GitHub Actions, GitLab CI and git hooks, with -full-parse, annotations or SARIF."
+description: "Run vxlint in GitHub Actions with the vxc action, in GitLab CI and in git hooks, with -full-parse, annotations or SARIF."
 status: available
 ---
 
-vxlint needs a Go toolchain to build and nothing else at run time: no module download, no build cache. A CI job builds it, runs it, and fails on exit status 1 or 2.
+A CI job installs a pinned release, runs it, and fails on exit status 1 or 2. The syntax rules read source only; the typed analyzers also need a `go` command and the module's dependencies, as `go vet` does.
 
 ## Two rules for every CI job
 
@@ -13,43 +13,56 @@ vxlint needs a Go toolchain to build and nothing else at run time: no module dow
 
 ## Install in CI
 
-Pin a version, so a new rule does not change a build by itself:
+Pin a release, so a new rule does not change a build by itself. Either take the release archive for the runner, checked against the release's `SHA256SUMS` ([Getting started](/docs/guide/getting-started#from-a-release-archive)), or build it:
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
+go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
 ```
 
-Several things on this page, the shared cache, `-new-from-rev`, `-timeout`, reading a `.golangci.yml` directly and the typed linters that vxlint hosts, are on `main` and not in v0.3.0. Until the next release carries them, install the current `main`, and pin the commit once your build depends on it:
-
-```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@main
-```
-
-The build takes a few seconds and needs Go 1.27.3 or later.
+The build takes a few seconds and needs Go 1.21 or later, which fetches the Go 1.27.3 toolchain vxc is built with. `vxc lint` takes the flags of vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v1.0.0` installs vxlint alone.
 
 ## GitHub Actions
 
-`.github/workflows/vxlint.yml`:
+The vxc action installs the release archive of its tag, checked against `SHA256SUMS`, keeps the vxc cache between runs, and runs `vxc lint -format github`. `.github/workflows/vxc.yml`:
 
 ```yaml
-name: vxlint
+name: vxc
 on:
   pull_request:
   push:
     branches: [main]
 permissions:
   contents: read
+  pull-requests: read
 jobs:
-  vxlint:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27.3"
-          cache: false
-      - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
-      - run: vxlint -full-parse -format github .
+          go-version-file: go.mod
+      - uses: versatile-sh/vxc@v1.0.0
+        with:
+          only-new-issues: true
+```
+
+| Input | Default | Does |
+|---|---|---|
+| `version` | the version of the action's tag | The vxc release to install, such as `1.0.0`. Required when you pin the action by commit SHA |
+| `working-directory` | `.` | Where `vxc lint` runs |
+| `args` | `-full-parse` | Flags and a directory for `vxc lint`, after `-format github` |
+| `only-new-issues` | `false` | `true` reports only findings on lines the change adds: the pull request's patch (`-new-from-patch`) on `pull_request`, the pushed range (`-new-from-rev`) on `push`, every finding on other events or when the previous commit of a push cannot be fetched |
+| `cache` | `true` | Keeps the vxc cache with `actions/cache`, keyed by the version, the runner and the hash of `go.sum` and the lint configs; it is saved also when the lint step fails |
+| `github-token` | `github.token` | Reads the pull request's patch for `only-new-issues`; it needs `pull-requests: read` |
+
+The runner must be Linux or macOS. To pin the action by commit SHA, set `version` too: `uses: versatile-sh/vxc@<sha>` with `version: 1.0.0`.
+
+Without the action, the same job with `go install`:
+
+```yaml
+      - run: go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+      - run: vxc lint -full-parse -format github .
 ```
 
 `-format github` prints each finding as a workflow command, which GitHub shows as an annotation on the changed line. A `warn` finding becomes `::warning`:
@@ -87,8 +100,8 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.3.0
-    - vxlint -full-parse .
+    - go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+    - vxc lint -full-parse .
 ```
 
 vxlint has no GitLab Code Quality or JUnit format. The job fails on exit status 1 or 2, and the log lists each finding as `file:line:col: message`.
@@ -157,66 +170,6 @@ vxlint...................................................................Failed
 exec vxlint -full-parse
 ```
 
-## Fail only on new findings
-
-A repository with old findings can still gate pull requests. In a pull-request job, fetch the target branch and report only what the change adds:
-
-```yaml
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - run: vxlint -full-parse -new-from-merge-base origin/main .
-```
-
-`-new-from-merge-base` counts the lines changed since the merge base with the target branch, which is what a pull request adds. `-new-from-rev` and `-new-from-patch` take a revision or a `git diff` file instead, and `-whole-files` widens the filter to every line of a changed file. The flags have the meaning of golangci-lint's of the same names; the details and one difference are in [Configuration](/docs/guide/linter/new-code).
-
-## Limit the run
-
-`-timeout 10m` fails the run with exit status 4 when it takes longer, as golangci-lint does. `-max-warnings 0` exits 1 when any `warn` finding is left, so a team that rolls a rule out as a warning can fail the build once the count is zero.
-
 ## Cache
 
-vxlint keeps two kinds of result, both under one folder: `$XDG_CACHE_HOME/vxc` or `~/.cache/vxc` on Linux, set with `-cache-dir`.
-
-| Kept | Folder | What a hit saves |
-|---|---|---|
-| Findings of each file, keyed by its bytes, the vxlint binary and the effective config | `lint/` | Parsing and running the syntax rules; a run where nothing changed costs a folder walk |
-| Type-checked packages and the findings of the typed analyzers | `typed/` for your module, `typed-deps/` for the standard library and the module cache | Type-checking every dependency, which a runner with an empty cache does on every run |
-
-An entry is keyed by file contents, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, the build tags and the vxlint build, never by modification time, so a stale entry cannot be read and an output is byte-identical with and without the cache. `vxlint cache stats` prints the size of each folder, `vxlint cache clean` removes them, and `vxlint cache clean -results` keeps `typed-deps`.
-
-### One runner, between runs
-
-Restore the folder at the start of a job and save it at the end. In GitHub Actions:
-
-```yaml
-      - uses: actions/cache@v5
-        with:
-          path: ~/.cache/vxc
-          key: vxc-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
-          restore-keys: |
-            vxc-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-
-            vxc-${{ runner.os }}-
-```
-
-The newest entry wins, so a run starts from the last one. A syntax-only run, with no `typed:` list, gains little from the cache: it already parses source only. The typed tier is where it pays.
-
-The folder is capped at 1 GiB, and the least recently used files go first. Do not restore a folder written by another vxlint build and expect hits: the binary hash is in every key, so a version bump starts cold, as it should.
-
-### Many runners, one cache
-
-Self-hosted or ephemeral runners start empty each time. `-remote-cache` puts a shared store behind the local one: a run reads the local cache, then the remote, and writes both.
-
-```sh
-vxlint cache-server -addr 0.0.0.0:7878 -dir /srv/vxlint-cache    # on one machine
-vxlint -full-parse -remote-cache http://cache.internal:7878/vx .  # in the job
-vxlint -full-parse -remote-cache s3://my-bucket/vxlint .          # or an S3-compatible store
-```
-
-For `s3://`, set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` and `AWS_ENDPOINT_URL` as secrets of the job. Each entry carries a checksum, so a corrupted one is a miss, and an unreachable store is a warning, not a failure. Entries for your own module are keyed by its absolute path, so checkouts share them only at the same path, which CI runners usually are.
-
-`vxlint cache-server` has no authentication of its own: put it on a private network. The shared-cache design and its limits: [Configuration](/docs/guide/linter/cache).
-
-### Cold and warm numbers
-
-Cold means an empty cache, warm means the cache of the previous run. How much each saves, and on which repositories, is measured, not claimed here: [Benchmarks](/docs/guide/benchmarks) and, for what it adds up to in a month of pipelines, [A real CI month](/docs/guide/ci-month).
+The syntax rules parse source only, so they need no cache. The typed analyzers keep the packages they checked under the vxc cache (`-cache-dir`, default `vxc` under the user cache directory), and a run on unchanged packages reads them back. The action keeps that folder between runs; in another CI, keep it with the CI's cache and pass `-cache-dir`. A shared store for many runners: `-remote-cache`. The cold and warm numbers: [Benchmarks](/docs/guide/benchmarks).

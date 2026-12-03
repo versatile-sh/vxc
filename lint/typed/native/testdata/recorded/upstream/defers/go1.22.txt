@@ -1,4 +1,3 @@
-ST1000 a/a.go:5:1..169: "at least one file in a package should have a package comment" category="" url=""
 defers a/a.go:43:8..0: "call to time.Since is not deferred" category="" url=""
 defers a/a.go:44:8..0: "call to time.Since is not deferred" category="" url=""
 defers a/a.go:45:20..0: "call to time.Since is not deferred" category="" url=""

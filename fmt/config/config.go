@@ -66,7 +66,7 @@ type Extra struct {
 	BalanceCalls  bool `yaml:"balance-calls,omitempty"`
 }
 
-// GoFumptSettings holds the gofumpt settings; empty values are read from each file's go.mod, as the gofumpt command does, unless ignore-go-mod is set: then they stay as given, as golangci-lint passes them.
+// GoFumptSettings holds the gofumpt settings; empty values come from each file's go.mod, unless ignore-go-mod is set: then lang-version falls back to the run directory's go.mod (toolchain line first, go1.17 without one), as golangci-lint passes it.
 type GoFumptSettings struct {
 	ModulePath  string `yaml:"module-path,omitempty"`
 	LangVersion string `yaml:"lang-version,omitempty"`
@@ -126,9 +126,9 @@ type Config struct {
 	used       []atomic.Bool
 }
 
-// Default is the configuration without a file: gofmt with -s, generated files left alone as golangci-lint does.
+// Default is the configuration without a file: plain gofmt, without -s as golangci-lint fmt runs it with no config, generated files left alone as golangci-lint does.
 func Default() *Config {
-	c := &Config{Enable: []string{GoFmt}}
+	c := &Config{}
 	_ = c.validate()
 	return c
 }
