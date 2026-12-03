@@ -11,10 +11,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/proc"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 // Module is the module a package belongs to, as the go command reports it.
@@ -216,7 +218,28 @@ func goCmd(ctx context.Context, dir string, environ []string, args ...string) ([
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := proc.Run(cmd); err != nil {
-		return nil, fmt.Errorf("go %s: %w: %s", args[0], err, strings.TrimSpace(stderr.String()))
+		return nil, &goFailureError{verb: args[0], status: err, stderr: stderr.String()}
 	}
 	return stdout.Bytes(), nil
+}
+
+type goFailureError struct {
+	verb   string
+	status error
+	stderr string
+}
+
+func (e *goFailureError) Error() string {
+	return fmt.Sprintf("go %s: %v: %s", e.verb, e.status, strings.TrimSpace(e.stderr))
+}
+
+func (e *goFailureError) Unwrap() error { return e.status }
+
+func loadFailure(err error) error {
+	gf, ok := errors.AsType[*goFailureError](err)
+	if !ok {
+		return err
+	}
+	msg := "Running error: context loading failed: failed to load packages: failed to load packages: failed to load with go/packages: err: " + gf.status.Error() + ": stderr: " + gf.stderr
+	return &typedapi.ExitError{Code: 3, Err: errors.New("level=error msg=" + strconv.Quote(msg))}
 }

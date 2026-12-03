@@ -1,22 +1,114 @@
 ---
 title: "Além do gofmt"
-description: "O que o vxfmt acrescenta ao gofmt: gofumpt, goimports e gci em uma só passada, um cache e nenhum subprocesso go."
+description: "O que o vxfmt acrescenta ao gofmt: gofumpt, goimports, gci e golines em uma só passada, um cache e nenhum subprocesso go."
 status: available
 ---
 
-{/* i18n-meta:e62caaf492d8 */}
+{/* i18n-meta:4276bd066e75 */}
 
-{/* i18n-section:3922496bc059 */}
+{/* i18n-section:2f4178a05195 */}
 
-O vxfmt não tem estilo próprio. Tudo o que ele faz em um arquivo é o que uma de quatro ferramentas de referência faz, em uma versão fixada, e sua saída é idêntica byte a byte à delas. O que ele acrescenta é a forma como o trabalho é feito.
+O vxfmt não tem estilo próprio. Tudo o que ele faz em um arquivo é o que uma de cinco ferramentas de referência faz, em uma versão fixada, e sua saída é idêntica byte a byte à delas. O que ele acrescenta é a forma como o trabalho é feito.
 
-| | Os quatro comandos | golangci-lint fmt | vxfmt |
+| | Os cinco comandos | golangci-lint fmt | vxfmt |
 |---|---|---|---|
 | Parse por arquivo | um por ferramenta, goimports duas vezes | um por formatador, goimports duas vezes | um quando o arquivo já está formatado |
 | Paralelo | gofmt, gofumpt, gci | não | sim, um worker por núcleo |
-| Subprocessos `go` | goimports: `go env` e `go list` por processo | goimports: `go env` por arquivo | nenhum |
+| Subprocessos  | goimports: AR='ar'
+CC='gcc'
+CGO_CFLAGS='-O2 -g'
+CGO_CPPFLAGS=''
+CGO_CXXFLAGS='-O2 -g'
+CGO_ENABLED='1'
+CGO_FFLAGS='-O2 -g'
+CGO_LDFLAGS='-O2 -g'
+CXX='g++'
+GCCGO='gccgo'
+GO111MODULE=''
+GOAMD64='v1'
+GOARCH='amd64'
+GOAUTH='netrc'
+GOBIN='/home/user/.local/share/mise/installs/go/1.27.3/bin'
+GOCACHE='/home/user/.cache/go-build'
+GOCACHEPROG=''
+GODEBUG=''
+GOENV='/home/user/.config/go/env'
+GOEXE=''
+GOEXPERIMENT=''
+GOFIPS140='off'
+GOFLAGS='-trimpath'
+GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build2782074352=/tmp/go-build -gno-record-gcc-switches'
+GOHOSTARCH='amd64'
+GOHOSTOS='linux'
+GOINSECURE=''
+GOMOD='/dev/null'
+GOMODCACHE='/home/user/go/pkg/mod'
+GONOPROXY=''
+GONOSUMDB=''
+GOOS='linux'
+GOPACKAGESDRIVER=''
+GOPATH='/home/user/go'
+GOPRIVATE=''
+GOPROXY='https://proxy.golang.org,direct'
+GOROOT='/home/user/.local/share/mise/installs/go/1.27.3'
+GOSUMDB='sum.golang.org'
+GOTELEMETRY='local'
+GOTELEMETRYDIR='/home/user/.config/go/telemetry'
+GOTMPDIR=''
+GOTOOLCHAIN='auto'
+GOTOOLDIR='/home/user/.local/share/mise/installs/go/1.27.3/pkg/tool/linux_amd64'
+GOVCS=''
+GOVERSION='go1.27.3'
+GOWORK='/home/user/Projects/Versatile/worktrees/vxc-1277-docs/go.work'
+PKG_CONFIG='pkg-config' e  por processo | goimports: AR='ar'
+CC='gcc'
+CGO_CFLAGS='-O2 -g'
+CGO_CPPFLAGS=''
+CGO_CXXFLAGS='-O2 -g'
+CGO_ENABLED='1'
+CGO_FFLAGS='-O2 -g'
+CGO_LDFLAGS='-O2 -g'
+CXX='g++'
+GCCGO='gccgo'
+GO111MODULE=''
+GOAMD64='v1'
+GOARCH='amd64'
+GOAUTH='netrc'
+GOBIN='/home/user/.local/share/mise/installs/go/1.27.3/bin'
+GOCACHE='/home/user/.cache/go-build'
+GOCACHEPROG=''
+GODEBUG=''
+GOENV='/home/user/.config/go/env'
+GOEXE=''
+GOEXPERIMENT=''
+GOFIPS140='off'
+GOFLAGS='-trimpath'
+GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build1275186120=/tmp/go-build -gno-record-gcc-switches'
+GOHOSTARCH='amd64'
+GOHOSTOS='linux'
+GOINSECURE=''
+GOMOD='/dev/null'
+GOMODCACHE='/home/user/go/pkg/mod'
+GONOPROXY=''
+GONOSUMDB=''
+GOOS='linux'
+GOPACKAGESDRIVER=''
+GOPATH='/home/user/go'
+GOPRIVATE=''
+GOPROXY='https://proxy.golang.org,direct'
+GOROOT='/home/user/.local/share/mise/installs/go/1.27.3'
+GOSUMDB='sum.golang.org'
+GOTELEMETRY='local'
+GOTELEMETRYDIR='/home/user/.config/go/telemetry'
+GOTMPDIR=''
+GOTOOLCHAIN='auto'
+GOTOOLDIR='/home/user/.local/share/mise/installs/go/1.27.3/pkg/tool/linux_amd64'
+GOVCS=''
+GOVERSION='go1.27.3'
+GOWORK='/home/user/Projects/Versatile/worktrees/vxc-1277-docs/go.work'
+PKG_CONFIG='pkg-config' por arquivo | nenhum |
 | Cache de arquivos formatados | não | não | sim, por stat e hash do conteúdo |
-| Ordem dos formatadores | a sua | gofmt, gofumpt, goimports, gci | gofmt, gofumpt, goimports, gci |
+| Ordem dos formatadores | a sua | gofmt, gofumpt, goimports, gci, golines | gofmt, gofumpt, goimports, gci, golines |
 
 {/* i18n-section:e7d5c876dca2 */}
 

@@ -42,6 +42,7 @@ type Tool struct {
 	Install        string
 	Clock          port.Clock
 	Format         Formatter
+	Reproduced     Reproduced
 	ReviveSettings func(path string) (typedapi.ReviveSettings, error)
 }
 
@@ -159,7 +160,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if err != nil {
 		return err
 	}
-	cf.native = t.Format != nil
+	cf.native = t.reproduced()
 	cf.explicit = *names != "" || tf.names != ""
 	cfg, deleg, err := t.loadConfig(cf, root, modRoot, errOut, os.Getenv)
 	if err != nil {
@@ -209,7 +210,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))
@@ -257,7 +258,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	analyzerErrors := 0
 	if typedRun != nil {
 		tr, err := typedRun()
-		if se, ok := errors.AsType[*typedapi.SettingsError](err); ok {
+		if se, ok := errors.AsType[*typedapi.ExitError](err); ok {
 			return configError{err: se, code: se.Code}
 		}
 		if err != nil {
@@ -300,7 +301,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	}
 	var logged []string
 	var dropped bool
-	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests()}, errOut)
+	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests(), broken: typedOut.Broken}, errOut)
 	if typedOut.Cut && !dropped {
 		return errRerunFull
 	}
@@ -312,6 +313,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
 	}
+	res.Findings = port.FirstPerFile(res.Findings, formatterNames(deleg))
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg, *maxSame), cfg, *maxPer)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)
 	if !*count {

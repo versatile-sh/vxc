@@ -8,15 +8,36 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules"
 )
 
-var nativeFormatters = []string{"gofmt", "goimports"}
+var nativeFormatters = []string{"gci", "gofmt", "gofumpt", "goimports"}
 
 // Formatter reports the files the formatter name would change under root, as golangci-lint does, with the
 // config at config and the linters.exclusions.generated mode.
 type Formatter func(root, config, name, generated string) ([]port.Finding, error)
 
-func splitFormatters(names []string) (rest, formatters []string) {
+// Reproduced returns the formatters of the golangci-lint config at config that a Formatter reports exactly as golangci-lint
+// does when run from root; the others stay delegated.
+type Reproduced func(root, config string) []string
+
+func (t Tool) reproduced() Reproduced {
+	switch {
+	case t.Format == nil:
+		return nil
+	case t.Reproduced != nil:
+		return t.Reproduced
+	}
+	return func(string, string) []string { return nativeFormatters }
+}
+
+var allFormatters = []string{"gci", "gofmt", "gofumpt", "goimports", "golines", "swaggo"}
+
+func splitFormatters(names, native []string) (rest, formatters []string) {
 	for _, n := range names {
-		if slices.Contains(nativeFormatters, n) {
+		if slices.Contains(allFormatters, n) && !slices.Contains(native, n) {
+			return names, nil
+		}
+	}
+	for _, n := range names {
+		if slices.Contains(native, n) {
 			formatters = append(formatters, n)
 		} else {
 			rest = append(rest, n)

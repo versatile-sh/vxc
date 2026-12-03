@@ -82,13 +82,14 @@ func TestCausesRankByRepositoriesAndFallBackToClassAndLinter(t *testing.T) {
 func TestHeadlineCountsFailedApart(t *testing.T) {
 	rs := []RepoResult{
 		{Repo: "a/a", Path: SideReadthrough, Verdict: verdictIdentical},
+		{Repo: "k/k", Path: SideReadthrough, Verdict: verdictKnown, Failed: []string{SideGolangci, SideReadthrough}},
 		{Repo: "b/b", Path: SideReadthrough, Verdict: verdictDifferent},
 		{Repo: "c/c", Path: SideReadthrough, Verdict: verdictDifferent, Failed: []string{SideGolangci}},
 		{Repo: "a/a", Path: SideMigrate, Verdict: verdictDifferent, Failed: []string{SideMigrate}},
 	}
 	s := summarize("d", "c", nil, "go", rs)
 	s.Excluded = []Excluded{{Repo: "x/x", Commit: "0123456789abcdef", Reason: "a book"}}
-	want := []Headline{{Path: SideReadthrough, Identical: 1, Different: 1, Failed: 1}, {Path: SideMigrate, Failed: 1}}
+	want := []Headline{{Path: SideReadthrough, Identical: 1, Known: 1, Different: 1, Failed: 1}, {Path: SideMigrate, Failed: 1}}
 	for i, h := range want {
 		if s.Headline[i] != h {
 			t.Fatalf("headline %d = %+v, want %+v", i, s.Headline[i], h)
@@ -135,6 +136,197 @@ func TestCommittedCauseRankingFollowsFromTheBreakdowns(t *testing.T) {
 			if a.ID != c.ID || a.Repos != c.Repos || a.Differences != c.Differences || !reflect.DeepEqual(a.PathRepos, c.PathRepos) {
 				t.Fatalf("%s: cause %d is %+v from the breakdowns, %+v committed", f, i, a, c)
 			}
+		}
+	}
+}
+
+func failedLint(name string, exit int) Side {
+	s := newSide(name, Repo{Repo: "o/n", Commit: "c"})
+	s.Steps = []Step{{Name: "lint", Exit: exit}}
+	s.Lint.Exit = exit
+	s.Lint.Errors = []string{"typechecking error: no non-test Go files in " + name + "/proto"}
+	return s
+}
+
+func acceptedRules(t *testing.T) []CauseRule {
+	t.Helper()
+	rules, err := readJSONL[CauseRule](filepath.Join("..", "..", "..", "accept", "causes.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rules
+}
+
+func accepted(t *testing.T, base, change Side) Comparison {
+	t.Helper()
+	c, err := Compare(base, change, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err = Accept(c, acceptedRules(t), "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestSameFailureOnBothSidesIsKnown(t *testing.T) {
+	c := accepted(t, failedLint(SideGolangci, 7), failedLint(SideReadthrough, 7))
+	if c.Verdict != verdictKnown || c.Classes[classKnown] != 2 || c.Classes[classExit] != 0 {
+		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
+	}
+}
+
+func TestOneSidedOrDifferentFailuresStayDifferent(t *testing.T) {
+	for name, change := range map[string]Side{
+		"other exit":       failedLint(SideReadthrough, 3),
+		"change completes": newSide(SideReadthrough, Repo{Repo: "o/n", Commit: "c"}),
+	} {
+		if c := accepted(t, failedLint(SideGolangci, 7), change); c.Verdict != verdictDifferent {
+			t.Fatalf("%s: verdict %s classes %v", name, c.Verdict, c.Classes)
+		}
+	}
+	if c := accepted(t, newSide(SideGolangci, Repo{Repo: "o/n", Commit: "c"}), failedLint(SideReadthrough, 7)); c.Verdict != verdictDifferent {
+		t.Fatalf("a change side that fails alone is known: %s", c.Verdict)
+	}
+}
+
+func TestSameFailurePlusAFindingDifferenceStaysDifferent(t *testing.T) {
+	base, change := failedLint(SideGolangci, 7), failedLint(SideReadthrough, 7)
+	change.Lint.Findings = []Finding{finding("a.go", 1, 1, "govet", "only vxc")}
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent || c.Classes[classExtra] != 1 {
+		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
+	}
+}
+
+func TestAcceptedTypecheckNeedsTheRunnerEnvironmentSignature(t *testing.T) {
+	env := finding("a.go", 1, 1, "typecheck", "could not import x (-: # x\nPackage gl was not found in the pkg-config search path.)")
+	other := finding("a.go", 1, 1, "typecheck", "could not import y (undefined: z)")
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
+	base.Lint.Findings = []Finding{env}
+	if c := accepted(t, base, change); c.Verdict != verdictKnown {
+		t.Fatalf("an unloadable cgo package of the runner: verdict %s classes %v", c.Verdict, c.Classes)
+	}
+	base.Lint.Findings = []Finding{other}
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent {
+		t.Fatalf("a typecheck finding without the signature: verdict %s", c.Verdict)
+	}
+}
+
+func TestAcceptedV1ScopeLintersOnly(t *testing.T) {
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
+	base.Lint.Findings = []Finding{finding("a.go", 1, 1, "wsl_v5", "missing whitespace"), finding("a.go", 2, 1, "exhaustruct_v5", "missing fields")}
+	if c := accepted(t, base, change); c.Verdict != verdictKnown {
+		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
+	}
+	base.Lint.Findings = append(base.Lint.Findings, finding("a.go", 3, 1, "errcheck", "Error return value of `f` is not checked"))
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent || c.Classes[classMissing] != 1 {
+		t.Fatalf("verdict %s classes %v", c.Verdict, c.Classes)
+	}
+}
+
+func TestVxcCrashNeverCountsAsTheSameFailure(t *testing.T) {
+	base := failedLint(SideGolangci, 3)
+	for _, text := range []string{"panic: nil type in emitConv", "goroutine 1 [running]:", "typed-ir-panic", "internal error: x", "fatal error: runtime: out of memory", "SIGSEGV"} {
+		change := failedLint(SideReadthrough, 3)
+		change.Lint.Errors = []string{text}
+		if c := accepted(t, base, change); c.Verdict != verdictDifferent {
+			t.Fatalf("%q: verdict %s classes %v", text, c.Verdict, c.Classes)
+		}
+	}
+}
+
+func TestAcceptedTypecheckIsGolangciSideOnly(t *testing.T) {
+	env := finding("a.go", 1, 1, "typecheck", "could not import x (-: # x\nPackage gl was not found in the pkg-config search path.)")
+	base := newSide(SideGolangci, Repo{Repo: "o/n"})
+	change := newSide(SideReadthrough, Repo{Repo: "o/n"})
+	change.Lint.Findings = []Finding{env}
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent {
+		t.Fatalf("a vxc-only typecheck finding: verdict %s classes %v", c.Verdict, c.Classes)
+	}
+	bare := finding("a.go", 1, 1, "typecheck", "build failed: fatal error: x.h: No such file or directory")
+	base.Lint.Findings, change.Lint.Findings = []Finding{bare}, nil
+	if c := accepted(t, base, change); c.Verdict != verdictDifferent {
+		t.Fatalf("a message outside could not import: verdict %s", c.Verdict)
+	}
+}
+
+func committedVerdict(t *testing.T, repo, path string, base, change []Finding) Comparison {
+	t.Helper()
+	known, err := readJSONL[Known](filepath.Join("..", "..", "..", "accept", "known-differences.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, ch := newSide(SideGolangci, Repo{Repo: repo}), newSide(path, Repo{Repo: repo})
+	b.Lint.Findings, ch.Lint.Findings = base, change
+	c, err := Compare(b, ch, known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, err = Accept(c, acceptedRules(t), "1"); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestTypecheckRaceOfNpsAndPodmanIsKnown(t *testing.T) {
+	const btrfs = " (/home/runner/go/pkg/mod/go.podman.io/storage@v1/drivers/btrfs/version.go:6:10: fatal error: btrfs/version.h: No such file or directory)"
+	const vendored = " (vendor/go.podman.io/storage/drivers/btrfs/btrfs.go:11:10: fatal error: btrfs/ioctl.h: No such file or directory)"
+	npcCmd := finding("cmd/npc/npc.go", 1, 0, "typecheck", ": # ehang.io/nps/cmd/npc\ncmd/npc/sdk.go:46:6: main redeclared in this block\n\tcmd/npc/npc.go:44:6: other declaration of main")
+	npcGui := finding("gui/npc/npc.go", 10, 2, "typecheck", "could not import fyne.io/fyne/v2/app (-: # github.com/go-gl/gl/v3.2-core/gl\nPackage gl was not found in the pkg-config search path.)")
+	driver := finding("libpod/driver/driver.go", 5, 2, "typecheck", "could not import go.podman.io/storage"+btrfs)
+	layer := finding("libpod/layers/layer.go", 3, 17, "typecheck", "could not import go.podman.io/storage"+btrfs)
+	for name, tc := range map[string]struct {
+		repo, path   string
+		base, change []Finding
+		verdict      string
+	}{
+		"nps, golangci-lint reports gui/npc":      {"ehang-io/nps", SideReadthrough, []Finding{npcGui}, []Finding{npcCmd}, verdictKnown},
+		"nps, golangci-lint reports both":         {"ehang-io/nps", SideReadthrough, []Finding{npcCmd, npcGui}, []Finding{npcCmd}, verdictKnown},
+		"podman, golangci-lint reports driver":    {"podman-container-tools/podman", SideReadthrough, []Finding{driver}, []Finding{driver, layer}, verdictKnown},
+		"podman, golangci-lint reports layers":    {"podman-container-tools/podman", SideReadthrough, []Finding{layer}, []Finding{driver, layer}, verdictKnown},
+		"another repository":                      {"o/n", SideReadthrough, []Finding{npcGui}, []Finding{npcCmd}, verdictDifferent},
+		"nps, another failing package":            {"ehang-io/nps", SideReadthrough, nil, []Finding{finding("cmd/nps/nps.go", 1, 0, "typecheck", ": # ehang.io/nps/cmd/nps\nx")}, verdictDifferent},
+		"podman, vxc only, another import":        {"podman-container-tools/podman", SideReadthrough, nil, []Finding{finding("a.go", 1, 1, "typecheck", "could not import x (y)")}, verdictDifferent},
+		"podman migrate, the vendored path stays": {"podman-container-tools/podman", SideMigrate, []Finding{driver}, []Finding{finding(driver.File, driver.Line, driver.Col, "typecheck", "could not import go.podman.io/storage"+vendored), layer}, verdictDifferent},
+	} {
+		if c := committedVerdict(t, tc.repo, tc.path, tc.base, tc.change); c.Verdict != tc.verdict {
+			t.Errorf("%s: verdict %s, want %s; classes %v", name, c.Verdict, tc.verdict, c.Classes)
+		}
+	}
+}
+
+func TestReviveRuleOrderOfWeKnoraIsKnown(t *testing.T) {
+	const repo = "Tencent/WeKnora"
+	exported := Finding{File: "a/adapter.go", Line: 85, Col: 1, Linter: "revive", Rule: "exported", Message: "exported: exported method A.H should have comment or be unexported"}
+	unused := Finding{File: "a/adapter.go", Line: 85, Col: 41, Linter: "revive", Rule: "unused-parameter", Message: "unused-parameter: parameter 'c' seems to be unused, consider removing or renaming it as _"}
+	receiver := Finding{File: "a/adapter.go", Line: 85, Col: 1, Linter: "revive", Rule: "receiver-naming", Message: "receiver-naming: receiver name m should be consistent with previous receiver name s for A"}
+	other := Finding{File: "a/adapter.go", Line: 90, Col: 1, Linter: "revive", Rule: "exported", Message: "exported: exported method A.G should have comment or be unexported"}
+	vet := Finding{File: "a/adapter.go", Line: 85, Col: 41, Linter: "govet", Message: "unusedresult: x"}
+	for name, tc := range map[string]struct {
+		repo, path   string
+		base, change []Finding
+		verdict      string
+	}{
+		"golangci-lint keeps unused-parameter": {repo, SideReadthrough, []Finding{unused}, []Finding{exported}, verdictKnown},
+		"migrate path":                         {repo, SideMigrate, []Finding{unused}, []Finding{exported}, verdictKnown},
+		"golangci-lint keeps unused-parameter, vxc receiver-naming": {repo, SideReadthrough, []Finding{unused}, []Finding{receiver}, verdictKnown},
+		"migrate path, receiver-naming":                             {repo, SideMigrate, []Finding{unused}, []Finding{receiver}, verdictKnown},
+		"receiver-naming against another linter":                    {repo, SideReadthrough, []Finding{vet}, []Finding{receiver}, verdictDifferent},
+		"receiver-naming at another column":                         {repo, SideReadthrough, []Finding{receiver}, []Finding{{File: receiver.File, Line: 85, Col: 5, Linter: "revive", Rule: "receiver-naming", Message: receiver.Message}}, verdictDifferent},
+		"golangci-lint keeps exported":                              {repo, SideReadthrough, []Finding{exported}, []Finding{exported}, verdictIdentical},
+		"a missing line":                                            {repo, SideReadthrough, []Finding{unused, other}, []Finding{exported}, verdictDifferent},
+		"an extra line":                                             {repo, SideReadthrough, []Finding{unused}, []Finding{exported, other}, verdictDifferent},
+		"two rules against one on the same line":                    {repo, SideReadthrough, []Finding{unused, exported}, []Finding{exported, unused, {File: unused.File, Line: 85, Col: 5, Linter: "revive", Rule: "var-naming", Message: "var-naming: x"}}, verdictDifferent},
+		"another revive rule on the line":                           {repo, SideReadthrough, []Finding{unused}, []Finding{{File: unused.File, Line: 85, Col: 5, Linter: "revive", Rule: "var-naming", Message: "var-naming: x"}}, verdictDifferent},
+		"the same rule at another column":                           {repo, SideReadthrough, []Finding{unused}, []Finding{{File: unused.File, Line: 85, Col: 2, Linter: "revive", Rule: "unused-parameter", Message: unused.Message}}, verdictDifferent},
+		"another linter on the line":                                {repo, SideReadthrough, []Finding{vet}, []Finding{exported}, verdictDifferent},
+		"another repository":                                        {"o/n", SideReadthrough, []Finding{unused}, []Finding{exported}, verdictDifferent},
+	} {
+		if c := committedVerdict(t, tc.repo, tc.path, tc.base, tc.change); c.Verdict != tc.verdict {
+			t.Errorf("%s: verdict %s, want %s; classes %v", name, c.Verdict, tc.verdict, c.Classes)
 		}
 	}
 }

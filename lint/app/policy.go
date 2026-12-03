@@ -39,7 +39,7 @@ type configFlags struct {
 	none     bool
 	explain  bool
 	explicit bool
-	native   bool
+	native   Reproduced
 }
 
 func (t Tool) loadConfig(f configFlags, root, modRoot string, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, error) {
@@ -105,7 +105,7 @@ func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegatio
 	return cfg, nil, sec.String(), err
 }
 
-func (t Tool) golangci(dir, modRoot, file string, native bool, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, string, error) {
+func (t Tool) golangci(dir, modRoot, file string, native Reproduced, warn io.Writer, getenv func(string) string) (*rules.Config, *delegation, string, error) {
 	cfg, d, err := readThrough(dir, modRoot, file, native, warn)
 	err = asConfigError(err)
 	if d == nil {
@@ -120,7 +120,7 @@ func (t Tool) golangci(dir, modRoot, file string, native bool, warn io.Writer, g
 	return cfg, d, d.config + " (golangci-lint config, read through)", err
 }
 
-func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules.Config, *delegation, error) {
+func readThrough(dir, modRoot, file string, native Reproduced, warn io.Writer) (*rules.Config, *delegation, error) {
 	res, ok, err := migrate.GolangciFile(dir, modRoot, file)
 	if err != nil || !ok {
 		return nil, nil, err
@@ -128,7 +128,7 @@ func readThrough(dir, modRoot, file string, native bool, warn io.Writer) (*rules
 	return throughResult(dir, res, native, false)
 }
 
-func (t Tool) golangciDefaults(dir, modRoot, used string, native bool, warn io.Writer) (*rules.Config, *delegation, string, error) {
+func (t Tool) golangciDefaults(dir, modRoot, used string, native Reproduced, warn io.Writer) (*rules.Config, *delegation, string, error) {
 	res, err := migrate.GolangciDefaults(dir, modRoot)
 	if err != nil {
 		return nil, nil, "", asConfigError(err)
@@ -140,7 +140,7 @@ func (t Tool) golangciDefaults(dir, modRoot, used string, native bool, warn io.W
 	return cfg, d, used + ": golangci-lint defaults (errcheck, govet, ineffassign, staticcheck, unused)", asConfigError(err)
 }
 
-func throughResult(dir string, res *migrate.Result, native, defaults bool) (*rules.Config, *delegation, error) {
+func throughResult(dir string, res *migrate.Result, native Reproduced, defaults bool) (*rules.Config, *delegation, error) {
 	src := filepath.Join(dir, res.Sources[0].Path)
 	if debug.Enabled() {
 		if u := res.Uncovered(); len(u) > 0 {
@@ -148,8 +148,8 @@ func throughResult(dir string, res *migrate.Result, native, defaults bool) (*rul
 		}
 	}
 	delegate, formatters := res.Delegate, []string(nil)
-	if native {
-		delegate, formatters = splitFormatters(res.Delegate)
+	if native != nil {
+		delegate, formatters = splitFormatters(res.Delegate, native(dir, src))
 	}
 	if debug.Enabled() {
 		for _, l := range delegate {
@@ -163,7 +163,7 @@ func throughResult(dir string, res *migrate.Result, native, defaults bool) (*rul
 	if err == nil && !defaults {
 		err = migrate.WatchUnused(cfg, src, res)
 	}
-	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base}, err
+	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base, mod: res.Mod}, err
 }
 
 func itemLinters(items []migrate.Item) []string {

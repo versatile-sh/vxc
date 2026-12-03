@@ -123,6 +123,13 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if err != nil {
 		return err
 	}
+	if gofumpt := &cfg.Settings.GoFumpt; cfg.Enabled(config.GoFumpt) && gofumpt.IgnoreGoMod && gofumpt.LangVersion == "" {
+		lang, ok := langVersion(cwd, "")
+		if !ok {
+			lang = "1.17"
+		}
+		gofumpt.LangVersion = "go" + strings.TrimPrefix(lang, "go")
+	}
 	cacheDir := o.cacheDir
 	if cacheDir == "" {
 		cacheDir = getenv("VXFMT_CACHE")

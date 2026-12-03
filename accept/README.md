@@ -7,7 +7,7 @@ Everything a reader needs to check a run is committed here. Third-party code is 
 | File | What it holds |
 | --- | --- |
 | [`repos.jsonl`](repos.jsonl) | The pinned repositories, one JSON object per line: commit, stars when picked, SPDX licence, config path and version, Go version of `go.mod`, the lint and format commands their CI runs (best effort, with a permalink to the CI line) and why each was picked |
-| [`causes.jsonl`](causes.jsonl) | Known causes of differences, one per line, each with the issue that tracks it. The report groups the differences of the run by them; a cause never changes a verdict |
+| [`causes.jsonl`](causes.jsonl) | Known causes of differences, one per line, each with the issue that tracks it. The report groups the differences of the run by them; a cause changes a verdict only when its line has `"accepted": true` |
 | [`known-differences.jsonl`](known-differences.jsonl) | Accepted divergences, one per line. Each line has a reason and a link to the [`lint/DIVERGENCES.md`](../lint/DIVERGENCES.md) section that explains it. Each section it links names the cause |
 | [`schema/`](schema) | JSON Schemas (draft 2020-12) of every file the harness reads or writes: `repos`, `known-differences`, `causes`, `side`, `comparison`, `summary`, and the shared `common` definitions |
 | `results/<date>/` | `summary.json` (see `schema/summary.schema.json`) and `report.md` of one run over every repository |
@@ -42,7 +42,7 @@ Every such change is listed under `overrides`. When `vxc migrate` writes no caps
 
 ## Reading a verdict
 
-For each repository, each vxc side is compared with `golangci` (`schema/comparison.schema.json`). The verdict is `identical` when the only differences left are `known` ones, and `different` otherwise. The harness first sets aside the findings that are equal in file, line, column, linter and message. It then sorts what is left into one class each:
+For each repository, each vxc side is compared with `golangci` (`schema/comparison.schema.json`). The verdict is `identical` with no difference at all, `known` when the only differences are `known` ones (a line of `known-differences.jsonl`, or a cause line of `causes.jsonl` marked `accepted`), and `different` otherwise. An accepted cause is the environment's or the tree's, never a vxc defect: the same failure on both sides (same failing steps, same exit statuses, so nothing completed to compare), a typecheck finding for a package the runner cannot load (cgo header, pkg-config library), and linters v1 configs never had (`wsl_v5`, `exhaustruct_v5`, unported linters of `vxc migrate`). A side that fails alone, other exit statuses, or any other finding stays `different`. The harness first sets aside the findings that are equal in file, line, column, linter and message. It then sorts what is left into one class each:
 
 | Class | Meaning |
 | --- | --- |
@@ -54,12 +54,13 @@ For each repository, each vxc side is compared with `golangci` (`schema/comparis
 | `depguard-default` | Reported by golangci-lint only, from depguard's default `Main` list, which golangci-lint applies when the config has no depguard rules |
 | `position` | Same file, linter and message, at another line or column |
 | `message` | Same position and linter, with another message |
+| `rule` | Same file and line, reported by revive on both sides as `exported`, `unused-parameter` and `receiver-naming` (`lint/DIVERGENCES.md#revive-rule-order`); different unless `known-differences.jsonl` lists it |
 | `extra-finding` | Reported by vxc only, with no cause above |
 | `missing-finding` | Reported by golangci-lint only, with no cause above |
 | `formatter` | A file that one side's formatters change and the other's do not, or change differently. For `vxc-readthrough`, which has no formatter step, the formatter findings of the two lint runs are compared instead |
-| `exit-code` | The lint or fmt exit codes differ, or a side failed: a step that did not run, a migrate or fmt step with a non-zero exit, a lint exit above 1, a missing JSON output, or caps that could not be removed. A failed side is never `identical`, even when both sides fail the same way. The detail has the first error |
+| `exit-code` | The lint or fmt exit codes differ, or a side failed: a step that did not run, a migrate or fmt step with a non-zero exit, a lint exit above 1, a missing JSON output, or caps that could not be removed. A failed side is never `identical`, even when both sides fail the same way; that case is `known` through the accepted cause `same-failure`. The detail has the first error |
 
-`summary.json` also has `headline`, the verdicts per vxc path with failed comparisons counted apart from different ones, and `causes`: every difference that is not `known`, grouped by the first line of `causes.jsonl` that matches it (path, class, linter and a regular expression over the message, or over the detail of a formatter or exit-code difference), or by class, linter and check when none does (an id starting `auto/`), ranked by the number of repositories it hits. Each entry of `repos` carries its `breakdown`: every difference of that comparison counted by cause, class, linter and check, known ones included, so the ranking can be summed again from `summary.json` alone (a test does it for every committed summary).
+`summary.json` also has `headline`, the verdicts per vxc path with known ones and failed comparisons counted apart from identical and different ones (`vxaccept all` exits 0 when none is different), and `causes`: every difference that is not `known`, grouped by the first line of `causes.jsonl` that matches it (path, class, linter and a regular expression over the message, or over the detail of a formatter or exit-code difference), or by class, linter and check when none does (an id starting `auto/`), ranked by the number of repositories it hits. Each entry of `repos` carries its `breakdown`: every difference of that comparison counted by cause, class, linter and check, known ones included, so the ranking can be summed again from `summary.json` alone (a test does it for every committed summary).
 
 `gaps` lists what the migrate commands report they did not carry over: unsupported linters, unsupported keys, partial settings, caps not written, and formatters that move from lint to `fmt:`.
 

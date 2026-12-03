@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -17,6 +19,7 @@ const (
 	classDepguard      = "depguard-default"
 	classPosition      = "position"
 	classMessage       = "message"
+	classRule          = "rule"
 	classExtra         = "extra-finding"
 	classMissing       = "missing-finding"
 	classFormatter     = "formatter"
@@ -24,42 +27,196 @@ const (
 
 	verdictIdentical = "identical"
 	verdictDifferent = "different"
+	verdictKnown     = "known"
 )
 
 // Classes lists every difference class, in the order the report prints them.
 var Classes = []string{
 	classKnown, classMissingLinter, classIgnoredKey, classGenerated, classPreset, classDepguard,
-	classPosition, classMessage, classExtra, classMissing, classFormatter, classExit,
-}
-
-type presetRule struct {
-	preset, linter string
-	re             *regexp.Regexp
-}
-
-var presetRules = []presetRule{
-	{"comments", "staticcheck", regexp.MustCompile(`(ST1000|ST1020|ST1021|ST1022)`)},
-	{"comments", "revive", regexp.MustCompile(`exported (.+) should have comment( \(or a comment on this block\))? or be unexported`)},
-	{"comments", "revive", regexp.MustCompile(`package comment should be of the form "(.+)..."`)},
-	{"comments", "revive", regexp.MustCompile(`comment on exported (.+) should be of the form "(.+)..."`)},
-	{"comments", "revive", regexp.MustCompile(`should have a package comment`)},
-	{"std-error-handling", "errcheck", regexp.MustCompile(`(?i)Error return value of .((os\.)?std(out|err)\..*|.*Close|.*Flush|os\.Remove(All)?|.*print(f|ln)?|os\.(Un)?Setenv). is not checked`)},
-	{"common-false-positives", "gosec", regexp.MustCompile(`G103: Use of unsafe calls should be audited`)},
-	{"common-false-positives", "gosec", regexp.MustCompile(`G204: Subprocess launched with variable`)},
-	{"common-false-positives", "gosec", regexp.MustCompile(`G304: Potential file inclusion via variable`)},
-	{"legacy", "govet", regexp.MustCompile(`(possible misuse of unsafe.Pointer|should have signature)`)},
-	{"legacy", "staticcheck", regexp.MustCompile(`SA4011`)},
-	{"legacy", "gosec", regexp.MustCompile(`G104`)},
-	{"legacy", "gosec", regexp.MustCompile(`(G301|G302|G307): Expect (directory permissions to be 0750|file permissions to be 0600) or less`)},
+	classPosition, classMessage, classRule, classExtra, classMissing, classFormatter, classExit,
 }
 
 func presetFor(presets []string, f Finding) string {
-	for _, p := range presetRules {
-		if p.linter == f.Linter && slices.Contains(presets, p.preset) && p.re.MatchString(f.Message) {
-			return p.preset
+	for _, name := range presets {
+		if matchesPreset(name, f.Linter, f.Message) {
+			return name
 		}
 	}
 	return ""
+}
+
+func matchesPreset(name, linter, msg string) bool {
+	switch name {
+	case "comments":
+		return matchesCommentsPreset(linter, msg)
+	case "std-error-handling":
+		return linter == "errcheck" && matchesStdErrorHandling(msg)
+	case "common-false-positives":
+		return linter == "gosec" && matchesCommonFalsePositives(msg)
+	case "legacy":
+		return matchesLegacyPreset(linter, msg)
+	default:
+		return false
+	}
+}
+
+func matchesCommentsPreset(linter, msg string) bool {
+	switch linter {
+	case "staticcheck":
+		return strings.Contains(msg, "ST1000") ||
+			strings.Contains(msg, "ST1020") ||
+			strings.Contains(msg, "ST1021") ||
+			strings.Contains(msg, "ST1022")
+	case "revive":
+		if strings.Contains(msg, "should have a package comment") {
+			return true
+		}
+		if hasNonEmptyBetween(msg, "exported ", " should have comment or be unexported") ||
+			hasNonEmptyBetween(msg, "exported ", " should have comment (or a comment on this block) or be unexported") {
+			return true
+		}
+		if hasQuotedEllipsisAfter(msg, `package comment should be of the form "`) {
+			return true
+		}
+		return hasCommentOnExportedForm(msg)
+	default:
+		return false
+	}
+}
+
+func hasNonEmptyBetween(s, left, right string) bool {
+	for {
+		i := strings.Index(s, left)
+		if i < 0 {
+			return false
+		}
+		rest := s[i+len(left):]
+		if j := strings.Index(rest, right); j > 0 {
+			return true
+		}
+		s = rest
+	}
+}
+
+func hasQuotedEllipsisAfter(s, prefix string) bool {
+	for {
+		i := strings.Index(s, prefix)
+		if i < 0 {
+			return false
+		}
+		rest := s[i+len(prefix):]
+		if j := strings.Index(rest, `..."`); j > 0 {
+			return true
+		}
+		s = rest
+	}
+}
+
+func hasCommentOnExportedForm(s string) bool {
+	const head = "comment on exported "
+	const mid = ` should be of the form "`
+	for {
+		i := strings.Index(s, head)
+		if i < 0 {
+			return false
+		}
+		rest := s[i+len(head):]
+		if j := strings.Index(rest, mid); j > 0 {
+			after := rest[j+len(mid):]
+			if k := strings.Index(after, `..."`); k > 0 {
+				return true
+			}
+		}
+		s = rest
+	}
+}
+
+func matchesStdErrorHandling(msg string) bool {
+	lower := strings.Map(foldASCIILiteral, msg)
+	const head = "error return value of "
+	const tail = " is not checked"
+	for {
+		i := strings.Index(lower, head)
+		if i < 0 {
+			return false
+		}
+		rest := lower[i+len(head):]
+		if end := strings.Index(rest, tail); end > 0 {
+			seg := rest[:end]
+			_, w1 := utf8.DecodeRuneInString(seg)
+			_, w2 := utf8.DecodeLastRuneInString(seg)
+			if w1+w2 <= len(seg) && !strings.ContainsRune(seg, '\n') {
+				if isStdIgnoredCall(seg[w1 : len(seg)-w2]) {
+					return true
+				}
+			}
+		}
+		lower = rest
+	}
+}
+
+func foldASCIILiteral(r rune) rune {
+	if r >= 'A' && r <= 'Z' {
+		return r + ('a' - 'A')
+	}
+	if r > unicode.MaxASCII {
+		for next := unicode.SimpleFold(r); next != r; next = unicode.SimpleFold(next) {
+			if next >= 'a' && next <= 'z' {
+				return next
+			}
+		}
+	}
+	return r
+}
+
+func isStdIgnoredCall(target string) bool {
+	if strings.HasPrefix(target, "stdout.") ||
+		strings.HasPrefix(target, "stderr.") ||
+		strings.HasPrefix(target, "os.stdout.") ||
+		strings.HasPrefix(target, "os.stderr.") {
+		return true
+	}
+	if strings.HasSuffix(target, "close") ||
+		strings.HasSuffix(target, "flush") ||
+		strings.HasSuffix(target, "print") ||
+		strings.HasSuffix(target, "printf") ||
+		strings.HasSuffix(target, "println") {
+		return true
+	}
+	switch target {
+	case "os.remove", "os.removeall", "os.setenv", "os.unsetenv":
+		return true
+	}
+	return false
+}
+
+func matchesCommonFalsePositives(msg string) bool {
+	return strings.Contains(msg, "G103: Use of unsafe calls should be audited") ||
+		strings.Contains(msg, "G204: Subprocess launched with variable") ||
+		strings.Contains(msg, "G304: Potential file inclusion via variable")
+}
+
+func matchesLegacyPreset(linter, msg string) bool {
+	switch linter {
+	case "govet":
+		return strings.Contains(msg, "possible misuse of unsafe.Pointer") ||
+			strings.Contains(msg, "should have signature")
+	case "staticcheck":
+		return strings.Contains(msg, "SA4011")
+	case "gosec":
+		if strings.Contains(msg, "G104") {
+			return true
+		}
+		for _, code := range []string{"G301", "G302", "G307"} {
+			if strings.Contains(msg, code+": Expect directory permissions to be 0750 or less") ||
+				strings.Contains(msg, code+": Expect file permissions to be 0600 or less") {
+				return true
+			}
+		}
+		return false
+	default:
+		return false
+	}
 }
 
 type knownRule struct {
@@ -169,6 +326,7 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 	a, b, matched := exact(base.Lint.Findings, change.Lint.Findings)
 	a, b = c.pair(a, b, func(f Finding) string { return fmt.Sprintf("%s\x00%s\x00%d\x00%d", f.File, f.Linter, f.Line, f.Col) }, classMessage)
 	a, b = c.pair(a, b, func(f Finding) string { return f.File + "\x00" + f.Linter + "\x00" + f.Message }, classPosition)
+	a, b = c.pairRules(a, b)
 	for i := range a {
 		c.onlyBase(a[i])
 	}
@@ -180,9 +338,14 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 	} else {
 		c.formatterFindings(base.Lint.FormatterFindings, change.Lint.FormatterFindings, change.Side)
 	}
+	sameFailure := len(failedSteps(base)) > 0 && slices.Equal(failedSteps(base), failedSteps(change)) && !crashed(base) && !crashed(change)
 	for _, s := range []Side{base, change} {
 		if f := Failures(s); len(f) > 0 {
-			c.addFile(classExit, "", s.Side+" failed: "+strings.Join(f[:min(2, len(f))], "; "))
+			how := " failed: "
+			if sameFailure {
+				how = " failed the same way as the other side: "
+			}
+			c.addFile(classExit, "", s.Side+how+strings.Join(f[:min(2, len(f))], "; "))
 		}
 	}
 	if base.Lint.Exit != change.Lint.Exit {
@@ -201,18 +364,38 @@ func Compare(base, change Side, known []Known) (Comparison, error) {
 func Failures(s Side) []string {
 	var out []string
 	for _, st := range s.Steps {
-		bad := st.Exit < 0 || st.Error != ""
-		switch st.Name {
-		case "lint", "vxlint migrate", "vxfmt migrate":
-			bad = bad || st.Exit > 1
-		case "fmt", "migrate":
-			bad = bad || st.Exit != 0
-		}
-		if bad {
+		if badStep(st) {
 			out = append(out, fmt.Sprintf("%s exited %d %s", st.Name, st.Exit, st.Error))
 		}
 	}
 	return append(out, s.Lint.Errors...)
+}
+
+func badStep(st Step) bool {
+	bad := st.Exit < 0 || st.Error != ""
+	switch st.Name {
+	case "lint", "vxlint migrate", "vxfmt migrate":
+		bad = bad || st.Exit > 1
+	case "fmt", "migrate":
+		bad = bad || st.Exit != 0
+	}
+	return bad
+}
+
+var crashSignature = regexp.MustCompile(`panic:|goroutine \d|typed-ir-panic|internal error|SIGSEGV|fatal error: runtime|runtime error:`)
+
+func crashed(s Side) bool {
+	return slices.ContainsFunc(Failures(s), crashSignature.MatchString)
+}
+
+func failedSteps(s Side) []string {
+	var out []string
+	for _, st := range s.Steps {
+		if badStep(st) {
+			out = append(out, fmt.Sprintf("%s %d", st.Name, st.Exit))
+		}
+	}
+	return out
 }
 
 func fileLinter(f Finding) string {
@@ -369,6 +552,38 @@ func (c *comparer) pair(a, b []Finding, group func(Finding) string, class string
 	return restA, restB
 }
 
+func (c *comparer) pairRules(a, b []Finding) (restA, restB []Finding) {
+	used := make([]bool, len(b))
+	for i := range a {
+		best := -1
+		for k, o := range b {
+			if !used[k] && sameLineOtherRule(a[i], o) && (best < 0 || distance(a[i], o) < distance(a[i], b[best])) {
+				best = k
+			}
+		}
+		if best < 0 {
+			restA = append(restA, a[i])
+			continue
+		}
+		used[best] = true
+		c.add(classRule, "both", &a[i], &b[best], "")
+	}
+	for j, f := range b {
+		if !used[j] {
+			restB = append(restB, f)
+		}
+	}
+	return restA, restB
+}
+
+func orderedRule(rule string) bool {
+	return rule == "exported" || rule == "unused-parameter" || rule == "receiver-naming"
+}
+
+func sameLineOtherRule(a, b Finding) bool {
+	return a.Linter == "revive" && b.Linter == "revive" && a.File == b.File && a.Line == b.Line && a.Rule != b.Rule && orderedRule(a.Rule) && orderedRule(b.Rule)
+}
+
 func distance(a, b Finding) int {
 	return abs(a.Line-b.Line)*1000 + abs(a.Col-b.Col)
 }
@@ -433,18 +648,26 @@ func (c *comparer) result(base, change Side, matched int) Comparison {
 	if cmp.Differences == nil {
 		cmp.Differences = []Difference{}
 	}
-	for _, d := range c.out {
-		cmp.Classes[d.Class]++
+	cmp.tally()
+	return cmp
+}
+
+func (c *Comparison) tally() {
+	c.Classes, c.ByLinter, c.Verdict = map[string]int{}, map[string]int{}, verdictIdentical
+	for _, d := range c.Differences {
+		c.Classes[d.Class]++
 		linter := "fmt"
 		if d.Finding != nil {
 			linter = d.Finding.Linter
 		} else if d.Class == classExit {
 			linter = "exit"
 		}
-		cmp.ByLinter[d.Class+"/"+linter]++
-		if d.Class != classKnown {
-			cmp.Verdict = verdictDifferent
+		c.ByLinter[d.Class+"/"+linter]++
+		switch {
+		case d.Class != classKnown:
+			c.Verdict = verdictDifferent
+		case c.Verdict == verdictIdentical:
+			c.Verdict = verdictKnown
 		}
 	}
-	return cmp
 }

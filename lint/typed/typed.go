@@ -90,10 +90,12 @@ type Stats struct {
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
-// Uncompiled marks a dependency that was checked without its cgo files.
+// Uncompiled marks a dependency that was checked without its cgo files; Broken lists the packages that failed to check, sorted.
+// Cut is set when analysis stopped after an ill-typed root.
 type Result struct {
 	Findings   []port.Finding
 	Checked    []string
+	Broken     []string
 	Errors     []error
 	CacheErr   error
 	Stats      Stats
@@ -114,7 +116,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	env, pkgs, err := opts.Loader.Load(ctx, opts.Dir, opts.Patterns)
 	end()
 	if err != nil {
-		return Result{}, err
+		return Result{}, loadFailure(err)
 	}
 	if opts.NoTests {
 		pkgs = withoutTests(pkgs)
@@ -147,7 +149,7 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
 	if errs := g.compileCgo(ctx); len(errs) > 0 {
-		return Result{Errors: errs}, nil
+		return Result{Errors: errs, Broken: g.brokenIDs()}, nil
 	}
 	workers := opts.Workers
 	if workers <= 0 {
@@ -184,6 +186,7 @@ type graph struct {
 	facts      []*analysis.Analyzer
 	roots      int
 	uncompiled bool
+	noCgo      []string
 	stdCgo     stdCgo
 	mu         sync.Mutex
 	errs       []failure
@@ -355,9 +358,11 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 				msg = failed.Packages[n.pkg.Path()]
 			}
 			errs = append(errs, fmt.Errorf("cgo preprocessing: %s: %s", n.pkg.ID, msg))
+			g.noCgo = append(g.noCgo, n.pkg.ID)
 			continue
 		}
 		g.uncompiled = true
+		g.noCgo = append(g.noCgo, n.pkg.ID)
 	}
 	return errs
 }
@@ -524,11 +529,25 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
+	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
 	return r
+}
+
+func (g *graph) brokenIDs() []string {
+	ids := slices.Clone(g.noCgo)
+	for _, f := range g.errs {
+		ids = append(ids, f.id)
+	}
+	for _, n := range g.nodes {
+		if n.depErrors {
+			ids = append(ids, n.pkg.ID)
+		}
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
 }
 
 func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) []port.Finding {

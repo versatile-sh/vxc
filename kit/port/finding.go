@@ -324,3 +324,22 @@ func analyzerOf(f *Finding) string {
 	}
 	return ""
 }
+
+// FirstPerFile keeps, for each rule named in rules, only its first finding in each file, as golangci-lint's
+// max-per-file-from-linter does for its formatters; the findings must be in position order.
+func FirstPerFile(fs []Finding, rules []string) []Finding {
+	if len(rules) == 0 {
+		return fs
+	}
+	type key struct{ file, rule string }
+	seen := map[key]bool{}
+	return slices.DeleteFunc(fs, func(f Finding) bool {
+		if !slices.Contains(rules, f.Rule) {
+			return false
+		}
+		k := key{f.Pos.Filename, f.Rule}
+		dup := seen[k]
+		seen[k] = true
+		return dup
+	})
+}
