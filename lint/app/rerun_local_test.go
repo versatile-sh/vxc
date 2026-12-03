@@ -11,7 +11,7 @@ import (
 func TestARunTheEngineCutRunsAgainWhenThePeerListingIsClean(t *testing.T) {
 	real, err := exec.LookPath("go")
 	if err != nil {
-		t.Skip("no go tool")
+		t.Fatal(err)
 	}
 	log := filepath.Join(t.TempDir(), "calls")
 	bin := t.TempDir()
