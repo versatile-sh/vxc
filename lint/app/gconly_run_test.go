@@ -29,7 +29,7 @@ func TestABodylessFuncIsReportedLikeGolangci(t *testing.T) {
 
 func TestAnAssemblyConflictIsReportedLikeGolangci(t *testing.T) {
 	code, out, errOut := runIllTyped(t, gcOnlyModule(t, map[string]string{"a/a.go": "package a\n\nfunc Ext() int { return 1 }\n", "a/a_amd64.s": "TEXT ·Ext(SB),$0-8\n\tBOGUS\n", "a/a_arm64.s": "TEXT ·Ext(SB),$0-8\n\tBOGUS\n"}))
-	want := "a/a.go:1: : # fx/a\na/a.go:3:6: Ext defined in both Go and assembly\n"
+	want := "a/a.go:1: : # fx/a\nfx/a/a.go:3:6: Ext defined in both Go and assembly\n"
 	if code != 1 || !strings.HasPrefix(out, want) {
 		t.Fatalf("exit %d, want 1 and output starting\n%s\ngot\n%s\n%s", code, want, out, errOut)
 	}
