@@ -9,11 +9,11 @@ description: "Como o vxc prova que cada ferramenta se comporta como a que ela su
 
 Uma ferramenta mais rápida só vale a pena se der a mesma resposta que a ferramenta que ela substitui. O vxc verifica isso com uma suíte de conformidade: cenários pequenos, cada um rodado na ferramenta do vxc e em cada par que ela afirma igualar, com as saídas comparadas. Uma diferença quebra o build, a menos que esteja escrita, com o motivo, no `DIVERGENCES.md` da ferramenta.
 
-{/* i18n-section:ec3406ff3b34 */}
+{/* i18n-section:894b1be3e289 */}
 
 ## A matriz
 
-Medida em 2026-11-22 com `mise run conform`. "Igual" quer dizer os mesmos achados nas mesmas posições com o mesmo texto, os mesmos bytes formatados, os mesmos pacotes com os mesmos campos, ou os mesmos pacotes falhando, e a mesma classe de saída (limpo, achados, erro).
+Medida em 2026-11-22 com `mise run conform`. "Igual" significa os mesmos achados nas mesmas posições com o mesmo texto, os mesmos bytes formatados, os mesmos pacotes com os mesmos campos, ou os mesmos pacotes com falha, e a mesma classe de saída (limpo, achados, erro).
 
 | Ferramenta | Par | Cenários | Iguais | Divergências listadas | Falhas |
 |---|---|---:|---:|---:|---:|
@@ -24,7 +24,6 @@ Medida em 2026-11-22 com `mise run conform`. "Igual" quer dizer os mesmos achado
 | vxfmt | gofumpt 0.12.0 | 150 | 150 | 0 | 0 |
 | vxfmt | goimports (x/tools 0.53.0) | 150 | 150 | 0 | 0 |
 | vxc_parser | go/parser (Go 1.27.3) | 162 | 154 | 8 | 0 |
-| vxtest | go test (Go 1.27.3) | 100 | 100 | 0 | 0 |
 | kit/load | go list -e -deps -test (Go 1.27.3) | 135 | 135 | 0 | 0 |
 
 {/* i18n-section:b5a25726b49d */}
@@ -55,19 +54,18 @@ As categorias são `success` (nada a reportar), `finding` (algo a reportar), `fa
 
 A maioria dos cenários vem de tabelas em `bench/conformance/gen_*_test.go`: cada idioma, regra ou layout de módulo é escrito uma vez e combinado com os lugares onde pode aparecer. Um teste falha quando um arquivo gerado está desatualizado.
 
-{/* i18n-section:0446b5039b68 */}
+{/* i18n-section:a9fd315ac118 */}
 
 ## O que é comparado
 
 | Ferramenta | Pares | Comparado |
 |---|---|---|
-| `vxlint` | golangci-lint (gochecknoinits, forbidigo, depguard, nolintlint), o conjunto de regras anterior da Versatile (doc-comment, adr-ref, clock-seam, env-root, layout) | Cada achado como `arquivo:linha:coluna: mensagem`, a classe de saída e a posição e o texto de cada erro de sintaxe |
-| `vxfmt` | gofmt, gofmt -s, gofumpt, goimports | Os bytes exatos de cada arquivo formatado, a classe de saída e cada erro de sintaxe; o vxfmt também formata de novo a própria saída, que não pode mudar |
-| `vxc_parser` | `go/parser` com comentários, sem resolução de objetos | A árvore inteira impressa por `ast.Fprint` com as posições resolvidas, os corpos de função esvaziados dos dois lados porque o vxc_parser os lê sob demanda, e a posição e o texto do primeiro erro de sintaxe |
-| `vxtest` | `go test ./...` | A classe de saída e o conjunto de pacotes que falham depois de uma mudança: o cenário é commitado num repositório novo, seus arquivos `.change/` são aplicados, e o `vxtest -since HEAD` tem de falhar exatamente onde o `go test ./...` falha, para falhas, panics, timeouts, falhas de build, skips, embeds e testdata |
-| `kit/load` | `go list -e -deps -test -json` | Cada pacote: caminho de importação, nome, pasta, variante de teste, arquivos Go, cgo, de teste e de embed, importações, módulo, se é dependência ou padrão, e se carrega um erro |
+| `vxlint` | golangci-lint (gochecknoinits, forbidigo, depguard, nolintlint), o conjunto de regras anterior da Versatile (doc-comment, adr-ref, clock-seam, env-root, layout) | Cada achado como `file:line:col: message`, a classe de saída, e a posição e o texto de cada erro de sintaxe |
+| `vxfmt` | gofmt, gofmt -s, gofumpt, goimports | Os bytes exatos de cada arquivo formatado, a classe de saída e cada erro de sintaxe; o vxfmt também formata a própria saída de novo e não pode alterá-la |
+| `vxc_parser` | `go/parser` com comentários, sem resolução de objetos | A árvore inteira impressa por `ast.Fprint` com posições resolvidas, corpos de função esvaziados dos dois lados já que o vxc_parser os lê de forma preguiçosa, e a posição e o texto do primeiro erro de sintaxe |
+| `kit/load` | `go list -e -deps -test -json` | Cada pacote: caminho de importação, nome, pasta, variante de teste, Go, cgo, arquivos de teste e de embed, imports, módulo, se é dependência ou da biblioteca padrão, e se carrega um erro |
 
-As saídas passam por poucos normalizadores, todos em `bench/conformance`: a pasta temporária sai dos caminhos, as linhas são ordenadas, e o sufixo `(linter)` do golangci-lint e o prefixo do GOROOT são removidos. Cada ferramenta roda numa cópia nova do cenário, com o comando go offline (`GOPROXY=off`, `GOTOOLCHAIN=local`, `GOFLAGS` vazio). O golangci-lint ganha uma pasta de cache por ambiente (veja abaixo).
+As saídas passam por alguns normalizadores, todos em `bench/conformance`: a pasta temporária é removida dos caminhos, as linhas são ordenadas, e o sufixo `(linter)` do golangci-lint e o prefixo do GOROOT são descartados. Cada ferramenta roda em uma cópia nova do cenário com o comando go offline (`GOPROXY=off`, `GOTOOLCHAIN=local`, `GOFLAGS` vazio). O golangci-lint recebe uma pasta de cache por ambiente (veja abaixo).
 
 {/* i18n-section:1163e084e4cf */}
 
@@ -77,17 +75,16 @@ Uma diferença que o vxc mantém de propósito fica listada no `DIVERGENCES.md` 
 
 Ferramentas que parecem pares mas implementam outra regra, como a `exported` do revive e as ST1000 a ST1022 do staticcheck diante do `doc-comment`, aparecem no relatório como não pares, em vez de comparadas.
 
-{/* i18n-section:38ec6a17bff1 */}
+{/* i18n-section:3ac3a0f7784c */}
 
-## Como rodar
+## Execute
 
 ```
 mise run conform
 mise run conform -- -out /tmp/conform        # also writes conformance.json and conformance.md
-go run ./bench/cmd/vxbench conform -tools vxfmt -tags messy
 ```
 
-O `mise run conform` precisa de cada par na versão fixada (as versões estão no `mise.toml`); um par ausente ou em outra versão faz a execução falhar em vez de ser pulado. O `mise run check` roda o `mise run conform:fast`, todos os cenários menos os marcados `slow` (as mudanças do vxtest fora do pacote `c` da cadeia), em cerca de 25 segundos; a suíte inteira leva cerca de 35 segundos.
+`mise run conform` precisa de todos os pares na versão fixada (as fixações estão em `mise.toml`); um par ausente ou em outra versão faz a execução falhar em vez de ser ignorado. `mise run check` executa `mise run conform:fast`, todos os cenários exceto os marcados como `slow`, em cerca de 25 segundos; a suíte inteira leva cerca de 35 segundos.
 
 {/* i18n-section:55972b7cb355 */}
 

@@ -1,5 +1,2 @@
 SA4014 CheckRepeatedIfElse/CheckRepeatedIfElse.go:6:12..89: "this condition occurs multiple times in this if/else if chain" category="" url=""
 SA4014 CheckRepeatedIfElse/CheckRepeatedIfElse.go:7:12..149: "this condition occurs multiple times in this if/else if chain" category="" url=""
-SA9003 CheckRepeatedIfElse/CheckRepeatedIfElse.go:49:2..711: "empty branch" category="" url=""
-SA9003 CheckRepeatedIfElse/CheckRepeatedIfElse.go:50:9..726: "empty branch" category="" url=""
-ST1000 CheckRepeatedIfElse/CheckRepeatedIfElse.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

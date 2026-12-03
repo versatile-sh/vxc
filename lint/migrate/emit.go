@@ -89,6 +89,12 @@ type outFile struct {
 	MaxSame    *int                      `yaml:"max-same-issues,omitempty"`
 	MaxPer     *int                      `yaml:"max-issues-per-linter,omitempty"`
 	BuildTags  []string                  `yaml:"build-tags,omitempty"`
+	Generated  string                    `yaml:"generated,omitempty"`
+	New        bool                      `yaml:"new,omitempty"`
+	FromRev    string                    `yaml:"new-from-rev,omitempty"`
+	MergeBase  string                    `yaml:"new-from-merge-base,omitempty"`
+	FromPatch  string                    `yaml:"new-from-patch,omitempty"`
+	WholeFiles bool                      `yaml:"whole-files,omitempty"`
 }
 
 const schemaLine = "# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json\n"
@@ -106,6 +112,7 @@ func (p *plan) render() (string, error) {
 	out := outFile{Rules: levelMap{levels}, Exclude: p.exclude, ExcludeRE: p.excludeRE, Exclusions: p.drops, Severities: p.severities, Typed: p.typed, TypedOpts: p.typedOpts}
 	out.MaxSame, out.BuildTags = p.maxSame, p.buildTags
 	out.MaxPer = p.maxPer
+	out.Generated, out.New, out.FromRev, out.MergeBase, out.FromPatch, out.WholeFiles = p.generated, p.newCode.New, p.newCode.FromRev, p.newCode.FromMergeBase, p.newCode.FromPatch, p.newCode.WholeFiles
 	if p.noUniq {
 		off := false
 		out.Uniq = &off

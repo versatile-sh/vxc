@@ -1,4 +1,3 @@
-ST1000 a/a.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
 nilerr a/a.go:102:3..0: "error is not nil (line 98) but it returns nil" category="" url=""
 nilerr a/a.go:119:3..0: "error is not nil (line 118) but it returns nil" category="" url=""
 nilerr a/a.go:139:3..0: "error is not nil (line 138) but it returns nil" category="" url=""
@@ -10,21 +9,3 @@ nilerr a/a.go:187:3..0: "error is not nil (lines [172 175]) but it returns nil" 
 nilerr a/a.go:36:3..0: "error is nil (line 34) but it returns error" category="" url=""
 nilerr a/a.go:40:3..0: "error is nil (line 39) but it returns error" category="" url=""
 nilerr a/a.go:46:3..0: "error is nil (line 43) but it returns error" category="" url=""
-nlreturn a/a.go:102:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:102:3..1776 -> "\n"]
-nlreturn a/a.go:112:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:112:3..1965 -> "\n"]
-nlreturn a/a.go:225:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:225:2..3792 -> "\n"]
-nlreturn a/a.go:46:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:46:3..749 -> "\n"]
-nlreturn a/a.go:59:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:59:3..1057 -> "\n"]
-nlreturn a/a.go:64:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:64:3..1158 -> "\n"]
-nlreturn a/a.go:69:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:69:3..1266 -> "\n"]
-nlreturn a/a.go:74:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:74:3..1372 -> "\n"]
-nlreturn a/a.go:79:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:79:3..1479 -> "\n"]
-nlreturn a/a.go:84:3..0: "return with no blank line before" category="" url="" fix "" [a/a.go:84:3..1569 -> "\n"]
-shadow a/a.go:16:5..197: "declaration of \"err\" shadows declaration at line 11" category="" url=""
-shadow a/a.go:20:5..308: "declaration of \"err\" shadows declaration at line 11" category="" url=""
-shadow a/a.go:39:5..595: "declaration of \"err\" shadows declaration at line 34" category="" url=""
-unparam a/a.go:167:10..0: "l - result 0 (error) is always nil" category="" url=""
-unparam a/a.go:96:15..0: "h$1 - result 0 (error) is always nil" category="" url=""
-unreachable a/a.go:112:3..1975: "unreachable code" category="" url="" fix "Remove" [a/a.go:112:1..1976 -> ""]
-varnamelen a/a.go:106:2..0: "variable name 'f1' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:96:2..0: "variable name 'f0' is too short for the scope of its usage" category="" url=""

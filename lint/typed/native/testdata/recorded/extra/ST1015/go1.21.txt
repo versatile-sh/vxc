@@ -1,10 +1,5 @@
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1015 shapes/shapes.go:39:2..387: "default case should be first or last in switch statement" category="" url=""
 ST1015 shapes/shapes.go:51:2..496: "default case should be first or last in switch statement" category="" url=""
 ST1015 shapes/shapes.go:55:3..539: "default case should be first or last in switch statement" category="" url=""
 ST1015 shapes/shapes.go:68:2..640: "default case should be first or last in switch statement" category="" url=""
 ST1015 shapes/shapes.go:6:2..74: "default case should be first or last in switch statement" category="" url=""
-nlreturn shapes/shapes.go:33:3..0: "fallthrough with no blank line before" category="" url="" fix "" [shapes/shapes.go:33:3..309 -> "\n"]
-varnamelen shapes/shapes.go:3:13..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:3:20..0: "parameter name 'v' is too short for the scope of its usage" category="" url=""

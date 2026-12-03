@@ -1,14 +1,17 @@
 #!/bin/sh
 set -eu
+lib=$(cd "$(dirname "$0")" && pwd)
+. "$lib/root-readers.sh"
 root=$(cd "$1" && pwd)
 mod=$2
 cd "$root"
 paths=$(cat)
+[ ! -f "$mod/go.work" ] || export GOWORK=$root/$mod/go.work
 all=$(cd "$mod" && go list ./...)
 total=$(printf '%s\n' "$all" | grep -c . || true)
 fallback() { printf '%s %s\n./...\n' "$total" "$total"; exit 0; }
-if printf '%s\n' "$paths" | grep -Eq '(^|/)go\.(mod|sum|work(\.sum)?)$|^mise\.toml$|^\.config/lint/|^tools/'; then fallback; fi
-mods=$(go list -m -f '{{.Path}} {{.Dir}}' | sed "s# $root/# #; s# $root\$# .#")
+if printf '%s\n' "$paths" | grep -Ev '^tools/[^/]*\.patch$' | grep -Eq '(^|/)go\.(mod|sum|work(\.sum)?)$|^mise\.toml$|^\.config/lint/|^tools/'; then fallback; fi
+mods=$("$lib/modules.sh")
 changed=$(mktemp)
 allf=$(mktemp)
 listf=$(mktemp)
@@ -25,7 +28,22 @@ printf '%s\n' "$paths" | while IFS= read -r p; do
   done <<EOM
 $mods
 EOM
-  [ -n "$best" ] || continue
+  if [ -z "$best" ]; then
+    readers=$(root_readers "$p")
+    if [ -n "$readers" ]; then
+      for pkg in $readers; do
+        while read -r mp md; do
+          case "$md" in .) continue ;; esac
+          case "$pkg" in "$md"/*) echo "$mp/${pkg#"$md"/}" >>"$changed" ;; esac
+        done <<EOM
+$mods
+EOM
+      done
+    elif ! root_ignored "$p"; then
+      echo fallback >"$changed"; exit 0
+    fi
+    continue
+  fi
   case "$bestdir" in .) rel=$p ;; *) rel=${p#"$bestdir"/} ;; esac
   d=$(dirname "$rel")
   case "$d" in

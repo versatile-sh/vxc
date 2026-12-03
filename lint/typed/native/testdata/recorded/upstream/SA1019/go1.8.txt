@@ -10,7 +10,3 @@ SA1019 CheckDeprecated/CheckDeprecated.go:26:8..1002: "compress/flate.ReadError 
 SA1019 CheckDeprecated/CheckDeprecated.go:29:2..1076: "(*net/http.Transport).CancelRequest has been deprecated since Go 1.6 and an alternative has been available since Go 1.5: Use [Request.WithContext] to create a request with a cancelable context instead. CancelRequest cannot cancel HTTP/2 requests. This may become a no-op in a future release of Go. " category="" url=""
 SA1019 CheckDeprecated/CheckDeprecated.go:32:2..1162: "(database/sql/driver.Conn).Begin has been deprecated since Go 1.8: Drivers should implement ConnBeginTx instead (or additionally). " category="" url=""
 SA1019 CheckDeprecated/CheckDeprecated.go:34:6..1245: "(crypto/x509.CertificateRequest).Attributes has been deprecated since Go 1.5 and an alternative has been available since Go 1.3: Use Extensions and ExtraExtensions instead for parsing and generating the requestedExtensions attribute. " category="" url=""
-ST1000 CheckDeprecated/CheckDeprecated.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-errcheck CheckDeprecated/CheckDeprecated.go:32:12..0: "Error return value of `conn.Begin` is not checked" category="" url=""
-nilness CheckDeprecated/CheckDeprecated.go:18:9..0: "nil dereference in field selection" category="nilderef" url=""
-nilness CheckDeprecated/CheckDeprecated.go:32:12..0: "nil dereference in dynamic method call" category="nilderef" url=""

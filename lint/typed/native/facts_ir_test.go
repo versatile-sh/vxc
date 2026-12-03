@@ -213,6 +213,10 @@ func TestTheOracleCatchesAWrongFactOfTheIR(t *testing.T) {
 	for _, check := range []string{"SA4023", "SA4017", "SA5012"} {
 		t.Run(check, func(t *testing.T) {
 			t.Parallel()
+			if !selected(t, check) {
+				t.Logf("-oracle.rules leaves %s out", check)
+				return
+			}
 			f := fixture{set: "extra", check: check, version: "go1.21", dir: filepath.Join("testdata", "extra", check, "go1.21")}
 			p := slices.IndexFunc(ported(), func(p pair) bool { return p.want.Name == check })
 			right := ported()[p]

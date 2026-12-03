@@ -27,3 +27,6 @@ rules:
 options:
   named-result:
     report-error-in-defer: true
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: strict
