@@ -12,6 +12,7 @@ status: available
 | `settings.gofmt.rewrite-rules` | list of `{pattern, replacement}` | none | gofmt `-r` rules, applied in order |
 | `settings.gofumpt.module-path` | string | each file's go.mod | gofumpt `-modpath` |
 | `settings.gofumpt.lang-version` | string such as `go1.22` | each file's go.mod `go` directive, `go1.16` without one | gofumpt `-lang` |
+| `settings.gofumpt.ignore-go-mod` | bool | `false` | Pass `module-path` as given and take `lang-version` from the run directory's go.mod when empty, as golangci-lint does; `vxfmt migrate` sets it |
 | `settings.gofumpt.extra-rules` | bool | `false` | All of gofumpt's extra rules |
 | `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | bool | `false` | One extra rule each |
 | `settings.gofumpt.fixed-point` | bool | `false` | `false` prints gofumpt's first pass, as the gofumpt command does. `true` (or `-gofumpt-fixed-point`, `VXFMT_GOFUMPT_FIXED_POINT=true`) reruns gofumpt until its output is stable, so a second vxfmt run never changes a file; it costs a second pass on every changed file |
@@ -20,10 +21,11 @@ status: available
 | `settings.gci.custom-order` | bool | `false` | Keep the sections in the order written |
 | `settings.gci.no-lex-order` | bool | `false` | Do not sort custom sections by name |
 | `settings.gci.no-inline-comments`, `no-prefix-comments` | bool | `false` | Drop the comments on and above an import |
-| `settings.golines.max-len` | int | `100` | Longest line before golines splits it |
-| `settings.golines.tab-len` | int | `4` | Width of a tab when measuring a line |
-| `settings.golines.shorten-comments` | bool | `false` | Also shorten long comments |
+| `settings.golines.max-len` | integer | `100` | Longest line |
+| `settings.golines.tab-len` | integer | `4` | Width of a tab when measuring a line |
+| `settings.golines.shorten-comments` | bool | `false` | Wrap long comments |
 | `settings.golines.reformat-tags` | bool | `true` | Align struct tags |
 | `settings.golines.chain-split-dots` | bool | `true` | Split method chains at the dots |
 | `exclusions.generated` | `lax`, `strict` or `disable` | `lax` | Leave generated files alone: `lax` matches golangci-lint's markers in the comments before the package clause, `strict` only the `// Code generated ... DO NOT EDIT.` line, `disable` formats them |
+| `exclusions.warn-unused` | bool | `false` | Warn on standard error about a pattern that matched no walked file |
 | `exclusions.paths` | list of regular expressions | none | Skip walked files whose slash-separated path matches |

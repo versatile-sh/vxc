@@ -1,4 +1,3 @@
-S1000 CheckScopedBreak/CheckScopedBreak.go:14:2..276: "should use for range instead of for { select {} }" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:10:4..141: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:17:4..229: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:28:4..346: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
@@ -6,10 +5,3 @@ SA4011 CheckScopedBreak/CheckScopedBreak.go:40:5..477: "ineffective break statem
 SA4011 CheckScopedBreak/CheckScopedBreak.go:42:5..539: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:69:4..800: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
 SA4011 CheckScopedBreak/CheckScopedBreak.go:8:4..81: "ineffective break statement. Did you mean to break out of the outer loop?" category="" url=""
-ST1000 CheckScopedBreak/CheckScopedBreak.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-unreachable CheckScopedBreak/CheckScopedBreak.go:14:2..276: "unreachable code" category="" url="" fix "Remove" [CheckScopedBreak/CheckScopedBreak.go:14:1..277 -> ""]
-unreachable CheckScopedBreak/CheckScopedBreak.go:21:2..422: "unreachable code" category="" url="" fix "Remove" [CheckScopedBreak/CheckScopedBreak.go:21:1..423 -> ""]
-unreachable CheckScopedBreak/CheckScopedBreak.go:36:2..591: "unreachable code" category="" url="" fix "Remove" [CheckScopedBreak/CheckScopedBreak.go:36:1..592 -> ""]
-unreachable CheckScopedBreak/CheckScopedBreak.go:47:2..681: "unreachable code" category="" url="" fix "Remove" [CheckScopedBreak/CheckScopedBreak.go:47:1..682 -> ""]
-unreachable CheckScopedBreak/CheckScopedBreak.go:58:1..742: "unreachable code" category="" url="" fix "Remove" [CheckScopedBreak/CheckScopedBreak.go:58:1..743 -> ""]
-varnamelen CheckScopedBreak/CheckScopedBreak.go:4:6..0: "variable name 'ch' is too short for the scope of its usage" category="" url=""

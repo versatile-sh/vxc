@@ -1,8 +1,3 @@
-noctx basic/unqueryvet.go:37:21..0: "(*database/sql.DB).Query must not be called. use (*database/sql.DB).QueryContext" category="" url=""
-noctx basic/unqueryvet.go:41:23..0: "(*database/sql.DB).Prepare must not be called. use (*database/sql.DB).PrepareContext" category="" url=""
-rowserrcheck basic/unqueryvet.go:37:21..0: "rows.Err must be checked" category="" url=""
-sqlclosecheck basic/unqueryvet.go:37:21..0: "Rows/Stmt/NamedStmt was not closed" category="" url=""
-sqlclosecheck basic/unqueryvet.go:41:23..0: "Rows/Stmt/NamedStmt was not closed" category="" url=""
 unqueryvet basic/unqueryvet.go:103:15..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet basic/unqueryvet.go:106:18..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet basic/unqueryvet.go:117:2..0: "avoid SELECT * in format string - explicitly specify needed columns" category="" url=""
@@ -20,4 +15,3 @@ unqueryvet basic/unqueryvet.go:88:12..0: "avoid SELECT * - explicitly specify ne
 unqueryvet basic/unqueryvet.go:93:12..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet basic/unqueryvet.go:97:12..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet clean/clean.go:6:11..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
-varnamelen basic/unqueryvet.go:34:2..0: "variable name 'db' is too short for the scope of its usage" category="" url=""

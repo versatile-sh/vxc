@@ -6,28 +6,30 @@ status: available
 
 {/* i18n-meta:1fe27007c938 */}
 
-{/* i18n-section:fed03f2499dc */}
+{/* i18n-section:5ff0302ec7b7 */}
 
 | Chave | Tipo | Padrão | Significado |
 |---|---|---|---|
-| `enable` | lista de `gofmt`, `gofumpt`, `goimports`, `gci`, `golines` | `[gofmt]` sem arquivo | Os formatadores a rodar, sempre na ordem gofmt, gofumpt, goimports, gci, golines |
-| `settings.gofmt.simplify` | bool | `true` | `-s` do gofmt |
-| `settings.gofmt.token-check` | bool | `true` | Com apenas o gofmt habilitado, prova um arquivo já formatado com vxc_parser e vxc_printer em vez de imprimi-lo com o go/printer: mesma saída, menos instruções. `false` (ou `-token-check=false`) sempre toma o caminho do go/printer |
+| `enable` | lista de `gofmt`, `gofumpt`, `goimports`, `gci`, `golines` | `[gofmt]` sem arquivo | Os formatadores que rodam, sempre na ordem gofmt, gofumpt, goimports, gci, golines |
+| `settings.gofmt.simplify` | bool | `true` | gofmt `-s` |
+| `settings.gofmt.token-check` | bool | `true` | Com só o gofmt ligado, prova que um arquivo já está formatado com o vxc_parser e o vxc_printer em vez de imprimi-lo com o go/printer: mesma saída, menos instruções. `false` (ou `-token-check=false`) sempre segue pelo go/printer |
 | `settings.gofmt.rewrite-rules` | lista de `{pattern, replacement}` | nenhuma | Regras `-r` do gofmt, aplicadas em ordem |
-| `settings.gofumpt.module-path` | string | o go.mod de cada arquivo | `-modpath` do gofumpt |
-| `settings.gofumpt.lang-version` | string como `go1.22` | a diretiva `go` do go.mod de cada arquivo, `go1.16` sem uma | `-lang` do gofumpt |
+| `settings.gofumpt.module-path` | string | o go.mod de cada arquivo | gofumpt `-modpath` |
+| `settings.gofumpt.lang-version` | string como `go1.22` | a diretiva `go` do go.mod de cada arquivo, `go1.16` sem ela | gofumpt `-lang` |
+| `settings.gofumpt.ignore-go-mod` | bool | `false` | Passa `module-path` como foi dado e, com `lang-version` vazio, toma a versão do go.mod do diretório de execução, como o golangci-lint faz; o `vxfmt migrate` a define |
 | `settings.gofumpt.extra-rules` | bool | `false` | Todas as regras extras do gofumpt |
 | `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | bool | `false` | Uma regra extra cada |
-| `settings.gofumpt.fixed-point` | bool | `false` | `false` imprime a primeira passada do gofumpt, como o comando gofumpt. `true` (ou `-gofumpt-fixed-point`, `VXFMT_GOFUMPT_FIXED_POINT=true`) roda o gofumpt de novo até a saída ficar estável, de modo que uma segunda execução do vxfmt nunca altera um arquivo; custa uma segunda passada em cada arquivo alterado |
-| `settings.goimports.local-prefixes` | lista de strings | nenhuma | `-local` do goimports: caminhos de import que ordenam depois dos de terceiros |
+| `settings.gofumpt.fixed-point` | bool | `false` | `false` imprime a primeira passada do gofumpt, como o comando gofumpt faz. `true` (ou `-gofumpt-fixed-point`, `VXFMT_GOFUMPT_FIXED_POINT=true`) roda o gofumpt de novo até a saída ficar estável, então uma segunda execução do vxfmt nunca muda um arquivo; custa uma segunda passada em cada arquivo alterado |
+| `settings.goimports.local-prefixes` | lista de strings | nenhuma | goimports `-local`: caminhos de import que ficam depois dos de terceiros |
 | `settings.gci.sections` | lista | `[standard, default]` | Seções do gci: `standard`, `default`, `prefix(a,b)`, `blank`, `dot`, `alias`, `localmodule` |
 | `settings.gci.custom-order` | bool | `false` | Mantém as seções na ordem escrita |
-| `settings.gci.no-lex-order` | bool | `false` | Não ordena as seções personalizadas por nome |
+| `settings.gci.no-lex-order` | bool | `false` | Não ordena as seções personalizadas pelo nome |
 | `settings.gci.no-inline-comments`, `no-prefix-comments` | bool | `false` | Descarta os comentários na linha e acima de um import |
-| `settings.golines.max-len` | int | `100` | Maior linha antes de o golines quebrá-la |
-| `settings.golines.tab-len` | int | `4` | Largura de um tab ao medir uma linha |
-| `settings.golines.shorten-comments` | bool | `false` | Encurta também os comentários longos |
+| `settings.golines.max-len` | inteiro | `100` | Linha mais longa |
+| `settings.golines.tab-len` | inteiro | `4` | Largura de um tab ao medir uma linha |
+| `settings.golines.shorten-comments` | bool | `false` | Quebra comentários longos |
 | `settings.golines.reformat-tags` | bool | `true` | Alinha as tags de struct |
-| `settings.golines.chain-split-dots` | bool | `true` | Quebra as cadeias de métodos nos pontos |
-| `exclusions.generated` | `lax`, `strict` ou `disable` | `lax` | Deixa os arquivos gerados em paz: `lax` casa os marcadores do golangci-lint nos comentários antes da cláusula de pacote, `strict` apenas a linha `// Code generated ... DO NOT EDIT.`, `disable` os formata |
-| `exclusions.paths` | lista de expressões regulares | nenhuma | Ignora os arquivos percorridos cujo caminho, separado por barras, casa |
+| `settings.golines.chain-split-dots` | bool | `true` | Quebra encadeamentos de métodos nos pontos |
+| `exclusions.generated` | `lax`, `strict` ou `disable` | `lax` | Deixa os arquivos gerados em paz: `lax` casa os marcadores do golangci-lint nos comentários antes da cláusula package, `strict` só a linha `// Code generated ... DO NOT EDIT.`, `disable` os formata |
+| `exclusions.warn-unused` | bool | `false` | Avisa na saída de erro sobre um padrão que não casou com nenhum arquivo percorrido |
+| `exclusions.paths` | lista de expressões regulares | nenhuma | Ignora os arquivos percorridos cujo caminho, com barras, casa |

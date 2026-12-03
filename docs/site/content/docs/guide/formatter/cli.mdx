@@ -15,11 +15,11 @@ vxfmt version
 |---|---|
 | (no mode) | Print the formatted source of each file, as gofmt does |
 | `-l` | List the files whose formatting differs |
-| `-w` | Rewrite the file in place, in the same inode and keeping its mode, as gofmt does; with `-l`, also list the files |
+| `-w` | Write the result to the file, atomically, keeping its mode; with `-l`, also list the files |
 | `-d` | Print a unified diff per file, in gofmt's format |
 | `-check` | List the files that differ; exit 1 when there is one |
 | `-config file` | Use this `.vxfmt.yml` (default: the nearest one up from the current directory) |
-| `-no-config` | Ignore any `.vxfmt.yml` and run gofmt with `-s` |
+| `-no-config` | Ignore any `.vxfmt.yml` and run plain gofmt |
 | `-enable list` | Comma-separated formatters to run, replacing the config's list |
 | `-no-cache` | Do not read or write the cache |
 | `-cache-dir dir` | Cache directory (default `$VXFMT_CACHE`, else the user cache directory) |
@@ -28,12 +28,14 @@ vxfmt version
 | `-explain-config` | Print the config file the run uses, and any it ignores, to standard error |
 | `-s`, `-s=false` | Turn gofmt's simplification on or off, overriding `settings.gofmt.simplify` |
 | `-local a,b` | Import path prefixes goimports puts after the other third-party imports, overriding `settings.goimports.local-prefixes` |
-| `-lines start:end` | Keep only the changes that touch these lines (1-based, inclusive): range formatting of one file or of standard input. The file is formatted whole and the other changes are dropped |
 | `-token-check=false` | Turn off the token check (`settings.gofmt.token-check`, on by default). With only gofmt, or only gofumpt, enabled, an already formatted file is proved without `go/printer`; the output is the same. Turn it off to rule it out while debugging |
 | `-gofumpt-fixed-point` | Run gofumpt until its output is stable instead of printing its first pass (`settings.gofumpt.fixed-point`, or `VXFMT_GOFUMPT_FIXED_POINT=true`); off by default, as the gofumpt command |
+| `-lines start:end` | Keep only the changes that touch these lines (1-based, inclusive): range formatting of one file or of standard input. The file is formatted whole and the other changes are dropped |
 | `-stats` | Print counts of cached, single-pass, reformatted, changed and failed files to standard error |
 
-With no path, vxfmt formats standard input and accepts a program fragment; `-w` is refused there.
+With no path, vxfmt formats standard input and accepts a program fragment; `-w` is refused there. `-lines` takes one file or standard input, never several files or a directory. `-check` with no path checks the current directory, unless `-stdin-filename` or `-lines` is set, which keep it on standard input.
+
+`vxfmt lsp` runs the [language server](/docs/guide/formatter/editors#language-server) and takes the same flags as a run.
 
 ## Exit codes
 

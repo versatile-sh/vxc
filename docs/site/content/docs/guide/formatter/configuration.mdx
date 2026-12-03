@@ -48,7 +48,7 @@ Unknown keys (with the closest known key: `did you mean "enable"?`), unknown for
 
 | Situation | Formatters |
 |---|---|
-| No `.vxfmt.yml` | gofmt with `-s` |
+| No `.vxfmt.yml` | gofmt, without `-s` |
 | `-enable a,b` | those formatters, with the file's settings |
 | `generated` not set | `lax`, golangci-lint's default: files that look generated are left alone |
 

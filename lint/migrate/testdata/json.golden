@@ -26,3 +26,6 @@ rules:
   deny-import: "off"
 typed:
   - govet
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: strict

@@ -1,3 +1,2 @@
 SA1015 CheckLeakyTimeTick/CheckLeakyTimeTick.go:12:12..123: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
 SA1015 CheckLeakyTimeTick/CheckLeakyTimeTick.go:21:12..247: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
-ST1000 CheckLeakyTimeTick/CheckLeakyTimeTick.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

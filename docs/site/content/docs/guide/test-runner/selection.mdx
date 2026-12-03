@@ -1,7 +1,7 @@
 ---
 title: "Selection"
 description: "Which packages vxtest selects for a change, and why: one class per changed file, conservative when unsure."
-status: available
+status: coming-soon
 ---
 
 vxtest lists the files changed since the merge base of `--base` (default `origin/main`) and `HEAD`, or since `--since <rev>`, including staged, unstaged and untracked files. It loads the package graph with vxc's own loader, without `go list`, and selects every package that owns a changed file plus every package whose test binary imports one of those: through its own imports, its tests' imports, or its external `_test` package. When it is unsure, it selects more.

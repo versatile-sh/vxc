@@ -1,28 +1,34 @@
 ---
 title: "Configuração de editores"
-description: "Formate ao salvar com o vxfmt, pelo servidor de linguagem ou pela entrada padrão."
+description: "Formate ao salvar com o language server do vxfmt, ou pela entrada padrão."
 status: available
 ---
 
-{/* i18n-meta:7c89a478dcd5 */}
+{/* i18n-meta:1a7058ae5ba0 */}
 
-{/* i18n-section:9b4588ab0dcf */}
+{/* i18n-section:193887d116d7 */}
 
-O vxfmt formata a entrada padrão quando nenhum caminho é dado, como o gofmt, e aceita um fragmento de programa nela. `-stdin-filename` diz qual arquivo a entrada representa, para que o goimports veja seu módulo e seus arquivos vizinhos e o gofumpt seu go.mod:
+O vxfmt formata a entrada padrão quando nenhum caminho é informado, como o gofmt, e aceita um fragmento de programa nela. `-stdin-filename` diz a qual arquivo a entrada corresponde, para que o goimports veja seu módulo e seus arquivos vizinhos e o gofumpt o seu go.mod:
 
 ```sh
 vxfmt -stdin-filename internal/app/app.go < internal/app/app.go
 ```
 
-Qualquer editor que consiga passar um buffer por um comando pode formatar ao salvar com ele.
+Qualquer editor que consiga passar um buffer por um comando pode formatar ao salvar com ele. Para formatar uma seleção, passe `-lines start:end` (a partir de 1, inclusive): o vxfmt formata o arquivo inteiro e mantém só as alterações que tocam essas linhas.
 
-{/* i18n-section:449658adbde3 */}
+{/* i18n-section:5f5e2894053b */}
 
-## Servidor de linguagem
+## Language server
 
-`vxfmt lsp` fala o Language Server Protocol na entrada e na saída padrão: sincronização de documento por texto completo, `textDocument/formatting` e `textDocument/rangeFormatting`, nada além disso. Ele aceita as mesmas flags de uma execução (`-config`, `-enable` e as demais) e formata cada documento como um arquivo nomeado na linha de comando. Uma requisição de intervalo formata o documento inteiro e mantém as edições que tocam as linhas pedidas, então um alinhamento que cruza a borda do intervalo pode ficar como estava.
+`vxfmt lsp` fala o Language Server Protocol pela entrada e pela saída padrão. Ele aceita sincronização de documento por texto completo, `textDocument/formatting` e `textDocument/rangeFormatting`, e nada além disso. Aceita as mesmas flags de uma execução (`-config`, `-enable` e as demais) e formata cada documento como um arquivo nomeado na linha de comando.
 
-Aponte qualquer editor que consiga iniciar um servidor de linguagem para arquivos Go para o comando `vxfmt lsp`. Mantenha o gopls para completar e navegar e entregue a formatação ao vxfmt.
+As edições são de linhas inteiras. Um pedido de trecho formata o documento inteiro e mantém as edições que tocam as linhas pedidas, então um alinhamento que cruza a borda do trecho pode ficar como estava.
+
+```sh
+vxfmt lsp
+```
+
+Aponte para esse comando qualquer editor que consiga iniciar um language server para arquivos Go.
 
 {/* i18n-section:0bb60071f1ca */}
 

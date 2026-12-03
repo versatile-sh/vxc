@@ -6,8 +6,3 @@ SA6001 keys/keys.go:31:7..456: "m[string(key)] would be more efficient than k :=
 SA6001 keys/keys.go:37:7..586: "m[string(key)] would be more efficient than k := string(key); m[k]" category="" url=""
 SA6001 keys/keys.go:43:8..686: "m[string(key)] would be more efficient than k := string(key); m[k]" category="" url=""
 SA6001 keys/keys.go:8:7..140: "m[string(key)] would be more efficient than k := string(key); m[k]" category="" url=""
-ST1000 keys/keys.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-unparam keys/keys.go:36:55..0: "gen - s is unused" category="" url=""
-unparam keys/keys.go:7:54..0: "lookups - i is unused" category="" url=""
-varnamelen keys/keys.go:7:14..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""
-varnamelen keys/keys.go:7:32..0: "parameter name 'k' is too short for the scope of its usage" category="" url=""

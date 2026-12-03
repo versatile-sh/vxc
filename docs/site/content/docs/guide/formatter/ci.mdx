@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.3"
-      - run: git clone --depth 1 https://github.com/versatile-sh/vxc /tmp/vxc && (cd /tmp/vxc && go build -o "$HOME/go/bin/vxfmt" ./fmt/cmd/vxfmt)
+      - run: go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@v1.0.0
       - uses: actions/cache@v4
         with:
           path: ~/.cache/vxc/fmt
@@ -33,7 +33,7 @@ jobs:
       - run: vxfmt -check .
 ```
 
-Pin the actions by commit and vxc by tag in your own workflow.
+Pin the actions by commit and vxc by tag in your own workflow. The release archives carry `vxfmt` too ([Getting started](/docs/guide/getting-started#from-a-release-archive)); `vxc fmt -check .` is the same check from the `vxc` binary that the vxc action installs.
 
 ## The cache
 

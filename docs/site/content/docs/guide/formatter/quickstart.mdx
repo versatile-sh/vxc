@@ -1,6 +1,6 @@
 ---
 title: "Quickstart"
-description: "Install vxfmt and format a Go module with gofmt, gofumpt, goimports, gci and golines in one pass."
+description: "Install vxfmt and format a Go module with gofmt, gofumpt, goimports and gci in one pass."
 status: available
 ---
 
@@ -17,7 +17,7 @@ vxfmt version
 
 ## Format a module
 
-Without a configuration file vxfmt runs gofmt with `-s`:
+Without a configuration file vxfmt runs plain gofmt, as `golangci-lint fmt` does with no config:
 
 ```sh
 vxfmt -l .     # list the files that would change
@@ -29,10 +29,10 @@ vxfmt -stats . # how many files the cache answered, and how many changed
 To run more formatters, put a `.vxfmt.yml` at the root of the module:
 
 ```yaml
-enable: [gofmt, gofumpt, goimports, gci, golines]
+enable: [gofmt, gofumpt, goimports, gci]
 ```
 
-The formatters always run in golangci-lint's order, gofmt, gofumpt, goimports, gci, golines, and the result is byte-identical to running the commands one after the other. See [Configuration](/docs/guide/formatter/configuration) for every setting.
+The formatters always run in golangci-lint's order, gofmt, gofumpt, goimports, gci, and the result is byte-identical to running the same commands one after the other. See [Configuration](/docs/guide/formatter/configuration) for every setting.
 
 ## Coming from golangci-lint
 
