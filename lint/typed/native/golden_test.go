@@ -125,7 +125,7 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 	checked := map[string]int{}
 	var cmu sync.Mutex
 	for _, f := range fixtures(t) {
-		if f.set != "upstream" {
+		if f.set != "upstream" || !selected(t, f.check) {
 			continue
 		}
 		var goldens []string
@@ -161,7 +161,7 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		for _, c := range []string{"QF1001", "QF1002", "QF1003", "QF1004", "QF1005", "QF1006", "QF1008", "QF1009", "QF1010", "QF1011", "QF1012", "S1001", "S1002", "S1003", "S1004", "S1010", "S1016", "S1018", "S1021", "S1024", "S1028", "S1033", "S1034", "S1035", "S1037", "S1039", "SA1004", "SA1008", "SA1012", "SA1013", "SA1016", "SA4013", "SA4026", "SA5004", "SA6005", "SA9004", "ST1013", "ST1017", "ST1023"} {
-			if checked[c] == 0 && !t.Failed() {
+			if checked[c] == 0 && !t.Failed() && selected(t, c) {
 				t.Errorf("no golden file of upstream was compared for %s", c)
 			}
 		}

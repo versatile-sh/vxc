@@ -34,7 +34,7 @@ func TestResultCache(t *testing.T) {
 	t.Run("every cache file corrupt is ignored and rewritten", func(t *testing.T) {
 		dir := materialize(t, map[string]string{"go.mod": goMod, "m.go": undoc, "n.go": "package m\n"})
 		env := []string{"XDG_CACHE_HOME=" + t.TempDir()}
-		want := run(t, dir, env, ".")
+		want := run(t, dir, env, "-rules", docRule, ".")
 		cacheDir := strings.TrimPrefix(env[0], "XDG_CACHE_HOME=")
 		n := 0
 		err := filepath.WalkDir(cacheDir, func(p string, d fs.DirEntry, err error) error {
@@ -48,7 +48,7 @@ func TestResultCache(t *testing.T) {
 			t.Fatalf("corrupted %d files: %v", n, err)
 		}
 		for _, wantCached := range []string{"cached=0", "cached=2"} {
-			got := run(t, dir, env, ".")
+			got := run(t, dir, env, "-rules", docRule, ".")
 			noCrash(t, got)
 			if got.exit != want.exit || got.stdout != want.stdout || !strings.Contains(got.stderr, wantCached) {
 				t.Fatalf("exit=%d stdout=%q stderr=%q, want %s", got.exit, got.stdout, got.stderr, wantCached)
@@ -58,8 +58,8 @@ func TestResultCache(t *testing.T) {
 	t.Run("another vxlint binary lints every file again", func(t *testing.T) {
 		dir := materialize(t, map[string]string{"go.mod": goMod, "m.go": undoc, "n.go": "package m\n"})
 		env := []string{"XDG_CACHE_HOME=" + t.TempDir()}
-		run(t, dir, env, ".")
-		if r := run(t, dir, env, "."); !strings.Contains(r.stderr, "cached=2") {
+		run(t, dir, env, "-rules", docRule, ".")
+		if r := run(t, dir, env, "-rules", docRule, "."); !strings.Contains(r.stderr, "cached=2") {
 			t.Fatalf("second run: %s", r.stderr)
 		}
 		other := filepath.Join(t.TempDir(), "vxlint")
@@ -70,7 +70,7 @@ func TestResultCache(t *testing.T) {
 		if err := os.WriteFile(other, append(b, "another build"...), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		if r := runBinary(t, other, dir, env, "."); r.exit != 1 || !strings.Contains(r.stderr, "cached=0") {
+		if r := runBinary(t, other, dir, env, "-rules", docRule, "."); r.exit != 1 || !strings.Contains(r.stderr, "cached=0") {
 			t.Fatalf("other binary: exit=%d %s", r.exit, r.stderr)
 		}
 	})

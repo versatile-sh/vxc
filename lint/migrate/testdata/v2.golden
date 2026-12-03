@@ -74,3 +74,6 @@ typed-options:
     rules:
       - name: exported
       - name: var-naming
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: strict

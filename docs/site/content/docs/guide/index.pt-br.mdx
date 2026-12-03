@@ -11,16 +11,14 @@ vxc é um conjunto de ferramentas em Go: o repositório é o conjunto e cada fer
 
 Hoje ele traz o `vxlint`, um linter que executa uma regra de sintaxe em cada arquivo assim que o arquivo é parseado, sem carregar pacotes e sem checagem de tipos. Ele é para equipes cujo linter é lento a ponto de ser pulado antes de um commit.
 
-{/* i18n-section:62cc15eb0101 */}
+{/* i18n-section:0fd1f04be83b */}
 
 ## As ferramentas
 
 | Ferramenta | Faz |
 |---|---|
 | [vxlint](/docs/guide/linter) | Linter: oito regras de sintaxe por arquivo, em paralelo, mais `nolint-unused` e `vxlint migrate` |
-| [vxbench](/docs/guide/bench) | Runner de benchmark, comparações intercaladas, recall de mutação e probes, para desenvolvedores do conjunto |
-
-Um formatador (vxfmt) e um runner de testes (vxtest) estão planejados; eles terão páginas aqui quando forem lançados.
+| [vxfmt](/docs/guide/formatter) | Formatador: gofmt, gofumpt, goimports e gci numa só passada, byte a byte idêntico a cada um |
 
 {/* i18n-section:907cde9f225e */}
 

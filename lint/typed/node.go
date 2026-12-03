@@ -12,8 +12,10 @@ import (
 	"go/scanner"
 	"go/token"
 	"go/types"
+	"go/version"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -31,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-8"
+const schema = "vxlint-typed-11"
 
 type node struct {
 	g          *graph
@@ -46,16 +48,17 @@ type node struct {
 	pending    atomic.Int64
 	prio, seq  int
 
-	key       cache.Key
-	out       cache.Key
-	export    []byte
-	records   factSet
-	loaded    factSet
-	findings  []finding
-	hit       bool
-	checked   bool
-	depErrors bool
-	failed    bool
+	key        cache.Key
+	out        cache.Key
+	export     []byte
+	records    factSet
+	loaded     factSet
+	findings   []finding
+	hit        bool
+	checked    bool
+	depErrors  bool
+	failed     bool
+	uncompiled bool
 
 	analyzerErrs []error
 
@@ -71,6 +74,9 @@ type node struct {
 	deep       cache.Key
 	ignored    []string
 	ignoredOK  bool
+	other      []string
+	otherErr   error
+	otherOK    bool
 	kept       cache.Key
 }
 
@@ -144,12 +150,39 @@ func (n *node) ignoredFiles() []string {
 	return n.ignored
 }
 
+func (n *node) otherFiles() []string {
+	if !n.otherOK {
+		n.otherOK = true
+		if p := n.pkg; !n.immutable() && (p.ForTest == "" || p.Path() == p.ForTest) {
+			e := n.g.env
+			cfg := load.FromGoEnv(map[string]string{"GOROOT": e.GOROOT, "GOOS": e.GOOS, "GOARCH": e.GOARCH, "GOVERSION": e.GoVersion, "CGO_ENABLED": e.CgoEnabled, "GOFLAGS": e.GoFlags}, p.Dir)
+			if len(e.Tags) > 0 {
+				cfg.Tags = e.Tags
+			}
+			n.other, n.otherErr = load.OtherFiles(cfg, p.Dir)
+		}
+	}
+	return n.other
+}
+
 func (n *node) immutable() bool {
 	if n.pkg.Standard {
 		return true
 	}
 	mc := n.g.env.ModCache
 	return mc != "" && strings.HasPrefix(n.pkg.Dir, mc+string(filepath.Separator)) && n.pkg.Module != nil && n.pkg.Module.Version != ""
+}
+
+func (n *node) vendored() bool {
+	if !n.g.opts.Levers.VendorDeps || n.root || n.pkg.Module == nil || n.pkg.Module.Main {
+		return false
+	}
+	for _, root := range n.g.vendorDirs {
+		if strings.HasPrefix(n.pkg.Dir, root) {
+			return true
+		}
+	}
+	return false
 }
 
 func (n *node) bodies() bool {
@@ -186,12 +219,17 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 			write(&b, f, string(sum[:]))
 		}
 	}
-	for _, f := range n.ignoredFiles() {
-		sum := sha256.Sum256(nil)
-		if src, err := os.ReadFile(f); err == nil {
-			sum = sha256.Sum256(src)
+	for _, f := range slices.Concat(n.ignoredFiles(), n.otherFiles()) {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			write(&b, f, "unreadable: "+err.Error())
+			continue
 		}
+		sum := sha256.Sum256(src)
 		write(&b, f, string(sum[:]))
+	}
+	if n.otherErr != nil {
+		write(&b, "other files: "+n.otherErr.Error())
 	}
 	for _, d := range n.deps {
 		k := d.key
@@ -206,12 +244,33 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 func (n *node) goVersion() string {
 	m := n.pkg.Module
 	switch {
-	case m == nil:
-		return ""
+	case n.pkg.Standard || m == nil:
+		var toolchain string
+		if n.g != nil {
+			toolchain = n.g.env.GoVersion
+		}
+		return toolchainVersion(toolchain, runtime.Version())
 	case m.GoVersion == "":
 		return missingDirectiveVersion
 	}
 	return "go" + m.GoVersion
+}
+
+func toolchainVersion(toolchain, built string) string {
+	v, b := release(toolchain), release(built)
+	if !version.IsValid(v) || (version.IsValid(b) && version.Compare(version.Lang(v), version.Lang(b)) > 0) {
+		return b
+	}
+	return v
+}
+
+func release(goVersion string) string {
+	for part := range strings.FieldsSeq(goVersion) {
+		if strings.HasPrefix(part, "go1.") {
+			return part
+		}
+	}
+	return ""
 }
 
 var syntaxOnly = sync.OnceValue(func() map[string]bool {
@@ -262,6 +321,15 @@ func (n *node) process(ctx context.Context) {
 	if hit {
 		nodeHit.Add(1)
 		return
+	}
+	if n.mode == modeFacts && n.pkg.Standard && len(n.pkg.CgoFiles) > 0 && len(n.pkg.Compiled) == 0 {
+		if n.uncompiled = !n.g.compileStd(ctx, n); !n.uncompiled {
+			if srcs, err = n.read(); err != nil {
+				n.failed = true
+				n.g.fail(n.pkg.ID, err)
+				return
+			}
+		}
 	}
 	end := nodeCheck.Start()
 	err = n.check(ctx, srcs)
@@ -565,7 +633,10 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		done[i] = make(chan struct{})
 	}
 	var wg sync.WaitGroup
-	ignored := n.ignoredFiles()
+	ignored, other := n.ignoredFiles(), n.otherFiles()
+	if n.otherErr != nil {
+		return fmt.Errorf("%s: listing the non-Go files: %w", n.pkg.ID, n.otherErr)
+	}
 	for i, a := range n.run {
 		wg.Go(func() {
 			defer close(done[i])
@@ -587,6 +658,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 				Analyzer:     a,
 				Fset:         fset,
 				Files:        syntax,
+				OtherFiles:   other,
 				IgnoredFiles: ignored,
 				Pkg:          pkg,
 				TypesInfo:    info,
@@ -599,7 +671,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 						return
 					}
 					p := goPosition(fset, d.Pos)
-					if filepath.Ext(p.Filename) == "" && p.Filename != "" {
+					if p.Filename != "" && filepath.Ext(p.Filename) != ".go" && filepath.Base(p.Filename) != "go.mod" {
 						return
 					}
 					col := p.Column

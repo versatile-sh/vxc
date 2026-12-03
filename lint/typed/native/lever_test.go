@@ -1,8 +1,10 @@
 package native_test
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -17,7 +19,7 @@ var nativeDeps, hostedDeps, keptDeps = cache.NewMemory(), cache.NewMemory(), cac
 
 func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, change func(*typed.Options)) typed.Result {
 	t.Helper()
-	as, err := typed.Select(typed.Ported())
+	as, err := typed.Select(selectedPorted(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,6 +37,11 @@ func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, 
 	return res
 }
 
+func selectedPorted(tb testing.TB) []string {
+	tb.Helper()
+	return slices.DeleteFunc(typed.Ported(), func(n string) bool { return !selected(tb, n) })
+}
+
 func sameFindings(t *testing.T, what string, got, want []port.Finding) {
 	t.Helper()
 	bare := func(fs []port.Finding) []port.Finding {
@@ -42,6 +49,7 @@ func sameFindings(t *testing.T, what string, got, want []port.Finding) {
 		for i := range out {
 			out[i].Seq = 0
 		}
+		slices.SortFunc(out, func(a, b port.Finding) int { return strings.Compare(fmt.Sprintf("%v", a), fmt.Sprintf("%v", b)) })
 		return out
 	}
 	if !slices.Equal(bare(got), bare(want)) {
@@ -53,13 +61,16 @@ func TestTheNativeLeverChangesNoFinding(t *testing.T) {
 	t.Parallel()
 	var total atomic.Int64
 	for _, f := range fixtures(t) {
+		if !selected(t, f.check) {
+			continue
+		}
 		t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
 			t.Parallel()
 			dir, store := f.module(t), cache.NewMemory()
-			native := findings(t, dir, loader(dir), store, nil)
-			hosted := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Levers.Native, o.DepStore = false, hostedDeps })
-			kept := findings(t, dir, loader(dir), store, func(o *typed.Options) { o.Hosted, o.DepStore = typed.Ported(), keptDeps })
-			again := findings(t, dir, loader(dir), store, nil)
+			native := findings(t, dir, loader(t, dir), store, nil)
+			hosted := findings(t, dir, loader(t, dir), store, func(o *typed.Options) { o.Levers.Native, o.DepStore = false, hostedDeps })
+			kept := findings(t, dir, loader(t, dir), store, func(o *typed.Options) { o.Hosted, o.DepStore = selectedPorted(t), keptDeps })
+			again := findings(t, dir, loader(t, dir), store, nil)
 			sameFindings(t, "every check hosted", hosted.Findings, native.Findings)
 			sameFindings(t, "each check kept hosted", kept.Findings, native.Findings)
 			sameFindings(t, "the native run from the cache", again.Findings, native.Findings)
@@ -85,7 +96,7 @@ func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string,
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := typed.Options{Dir: dir, Patterns: []string{"./use/..."}, Analyzers: as, Loader: loader(dir), Store: store, Levers: typed.AllLevers()}
+	opts := typed.Options{Dir: dir, Patterns: []string{"./use/..."}, Analyzers: as, Loader: loader(t, dir), Store: store, Levers: typed.AllLevers()}
 	if change != nil {
 		change(&opts)
 	}
@@ -102,6 +113,10 @@ func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string,
 
 func TestNativeFactsAnswerTheSameFromTheCacheAndForEveryLever(t *testing.T) {
 	t.Parallel()
+	if !selected(t, "SA1019") {
+		t.Log("-oracle.rules leaves SA1019 out")
+		return
+	}
 	f := fixture{set: "extra", check: "SA1019", version: "go1.21", dir: filepath.Join("testdata", "extra", "SA1019", "go1.21")}
 	dir, store := f.module(t), cache.NewMemory()
 	hosted := deprecatedUses(t, dir, nil, []string{"SA1019"}, func(o *typed.Options) { o.Levers.Native = false })
@@ -121,6 +136,10 @@ func TestNativeFactsAnswerTheSameFromTheCacheAndForEveryLever(t *testing.T) {
 
 func TestTheOracleCatchesAWrongFact(t *testing.T) {
 	t.Parallel()
+	if !selected(t, "SA1019") {
+		t.Log("-oracle.rules leaves SA1019 out")
+		return
+	}
 	f := fixture{set: "extra", check: "SA1019", version: "go1.21", dir: filepath.Join("testdata", "extra", "SA1019", "go1.21")}
 	p := slices.IndexFunc(ported(), func(p pair) bool { return p.want.Name == "SA1019" })
 	right := ported()[p]

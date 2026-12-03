@@ -1,5 +1,3 @@
-QF1008 far/b/b.go:9:6..131: "could remove embedded field \"Logger\" from selector" category="" url="" fix "Remove embedded field \"Logger\" from selector" [far/b/b.go:9:6..132 -> ""]
-QF1008 shapes/shapes.go:138:4..2604: "could remove embedded field \"Logger\" from selector" category="" url="" fix "Remove embedded field \"Logger\" from selector" [shapes/shapes.go:138:4..2605 -> ""]
 QF1010 dot/dot.go:10:15..105: "could convert argument to string" category="" url="" fix "Convert argument to string" [dot/dot.go:10:15..105 -> "string(b)"]
 QF1010 dot/dot.go:11:13..120: "could convert argument to string" category="" url="" fix "Convert argument to string" [dot/dot.go:11:13..120 -> "string(b)"]
 QF1010 dot/dot.go:12:10..132: "could convert argument to string" category="" url="" fix "Convert argument to string" [dot/dot.go:12:10..132 -> "string(b)"]
@@ -71,25 +69,3 @@ QF1010 shapes/shapes.go:93:21..1788: "could convert argument to string" category
 QF1010 shapes/shapes.go:94:29..1819: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:94:29..1819 -> "string(n)"]
 QF1010 shapes/shapes.go:98:16..1901: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:98:16..1901 -> "string(b)"]
 QF1010 shapes/shapes.go:99:14..1919: "could convert argument to string" category="" url="" fix "Convert argument to string" [shapes/shapes.go:99:14..1919 -> "string((b))"]
-ST1000 dot/dot.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 dot/dotlog.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 far/b/b.go:1:1..9: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 testingonly/testingonly.go:1:1..19: "at least one file in a package should have a package comment" category="" url=""
-ST1001 dot/dot.go:4:2..30: "should not use dot imports" category="" url=""
-ST1001 dot/dotlog.go:3:8..27: "should not use dot imports" category="" url=""
-errcheck dot/dot.go:10:9..0: "Error return value is not checked" category="" url=""
-errcheck dot/dot.go:12:9..0: "Error return value is not checked" category="" url=""
-errcheck dot/dot.go:13:8..0: "Error return value is not checked" category="" url=""
-errcheck dot/dot.go:9:7..0: "Error return value is not checked" category="" url=""
-errcheck shapes/shapes.go:110:7..0: "Error return value is not checked" category="" url=""
-errcheck shapes/shapes.go:53:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
-errcheck shapes/shapes.go:54:14..0: "Error return value of `fmt.Fprintln` is not checked" category="" url=""
-errcheck shapes/shapes.go:70:13..0: "Error return value of `fmt.Fprintf` is not checked" category="" url=""
-errcheck shapes/shapes.go:72:12..0: "Error return value of `fmt.Errorf` is not checked" category="" url=""
-errcheck shapes/shapes.go:73:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
-errcheck shapes/shapes.go:77:10..0: "Error return value of `l.Output` is not checked" category="" url=""
-errcheck shapes/shapes.go:80:11..0: "Error return value of `fmt.Sscan` is not checked" category="" url=""
-errcheck shapes/shapes.go:92:12..0: "Error return value of `fmt.Fprint` is not checked" category="" url=""
-errcheck shapes/shapes.go:93:14..0: "Error return value of `fmt.Fprintln` is not checked" category="" url=""
-unparam dot/dot.go:8:13..0: "dotted - l is unused" category="" url=""

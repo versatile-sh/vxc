@@ -1,0 +1,230 @@
+---
+title: "Falsos positivos"
+description: "Como silenciar um achado do vxlint: comentários nolint, regras de exclusão, caminhos, presets, arquivos gerados e de teste, e limites de achados, cada um com a chave do golangci-lint a que corresponde."
+status: available
+---
+
+{/* i18n-meta:8dbe6bce79b2 */}
+
+{/* i18n-section:487a657324c9 */}
+
+Um achado que você não quer pode ser silenciado em quatro larguras: uma linha, uma regra em alguns arquivos, arquivos inteiros ou a execução toda. Escolha a mais estreita que serve, para o resto do código manter suas verificações. A tabela liga cada forma à sua chave no `.vxlint.yml` (ou em `lint:` no `vxc.yml`) e à chave do golangci-lint que ela segue.
+
+| Para silenciar | vxlint | golangci-lint |
+|---|---|---|
+| Uma linha, bloco ou declaração | [comentário `//nolint`](#comentários-nolint) | o mesmo comentário |
+| Um linter em alguns arquivos, ou uma mensagem | [`exclusions`](#regras-de-exclusão) | `linters.exclusions.rules` (v2), `issues.exclude-rules` (v1) |
+| Arquivos inteiros | [`exclude`, `exclude-regexp`](#arquivos-inteiros) | `linters.exclusions.paths` (v2), `issues.exclude-dirs`, `issues.exclude-files`, `run.skip-dirs`, `run.skip-files` (v1) |
+| Uma família conhecida de falsos positivos | [presets, lidos de um `.golangci.yml` ou escritos pelo `migrate`](#presets) | `linters.exclusions.presets` (v2), `issues.exclude-use-default` (v1) |
+| Arquivos gerados | [`generated`](#arquivos-gerados) | `linters.exclusions.generated` (v2), `issues.exclude-generated` (v1) |
+| Arquivos de teste | [`exclude: ["**/*_test.go"]`](#arquivos-de-teste) | `run.tests: false` |
+| Achados demais de um mesmo tipo | [`max-same-issues`, `max-issues-per-linter`, `uniq-by-line`](#limites) | `issues.max-same-issues`, `issues.max-issues-per-linter`, `issues.uniq-by-line` |
+| Achados em código antigo | [`new`, `new-from-rev`, `new-from-merge-base`, `new-from-patch`, `whole-files`](#só-código-novo) | `issues.new`, `issues.new-from-rev`, `issues.new-from-merge-base`, `issues.new-from-patch`, `issues.whole-files` |
+
+{/* i18n-section:ef933ad06951 */}
+
+## Comentários nolint
+
+`//nolint` silencia uma linha, um bloco ou uma declaração, com a semântica do golangci-lint e sem configuração. As formas, as regras de posição e o mapeamento dos nomes de linter do golangci-lint para as regras do vxlint estão em [Comentários de ignore inline](/docs/guide/linter/ignore-comments); não se repetem aqui.
+
+```go
+return time.Now() //nolint:clock-seam // benchmarks need wall time
+```
+
+Dois complementos:
+
+- `rules: {nolint-unused: warn}` é o `nolintlint` do golangci-lint: relata um `//nolint` que não silencia nada, para que as supressões não sobrevivam ao achado que escondiam. Vem desligada por padrão; suas opções vêm de `linters.settings.nolintlint`.
+- `vxlint -ignore-nolint` relata o que as diretivas silenciariam, para comparar com uma ferramenta que não as lê. Não tem equivalente no golangci-lint.
+
+{/* i18n-section:0f436780e4b6 */}
+
+## Regras de exclusão
+
+Uma entrada de `exclusions` descarta os achados que casam com todos os campos que ela define. É a mesma regra do golangci-lint, então uma lista `linters.exclusions.rules` se copia chave por chave.
+
+```yaml title="vxc.yml"
+lint:
+  exclusions:
+    - linters: [errcheck]
+      path: '_test\.go$'
+    - linters: [no-init]
+      path: '^cmd/'
+      text: 'registers the driver'
+    - path-except: '^internal/'
+      linters: [doc-comment]
+    - source: '^\s*defer .*\.Close\(\)'
+      linters: [errcheck]
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+linters:
+  exclusions:
+    rules:
+      - linters: [errcheck]
+        path: '_test\.go$'
+      - linters: [no-init]
+        path: '^cmd/'
+        text: 'registers the driver'
+      - path-except: '^internal/'
+        linters: [doc-comment]
+      - source: '^\s*defer .*\.Close\(\)'
+        linters: [errcheck]
+```
+
+| Campo | Casa com |
+|---|---|
+| `linters` | As regras ou linters tipados que produziram o achado: `errcheck`, `govet`, `no-init`. Sem ele, a entrada vale para todos os linters |
+| `path` | Uma expressão regular sobre o caminho do arquivo, com barras, relativo à pasta da configuração |
+| `path-except` | O inverso: os achados em arquivos que não casam são descartados. O golangci-lint rejeita uma regra que define `path` e `path-except` juntos |
+| `text` | Uma expressão regular sobre a mensagem |
+| `source` | Uma expressão regular sobre a linha de código a que o achado aponta |
+
+As expressões não são ancoradas e diferenciam maiúsculas de minúsculas. O `vxlint migrate` rejeita o que o golangci-lint rejeita: uma regra com menos de dois entre `linters`, `path` ou `path-except`, `text` e `source`, e uma expressão que não compila. Um arquivo versão 1 casava `text` e `source` sem diferenciar maiúsculas, a menos que `issues.exclude-case-sensitive` fosse `true`, e o `migrate` leva isso junto.
+
+Não suportado: `issues.exclude`, a lista de padrões de mensagem da versão 1. O `migrate` a relata como não suportada e a deixa de fora; escreva o padrão como uma entrada de `exclusions` com `text`. Veja o relatório em [Migrar](/docs/guide/linter/migrate).
+
+`linters.exclusions.warn-unused: true` faz o vxlint imprimir os avisos `The pattern ... match no issues` do golangci-lint, mas só quando ele lê o próprio `.golangci.yml`; não existe a chave `warn-unused` no `.vxlint.yml`.
+
+{/* i18n-section:1c5aaa81a39d */}
+
+## Arquivos inteiros
+
+`exclude` recebe globs e `exclude-regexp` recebe expressões regulares; um arquivo que casa não é lido de jeito nenhum. Os globs, os arquivos ignorados por padrão (`testdata`, `vendor`, módulos aninhados, nomes que começam com `.` ou `_`) e as restrições de build estão em [Arquivos ignorados](/docs/guide/linter/ignore-files).
+
+```yaml title="vxc.yml"
+lint:
+  exclude: ['**/*.pb.go']
+  exclude-regexp: ['^third_party/']
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+linters:
+  exclusions:
+    paths:
+      - '^third_party/'
+```
+
+`exclude-regexp` é o `linters.exclusions.paths` do golangci-lint: expressões sem âncora sobre o caminho com barras relativo à pasta da configuração. O `migrate` também escreve nele `issues.exclude-dirs`, `issues.exclude-files`, `run.skip-dirs` e `run.skip-files`. `linters.exclusions.paths-except` vira uma entrada de `exclusions` com `path-except`. Os globs de `exclude` não têm chave no golangci-lint: são a forma própria do vxlint.
+
+Para manter um arquivo analisado mas desligar uma regra nele, use uma entrada de `overrides` (veja [Arquivos ignorados](/docs/guide/linter/ignore-files#exclude)).
+
+{/* i18n-section:1d5fde8e897a */}
+
+## Presets
+
+O golangci-lint v2 traz quatro conjuntos nomeados de exclusões, `linters.exclusions.presets`, e a v1 os aplicava por padrão a menos que `issues.exclude-use-default` fosse `false`. O `.vxlint.yml` não tem a chave `presets`: os conjuntos são escritos como entradas comuns de `exclusions`. O vxlint faz isso quando lê um `.golangci.yml` diretamente, e o `vxlint migrate` e o `vxc migrate` os escrevem no arquivo novo. Um arquivo v1 mantém os padrões do golangci-lint 1.64, menos o preset de qualquer id `EXC` que `issues.include` nomeia, como o `golangci-lint migrate` os converte; um preset desconhecido é um erro.
+
+| Preset | Silencia |
+|---|---|
+| `comments` | staticcheck ST1000, ST1020, ST1021 e ST1022; os comentários ausentes e malformados do revive em identificadores exportados e pacotes |
+| `std-error-handling` | errcheck nos erros não verificados de chamadas `Close`, `Flush` e `Print*`, de escritas em `os.Stdout` e `os.Stderr`, e de `os.Remove`, `os.RemoveAll`, `os.Setenv` e `os.Unsetenv` |
+| `common-false-positives` | gosec G103, G204 e G304 |
+| `legacy` | `possible misuse of unsafe.Pointer` e `should have signature` do govet, staticcheck SA4011, gosec G104 e os avisos de permissão de arquivo |
+
+Para usar um preset com um arquivo nativo, rode `vxlint migrate`, mantenha as entradas que quiser e apague as outras.
+
+{/* i18n-section:1f7630898aef */}
+
+## Arquivos gerados
+
+```yaml title="vxc.yml"
+lint:
+  generated: lax
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+linters:
+  exclusions:
+    generated: lax
+```
+
+| Modo | Descarta os achados de |
+|---|---|
+| `strict` | Um arquivo com a linha `// Code generated ... DO NOT EDIT.` do go/ast |
+| `lax` | Esse, e um arquivo cujos comentários até a cláusula package contêm `code generated`, `do not edit`, `autogenerated file` ou `* generated by: swagger codegen ` |
+| `disable` | Nenhum: os arquivos marcados também são verificados |
+
+Com a chave ausente, as regras sintáticas ignoram os arquivos com o marcador do go/ast e os analisadores tipados relatam em todos os arquivos. O `migrate` escreve `strict` para um arquivo versão 2 que a deixa sem valor e `lax` para um arquivo versão 1, do jeito que o `golangci-lint migrate` converte; o `issues.exclude-generated` de um arquivo versão 1 é lido da mesma forma.
+
+{/* i18n-section:641ba935d537 */}
+
+## Arquivos de teste
+
+O vxlint verifica os arquivos `_test.go`, como o golangci-lint, a menos que `run.tests` seja `false`. Para parar de verificá-los, exclua-os: isso também evita que os analisadores tipados carreguem as variantes de teste dos pacotes.
+
+```yaml title="vxc.yml"
+lint:
+  exclude: ['**/*_test.go']
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+run:
+  tests: false
+```
+
+O `migrate` escreve a exclusão a partir de `run.tests: false`. Para silenciar um linter nos testes e manter os outros, use uma regra de exclusão com `path: '_test\.go$'`.
+
+{/* i18n-section:2c22918eb439 */}
+
+## Limites
+
+Três chaves limitam quantos achados uma execução imprime. Elas mudam o que é relatado.
+
+| Chave | Significado | Padrão nativo | golangci-lint |
+|---|---|---|---|
+| `uniq-by-line` | `true` mantém um achado por arquivo e linha, o da regra que ordena primeiro | `true` | `issues.uniq-by-line`, padrão `true` |
+| `max-same-issues` | No máximo este número de achados com a mesma mensagem; `0` é sem limite | `0` | `issues.max-same-issues`, padrão `3` |
+| `max-issues-per-linter` | No máximo este número de achados de cada linter, depois de `max-same-issues`; `0` é sem limite | `0` | `issues.max-issues-per-linter`, padrão `50` |
+
+```yaml title="vxc.yml"
+lint:
+  max-same-issues: 0
+  max-issues-per-linter: 0
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+issues:
+  max-same-issues: 0
+  max-issues-per-linter: 0
+```
+
+Um `.golangci.yml` que o vxlint lê diretamente limita em 3 e 50 a menos que defina as chaves, como o golangci-lint faz, e o `migrate` escreve esses valores. As flags `-max-same-issues`, `-max-issues-per-linter` e `-uniq-by-line` substituem o arquivo, como as flags do golangci-lint; `-max-same-issues=0` tira o limite em uma execução.
+
+{/* i18n-section:26f41d13f0bb */}
+
+## Só código novo
+
+Para adotar o vxlint em uma base de código com achados antigos, relate só as linhas que uma mudança acrescenta. As chaves são as das flags de mesmo nome, e uma flag substitui o filtro do arquivo. Defina no máximo uma das quatro primeiras.
+
+```yaml title="vxc.yml"
+lint:
+  new-from-merge-base: origin/main
+  whole-files: false
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+issues:
+  new-from-merge-base: origin/main
+  whole-files: false
+```
+
+O que conta como linha nova, e como o filtro concorda com o do golangci-lint, está em [Configuração](/docs/guide/linter/configuration#new-code-only).
+
+{/* i18n-section:e1806a888761 */}
+
+## O que o vxlint não faz
+
+| golangci-lint | No vxlint |
+|---|---|
+| `issues.exclude` (padrões de mensagem) | Não suportado; use uma entrada de `exclusions` com `text` |
+| `issues.fix` | Não suportado: o vxlint nunca reescreve arquivos a partir de uma configuração |
+| `linters.exclusions.presets` no `.vxlint.yml` | Sem chave; lido por um `.golangci.yml` ou escrito pelo `migrate` |
+| `linters.exclusions.warn-unused` no `.vxlint.yml` | Sem chave; só funciona quando o vxlint lê o `.golangci.yml` |
+
+O que mais o `migrate` não consegue levar aparece em Não suportado no seu relatório: [Migrar](/docs/guide/linter/migrate).

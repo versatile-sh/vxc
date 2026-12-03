@@ -1,2 +1,1 @@
 SA2000 CheckWaitgroupAdd/CheckWaitgroupAdd.go:15:3..135: "should call wg.Add(1) before starting the goroutine to avoid a race" category="" url=""
-ST1000 CheckWaitgroupAdd/CheckWaitgroupAdd.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

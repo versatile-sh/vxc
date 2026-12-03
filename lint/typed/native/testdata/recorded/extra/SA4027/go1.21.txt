@@ -21,4 +21,3 @@ SA4027 shapes/shapes.go:67:2..1479: "(*net/url.URL).Query returns a copy, modify
 SA4027 shapes/shapes.go:68:2..1515: "(*net/url.URL).Query returns a copy, modifying it doesn't change the URL" category="" url=""
 SA4027 shapes/shapes.go:69:2..1554: "(*net/url.URL).Query returns a copy, modifying it doesn't change the URL" category="" url=""
 SA4027 shapes/shapes.go:70:2..1605: "(*net/url.URL).Query returns a copy, modifying it doesn't change the URL" category="" url=""
-ST1000 shapes/shapes.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""

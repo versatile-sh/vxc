@@ -14,9 +14,3 @@ SA1016 shapes/shapes.go:25:25..695: "syscall.SIGSTOP cannot be trapped" category
 SA1016 shapes/shapes.go:26:15..726: "syscall.SIGSTOP cannot be trapped" category="" url="" fix "Remove syscall.SIGSTOP from list of arguments" [shapes/shapes.go:26:2..727 -> "signal.Reset()"]
 SA1016 shapes/shapes.go:28:21..771: "os.Kill cannot be trapped (did you mean syscall.SIGTERM?)" category="" url="" fix "Use syscall.SIGTERM instead of os.Kill" [shapes/shapes.go:28:2..772 -> "(signal.Notify)(c, syscall.SIGTERM)"] fix "Remove os.Kill from list of arguments" [shapes/shapes.go:28:2..772 -> "(signal.Notify)(c)"]
 SA1016 shapes/shapes.go:35:3..902: "os.Kill cannot be trapped (did you mean syscall.SIGTERM?)" category="" url="" fix "Use syscall.SIGTERM instead of os.Kill" [shapes/shapes.go:33:2..906 -> "signal.Notify(c,\n\tos.Interrupt, syscall.SIGTERM,\n)"] fix "Remove os.Kill from list of arguments" [shapes/shapes.go:33:2..906 -> "signal.Notify(c,\n\tos.Interrupt,\n)"]
-ST1000 shapes/dot.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1001 shapes/dot.go:5:2..45: "should not use dot imports" category="" url=""
-ST1001 shapes/dot.go:6:2..58: "should not use dot imports" category="" url=""
-ST1019 shapes/shapes.go:6:2..54: "package \"syscall\" is being imported more than once" category="" url="" related shapes/shapes.go:7:2..68 "other import of \"syscall\""

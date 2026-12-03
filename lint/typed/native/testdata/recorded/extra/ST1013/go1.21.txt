@@ -1,9 +1,3 @@
-ST1000 conf/conf.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-ST1000 http/http.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/dot.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1001 shapes/dot.go:3:8..35: "should not use dot imports" category="" url=""
 ST1013 conf/conf.go:7:21..116: "should use constant http.StatusInternalServerError instead of numeric literal 500" category="" url="" fix "Use http.StatusInternalServerError instead of 500" [conf/conf.go:7:21..116 -> "http.StatusInternalServerError"]
 ST1013 shapes/dot.go:6:16..87: "should use constant http.StatusServiceUnavailable instead of numeric literal 503" category="" url="" fix "Use http.StatusServiceUnavailable instead of 503" [shapes/dot.go:6:16..87 -> "http.StatusServiceUnavailable"]
 ST1013 shapes/shapes.go:14:21..202: "should use constant http.StatusForbidden instead of numeric literal 403" category="" url="" fix "Use http.StatusForbidden instead of 403" [shapes/shapes.go:14:21..202 -> "http.StatusForbidden"]
@@ -19,4 +13,3 @@ ST1013 shapes/shapes.go:29:22..607: "should use constant http.StatusNetworkAuthe
 ST1013 shapes/shapes.go:31:32..669: "should use constant http.StatusTemporaryRedirect instead of numeric literal 307" category="" url="" fix "Use http.StatusTemporaryRedirect instead of 307" [shapes/shapes.go:31:32..669 -> "http.StatusTemporaryRedirect"]
 ST1013 shapes/shapes.go:35:22..756: "should use constant http.StatusForbidden instead of numeric literal 403" category="" url="" fix "Use http.StatusForbidden instead of 403" [shapes/shapes.go:35:22..756 -> "http.StatusForbidden"]
 ST1013 shapes/shapes.go:38:27..843: "should use constant http.StatusBadGateway instead of numeric literal 502" category="" url="" fix "Use http.StatusBadGateway instead of 502" [shapes/shapes.go:38:27..843 -> "http.StatusBadGateway"]
-ST1019 shapes/shapes.go:4:2..36: "package \"net/http\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..50 "other import of \"net/http\""

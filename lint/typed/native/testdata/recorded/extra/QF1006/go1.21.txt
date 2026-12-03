@@ -1,4 +1,3 @@
-QF1001 shapes/shapes.go:23:6..229: "could apply De Morgan's law" category="" url="" fix "Apply De Morgan's law" [shapes/shapes.go:23:6..229 -> "(a >= b || !c)"]
 QF1006 shapes/gen.go:7:3..110: "could lift into loop condition" category="" url="" fix "Lift into loop condition" [shapes/gen.go:6:5..86 -> " !c"] [shapes/gen.go:7:3..110 -> ""]
 QF1006 shapes/shapes.go:112:3..889: "could lift into loop condition" category="" url="" fix "Lift into loop condition" [shapes/shapes.go:111:5..853 -> " !c"] [shapes/shapes.go:112:3..889 -> ""]
 QF1006 shapes/shapes.go:117:3..946: "could lift into loop condition" category="" url="" fix "Lift into loop condition" [shapes/shapes.go:116:5..897 -> " (struct{ x int }{a}).x <= 0"] [shapes/shapes.go:117:3..946 -> ""]
@@ -11,6 +10,3 @@ QF1006 shapes/shapes.go:38:3..354: "could lift into loop condition" category="" 
 QF1006 shapes/shapes.go:56:3..491: "could lift into loop condition" category="" url="" fix "Lift into loop condition" [shapes/shapes.go:55:5..456 -> " !c"] [shapes/shapes.go:56:3..491 -> ""]
 QF1006 shapes/shapes.go:64:4..530: "could lift into loop condition" category="" url="" fix "Lift into loop condition" [shapes/shapes.go:62:5..499 -> " !c"] [shapes/shapes.go:64:4..530 -> ""]
 QF1006 shapes/shapes.go:7:3..116: "could lift into loop condition" category="" url="" fix "Lift into loop condition" [shapes/shapes.go:6:5..92 -> " !c"] [shapes/shapes.go:7:3..116 -> ""]
-SA9003 shapes/shapes.go:40:10..354: "empty branch" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

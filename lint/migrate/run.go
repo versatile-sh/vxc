@@ -3,31 +3,22 @@ package migrate
 import (
 	"fmt"
 	"go/version"
-	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-var goVersionPattern = sync.OnceValue(func() *regexp.Regexp {
-	return regexp.MustCompile(`^v?([0-9]+(\.[0-9]+)*?)` +
-		`(-([0-9]+[0-9A-Za-z\-~]*(\.[0-9A-Za-z\-~]+)*)|(-?([A-Za-z\-~]+[0-9A-Za-z\-~]*(\.[0-9A-Za-z\-~]+)*)))?` +
-		`(\+([0-9A-Za-z\-~]+(\.[0-9A-Za-z\-~]+)*))??$`)
-})
-
-var trimPattern = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(\d\.\d+)(?:\.\d+|[a-z]+\d)`) })
-
 func (p *plan) run(d *doc, m map[string]any, source string) int {
 	run := d.obj(m, "run")
 	code := looseInt(d, run, "run", "issues-exit-code", 1)
 	looseInt(d, run, "run", "concurrency", 0)
-	checkTimeout(d, run)
+	p.timeout = checkTimeout(d, run)
 	checkChoice(d, run, "modules-download-mode", "invalid modules download path %s, only (mod|readonly|vendor) allowed", "mod", "readonly", "vendor")
+	p.mod = d.str(run, "modules-download-mode")
 	checkChoice(d, run, "relative-path-mode", "get base path: unknown relative path mode: %s", "gomod", "gitroot", "cfg", "wd")
 	checkSortOrder(d, d.obj(m, "output"))
 	p.keyNotes(d, m, source)
@@ -79,17 +70,30 @@ func looseInt(d *doc, m map[string]any, section, key string, def int) int {
 	return def
 }
 
-func checkTimeout(d *doc, run map[string]any) {
+func checkTimeout(d *doc, run map[string]any) time.Duration {
 	switch v := run["timeout"].(type) {
-	case nil, bool, int, int64, float64:
+	case bool:
+		if v {
+			return 1
+		}
+	case int:
+		return time.Duration(v)
+	case int64:
+		return time.Duration(v)
+	case float64:
+		return time.Duration(v)
 	case string:
-		if _, err := time.ParseDuration(v); err != nil {
+		t, err := time.ParseDuration(v)
+		if err != nil {
 			msg, _, _ := strings.Cut(err.Error(), ` "`)
 			d.failf("timeout", "error decoding 'run.timeout': %s", msg)
 		}
+		return t
+	case nil:
 	default:
 		d.failf("timeout", "'run.timeout' expected type 'time.Duration', got unconvertible type '%T', value: '%v'", v, v)
 	}
+	return 0
 }
 
 func checkChoice(d *doc, m map[string]any, key, format string, allowed ...string) {
@@ -143,74 +147,237 @@ func checkSortOrder(d *doc, output map[string]any) {
 	}
 }
 
-func trimGoVersion(v string) string {
-	if m := trimPattern().FindStringSubmatch(v); m != nil {
-		return m[1]
-	}
-	return v
+type semVer struct {
+	segments   []int64
+	prerelease string
 }
 
-type goVer struct {
-	segments []int64
-	pre      string
+func isASCIIDigit(b byte) bool {
+	return b >= '0' && b <= '9'
 }
 
-func parseGoVersion(v string) (goVer, bool) {
-	m := goVersionPattern().FindStringSubmatch(v)
-	if m == nil {
-		return goVer{}, false
+func isASCIILower(b byte) bool {
+	return b >= 'a' && b <= 'z'
+}
+
+func isVersionIdentChar(b byte) bool {
+	return isASCIIDigit(b) || isASCIILower(b) || (b >= 'A' && b <= 'Z') || b == '-' || b == '~'
+}
+
+func normalizeGoVersion(s string) string {
+	for i := 0; i < len(s); i++ {
+		if !isASCIIDigit(s[i]) || i+1 >= len(s) || s[i+1] != '.' {
+			continue
+		}
+		k := i + 2
+		for k < len(s) && isASCIIDigit(s[k]) {
+			k++
+		}
+		if k == i+2 || k >= len(s) {
+			continue
+		}
+		if s[k] == '.' && k+1 < len(s) && isASCIIDigit(s[k+1]) {
+			return s[i:k]
+		}
+		m := k
+		for m < len(s) && isASCIILower(s[m]) {
+			m++
+		}
+		if m > k && m < len(s) && isASCIIDigit(s[m]) {
+			return s[i:k]
+		}
 	}
-	var out goVer
-	for s := range strings.SplitSeq(m[1], ".") {
-		n, err := strconv.ParseInt(s, 10, 64)
+	return s
+}
+
+func validDotIdents(s string) bool {
+	if s == "" {
+		return false
+	}
+	for part := range strings.SplitSeq(s, ".") {
+		if part == "" {
+			return false
+		}
+		for i := 0; i < len(part); i++ {
+			if !isVersionIdentChar(part[i]) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func parseSemVer(s string) (semVer, bool) {
+	if s == "" {
+		return semVer{}, false
+	}
+	pos := 0
+	if s[0] == 'v' {
+		pos++
+	}
+	var segs []int64
+	for {
+		start := pos
+		for pos < len(s) && isASCIIDigit(s[pos]) {
+			pos++
+		}
+		if pos == start {
+			return semVer{}, false
+		}
+		n, err := strconv.ParseInt(s[start:pos], 10, 64)
 		if err != nil {
-			return goVer{}, false
+			return semVer{}, false
 		}
-		out.segments = append(out.segments, n)
+		segs = append(segs, n)
+		if pos < len(s) && s[pos] == '.' {
+			pos++
+			continue
+		}
+		break
 	}
-	out.pre = m[7]
-	if out.pre == "" {
-		out.pre = m[4]
+	var pre string
+	if pos < len(s) && s[pos] != '+' {
+		end := strings.IndexByte(s[pos:], '+')
+		if end < 0 {
+			end = len(s)
+		} else {
+			end += pos
+		}
+		rawPre := s[pos:end]
+		if rawPre == "-" {
+			pre = "-"
+		} else if rawPre[0] == '-' {
+			body := rawPre[1:]
+			if !validDotIdents(body) {
+				return semVer{}, false
+			}
+			pre = body
+		} else {
+			if isASCIIDigit(rawPre[0]) || !validDotIdents(rawPre) {
+				return semVer{}, false
+			}
+			pre = rawPre
+		}
+		pos = end
 	}
-	return out, true
+	if pos < len(s) && s[pos] == '+' {
+		if !validDotIdents(s[pos+1:]) {
+			return semVer{}, false
+		}
+	}
+	return semVer{segments: segs, prerelease: pre}, true
 }
 
-func (a goVer) less(b goVer) bool {
-	for i := range max(len(a.segments), len(b.segments), 3) {
-		x, y := segment(a.segments, i), segment(b.segments, i)
-		if x != y {
-			return x < y
+func parseNumericIdent(s string) (int64, bool) {
+	if s == "" {
+		return 0, false
+	}
+	for i := 0; i < len(s); i++ {
+		if !isASCIIDigit(s[i]) {
+			return 0, false
 		}
 	}
-	return a.pre != "" && b.pre == ""
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	return n, true
 }
 
-func segment(s []int64, i int) int64 {
-	if i < len(s) {
-		return s[i]
+func compareSemVer(a, b semVer) int {
+	n := max(len(a.segments), len(b.segments))
+	for i := range n {
+		var av, bv int64
+		if i < len(a.segments) {
+			av = a.segments[i]
+		}
+		if i < len(b.segments) {
+			bv = b.segments[i]
+		}
+		if av < bv {
+			return -1
+		}
+		if av > bv {
+			return 1
+		}
+	}
+	if a.prerelease == b.prerelease {
+		return 0
+	}
+	if a.prerelease == "" {
+		return 1
+	}
+	if b.prerelease == "" {
+		return -1
+	}
+	ap := strings.Split(a.prerelease, ".")
+	bp := strings.Split(b.prerelease, ".")
+	limit := min(len(ap), len(bp))
+	for i := range limit {
+		if ap[i] == bp[i] {
+			continue
+		}
+		an, aNum := parseNumericIdent(ap[i])
+		bn, bNum := parseNumericIdent(bp[i])
+		switch {
+		case aNum && bNum:
+			if an < bn {
+				return -1
+			}
+			if an > bn {
+				return 1
+			}
+		case aNum:
+			return -1
+		case bNum:
+			return 1
+		default:
+			if c := strings.Compare(ap[i], bp[i]); c != 0 {
+				return c
+			}
+		}
+	}
+	if len(ap) < len(bp) {
+		if _, isNum := parseNumericIdent(bp[len(ap)]); isNum {
+			return -1
+		}
+		return 1
+	}
+	if len(ap) > len(bp) {
+		if _, isNum := parseNumericIdent(ap[len(bp)]); isNum {
+			return 1
+		}
+		return -1
 	}
 	return 0
 }
 
-func checkGoVersion(d *doc, v string) bool {
-	target, ok := parseGoVersion(trimGoVersion(v))
+func checkGoVersion(d *doc, raw string) bool {
+	trimmed := normalizeGoVersion(raw)
+	target, ok := parseSemVer(trimmed)
 	if !ok {
-		d.failf("go", "malformed version: %s", trimGoVersion(v))
+		d.failf("go", "malformed version: %s", trimmed)
 		return false
 	}
 	lang := version.Lang(runtime.Version())
-	built, ok := parseGoVersion(strings.TrimPrefix(lang, "go"))
-	if ok && built.less(target) {
-		d.failf("go", "the Go language version (%s) used to build vxlint is lower than the targeted Go version (%s)", lang, v)
+	cur, ok := parseSemVer(strings.TrimPrefix(lang, "go"))
+	if ok && compareSemVer(cur, target) < 0 {
+		d.failf("go", "the Go language version (%s) used to build vxlint is lower than the targeted Go version (%s)", lang, raw)
 		return false
 	}
 	return true
 }
 
-func goAtLeast(v, limit string) bool {
-	a, ok := parseGoVersion(v)
-	b, _ := parseGoVersion(limit)
-	return ok && !a.less(b)
+func goAtLeast(raw, floor string) bool {
+	target, ok := parseSemVer(strings.TrimPrefix(raw, "go"))
+	if !ok {
+		return false
+	}
+	minVer, ok := parseSemVer(floor)
+	if !ok {
+		return false
+	}
+	return compareSemVer(target, minVer) >= 0
 }
 
 func (p *plan) dropLoopclosure() {

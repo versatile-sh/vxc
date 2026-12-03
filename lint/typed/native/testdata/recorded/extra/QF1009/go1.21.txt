@@ -11,11 +11,3 @@ QF1009 shapes/shapes.go:26:6..402: "probably want to use time.Time.Equal instead
 QF1009 shapes/shapes.go:27:6..424: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:27:6..424 -> "time.Time{}.Equal(a)"]
 QF1009 shapes/shapes.go:28:6..438: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:28:6..438 -> "a.Equal(b)"]
 QF1009 shapes/shapes.go:30:5..449: "probably want to use time.Time.Equal instead" category="" url="" fix "Use time.Time.Equal method" [shapes/shapes.go:30:5..449 -> "a.Equal(b)"]
-SA4000 shapes/shapes.go:19:6..281: "identical expressions on the left and right side of the '==' operator" category="" url=""
-SA4000 shapes/shapes.go:20:6..293: "identical expressions on the left and right side of the '==' operator" category="" url=""
-SA4000 shapes/shapes.go:22:6..319: "identical expressions on the left and right side of the '==' operator" category="" url=""
-SA4000 shapes/shapes.go:24:6..344: "identical expressions on the left and right side of the '==' operator" category="" url=""
-ST1000 lib/lib.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/other.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

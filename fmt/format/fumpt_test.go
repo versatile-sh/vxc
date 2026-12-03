@@ -77,40 +77,41 @@ func (r *fumptRefs) assertSound(tb testing.TB, c *format.Checker, name string, s
 	return proved
 }
 
+var fumptCases = []struct {
+	name, src   string
+	want, dirty bool
+}{
+	{"formatted", "package a\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"example.com/x\"\n)\n\n// T is a type.\ntype T struct {\n\tA int // c\n}\n\nfunc f() error {\n\tx, err := g()\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(os.Args, x, 0o7)\n\treturn nil\n}\n", true, false},
+	{"var in func", "package a\n\nfunc f() {\n\tvar x = 1\n\t_ = x\n}\n", false, true},
+	{"var group of one", "package a\n\nvar (\n\tx = 1\n)\n", false, true},
+	{"octal", "package a\n\nconst m = 0755\n", false, true},
+	{"comment spacing", "package a\n\n//Foo does.\nfunc Foo() {}\n", false, false},
+	{"block leading blank", "package a\n\nfunc f() {\n\n\tg()\n}\n", false, true},
+	{"block trailing blank", "package a\n\nfunc f() {\n\tg()\n\n}\n", false, true},
+	{"empty block lines", "package a\n\nfunc f() {\n\n}\n", false, true},
+	{"interface leading blank", "package a\n\ntype I interface {\n\n\tM()\n}\n", false, false},
+	{"field list blank", "package a\n\ntype T struct {\n\n\tA int\n}\n", false, false},
+	{"err check gap", "package a\n\nfunc f() error {\n\terr := g()\n\n\tif err != nil {\n\t\treturn err\n\t}\n\treturn nil\n}\n", false, true},
+	{"adjacent vars", "package a\n\nvar a = 1\nvar b = 2\n", false, true},
+	{"multiline decls touching", "package a\n\nfunc f() {\n\tg()\n}\nfunc h() {\n\tg()\n}\n", false, false},
+	{"std after third party", "package a\n\nimport (\n\t\"example.com/x\"\n\t\"fmt\"\n)\n\nvar _, _ = x.Y, fmt.Sprint\n", false, true},
+	{"std touching third party", "package a\n\nimport (\n\t\"fmt\"\n\t\"example.com/x\"\n)\n\nvar _, _ = x.Y, fmt.Sprint\n", false, false},
+	{"double parens", "package a\n\nvar x = ((1))\n", false, true},
+	{"useless parens", "package a\n\nvar x = (y)\n", false, true},
+	{"assign on next line", "package a\n\nfunc f() {\n\tx :=\n\t\tg()\n\t_ = x\n}\n", false, true},
+	{"composite first on brace line", "package a\n\nvar x = []int{1,\n\t2,\n}\n", false, false},
+	{"composite last on brace line", "package a\n\nvar x = []int{\n\t1,\n\t2}\n", false, false},
+	{"long multiline case", "package a\n\nfunc f(x int) {\n\tswitch x {\n\tcase aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,\n\t\tbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:\n\t}\n}\n", true, false},
+	{"multiline case", "package a\n\nfunc f(x int) {\n\tswitch x {\n\tcase 1,\n\t\t2:\n\t}\n}\n", false, false},
+	{"signature closing", "package a\n\nfunc f(\n\ta int,\n\tb int) {\n\tg()\n}\n", false, false},
+	{"empty field list split", "package a\n\nfunc f(\n) {\n}\n", false, false},
+	{"diagnose", "package a\n\n//gofumpt:diagnose\n", false, false},
+}
+
 func TestFumptCleanCases(t *testing.T) {
-	cases := []struct {
-		name, src   string
-		want, dirty bool
-	}{
-		{"formatted", "package a\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"example.com/x\"\n)\n\n// T is a type.\ntype T struct {\n\tA int // c\n}\n\nfunc f() error {\n\tx, err := g()\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(os.Args, x, 0o7)\n\treturn nil\n}\n", true, false},
-		{"var in func", "package a\n\nfunc f() {\n\tvar x = 1\n\t_ = x\n}\n", false, true},
-		{"var group of one", "package a\n\nvar (\n\tx = 1\n)\n", false, true},
-		{"octal", "package a\n\nconst m = 0755\n", false, true},
-		{"comment spacing", "package a\n\n//Foo does.\nfunc Foo() {}\n", false, false},
-		{"block leading blank", "package a\n\nfunc f() {\n\n\tg()\n}\n", false, true},
-		{"block trailing blank", "package a\n\nfunc f() {\n\tg()\n\n}\n", false, true},
-		{"empty block lines", "package a\n\nfunc f() {\n\n}\n", false, true},
-		{"interface leading blank", "package a\n\ntype I interface {\n\n\tM()\n}\n", false, false},
-		{"field list blank", "package a\n\ntype T struct {\n\n\tA int\n}\n", false, false},
-		{"err check gap", "package a\n\nfunc f() error {\n\terr := g()\n\n\tif err != nil {\n\t\treturn err\n\t}\n\treturn nil\n}\n", false, true},
-		{"adjacent vars", "package a\n\nvar a = 1\nvar b = 2\n", false, true},
-		{"multiline decls touching", "package a\n\nfunc f() {\n\tg()\n}\nfunc h() {\n\tg()\n}\n", false, false},
-		{"std after third party", "package a\n\nimport (\n\t\"example.com/x\"\n\t\"fmt\"\n)\n\nvar _, _ = x.Y, fmt.Sprint\n", false, true},
-		{"std touching third party", "package a\n\nimport (\n\t\"fmt\"\n\t\"example.com/x\"\n)\n\nvar _, _ = x.Y, fmt.Sprint\n", false, false},
-		{"double parens", "package a\n\nvar x = ((1))\n", false, true},
-		{"useless parens", "package a\n\nvar x = (y)\n", false, true},
-		{"assign on next line", "package a\n\nfunc f() {\n\tx :=\n\t\tg()\n\t_ = x\n}\n", false, true},
-		{"composite first on brace line", "package a\n\nvar x = []int{1,\n\t2,\n}\n", false, false},
-		{"composite last on brace line", "package a\n\nvar x = []int{\n\t1,\n\t2}\n", false, false},
-		{"long multiline case", "package a\n\nfunc f(x int) {\n\tswitch x {\n\tcase aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,\n\t\tbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:\n\t}\n}\n", true, false},
-		{"multiline case", "package a\n\nfunc f(x int) {\n\tswitch x {\n\tcase 1,\n\t\t2:\n\t}\n}\n", false, false},
-		{"signature closing", "package a\n\nfunc f(\n\ta int,\n\tb int) {\n\tg()\n}\n", false, false},
-		{"empty field list split", "package a\n\nfunc f(\n) {\n}\n", false, false},
-		{"diagnose", "package a\n\n//gofumpt:diagnose\n", false, false},
-	}
 	refs := newFumptRefs(t)
 	var c format.Checker
-	for _, tc := range cases {
+	for _, tc := range fumptCases {
 		src := []byte(tc.src)
 		if got := c.FumptClean(src, fumptOpts, true, false); got != tc.want {
 			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)

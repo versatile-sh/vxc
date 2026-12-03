@@ -7,7 +7,3 @@ SA4000 CheckLhsRhsIdentical/CheckLhsRhsIdentical.go:33:5..520: "identical expres
 SA4000 CheckLhsRhsIdentical/CheckLhsRhsIdentical.go:36:5..579: "identical expressions on the left and right side of the '&' operator" category="" url=""
 SA4000 CheckLhsRhsIdentical/CheckLhsRhsIdentical.go:39:5..666: "identical expressions on the left and right side of the '==' operator" category="" url=""
 SA4000 CheckLhsRhsIdentical/CheckLhsRhsIdentical.go:60:5..911: "identical expressions on the left and right side of the '==' operator" category="" url=""
-ST1000 CheckLhsRhsIdentical/CheckLhsRhsIdentical.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckLhsRhsIdentical/cgo.go:1:1..1:12: "at least one file in a package should have a package comment" category="" url=""
-ST1000 go-build/51/51e105965ba90f1cbd4bc81fa3be9cc7456f1508a367ac56c9bee3a8ab8365ba-d:5:1..5:12: "at least one file in a package should have a package comment" category="" url=""
-ST1000 go-build/79/7960f1e7ac58c4dc95d541d6b5b110cec45a39f4309519fc91e619d4045f909d-d:1:1..1:12: "at least one file in a package should have a package comment" category="" url=""

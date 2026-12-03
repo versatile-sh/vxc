@@ -1,0 +1,2 @@
+SA1015 CheckLeakyTimeTick/CheckLeakyTimeTick.go:12:12..123: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
+SA1015 CheckLeakyTimeTick/CheckLeakyTimeTick.go:21:12..247: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""

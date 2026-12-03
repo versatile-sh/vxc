@@ -1,7 +1,7 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (104)
+Migrated (108)
   depguard -> import-policy
   lll -> max-line-length
   dogsled -> blank-assign
@@ -13,6 +13,10 @@ Migrated (104)
   nolintlint -> nolint-unused
   asasalint -> typed: asasalint
   asciicheck -> typed: asciicheck
+  err113 -> typed: err113
+  forcetypeassert -> typed: forcetypeassert
+  gochecknoglobals -> typed: gochecknoglobals
+  noinlineerr -> typed: noinlineerr
   bidichk -> typed: bidichk
   bodyclose -> typed: bodyclose
   containedctx -> typed: containedctx
@@ -112,7 +116,7 @@ Partial (0)
 Unsupported: keep running the original linter for these (1)
   (every other linter): enable-all or default all turns on linters vxlint does not have
 
-Totals: migrated=104 partial=0 unsupported=1
+Totals: migrated=108 partial=0 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -157,6 +161,7 @@ typed:
   - dupword
   - durationcheck
   - embeddedstructfieldcheck
+  - err113
   - errcheck
   - errchkjson
   - errname
@@ -166,10 +171,12 @@ typed:
   - exptostd
   - fatcontext
   - forbidigo
+  - forcetypeassert
   - funcorder
   - funlen
   - ginkgolinter
   - gocheckcompilerdirectives
+  - gochecknoglobals
   - gochecksumtype
   - gocognit
   - goconst
@@ -207,6 +214,7 @@ typed:
   - nilnil
   - nlreturn
   - noctx
+  - noinlineerr
   - nosprintfhostport
   - paralleltest
   - perfsprint
@@ -240,3 +248,6 @@ typed:
   - wsl
 typed-options:
   staticcheck: {}
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: strict

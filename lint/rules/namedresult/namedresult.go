@@ -86,7 +86,7 @@ func hasNamedResults(t shallow.Tree) bool {
 
 // Check runs the rule on one file; generated files are skipped, as golangci-lint's generated "strict" exclusion does.
 func (r Rule) Check(f port.File, report port.Report) {
-	if ast.IsGenerated(f.AST) {
+	if f.Generated {
 		return
 	}
 	var env *fileEnv

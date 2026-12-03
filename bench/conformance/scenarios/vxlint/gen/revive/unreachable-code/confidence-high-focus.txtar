@@ -1,0 +1,25 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with confidence-high for unreachable-code on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+confidence = 0.99
+[rule.unreachable-code]
+-- a.go --
+package m
+
+func Uc() int {
+	return 1
+	println()
+	return 2
+}
+-- other.go --
+package m
+
+func Other() {}

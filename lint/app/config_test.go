@@ -63,7 +63,11 @@ func TestConfigIsFoundFromASubfolderAndCanBeIgnoredOrNamed(t *testing.T) {
 	if out, _, err := lint(sub); err != nil || out != "" {
 		t.Fatalf("discovery: out=%q err=%v", out, err)
 	}
-	if _, _, err := lint("-no-config", sub); !errors.Is(err, app.ErrFindings) {
+	bad := fixture(t, map[string]string{"m.go": missing, ".vxlint.yml": "rules:\n  nope: off\n"})
+	if _, _, err := lint(bad); err == nil || errors.Is(err, app.ErrFindings) {
+		t.Fatalf("a bad file must fail: %v", err)
+	}
+	if _, _, err := lint("-no-config", "-rules", "none", bad); err != nil {
 		t.Fatalf("-no-config: %v", err)
 	}
 	if out, _, err := lint("-config", filepath.Join(dir, "other.yml"), sub); err != nil || !strings.Contains(out, "warning:") {
@@ -71,6 +75,22 @@ func TestConfigIsFoundFromASubfolderAndCanBeIgnoredOrNamed(t *testing.T) {
 	}
 	if _, _, err := lint("-config", "x.yml", "-no-config", sub); err == nil || errors.Is(err, app.ErrFindings) {
 		t.Fatalf("both flags: %v", err)
+	}
+}
+
+func TestNoConfigRunsTheGolangciLintDefaultSetNotTheHouseRules(t *testing.T) {
+	src := "package m\n\nimport \"os\"\n\nfunc Missing() { os.Remove(\"x\") }\n\nfunc init() {}\n"
+	for name, args := range map[string][]string{"no file": nil, "-no-config": {"-no-config"}} {
+		t.Run(name, func(t *testing.T) {
+			dir := fixture(t, map[string]string{"m.go": src, ".vxlint.yml": "rules:\n  nope: off\n"})
+			if name == "no file" {
+				os.Remove(filepath.Join(dir, ".vxlint.yml"))
+			}
+			out, _, err := lint(append(args, "-explain-config", dir)...)
+			if !errors.Is(err, app.ErrFindings) || !strings.Contains(out, "Error return value of `os.Remove` is not checked") || strings.Contains(out, "doc-comment") || strings.Contains(out, "no-init") || strings.Contains(out, "gochecknoinits") {
+				t.Fatalf("out=%q err=%v", out, err)
+			}
+		})
 	}
 }
 
@@ -110,7 +130,7 @@ func TestInvalidConfigIsAUsageErrorWithItsLine(t *testing.T) {
 
 func TestNolintSuppressesAndUnusedIsOptIn(t *testing.T) {
 	src := "package m\n\n//nolint:revive\nfunc Missing() {}\n\n//nolint:no-init\nfunc Other() {}\n\n//nolint\nfunc Third() {}\n"
-	dir := fixture(t, map[string]string{"m.go": src})
+	dir := fixture(t, map[string]string{"m.go": src, ".vxlint.yml": "rules: {}\n"})
 	out, _, err := lint(dir)
 	if !errors.Is(err, app.ErrFindings) || !strings.Contains(out, "m.go:7:6: exported Other has no doc comment") || !strings.Contains(out, "exported Missing") || strings.Contains(out, "Third") {
 		t.Fatalf("out=%q err=%v", out, err)
@@ -125,7 +145,7 @@ func TestNolintSuppressesAndUnusedIsOptIn(t *testing.T) {
 }
 
 func TestFormatsPrintTheSameFindings(t *testing.T) {
-	dir := fixture(t, map[string]string{"m.go": missing})
+	dir := fixture(t, map[string]string{"m.go": missing, ".vxlint.yml": "rules: {}\n"})
 	out, _, _ := lint("-format", "json", dir)
 	var rows []map[string]any
 	if err := json.Unmarshal([]byte(out), &rows); err != nil || len(rows) != 1 || rows[0]["rule"] != "doc-comment" || rows[0]["severity"] != "error" || rows[0]["line"] != float64(3) {

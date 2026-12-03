@@ -1,0 +1,3 @@
+exhaustive test/check/typeswitch/gostd/file.go:37:2..0: "missing cases in type switch: *types.Basic, *types.Pointer" category="" url=""
+exhaustive test/check/typeswitch/gostd/file.go:69:2..0: "missing cases in type switch: *net.IPAddr, *net.IPNet, *net.TCPAddr, *net.UDPAddr, *net.UnixAddr" category="" url=""
+exhaustive test/check/typeswitch/gostd/file.go:72:2..0: "missing cases in type switch: *net.IPNet" category="" url=""

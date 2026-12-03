@@ -4,7 +4,6 @@ package adrref
 
 import (
 	"bytes"
-	"go/ast"
 	"regexp"
 	"strings"
 	"sync"
@@ -48,7 +47,7 @@ func (Rule) CheckStore(t shallow.Tree, report port.Report) bool {
 
 // Bodies asks for the bodies that hold a string literal with "adr" in it, the only text in a body the rule reads.
 func (Rule) Bodies(f port.File) port.Need {
-	if ast.IsGenerated(f.AST) {
+	if f.Generated {
 		return port.Need{}
 	}
 	return port.Need{Literal: hasADR[[]byte]}

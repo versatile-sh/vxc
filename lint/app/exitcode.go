@@ -2,7 +2,10 @@ package app
 
 import "errors"
 
-const configErrorStatus = 3
+const (
+	configErrorStatus = 3
+	loggedErrorStatus = 7
+)
 
 type findingsError struct{ code int }
 

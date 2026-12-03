@@ -3,6 +3,7 @@ package importpolicy
 import (
 	"strings"
 	"sync"
+	"sync/atomic"
 	"unicode/utf8"
 )
 
@@ -34,7 +35,12 @@ type glob struct {
 	fixedBoth bool
 }
 
-var compiled sync.Map
+const maxCompiled = 1024
+
+var (
+	compiled sync.Map
+	stored   atomic.Int64
+)
 
 func compile(pattern string) *glob {
 	if g, ok := compiled.Load(pattern); ok {
@@ -42,7 +48,13 @@ func compile(pattern string) *glob {
 	}
 	g, _ := parseGlob([]rune(pattern), 0, false)
 	g.shape()
-	actual, _ := compiled.LoadOrStore(pattern, &g)
+	if stored.Load() >= maxCompiled {
+		return &g
+	}
+	actual, loaded := compiled.LoadOrStore(pattern, &g)
+	if !loaded {
+		stored.Add(1)
+	}
 	return actual.(*glob)
 }
 

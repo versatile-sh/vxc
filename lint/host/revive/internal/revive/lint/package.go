@@ -26,6 +26,7 @@ type Package struct {
 	goVersion *goversion.Version
 	typesPkg  *types.Package
 	typesInfo *types.Info
+	importer  types.Importer
 	// sortable is the set of types in the package that implement sort.Interface.
 	sortable map[string]bool
 	// main is whether this is a "main" package.
@@ -107,6 +108,48 @@ func (p *Package) Sortable() map[string]bool {
 	return p.sortable
 }
 
+var (
+	importerOnce sync.Once
+	importerMu   sync.Mutex
+	importerImp  types.ImporterFrom
+)
+
+// UseDefaultImporter replaces the shared fallback importer and returns a function restoring the previous one.
+func UseDefaultImporter(imp types.ImporterFrom) func() {
+	sharedImporter()
+	importerMu.Lock()
+	defer importerMu.Unlock()
+	prev := importerImp
+	importerImp = imp
+	return func() {
+		importerMu.Lock()
+		defer importerMu.Unlock()
+		importerImp = prev
+	}
+}
+
+func sharedImporter() types.Importer {
+	importerOnce.Do(func() {
+		importerImp = importer.Default().(types.ImporterFrom)
+	})
+	return lockedImporter{mu: &importerMu, imp: importerImp}
+}
+
+type lockedImporter struct {
+	mu  *sync.Mutex
+	imp types.ImporterFrom
+}
+
+func (l lockedImporter) Import(path string) (*types.Package, error) {
+	return l.ImportFrom(path, "", 0)
+}
+
+func (l lockedImporter) ImportFrom(path, dir string, mode types.ImportMode) (*types.Package, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.imp.ImportFrom(path, dir, mode)
+}
+
 // TypeCheck performs type checking for given package.
 func (p *Package) TypeCheck() error {
 	p.mu.Lock()
@@ -120,7 +163,7 @@ func (p *Package) TypeCheck() error {
 	config := &types.Config{
 		// By setting a no-op error reporter, the type checker does as much work as possible.
 		Error:    func(error) {},
-		Importer: importer.Default(),
+		Importer: chainImporter{first: p.importer, then: sharedImporter()},
 	}
 	info := &types.Info{
 		Types:  map[ast.Expr]types.TypeAndValue{},
@@ -250,4 +293,15 @@ func getSortableMethodFlagForFunction(fn *ast.FuncDecl) sortableMethodsFlags {
 	default:
 		return 0
 	}
+}
+
+type chainImporter struct{ first, then types.Importer }
+
+func (c chainImporter) Import(path string) (*types.Package, error) {
+	if c.first != nil {
+		if pkg, err := c.first.Import(path); err == nil && pkg != nil {
+			return pkg, nil
+		}
+	}
+	return c.then.Import(path)
 }

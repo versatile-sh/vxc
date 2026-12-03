@@ -1,10 +1,3 @@
-SA4000 CheckYodaConditions/CheckYodaConditions.go:11:5..153: "identical expressions on the left and right side of the '==' operator" category="" url=""
-SA4000 CheckYodaConditions/CheckYodaConditions.go:14:5..172: "identical expressions on the left and right side of the '==' operator" category="" url=""
-SA9003 CheckYodaConditions/CheckYodaConditions.go:11:2..153: "empty branch" category="" url=""
-SA9003 CheckYodaConditions/CheckYodaConditions.go:14:2..182: "empty branch" category="" url=""
-SA9003 CheckYodaConditions/CheckYodaConditions.go:5:2..70: "empty branch" category="" url=""
-SA9003 CheckYodaConditions/CheckYodaConditions.go:7:2..103: "empty branch" category="" url=""
-SA9003 CheckYodaConditions/CheckYodaConditions.go:9:2..135: "empty branch" category="" url=""
 ST1017 CheckYodaConditions/CheckYodaConditions.go:14:17..182: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [CheckYodaConditions/CheckYodaConditions.go:14:17..182 -> "y == 0"]
 ST1017 CheckYodaConditions/CheckYodaConditions.go:5:5..70: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [CheckYodaConditions/CheckYodaConditions.go:5:5..70 -> "x == \"\""]
 ST1017 CheckYodaConditions/CheckYodaConditions.go:7:5..103: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [CheckYodaConditions/CheckYodaConditions.go:7:5..103 -> "y == 0"]

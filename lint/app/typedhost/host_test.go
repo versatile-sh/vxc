@@ -7,8 +7,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -85,11 +87,26 @@ func TestConcurrentRunsKeepTheirOwnSettings(t *testing.T) {
 	wg.Wait()
 }
 
+var socks atomic.Int64
+
+func shortSock(t *testing.T) string {
+	t.Helper()
+	sock := filepath.Join("/tmp", "vxd-"+strconv.Itoa(os.Getpid())+"-"+strconv.FormatInt(socks.Add(1), 10)+".sock")
+	_ = os.Remove(sock)
+	t.Cleanup(func() { _ = os.Remove(sock) })
+	return sock
+}
+
 func serveOn(t *testing.T, sock string, idle time.Duration) <-chan error {
 	t.Helper()
 	done := make(chan error, 1)
 	go func() { done <- Host{}.Serve(sock, idle) }()
-	for range 200 {
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); {
+		select {
+		case err := <-done:
+			t.Fatalf("daemon exited before it listened: %v", err)
+		default:
+		}
 		if c, err := net.Dial("unix", sock); err == nil {
 			_ = c.Close()
 			return done
@@ -104,7 +121,7 @@ func TestSilentClientDoesNotBlockTheDaemon(t *testing.T) {
 	old := requestTimeout
 	requestTimeout = 200 * time.Millisecond
 	t.Cleanup(func() { requestTimeout = old })
-	sock := filepath.Join(t.TempDir(), "d.sock")
+	sock := shortSock(t)
 	done := serveOn(t, sock, time.Minute)
 	silent, err := net.Dial("unix", sock)
 	if err != nil {
@@ -126,7 +143,7 @@ func TestSilentClientDoesNotBlockTheDaemon(t *testing.T) {
 }
 
 func TestExitingDaemonKeepsASuccessorsSocket(t *testing.T) {
-	sock := filepath.Join(t.TempDir(), "d.sock")
+	sock := shortSock(t)
 	oldDone := serveOn(t, sock, 300*time.Millisecond)
 	if err := os.Remove(sock); err != nil {
 		t.Fatal(err)

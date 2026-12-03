@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxc.schema.json
 lint:
-  typed: [govet, staticcheck]
+  typed: [govet, staticcheck, unused]
   categories: {perf: error}
   options:
     forbid-call:
@@ -36,6 +36,10 @@ lint:
       rules: {env-root: off}
     - files: ["test/cost/cost.go"]
       rules: {slice-remove-in-loop: off}
+    - files: ["lint/typed/native/ir/lift.go"]
+      rules: {slice-remove-in-loop: off}
+    - files: ["lint/typed/native/ir/func.go"]
+      rules: {fmt-on-hot-path: off}
   exclude:
     - fmt/internal/gofmt/rewrite.go
     - fmt/internal/goimports/fix.go
@@ -44,6 +48,57 @@ lint:
     - fmt/internal/goprinter/printer.go
     - lint/host/internal/upstream/**
     - lint/host/revive/internal/revive/**
+    - lint/typed/native/internal/xtools/analysis/**
+    - lint/typed/native/internal/xtools/astutil/**
+    - lint/typed/native/internal/xtools/cursorutil/**
+    - lint/typed/native/internal/xtools/moreiters/**
+    - lint/typed/native/internal/xtools/packagepath/**
+    - lint/typed/native/internal/xtools/refactor/**
+    - lint/typed/native/internal/xtools/stdlib/**
+    - lint/typed/native/internal/xtools/testfiles/**
+    - lint/typed/native/internal/xtools/typeparams/**
+    - lint/typed/native/internal/xtools/typesinternal/**
+    - lint/typed/native/internal/xtools/versions/**
+    - lint/typed/native/internal/analysisutil/**
+    - lint/typed/native/appends/**
+    - lint/typed/native/asmdecl/**
+    - lint/typed/native/assign/**
+    - lint/typed/native/atomic/**
+    - lint/typed/native/atomicalign/**
+    - lint/typed/native/bools/**
+    - lint/typed/native/buildtag/**
+    - lint/typed/native/cgocall/**
+    - lint/typed/native/composite/**
+    - lint/typed/native/deepequalerrors/**
+    - lint/typed/native/defers/**
+    - lint/typed/native/directive/**
+    - lint/typed/native/errorsas/**
+    - lint/typed/native/fieldalignment/**
+    - lint/typed/native/framepointer/**
+    - lint/typed/native/hostport/**
+    - lint/typed/native/httpmux/**
+    - lint/typed/native/httpresponse/**
+    - lint/typed/native/ifaceassert/**
+    - lint/typed/native/loopclosure/**
+    - lint/typed/native/nilfunc/**
+    - lint/typed/native/reflectvaluecompare/**
+    - lint/typed/native/shadow/**
+    - lint/typed/native/shift/**
+    - lint/typed/native/sigchanyzer/**
+    - lint/typed/native/slog/**
+    - lint/typed/native/sortslice/**
+    - lint/typed/native/stdmethods/**
+    - lint/typed/native/stdversion/**
+    - lint/typed/native/stringintconv/**
+    - lint/typed/native/structtag/**
+    - lint/typed/native/testinggoroutine/**
+    - lint/typed/native/tests/**
+    - lint/typed/native/timeformat/**
+    - lint/typed/native/unmarshal/**
+    - lint/typed/native/unreachable/**
+    - lint/typed/native/unusedresult/**
+    - lint/typed/native/waitgroup/**
+    - lint/typed/native/modernize/internal/xtools/**
     - lint/typed/internal/gcshallow/bimport.go
     - lint/typed/internal/gcshallow/iexport.go
     - lint/typed/internal/gcshallow/iimport.go

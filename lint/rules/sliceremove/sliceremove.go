@@ -49,7 +49,7 @@ func (Rule) Visitor() shallow.Visitor { return &visitor{removers: map[string]boo
 
 // Bodies asks for the bodies that call append, slices.Delete or a remover of the file.
 func (Rule) Bodies(f port.File) port.Need {
-	if f.Test || ast.IsGenerated(f.AST) {
+	if f.Test || f.Generated {
 		return port.Need{}
 	}
 	names := astRemovers(f.AST)

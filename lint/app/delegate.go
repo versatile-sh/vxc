@@ -14,8 +14,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -25,13 +27,16 @@ import (
 
 type delegation struct {
 	config      string
+	defaults    bool
 	linters     []string
 	formatters  []string
 	generated   string
 	exitCode    int
+	timeout     time.Duration
 	peerLinters []string
 	base        string
 	output      migrate.Output
+	mod         string
 }
 
 type golangciIssue struct {
@@ -75,6 +80,9 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	}
 	bin, err := exec.LookPath("golangci-lint")
 	if err != nil {
+		if p := pluginLinters(d); len(p) > 0 {
+			return delegated{err: pluginError(d.config, p)}
+		}
 		return delegated{err: fmt.Errorf("%s enables %s, which vxlint does not run and golangci-lint is not installed to run; install it or pass -delegate=false", d.config, strings.Join(d.linters, ", "))}
 	}
 	out, err := exec.CommandContext(ctx, bin, "--version").Output()
@@ -86,15 +94,28 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 		return fail(fmt.Errorf("cannot read its version from %q", bytes.TrimSpace(out)))
 	}
 	v2 := string(m[1]) != "1"
-	cfg, err := delegateSource(ctx, bin, d.config, v2)
+	cfg, converted, err := d.source(ctx, bin, v2)
 	if err != nil {
 		return fail(err)
 	}
-	data, err := migrate.DelegateConfig(cfg, d.linters)
+	linters := d.linters
+	if converted {
+		if linters, err = knownLinters(ctx, bin, linters); err != nil {
+			return fail(err)
+		}
+		if len(linters) == 0 {
+			return delegated{}
+		}
+	}
+	data, err := migrate.DelegateConfig(cfg, linters)
 	if err != nil {
 		return fail(err)
 	}
-	tmp, err := tempConfig(filepath.Dir(d.config), data)
+	dir, err := filepath.Abs(filepath.Dir(d.config))
+	if err != nil {
+		return fail(err)
+	}
+	tmp, err := tempConfig(dir, data)
 	if err != nil {
 		return fail(err)
 	}
@@ -133,6 +154,9 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	err = cmd.Wait()
 	var ee *exec.ExitError
 	if errors.As(err, &ee) && ee.ExitCode() == configErrorStatus {
+		if p := pluginLinters(d); len(p) > 0 && pluginFailure(stderr.String(), p) {
+			return delegated{err: pluginError(d.config, p)}
+		}
 		return delegated{err: configError{err: errors.New(string(bytes.TrimSpace(stderr.Bytes())))}}
 	}
 	if err != nil && (!errors.As(err, &ee) || ee.ExitCode() != 1) {
@@ -142,6 +166,40 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 		return fail(fmt.Errorf("output: %w", decErr))
 	}
 	return delegated{found: found}
+}
+
+func (d *delegation) source(ctx context.Context, bin string, v2 bool) (map[string]any, bool, error) {
+	switch {
+	case !d.defaults:
+		return delegateSource(ctx, bin, d.config, v2)
+	case v2:
+		return map[string]any{"version": "2"}, false, nil
+	}
+	return map[string]any{}, false, nil
+}
+
+func pluginLinters(d *delegation) []string {
+	if d.defaults {
+		return nil
+	}
+	cfg, err := migrate.Read(d.config)
+	if err != nil {
+		return nil
+	}
+	return migrate.CustomPlugins(cfg, d.linters)
+}
+
+func pluginFailure(stderr string, plugins []string) bool {
+	for _, p := range plugins {
+		if strings.Contains(stderr, "plugin("+p+")") && strings.Contains(stderr, "not found") {
+			return true
+		}
+	}
+	return false
+}
+
+func pluginError(config string, plugins []string) error {
+	return configError{err: fmt.Errorf("%s enables %s, a golangci-lint custom plugin (linters.settings.custom): vxc cannot load plugins, and golangci-lint runs one only from a binary built with `golangci-lint custom` or a build that loads .so goplugins; remove it from the config or run such a golangci-lint for it", config, strings.Join(plugins, ", "))}
 }
 
 func decodeIssues(r io.Reader, emit func(golangciIssue)) error {
@@ -184,19 +242,88 @@ func decodeIssues(r io.Reader, emit func(golangciIssue)) error {
 	return nil
 }
 
-func delegateSource(ctx context.Context, bin, config string, v2 bool) (map[string]any, error) {
-	cfg, err := migrate.Read(config)
-	switch {
-	case err != nil:
-		return nil, err
-	case migrate.V2(cfg) == v2:
-		return cfg, nil
-	case !v2:
-		return nil, fmt.Errorf("%s is a version 2 config and the golangci-lint on PATH is version 1", config)
+func knownLinters(ctx context.Context, bin string, linters []string) ([]string, error) {
+	known := map[string]bool{}
+	for _, kind := range []string{"linters", "formatters"} {
+		out, err := exec.CommandContext(ctx, bin, kind, "--json", "--no-config").Output()
+		if err != nil {
+			return nil, fmt.Errorf("listing its %s: %w", kind, err)
+		}
+		var all map[string][]struct {
+			Name string `json:"name"`
+		}
+		if err := json.Unmarshal(out, &all); err != nil {
+			return nil, fmt.Errorf("listing its %s: %w", kind, err)
+		}
+		for _, group := range all {
+			for _, l := range group {
+				known[l.Name] = true
+			}
+		}
 	}
+	var out []string
+	for _, n := range linters {
+		names := []string{n}
+		if !known[n] {
+			var err error
+			if names, err = renamedLinter(ctx, bin, n); err != nil {
+				return nil, err
+			}
+		}
+		for _, m := range names {
+			if !slices.Contains(out, m) {
+				out = append(out, m)
+			}
+		}
+	}
+	return out, nil
+}
+
+func renamedLinter(ctx context.Context, bin, name string) ([]string, error) {
 	dir, err := os.MkdirTemp("", "vxlint-golangci-")
 	if err != nil {
 		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	tmp := filepath.Join(dir, ".golangci.yml")
+	if err := os.WriteFile(tmp, []byte("linters:\n  disable-all: true\n  enable:\n    - "+name+"\n"), 0o600); err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, bin, "migrate", "-c", tmp, "--skip-validation")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return nil, fmt.Errorf("translating %s to version 2: %w: %s", name, err, bytes.TrimSpace(out))
+	}
+	cfg, err := migrate.Read(tmp)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, section := range []string{"linters", "formatters"} {
+		m, _ := cfg[section].(map[string]any)
+		enabled, _ := m["enable"].([]any)
+		for _, e := range enabled {
+			if s, ok := e.(string); ok {
+				out = append(out, s)
+			}
+		}
+	}
+	return out, nil
+}
+
+func delegateSource(ctx context.Context, bin, config string, v2 bool) (map[string]any, bool, error) {
+	cfg, err := migrate.Read(config)
+	switch {
+	case err != nil:
+		return nil, false, err
+	case migrate.V2(cfg) == v2:
+		return cfg, false, nil
+	case !v2:
+		return nil, false, fmt.Errorf("%s is a version 2 config and the golangci-lint on PATH is version 1", config)
+	}
+	dir, err := os.MkdirTemp("", "vxlint-golangci-")
+	if err != nil {
+		return nil, false, err
 	}
 	defer os.RemoveAll(dir)
 	tmp := filepath.Join(dir, filepath.Base(config))
@@ -205,14 +332,15 @@ func delegateSource(ctx context.Context, bin, config string, v2 bool) (map[strin
 		err = os.WriteFile(tmp, src, 0o600)
 	}
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	cmd := exec.CommandContext(ctx, bin, "migrate", "-c", tmp, "--skip-validation")
 	cmd.Dir = dir
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("converting %s to version 2: %w: %s", config, err, bytes.TrimSpace(out))
+		return nil, false, fmt.Errorf("converting %s to version 2: %w: %s", config, err, bytes.TrimSpace(out))
 	}
-	return migrate.Read(tmp)
+	cfg, err = migrate.Read(tmp)
+	return cfg, true, err
 }
 
 func tempConfig(dir string, data []byte) (string, error) {

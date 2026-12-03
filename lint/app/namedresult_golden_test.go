@@ -17,9 +17,7 @@ import (
 
 const namedresultSpecRoot = "../rules/namedresult/testdata/spec"
 
-var namedresultDivergences = map[string]string{
-	"29-type-error": "#528: golangci-lint reports only the typecheck issues when a package does not type-check; vxlint reports the named results of the files it parses and prints no typecheck line",
-}
+var namedresultDivergences = map[string]string{}
 
 var namedresultFailures = map[string]string{
 	"17-report-error-in-defer-quoted-hex-string": "as bool",

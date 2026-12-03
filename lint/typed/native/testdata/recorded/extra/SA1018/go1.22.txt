@@ -1,0 +1,8 @@
+SA1018 shapes/shapes.go:13:31..152: "calling strings.Replace with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1018 shapes/shapes.go:14:31..188: "calling strings.Replace with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1018 shapes/shapes.go:17:31..300: "calling strings.Replace with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1018 shapes/shapes.go:18:45..347: "calling bytes.Replace with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1018 shapes/shapes.go:19:37..386: "calling strings.Replace with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1018 shapes/shapes.go:20:32..420: "calling bytes.Replace with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1018 shapes/shapes.go:22:32..464: "calling strings.Replace with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1018 shapes/shapes.go:25:17..510: "calling strings.Replace with n == 0 will return no results, did you mean -1?" category="" url=""

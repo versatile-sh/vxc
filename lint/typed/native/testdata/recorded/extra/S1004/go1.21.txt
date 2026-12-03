@@ -9,10 +9,3 @@ S1004 shapes/shapes.go:19:6..367: "should use bytes.Equal(a[1:], []byte(s)) inst
 S1004 shapes/shapes.go:20:6..398: "should use bytes.Equal(a, b) instead" category="" url="" fix "Simplify use of bytes.Compare" [shapes/shapes.go:20:6..398 -> "bytes.Equal(a, b)"]
 S1004 shapes/shapes.go:26:6..579: "should use bytes.Equal(a, b) instead" category="" url="" fix "Simplify use of bytes.Compare" [shapes/shapes.go:26:6..579 -> "bytes.Equal(a,\n\tb)"]
 S1004 shapes/shapes.go:30:5..608: "should use !bytes.Equal(a, b) instead" category="" url="" fix "Simplify use of bytes.Compare" [shapes/shapes.go:30:5..608 -> "!bytes.Equal(a, b)"]
-ST1000 dotb/dotb.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-ST1000 fakebytes/fakebytes.go:1:1..17: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1001 dotb/dotb.go:3:8..30: "should not use dot imports" category="" url=""
-ST1017 shapes/shapes.go:23:6..487: "don't use Yoda conditions" category="" url="" fix "Un-Yoda-fy" [shapes/shapes.go:23:6..487 -> "bytes.Compare(a, b) == 0"]
-ST1019 shapes/shapes.go:4:2..33: "package \"bytes\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..45 "other import of \"bytes\""

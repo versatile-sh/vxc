@@ -3,5 +3,3 @@ S1023 CheckRedundantReturn/LintRedundantReturn.go:33:2..312: "redundant return s
 S1023 CheckRedundantReturn/LintRedundantReturn.go:38:3..380: "redundant return statement" category="" url=""
 S1023 CheckRedundantReturn/LintRedundantReturn.go:4:2..33: "redundant return statement" category="" url=""
 S1023 CheckRedundantReturn/LintRedundantReturn.go:8:2..91: "redundant return statement" category="" url=""
-ST1000 CheckRedundantBreak/LintRedundantBreak.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckRedundantReturn/LintRedundantReturn.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

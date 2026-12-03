@@ -24,7 +24,7 @@ func (*OptimizeOperandsOrderRule) Apply(file *lint.File, _ lint.Arguments) []lin
 	w := lintOptimizeOperandsOrderExpr{
 		onFailure: onFailure,
 	}
-	ast.Walk(w, file.AST)
+	ast.Walk(&w, file.AST)
 	return failures
 }
 
@@ -39,7 +39,7 @@ type lintOptimizeOperandsOrderExpr struct {
 
 // Visit checks boolean AND and OR expressions to determine
 // if swapping their operands may result in an execution speedup.
-func (w lintOptimizeOperandsOrderExpr) Visit(node ast.Node) ast.Visitor {
+func (w *lintOptimizeOperandsOrderExpr) Visit(node ast.Node) ast.Visitor {
 	binExpr, ok := node.(*ast.BinaryExpr)
 	if !ok {
 		return w

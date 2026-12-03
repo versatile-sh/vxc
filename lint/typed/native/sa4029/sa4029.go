@@ -12,17 +12,19 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports a slice assigned its own conversion to sort.Float64Slice, sort.IntSlice or sort.StringSlice, with
 // the fix that calls the sorting function.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4029",
 	Doc:      "Ineffective attempt at sorting slice",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4029",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 func alternative(name string) string {
 	switch name {
@@ -38,12 +40,12 @@ func alternative(name string) string {
 
 func wanted(name string) bool { return alternative(name) != "" }
 
-func run(pass *analysis.Pass) (any, error) {
-	if pass.Pkg.Path() == "sort" || !check.Visible(pass, "sort") {
-		return nil, nil
+func run(pass *rule.Pass) error {
+	if pass.Pkg.Path() == "sort" || !check.Visible(pass.Analysis(), "sort") {
+		return nil
 	}
 	info := pass.TypesInfo
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.AssignStmt)(nil)}, func(n ast.Node) {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.AssignStmt)(nil)}, func(n ast.Node) {
 		assign := n.(*ast.AssignStmt)
 		if assign.Tok != token.ASSIGN {
 			return
@@ -74,14 +76,14 @@ func run(pass *analysis.Pass) (any, error) {
 		typeName := types.TypeString(types.Unalias(obj.(*types.TypeName).Type()), nil)
 		alt := alternative(typeName)
 		fix := &ast.CallExpr{Fun: &ast.SelectorExpr{X: &ast.Ident{Name: "sort"}, Sel: &ast.Ident{Name: alt}}, Args: []ast.Expr{target}}
-		pass.Report(analysis.Diagnostic{
+		pass.Report(rule.Diagnostic{
 			Pos: assign.Pos(), End: assign.End(),
 			Message: fmt.Sprintf("%s is a type, not a function, and %s doesn't sort your values; consider using sort.%s instead", typeName, check.Render(pass.Fset, assign.Rhs[0]), alt),
-			SuggestedFixes: []analysis.SuggestedFix{{
+			SuggestedFixes: []rule.SuggestedFix{{
 				Message:   fmt.Sprintf("Replace with call to sort.%s", alt),
-				TextEdits: []analysis.TextEdit{{Pos: assign.Pos(), End: assign.End(), NewText: []byte(check.Render(pass.Fset, fix))}},
+				TextEdits: []rule.TextEdit{{Pos: assign.Pos(), End: assign.End(), NewText: []byte(check.Render(pass.Fset, fix))}},
 			}},
 		})
 	})
-	return nil, nil
+	return nil
 }

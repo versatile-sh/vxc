@@ -1,0 +1,2 @@
+exhaustive test/check/swtch/def/file.go:24:2..0: "missing cases in expression switch: x0" category="" url=""
+exhaustive test/check/swtch/def/file.go:33:2..0: "missing cases in expression switch: x0, x1" category="" url=""

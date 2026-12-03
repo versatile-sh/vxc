@@ -1,0 +1,7 @@
+exhaustive test/check/swtch/defrequire/directive1/file.go:13:2..0: "missing cases in expression switch: x1" category="" url=""
+exhaustive test/check/swtch/defrequire/directive1/file.go:33:2..0: "missing cases in expression switch: x1" category="" url=""
+exhaustive test/check/swtch/defrequire/directive1/file.go:33:2..0: "missing default case" category="" url=""
+exhaustive test/check/swtch/defrequire/directive1/file.go:38:2..0: "missing default case" category="" url=""
+exhaustive test/check/swtch/defrequire/directive1/file.go:53:2..0: "missing cases in expression switch: x1" category="" url=""
+exhaustive test/check/swtch/defrequire/directive1/file.go:53:2..0: "missing default case" category="" url=""
+exhaustive test/check/swtch/defrequire/directive1/file.go:58:2..0: "missing default case" category="" url=""

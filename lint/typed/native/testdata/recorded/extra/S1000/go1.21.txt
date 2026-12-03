@@ -19,9 +19,3 @@ S1000 shapes/shapes.go:86:3..739: "should use a simple channel send/receive inst
 S1000 shapes/shapes.go:91:3..791: "should use a simple channel send/receive instead of select with a single case" category="" url=""
 S1000 shapes/shapes.go:96:3..838: "should use a simple channel send/receive instead of select with a single case" category="" url=""
 S1000 shapes/shapes.go:9:2..157: "should use for range instead of for { select {} }" category="" url=""
-SA5004 shapes/shapes.go:44:3..428: "should not have an empty default case in a for+select loop; the loop will spin" category="" url="" fix "Remove empty default branch" [shapes/shapes.go:44:3..428 -> ""]
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/moved.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-unparam shapes/shapes.go:3:27..0: "selects - out is unused" category="" url=""
-unparam shapes/shapes.go:3:41..0: "selects - xs is unused" category="" url=""

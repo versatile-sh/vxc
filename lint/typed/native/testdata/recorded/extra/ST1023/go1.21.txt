@@ -1,30 +1,3 @@
-QF1011 shapes/shapes.go:10:8..123: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:10:8..123 -> ""]
-QF1011 shapes/shapes.go:11:8..138: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:11:8..138 -> ""]
-QF1011 shapes/shapes.go:12:8..153: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:12:8..153 -> ""]
-QF1011 shapes/shapes.go:13:11..175: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:13:11..175 -> ""]
-QF1011 shapes/shapes.go:14:8..193: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:14:8..193 -> ""]
-QF1011 shapes/shapes.go:15:8..208: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:15:8..208 -> ""]
-QF1011 shapes/shapes.go:16:8..233: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:16:8..233 -> ""]
-QF1011 shapes/shapes.go:17:8..257: "could omit type bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:17:8..257 -> ""]
-QF1011 shapes/shapes.go:18:8..275: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:18:8..275 -> ""]
-QF1011 shapes/shapes.go:19:8..292: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:19:8..292 -> ""]
-QF1011 shapes/shapes.go:20:8..312: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:20:8..312 -> ""]
-QF1011 shapes/shapes.go:21:8..328: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:21:8..328 -> ""]
-QF1011 shapes/shapes.go:22:8..350: "could omit type string from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:22:8..350 -> ""]
-QF1011 shapes/shapes.go:23:8..373: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:23:8..373 -> ""]
-QF1011 shapes/shapes.go:24:8..401: "could omit type float64 from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:24:8..401 -> ""]
-QF1011 shapes/shapes.go:25:8..418: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:25:8..418 -> ""]
-QF1011 shapes/shapes.go:26:8..438: "could omit type rune from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:26:8..438 -> ""]
-QF1011 shapes/shapes.go:27:8..455: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:27:8..455 -> ""]
-QF1011 sys/ext_test.go:4:8..39: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [sys/ext_test.go:4:8..39 -> ""]
-QF1011 sys/sys.go:6:8..56: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [sys/sys.go:6:8..56 -> ""]
-QF1011 sys/sys_test.go:4:8..34: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [sys/sys_test.go:4:8..34 -> ""]
-QF1011 unsafe/unsafe.go:6:8..62: "could omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [unsafe/unsafe.go:6:8..62 -> ""]
-ST1000 lib/lib.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 sys/sys.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 unsafe/unsafe.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1023 shapes/shapes.go:10:8..123: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:10:8..123 -> ""]
 ST1023 shapes/shapes.go:16:8..233: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:16:8..233 -> ""]
 ST1023 shapes/shapes.go:17:8..257: "should omit type bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:17:8..257 -> ""]
@@ -34,5 +7,3 @@ ST1023 shapes/shapes.go:25:8..418: "should omit type int from declaration; it wi
 ST1023 shapes/shapes.go:26:8..438: "should omit type rune from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:26:8..438 -> ""]
 ST1023 shapes/shapes.go:27:8..455: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [shapes/shapes.go:27:8..455 -> ""]
 ST1023 sys/ext_test.go:4:8..39: "should omit type int from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [sys/ext_test.go:4:8..39 -> ""]
-unparam shapes/shapes.go:9:19..0: "decls - s is unused" category="" url=""
-wastedassign unsafe/unsafe.go:6:6..0: "assigned to x, but never used afterwards" category="" url=""
