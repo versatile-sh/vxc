@@ -2,8 +2,6 @@ package typed
 
 import "slices"
 
-// cgoFiles reuses the ordinary package's generated cgo sources for a foreign
-// test variant and keeps that variant's own import graph.
 func (g *graph) cgoFiles(compiled map[string][]string, p *Package) []string {
 	if files := compiled[p.ID]; len(files) != 0 {
 		return files

@@ -90,8 +90,7 @@ type Stats struct {
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
-// Uncompiled marks a dependency that was checked without its cgo files; Broken lists the packages that failed to check, sorted.
-// Cut is set when analysis stopped after an ill-typed root.
+// Uncompiled marks a dependency checked without its cgo files, Broken the packages that failed to check, Cut a stop after an ill-typed root.
 type Result struct {
 	Findings   []port.Finding
 	Checked    []string

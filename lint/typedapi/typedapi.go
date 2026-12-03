@@ -51,8 +51,7 @@ type Stats struct {
 }
 
 // Outcome is what a typed run reports: findings, the errors that fail the run (Analyzers of them from a failing analyzer),
-// cache warnings, stats, Uncompiled when a dependency fell back without its cgo files, Broken, the packages that failed to check,
-// and Cut when analysis stopped after an ill-typed root.
+// cache warnings, stats, Uncompiled for a cgo fallback, Broken for packages that failed to check, Cut for a stop after an ill-typed root.
 type Outcome struct {
 	Findings   []port.Finding
 	Errors     []string
