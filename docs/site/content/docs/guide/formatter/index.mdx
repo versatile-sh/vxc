@@ -13,7 +13,9 @@ vxfmt runs gofmt (with `-s` and `-r`), gofumpt, goimports, gci and golines in on
 - One parse and one print for a file that is already formatted; any other file goes through each formatter exactly as its command does. [How](/docs/guide/formatter/beyond-gofmt)
 - goimports without the `go` command: package names and missing imports come from go.work, go.mod, `vendor/` and a package index. [Sorting](/docs/guide/formatter/sorting)
 - Parallel by file, with a cache of formatted files keyed by version, config and module context.
-- `-l`, `-w`, `-d`, `-check` and standard input. [CLI](/docs/guide/formatter/cli)
+- `-l`, `-w`, `-d`, `-check` and standard input; `-lines start:end` for range formatting and `-stats` for what the cache saved. [CLI](/docs/guide/formatter/cli)
+- `vxfmt lsp`, a language server for format on save and range formatting. [Editors](/docs/guide/formatter/editors)
+- Long-line splitting (golines) as one more formatter in the same pass. [Configuration](/docs/guide/formatter/configuration#golines)
 - A [`.vxfmt.yml`](/docs/guide/formatter/configuration) in the shape of golangci-lint v2's `formatters:` section, and [`vxfmt migrate`](/docs/guide/formatter/migrate) to convert one.
 
 ## Proof

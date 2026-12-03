@@ -37,7 +37,11 @@ Pin the actions by commit and vxc by tag in your own workflow. The release archi
 
 ## The cache
 
-vxfmt keeps, under the user cache directory (`~/.cache/vxc/fmt` on Linux, or `$VXFMT_CACHE`, or `-cache-dir`), the files it found formatted, keyed by its version, the pinned formatter versions, the Go release, the config and the module context. A file whose size and modification time match is skipped without being read; one whose content matches is skipped without being parsed. On CI a fresh checkout changes modification times, so the content check does the work. `-no-cache` turns it off.
+vxfmt keeps, under the user cache directory (`~/.cache/vxc/fmt` on Linux, or `$VXFMT_CACHE`, or `-cache-dir`), the files it found formatted, keyed by its version, the pinned formatter versions, the Go release, the config and the module context. A file whose size and modification time match is skipped without being read; one whose content matches is skipped without being parsed. On CI a fresh checkout changes modification times, so the content check does the work. `-no-cache` turns it off, and `-stats` prints how many files came from the cache, passed the single pass, were reformatted and changed, so a CI log shows whether the cache restored.
+
+## Only the lines you changed
+
+`-lines start:end` keeps the changes that touch those lines of one file, for a hook or a bot that formats a diff. It formats the file whole and drops the other changes.
 
 ## Pre-commit
 

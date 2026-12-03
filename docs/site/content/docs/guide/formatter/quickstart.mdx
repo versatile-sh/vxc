@@ -23,6 +23,7 @@ Without a configuration file vxfmt runs plain gofmt, as `golangci-lint fmt` does
 vxfmt -l .     # list the files that would change
 vxfmt -d .     # show the changes as a diff
 vxfmt -w .     # write them
+vxfmt -stats . # how many files the cache answered, and how many changed
 ```
 
 To run more formatters, put a `.vxfmt.yml` at the root of the module:

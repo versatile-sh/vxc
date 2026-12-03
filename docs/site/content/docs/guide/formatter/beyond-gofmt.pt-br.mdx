@@ -14,99 +14,7 @@ O vxfmt não tem estilo próprio. Tudo o que ele faz em um arquivo é o que uma 
 |---|---|---|---|
 | Parse por arquivo | um por ferramenta, goimports duas vezes | um por formatador, goimports duas vezes | um quando o arquivo já está formatado |
 | Paralelo | gofmt, gofumpt, gci | não | sim, um worker por núcleo |
-| Subprocessos  | goimports: AR='ar'
-CC='gcc'
-CGO_CFLAGS='-O2 -g'
-CGO_CPPFLAGS=''
-CGO_CXXFLAGS='-O2 -g'
-CGO_ENABLED='1'
-CGO_FFLAGS='-O2 -g'
-CGO_LDFLAGS='-O2 -g'
-CXX='g++'
-GCCGO='gccgo'
-GO111MODULE=''
-GOAMD64='v1'
-GOARCH='amd64'
-GOAUTH='netrc'
-GOBIN='/home/user/.local/share/mise/installs/go/1.27.3/bin'
-GOCACHE='/home/user/.cache/go-build'
-GOCACHEPROG=''
-GODEBUG=''
-GOENV='/home/user/.config/go/env'
-GOEXE=''
-GOEXPERIMENT=''
-GOFIPS140='off'
-GOFLAGS='-trimpath'
-GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build2782074352=/tmp/go-build -gno-record-gcc-switches'
-GOHOSTARCH='amd64'
-GOHOSTOS='linux'
-GOINSECURE=''
-GOMOD='/dev/null'
-GOMODCACHE='/home/user/go/pkg/mod'
-GONOPROXY=''
-GONOSUMDB=''
-GOOS='linux'
-GOPACKAGESDRIVER=''
-GOPATH='/home/user/go'
-GOPRIVATE=''
-GOPROXY='https://proxy.golang.org,direct'
-GOROOT='/home/user/.local/share/mise/installs/go/1.27.3'
-GOSUMDB='sum.golang.org'
-GOTELEMETRY='local'
-GOTELEMETRYDIR='/home/user/.config/go/telemetry'
-GOTMPDIR=''
-GOTOOLCHAIN='auto'
-GOTOOLDIR='/home/user/.local/share/mise/installs/go/1.27.3/pkg/tool/linux_amd64'
-GOVCS=''
-GOVERSION='go1.27.3'
-GOWORK='/home/user/Projects/Versatile/worktrees/vxc-1277-docs/go.work'
-PKG_CONFIG='pkg-config' e  por processo | goimports: AR='ar'
-CC='gcc'
-CGO_CFLAGS='-O2 -g'
-CGO_CPPFLAGS=''
-CGO_CXXFLAGS='-O2 -g'
-CGO_ENABLED='1'
-CGO_FFLAGS='-O2 -g'
-CGO_LDFLAGS='-O2 -g'
-CXX='g++'
-GCCGO='gccgo'
-GO111MODULE=''
-GOAMD64='v1'
-GOARCH='amd64'
-GOAUTH='netrc'
-GOBIN='/home/user/.local/share/mise/installs/go/1.27.3/bin'
-GOCACHE='/home/user/.cache/go-build'
-GOCACHEPROG=''
-GODEBUG=''
-GOENV='/home/user/.config/go/env'
-GOEXE=''
-GOEXPERIMENT=''
-GOFIPS140='off'
-GOFLAGS='-trimpath'
-GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build1275186120=/tmp/go-build -gno-record-gcc-switches'
-GOHOSTARCH='amd64'
-GOHOSTOS='linux'
-GOINSECURE=''
-GOMOD='/dev/null'
-GOMODCACHE='/home/user/go/pkg/mod'
-GONOPROXY=''
-GONOSUMDB=''
-GOOS='linux'
-GOPACKAGESDRIVER=''
-GOPATH='/home/user/go'
-GOPRIVATE=''
-GOPROXY='https://proxy.golang.org,direct'
-GOROOT='/home/user/.local/share/mise/installs/go/1.27.3'
-GOSUMDB='sum.golang.org'
-GOTELEMETRY='local'
-GOTELEMETRYDIR='/home/user/.config/go/telemetry'
-GOTMPDIR=''
-GOTOOLCHAIN='auto'
-GOTOOLDIR='/home/user/.local/share/mise/installs/go/1.27.3/pkg/tool/linux_amd64'
-GOVCS=''
-GOVERSION='go1.27.3'
-GOWORK='/home/user/Projects/Versatile/worktrees/vxc-1277-docs/go.work'
-PKG_CONFIG='pkg-config' por arquivo | nenhum |
+| Subprocessos `go` | goimports: `go env` e `go list` por processo | goimports: `go env` por arquivo | nenhum |
 | Cache de arquivos formatados | não | não | sim, por stat e hash do conteúdo |
 | Ordem dos formatadores | a sua | gofmt, gofumpt, goimports, gci, golines | gofmt, gofumpt, goimports, gci, golines |
 
@@ -115,6 +23,12 @@ PKG_CONFIG='pkg-config' por arquivo | nenhum |
 ## A passada única
 
 Um arquivo passa por parse uma vez. Nessa árvore o vxfmt confere que o goimports não adicionaria, removeria nem reordenaria nada e que o bloco de imports do gci já está no lugar, aplica as regras do gofumpt (ou o `-s` do gofmt) e imprime uma vez. Quando o que foi impresso é igual à entrada, o arquivo está pronto. Qualquer outro arquivo passa por cada formatador em sequência, como fazem os comandos. A passada única só diz "sem mudanças"; um teste de fuzz a compara com a cadeia simples.
+
+{/* i18n-section:960bb8b84a6e */}
+
+## A checagem de tokens
+
+Com apenas gofmt, ou apenas gofumpt, habilitado, um arquivo já formatado é comprovado com o parser e o printer do próprio projeto antes de o pipeline do `go/printer` rodar. A saída é a mesma e o trabalho é menor. `-token-check=false` desliga a checagem para comparar ou para descartá-la.
 
 {/* i18n-section:5622e92d10b9 */}
 
