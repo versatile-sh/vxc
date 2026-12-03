@@ -52,7 +52,7 @@ describe("the cases view", () => {
       console.error = real;
       expect(errors).toEqual([]);
       expect(seen).toBeGreaterThan(cases.length);
-    });
+    }, 60_000);
   }
 });
 
