@@ -20,22 +20,24 @@ import (
 )
 
 // Request asks for one typed run over the module at Root, without tests if NoTests; Stop asks a daemon to exit instead.
+// SkipOnIllTyped stops analysing once a root fails to type-check; the Outcome then has Cut set.
 type Request struct {
-	Root     string
-	Cwd      string
-	Names    []string
-	Off      []string
-	Loader   string
-	CacheDir string
-	NoCache  bool
-	Tags     []string
-	Workers  int
-	Environ  []string
-	Remote   string
-	Settings map[string]map[string]any
-	Build    string
-	Stop     bool
-	NoTests  bool
+	Root           string
+	Cwd            string
+	Names          []string
+	Off            []string
+	Loader         string
+	CacheDir       string
+	NoCache        bool
+	Tags           []string
+	Workers        int
+	Environ        []string
+	Remote         string
+	Settings       map[string]map[string]any
+	Build          string
+	Stop           bool
+	NoTests        bool
+	SkipOnIllTyped bool `json:",omitempty"`
 }
 
 // Stats counts the packages a typed run listed, checked and replayed from the cache.
@@ -49,13 +51,15 @@ type Stats struct {
 }
 
 // Outcome is what a typed run reports: findings, the errors that fail the run (Analyzers of them from a failing analyzer),
-// cache warnings, stats, Uncompiled when a dependency fell back without its cgo files, and Broken, the packages that failed to check.
+// cache warnings, stats, Uncompiled when a dependency fell back without its cgo files, Broken, the packages that failed to check,
+// and Cut when analysis stopped after an ill-typed root.
 type Outcome struct {
 	Findings   []port.Finding
 	Errors     []string
 	Broken     []string `json:",omitempty"`
 	Analyzers  int      `json:",omitempty"`
 	Uncompiled bool     `json:",omitempty"`
+	Cut        bool     `json:",omitempty"`
 	CacheErr   string
 	RemoteErr  string
 	Stats      Stats

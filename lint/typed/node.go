@@ -59,6 +59,7 @@ type node struct {
 	depErrors  bool
 	failed     bool
 	uncompiled bool
+	cut        bool
 
 	analyzerErrs []error
 
@@ -320,6 +321,7 @@ func (n *node) process(ctx context.Context) {
 	n.phase(ctx, "cacheload", func() { hit = n.load() })
 	if hit {
 		nodeHit.Add(1)
+		n.noteIllTyped(slices.ContainsFunc(n.findings, func(f finding) bool { return f.Rule == typecheckRule }))
 		return
 	}
 	if n.mode == modeFacts && n.pkg.Standard && len(n.pkg.CgoFiles) > 0 && len(n.pkg.Compiled) == 0 {
@@ -454,6 +456,7 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 		n.depErrors = true
 		if n.mode == modeFull {
 			n.findings = append(n.findings, n.typecheckFindings(fset, typeErrs)...)
+			n.noteIllTyped(true)
 		}
 	}
 	if n.mode == modeFull || (n.mode != modeSig && len(typeErrs) == 0) {
@@ -611,7 +614,18 @@ func (n *node) decode() error {
 	return nil
 }
 
+func (n *node) noteIllTyped(ill bool) {
+	if ill && n.mode == modeFull && n.g.opts.SkipOnIllTyped {
+		n.g.illTyped.Store(true)
+	}
+}
+
 func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.File, pkg *types.Package, info *types.Info, imports map[string]*types.Package, illTyped bool) error {
+	if n.g.illTyped.Load() {
+		n.cut = true
+		n.g.cut.Store(true)
+		return nil
+	}
 	facts := newFactStore(n, imports)
 	if n.skipsIR() {
 		irSkips.Store(pkg, factless)
