@@ -11,7 +11,7 @@ func golangci(name, category, tags, rules, summary string, files ...string) gen 
 }
 
 func golangciScenarios() []gen {
-	return concat(noInitScenarios(), forbidCallScenarios(), denyImportScenarios(), nolintScenarios(), lintEdgeScenarios(), hostedScenarios(), missingLinterScenarios(), uniqPairScenarios())
+	return concat(noInitScenarios(), forbidCallScenarios(), denyImportScenarios(), nolintScenarios(), lintEdgeScenarios(), hostedScenarios(), unappliedKeyScenarios(), missingLinterScenarios(), uniqPairScenarios())
 }
 
 func concat(lists ...[]gen) []gen {
@@ -378,4 +378,19 @@ func lintEdgeScenarios() []gen {
 func withEnv(g gen, env string) gen {
 	g.env = env
 	return g
+}
+
+func unappliedKeyScenarios() []gen {
+	src := "package m\n\nfunc init() {}\n"
+	var out []gen
+	for _, c := range []struct{ name, key, body, summary string }{
+		{"run-timeout", "run", "  timeout: 5m\n", "run.timeout is set: the findings are the same and vxlint says it does not apply the timeout"},
+		{"run-timeout-0s", "run", "  timeout: 0s\n", "run.timeout at zero: the findings are the same and vxlint says it does not apply the timeout"},
+	} {
+		g := golangci("unapplied/"+c.name, Finding, "config unapplied read-through", "", c.summary, "a.go", src,
+			".golangci.yml", "version: \"2\"\n"+c.key+":\n"+c.body+"linters:\n  default: none\n  enable: [gochecknoinits]\n")
+		g.expect = []string{"vxlint: run.timeout is not applied"}
+		out = append(out, g)
+	}
+	return out
 }
