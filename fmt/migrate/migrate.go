@@ -42,6 +42,10 @@ type Result struct {
 	Config  string `json:"config"`
 	Notes   []Note `json:"notes"`
 	Written string `json:"written,omitempty"`
+	RunGo   string `json:"-"`
+
+	BuildTags []string `json:"-"`
+	Fix       bool     `json:"-"`
 }
 
 type v2File struct {
@@ -53,15 +57,19 @@ type v2File struct {
 		Exclusions map[string]any `yaml:"exclusions"`
 	} `yaml:"formatters"`
 	Linters struct {
-		Enable []string `yaml:"enable"`
+		Enable    []string `yaml:"enable"`
+		Disable   []string `yaml:"disable"`
+		Presets   []string `yaml:"presets"`
+		EnableAll bool     `yaml:"enable-all"`
 	} `yaml:"linters"`
 	LintersSettings map[string]any `yaml:"linters-settings"`
 	Issues          map[string]any `yaml:"issues"`
 }
 
 type runSection struct {
-	Go               string `yaml:"go"`
-	RelativePathMode string `yaml:"relative-path-mode"`
+	Go               string   `yaml:"go"`
+	BuildTags        []string `yaml:"build-tags"`
+	RelativePathMode string   `yaml:"relative-path-mode"`
 }
 
 // Find returns the golangci-lint configuration in dir or dir/.config/lint, or "".
@@ -77,8 +85,15 @@ func Find(dir string) string {
 	return ""
 }
 
-// Migrate reads the golangci-lint configuration at path and builds the equivalent .vxfmt.yml.
-func Migrate(path string) (*Result, error) {
+// Migrate reads the golangci-lint configuration at path and builds the .vxfmt.yml of the formatters it enables, as
+// golangci-lint run reports them; a configuration that enables none yields no config.
+func Migrate(path string) (*Result, error) { return migrate(path, false) }
+
+// MigrateFmt is Migrate for golangci-lint fmt: a configuration that enables no formatter becomes gofmt without
+// simplification and without its settings, as golangci-lint fmt then formats with go/format alone.
+func MigrateFmt(path string) (*Result, error) { return migrate(path, true) }
+
+func migrate(path string, fallback bool) (*Result, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -87,7 +102,8 @@ func Migrate(path string) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &Result{Source: path, Version: "1"}
+	r := &Result{Source: path, Version: "1", RunGo: f.Run.Go, BuildTags: f.Run.BuildTags}
+	r.Fix, _ = f.Issues["fix"].(bool)
 	cfg := &config.Config{}
 	settings := f.Formatters.Settings
 	if strings.HasPrefix(f.Version, "2") {
@@ -96,19 +112,22 @@ func Migrate(path string) (*Result, error) {
 			r.enable(cfg, name)
 		}
 		r.exclusions(cfg, f.Formatters.Exclusions)
-		if _, ok := f.Formatters.Exclusions["paths"]; ok && f.Run.RelativePathMode != "" && f.Run.RelativePathMode != "cfg" {
-			r.note("unsupported", "run.relative-path-mode", "exclusions.paths is read relative to the directory of the configuration file (cfg)")
-		}
+		r.pathMode(f.Formatters.Exclusions, f.Run.RelativePathMode)
 	} else {
 		settings = f.LintersSettings
-		for _, name := range f.Linters.Enable {
-			if slices.Contains(config.Order, name) || name == "swaggo" {
-				r.enable(cfg, name)
-			}
+		l := f.Linters
+		enabled := kitconfig.V1EffectiveFormatters(l.EnableAll, l.Enable, l.Disable, l.Presets)
+		for _, name := range enabled {
+			r.enable(cfg, name)
 		}
-		if v, ok := f.Issues["exclude-generated"].(string); ok {
-			r.exclusions(cfg, map[string]any{"generated": v})
-		}
+		r.v1Exclusions(cfg, f, len(enabled) > 0)
+	}
+	if len(cfg.Enable) == 0 && fallback && !r.lostFormatters() {
+		off := false
+		cfg.Enable = []string{config.GoFmt}
+		cfg.Settings.GoFmt.Simplify = &off
+		settings = nil
+		r.note("migrated", config.GoFmt, "no formatter is enabled, so golangci-lint fmt runs gofmt without -s and ignores formatters.settings")
 	}
 	if len(cfg.Enable) == 0 {
 		return r, nil
@@ -184,6 +203,49 @@ func (r *Result) exclusions(cfg *config.Config, ex map[string]any) {
 		default:
 			r.note("unsupported", "exclusions."+k, "")
 		}
+	}
+}
+
+func (r *Result) v1Exclusions(cfg *config.Config, f *v2File, enabled bool) {
+	ex := map[string]any{}
+	switch v, _ := f.Issues["exclude-generated"].(string); v {
+	case "":
+	case config.GeneratedStrict:
+		r.note("migrated", "issues.exclude-generated", "golangci-lint migrate leaves strict out of formatters.exclusions.generated, so golangci-lint fmt reads it as lax")
+	default:
+		ex["generated"] = v
+	}
+	var paths []any
+	if enabled {
+		for _, k := range []string{"exclude-files", "exclude-dirs"} {
+			for _, p := range asStrings(f.Issues[k]) {
+				paths = append(paths, p)
+			}
+		}
+	}
+	if use, ok := f.Issues["exclude-dirs-use-default"].(bool); !ok || use {
+		for _, p := range kitconfig.V1DefaultExcludeDirs {
+			paths = append(paths, p)
+		}
+	}
+	rules, _ := f.Issues["exclude-rules"].([]any)
+	for _, rule := range rules {
+		m, _ := rule.(map[string]any)
+		p, _ := m["path"].(string)
+		if p != "" && slices.ContainsFunc(asStrings(m["linters"]), func(n string) bool { return slices.Contains(kitconfig.V1Formatters, n) }) {
+			paths = append(paths, p)
+		}
+	}
+	if len(paths) > 0 {
+		ex["paths"] = paths
+	}
+	r.exclusions(cfg, ex)
+	r.pathMode(ex, f.Run.RelativePathMode)
+}
+
+func (r *Result) pathMode(ex map[string]any, mode string) {
+	if _, ok := ex["paths"]; ok && mode != "" && mode != "cfg" {
+		r.note("unsupported", "run.relative-path-mode", "exclusions.paths is read relative to the directory of the configuration file (cfg)")
 	}
 }
 
@@ -327,12 +389,13 @@ func Run(args []string, out, errOut io.Writer) error {
 		fmt.Fprintf(errOut, "no golangci-lint configuration in %s\n", dir)
 		return ErrNothing
 	}
-	res, err := Migrate(src)
+	res, err := MigrateFmt(src)
 	if err != nil {
 		return err
 	}
 	if res.Config == "" {
 		_ = report(out, *format, res)
+		fmt.Fprintf(errOut, "vxfmt migrate: nothing to migrate: %s enables only formatters vxfmt does not run: %s\n", src, strings.Join(res.Lost(), ", "))
 		return ErrNothing
 	}
 	if *write && *suite {
@@ -352,7 +415,7 @@ func Run(args []string, out, errOut io.Writer) error {
 		if *force {
 			flags = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 		}
-		f, err := os.OpenFile(target, flags, 0o600)
+		f, err := os.OpenFile(target, flags, 0o644)
 		if errors.Is(err, os.ErrExist) {
 			return fmt.Errorf("%s exists; use -force to replace it", target)
 		}
@@ -374,14 +437,7 @@ func report(out io.Writer, format string, r *Result) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(r)
 	}
-	fmt.Fprintf(out, "Source: %s (golangci-lint v%s)\n", r.Source, r.Version)
-	for _, n := range r.Notes {
-		line := "  " + n.Status + "  " + n.Setting
-		if n.Detail != "" {
-			line += ": " + n.Detail
-		}
-		fmt.Fprintln(out, line)
-	}
+	r.Report(out)
 	if r.Written != "" {
 		fmt.Fprintf(out, "Wrote %s\n", r.Written)
 		return nil
@@ -390,4 +446,46 @@ func report(out io.Writer, format string, r *Result) error {
 		fmt.Fprintf(out, "\n%s", r.Config)
 	}
 	return nil
+}
+
+// Report writes the text report of the migration to out: the source and one line per note.
+func (r *Result) Report(out io.Writer) {
+	fmt.Fprintf(out, "Source: %s (golangci-lint v%s)\n", r.Source, r.Version)
+	for _, n := range r.Notes {
+		line := "  " + n.Status + "  " + n.Setting
+		if n.Detail != "" {
+			line += ": " + n.Detail
+		}
+		fmt.Fprintln(out, line)
+	}
+}
+
+// Migrated lists the formatters the proposed config enables.
+func (r *Result) Migrated() []string {
+	var out []string
+	for _, n := range r.Notes {
+		if n.Status == "migrated" && slices.Contains(config.Order, n.Setting) {
+			out = append(out, n.Setting)
+		}
+	}
+	return out
+}
+
+// Lost lists what the proposed config does not carry in full: the enabled formatters it cannot run and the unsupported or
+// partial settings, with "(partial)" after a partial one.
+func (r *Result) Lost() []string {
+	var out []string
+	for _, n := range r.Notes {
+		switch n.Status {
+		case "unsupported":
+			out = append(out, n.Setting)
+		case "partial":
+			out = append(out, n.Setting+" (partial)")
+		}
+	}
+	return out
+}
+
+func (r *Result) lostFormatters() bool {
+	return slices.ContainsFunc(r.Notes, func(n Note) bool { return n.Status == "unsupported" && !strings.Contains(n.Setting, ".") })
 }

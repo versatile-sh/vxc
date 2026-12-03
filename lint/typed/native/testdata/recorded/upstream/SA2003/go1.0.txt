@@ -1,0 +1,2 @@
+SA2003 CheckDeferLock/CheckDeferLock.go:10:2..104: "deferring Lock right after having locked already; did you mean to defer Unlock?" category="" url=""
+SA2003 CheckDeferLock/CheckDeferLock.go:25:2..330: "deferring RLock right after having locked already; did you mean to defer RUnlock?" category="" url=""

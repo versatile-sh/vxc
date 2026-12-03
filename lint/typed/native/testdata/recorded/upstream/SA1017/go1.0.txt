@@ -1,0 +1,1 @@
+SA1017 CheckUnbufferedSignalChan/CheckUnbufferedSignalChan.go:11:16..118: "the channel used with signal.Notify should be buffered" category="" url=""

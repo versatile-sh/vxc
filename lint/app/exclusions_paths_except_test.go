@@ -107,3 +107,64 @@ func TestWarnUnusedMatchesGolangciLint(t *testing.T) {
 		})
 	}
 }
+
+// TestWarnUnusedKeepsTheTypedCache checks that warn-unused does not turn the typed cache off: the first run fills it, the second
+// replays it without adding an entry, and both warn about the same exclusions, a used rule included.
+func TestWarnUnusedKeepsTheTypedCache(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.24\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [ineffassign]\n  exclusions:\n    warn-unused: true\n    rules:\n" +
+			"      - linters: [ineffassign]\n        path: \"^a/\"\n      - linters: [ineffassign]\n        text: nomatch\n",
+		"a/a.go": "package a\n\nfunc F() int {\n\tx := 1\n\tx = 2\n\treturn 3\n}\n",
+		"b/b.go": "package b\n\nfunc G() int {\n\ty := 1\n\ty = 2\n\treturn 3\n}\n",
+	})
+	exe := nolintTypedExe(t)
+	cache := t.TempDir()
+	typedEntries := func() int {
+		t.Helper()
+		out, _, err := lint("cache", "stats", "-cache-dir", cache, "-format", "json")
+		var u struct {
+			Typed struct{ Entries int } `json:"typed"`
+		}
+		if err != nil || json.Unmarshal([]byte(out), &u) != nil {
+			t.Fatalf("cache stats: %v: %s", err, out)
+		}
+		return u.Typed.Entries
+	}
+	var first []string
+	filled := 0
+	for run := range 2 {
+		out, errOut, err := lintIn(dir, "-cache-dir", cache, "-delegate=false", "-typed-executable", exe)
+		if failed(err) {
+			t.Fatalf("run %d: %v: %s", run+1, err, errOut)
+		}
+		if !strings.Contains(out, "b/b.go") || strings.Contains(out, "a/a.go") {
+			t.Fatalf("run %d findings:\n%s", run+1, out)
+		}
+		var got []string
+		for l := range strings.Lines(errOut) {
+			if strings.HasPrefix(l, "level=warning") {
+				got = append(got, l)
+			}
+		}
+		slices.Sort(got)
+		n := typedEntries()
+		if run == 0 {
+			if n == 0 {
+				t.Fatal("cold run wrote no typed cache entry")
+			}
+			if len(got) != 1 || !strings.Contains(got[0], `Text: \"nomatch\"`) {
+				t.Fatalf("cold warnings:\n%s", strings.Join(got, ""))
+			}
+			first, filled = got, n
+		} else {
+			if n != filled {
+				t.Fatalf("hot run changed the typed cache from %d to %d entries: it did not replay it", filled, n)
+			}
+			if !slices.Equal(got, first) {
+				t.Fatalf("hot warnings:\n%s\nwant (cold):\n%s", strings.Join(got, ""), strings.Join(first, ""))
+			}
+		}
+	}
+}

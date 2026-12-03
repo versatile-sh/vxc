@@ -28,12 +28,15 @@ Cada parte da interface é documentada em uma página, para que as notas de vers
 
 Uma regra nova pode adicionar achados após uma atualização: uma regra que a configuração não lista assume o nível da sua categoria, senão `error`. Para manter a execução nas regras que você escolheu, defina como `off` as categorias que não quer.
 
-{/* i18n-section:1a6c16686e65 */}
+{/* i18n-section:dd1227065ba9 */}
 
 ## Fixar uma versão
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v1.0.0   # vxlint alone
 ```
 
-O módulo do binário é `github.com/versatile-sh/vxc/lint`, com a tag `lint/vX.Y.Z` junto da tag do repositório `vX.Y.Z`. A `v0.1.0` é anterior ao nome `vxlint` e não tem o módulo `lint`; instale a `v0.2.0` ou posterior.
+No GitHub Actions, a tag da action é a versão fixada: `uses: versatile-sh/vxc@v1.0.0` instala o vxc 1.0.0 ([CI](/docs/guide/linter/ci#github-actions)). Um arquivo de versão traz a versão no nome, `vxc_1.0.0_linux_amd64.tar.gz`.
+
+O módulo do binário vxlint é `github.com/versatile-sh/vxc/lint`, com a tag `lint/vX.Y.Z` junto da tag `vX.Y.Z` do repositório; o `vxc` é o módulo `vxc.versatile.sh/cmd/vxc`, servido no endereço deste site. A `v0.1.0` é anterior ao nome `vxlint` e não tem o módulo `lint`; instale a `v0.2.0` ou mais recente.

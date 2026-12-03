@@ -31,11 +31,10 @@ func TestGolden(t *testing.T) {
 		{name: "json", dir: "json"},
 		{name: "subdir", dir: "subdir"},
 		{name: "modroot", dir: "modroot/pkg/inner"},
-		{name: "revive", dir: "revive"},
 		{name: "govet-settings", dir: "govet-settings"},
 		{name: "uniq", dir: "uniq"},
 		{name: "nolintlint", dir: "nolintlint"},
-		{name: "staticcheck", dir: "staticcheck"},
+		{name: "staticcheck", dir: "staticcheck", nothing: true},
 		{name: "golint", dir: "golint"},
 		{name: "all-defaults", dir: "all-defaults"},
 		{name: "grouper", dir: "grouper"},
@@ -54,7 +53,6 @@ func TestGolden(t *testing.T) {
 		{name: "broken-json", dir: "broken-json", wantErr: ".golangci.json:3: "},
 		{name: "wrong-type", dir: "wrong-type", wantErr: ".golangci.yml:4: enable must be a list"},
 		{name: "bad-version", dir: "bad-version", wantErr: ".golangci.yml:1: version must be"},
-		{name: "bad-revive", dir: "bad-revive", wantErr: "revive.toml:2: expected"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -153,8 +151,12 @@ func TestDryRunWritesNothing(t *testing.T) {
 
 func TestNothingToMigrateWritesNothing(t *testing.T) {
 	dir := copyTree(t, filepath.Join("testdata", "only-unsupported"))
-	if _, err := run(t, "-write", dir); !errors.Is(err, ErrNothing) {
+	var out, errOut bytes.Buffer
+	if err := Run([]string{"-write", dir}, &out, &errOut); !errors.Is(err, ErrNothing) {
 		t.Fatalf("error = %v, want ErrNothing", err)
+	}
+	if !strings.Contains(errOut.String(), "nothing to migrate") {
+		t.Fatalf("exit 1 without a reason on stderr: %q", errOut.String())
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".vxlint.yml")); !os.IsNotExist(err) {
 		t.Fatal("a .vxlint.yml was written with nothing to migrate")

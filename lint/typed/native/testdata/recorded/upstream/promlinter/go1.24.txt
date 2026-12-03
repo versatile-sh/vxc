@@ -1,0 +1,4 @@
+promlinter a.go:19:3..0: "Metric: test_metric_name Error: counter metrics should have \"_total\" suffix" category="" url=""
+promlinter a.go:28:3..0: "Metric: test_metric_total Error: no help text" category="" url=""
+promlinter a.go:35:30..0: "Metric: foo Error: counter metrics should have \"_total\" suffix" category="" url=""
+promlinter a.go:94:8..0: "Metric: foo_bar_total Error: non-counter metrics should not have \"_total\" suffix" category="" url=""

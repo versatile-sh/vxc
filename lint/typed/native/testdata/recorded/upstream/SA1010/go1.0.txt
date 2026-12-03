@@ -1,0 +1,2 @@
+SA1010 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:11:42..217: "calling a FindAll method with n == 0 will return no results, did you mean -1?" category="" url=""
+SA1010 checkStdlibUsageRegexpFindAll/checkStdlibUsageRegexpFindAll.go:7:21..85: "calling a FindAll method with n == 0 will return no results, did you mean -1?" category="" url=""

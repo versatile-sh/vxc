@@ -23,7 +23,7 @@ source: "lint/rules/namedresult"
 
 Reporta todo resultado nomeado, não em branco, de uma função, método ou literal de função com corpo, a menos que uma opção o isente.
 
-{/* i18n-section:09f2567891c4 */}
+{/* i18n-section:1d5b8dc09f32 */}
 
 Um resultado nomeado é uma variável declarada na assinatura. Ele permite que um `return` nu esconda o que a função retorna, e pode ser atribuído por uma closure com defer longe do `return` que o lê. Nomear resultados só por documentação também é ruído quando o comentário de documentação já diz isso. A regra reporta o que o `nonamedreturns` do golangci-lint reporta, então um projeto que proíbe resultados nomeados mantém a proibição.
 
@@ -35,7 +35,7 @@ Cada resultado nomeado e não vazio de uma função, método ou literal de funç
 
 Arquivos gerados são ignorados e arquivos `_test.go` são verificados. A regra fica desligada até que um arquivo ou `-rules` a ative.
 
-A regra casa com os 46 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`) byte a byte em 42. Os outros 4 são comportamento compartilhado do vxlint: com o `nonamedreturns` como único linter tipado da execução nada o checa por tipos, então pacotes que não passam na checagem de tipos ainda recebem achados onde o golangci-lint imprime só as issues de typecheck, e configurações sem o linter ativado não rodam nada.
+A regra casa com os 46 casos da sua especificação de caixa-preta (`lint/rules/namedresult/SPEC.md`) byte a byte em 45. O outro (caso 29, um erro de tipo ao lado de um import não resolvido) é comportamento compartilhado do vxlint: com o `nonamedreturns` como único linter tipado da execução nada o checa por tipos, então só a issue de typecheck do import é impressa, onde o golangci-lint imprime também o erro de tipo; com um analisador tipado (`-typed govet`) os dois são impressos.
 
 {/* i18n-section:6dd1338b0554 */}
 

@@ -30,7 +30,7 @@ func (p *plan) keyNotes(d *doc, m map[string]any, source string) {
 		p.add(source, "run.concurrency", "", Migrated, "vxlint sizes its own workers; the value changes speed, never the findings")
 	}
 	if run["modules-download-mode"] != nil {
-		p.add(source, "run.modules-download-mode", "", Unsupported, "vxlint does not set -mod; export GOFLAGS=-mod=<mode> for the packages it loads")
+		p.add(source, "run.modules-download-mode", "", Partial, "vxc.yml has no modules setting: vxlint applies it when it reads this golangci-lint config, else export GOFLAGS=-mod=<mode>")
 	}
 	if issues["fix"] != nil && d.strictBool(issues, "issues.fix", "fix") {
 		p.add(source, "issues.fix", "", Unsupported, "vxlint never rewrites files from a config; golangci-lint would apply the fixes")
@@ -38,9 +38,6 @@ func (p *plan) keyNotes(d *doc, m map[string]any, source string) {
 	if d.str(m, "version") == "2" {
 		p.formatNotes(d, d.obj(d.obj(m, "output"), "formats"), source)
 		return
-	}
-	if len(d.strs(issues, "include")) > 0 {
-		p.add(source, "issues.include", "", Unsupported, "vxlint applies only the revive comments exclusions of golangci-lint 1.64, so include re-enables nothing")
 	}
 	if len(d.list(d.obj(m, "output"), "formats")) > 0 {
 		p.add(source, "output.formats", "", Unsupported, "vxlint prints one format to stdout, chosen with -format")

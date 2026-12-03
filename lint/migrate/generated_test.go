@@ -7,14 +7,17 @@ import (
 	"testing"
 )
 
-func TestTheGeneratedModeIsGolangciLintsAndOnlyReadThroughAppliesIt(t *testing.T) {
+func TestTheGeneratedModeIsGolangciLintsAndMigrateWritesIt(t *testing.T) {
 	for _, c := range []struct {
-		config, mode string
+		config, mode, written string
 	}{
-		{"version: \"2\"\n", "strict"},
-		{"version: \"2\"\nlinters:\n  exclusions:\n    generated: lax\n", "lax"},
-		{"version: \"2\"\nlinters:\n  exclusions:\n    generated: disable\n", "disable"},
-		{"linters:\n  disable-all: true\n", ""},
+		{"version: \"2\"\n", "strict", "strict"},
+		{"version: \"2\"\nlinters:\n  exclusions:\n    generated: lax\n", "lax", "lax"},
+		{"version: \"2\"\nlinters:\n  exclusions:\n    generated: disable\n", "disable", "disable"},
+		{"version: \"2\"\nlinters:\n  exclusions:\n    generated: other\n", "other", "lax"},
+		{"linters:\n  disable-all: true\n", "lax", "lax"},
+		{"linters:\n  disable-all: true\nissues:\n  exclude-generated: strict\n", "strict", "strict"},
+		{"linters:\n  disable-all: true\nissues:\n  exclude-generated: disable\n", "disable", "disable"},
 	} {
 		dir := t.TempDir()
 		if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte(c.config), 0o600); err != nil {
@@ -31,9 +34,15 @@ func TestTheGeneratedModeIsGolangciLintsAndOnlyReadThroughAppliesIt(t *testing.T
 		if err != nil {
 			t.Fatal(err)
 		}
-		set := c.mode == "lax" || c.mode == "disable"
-		if slices.Contains(migrated.Uncovered(), "exclusions.generated") != set {
+		if len(migrated.Uncovered()) > 0 {
 			t.Errorf("%q: vxlint migrate uncovered %v", c.config, migrated.Uncovered())
+		}
+		p := plan{}
+		d := &doc{data: []byte(c.config)}
+		m, _ := decode(".golangci.yml", []byte(c.config))
+		p.generatedMode(d, m, ".golangci.yml")
+		if p.generated != c.written {
+			t.Errorf("%q: vxlint migrate writes generated: %q, want %q, as golangci-lint migrate converts it", c.config, p.generated, c.written)
 		}
 	}
 }

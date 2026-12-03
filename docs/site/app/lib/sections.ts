@@ -10,6 +10,7 @@ export type SidebarNames = {
   contribute: string;
   overview: string;
   rules: string;
+  linters: string;
   results: string;
 };
 
@@ -35,6 +36,7 @@ function spec(names: SidebarNames): Spec[] {
             `${linter}/automatic-fixes`,
             `${linter}/ignore-files`,
             `${linter}/ignore-comments`,
+            `${linter}/false-positives`,
             `${linter}/multi-file-analysis`,
             `${linter}/output-formats`,
             `${linter}/type-aware`,
@@ -42,7 +44,7 @@ function spec(names: SidebarNames): Spec[] {
           ],
         },
         { folder: names.migration, items: [`${linter}/migrate`] },
-        { folder: names.reference, items: [`${linter}/cli`, `${linter}/config-file-reference`, `${linter}/lsp-config-reference`, `${linter}/exit-codes`, `${linter}/versioning`] },
+        { folder: names.reference, items: [{ folder: names.linters, index: `${linter}/linters`, items: ['linters:*'] }, `${linter}/cli`, `${linter}/config-file-reference`, `${linter}/lsp-config-reference`, `${linter}/exit-codes`, `${linter}/versioning`] },
         `${linter}/benchmarks`,
       ],
     },
@@ -53,7 +55,7 @@ function spec(names: SidebarNames): Spec[] {
         { folder: names.configure, items: [`${formatter}/quickstart`, `${formatter}/configuration`, `${formatter}/coding-agents`, `${formatter}/editors`, `${formatter}/ci`] },
         { folder: names.features, items: [`${formatter}/ignore-files`, `${formatter}/ignore-comments`, `${formatter}/sorting`, `${formatter}/beyond-gofmt`] },
         { folder: names.migration, items: [`${formatter}/migrate`] },
-        { folder: names.reference, items: [`${formatter}/cli`, `${formatter}/config-file-reference`, `${formatter}/language-support`, `${formatter}/unsupported-features`] },
+        { folder: names.reference, items: [`${formatter}/cli`, `${formatter}/formatters`, `${formatter}/config-file-reference`, `${formatter}/language-support`, `${formatter}/unsupported-features`] },
       ],
     },
     {
@@ -67,7 +69,7 @@ function spec(names: SidebarNames): Spec[] {
       ],
     },
     { separator: true },
-    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/benchmark-grid', '/docs/guide/usecases', '/docs/guide/ci-month', '/docs/learn/benchmark-methodology', '/docs/learn/conformance', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
+    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/benchmark-grid', '/docs/guide/usecases', '/docs/guide/ci-month', '/docs/guide/parity', '/docs/learn/benchmark-methodology', '/docs/learn/conformance', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
     {
       folder: names.contribute,
       items: [
@@ -81,7 +83,6 @@ function spec(names: SidebarNames): Spec[] {
         '/docs/learn/architecture',
         '/docs/guide/type-checker',
         '/docs/learn/terminology',
-        { folder: 'vxbench', index: '/docs/guide/bench', items: ['/docs/guide/bench/run', '/docs/guide/bench/compare', '/docs/guide/bench/mutate', '/docs/guide/bench/probe'] },
       ],
     },
   ];
@@ -100,10 +101,12 @@ export function docsTree(tree: PageTree.Root, prefix: string, names: SidebarName
     if (!byPath.has(path) && !p.external) byPath.set(path, p);
   }
   const rules = [...byPath.keys()].filter((p) => p.startsWith(`${linter}/rules/`)).sort();
+  const linters = [...byPath.keys()].filter((p) => p.startsWith(`${linter}/linters/`)).sort();
   const build = (items: Spec[]): PageTree.Node[] =>
     items.flatMap((s): PageTree.Node[] => {
       if (typeof s === 'string') {
         if (s === 'rules:*') return rules.map((r) => byPath.get(r)!);
+        if (s === 'linters:*') return linters.map((r) => byPath.get(r)!);
         const page = byPath.get(s);
         return page ? [page] : [];
       }

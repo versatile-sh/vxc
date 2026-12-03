@@ -7,7 +7,8 @@ description: "The kinds of test a change to vxc passes: golden fixtures, race, f
 |---|---|---|
 | Golden fixtures | `go test ./lint/rules/...` | A rule that misses a `// want` line or reports one that is not there |
 | Race and determinism | `go test -race ./kit/... ./lint/... ./bench/...` | Different findings across worker counts |
-| Fuzz | `mise run test` (10 s each) | A panic of the doc-comment rule or the scanner on any file `go/parser` accepts |
+| Fuzz corpus | `mise run test` | A regression on a committed fuzz seed or `testdata/fuzz` entry: a panic of the doc-comment rule or the scanner, or a vxfmt output that differs from the reference |
+| Fuzz exploration | `mise run fuzz` (`FUZZTIME`, 60 s each) | New crashes on random inputs; not part of the check, and each one found is committed as a corpus entry with its fix |
 | Bite check | `mise run bite` | A golden test that still passes after its rule was broken on purpose |
 | Parity | `VX_PARITY_DIR=<module> mise run parity` | Findings that differ from the reference linters on a real module |
 | Scanner parity | `VX_SCAN_CORPUS=<dir> mise run parity-scan` | A token or an error that differs from `go/scanner` |

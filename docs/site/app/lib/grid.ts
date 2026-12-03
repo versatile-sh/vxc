@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { isToolShown } from '../../src/visibility';
 import { benchmarksDir, internal } from './bench';
 import type { Bench } from './bench-model';
 import { deriveEconomics, gridFileSchema, pctBetter, rowKey, summarySchema, type Backing, type Grid, type GridRow, type Prices, type RowInput, type Summary } from './grid-model';
@@ -198,7 +199,7 @@ export function summaryFromProjections(data: Extras, bench: Bench, shown: Set<st
   return {
     scope: { en: 'vxlint against golangci-lint on the pull-request CI replay of prometheus, caches restored from main, 1,000 pull requests a month', 'pt-br': 'vxlint contra golangci-lint no replay de CI de pull request do prometheus, caches restaurados da main, 1.000 pull requests por mês' },
     covers: ['vxlint'],
-    missing: (u.pending ?? []).filter((p) => p.status === 'not shipped').map((p) => p.tool),
+    missing: (u.pending ?? []).filter((p) => p.status === 'not shipped' && isToolShown(p.tool)).map((p) => p.tool),
     chain: [basis.incumbent],
     runs_per_month: u.assumptions?.prsPerMonth ?? 1000,
     cpu_s_per_run: { ours: basis.vxcCpuS, peer: basis.incumbentCpuS },
@@ -254,7 +255,7 @@ export function loadGrid(bench: Bench, dir: string = benchmarksDir(), now: IsCur
     const rec = id ? records.byId.get(id) : undefined;
     return rec !== undefined && now(rec);
   };
-  const rows = all.filter((r) => isNow(r.records.ours) && isNow(r.records.peer));
+  const rows = all.filter((r) => isToolShown(r.tool) && isNow(r.records.ours) && isNow(r.records.peer));
   const summary = file?.summary ?? summaryFromProjections(data, bench, new Set(rows.map((r) => r.id)));
   return { rows, remeasuring: all.length - rows.length, cases: { ...caseRegistry, ...(file?.cases ?? {}) }, summary: summary ? summarySchema.parse(summary) : null, prices };
 }

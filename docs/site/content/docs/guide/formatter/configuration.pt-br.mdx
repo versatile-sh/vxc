@@ -47,13 +47,13 @@ O `.vxfmt.yml` é separado do `.vxlint.yml`, e o `vxc.yml` mantém uma seção p
 
 Chaves desconhecidas (com a chave conhecida mais próxima: `did you mean "enable"?`), formatadores desconhecidos, um `enable` vazio, um modo gerado inválido, um padrão de caminho ou uma regra de reescrita inválidos são erros, reportados antes de qualquer arquivo ser lido. O vxfmt sai com 2.
 
-{/* i18n-section:45303f8ad4d0 */}
+{/* i18n-section:4e3b8109ae0f */}
 
 ## Padrões
 
 | Situação | Formatadores |
 |---|---|
-| Sem `.vxfmt.yml` | gofmt com `-s` |
+| Sem `.vxfmt.yml` | gofmt, sem `-s` |
 | `-enable a,b` | esses formatadores, com as configurações do arquivo |
 | `generated` não definido | `lax`, o padrão do golangci-lint: arquivos que parecem gerados são deixados em paz |
 

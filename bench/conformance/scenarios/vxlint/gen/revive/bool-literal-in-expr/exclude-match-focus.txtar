@@ -1,0 +1,21 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with exclude-match for bool-literal-in-expr on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.bool-literal-in-expr]
+  exclude = ["a.go"]
+-- a.go --
+package m
+
+func B(x bool) bool { return x == true }
+-- other.go --
+package m
+
+func Other() {}

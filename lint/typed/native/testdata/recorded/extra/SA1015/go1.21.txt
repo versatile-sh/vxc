@@ -1,0 +1,6 @@
+SA1015 tick/tick.go:19:42..222: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
+SA1015 tick/tick.go:23:7..285: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
+SA1015 tick/tick.go:35:6..414: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
+SA1015 tick/tick.go:42:4..499: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
+SA1015 tick/tick.go:9:12..95: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
+SA1015 tickcobra/cmd.go:9:18..102: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""

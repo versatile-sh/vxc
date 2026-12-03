@@ -1,0 +1,125 @@
+---
+title: "Regras do revive"
+description: "Todas as verificações do revive que o vxlint executa: 105 verificações com uma linha cada."
+source: "lint/coverage"
+---
+
+{/* i18n-meta:80cd1c8d0de8 */}
+
+{/* i18n-section:5c019ec195f2 */}
+
+O vxlint executa as regras do revive. Uma regra roda quando as opções do `revive` a listam, ou quando `enable-all-rules` está ligado.
+
+O revive não publica descrição no código, então estas descrições foram escritas para este site. Projeto de origem: [revive](https://github.com/mgechev/revive), MIT.
+
+{/* i18n-section:8bdaba6ccf45 */}
+
+## 105 verificações
+
+| Id | Verificação |
+|---|---|
+| `add-constant` | Aponta números mágicos e literais de string repetidos que deveriam ser constantes. |
+| `argument-limit` | Aponta funções com mais parâmetros que um limite. |
+| `atomic` | Aponta atribuições `x = atomic.AddXxx(&x, ...)` que anulam a atualização atômica. |
+| `banned-characters` | Aponta identificadores que contêm um caractere proibido. |
+| `bare-return` | Aponta retornos nus. |
+| `blank-imports` | Aponta importações em branco fora de `main` e dos testes, e as sem comentário de justificativa. |
+| `bool-literal-in-expr` | Aponta literais `true` e `false` dentro de expressões booleanas. |
+| `call-to-gc` | Aponta chamadas explícitas a `runtime.GC`. |
+| `cognitive-complexity` | Aponta funções com complexidade cognitiva acima de um limite. |
+| `comment-spacings` | Exige um espaço após `//` nos comentários, exceto nas diretivas permitidas. |
+| `comments-density` | Aponta arquivos cuja proporção de linhas de comentário está abaixo de um mínimo. |
+| `confusing-naming` | Aponta métodos e funções cujos nomes diferem só pela capitalização. |
+| `confusing-results` | Aponta resultados sem nome do mesmo tipo, difíceis de distinguir. |
+| `constant-logical-expr` | Aponta expressões booleanas sempre verdadeiras ou sempre falsas. |
+| `context-as-argument` | Exige que `context.Context` seja o primeiro parâmetro. |
+| `context-keys-type` | Aponta tipos nativos usados como chave de `context.WithValue`. |
+| `cyclomatic` | Aponta funções com complexidade ciclomática acima de um limite. |
+| `datarace` | Aponta prováveis corridas de dados em variáveis de laço e resultados nomeados capturados por goroutines. |
+| `deep-exit` | Aponta saídas como `os.Exit` e `log.Fatal` fora de `main` e `init`. |
+| `defer` | Aponta usos arriscados de `defer`: em laços, dentro de `defer`, com recover ou com return. |
+| `dot-imports` | Aponta importações com ponto. |
+| `duplicated-imports` | Aponta pacote importado mais de uma vez no mesmo arquivo. |
+| `early-return` | Aponta blocos `if` que poderiam retornar cedo para reduzir o aninhamento. |
+| `empty-block` | Aponta blocos vazios. |
+| `empty-lines` | Aponta linhas vazias desnecessárias no início e no fim de blocos. |
+| `enforce-map-style` | Impõe um único estilo para criar maps: literal ou `make`. |
+| `enforce-repeated-arg-type-style` | Impõe um único estilo para tipos de parâmetro repetidos: curto ou completo. |
+| `enforce-slice-style` | Impõe um único estilo para criar slices: literal, `make` ou `nil`. |
+| `enforce-switch-style` | Impõe a presença e a posição do `default` em instruções `switch`. |
+| `epoch-naming` | Exige que nomes que guardam uma época Unix indiquem a unidade. |
+| `error-naming` | Exige que variáveis de erro se chamem `errX` ou `ErrX`. |
+| `error-return` | Exige que o erro seja o último resultado. |
+| `error-strings` | Aponta mensagens de erro que começam com maiúscula ou terminam com pontuação. |
+| `errorf` | Aponta `errors.New(fmt.Sprintf(...))`, que `fmt.Errorf` substitui. |
+| `exported` | Aponta nomes exportados sem comentário de documentação ou com um mal formado. |
+| `file-header` | Verifica se todo arquivo começa com um cabeçalho configurado. |
+| `file-length-limit` | Aponta arquivos mais longos que um limite. |
+| `filename-format` | Verifica nomes de arquivo contra um padrão. |
+| `flag-parameter` | Aponta parâmetros booleanos que alternam a função entre dois comportamentos. |
+| `forbidden-call-in-wg-go` | Aponta chamadas que não devem rodar dentro de uma função de `WaitGroup.Go`. |
+| `function-length` | Aponta funções mais longas que um limite de instruções ou linhas. |
+| `function-result-limit` | Aponta funções com mais resultados que um limite. |
+| `get-return` | Aponta funções `Get` que não retornam nada. |
+| `identical-branches` | Aponta instruções `if` cujos ramos são idênticos. |
+| `identical-ifelseif-branches` | Aponta cadeias `if-else-if` com dois ramos idênticos. |
+| `identical-ifelseif-conditions` | Aponta cadeias `if-else-if` com duas condições idênticas. |
+| `identical-switch-branches` | Aponta instruções `switch` com dois ramos idênticos. |
+| `identical-switch-conditions` | Aponta instruções `switch` com duas condições de case idênticas. |
+| `if-return` | Aponta `if err != nil { return err }` seguido de `return nil` que pode virar um único `return`. |
+| `import-alias-naming` | Verifica apelidos de importação contra um padrão. |
+| `import-shadowing` | Aponta identificadores que sombreiam o nome de um pacote importado. |
+| `imports-blocklist` | Aponta importações de pacotes de uma lista de bloqueio. |
+| `increment-decrement` | Aponta `x += 1` e `x -= 1`, que `x++` e `x--` substituem. |
+| `indent-error-flow` | Aponta blocos `else` após um `if` que termina em return. |
+| `inefficient-map-lookup` | Aponta buscas em map tornadas ineficientes por iterar o map para achar uma chave. |
+| `line-length-limit` | Aponta linhas mais longas que um limite. |
+| `marshal-receiver` | Aponta métodos do tipo `MarshalJSON` com um receptor que o codificador não alcança. |
+| `max-control-nesting` | Aponta estruturas de controle aninhadas além de um limite. |
+| `max-public-structs` | Aponta pacotes com mais structs exportados que um limite. |
+| `modifies-parameter` | Aponta atribuições a parâmetros de função. |
+| `modifies-value-receiver` | Aponta atribuições a um receptor por valor, que alteram só uma cópia. |
+| `multiline-if-init` | Aponta inicializadores de `if` que ocupam várias linhas. |
+| `nested-structs` | Aponta tipos struct declarados dentro de outro struct. |
+| `optimize-operands-order` | Aponta operandos booleanos que ficariam mais baratos em outra ordem. |
+| `package-comments` | Verifica a forma e a posição dos comentários de pacote. |
+| `package-directory-mismatch` | Aponta pacotes cujo nome difere do diretório. |
+| `package-naming` | Aponta nomes de pacote com maiúsculas, sublinhados ou palavras genéricas. |
+| `range` | Aponta as formas `for _ = range` e `for x, _ = range` que podem ser mais curtas. |
+| `range-val-address` | Aponta o endereço da variável de valor de um `range`. |
+| `range-val-in-closure` | Aponta variáveis de valor de um `range` capturadas por uma closure. |
+| `receiver-naming` | Aponta nomes de receptor `this`, `self`, `_` ou inconsistentes entre métodos. |
+| `redefines-builtin-id` | Aponta declarações que sombreiam um identificador nativo. |
+| `redundant-build-tag` | Aponta uma linha `// +build` que repete uma linha `//go:build`. |
+| `redundant-import-alias` | Aponta apelidos de importação iguais ao nome do pacote. |
+| `redundant-test-main-exit` | Aponta `os.Exit` em `TestMain`, que o executor de testes já faz. |
+| `string-format` | Verifica as strings de formato de chamadas escolhidas contra um padrão. |
+| `string-of-int` | Aponta conversões `string(int)` que geram um rune, não dígitos. |
+| `struct-tag` | Verifica se as tags de struct têm opções bem formadas de `json`, `xml`, `yaml` e similares. |
+| `superfluous-else` | Aponta blocos `else` após `break`, `continue`, `goto` ou `return`. |
+| `time-date` | Aponta chamadas de `time.Date` com mês, dia ou hora enganosos. |
+| `time-equal` | Aponta `==` entre valores `time.Time`, que `Equal` substitui. |
+| `time-naming` | Aponta nomes de `time.Duration` que levam sufixo de unidade. |
+| `unchecked-type-assertion` | Aponta asserções de tipo sem a verificação `ok`. |
+| `unconditional-recursion` | Aponta funções que sempre chamam a si mesmas. |
+| `unexported-naming` | Aponta nomes não exportados escritos como exportados. |
+| `unexported-return` | Aponta funções exportadas que retornam um tipo não exportado. |
+| `unhandled-error` | Aponta chamadas cujo resultado de erro é ignorado. |
+| `unnecessary-format` | Aponta chamadas de formatação com formato constante e sem verbos. |
+| `unnecessary-if` | Aponta instruções `if` que só retornam ou atribuem um booleano. |
+| `unnecessary-stmt` | Aponta instruções que nada fazem, como um `return` final ou um `break` em `switch`. |
+| `unreachable-code` | Aponta código que nunca executa. |
+| `unsecure-url-scheme` | Aponta `http://` e outros esquemas de URL inseguros em literais de string. |
+| `unused-parameter` | Aponta parâmetros de função que nunca são usados. |
+| `unused-receiver` | Aponta receptores de método que nunca são usados. |
+| `use-any` | Aponta `interface{}`, que `any` substitui. |
+| `use-errors-new` | Aponta chamadas de `fmt.Errorf` sem verbo, que `errors.New` substitui. |
+| `use-fmt-print` | Aponta as funções nativas `print` e `println`, que `fmt` substitui. |
+| `use-slices-concat` | Aponta cadeias de `append` que `slices.Concat` substitui. |
+| `use-slices-sort` | Aponta chamadas de `sort` que `slices.Sort` substitui. |
+| `use-waitgroup-go` | Aponta pares `Add` e `Done` que `WaitGroup.Go` substitui. |
+| `useless-break` | Aponta `break` como última instrução de um `case`. |
+| `useless-fallthrough` | Aponta `fallthrough` que não acrescenta nada. |
+| `var-declaration` | Aponta formas `var x T = zero` que podem ser mais curtas. |
+| `var-naming` | Aponta nomes que fogem das convenções do Go: sublinhados, siglas, tudo em maiúsculas. |
+| `waitgroup-by-value` | Aponta um `sync.WaitGroup` passado por valor. |

@@ -32,15 +32,17 @@ import (
 // so main exits with status 1.
 var ErrFindings = errors.New("findings reported")
 
-// Tool is vxlint with a typed Host, or a syntax-only build running typed analyzers in the sibling Engine; Self is
-// the lint command's arguments, and Format, when set, runs the gofmt and goimports formatters natively.
+// Tool is vxlint with a typed Host, or a syntax-only build running typed analyzers in the sibling Engine; Self is the lint
+// command arguments, and ReviveSettings, when set, reads revive configuration files.
 type Tool struct {
-	Host    typedapi.Host
-	Self    []string
-	Engine  string
-	Install string
-	Clock   port.Clock
-	Format  Formatter
+	Host           typedapi.Host
+	Self           []string
+	Engine         string
+	Install        string
+	Clock          port.Clock
+	Format         Formatter
+	Reproduced     Reproduced
+	ReviveSettings func(path string) (typedapi.ReviveSettings, error)
 }
 
 // Lint runs a syntax-only vxlint, which runs the typed analyzers in a vxlint-typed subprocess or daemon.
@@ -51,6 +53,10 @@ func Lint(args []string, out, errOut io.Writer) error {
 // Lint runs vxlint, or its daemon, migrate, cache, cache-server or typed-worker command when the first argument names
 // it; out receives findings, errOut receives diagnostics.
 func (t Tool) Lint(args []string, out, errOut io.Writer) error {
+	return t.lint(args, out, errOut, false)
+}
+
+func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if len(args) > 0 && args[0] == "daemon" {
 		return t.daemonCmd(args[1:], errOut)
 	}
@@ -77,9 +83,12 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	fs.StringVar(&cf.path, "config", "", "path of the "+rules.FileName+", or of a vxc.yml whose lint: section to use (default: the lint: section of the nearest vxc.yml, else the nearest "+rules.FileName+", both searched up to the module root, else a .golangci.yml)")
 	fs.BoolVar(&cf.explain, "explain-config", false, "print which configuration file the run uses, and any it ignores, to stderr")
 	fullParse := fs.Bool("full-parse", false, "parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way")
+	timeout := fs.Duration("timeout", 0, "fail the run with exit status 4 when it takes longer than this, as golangci-lint does; beats run.timeout of a read golangci-lint config; 0 is no limit")
 	uniq := fs.Bool("uniq-by-line", true, "keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding")
 	fs.BoolVar(&cf.none, "no-config", false, "ignore every configuration file: vxc.yml, "+rules.FileName+" and .golangci.yml")
 	delegate := fs.Bool("delegate", true, "when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for, and merge their findings")
+	maxSame := fs.Int("max-same-issues", -1, "keep at most this many findings with the same text, as golangci-lint does; 0 keeps every one; beats max-same-issues of a read golangci-lint config (default: the config, else every finding)")
+	maxPer := fs.Int("max-issues-per-linter", -1, "keep at most this many findings per linter, as golangci-lint does; 0 keeps every one; beats max-issues-per-linter of a read golangci-lint config (default: the config, else every finding)")
 	var nf newCodeFlags
 	nf.register(fs)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")
@@ -121,17 +130,20 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cf.native = t.Format != nil
+	cf.native = t.reproduced()
 	cf.explicit = *names != "" || tf.names != ""
-	cfg, deleg, err := loadConfig(cf, root, modRoot, errOut)
+	cfg, deleg, err := t.loadConfig(cf, root, modRoot, errOut, os.Getenv)
 	if err != nil {
 		return err
+	}
+	if limit := runTimeout(fs, *timeout, deleg, timed); limit > 0 {
+		return guarded(limit, out, errOut, func(o, e io.Writer) error { return t.lint(args, o, e, true) })
 	}
 	t.pinYear(cfg)
 	if err := applyMemory(cfg); err != nil {
 		return err
 	}
-	generated := generatedMode(deleg)
+	generated := generatedMode(deleg, cfg)
 	unseen := deleg == nil || len(deleg.linters) > 0
 	if !*delegate && deleg != nil {
 		if len(deleg.linters) > 0 {
@@ -168,12 +180,12 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, NoTests: cfg.ExcludesTests()})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))
 	defer walk.stop()
-	scope, err := nf.load(context.Background())
+	scope, err := nf.scope(cfg, errOut)
 	if err != nil {
 		return err
 	}
@@ -184,12 +196,13 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	led := newLedger()
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint, led)
-	delegated := both(startDelegate(context.Background(), deleg, root), startFormat(t.Format, deleg, root))
+	delegated := startDelegate(context.Background(), deleg, root)
+	formatted := startFormat(t.Format, deleg, root)
 	var res service.Result
 	judged := judging(cfg) && !*ignoreNolint
 	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {
 		var results *cache.Run
-		if !*noCache {
+		if resultCache(*noCache, cfg) {
 			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, judged: judged, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
 		}
 		var clock port.Clock
@@ -206,20 +219,23 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	if found == 0 && !scope.on() {
 		_, _ = delegated()
+		_, _ = formatted()
 		return fmt.Errorf("no Go files found under %s", root)
 	}
 	var typedErrs []string
 	var checks []port.Finding
+	var typedOut typedapi.Outcome
 	analyzerErrors := 0
 	if typedRun != nil {
 		tr, err := typedRun()
-		if se, ok := errors.AsType[*typedapi.SettingsError](err); ok {
+		if se, ok := errors.AsType[*typedapi.ExitError](err); ok {
 			return configError{err: se, code: se.Code}
 		}
 		if err != nil {
 			return err
 		}
 		typedErrs = tr.Errors
+		typedOut = tr
 		analyzerErrors = tr.Analyzers
 		if tr.RemoteErr != "" {
 			fmt.Fprintf(errOut, "warning: the remote cache is off for this run: %v\n", tr.RemoteErr)
@@ -236,31 +252,35 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 			fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
 		}
 	}
+	formatFound, formatErr := filterFormatted(formatted, cfg, root, formatterNames(deleg), *ignoreNolint, led, errOut)
 	if !*ignoreNolint && judging(cfg) {
-		if mine := judgeNolint(led, cfg, analyzers, chosen, !unseen); len(mine) > 0 {
+		if mine := judgeNolint(led, cfg, analyzers, chosen, formatterNames(deleg), !unseen); len(mine) > 0 {
 			res.Findings = append(res.Findings, mine...)
 			port.SortFindings(res.Findings)
 		}
 	}
 	res.Findings = dropGenerated(generated, res.Findings, errOut)
 	more, err := delegated()
-	if err != nil {
+	if err = errors.Join(formatErr, err); err != nil {
 		return err
 	}
+	more = append(formatFound, more...)
 	if len(more) > 0 {
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
 	}
-	res.Findings, res.Errors, typedErrs = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, tags: buildTags, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg)}, errOut)
+	var logged []string
+	res.Findings, res.Errors, typedErrs, logged = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests(), broken: typedOut.Broken}, errOut)
 	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
 	}
 	res.Findings = scope.findings(res.Findings)
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
-		res.Findings = port.UniqByLine(res.Findings)
+		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
 	}
-	res.Findings = capPerLinter(capSameText(res.Findings, cfg), cfg)
+	res.Findings = port.FirstPerFile(res.Findings, formatterNames(deleg))
+	res.Findings = capPerLinter(capSameText(res.Findings, cfg, *maxSame), cfg, *maxPer)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)
 	if !*count {
 		if err := writeFindings(out, *format, res.Findings, deleg, fs); err != nil {
@@ -276,12 +296,12 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	}
 	warnUnused(errOut, cfg)
 	reportTimings(errOut, res, *timings)
-	return lintVerdict(res, verdictInput{failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	return lintVerdict(res, verdictInput{logged: len(logged), failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {
-	failing, analyzerErrors, typedErrors, maxWarnings int
-	deleg                                             *delegation
+	logged, failing, analyzerErrors, typedErrors, maxWarnings int
+	deleg                                                     *delegation
 }
 
 func reportTimings(w io.Writer, res service.Result, timings bool) {
@@ -294,6 +314,9 @@ func reportTimings(w io.Writer, res service.Result, timings bool) {
 }
 
 func lintVerdict(res service.Result, in verdictInput, errOut io.Writer) error {
+	if in.logged > 0 && in.failing == 0 {
+		return findingsError{code: loggedErrorStatus}
+	}
 	if len(res.Errors) > 0 {
 		return fmt.Errorf("%d files failed to load or parse", len(res.Errors))
 	}
@@ -338,18 +361,33 @@ func selectedTags(flagValue string, cfg *rules.Config) []string {
 	return cfg.BuildTags
 }
 
-func capSameText(findings []port.Finding, cfg *rules.Config) []port.Finding {
-	if cfg == nil || cfg.MaxSame <= 0 {
-		return findings
+func capLimit(configured int, override int) int {
+	if override >= 0 {
+		return override
 	}
-	return port.CapSameText(findings, cfg.MaxSame, packageVariants())
+	return configured
 }
 
-func capPerLinter(findings []port.Finding, cfg *rules.Config) []port.Finding {
-	if cfg == nil || cfg.MaxPerLinter <= 0 {
+func capSameText(findings []port.Finding, cfg *rules.Config, override int) []port.Finding {
+	limit := 0
+	if cfg != nil {
+		limit = cfg.MaxSame
+	}
+	if limit = capLimit(limit, override); limit <= 0 {
 		return findings
 	}
-	return port.CapPerLinter(findings, cfg.MaxPerLinter, packageVariants())
+	return port.CapSameText(findings, limit, packageVariants())
+}
+
+func capPerLinter(findings []port.Finding, cfg *rules.Config, override int) []port.Finding {
+	limit := 0
+	if cfg != nil {
+		limit = cfg.MaxPerLinter
+	}
+	if limit = capLimit(limit, override); limit <= 0 {
+		return findings
+	}
+	return port.CapPerLinter(findings, limit, packageVariants())
 }
 
 func dirArg(fs *flag.FlagSet) string {

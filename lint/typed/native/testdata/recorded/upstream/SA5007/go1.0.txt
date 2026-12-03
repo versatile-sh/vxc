@@ -1,0 +1,4 @@
+SA5007 CheckInfiniteRecursion/CheckInfiniteRecursion.go:41:2..487: "infinite recursive call" category="" url=""
+SA5007 CheckInfiniteRecursion/CheckInfiniteRecursion.go:56:2..652: "infinite recursive call" category="" url=""
+SA5007 CheckInfiniteRecursion/CheckInfiniteRecursion.go:5:9..66: "infinite recursive call" category="" url=""
+SA5007 CheckInfiniteRecursion/CheckInfiniteRecursion.go:61:2..729: "infinite recursive call" category="" url=""

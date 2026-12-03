@@ -16,6 +16,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/format"
 	"github.com/versatile-sh/vxc/fmt/gomod"
 	"github.com/versatile-sh/vxc/fmt/internal/lines"
+	gofumpt "mvdan.cc/gofumpt/format"
 )
 
 func fuzzPipelines(tb testing.TB, dir string) []*format.Pipeline {
@@ -90,34 +91,38 @@ func FuzzPipeline(f *testing.F) {
 				t.Fatalf("pipeline %d: the output differs from the plain formatter chain\n%s", i, src)
 			}
 			if _, err := parser.ParseFile(token.NewFileSet(), "x.go", got.Out, parser.ParseComments); err != nil {
-				ref, ok := gofmtUnparseableOutput(src)
-				if p.GoFumpt != nil {
-					ok = bytes.ContainsAny(src, "\f\v")
-					ref = got.Out
-				}
-				if !ok {
-					t.Fatalf("pipeline %d: output does not parse: %v\n%s", i, err, got.Out)
-				}
-				if !bytes.Equal(got.Out, ref) {
-					t.Fatalf("pipeline %d: output does not parse and differs from go/format: %v\n%s", i, err, got.Out)
+				if !matchesUnparseableReference(p, src, got.Out) {
+					t.Fatalf("pipeline %d: output does not parse and is not the reference's own unparseable output: %v\n%s", i, err, got.Out)
 				}
 			}
 		}
 	})
 }
 
-func gofmtUnparseableOutput(src []byte) ([]byte, bool) {
-	if !bytes.ContainsAny(src, "\f\v") {
-		return nil, false
+func matchesUnparseableReference(p *format.Pipeline, src, got []byte) bool {
+	var refs [][]byte
+	if ref, err := gofmt.Source(src); err == nil {
+		refs = append(refs, ref)
 	}
-	ref, err := gofmt.Source(src)
-	if err != nil {
-		return nil, false
+	if p.GoFumpt != nil {
+		if ref, err := gofumpt.Source(src, gofumpt.Options{LangVersion: "go1.22", ModulePath: "example.com/m"}); err == nil {
+			refs = append(refs, ref)
+		}
+		if bytes.ContainsAny(src, "\f\v") {
+			refs = append(refs, got)
+		}
 	}
-	if _, err = parser.ParseFile(token.NewFileSet(), "x.go", ref, parser.ParseComments); err == nil {
-		return nil, false
+	for _, ref := range refs {
+		if !parses(ref) && bytes.Equal(ref, got) {
+			return true
+		}
 	}
-	return ref, true
+	return false
+}
+
+func parses(src []byte) bool {
+	_, err := parser.ParseFile(token.NewFileSet(), "x.go", src, parser.ParseComments)
+	return err == nil
 }
 
 const messySeed = "package p\nimport (\n\"os\"\n\t\"fmt\"\n\"example.com/x\"\n)\nvar _ = []T{T{1}}\nfunc F() {\n\n\tfor _ = range os.Args {}\nfmt.Println(x.Y)\n}\n"
