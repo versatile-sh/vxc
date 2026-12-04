@@ -1,0 +1,9 @@
+goconst is a native vxc port of github.com/jgautheron/goconst v1.11.0 (Copyright 2015 Jonathan Gautheron), MIT licence
+(see LICENSE in this directory). api.go, parser.go and visitor.go are adapted from that module: comments removed, and cut down to what the
+golangci-lint 2.15.0 analyzer path runs (Run, its string and constant visitor, ProcessResults). The standalone CLI code
+is not carried: Parser.ParseTree and the concurrent and batched directory walkers, readFileEfficiently, shouldSkipPath,
+the path and ignore-path options, the batch and concurrency setters, the file-reader, byte-buffer and position pools,
+New and NewWithIgnorePatterns (replaced by an unexported constructor over Config) and the log/slog output.
+The ignore-strings patterns are compiled once by linter.go instead of per run.
+linter.go is the vxc analyzer that reads the golangci-lint goconst settings and reports as the hosted
+goconst does; its source-position mapping for cgo packages is adapted from the vxc hosted helpers.

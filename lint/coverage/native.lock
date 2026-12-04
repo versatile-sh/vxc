@@ -3,6 +3,7 @@ bodyclose
 canonicalheader
 clickhouselint
 containedctx
+cyclop
 depguard
 dogsled
 durationcheck
@@ -10,11 +11,15 @@ errcheck
 errname
 exhaustive
 forcetypeassert
+funlen
 gochecknoinits
+gocognit
 goheader
 gosmopolitan
 grouper
 lll
+loggercheck
+maintidx
 makezero
 misspell
 modernize
@@ -22,6 +27,7 @@ nilerr
 nilnesserr
 nlreturn
 noctx
+noinlineerr
 nolintlint
 nonamedreturns
 promlinter
@@ -30,8 +36,14 @@ rowserrcheck
 sloglint
 spancheck
 sqlclosecheck
+testpackage
+thelper
+tparallel
+unconvert
 unparam
 unqueryvet
 unused
+usetesting
 varnamelen
 wastedassign
+whitespace

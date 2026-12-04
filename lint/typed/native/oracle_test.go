@@ -277,6 +277,9 @@ func fixtures(t *testing.T) []fixture {
 	}
 	var out []fixture
 	for _, d := range dirs {
+		if !goVersion.MatchString(filepath.Base(d)) {
+			continue
+		}
 		check := filepath.Dir(d)
 		out = append(out, fixture{set: filepath.Base(filepath.Dir(check)), check: filepath.Base(check), version: filepath.Base(d), dir: d})
 	}
@@ -295,7 +298,7 @@ func fixtures(t *testing.T) []fixture {
 	return out
 }
 
-var goVersion = regexp.MustCompile(`^go[0-9.]+$`)
+var goVersion = regexp.MustCompile(`^go[0-9.]+(-[a-z0-9]+)?$`)
 
 func (f fixture) module(t *testing.T) string {
 	t.Helper()
@@ -361,6 +364,7 @@ var (
 )
 
 var ignoredExpectations = map[string]bool{"buildtag": true, "directive": true}
+var analysisWant = regexp.MustCompile("\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`")
 
 type expectation struct {
 	text    string
@@ -414,6 +418,16 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 						t.Fatalf("%s:%d: %s: %v", path, i+1, part, err)
 					}
 					out[line{path, n}] = append(out[line{path, n}], expectation{text: text, pattern: regexp.MustCompile(text)})
+				}
+				continue
+			}
+			if _, wants, ok := strings.Cut(text, "// want "); ok && !strings.Contains(text, "//@") {
+				for _, w := range analysisWant.FindAllString(wants, -1) {
+					pat, err := strconv.Unquote(w)
+					if err != nil {
+						t.Fatalf("%s:%d: %s: %v", path, i+1, w, err)
+					}
+					out[line{path, i + 1}] = append(out[line{path, i + 1}], expectation{text: pat, pattern: regexp.MustCompile(pat)})
 				}
 				continue
 			}
@@ -516,7 +530,10 @@ var variants = []variant{
 	{"exclude-functions", map[string]map[string]any{"errcheck": {"check-blank": true, "exclude-functions": []any{"main.a", "(main.ErrorMakerInterface).MakeNilError", "custom_excludes.ErrorMakerInterface.MakeNilError", "(*os.File).Close", "os.Remove", "fmt.Fprintf(*bytes.Buffer)", "io.Copy(os.Stdout)"}}}},
 	{"modernize-disable", map[string]map[string]any{"modernize": {"disable": []any{"any", "slicescontains", "nosuch"}}}},
 	{"rowserrcheck-packages", map[string]map[string]any{"rowserrcheck": {"packages": []any{"example.com/rowserrcheckpkg/db", "github.com/jmoiron/sqlx"}}}},
+	{"goconst-low", map[string]map[string]any{"goconst": {"min-len": 2, "min-occurrences": 2, "numbers": true, "min": 1, "max": 1000, "match-constant": true, "find-duplicates": true, "eval-const-expressions": true, "ignore-calls": false}}},
+	{"cyclop-options", map[string]map[string]any{"cyclop": {"max-complexity": 3, "package-average": 5}}},
 	{"unqueryvet-options", map[string]map[string]any{"unqueryvet": {"check-n1": true, "check-sql-injection": true, "check-tx-leaks": true, "allowed-patterns": []any{`(?i)SELECT \* FROM audit\..*`}, "ignored-functions": []any{"Query"}}}},
+	{"maintidx-options", map[string]map[string]any{"maintidx": {"under": 100}}},
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
 	{"testifylint-bool-compare", map[string]map[string]any{"testifylint": {"disable-all": true, "enable": []any{"bool-compare"}}}},
 	{"unused-field-writes", map[string]map[string]any{"unused": {"field-writes-are-uses": false}}},
@@ -535,6 +552,8 @@ var flagsetVariants = []variant{
 	{"always", map[string]map[string]any{"makezero": {"always": true}}},
 	{"disableerrorchecks", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "ignore-check-signatures": []any{"telemetry.Record", "recordErr"}}}},
 	{"enableall", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "extra-start-span-signatures": []any{"util.TestStartTrace:opentelemetry", "enableall.testStartTrace:opencensus"}}}},
+	{"min-complexity-0", map[string]map[string]any{"gocognit": {"min-complexity": 0}}},
+	{"min-complexity-3", map[string]map[string]any{"gocognit": {"min-complexity": 3}}},
 	{"switch-mapliteral", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}}}},
 	{"switch-mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "explicit-exhaustive": true}}},
 	{"switch-default", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-signifies-exhaustive": true}}},
@@ -559,11 +578,39 @@ var flagsetVariants = []variant{
 	}}},
 	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
+	{"multiline", map[string]map[string]any{"whitespace": {"multi-if": true, "multi-func": true}}},
+	{"no_multiline", map[string]map[string]any{"whitespace": {"multi-if": false, "multi-func": false}}},
+	{"funlen-lines", map[string]map[string]any{"funlen": {"lines": 1, "statements": 10}}},
+	{"funlen-statements", map[string]map[string]any{"funlen": {"lines": 1, "statements": 1}}},
+	{"funlen-inline", map[string]map[string]any{"funlen": {"lines": 1, "statements": 1}}},
 	{"block-size-1", map[string]map[string]any{"nlreturn": {"block-size": 1}}},
 	{"block-size-2", map[string]map[string]any{"nlreturn": {"block-size": 2}}},
+	{"context-background", map[string]map[string]any{"usetesting": {"context-background": true}}},
+	{"context-todo", map[string]map[string]any{"usetesting": {"context-todo": true}}},
+	{"os-disabled-temp-dir", map[string]map[string]any{"usetesting": {"os-chdir": false, "os-mkdir-temp": false, "os-setenv": false, "os-create-temp": false, "os-temp-dir": true}}},
+	{"t-begin", thelperOnly("test", "begin")},
+	{"t-first", thelperOnly("test", "first")},
+	{"t-name", thelperOnly("test", "name")},
+	{"f-begin", thelperOnly("fuzz", "begin")},
+	{"f-first", thelperOnly("fuzz", "first")},
+	{"f-name", thelperOnly("fuzz", "name")},
+	{"b-begin", thelperOnly("benchmark", "begin")},
+	{"b-first", thelperOnly("benchmark", "first")},
+	{"b-name", thelperOnly("benchmark", "name")},
+	{"tb-begin", thelperOnly("tb", "begin")},
+	{"tb-first", thelperOnly("tb", "first")},
+	{"tb-name", thelperOnly("tb", "name")},
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true}
+func thelperOnly(group, check string) map[string]map[string]any {
+	settings := map[string]any{}
+	for _, g := range []string{"test", "fuzz", "benchmark", "tb"} {
+		settings[g] = map[string]any{"begin": g == group && check == "begin", "first": g == group && check == "first", "name": g == group && check == "name"}
+	}
+	return map[string]map[string]any{"thelper": settings}
+}
+
+var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true, "gocognit": true, "funlen": true}
 
 var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
 

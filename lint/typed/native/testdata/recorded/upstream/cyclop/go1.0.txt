@@ -1,0 +1,4 @@
+cyclop p/p.go:33:1..0: "calculated cyclomatic complexity for function highComplexityWithOr is 11, max is 10" category="" url=""
+cyclop p/p.go:57:1..0: "calculated cyclomatic complexity for function highComplexity is 11, max is 10" category="" url=""
+cyclop p/p.go:5:1..0: "calculated cyclomatic complexity for function TestIfTestFunctionsArentSkipped is 11, max is 10" category="" url=""
+cyclop tests/tests_test.go:5:1..0: "calculated cyclomatic complexity for function TestIfTestFunctionsArentSkipped is 11, max is 10" category="" url=""

@@ -208,7 +208,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 25,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed cyclop",
    "note": "`max-complexity` (0 keeps 10) and `package-average` read through `typed-options`"
   },
@@ -588,9 +588,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 37,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed funlen",
-   "note": "`lines`, `statements` and `ignore-comments` read through `typed-options`"
+   "note": "`lines`, `statements` and `ignore-comments` read through `typed-options`; the ignore-comments path has no upstream positive case (its upstream fixture expects nothing), so the corpora identity covers it"
   },
   {
    "name": "ginkgolinter",
@@ -702,7 +702,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 33,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gocognit",
    "note": "`min-complexity` read through `typed-options`"
   },
@@ -1234,7 +1234,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 66,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed loggercheck",
    "note": "`kitlog`, `klog`, `logr`, `slog`, `zap`, `require-string-key`, `no-printf-like` and `rules` read through `typed-options`"
   },
@@ -1253,7 +1253,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 20,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed maintidx",
    "note": "`under` read through `typed-options`"
   },
@@ -1481,7 +1481,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 9,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed noinlineerr",
    "note": ""
   },
@@ -1880,9 +1880,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 16,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed testpackage",
-   "note": "`skip-regexp` and `allow-packages` read through `typed-options`"
+   "note": "`skip-regexp` and `allow-packages` read through `typed-options`; allow-packages is not exercised by the oracle: its upstream fixture needs a package set of its own"
   },
   {
    "name": "thelper",
@@ -1899,7 +1899,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 65,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed thelper",
    "note": "the `first`, `name` and `begin` checks of `test`, `benchmark`, `tb` and `fuzz` read through `typed-options`; every check off is an error, as in golangci-lint"
   },
@@ -1918,7 +1918,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 88,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed tparallel",
    "note": ""
   },
@@ -1937,7 +1937,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 260,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed unconvert",
    "note": "`fast-math` and `safe` read through `typed-options`"
   },
@@ -2032,7 +2032,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 102,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed usetesting",
    "note": "all seven keys read through `typed-options`, with golangci-lint's defaults (`os-setenv` on)"
   },
@@ -2089,9 +2089,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 164,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed whitespace",
-   "note": "`multi-if` and `multi-func` read through `typed-options`"
+   "note": "`multi-if` and `multi-func` read through `typed-options` by the native port, which has the same two settings and no others"
   },
   {
    "name": "wrapcheck",

@@ -20,6 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/clickhouselint"
 	"github.com/versatile-sh/vxc/lint/typed/native/composite"
 	"github.com/versatile-sh/vxc/lint/typed/native/containedctx"
+	"github.com/versatile-sh/vxc/lint/typed/native/cyclop"
 	"github.com/versatile-sh/vxc/lint/typed/native/deepequalerrors"
 	"github.com/versatile-sh/vxc/lint/typed/native/defers"
 	"github.com/versatile-sh/vxc/lint/typed/native/directive"
@@ -31,13 +32,18 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/fieldalignment"
 	"github.com/versatile-sh/vxc/lint/typed/native/forcetypeassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/framepointer"
+	"github.com/versatile-sh/vxc/lint/typed/native/funlen"
+	"github.com/versatile-sh/vxc/lint/typed/native/gocognit"
+	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
 	"github.com/versatile-sh/vxc/lint/typed/native/hostport"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpmux"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpresponse"
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
+	"github.com/versatile-sh/vxc/lint/typed/native/loggercheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
 	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
+	"github.com/versatile-sh/vxc/lint/typed/native/maintidx"
 	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize"
@@ -47,6 +53,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/nilnesserr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nlreturn"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
+	"github.com/versatile-sh/vxc/lint/typed/native/noinlineerr"
 	"github.com/versatile-sh/vxc/lint/typed/native/promlinter"
 	"github.com/versatile-sh/vxc/lint/typed/native/protogetter"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
@@ -224,17 +231,23 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/structtag"
 	"github.com/versatile-sh/vxc/lint/typed/native/testifylint"
 	"github.com/versatile-sh/vxc/lint/typed/native/testinggoroutine"
+	"github.com/versatile-sh/vxc/lint/typed/native/testpackage"
 	"github.com/versatile-sh/vxc/lint/typed/native/tests"
+	"github.com/versatile-sh/vxc/lint/typed/native/thelper"
 	"github.com/versatile-sh/vxc/lint/typed/native/timeformat"
+	"github.com/versatile-sh/vxc/lint/typed/native/tparallel"
+	"github.com/versatile-sh/vxc/lint/typed/native/unconvert"
 	"github.com/versatile-sh/vxc/lint/typed/native/unmarshal"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet"
 	"github.com/versatile-sh/vxc/lint/typed/native/unreachable"
 	"github.com/versatile-sh/vxc/lint/typed/native/unused"
 	"github.com/versatile-sh/vxc/lint/typed/native/unusedresult"
+	"github.com/versatile-sh/vxc/lint/typed/native/usetesting"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
 	"github.com/versatile-sh/vxc/lint/typed/native/waitgroup"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
+	"github.com/versatile-sh/vxc/lint/typed/native/whitespace"
 )
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
@@ -282,6 +295,7 @@ var Checks = []*analysis.Analyzer{
 	unmarshal.Analyzer,
 	unreachable.Analyzer,
 	waitgroup.Analyzer,
+	noinlineerr.Analyzer,
 	qf1001.Analyzer,
 	qf1002.Analyzer,
 	qf1003.Analyzer,
@@ -445,6 +459,7 @@ var Checks = []*analysis.Analyzer{
 	containedctx.Analyzer,
 	durationcheck.Analyzer,
 	errname.New(),
+	tparallel.Analyzer,
 	wastedassign.Analyzer,
 }
 
@@ -463,9 +478,14 @@ var Linters = []Linter{
 	{Analyzer: canonicalheader.Analyzer, Configure: canonicalheader.Configure},
 	{Analyzer: bodyclose.Analyzer, Configure: bodyclose.Configure},
 	{Analyzer: composite.Analyzer, Configure: govetflag.For(composite.Analyzer)},
+	{Analyzer: cyclop.Analyzer, Configure: cyclop.Configure},
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
+	{Analyzer: testpackage.Analyzer, Configure: testpackage.Configure},
 	{Analyzer: nlreturn.Analyzer, Configure: nlreturn.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
+	{Analyzer: maintidx.Analyzer, Configure: maintidx.Configure},
+	{Analyzer: loggercheck.Analyzer, Configure: loggercheck.Configure},
+	{Analyzer: funlen.Analyzer, Configure: funlen.Configure},
 	{Analyzer: interfacebloat.Analyzer, Configure: interfacebloat.Configure},
 	{Analyzer: makezero.Analyzer, Configure: makezero.Configure},
 	{Analyzer: rowserrcheck.Analyzer, Configure: rowserrcheck.Configure},
@@ -480,6 +500,12 @@ var Linters = []Linter{
 	{Analyzer: testifylint.Analyzer, Configure: testifylint.Configure},
 	{Analyzer: modernize.Analyzer, Configure: modernize.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
+	{Analyzer: whitespace.Analyzer, Configure: whitespace.Configure},
+	{Analyzer: goconst.Analyzer, Configure: goconst.Configure},
+	{Analyzer: thelper.Analyzer, Configure: thelper.Configure},
+	{Analyzer: unconvert.Analyzer, Configure: unconvert.Configure},
+	{Analyzer: usetesting.Analyzer, Configure: usetesting.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
 	{Analyzer: unused.Analyzer, Configure: unused.Configure},
+	{Analyzer: gocognit.Analyzer, Configure: gocognit.Configure},
 }

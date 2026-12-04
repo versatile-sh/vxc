@@ -407,6 +407,15 @@ and without the corrected text. The matching, the redaction and the messages are
 driver, which is a go/analysis analyzer with golangci-lint's settings. The licence text is in
 lint/typed/native/misspell/LICENSE.
 
+lint/typed/native/tparallel/ is the tparallel linter of github.com/moricho/tparallel v0.3.2 (https://github.com/moricho/tparallel),
+MIT License, Copyright (c) 2020 moricho, with its pkg/ssafunc and pkg/ssainstr packages and the analysisutil functions it
+calls written into the package, over the SSA input of buildssa. The licence text is in lint/typed/native/tparallel/LICENSE.
+
+lint/typed/native/loggercheck/ is the loggercheck linter of github.com/timonwong/loggercheck v0.13.0
+(https://github.com/timonwong/loggercheck), MIT License, Copyright (c) 2022 Timon Wong, with its rule parser, its checkers
+and its nil index (a lazily built SSA with a fixed no-return set) as vxc code, without the process-wide receiver-type cache
+of the upstream. Its printf directive scanner, printf.go, is copied from golang.org/x/tools (BSD 3-Clause, Copyright 2009
+The Go Authors). The licence texts are in lint/typed/native/loggercheck/LICENSE.
 lint/typed/native/makezero/ is the makezero linter of github.com/ashanbrown/makezero/v2 v2.2.1 (its makezero and
 pkg/analyzer packages), Apache License 2.0, Copyright 2019 Andrew Shannon Brown, and its testdata/src and
 lint/typed/native/testdata/upstream/makezero/ are its pkg/analyzer/testdata/src. lint/typed/native/spancheck/ is the
@@ -474,12 +483,28 @@ checker finds what it checks: the composite-literal keys, the parameters, result
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
 
+lint/typed/native/testpackage/ is the testpackage analyzer of github.com/maratori/testpackage v1.1.2
+(https://github.com/maratori/testpackage), MIT License, Copyright (c) 2019 Marat Reymers, and lint/typed/native/testdata/upstream/testpackage/ is the bad and good
+testdata of its pkg/testpackage, with the expectation notes rewritten. The reports, messages and positions are unchanged. The
+licence text is in lint/typed/native/testpackage/LICENSE.
+
+lint/typed/native/whitespace/ is the whitespace analyzer of github.com/ultraware/whitespace v0.2.0
+(https://github.com/ultraware/whitespace), MIT License, Copyright 2018 Ultraware Consultancy and Development B.V., with its
+analyzer and checks in one package, and lint/typed/native/testdata/upstream/whitespace/ holds its test data with the
+expectation notes rewritten and the packages moved under the fixture module. The reports, messages, positions and suggested
+fixes are unchanged for the multi-if and multi-func settings of the upstream tests. The licence text is in
+lint/typed/native/whitespace/LICENSE.
+
 lint/typed/native/protogetter/ is the protogetter analyzer of github.com/ghostiam/protogetter v1.0.1
 (https://github.com/ghostiam/protogetter), MIT License, Copyright (c) 2023 Vladislav Fursov (GhostIAm), and lint/typed/native/testdata/upstream/protogetter/ is the testdata/
 of its upstream repository: the root cases with the expectation notes rewritten, and proto/ replaced by a stub of the
 generated test messages (the same type names, fields and getters, marked as generated, without the protobuf runtime). The
 reports, messages and suggested fixes are unchanged. The licence text is in lint/typed/native/protogetter/LICENSE.
 
+lint/typed/native/funlen/ is the funlen analyzer of github.com/ultraware/funlen v0.2.0 (https://github.com/ultraware/funlen),
+MIT License, Copyright 2018 Ultraware Consultancy and Development B.V., and lint/typed/native/testdata/upstream/funlen/ is
+the testdata/src/ of its four cases, one per limit set (funlen-lines, funlen-statements, funlen-inline), with the expectation
+notes rewritten. The reports, messages and positions are unchanged. The licence text is in lint/typed/native/funlen/LICENSE.
 lint/typed/native/nlreturn/ is the nlreturn analyzer of github.com/ssgreg/nlreturn v2.2.1
 (https://github.com/ssgreg/nlreturn), MIT License, Copyright (c) 2018 Grigory Zubankov, and lint/typed/native/testdata/upstream/nlreturn/
 is its testdata/src/ (p and bs, the want notes rewritten to the oracle's diag form). The block size is read per analyzer
@@ -494,6 +519,14 @@ lint/typed/native/promlinter/ is the promlinter linter of github.com/yeya24/prom
 derived from its testdata with the Kubernetes blocks removed and the client_golang imports replaced by type-checking stubs.
 The upstream lint logic is kept; the command, the list mode and the comments are dropped. The licence text is in
 lint/typed/native/promlinter/LICENSE.
+lint/typed/native/cyclop/ is the cyclop linter of github.com/bkielbasa/cyclop v1.2.3
+(https://github.com/bkielbasa/cyclop), MIT License, Copyright (c) 2020 Bartłomiej Klimczak, and
+lint/typed/native/testdata/upstream/cyclop/ is its testdata/src/ (its p and tests packages), with the expectation notes rewritten
+to the diag form and its avg package left out, since package-average is covered by the cyclop-options variant. The reports, messages and
+positions are unchanged; changed is that the max-complexity and package-average settings are closed over by each analyzer
+instead of set on package-level flags, and the test-function skip, which golangci-lint's cyclop never enables, is dropped.
+The licence text is in lint/typed/native/cyclop/LICENSE.
+
 lint/typed/native/unqueryvet/ is the unqueryvet analyzer of github.com/MirrexOne/unqueryvet v1.5.4
 (https://github.com/MirrexOne/unqueryvet), MIT License, Copyright (c) 2024 MirrexOne, with its internal/analyzer code
 minus the SQL builder checks (off in the hosted configuration), and lint/typed/native/testdata/upstream/unqueryvet/ is its
@@ -515,6 +548,12 @@ lint/typed/native/errname/ is the errname linter of github.com/Antonboom/errname
 lint/typed/native/testdata/upstream/errname/ is its pkg/analyzer/testdata/src/. The reports, messages and positions are
 unchanged. The licence text is in lint/typed/native/errname/LICENSE.
 
+lint/typed/native/maintidx/ is the maintidx linter of github.com/yagipy/maintidx v1.0.0 (https://github.com/yagipy/maintidx),
+MIT License, Copyright (c) 2021 Hiroyuki Yagihashi, with its pkg/cyc and pkg/halstvol folded into the package. The
+reports, messages and positions are unchanged; changed is that the under setting is closed over by each analyzer instead
+of set on a package-level flag, and the unused debug printer is dropped. The upstream module ships no testdata, so
+lint/typed/native/testdata/upstream/maintidx/ is a fixture written for this port. The licence text is in
+lint/typed/native/maintidx/LICENSE.
 lint/typed/native/unused/ is the unused linter of staticcheck, honnef.co/go/tools/unused v0.8.2
 (https://github.com/dominikh/go-tools), MIT License, Copyright (c) 2016 Dominik Honnef, with the parts of
 analysis/facts/directives, analysis/lint, go/ast/astutil and go/types/typeutil it uses, and unused_test.go is its
@@ -536,3 +575,41 @@ point at the copies vxc owns; the reports, messages and positions are unchanged.
 lint/typed/native/forcetypeassert/LICENSE.
 
 docs/site/content/docs/guide/linter/linters/ is generated from lint/coverage/checks.json, which holds one-line check descriptions taken from the upstreams that vxlint hosts: the titles of staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef), the summaries of go-critic (MIT License), the descriptions of gosec (Apache License 2.0) and the summaries of the go/analysis passes of golang.org/x/tools (BSD 3-Clause, Copyright 2009 The Go Authors). The descriptions of the revive rules and of every linter in the index are written for vxc; no text of golangci-lint (GPL-3.0) is copied.
+
+lint/typed/native/goconst/ is adapted from github.com/jgautheron/goconst v1.11.0 (MIT License, Copyright (c) 2015 Jonathan Gautheron;
+lint/typed/native/goconst/LICENSE), cut down to what the golangci-lint 2.15.0 analyzer path runs: Run, the string and constant
+visitor and ProcessResults. The standalone command-line code is not carried (Parser.ParseTree, the concurrent and batched directory
+walkers, readFileEfficiently, shouldSkipPath, the batch and concurrency setters, the file-reader, byte-buffer and position pools,
+New and NewWithIgnorePatterns, the log/slog output), the comments are removed, and the ignore-strings patterns are compiled once by
+the vxc analyzer in linter.go. lint/typed/native/goconst/NOTICE has the full list.
+lint/typed/native/noinlineerr/ is the noinlineerr linter of github.com/AlwxSin/noinlineerr v1.0.6
+(https://github.com/AlwxSin/noinlineerr), MIT, Copyright (c) 2025 Alwx, and
+lint/typed/native/testdata/upstream/noinlineerr/ is its testdata/src with the want notes rewritten to the oracle's diag
+form and the imports of its own test packages moved under example.com. The comments are stripped and the imports point
+at the copies vxc owns. The code is changed in two places in noinlineerr.go: the Reportf call takes the constant format
+"%s" with the message as its argument (tools/noinlineerr-reportf-format.patch, the same text, since the messages hold no
+%), and the error of printer.Fprint, which upstream drops, now makes the check report without a suggested fix (it
+cannot fail on a bytes.Buffer). The golden file of the oracle data has its want notes in the diag form and is gofmt
+formatted. The reports, messages and positions are unchanged. The licence text is in
+lint/typed/native/noinlineerr/LICENSE.
+lint/typed/native/gocognit/ is the gocognit analyzer of github.com/uudashr/gocognit v1.3.0
+(https://github.com/uudashr/gocognit), MIT License, Copyright (c) 2019 Nuruddin Ashr: the complexity visitor and the
+syntactic recursion detection of its package, without the diagnostics output (off in the hosted configuration), and
+lint/typed/native/testdata/upstream/gocognit/ is its testdata/, with the expectation messages rewritten to the wording of
+golangci-lint and split by the flag set the hosted run uses. The reports, messages and positions are unchanged; changed is
+that the analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded
+from the typed settings. The licence text is in lint/typed/native/gocognit/LICENSE.
+
+lint/typed/native/usetesting/ is a port of the usetesting analyzer of github.com/ldez/usetesting v0.5.0
+(https://github.com/ldez/usetesting), Apache License 2.0. The reports, messages and positions follow the upstream analyzer;
+its fixture testdata/upstream/usetesting is the testdata/src of that module with its golden files. The licence text is in
+lint/typed/native/usetesting/LICENSE.
+
+lint/typed/native/thelper/ is a port of the thelper analyzer of github.com/kulti/thelper v0.7.1
+(https://github.com/kulti/thelper), MIT License. Its fixture testdata/upstream/thelper is the testdata/src of the analyzer
+package of that module. The licence text is in lint/typed/native/thelper/LICENSE.
+
+lint/typed/native/unconvert/ is a port of the unconvert analyzer of github.com/golangci/unconvert
+v0.0.0-20250410112200-a129a6e6413e (https://github.com/golangci/unconvert), BSD 3-Clause License, Copyright (c) 2012 The Go
+Authors. Its fixture testdata/upstream/unconvert holds input_test.go and regress.go of that module; cgo.go is left out
+because it needs cgo. The licence text is in lint/typed/native/unconvert/LICENSE.

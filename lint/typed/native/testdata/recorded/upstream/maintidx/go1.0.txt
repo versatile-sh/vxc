@@ -1,0 +1,1 @@
+maintidx p/p.go:68:1..0: "Function name: sprawling, Cyclomatic Complexity: 211, Halstead Volume: 22947.66, Maintainability Index: 0" category="" url=""

@@ -1,0 +1,3 @@
+loggercheck a.go:6:19..74: "odd number of arguments passed as key-value pairs for logging" category="logging" url=""
+loggercheck a.go:7:19..185: "odd number of arguments passed as key-value pairs for logging" category="logging" url=""
+loggercheck a.go:8:20..283: "odd number of arguments passed as key-value pairs for logging" category="logging" url=""

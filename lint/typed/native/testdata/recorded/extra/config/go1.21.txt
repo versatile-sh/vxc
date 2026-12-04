@@ -87,6 +87,7 @@ ST1013 moved/moved.go:17:21..331: "should use constant http.StatusCreated instea
 ST1013 moved/moved.go:18:27..362: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [moved/moved.go:18:27..362 -> "http.StatusMovedPermanently"]
 ST1013 root/root.go:16:21..303: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [root/root.go:16:21..303 -> "http.StatusCreated"]
 ST1013 root/root.go:17:27..334: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [root/root.go:17:27..334 -> "http.StatusMovedPermanently"]
+testpackage h/h_test.go:1:9..0: "package should be `h_test` instead of `h`" category="" url=""
 unused a/a.go:10:13..0: "var myRoot is unused" category="" url=""
 unused a/a.go:10:21..0: "var fooRoot is unused" category="" url=""
 unused a/a.go:10:30..0: "var myFoo is unused" category="" url=""

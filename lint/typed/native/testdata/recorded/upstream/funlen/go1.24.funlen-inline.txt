@@ -1,0 +1,1 @@
+funlen too_many_statements_inline_func.go:3:6..0: "Function 'main' has too many statements (8 > 1)" category="" url=""
