@@ -7,8 +7,8 @@ import (
 	"go/types"
 	"sync"
 
-	"honnef.co/go/tools/staticcheck/fakejson"
-	"honnef.co/go/tools/staticcheck/fakexml"
+	"github.com/versatile-sh/vxc/tools/staticcheck/staticcheck/fakejson"
+	"github.com/versatile-sh/vxc/tools/staticcheck/staticcheck/fakexml"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 )

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"honnef.co/go/tools/unused"
+	"github.com/versatile-sh/vxc/tools/staticcheck/unused"
 )
 
 func (g *optionGate) queued() int {

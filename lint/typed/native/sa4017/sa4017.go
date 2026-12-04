@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"go/types"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/types/typeutil"
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/go/types/typeutil"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/facts/purity"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"

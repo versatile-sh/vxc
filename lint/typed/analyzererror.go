@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"runtime/debug"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/config"
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/config"
 )
 
 // AnalyzerError is an analyzer that panicked or returned an error on one package; the other analyzers still report.

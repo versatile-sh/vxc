@@ -10,9 +10,9 @@ import (
 	"testing"
 	"unsafe"
 
+	upnilness "github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/nilness"
+	uppurity "github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/purity"
 	"golang.org/x/tools/go/analysis"
-	upnilness "honnef.co/go/tools/analysis/facts/nilness"
-	uppurity "honnef.co/go/tools/analysis/facts/purity"
 
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typed/native/facts/nilness"

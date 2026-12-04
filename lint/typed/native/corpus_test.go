@@ -3,11 +3,11 @@
 package native_test
 
 import (
+	"encoding/json"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
@@ -86,29 +86,28 @@ func TestPortedChecksMatchTheHostedOnesOnTheGoTree(t *testing.T) {
 	}
 }
 
+const upstreamStaticcheck = "honnef.co/go/tools@v0.8.2"
+
 func upstreamModule(t *testing.T) string {
 	t.Helper()
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		t.Fatal("the test binary has no build information")
-	}
-	out, err := exec.CommandContext(t.Context(), "go", "env", "GOMODCACHE").Output()
+	cmd := exec.CommandContext(t.Context(), "go", "mod", "download", "-json", upstreamStaticcheck)
+	cmd.Dir = t.TempDir()
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
+	out, err := cmd.Output()
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("go mod download %s: %v", upstreamStaticcheck, err)
 	}
-	for _, d := range info.Deps {
-		if d.Path == "honnef.co/go/tools" {
-			return filepath.Join(strings.TrimSpace(string(out)), d.Path+"@"+d.Version)
-		}
+	var m struct{ Dir string }
+	if err := json.Unmarshal(out, &m); err != nil || m.Dir == "" {
+		t.Fatalf("go mod download %s: no directory in %q: %v", upstreamStaticcheck, out, err)
 	}
-	t.Fatal("the test binary does not depend on honnef.co/go/tools")
-	return ""
+	return m.Dir
 }
 
 func TestPortedChecksMatchTheHostedOnesOnAllTheTestDataOfUpstream(t *testing.T) {
 	dirs, err := filepath.Glob(filepath.Join(upstreamModule(t), "*", "*", "testdata", "go*"))
 	if err != nil || len(dirs) == 0 {
-		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools): %v", err)
+		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools@v0.8.2): %v", err)
 	}
 	compared, own, unloaded := map[string]int{}, map[string]int{}, 0
 	for _, d := range dirs {

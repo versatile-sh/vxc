@@ -2,7 +2,8 @@
 set -euo pipefail
 version=v0.8.2
 here=$(cd "$(dirname "$0")" && pwd)
-dest=$here/vendor/honnef.co/go/tools
+dest=$here/staticcheck
+module=github.com/versatile-sh/vxc/tools/staticcheck
 src=$(go env GOMODCACHE)/honnef.co/go/tools@$version
 [ -d "$src" ] || go mod download honnef.co/go/tools@$version
 rm -rf "$dest"
@@ -16,4 +17,5 @@ patch -s -d "$dest" -p1 < "$here/staticcheck-facts-on-demand.patch"
 for p in typeutil-single-term ir-compact-graph ir-lazy-imports ir-skip-bodies ir-clear-debugref-tail ir-debugref-bulk-remove ir-exprtovalue-sorted ir-alloc-store-referrers ir-liftable-trivial callcheck-name-prefilter; do
   patch -s --no-backup-if-mismatch -d "$dest" -p1 < "$here/staticcheck-$p.patch"
 done
-echo "vendored honnef.co/go/tools $version with the staticcheck-*.patch files into $dest"
+grep -rlI "honnef[.]co/go/tools" "$dest" --include="*.go" --include=go.mod | xargs sed -i "s#honnef[.]co/go/tools#$module#g"
+echo "vendored honnef.co/go/tools $version with the staticcheck-*.patch files into $dest as module $module"

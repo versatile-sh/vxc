@@ -3,7 +3,7 @@ package host
 import (
 	"slices"
 
-	"honnef.co/go/tools/config"
+	"github.com/versatile-sh/vxc/tools/staticcheck/config"
 
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )

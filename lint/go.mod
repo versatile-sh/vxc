@@ -80,6 +80,7 @@ require (
 	github.com/uudashr/gocognit v1.3.0
 	github.com/versatile-sh/vxc/kit v0.3.0
 	github.com/versatile-sh/vxc/parser v0.3.0
+	github.com/versatile-sh/vxc/tools/staticcheck v0.3.0
 	github.com/yagipy/maintidx v1.0.0
 	github.com/yeya24/promlinter v0.3.0
 	gitlab.com/bosi/decorder v0.4.2
@@ -87,7 +88,6 @@ require (
 	go.yaml.in/yaml/v3 v3.0.5
 	golang.org/x/mod v0.43.0
 	golang.org/x/tools v0.53.0
-	honnef.co/go/tools v0.8.2
 	mvdan.cc/unparam v0.0.0-20260823230713-2fa3d841b0c8
 )
 
