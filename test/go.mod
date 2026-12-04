@@ -4,9 +4,9 @@ go 1.27.3
 
 require (
 	github.com/versatile-sh/vxc/kit v0.4.0
-	go.yaml.in/yaml/v3 v3.0.4
+	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.43.0
-	golang.org/x/sys v0.30.0
+	golang.org/x/sys v0.50.0
 )
 
 require (

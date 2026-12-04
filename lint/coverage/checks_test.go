@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"honnef.co/go/tools/analysis/lint"
-	"honnef.co/go/tools/quickfix"
-	"honnef.co/go/tools/simple"
-	"honnef.co/go/tools/staticcheck"
-	"honnef.co/go/tools/stylecheck"
+	"github.com/versatile-sh/vxc/tools/staticcheck/analysis/lint"
+	"github.com/versatile-sh/vxc/tools/staticcheck/quickfix"
+	"github.com/versatile-sh/vxc/tools/staticcheck/simple"
+	"github.com/versatile-sh/vxc/tools/staticcheck/staticcheck"
+	"github.com/versatile-sh/vxc/tools/staticcheck/stylecheck"
 
 	"github.com/versatile-sh/vxc/lint/host/catalog"
 	"github.com/versatile-sh/vxc/lint/typed"

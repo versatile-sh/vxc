@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"honnef.co/go/tools/quickfix"
-	"honnef.co/go/tools/simple"
-	"honnef.co/go/tools/staticcheck"
-	"honnef.co/go/tools/stylecheck"
+	"github.com/versatile-sh/vxc/tools/staticcheck/quickfix"
+	"github.com/versatile-sh/vxc/tools/staticcheck/simple"
+	"github.com/versatile-sh/vxc/tools/staticcheck/staticcheck"
+	"github.com/versatile-sh/vxc/tools/staticcheck/stylecheck"
 
 	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/typed"

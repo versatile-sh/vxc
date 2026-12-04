@@ -93,18 +93,18 @@ require (
 	github.com/uudashr/iface v1.5.3
 	github.com/versatile-sh/vxc/kit v0.4.0
 	github.com/versatile-sh/vxc/parser v0.4.0
+	github.com/versatile-sh/vxc/tools/staticcheck v0.4.0
 	github.com/yagipy/maintidx v1.0.0
 	github.com/yeya24/promlinter v0.3.0
 	gitlab.com/bosi/decorder v0.4.2
 	go.augendre.info/arangolint v0.4.0
 	go.augendre.info/fatcontext v0.10.1
-	go.yaml.in/yaml/v3 v3.0.5
+	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/exp/typeparams v0.0.0-20260811152304-ee035b5b010f
 	golang.org/x/mod v0.43.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/tools v0.53.0
 	golang.org/x/tools/go/expect v0.1.1-deprecated
-	honnef.co/go/tools v0.8.2
 	mvdan.cc/unparam v0.0.0-20260823230713-2fa3d841b0c8
 )
 

@@ -52,7 +52,7 @@ prepare)
     chmod -R u+w "$cache" && rm -rf "$cache/github.com/versatile-sh" "$cache/vxc.versatile.sh" "$cache/cache/download/github.com/versatile-sh" "$cache/cache/download/vxc.versatile.sh"
     for m in $mods; do
       touch "$m/go.sum"
-      sed -i -E "\#^$base/[a-z]+ v#d" "$m/go.sum"
+      sed -i -E "\#^($base/|vxc\\.versatile\\.sh/)#d" "$m/go.sum"
       (cd "$m" && GOWORK=off GOFLAGS=-mod=mod GOMODCACHE=$cache GOPROXY=file://$px,https://proxy.golang.org GOSUMDB=off GOPRIVATE=github.com/versatile-sh/bench-engine go mod tidy)
       [[ -s $m/go.sum ]] || rm "$m/go.sum"
     done
@@ -72,6 +72,7 @@ publish)
   # prepare must be a no-op: pins, replaces and hashes already match the tree
   tools/release.sh prepare "$v" >/dev/null
   [[ -z $(git status --porcelain) ]] || { echo "prepare changes the tree; it was not run in the release PR:"; git status --short; git checkout -q -- .; exit 1; }
+  tools/standalone-build.sh || { echo "a module does not build outside the workspace: nothing was tagged" >&2; exit 1; }
   ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null || { echo "tag v$v exists" >&2; exit 1; }
   notes=$(mktemp)
   awk -v h="## [$v] - " 'index($0,h)==1{p=1;next} p&&/^## \[/{exit} p&&/^\[[^]]+\]: /{exit} p' CHANGELOG.md | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > "$notes"

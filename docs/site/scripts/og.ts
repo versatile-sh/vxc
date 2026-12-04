@@ -10,6 +10,30 @@ const font = (file: string) => {
 };
 const roman = font("instrument-serif-latin-400-normal.woff");
 const italic = font("instrument-serif-latin-400-italic.woff");
+const number = (value: number) => {
+  const rounded = Math.round(value * 100) / 100;
+  return Math.round(value) === rounded ? `${rounded}` : rounded.toFixed(2);
+};
+const pack = (values: number[]) => values.map((value, i) => (value >= 0 && i > 0 ? " " : "") + number(value)).join("");
+const line = (face: ReturnType<typeof font>, text: string, x: number, y: number, size: number) => {
+  const glyphs = [...text].map((char) => face.charToGlyph(char));
+  const scale = size / face.unitsPerEm;
+  let cursor = x;
+  let d = "";
+  glyphs.forEach((glyph, i) => {
+    const px = (value: number) => cursor + value * scale;
+    const py = (value: number) => y - value * scale;
+    for (const cmd of glyph.path.commands) {
+      if (cmd.type === "M" || cmd.type === "L") d += cmd.type + pack([px(cmd.x), py(cmd.y)]);
+      else if (cmd.type === "Q") d += "Q" + pack([px(cmd.x1), py(cmd.y1), px(cmd.x), py(cmd.y)]);
+      else if (cmd.type === "C") d += "C" + pack([px(cmd.x1), py(cmd.y1), px(cmd.x2), py(cmd.y2), px(cmd.x), py(cmd.y)]);
+      else d += "Z";
+    }
+    cursor += glyph.advanceWidth * scale;
+    if (i < glyphs.length - 1) cursor += face.getKerningValue(glyph, glyphs[i + 1]) * scale;
+  });
+  return d;
+};
 const b64 = (path: string) => readFileSync(join(here, path)).toString("base64");
 const word = /const WORDMARK = '([^']+)'/.exec(readFileSync(join(here, "../app/components/logo.tsx"), "utf8"))![1];
 const mascot = b64("../../assets/mascot/vx-platypus-hat-05.png");
@@ -21,8 +45,8 @@ const cards = {
 
 for (const [lang, card] of Object.entries(cards)) {
   const size = lang === "en" ? 76 : 64;
-  const l1 = roman.getPath(card.lines[0]!, 80, 330, size).toPathData(2);
-  const l2 = italic.getPath(card.lines[1]!, 80, 330 + size * 1.02, size).toPathData(2);
+  const l1 = line(roman, card.lines[0]!, 80, 330, size);
+  const l2 = line(italic, card.lines[1]!, 80, 330 + size * 1.02, size);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
 <defs><pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" stroke="#f5f5f2" stroke-opacity="0.05"/></pattern></defs>
 <rect width="1200" height="630" fill="#0e1116"/><rect width="1200" height="630" fill="url(#grid)"/>

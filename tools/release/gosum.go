@@ -1,4 +1,5 @@
-// Command gosum prints the go.sum lines of a module directory as the Go proxy would serve it at a version: gosum <module path> <version> <dir> <repository root>, or gosum proxy <proxy dir> <version> <repository root> <module dir>... to lay the directories out as a file module proxy.
+// Command gosum prints the go.sum lines of a module directory as the Go proxy would serve it at a version: gosum <module path> <version> <dir> <repository root> [<proxy dir>], or gosum proxy <proxy dir> <version> <repository root> <module dir>... to lay the directories out as a file module proxy.
+// With a proxy dir it also writes the module there as a file GOPROXY serves it, so a build can resolve the version without a tag.
 // A module without its own LICENSE gets the root one, as the go command does when it zips a subdirectory module.
 package main
 
@@ -24,6 +25,10 @@ func main() {
 		return
 	}
 	path, version, dir, root := os.Args[1], os.Args[2], os.Args[3], os.Args[4]
+	proxy := ""
+	if len(os.Args) > 5 {
+		proxy = os.Args[5]
+	}
 	zipDir, err := withLicense(dir, root)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -51,7 +56,40 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	if proxy != "" {
+		if err := serve(proxy, path, version, dir, buf.Bytes()); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	}
 	fmt.Printf("%s %s %s\n%s %s/go.mod %s\n", path, version, zipSum, path, version, modSum)
+}
+
+func serve(proxy, path, version, dir string, zipped []byte) error {
+	escaped, err := module.EscapePath(path)
+	if err != nil {
+		return err
+	}
+	gomod, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	if err != nil {
+		return err
+	}
+	at := filepath.Join(proxy, filepath.FromSlash(escaped), "@v")
+	if err := os.MkdirAll(at, 0o755); err != nil {
+		return err
+	}
+	files := map[string][]byte{
+		version + ".zip":  zipped,
+		version + ".mod":  gomod,
+		version + ".info": []byte(fmt.Sprintf(`{"Version":%q,"Time":"2026-01-01T00:00:00Z"}`, version)),
+		"list":            []byte(version + "\n"),
+	}
+	for name, data := range files {
+		if err := os.WriteFile(filepath.Join(at, name), data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func withLicense(dir, root string) (string, error) {
