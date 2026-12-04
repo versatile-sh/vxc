@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"honnef.co/go/tools/go/ir"
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/ir"
 )
 
 const irDep = `package dep
@@ -170,7 +170,7 @@ func TestVendoredStaticcheckCarriesEveryPatch(t *testing.T) {
 			case strings.HasPrefix(line, "+++ "):
 				target = strings.TrimPrefix(strings.Fields(line)[1], "w/")
 				target = strings.TrimPrefix(target, "i/")
-				if src, err = os.ReadFile(filepath.Join(tools, "vendor", "honnef.co", "go", "tools", target)); err != nil {
+				if src, err = os.ReadFile(filepath.Join(tools, "staticcheck", target)); err != nil {
 					t.Fatalf("%s: %v", filepath.Base(patch), err)
 				}
 			case strings.HasPrefix(line, "+") && strings.TrimSpace(line[1:]) != "":

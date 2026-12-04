@@ -7,6 +7,7 @@ import (
 	"go/types"
 	"regexp"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -162,9 +163,11 @@ func newSQLInjectionScanner() *sQLInjectionScanner {
 	}
 }
 
-var sqlPattern = regexp.MustCompile(`(?i)(SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE)\s+`)
+var sqlPattern = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`(?i)(SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE)\s+`)
+})
 
-var placeholderPattern = regexp.MustCompile(`(\?|\$\d+|:\w+|@\w+)`)
+var placeholderPattern = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(\?|\$\d+|:\w+|@\w+)`) })
 
 func (s *sQLInjectionScanner) scanFile(pass *analysis.Pass, file *ast.File) []sQLInjectionViolation {
 	s.pass = pass
@@ -507,7 +510,7 @@ func (s *sQLInjectionScanner) isParameterizedQuery(call *ast.CallExpr) bool {
 		return false
 	}
 
-	return placeholderPattern.MatchString(queryStr)
+	return placeholderPattern().MatchString(queryStr)
 }
 
 func (s *sQLInjectionScanner) checkBinaryExpr(expr *ast.BinaryExpr) *sQLInjectionViolation {
@@ -629,7 +632,7 @@ func (s *sQLInjectionScanner) isQueryString(expr ast.Expr) bool {
 	}
 
 	value := strings.ToUpper(val)
-	return sqlPattern.MatchString(value)
+	return sqlPattern().MatchString(value)
 }
 
 func (s *sQLInjectionScanner) mightBeDynamicQuery(ident *ast.Ident) bool {

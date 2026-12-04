@@ -22,7 +22,7 @@ func part(k cache.Key, name string) cache.Key {
 }
 
 func (n *node) store() cache.Store {
-	if n.g.opts.DepStore != nil && n.immutable() {
+	if n.g.opts.DepStore != nil && (n.immutable() || n.vendored()) {
 		return n.g.opts.DepStore
 	}
 	return n.g.opts.Store
@@ -77,7 +77,7 @@ func (n *node) factSet() factSet {
 
 func (n *node) save() {
 	s := n.store()
-	if s == nil || n.g.noSave.Load() {
+	if s == nil || n.g.noSave.Load() || n.uncompiled || n.cut {
 		return
 	}
 	err := s.Put(part(n.key, "export"), n.export)

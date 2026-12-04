@@ -22,7 +22,7 @@ async function mount() {
 }
 
 describe("the Tools menu of the site header", () => {
-  for (const [tool, path] of [["vxlint", "/docs/guide/linter"], ["vxfmt", "/docs/guide/formatter"], ["vxtest", "/docs/guide/test-runner"]] as const) {
+  for (const [tool, path] of [["vxlint", "/docs/guide/linter"], ["vxfmt", "/docs/guide/formatter"]] as const) {
     test(`opens the ${tool} docs`, async () => {
       const { host, router, click, unmount } = await mount();
       await click(host.querySelector(".site-nav .tools-menu button")!);

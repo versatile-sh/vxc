@@ -74,8 +74,30 @@ func (p *plan) govetSettings(d *doc, settings map[string]any) []string {
 	return notes
 }
 
+func staticcheckSettingsIgnored(s map[string]any) bool {
+	for _, k := range []string{"checks", "initialisms", "dot-import-whitelist", "http-status-code-whitelist"} {
+		if s[k] == nil {
+			return false
+		}
+	}
+	return true
+}
+
+func staticcheckListed(d *doc, s map[string]any) []string {
+	if s["checks"] == nil || staticcheckSettingsIgnored(s) {
+		return nil
+	}
+	if checks := d.strs(s, "checks"); checks != nil {
+		return checks
+	}
+	return []string{}
+}
+
 func (p *plan) staticcheckSettings(s map[string]any) {
 	p.ignoreStaticcheckConf()
+	if staticcheckSettingsIgnored(s) {
+		return
+	}
 	for _, k := range []string{"initialisms", "dot-import-whitelist", "http-status-code-whitelist"} {
 		if v, ok := s[k]; ok {
 			p.typedOpts["staticcheck"][k] = v
@@ -112,7 +134,7 @@ func staticcheckChecks(checks []string, family string) []string {
 			all = append(all, n)
 		}
 	}
-	if len(checks) == 0 {
+	if checks == nil {
 		checks = []string{"all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022"}
 	}
 	on := map[string]bool{}

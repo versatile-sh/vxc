@@ -1,2 +1,1 @@
 S1024 CheckTimeUntil/LimeTimeUntil.go:6:2..69: "should use time.Until instead of t.Sub(time.Now())" category="" url="" fix "Replace with call to time.Until" [CheckTimeUntil/LimeTimeUntil.go:6:2..69 -> "time.Until(t)"]
-ST1000 CheckTimeUntil/LimeTimeUntil.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

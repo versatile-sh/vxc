@@ -1,0 +1,1 @@
+SA1003 CheckEncodingBinary/CheckEncodingBinary.go:11:64..152: "value of type bool cannot be used with binary.Write" category="" url=""

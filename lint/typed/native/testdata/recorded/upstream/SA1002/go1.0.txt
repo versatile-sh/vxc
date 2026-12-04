@@ -1,0 +1,2 @@
+SA1002 CheckTimeParse/CheckTimeParse.go:10:13..142: "parsing time \"12345\" as \"12345\": cannot parse \"\" as \"4\"" category="" url=""
+SA1002 CheckTimeParse/CheckTimeParse.go:9:13..97: "parsing time \"12345\" as \"12345\": cannot parse \"\" as \"4\"" category="" url=""

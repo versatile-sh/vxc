@@ -134,27 +134,58 @@ type fumptCheck struct {
 	retoken      bool
 }
 
-var fumptRules = [...]func(*fumptCheck, vx.NodeID) bool{
-	vx.KindDeclStmt:      (*fumptCheck).declStmt,
-	vx.KindGenDecl:       (*fumptCheck).genDecl,
-	vx.KindInterfaceType: (*fumptCheck).interfaceType,
-	vx.KindBlockStmt:     (*fumptCheck).block,
-	vx.KindCaseClause:    (*fumptCheck).caseClause,
-	vx.KindCommClause:    (*fumptCheck).commClause,
-	vx.KindFieldList:     (*fumptCheck).fieldList,
-	vx.KindParenExpr:     (*fumptCheck).parenExpr,
-	vx.KindBasicLit:      (*fumptCheck).basicLit,
-	vx.KindAssignStmt:    (*fumptCheck).assign,
-	vx.KindCompositeLit:  (*fumptCheck).compositeLit,
+type fumptFileRule struct {
+	name string
+	fire func(*fumptCheck) bool
 }
 
+type fumptNodeRule struct {
+	name string
+	fire func(*fumptCheck, vx.NodeID) bool
+}
+
+var fumptFileRules = [...]fumptFileRule{
+	{"file: joins", (*fumptCheck).joinsFire},
+	{"file: unseparated", (*fumptCheck).unseparatedFire},
+	{"file: comments", (*fumptCheck).commentsFire},
+}
+
+var fumptNodeRules = [...]struct {
+	kind vx.Kind
+	rule fumptNodeRule
+}{
+	{vx.KindDeclStmt, fumptNodeRule{"var in func", (*fumptCheck).declStmt}},
+	{vx.KindGenDecl, fumptNodeRule{"var group", (*fumptCheck).varGroup}},
+	{vx.KindGenDecl, fumptNodeRule{"import group", (*fumptCheck).importGroup}},
+	{vx.KindInterfaceType, fumptNodeRule{"interface", (*fumptCheck).interfaceType}},
+	{vx.KindBlockStmt, fumptNodeRule{"block", (*fumptCheck).block}},
+	{vx.KindCaseClause, fumptNodeRule{"case clause", (*fumptCheck).caseClause}},
+	{vx.KindCommClause, fumptNodeRule{"comm clause", (*fumptCheck).commClause}},
+	{vx.KindFieldList, fumptNodeRule{"field list", (*fumptCheck).fieldList}},
+	{vx.KindParenExpr, fumptNodeRule{"parens", (*fumptCheck).parenExpr}},
+	{vx.KindBasicLit, fumptNodeRule{"octal", (*fumptCheck).basicLit}},
+	{vx.KindAssignStmt, fumptNodeRule{"assign", (*fumptCheck).assign}},
+	{vx.KindCompositeLit, fumptNodeRule{"composite", (*fumptCheck).compositeLit}},
+}
+
+var fumptByKind = func() (byKind [256][]fumptNodeRule) {
+	for _, e := range fumptNodeRules {
+		byKind[e.kind] = append(byKind[e.kind], e.rule)
+	}
+	return byKind
+}()
+
 func (r *fumptCheck) fires() bool {
-	if r.file() {
-		return true
+	for _, rule := range fumptFileRules {
+		if rule.fire(r) {
+			return true
+		}
 	}
 	for id, k := range r.f.Kind {
-		if int(k) < len(fumptRules) && fumptRules[k] != nil && fumptRules[k](r, vx.NodeID(id)) {
-			return true
+		for _, rule := range fumptByKind[k] {
+			if rule.fire(r, vx.NodeID(id)) {
+				return true
+			}
 		}
 	}
 	return r.unsure && !r.strict
@@ -235,14 +266,18 @@ func (r *fumptCheck) commentText(t uint32) []byte {
 	return b
 }
 
-func (r *fumptCheck) file() bool {
+func (r *fumptCheck) joinsFire() bool {
 	decls := r.f.Root(1).Decls()
 	for i := 1; i < len(decls); i++ {
 		if r.joins(decls[i-1], decls[i]) {
 			return r.tokens()
 		}
 	}
-	return !r.strict && (r.unseparated(decls) || r.commentsFire())
+	return false
+}
+
+func (r *fumptCheck) unseparatedFire() bool {
+	return !r.strict && r.unseparated(r.f.Root(1).Decls())
 }
 
 func (r *fumptCheck) joins(start, cont vx.NodeID) bool {
@@ -343,6 +378,9 @@ func (r *fumptCheck) unseparated(decls []vx.NodeID) bool {
 }
 
 func (r *fumptCheck) commentsFire() bool {
+	if r.strict {
+		return false
+	}
 	for g := range r.f.Groups {
 		if r.commentGroupFires(g) {
 			return true
@@ -429,15 +467,13 @@ func (r *fumptCheck) declStmt(id vx.NodeID) bool {
 	return len(specs) == 1 && r.f.ValueSpec(specs[0]).Type() == 0 && r.tokens()
 }
 
-func (r *fumptCheck) genDecl(id vx.NodeID) bool {
+func (r *fumptCheck) varGroup(id vx.NodeID) bool {
 	g := r.f.GenDecl(id)
-	switch r.tok(id) {
-	case token.VAR:
-		return len(g.Specs()) == 1 && g.Lparen() != vx.NoTok && g.Doc() == 0 && r.tokens()
-	case token.IMPORT:
-		return g.Lparen() != vx.NoTok && r.stdImportsMove(id)
-	}
-	return false
+	return r.tok(id) == token.VAR && len(g.Specs()) == 1 && g.Lparen() != vx.NoTok && g.Doc() == 0 && r.tokens()
+}
+
+func (r *fumptCheck) importGroup(id vx.NodeID) bool {
+	return r.tok(id) == token.IMPORT && r.f.GenDecl(id).Lparen() != vx.NoTok && r.stdImportsMove(id)
 }
 
 func (r *fumptCheck) stdImportsMove(id vx.NodeID) bool {

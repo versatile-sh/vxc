@@ -1,0 +1,2 @@
+unused promoted/promoted.go:22:6..0: "type unusedOuter is unused" category="" url=""
+unused promoted/promoted.go:5:2..0: "field spare is unused" category="" url=""

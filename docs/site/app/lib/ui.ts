@@ -1,11 +1,12 @@
 import type { Lang } from './i18n';
+import { isToolShown } from '../../src/visibility';
 import type { Status } from './source';
 
 type Tool = { id: string; name: string; what: string; status: Status; href: string };
 
 type Strings = {
   nav: { guide: string; tools: string; learn: string; contribute: string; benchmarks: string };
-  sidebar: { introduction: string; configure: string; features: string; migration: string; reference: string; resources: string; contribute: string; overview: string; rules: string; results: string };
+  sidebar: { introduction: string; configure: string; features: string; migration: string; reference: string; resources: string; contribute: string; overview: string; rules: string; linters: string; results: string };
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
@@ -16,7 +17,7 @@ type Strings = {
   parity: { lines: [string, string]; lead: string; tool: string; peer: string; on: string; proof: string; partial: string };
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
-  faq: { lines: [string, string]; items: { q: string; a: string }[] };
+  faq: { lines: [string, string]; items: { q: string; a: string; tool?: string }[] };
   close: { lines: [string, string]; lead: string; start: string; discord: string };
   footer: { docs: string; tools: string; project: string; by: string; changelog: string; license: string; security: string };
   notFound: { title: string; back: string };
@@ -24,7 +25,7 @@ type Strings = {
 
 const en: Strings = {
   nav: { guide: 'Guide', tools: 'Tools', learn: 'Learn', contribute: 'Contribute', benchmarks: 'Benchmarks' },
-  sidebar: { introduction: 'Introduction', configure: 'Configure and integrate', features: 'Features', migration: 'Migration', reference: 'Reference', resources: 'Resources', contribute: 'Contribute', overview: 'Overview', rules: 'Rules', results: 'All benchmark results' },
+  sidebar: { introduction: 'Introduction', configure: 'Configure and integrate', features: 'Features', migration: 'Migration', reference: 'Reference', resources: 'Resources', contribute: 'Contribute', overview: 'Overview', rules: 'Rules', linters: 'Linters', results: 'All benchmark results' },
   status: {
     available: 'Available',
     developer: 'Developer tool',
@@ -36,16 +37,16 @@ const en: Strings = {
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
     { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports and gci in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'available', href: '/docs/guide/test-runner' },
+    { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'coming-soon', href: '/docs/guide/test-runner' },
   ],
   meta: {
     title: 'vxc: high-performance Go tools',
     description:
-      'A suite of Go tools on one parser and one package loader: vxlint lints, vxfmt formats byte for byte like gofmt, gofumpt and goimports, vxtest runs go test on only what a change can affect. Every number on the page is a recorded run.',
+      'A suite of Go tools on one parser and one package loader: vxlint lints and vxfmt formats byte for byte like gofmt, gofumpt and goimports. Every number on the page is a recorded run.',
   },
   hero: {
-    lines: ['High-performance Go tools.', 'Lint, format, test. Same output.'],
-    lead: 'Lint, format and test Go on one parser and one package loader. Put {vxlint}, {vxfmt} or {vxtest} beside the tools you run today, or run any of them through the vxc command. Every bar of the chart is one recorded run, and its caption names the record.',
+    lines: ['High-performance Go tools.', 'Lint and format. Same output.'],
+    lead: 'Lint and format Go on one parser and one package loader. Put {vxlint} or {vxfmt} beside the tools you run today, or run either through the vxc command. Every bar of the chart is one recorded run, and its caption names the record.',
     note: 'Installing needs Go {go} or later (an older Go fetches the toolchain by itself); the code you check can target any Go version.',
     start: 'Get started',
     numbers: 'See the benchmarks',
@@ -70,7 +71,7 @@ const en: Strings = {
     lead: 'Put in your team. Every second below comes from a recorded run of the tool and its peer, named with its repository and record ids; change the scenario of a step to see another recorded case.',
   },
   suite: {
-    lines: ['Three tools, one install.', 'Use one, or all three.'],
+    lines: ['Two tools, one install.', 'Use one, or both.'],
     lead: 'Each tool is its own binary and runs beside the tools you have, so you can start with the slowest step of your pipeline. The vxc command runs any of them.',
     rail: 'Tools',
     same: 'Same output as',
@@ -90,7 +91,7 @@ const en: Strings = {
   },
   grid: {
     lines: ['One toolchain,', 'built one tool at a time.'],
-    lead: 'Every part of vxc carries its status. Only vxlint and vxbench run today; the rest is the plan, stated as a plan.',
+    lead: 'Every part of vxc carries its status. vxlint and vxfmt run today; the rest of the plan stays marked as a plan.',
   },
   how: {
     lines: ['Parse once.', 'Run every rule.'],
@@ -107,23 +108,24 @@ const en: Strings = {
     items: [
       {
         q: 'What is vxc?',
-        a: 'A suite of Go developer tools built on one parser and one package loader. Each tool is its own binary, and the vxc command runs any of them: vxc lint, vxc fmt, vxc test.',
+        a: 'A suite of Go developer tools built on one parser and one package loader. Each tool is its own binary, and the vxc command runs any of them: vxc lint, vxc fmt.',
       },
       {
         q: 'Which tools exist today?',
-        a: 'vxlint, the linter; vxfmt, the formatter; vxtest, the test runner. The parser and the package loader ship inside them, not as tools of their own. Anything else stays off this site until it ships.',
+        a: 'vxlint, the linter; vxfmt, the formatter. The parser and the package loader ship inside them, not as tools of their own. Anything else stays off this site until it ships.',
       },
       {
         q: 'Does vxfmt match gofmt and gofumpt byte for byte?',
         a: 'Yes, at pinned versions. Its conformance run puts 150 scenarios through vxfmt and through gofmt, gofmt -s, gofumpt and goimports: 150 of 150 equal for each, no divergence. On cobra, etcd, prometheus, hugo and kubernetes no file differs.',
       },
       {
+        tool: 'vxtest',
         q: 'How does vxtest pick the tests to run?',
         a: 'It lists the files changed since the merge base with --base (origin/main by default), loads the package graph, and runs go test on every package that owns a changed file and every package whose tests import one. When it cannot be sure (no git history, a go.mod change, a module that fails to load) it runs every package and says why.',
       },
       {
         q: 'Is it safe to switch?',
-        a: 'Every speed claim is made only where both tools gave the same result, and each tool runs a conformance matrix against its peers: vxlint against golangci-lint, 189 of 204 scenarios equal and 15 documented divergences; vxtest against go test, 100 of 100; the loader against go list, 135 of 135; the parser against go/parser, 154 of 162 with 8 documented divergences. No scenario fails.',
+        a: 'Every speed claim is made only where both tools gave the same result, and each tool runs a conformance matrix against its peers: vxlint against golangci-lint, 189 of 204 scenarios equal and 15 documented divergences; the loader against go list, 135 of 135; the parser against go/parser, 154 of 162 with 8 documented divergences. No scenario fails.',
       },
       {
         q: 'How do I install it?',
@@ -163,7 +165,7 @@ const en: Strings = {
 
 const ptBr: Strings = {
   nav: { guide: 'Guia', tools: 'Ferramentas', learn: 'Aprender', contribute: 'Contribuir', benchmarks: 'Benchmarks' },
-  sidebar: { introduction: 'Introdução', configure: 'Configurar e integrar', features: 'Funcionalidades', migration: 'Migração', reference: 'Referência', resources: 'Recursos', contribute: 'Contribuir', overview: 'Visão geral', rules: 'Regras', results: 'Todos os resultados' },
+  sidebar: { introduction: 'Introdução', configure: 'Configurar e integrar', features: 'Funcionalidades', migration: 'Migração', reference: 'Referência', resources: 'Recursos', contribute: 'Contribuir', overview: 'Visão geral', rules: 'Regras', linters: 'Linters', results: 'Todos os resultados' },
   status: {
     available: 'Disponível',
     developer: 'Ferramenta de desenvolvimento',
@@ -175,16 +177,16 @@ const ptBr: Strings = {
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
     { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports e gci em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'available', href: '/docs/guide/test-runner' },
+    { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'coming-soon', href: '/docs/guide/test-runner' },
   ],
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
     description:
-      'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes: o vxlint faz lint, o vxfmt formata byte a byte como gofmt, gofumpt e goimports, o vxtest roda go test só no que uma mudança pode afetar. Todo número da página é uma execução registrada.',
+      'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes: o vxlint faz lint e o vxfmt formata byte a byte como gofmt, gofumpt e goimports. Todo número da página é uma execução registrada.',
   },
   hero: {
-    lines: ['Ferramentas Go de alto desempenho.', 'Lint, formatação, testes. Mesma saída.'],
-    lead: 'Lint, formatação e testes de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint}, o {vxfmt} ou o {vxtest} ao lado das ferramentas que você já roda, ou rode qualquer um pelo comando vxc. Cada barra do gráfico é uma execução registrada, e a legenda nomeia o registro.',
+    lines: ['Ferramentas Go de alto desempenho.', 'Lint e formatação. Mesma saída.'],
+    lead: 'Lint e formatação de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint} ou o {vxfmt} ao lado das ferramentas que você já roda, ou rode qualquer um pelo comando vxc. Cada barra do gráfico é uma execução registrada, e a legenda nomeia o registro.',
     note: 'Instalar pede Go {go} ou mais novo (um Go mais antigo baixa a toolchain sozinho); o código que você checa pode mirar qualquer versão do Go.',
     start: 'Começar',
     numbers: 'Ver os benchmarks',
@@ -209,7 +211,7 @@ const ptBr: Strings = {
     lead: 'Coloque o seu time. Cada segundo abaixo vem de uma execução registrada da ferramenta e do par, citada com o repositório e os ids dos registros; troque o cenário de uma etapa para ver outro caso registrado.',
   },
   suite: {
-    lines: ['Três ferramentas, uma instalação.', 'Use uma, ou as três.'],
+    lines: ['Duas ferramentas, uma instalação.', 'Use uma, ou as duas.'],
     lead: 'Cada ferramenta é um binário próprio e roda ao lado das ferramentas que você já tem, então você pode começar pelo passo mais lento do seu pipeline. O comando vxc roda qualquer uma.',
     rail: 'Ferramentas',
     same: 'Mesma saída que',
@@ -229,7 +231,7 @@ const ptBr: Strings = {
   },
   grid: {
     lines: ['Uma toolchain,', 'construída uma ferramenta por vez.'],
-    lead: 'Cada parte do vxc mostra seu estado. Só o vxlint e o vxbench rodam hoje; o resto é o plano, dito como plano.',
+    lead: 'Cada parte do vxc mostra seu estado. O vxlint e o vxfmt rodam hoje; o resto do plano continua marcado como plano.',
   },
   how: {
     lines: ['Um parse.', 'Todas as regras.'],
@@ -246,23 +248,24 @@ const ptBr: Strings = {
     items: [
       {
         q: 'O que é o vxc?',
-        a: 'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes próprios. Cada ferramenta é um binário, e o comando vxc roda qualquer uma: vxc lint, vxc fmt, vxc test.',
+        a: 'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes próprios. Cada ferramenta é um binário, e o comando vxc roda qualquer uma: vxc lint, vxc fmt.',
       },
       {
         q: 'Quais ferramentas existem hoje?',
-        a: 'O vxlint, o linter; o vxfmt, o formatador; o vxtest, o executor de testes. O parser e o carregador de pacotes vêm dentro delas, não como ferramentas à parte. O resto fica fora deste site até ser lançado.',
+        a: 'O vxlint, o linter; o vxfmt, o formatador. O parser e o carregador de pacotes vêm dentro delas, não como ferramentas à parte. O resto fica fora deste site até ser lançado.',
       },
       {
         q: 'O vxfmt bate byte a byte com gofmt e gofumpt?',
         a: 'Sim, em versões fixas. A rodada de conformidade passa 150 cenários pelo vxfmt e por gofmt, gofmt -s, gofumpt e goimports: 150 de 150 iguais em cada um, sem divergência. Em cobra, etcd, prometheus, hugo e kubernetes nenhum arquivo difere.',
       },
       {
+        tool: 'vxtest',
         q: 'Como o vxtest escolhe os testes?',
         a: 'Ele lista os arquivos alterados desde a base de merge com --base (origin/main por padrão), carrega o grafo de pacotes e roda go test em cada pacote dono de um arquivo alterado e em cada pacote cujos testes importam um deles. Quando não tem certeza (sem histórico git, mudança no go.mod, módulo que não carrega), roda todos os pacotes e diz por quê.',
       },
       {
         q: 'É seguro trocar?',
-        a: 'Todo ganho de velocidade só é declarado onde as duas ferramentas deram o mesmo resultado, e cada ferramenta roda uma matriz de conformidade contra os pares: vxlint contra golangci-lint, 189 de 204 cenários iguais e 15 divergências documentadas; vxtest contra go test, 100 de 100; o carregador contra go list, 135 de 135; o parser contra go/parser, 154 de 162 com 8 divergências documentadas. Nenhum cenário falha.',
+        a: 'Todo ganho de velocidade só é declarado onde as duas ferramentas deram o mesmo resultado, e cada ferramenta roda uma matriz de conformidade contra os pares: vxlint contra golangci-lint, 189 de 204 cenários iguais e 15 divergências documentadas; o carregador contra go list, 135 de 135; o parser contra go/parser, 154 de 162 com 8 divergências documentadas. Nenhum cenário falha.',
       },
       {
         q: 'Como instalo?',
@@ -300,7 +303,16 @@ const ptBr: Strings = {
   notFound: { title: 'Página não encontrada', back: 'Voltar para a documentação' },
 };
 
-export const ui: Record<Lang, Strings> = { en, 'pt-br': ptBr };
+/** The strings of a language without the tools that are not shown yet (src/visibility.ts hiddenTools): menu entries and questions about them are left out. */
+function shown(strings: Strings): Strings {
+  return {
+    ...strings,
+    tools: strings.tools.filter((tool) => isToolShown(tool.id)),
+    faq: { ...strings.faq, items: strings.faq.items.filter((item) => !item.tool || isToolShown(item.tool)) },
+  };
+}
+
+export const ui: Record<Lang, Strings> = { en: shown(en), 'pt-br': shown(ptBr) };
 
 export function pick<T>(table: Record<Lang, T>, lang: Lang): T {
   return table[lang];
