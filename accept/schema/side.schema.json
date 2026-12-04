@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "side.schema.json",
+  "title": "The output of one side on one repository (mise run accept:side)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "side", "repo", "commit", "goVersion", "tools", "overrides", "steps", "lint", "fmt"],
+  "properties": {
+    "schema": {"const": "vxc-accept/side/1"},
+    "side": {"enum": ["golangci", "vxc-readthrough", "vxc-migrate"]},
+    "repo": {"type": "string"},
+    "commit": {"type": "string"},
+    "goVersion": {"type": "string"},
+    "tools": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/tool"}},
+    "overrides": {"type": "array", "items": {"type": "string"}, "description": "What the harness changed against the repository's own setup, on a copy: golangci-lint migrate for a v1 config, the caps set to 0, or a note that vxc.yml has none."},
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "command", "dir", "exit", "wallMs", "cpuMs", "maxRssKiB", "treeRssKiB"],
+        "properties": {
+          "name": {"type": "string"},
+          "command": {"type": "array", "items": {"type": "string"}, "description": "The exact argv, with the executable's base name and $ACCEPT_CACHE for the cache directory."},
+          "dir": {"type": "string"},
+          "exit": {"type": "integer", "description": "-1 when the command could not start."},
+          "wallMs": {"type": "integer"},
+          "cpuMs": {"type": "integer"},
+          "maxRssKiB": {"type": "integer"},
+          "treeRssKiB": {"type": "integer"},
+          "error": {"type": "string"}
+        }
+      }
+    },
+    "lint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exit", "findings", "formatterFindings"],
+      "properties": {
+        "exit": {"type": "integer"},
+        "findings": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/finding"}},
+        "formatterFindings": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/finding"}, "description": "Findings of gci, gofmt, gofumpt, goimports, golines and swaggo: a file the formatter would change."},
+        "presets": {"type": "array", "items": {"type": "string"}, "description": "golangci side: linters.exclusions.presets of the config it ran."},
+        "errors": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "fmt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ran", "exit", "changed", "diffSha256"],
+      "properties": {
+        "ran": {"type": "boolean", "description": "false for vxc-readthrough, which has no formatter step: its formatter findings are compared instead."},
+        "exit": {"type": "integer"},
+        "changed": {
+          "type": "array",
+          "items": {"type": "object", "additionalProperties": false, "required": ["file", "sha256"], "properties": {"file": {"type": "string"}, "sha256": {"type": "string"}}}
+        },
+        "diffSha256": {"type": "string", "description": "sha256 of git diff --binary over the .go files after formatting."}
+      }
+    },
+    "migrateNotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tool", "linter", "status"],
+        "properties": {
+          "tool": {"enum": ["vxlint", "vxfmt"]},
+          "linter": {"type": "string", "description": "The linter, or the config key the note is about."},
+          "rule": {"type": "string"},
+          "status": {"enum": ["migrated", "partial", "unsupported"]},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}

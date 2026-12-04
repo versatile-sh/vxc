@@ -33,27 +33,25 @@ func openSpans() string {
 	return strings.Join(open, ", ")
 }
 
-func startWatchdog(stall time.Duration, w io.Writer) func() {
+func startWatchdog(stall time.Duration, w io.Writer, ticks <-chan time.Time, clock func() time.Time) func() {
 	done, finished := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(finished)
-		tick := time.NewTicker(max(stall/4, time.Millisecond))
-		defer tick.Stop()
-		last, quiet := progress(), now()
+		last, quiet := progress(), clock()
 		for {
 			select {
 			case <-done:
 				return
-			case <-tick.C:
+			case <-ticks:
 			}
 			if p := progress(); p != last {
-				last, quiet = p, now()
+				last, quiet = p, clock()
 				continue
 			}
-			if since(quiet) < stall {
+			if clock().Sub(quiet) < stall {
 				continue
 			}
-			quiet = now()
+			quiet = clock()
 			phase := openSpans()
 			if phase == "" {
 				phase = "none open"

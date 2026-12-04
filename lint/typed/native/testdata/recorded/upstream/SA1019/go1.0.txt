@@ -4,8 +4,3 @@ SA1019 CheckDeprecated/CheckDeprecated.go:5:10..199: "example.com/AnotherCheckDe
 SA1019 CheckDeprecated/CheckDeprecated.go:6:12..292: "example.com/AnotherCheckDeprecated.assist is deprecated: Alas, it is deprecated. " category="" url=""
 SA1019 CheckDeprecated/CheckDeprecated.go:7:8..379: "example.com/AnotherCheckDeprecated.assist is deprecated: Alas, it is deprecated. " category="" url=""
 SA1019 CheckDeprecated/not-protobuf.go:3:10..56: "github.com/golang/protobuf/proto is deprecated: Alas, it is deprecated. " category="" url=""
-ST1000 AnotherCheckDeprecated.assist/CheckDeprecatedassist.go:1:1..75: "package comment should be of the form \"Package AnotherCheckDeprecatedassist...\"" category="" url=""
-ST1000 CheckDeprecated.assist_external/CheckDeprecatedassist_external.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckDeprecated/CheckDeprecated.go:1:1..42: "package comment should be of the form \"Package pkg...\"" category="" url=""
-ST1003 AnotherCheckDeprecated.assist/CheckDeprecatedassist.go:4:9..112: "should not use MixedCaps in package name; AnotherCheckDeprecatedassist should be anothercheckdeprecatedassist" category="" url=""
-ST1019 CheckDeprecated/CheckDeprecated.go:6:8..292: "package \"example.com/AnotherCheckDeprecated.assist\" is being imported more than once" category="" url="" related CheckDeprecated/CheckDeprecated.go:7:8..379 "other import of \"example.com/AnotherCheckDeprecated.assist\""

@@ -25,3 +25,6 @@ rules:
   forbid-call: "off"
   deny-import: "off"
 uniq-by-line: false
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: strict

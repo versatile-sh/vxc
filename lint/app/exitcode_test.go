@@ -43,6 +43,9 @@ func TestIssuesExitCodeExitsAsGolangciLint(t *testing.T) {
 				t.Fatal(err)
 			}
 			dir := module(t)
+			if err := os.Remove(filepath.Join(dir, ".vxlint.yml")); err != nil {
+				t.Fatal(err)
+			}
 			write(t, dir, map[string]string{
 				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: " + row[0] + "\n",
 				"init.go":       "package m\n\nfunc init() {}\n",

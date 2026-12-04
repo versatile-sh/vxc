@@ -1,0 +1,1 @@
+negative sample: before go1.18 a slice of a defined byte type is not string-convertible, so S1025 reports nothing on fmt.Sprintf("%s", []MyByte)

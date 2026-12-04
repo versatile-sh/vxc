@@ -1,11 +1,3 @@
-S1000 a/a.go:135:2..3408: "should use a simple channel send/receive instead of select with a single case" category="" url=""
-S1023 a/a.go:58:2..1900: "redundant return statement" category="" url=""
-SA1012 b/b.go:12:34..344: "do not pass a nil Context, even if a function permits it; pass context.TODO if you are unsure about which Context to use" category="" url="" fix "Use context.TODO" [b/b.go:12:34..344 -> "context.TODO()"] fix "Use context.Background" [b/b.go:12:34..344 -> "context.Background()"]
-SA1012 b/b.go:19:34..428: "do not pass a nil Context, even if a function permits it; pass context.TODO if you are unsure about which Context to use" category="" url="" fix "Use context.TODO" [b/b.go:19:34..428 -> "context.TODO()"] fix "Use context.Background" [b/b.go:19:34..428 -> "context.Background()"]
-ST1000 a/a.go:5:1..169: "at least one file in a package should have a package comment" category="" url=""
-ST1000 typeparams/typeparams.go:7:1..235: "at least one file in a package should have a package comment" category="" url=""
-ST1021 typeparams/typeparams.go:33:1..803: "comment on exported type C1 should be of the form \"C1 ...\" (with optional leading article)" category="" url=""
-ST1021 typeparams/typeparams.go:47:1..1365: "comment on exported type C2 should be of the form \"C2 ...\" (with optional leading article)" category="" url=""
 lostcancel a/a.go:103:2..2651: "the cancel function is not used on all paths (possible context leak)" category="" url=""
 lostcancel a/a.go:116:1..2874: "this return statement may be reached without using the cancel var defined on line 103" category="" url=""
 lostcancel a/a.go:119:2..3007: "the cancel function is not used on all paths (possible context leak)" category="" url=""
@@ -33,10 +25,3 @@ lostcancel typeparams/typeparams.go:42:7..980: "the cancel function returned by 
 lostcancel typeparams/typeparams.go:43:7..1137: "the cancel function returned by context.WithTimeout should be called, not discarded, to avoid a context leak" category="" url=""
 lostcancel typeparams/typeparams.go:70:3..1836: "the cancel function is not used on all paths (possible context leak)" category="" url=""
 lostcancel typeparams/typeparams.go:75:1..1966: "this return statement may be reached without using the cancel var defined on line 70" category="" url=""
-nlreturn a/a.go:166:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:166:2..3922 -> "\n"]
-nlreturn a/a.go:172:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:172:2..4131 -> "\n"]
-nlreturn a/a.go:58:2..0: "return with no blank line before" category="" url="" fix "" [a/a.go:58:2..1894 -> "\n"]
-nlreturn a/a.go:96:3..0: "fallthrough with no blank line before" category="" url="" fix "" [a/a.go:96:3..2563 -> "\n"]
-varnamelen a/a.go:118:8..0: "parameter name 'ch' is too short for the scope of its usage" category="" url=""
-varnamelen a/a.go:15:5..0: "variable name 'bg' is too short for the scope of its usage" category="" url=""
-varnamelen typeparams/typeparams.go:19:5..0: "variable name 'bg' is too short for the scope of its usage" category="" url=""

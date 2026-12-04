@@ -1,0 +1,1 @@
+S1025 CheckRedundantSprintf/LintRedundantSprintf.go:10:6..111: "the argument's underlying type is a slice of bytes, should use a simple conversion instead of fmt.Sprintf" category="" url="" fix "Replace with conversion to string" [CheckRedundantSprintf/LintRedundantSprintf.go:10:6..111 -> "string(t1)"]

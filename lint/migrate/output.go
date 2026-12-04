@@ -49,7 +49,7 @@ func (p *plan) output(d *doc, m map[string]any, source string) Output {
 		for _, k := range []string{"print-linter-name", "colors"} {
 			if tab[k] != nil {
 				d.flagStrict(tab, k)
-				p.add(source, "output.formats.tab."+k, "", Migrated, "vxlint has no tab format")
+				p.add(source, "output.formats.tab."+k, "", Unsupported, "vxlint has no tab format")
 			}
 		}
 	} else {

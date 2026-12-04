@@ -60,6 +60,34 @@ func (tr *tree) read(name string) string {
 	return string(data)
 }
 
+func TestCheckWithoutPathChecksTheCurrentDirectory(t *testing.T) {
+	tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
+	out, _, err := tr.run("", "-check")
+	if !errors.Is(err, app.ErrChanged) || out != "a.go\n" {
+		t.Fatalf("-check without a path: %q %v", out, err)
+	}
+	formatted := newTree(t, map[string]string{"b.go": clean})
+	if _, _, err := formatted.run("", "-check"); err != nil {
+		t.Fatalf("-check without a path on a formatted tree: %v", err)
+	}
+}
+
+func TestCheckKeepsStandardInputWithStdinFilenameOrLines(t *testing.T) {
+	tr := newTree(t, map[string]string{"b.go": clean})
+	if _, _, err := tr.run(messy, "-check", "-stdin-filename", "a.go"); !errors.Is(err, app.ErrChanged) {
+		t.Fatalf("-check -stdin-filename on unformatted stdin: %v", err)
+	}
+	if _, _, err := tr.run(clean, "-check", "-stdin-filename", "a.go"); err != nil {
+		t.Fatalf("-check -stdin-filename on formatted stdin: %v", err)
+	}
+	if _, _, err := tr.run(messy, "-no-config", "-check", "-lines", "1:2"); err != nil {
+		t.Fatalf("-check -lines on stdin, range without a change: %v", err)
+	}
+	if _, _, err := tr.run(messy, "-no-config", "-check", "-lines", "9:9"); !errors.Is(err, app.ErrChanged) {
+		t.Fatalf("-check -lines on stdin, range with a change: %v", err)
+	}
+}
+
 func TestModes(t *testing.T) {
 	tr := newTree(t, map[string]string{"a.go": messy, "b.go": clean})
 	out, _, err := tr.run("", "-l", ".")
@@ -87,6 +115,36 @@ func TestModes(t *testing.T) {
 	}
 	if _, _, err := tr.run("", "-check", "."); err != nil {
 		t.Fatalf("-check after -w: %v", err)
+	}
+}
+
+func TestIgnoreGoModUsesTheRunModuleGoVersion(t *testing.T) {
+	const cfg = "enable:\n  - gofumpt\nsettings:\n  gofumpt:\n    ignore-go-mod: true\n"
+	const octal = "package p\n\nconst m = 0755\n"
+	for _, c := range []struct{ name, mod, want string }{
+		{"go 1.22 rewrites the octal literal", "module example.com/m\n\ngo 1.22\n", "package p\n\nconst m = 0o755\n"},
+		{"go 1.12 keeps the octal literal", "module example.com/m\n\ngo 1.12\n", octal},
+		{"a newer toolchain line wins over go 1.12", "module example.com/m\n\ngo 1.12\n\ntoolchain go1.22.0\n", "package p\n\nconst m = 0o755\n"},
+		{"an older toolchain line wins over go 1.22", "module example.com/m\n\ngo 1.22\n\ntoolchain go1.12.0\n", octal},
+		{"toolchain default falls through to the go line", "module example.com/m\n\ngo 1.22\n\ntoolchain default\n", "package p\n\nconst m = 0o755\n"},
+		{"no go.mod rewrites the octal literal", "", "package p\n\nconst m = 0o755\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tr := newTree(t, map[string]string{".vxfmt.yml": cfg, "a.go": octal})
+			if c.mod == "" {
+				if err := os.Remove(filepath.Join(tr.dir, "go.mod")); err != nil && !os.IsNotExist(err) {
+					t.Fatal(err)
+				}
+			} else if err := os.WriteFile(filepath.Join(tr.dir, "go.mod"), []byte(c.mod), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if _, _, err := tr.run("", "-w", "."); err != nil {
+				t.Fatal(err)
+			}
+			if got := tr.read("a.go"); got != c.want {
+				t.Fatalf("a.go = %q, want %q", got, c.want)
+			}
+		})
 	}
 }
 
@@ -367,5 +425,23 @@ func TestGolangciFormattersAreReadWithoutAVxfmtFile(t *testing.T) {
 	out, _, err := tr.run("", "a.go")
 	if err != nil || !strings.Contains(out, "\"fmt\"\n\n\t\"github.com/x/y\"\n\n\t\"example.com/m/z\"") {
 		t.Fatalf("the golangci goimports local-prefixes was not read: %q %v", out, err)
+	}
+}
+
+func TestGolangciConfigWithoutAFormatterIsReadAsPlainGofmtWithItsExclusions(t *testing.T) {
+	src := "package p\n\ntype T struct{}\n\nvar V  = []T{T{}}\n\nvar W interface{}\n"
+	cfg := "version: \"2\"\nformatters:\n  exclusions:\n    paths: ['^gen/']\n  settings:\n    gofmt:\n      simplify: true\n      rewrite-rules:\n        - pattern: 'interface{}'\n          replacement: 'any'\n"
+	tr := newTree(t, map[string]string{"a.go": src, "gen/b.go": src, ".golangci.yml": cfg})
+	out, _, err := tr.run("", "-l", ".")
+	if !errors.Is(err, app.ErrChanged) && err != nil {
+		t.Fatal(err)
+	}
+	if out != "a.go\n" {
+		t.Fatalf("golangci-lint fmt formats a.go and skips the excluded gen/: listed %q", out)
+	}
+	out, _, err = tr.run("", "a.go")
+	want := "package p\n\ntype T struct{}\n\nvar V = []T{T{}}\n\nvar W interface{}\n"
+	if err != nil || out != want {
+		t.Fatalf("golangci-lint fmt formats with go/format alone here, without -s or rewrite rules: %q %v", out, err)
 	}
 }

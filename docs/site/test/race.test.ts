@@ -13,7 +13,7 @@ const big = new Set(["golangci-lint", "go vet", "staticcheck", "gofmt", "goimpor
 
 describe("buildRace", () => {
   test("shows one tab per tool, headline first, against the most used peers only", () => {
-    expect(race.map((t) => t.tool)).toEqual(["vxlint", "vxfmt", "vxtest", "kit/load"]);
+    expect(race.map((t) => t.tool)).toEqual(["vxlint", "vxfmt", "kit/load"]);
     for (const tab of race) for (const p of tab.pairs) expect(big.has(p.peer)).toBe(true);
     expect(race[0]!.pairs[0]!.measured!.ratio).toBeGreaterThan(1000);
   });
