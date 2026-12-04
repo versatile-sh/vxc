@@ -109,6 +109,10 @@ lint/typed runs, unmodified and as dependencies, the go/analysis passes copylock
 unusedresult of golang.org/x/tools v0.53.0 (BSD 3-Clause, Copyright 2009 The Go Authors) and the SA checks of
 staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef).
 
+lint/typed/native/lostcancel/ is the lostcancel pass of golang.org/x/tools v0.53.0 (BSD 3-Clause, Copyright 2009 The Go Authors;
+lint/typed/native/lostcancel/LICENSE), with the comments removed except the analyzer doc. Its test data is the upstream one under
+lint/typed/native/testdata/upstream/lostcancel/, with the want expectations converted to diag annotations.
+
 lint/typed/native/ holds ports of the staticcheck checks S1000, S1001, S1002, S1003, S1004, S1005, S1006, S1007, S1008,
 S1009, S1010, S1012, S1016, S1017, S1018, S1019, S1020, S1021, S1023, S1024, S1028, S1029, S1030, S1031, S1032, S1033, S1034,
 S1035, S1036, S1037, S1038, S1039, S1040, QF1001, QF1002, QF1003, QF1004, QF1005, QF1006, QF1007, QF1008, QF1009,
