@@ -307,7 +307,10 @@ func (f fixture) module(t *testing.T) string {
 	version, arch, _ := strings.Cut(strings.TrimPrefix(f.version, "go"), "-")
 	mod := "module example.com\n\ngo " + version + "\n"
 	if extra, err := os.ReadFile(filepath.Join(dir, "go.mod.extra")); err == nil {
-		mod += string(extra)
+		mod += "\n" + string(extra)
+		if err := os.Remove(filepath.Join(dir, "go.mod.extra")); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 		t.Fatal(err)
@@ -511,6 +514,7 @@ var variants = []variant{
 	{"blank-asserts-verbose", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true, "verbose": true}}},
 	{"no-default-exclusions", map[string]map[string]any{"errcheck": {"check-blank": true, "disable-default-exclusions": true}}},
 	{"exclude-functions", map[string]map[string]any{"errcheck": {"check-blank": true, "exclude-functions": []any{"main.a", "(main.ErrorMakerInterface).MakeNilError", "custom_excludes.ErrorMakerInterface.MakeNilError", "(*os.File).Close", "os.Remove", "fmt.Fprintf(*bytes.Buffer)", "io.Copy(os.Stdout)"}}}},
+	{"modernize-disable", map[string]map[string]any{"modernize": {"disable": []any{"any", "slicescontains", "nosuch"}}}},
 	{"rowserrcheck-packages", map[string]map[string]any{"rowserrcheck": {"packages": []any{"example.com/rowserrcheckpkg/db", "github.com/jmoiron/sqlx"}}}},
 	{"unqueryvet-options", map[string]map[string]any{"unqueryvet": {"check-n1": true, "check-sql-injection": true, "check-tx-leaks": true, "allowed-patterns": []any{`(?i)SELECT \* FROM audit\..*`}, "ignored-functions": []any{"Query"}}}},
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
@@ -562,6 +566,8 @@ var flagsetVariants = []variant{
 var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true}
 
 var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
+
+var extraOwnChecks = map[string]bool{"arangolint": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {
@@ -859,7 +865,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 							t.Errorf("%s: %s", name, d)
 						}
 						compared += v.compared
-						if name == f.check && f.set == "upstream" {
+						if name == f.check && (f.set == "upstream" || f.set == "extra" && extraOwnChecks[name]) {
 							mu.Lock()
 							own[name+label] += v.compared
 							mu.Unlock()

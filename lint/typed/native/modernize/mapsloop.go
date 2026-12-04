@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/maps.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/maps.go
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -23,6 +23,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 )
 
+// MapsLoopAnalyzer is the mapsloop sub-analyzer of the modernize suite.
 var MapsLoopAnalyzer = &analysis.Analyzer{
 	Name:     "mapsloop",
 	Doc:      analyzerutil.MustExtractDoc(doc, "mapsloop"),

@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/slicesbackward.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/slicesbackward.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -69,14 +69,14 @@ func slicesbackward(pass *analysis.Pass) (any, error) {
 			}
 			indexObj := info.ObjectOf(indexIdent).(*types.Var)
 
-			binRhs, ok := init.Rhs[0].(*ast.BinaryExpr)
-			if !ok || binRhs.Op != token.SUB {
+			binRHS, ok := init.Rhs[0].(*ast.BinaryExpr)
+			if !ok || binRHS.Op != token.SUB {
 				continue
 			}
-			if !isIntLiteral(info, binRhs.Y, 1) {
+			if !isIntLiteral(info, binRHS.Y, 1) {
 				continue
 			}
-			lenCall, ok := binRhs.X.(*ast.CallExpr)
+			lenCall, ok := binRHS.X.(*ast.CallExpr)
 			if !ok || typeutil.Callee(info, lenCall) != builtinLen {
 				continue
 			}

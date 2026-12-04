@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/omitzero.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/omitzero.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -21,6 +21,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 )
 
+// OmitZeroAnalyzer is the omitzero sub-analyzer of the modernize suite.
 var OmitZeroAnalyzer = &analysis.Analyzer{
 	Name:     "omitzero",
 	Doc:      analyzerutil.MustExtractDoc(doc, "omitzero"),

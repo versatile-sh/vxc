@@ -1,0 +1,3 @@
+containedctx a/a.go:11:2..0: "found a struct that contains a context.Context field" category="" url=""
+containedctx a/a.go:22:3..0: "found a struct that contains a context.Context field" category="" url=""
+containedctx a/a.go:6:2..0: "found a struct that contains a context.Context field" category="" url=""
