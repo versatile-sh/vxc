@@ -1,0 +1,4 @@
+sortslice a/a.go:10:2..279: "sort.SliceStable's argument must be a slice; is called with int" category="" url=""
+sortslice a/a.go:11:2..390: "sort.SliceIsSorted's argument must be a slice; is called with int" category="" url=""
+sortslice a/a.go:71:2..2090: "sort.Slice's argument must be a slice; is called with (*[]string, func(i int, j int) bool)" category="" url=""
+sortslice a/a.go:9:2..170: "sort.Slice's argument must be a slice; is called with int" category="" url=""

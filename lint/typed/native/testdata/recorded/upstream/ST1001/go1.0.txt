@@ -1,2 +1,1 @@
 ST1001 CheckDotImports/CheckDotImports.go:4:8..46: "should not use dot imports" category="" url=""
-testpackage CheckDotImports/CheckDotImports_test.go:1:9..0: "package should be `pkg_test` instead of `pkg`" category="" url=""

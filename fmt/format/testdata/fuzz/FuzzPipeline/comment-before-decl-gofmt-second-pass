@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("package A\nvar A=1\n/**/var B=0\n")

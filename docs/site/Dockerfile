@@ -1,6 +1,7 @@
 FROM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4 AS build
 WORKDIR /app/docs/site
 COPY docs/site/package.json docs/site/bun.lock docs/site/bunfig.toml ./
+COPY docs/site/patches patches
 RUN bun install --frozen-lockfile
 COPY docs/ /app/docs/
 RUN bun scripts/i18n.ts check && bun run build && bun build src/main.ts --target bun --outfile build/server.js

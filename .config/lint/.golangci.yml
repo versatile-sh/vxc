@@ -125,6 +125,10 @@ linters:
       - path: '(^|/)app/delegate\.go$'
         linters: [gosec]
         text: 'G(204|304|703)'
+      # The migrate commands write a configuration file meant to be committed and read by every contributor, so it is world-readable.
+      - path: '(^|/)(kit/config/suite|lint/migrate/migrate|fmt/migrate/migrate)\.go$'
+        linters: [gosec]
+        text: 'G302'
       # The engine client starts the typed engine executable as a subprocess or a daemon.
       - path: '(^|/)app/engine\.go$'
         linters: [gosec]
@@ -163,6 +167,10 @@ linters:
       - path: '(^|/)app/corpus/'
         linters: [gosec]
         text: 'G(204|301|302|304|306|404|702|703)'
+      # The acceptance harness clones the pinned repositories into its cache, copies them, runs git, go, golangci-lint and the vxc tools on the copies, and reads and writes its outputs there.
+      - path: '(^|/)app/accept/'
+        linters: [gosec]
+        text: 'G(122|204|301|304|306|703)'
       # vxc debug replay runs the current vxc executable with the arguments a bundle's manifest recorded.
       - path: '(^|/)debug/bundle/replay\.go$'
         linters: [gosec]
@@ -181,6 +189,10 @@ linters:
         text: 'G204'
       # Scanner offsets are uint32 because Scan rejects sources over 4 GiB; the rest is a port of go/scanner's int arithmetic.
       - path: '(^|/)(golang|parser)/scan/(scan|slow|lines|lines_amd64)\.go$'
+        linters: [gosec]
+        text: 'G115'
+      # SA1030 prints an out-of-range format verb as rune(val), exactly as staticcheck does; the truncation is the parity.
+      - path: '(^|/)typed/native/sa1030/sa1030\.go$'
         linters: [gosec]
         text: 'G115'
       # staticcheck's IR, kept as vxc code, numbers values, closures and type-set terms with int32 and uint32 as upstream does; no function holds 2^31 of them.

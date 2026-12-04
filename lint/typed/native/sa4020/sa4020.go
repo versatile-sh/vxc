@@ -9,17 +9,19 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports a case clause of a type switch, up to its colon, for each earlier clause that lists an interface
 // one of its types implements.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4020",
 	Doc:      "Unreachable case clause in a type switch",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4020",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 type clause struct {
 	cc    *ast.CaseClause
@@ -45,8 +47,8 @@ func subsumesAny(ts, vs []types.Type) (types.Type, types.Type, bool) {
 	return nil, nil, false
 }
 
-func run(pass *analysis.Pass) (any, error) {
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.TypeSwitchStmt)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.TypeSwitchStmt)(nil)}, func(n ast.Node) {
 		ts := n.(*ast.TypeSwitchStmt)
 		ccs := make([]clause, 0, len(ts.Body.List))
 		for _, stmt := range ts.Body.List {
@@ -68,11 +70,11 @@ func run(pass *analysis.Pass) (any, error) {
 		for i, cc := range ccs[:len(ccs)-1] {
 			for _, next := range ccs[i+1:] {
 				if t, v, yes := subsumesAny(cc.types, next.types); yes {
-					pass.Report(analysis.Diagnostic{Pos: next.cc.Pos(), End: next.cc.Colon + 1,
+					pass.Report(rule.Diagnostic{Pos: next.cc.Pos(), End: next.cc.Colon + 1,
 						Message: fmt.Sprintf("unreachable case clause: %s will always match before %s", t.String(), v.String())})
 				}
 			}
 		}
 	})
-	return nil, nil
+	return nil
 }

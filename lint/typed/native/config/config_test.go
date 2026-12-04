@@ -10,8 +10,8 @@ import (
 	"reflect"
 	"testing"
 
+	upstream "github.com/versatile-sh/vxc/tools/staticcheck/config"
 	"golang.org/x/tools/go/analysis"
-	upstream "honnef.co/go/tools/config"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/config"
 )

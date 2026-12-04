@@ -1,0 +1,1 @@
+SA4008 CheckLoopCondition/CheckLoopCondition.go:5:15..72: "variable in loop condition never changes" category="" url=""

@@ -9,19 +9,21 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports the second occurrence of a condition in an if/else if chain whose conditions have no side effects
 // and whose ifs have no init statement.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4014",
 	Doc:      "An if/else if chain has repeated conditions and no side-effects; if the condition didn't match the first time, it won't match the second time, either",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4014",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	seen := map[*ast.IfStmt]bool{}
 	var collect func(ifstmt *ast.IfStmt, conds []ast.Expr) ([]ast.Expr, bool)
 	collect = func(ifstmt *ast.IfStmt, conds []ast.Expr) ([]ast.Expr, bool) {
@@ -35,7 +37,7 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 		return conds, true
 	}
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.IfStmt)(nil)}, func(n ast.Node) {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.IfStmt)(nil)}, func(n ast.Node) {
 		ifstmt := n.(*ast.IfStmt)
 		if ifstmt.Else == nil || seen[ifstmt] {
 			return
@@ -49,9 +51,9 @@ func run(pass *analysis.Pass) (any, error) {
 			s := check.Render(pass.Fset, cond)
 			counts[s]++
 			if counts[s] == 2 {
-				pass.Report(analysis.Diagnostic{Pos: cond.Pos(), End: cond.End(), Message: "this condition occurs multiple times in this if/else if chain"})
+				pass.Report(rule.Diagnostic{Pos: cond.Pos(), End: cond.End(), Message: "this condition occurs multiple times in this if/else if chain"})
 			}
 		}
 	})
-	return nil, nil
+	return nil
 }

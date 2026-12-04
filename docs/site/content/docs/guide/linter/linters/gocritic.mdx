@@ -1,0 +1,81 @@
+---
+title: "gocritic checkers"
+description: "Every gocritic check vxlint runs: 67 checks with one line each."
+source: "lint/coverage"
+---
+
+vxlint runs the checkers of go-critic. The tags say what a checker is for: `diagnostic` finds likely bugs, `style` and `opinionated` are matters of taste, `performance` finds slow code and `experimental` marks checks that may change. Which checkers run follows the `gocritic` settings: `enabled-checks`, `disabled-checks`, `enabled-tags` and `disabled-tags`.
+
+The descriptions are the summaries go-critic gives its checkers (MIT licence). Upstream: [gocritic](https://github.com/go-critic/go-critic), MIT.
+
+## 67 checks
+
+| Id | Check | Tags |
+|---|---|---|
+| `appendAssign` | Detects suspicious append result assignments | `diagnostic` |
+| `appendCombine` | Detects `append` chains to the same slice that can be done in a single `append` call | `performance` |
+| `badCond` | Detects suspicious condition expressions | `diagnostic` |
+| `badRegexp` | Detects suspicious regexp patterns | `diagnostic`, `experimental` |
+| `boolExprSimplify` | Detects bool expressions that can be simplified | `style`, `experimental` |
+| `builtinShadow` | Detects when predeclared identifiers are shadowed in assignments | `style`, `opinionated` |
+| `builtinShadowDecl` | Detects top-level declarations that shadow the predeclared identifiers | `diagnostic`, `experimental` |
+| `captLocal` | Detects capitalized names for local variables | `style` |
+| `caseOrder` | Detects erroneous case order inside switch statements | `diagnostic` |
+| `codegenComment` | Detects malformed 'code generated' file comments | `diagnostic` |
+| `commentFormatting` | Detects comments with non-idiomatic formatting | `style` |
+| `commentedOutCode` | Detects commented-out code inside function bodies | `diagnostic`, `experimental` |
+| `commentedOutImport` | Detects commented-out imports | `style`, `experimental` |
+| `defaultCaseOrder` | Detects when default case in switch isn't on 1st or last position | `style` |
+| `deferInLoop` | Detects loops inside functions that use defer | `diagnostic`, `experimental` |
+| `deprecatedComment` | Detects malformed 'deprecated' doc-comments | `diagnostic` |
+| `docStub` | Detects comments that silence go lint complaints about doc-comment | `style`, `experimental` |
+| `dupBranchBody` | Detects duplicated branch bodies inside conditional statements | `diagnostic` |
+| `dupCase` | Detects duplicated case clauses inside switch or select statements | `diagnostic` |
+| `dupImport` | Detects multiple imports of the same package under different aliases | `style`, `experimental` |
+| `dupOption` | Detects duplicated option function arguments in variadic function calls | `diagnostic`, `experimental` |
+| `dupSubExpr` | Detects suspicious duplicated sub-expressions | `diagnostic` |
+| `elseif` | Detects else with nested if statement that can be replaced with else-if | `style` |
+| `emptyFallthrough` | Detects fallthrough that can be avoided by using multi case values | `style`, `experimental` |
+| `evalOrder` | Detects unwanted dependencies on the evaluation order | `diagnostic`, `experimental` |
+| `exitAfterDefer` | Detects calls to exit/fatal inside functions that use defer | `diagnostic` |
+| `filepathJoin` | Detects problems in filepath.Join() function calls | `diagnostic`, `experimental` |
+| `flagName` | Detects suspicious flag names | `diagnostic` |
+| `hexLiteral` | Detects hex literals that have mixed case letter digits | `style`, `experimental` |
+| `hugeParam` | Detects params that incur excessive amount of copying | `performance` |
+| `ifElseChain` | Detects repeated if-else statements and suggests to replace them with switch statement | `style` |
+| `importShadow` | Detects when imported package names shadowed in the assignments | `style`, `opinionated` |
+| `initClause` | Detects non-assignment statements inside if/switch init clause | `style`, `opinionated`, `experimental` |
+| `mapKey` | Detects suspicious map literal keys | `diagnostic` |
+| `methodExprCall` | Detects method expression call that can be replaced with a method call | `style`, `experimental` |
+| `nestingReduce` | Finds where nesting level could be reduced | `style`, `opinionated`, `experimental` |
+| `newDeref` | Detects immediate dereferencing of `new` expressions | `style` |
+| `nilValReturn` | Detects return statements those results evaluate to nil | `diagnostic`, `experimental` |
+| `octalLiteral` | Detects old-style octal literals | `style`, `experimental`, `opinionated` |
+| `paramTypeCombine` | Detects if function parameters could be combined by type and suggest the way to do it | `style`, `opinionated` |
+| `ptrToRefParam` | Detects input and output parameters that have a type of pointer to referential type | `style`, `opinionated`, `experimental` |
+| `rangeAppendAll` | Detects append all its data while range it | `diagnostic`, `experimental` |
+| `rangeExprCopy` | Detects expensive copies of `for` loop range expressions | `performance` |
+| `rangeValCopy` | Detects loops that copy big objects during each iteration | `performance` |
+| `regexpPattern` | Detects suspicious regexp patterns | `diagnostic`, `experimental` |
+| `regexpSimplify` | Detects regexp patterns that can be simplified | `style`, `experimental`, `opinionated` |
+| `ruleguard` | Runs user-defined rules using ruleguard linter | `style`, `experimental` |
+| `singleCaseSwitch` | Detects switch statements that could be better written as if statement | `style` |
+| `sloppyReassign` | Detects suspicious/confusing re-assignments | `diagnostic`, `experimental` |
+| `sloppyTypeAssert` | Detects redundant type assertions | `diagnostic` |
+| `sortSlice` | Detects suspicious sort.Slice calls | `diagnostic`, `experimental` |
+| `sqlQuery` | Detects issue in Query() and Exec() calls | `diagnostic`, `experimental` |
+| `todoCommentWithoutDetail` | Detects TODO comments without detail/assignee | `style`, `opinionated`, `experimental` |
+| `tooManyResultsChecker` | Detects function with too many results | `style`, `opinionated`, `experimental` |
+| `truncateCmp` | Detects potential truncation issues when comparing ints of different sizes | `diagnostic`, `experimental` |
+| `typeAssertChain` | Detects repeated type assertions and suggests to replace them with type switch statement | `style`, `experimental` |
+| `typeDefFirst` | Detects method declarations preceding the type definition itself | `style`, `experimental` |
+| `typeSwitchVar` | Detects type switches that can benefit from type guard clause with variable | `style` |
+| `typeUnparen` | Detects unneeded parenthesis inside type expressions and suggests to remove them | `style`, `opinionated` |
+| `underef` | Detects dereference expressions that can be omitted | `style` |
+| `unlabelStmt` | Detects redundant statement labels | `style`, `experimental` |
+| `unlambda` | Detects function literals that can be simplified | `style` |
+| `unnamedResult` | Detects unnamed results that may benefit from names | `style`, `opinionated`, `experimental` |
+| `unnecessaryBlock` | Detects unnecessary braced statement blocks | `style`, `opinionated`, `experimental` |
+| `unnecessaryDefer` | Detects redundantly deferred calls | `diagnostic`, `experimental` |
+| `weakCond` | Detects conditions that are unsafe due to not being exhaustive | `diagnostic`, `experimental` |
+| `whyNoLint` | Ensures that `//nolint` comments include an explanation | `style`, `experimental` |

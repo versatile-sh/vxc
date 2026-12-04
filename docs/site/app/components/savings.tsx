@@ -38,7 +38,7 @@ const copy: Record<Lang, Copy> = {
     out: { ciMinutes: 'CI runner minutes', usd: 'USD of runner time', waitHours: 'Hours engineers wait on CI', cpuHours: 'CPU-hours', kwh: 'kWh of CPU energy' },
     pipelines: (n, pr) => `${n} pipelines a month, ${pr} of them on pull requests`,
     assumptions:
-      'Each pipeline runs lint, test and format once, one after another, on a 4-core Linux runner; deploys run the same pipeline; the author waits on every pull-request run. The seconds are medians of the recorded runs named on each step, on the repository it names, so a larger codebase saves more. CPU energy is 3.76 W per busy vCPU, as the economics model states.',
+      'Each pipeline runs lint and format once, one after another, on a 4-core Linux runner; deploys run the same pipeline; the author waits on every pull-request run. The seconds are medians of the recorded runs named on each step, on the repository it names, so a larger codebase saves more. CPU energy is 3.76 W per busy vCPU, as the economics model states.',
     price: 'GitHub Actions price',
   },
   'pt-br': {
@@ -55,7 +55,7 @@ const copy: Record<Lang, Copy> = {
     out: { ciMinutes: 'Minutos de runner de CI', usd: 'USD de tempo de runner', waitHours: 'Horas de engenheiros esperando o CI', cpuHours: 'Horas de CPU', kwh: 'kWh de energia de CPU' },
     pipelines: (n, pr) => `${n} pipelines por mês, ${pr} deles em pull requests`,
     assumptions:
-      'Cada pipeline roda lint, testes e formato uma vez, um depois do outro, num runner Linux de 4 núcleos; os deploys rodam o mesmo pipeline; o autor espera cada execução de pull request. Os segundos são medianas das execuções registradas citadas em cada etapa, no repositório que ela cita, então um código maior economiza mais. A energia de CPU é 3,76 W por vCPU ocupada, como diz o modelo econômico.',
+      'Cada pipeline roda lint e formato uma vez, um depois do outro, num runner Linux de 4 núcleos; os deploys rodam o mesmo pipeline; o autor espera cada execução de pull request. Os segundos são medianas das execuções registradas citadas em cada etapa, no repositório que ela cita, então um código maior economiza mais. A energia de CPU é 3,76 W por vCPU ocupada, como diz o modelo econômico.',
     price: 'Preço do GitHub Actions',
   },
 };

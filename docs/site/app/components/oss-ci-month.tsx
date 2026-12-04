@@ -1,6 +1,7 @@
 import { useParams } from 'react-router';
 import data from '../../../benchmarks/src/oss-ci-month.json';
 import { langOf, type Lang } from '@/lib/i18n';
+import { shownLine } from '@/lib/ci-month';
 
 type Status = 'measured' | 'pending' | 'blocked' | 'no-scenario';
 type Result = {
@@ -42,7 +43,8 @@ type Project = {
 };
 type Data = { window: string[]; generated: string; projects: Record<string, Project>; lines: Line[]; saved_totals_measured_lines_only: Record<string, Result> };
 
-const d = data as unknown as Data;
+const raw = data as unknown as Data;
+const d: Data = { ...raw, lines: raw.lines.map(shownLine) };
 const order = ['etcd', 'prometheus', 'hugo'].filter((k) => d.projects[k]?.job_minutes != null);
 
 const en = {

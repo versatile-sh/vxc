@@ -1,0 +1,5 @@
+framepointer a/asm_amd64.s:12:1..0: "frame pointer is clobbered before saving" category="" url=""
+framepointer a/asm_amd64.s:18:1..0: "frame pointer is clobbered before saving" category="" url=""
+framepointer a/asm_amd64.s:6:1..0: "frame pointer is clobbered before saving" category="" url=""
+framepointer a/asm_amd64.s:9:1..0: "frame pointer is clobbered before saving" category="" url=""
+framepointer a/asm_linux_amd64.s:6:1..0: "frame pointer is clobbered before saving" category="" url=""

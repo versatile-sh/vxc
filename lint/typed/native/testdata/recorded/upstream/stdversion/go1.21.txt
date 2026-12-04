@@ -1,0 +1,7 @@
+stdversion basic/basic.go:11:22..201: "types.Info.FileVersions requires go1.22 or later (module is go1.21)" category="" url=""
+stdversion basic/basic.go:14:22..346: "types.(*Info).PkgNameOf requires go1.22 or later (module is go1.21)" category="" url=""
+stdversion basic/basic.go:17:14..480: "types.Alias requires go1.22 or later (module is go1.21)" category="" url=""
+stdversion mod21/notag.go:11:22..201: "types.Info.FileVersions requires go1.22 or later (module is go1.21)" category="" url=""
+stdversion mod21/notag.go:14:22..346: "types.(*Info).PkgNameOf requires go1.22 or later (module is go1.21)" category="" url=""
+stdversion mod21/notag.go:17:14..480: "types.Alias requires go1.22 or later (module is go1.21)" category="" url=""
+stdversion mod21/tag16.go:15:13..308: "types.Alias requires go1.22 or later (module is go1.21)" category="" url=""

@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { escapeMdx, neutralNames, rewriteLinks, stripComments, stripTitle } from "../src/markdown";
+import { hiddenTools } from "../src/visibility";
+import { withoutBenchName } from "../src/hidden-names";
 import { assemble, readSource, readTranslation, type Page } from "../src/i18n";
 import labels from "./changes-labels.json";
 
@@ -39,7 +41,18 @@ export function readFragments(dir = fragmentsDir): Fragment[] {
     .map((f) => parseFragment(`changes/${f}`, readFileSync(join(dir, f), "utf8")));
 }
 
-const prose = (text: string) => escapeMdx(rewriteLinks(stripComments(neutralNames(text)), "CHANGELOG.md"));
+const hiddenNames = hiddenTools.join("|");
+const lastOfList = new RegExp(`,\\s*(\`?\\w+\`?)\\s+(and|e|or|ou)\\s+\`?(${hiddenNames})\`?(?![\\w'-])`, "g");
+const inList = new RegExp(`(,|\\s(?:and|e|or|ou))\\s+\`?(${hiddenNames})\`?(?![\\w'-])`, "g");
+
+/** Takes a hidden tool out of the lists of a fragment and drops a bullet that still names it. */
+export function withoutHidden(text: string): string {
+  const named = new RegExp(`\\b(${hiddenNames})\\b`, "i");
+  const items = text.split(/\n(?=- )/).map((item) => item.replace(lastOfList, " $2 $1").replace(inList, ""));
+  return items.filter((item) => !named.test(item)).join("\n");
+}
+
+const prose = (text: string) => escapeMdx(rewriteLinks(stripComments(neutralNames(withoutHidden(text))), "CHANGELOG.md"));
 const partialPath = (lang: Lang) => `../../partials/changes.${lang}.mdx`;
 const includeBlock = (lang: Lang) => `import Changes from "${partialPath(lang)}";\n\n<Changes />`;
 
@@ -145,13 +158,33 @@ const MARKER = /^\{\/\* i18n-(meta|section):[0-9a-f]{12} \*\/\}$/;
 const normalize = (text: string) => text.split("\n").map((l) => l.trim()).filter((l) => l && !INCLUDE.test(l) && !MARKER.test(l)).join("\n");
 const FIX = "add a fragment changes/<issue>-<topic>.md instead (see CONTRIBUTING.md, Changelog)";
 
+const lines = (text: string) => normalize(text).split("\n");
+
+/** True when head only lost, or rewrote the way the generator does, lines of base that name a hidden tool. */
+function sameOrHidden(base: string, head: string, lang: Lang): boolean {
+  if (normalize(base) === normalize(head)) return true;
+  const named = new RegExp(`\\b(${hiddenNames})\\b`, "i");
+  const pool = lines(head);
+  const take = (line: string): boolean => {
+    const i = pool.indexOf(line);
+    if (i >= 0) pool.splice(i, 1);
+    return i >= 0;
+  };
+  for (const line of lines(base)) {
+    if (take(line)) continue;
+    if (!named.test(line)) return false;
+    for (const rewrite of [withoutBenchName(line, lang), withoutHidden(line).trim()]) if (rewrite && take(rewrite)) break;
+  }
+  return pool.length === 0;
+}
+
 /** The rules of the changelog gate: what a diff may change, given the base and head snapshots. */
 export function violations(base: Snapshot, head: Snapshot): string[] {
   if (versions(head.changelog).some((v) => !versions(base.changelog).includes(v))) return [];
   const out: string[] = [];
   if (unreleased(base.changelog) !== unreleased(head.changelog)) out.push(`CHANGELOG.md: the Unreleased section changed; ${FIX}`);
-  if (normalize(base.en) !== normalize(head.en)) out.push(`docs/site/content/docs/guide/releases.mdx is generated; ${FIX}`);
-  if (normalize(base.pt) !== normalize(head.pt)) out.push(`docs/site/content/docs/guide/releases.pt-br.mdx is generated; ${FIX}`);
+  if (!sameOrHidden(base.en, head.en, "en")) out.push(`docs/site/content/docs/guide/releases.mdx is generated; ${FIX}`);
+  if (!sameOrHidden(base.pt, head.pt, "pt-br")) out.push(`docs/site/content/docs/guide/releases.pt-br.mdx is generated; ${FIX}`);
   return out;
 }
 

@@ -1,0 +1,1 @@
+SA6001 CheckMapBytesKey/key.go:8:8..113: "m[string(key)] would be more efficient than k := string(key); m[k]" category="" url=""

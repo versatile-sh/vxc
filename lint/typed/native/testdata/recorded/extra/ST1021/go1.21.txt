@@ -8,5 +8,3 @@ ST1021 shapes/shapes.go:47:2..618: "comment on exported type Inside should be of
 ST1021 shapes/shapes.go:59:2..728: "comment on exported type Fifth should be of the form \"Fifth ...\" (with optional leading article)" category="" url=""
 ST1021 shapes/shapes.go:72:1..869: "comment on exported type Block should be of the form \"Block ...\" (with optional leading article)" category="" url=""
 ST1021 shapes/shapes.go:80:1..975: "comment on exported type Deprecated should be of the form \"Deprecated ...\" (with optional leading article)" category="" url=""
-ST1022 shapes/shapes.go:97:1..1156: "comment on exported var V should be of the form \"V ...\"" category="" url=""
-testpackage shapes/shapes_test.go:1:9..0: "package should be `shapes_test` instead of `shapes`" category="" url=""

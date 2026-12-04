@@ -15,8 +15,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/types/typeutil"
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/go/types/typeutil"
 )
 
 // Rejects reports whether a cheap test made before the type queries may drop a candidate. The exhaustive build tag

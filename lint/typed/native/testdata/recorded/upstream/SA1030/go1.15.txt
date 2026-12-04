@@ -1,0 +1,5 @@
+SA1030 CheckStrconv/CheckStrconv.go:11:27..249: "'bitSize' argument is invalid, must be either 64 or 128" category="" url=""
+SA1030 CheckStrconv/CheckStrconv.go:13:35..356: "'bitSize' argument is invalid, must be either 64 or 128" category="" url=""
+SA1030 CheckStrconv/CheckStrconv.go:16:35..540: "'bitSize' argument is invalid, must be either 64 or 128" category="" url=""
+SA1030 CheckStrconv/CheckStrconv.go:17:27..639: "'fmt' argument is invalid: unknown format 'j'" category="" url=""
+SA1030 CheckStrconv/CheckStrconv.go:8:27..89: "'bitSize' argument is invalid, must be either 64 or 128" category="" url=""

@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: gochecknoglobals hosted
+args: -rules none -typed gochecknoglobals
+summary: a package variable that is not an error in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoglobals]
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+var counter = 0
+
+func F() int { return counter }

@@ -1,0 +1,2 @@
+SA5005 CheckCyclicFinalizer/CheckCyclicFinalizer.go:11:2..136: "the finalizer closes over the object, preventing the finalizer from ever running (at CheckCyclicFinalizer/CheckCyclicFinalizer.go:10:9)" category="" url=""
+SA5005 CheckCyclicFinalizer/CheckCyclicFinalizer.go:13:2..444: "the finalizer closes over the object, preventing the finalizer from ever running (at CheckCyclicFinalizer/CheckCyclicFinalizer.go:13:26)" category="" url=""

@@ -1,0 +1,25 @@
+tool: vxlint
+peers: revive
+category: edge
+tags: vxlint revive read-through
+args: -config revive.toml
+summary: revive.toml with exclude-other for receiver-naming on the focus file: vxlint runs the hosted revive, as revive -config does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- revive.toml --
+[rule.receiver-naming]
+  exclude = ["other.go"]
+-- a.go --
+package m
+
+type T struct{}
+
+func (t *T) A() {}
+
+func (s *T) B() {}
+-- other.go --
+package m
+
+func Other() {}

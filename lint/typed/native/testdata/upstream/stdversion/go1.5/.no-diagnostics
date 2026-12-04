@@ -1,0 +1,1 @@
+negative sample: stdversion returns before go1.21, before the forward-compatibility regime, so types.Alias in this module draws no diagnostic

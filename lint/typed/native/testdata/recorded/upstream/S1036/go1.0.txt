@@ -2,6 +2,3 @@ S1036 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:25:2..464: "unnecessary guar
 S1036 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:40:2..799: "unnecessary guard around map access" category="" url="" fix "Simplify map access" [CheckUnnecessaryGuard/LintUnnecessaryGuard.go:40:2..891 -> "m2[\"k\"] += 4"]
 S1036 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:52:2..987: "unnecessary guard around map access" category="" url="" fix "Simplify map access" [CheckUnnecessaryGuard/LintUnnecessaryGuard.go:52:2..1076 -> "m2[\"k\"]++"]
 S1036 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:6:2..81: "unnecessary guard around map access" category="" url="" fix "Simplify map access" [CheckUnnecessaryGuard/LintUnnecessaryGuard.go:6:2..217 -> "m[\"k1\"] = append(m[\"k1\"], \"v1\", \"v2\")"]
-ST1000 CheckUnnecessaryGuard/LintUnnecessaryGuard.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-varnamelen CheckUnnecessaryGuard/LintUnnecessaryGuard.go:39:6..0: "variable name 'm2' is too short for the scope of its usage" category="" url=""
-varnamelen CheckUnnecessaryGuard/LintUnnecessaryGuard.go:4:6..0: "variable name 'm' is too short for the scope of its usage" category="" url=""

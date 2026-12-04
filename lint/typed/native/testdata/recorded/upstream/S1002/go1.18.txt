@@ -2,9 +2,3 @@ S1002 CheckIfBoolCmp/bool-cmp_generics.go:13:5..221: "should omit comparison to 
 S1002 CheckIfBoolCmp/bool-cmp_generics.go:18:5..315: "should omit comparison to bool constant, can be simplified to x" category="" url="" fix "Simplify bool comparison" [CheckIfBoolCmp/bool-cmp_generics.go:18:5..315 -> "x"]
 S1002 CheckIfBoolCmp/bool-cmp_generics.go:25:5..435: "should omit comparison to bool constant, can be simplified to x" category="" url="" fix "Simplify bool comparison" [CheckIfBoolCmp/bool-cmp_generics.go:25:5..435 -> "x"]
 S1002 CheckIfBoolCmp/bool-cmp_generics.go:6:5..103: "should omit comparison to bool constant, can be simplified to tpfn1[bool]()" category="" url="" fix "Simplify bool comparison" [CheckIfBoolCmp/bool-cmp_generics.go:6:5..103 -> "tpfn1[bool]()"]
-SA9003 CheckIfBoolCmp/bool-cmp_generics.go:13:2..221: "empty branch" category="" url=""
-SA9003 CheckIfBoolCmp/bool-cmp_generics.go:18:2..315: "empty branch" category="" url=""
-SA9003 CheckIfBoolCmp/bool-cmp_generics.go:25:2..435: "empty branch" category="" url=""
-SA9003 CheckIfBoolCmp/bool-cmp_generics.go:6:2..103: "empty branch" category="" url=""
-SA9003 CheckIfBoolCmp/bool-cmp_generics.go:8:2..173: "empty branch" category="" url=""
-ST1000 CheckIfBoolCmp/bool-cmp_generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

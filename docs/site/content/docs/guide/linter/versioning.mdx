@@ -25,7 +25,10 @@ A new rule can add findings after an upgrade: a rule that a config does not list
 ## Pin a version
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.2.0
+go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v1.0.0   # vxlint alone
 ```
 
-The module of the binary is `github.com/versatile-sh/vxc/lint`, tagged `lint/vX.Y.Z` with the repository tag `vX.Y.Z`. `v0.1.0` predates the `vxlint` name and has no `lint` module; install `v0.2.0` or later.
+In GitHub Actions, the tag of the action is the pin: `uses: versatile-sh/vxc@v1.0.0` installs vxc 1.0.0 ([CI](/docs/guide/linter/ci#github-actions)). A release archive carries its version in its name, `vxc_1.0.0_linux_amd64.tar.gz`.
+
+The module of the vxlint binary is `github.com/versatile-sh/vxc/lint`, tagged `lint/vX.Y.Z` with the repository tag `vX.Y.Z`; `vxc` is the module `vxc.versatile.sh/cmd/vxc`, served from this site's address. `v0.1.0` predates the `vxlint` name and has no `lint` module; install `v0.2.0` or later.

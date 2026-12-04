@@ -8,6 +8,3 @@ ST1000 nodocs/a.go:1:1..14: "at least one file in a package should have a packag
 ST1000 nodocs/b.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
 ST1000 testdoc/a.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
 ST1000 twice/b.go:1:1..27: "package comment should be of the form \"Package twice...\"" category="" url=""
-testpackage nodocs/a_test.go:1:9..0: "package should be `nodocs_test` instead of `nodocs`" category="" url=""
-testpackage onlytest/a_test.go:1:9..0: "package should be `onlytest_test` instead of `onlytest`" category="" url=""
-testpackage testdoc/a_test.go:2:9..0: "package should be `testdoc_test` instead of `testdoc`" category="" url=""
