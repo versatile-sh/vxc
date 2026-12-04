@@ -30,8 +30,10 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
+	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
 	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilerr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilfunc"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilness"
@@ -230,6 +232,7 @@ import (
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
+	lostcancel.Analyzer,
 	nilerr.Analyzer,
 	noctx.Analyzer,
 	sqlclosecheck.Analyzer,
@@ -461,6 +464,7 @@ var Linters = []Linter{
 	{Analyzer: protogetter.Analyzer, Configure: protogetter.Configure},
 	{Analyzer: promlinter.Analyzer, Configure: promlinter.Configure},
 	{Analyzer: testifylint.Analyzer, Configure: testifylint.Configure},
+	{Analyzer: modernize.Analyzer, Configure: modernize.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
 	{Analyzer: unused.Analyzer, Configure: unused.Configure},

@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 11 | 36 | 0 | 0 | 0 | 47 |
-| typed linters | 18 | 44 | 0 | 0 | 6 | 68 |
+| typed linters | 19 | 43 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -48,8 +48,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | nakedret | 143 | hosted | `typed nakedret` | `github.com/alexkohler/nakedret/v2` | v2.0.6 | MIT | A | Syntax |  |  |  | `max-func-lines` read through `typed-options` |
 | asciicheck | 127 | hosted | `typed asciicheck` | `github.com/golangci/asciicheck` | v0.5.0 | MIT | A | Syntax |  |  |  |  |
 | durationcheck | 118 | hosted | `typed durationcheck` | `github.com/charithe/durationcheck` | v0.0.11 | Apache-2.0 | A | TypesInfo |  |  |  |  |
-| modernize | 115 | hosted | `typed modernize` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo |  |  |  | `disable` read through `typed-options`; the 26 analyzers of the suite at x/tools v0.53.0 (golangci-lint pins v0.52.0, divergence `modernize-x-tools`), messages prefixed with the analyzer name as golangci-lint does |
-| goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  | port of x/tools v0.52.0 in progress, in groups of at most 6 of its 26 sub-analyzers: any, forvar, mapsloop, minmax, omitzero, plusbuild, rangeint, reflecttypefor, slicesclip, slicescontains, slicessort and stringscutprefix are native in lint/typed/native/modernize and tested, but not selectable until every sub-analyzer is native |
+| modernize | 115 | native | `typed modernize` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo |  |  |  | `disable` read through `typed-options`; the 26 analyzers of the suite at x/tools v0.52.0, the version golangci-lint pins, messages prefixed with the analyzer name as golangci-lint does |
+| goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
 | gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7); `vxc lint` reports it itself, and delegates every formatter when one setting is not read, the module has no `go.mod` or `issues.fix` is on |
 | nilerr | 110 | native | `typed nilerr` | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
 | depguard | 109 | native | `import-policy` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box specification are identical, the other 10 are host behaviour documented in lint/rules/importpolicy/SPEC.md |
