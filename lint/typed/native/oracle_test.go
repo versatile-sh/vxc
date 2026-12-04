@@ -559,11 +559,13 @@ var flagsetVariants = []variant{
 	}}},
 	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
+	{"multiline", map[string]map[string]any{"whitespace": {"multi-if": true, "multi-func": true}}},
+	{"no_multiline", map[string]map[string]any{"whitespace": {"multi-if": false, "multi-func": false}}},
 	{"block-size-1", map[string]map[string]any{"nlreturn": {"block-size": 1}}},
 	{"block-size-2", map[string]map[string]any{"nlreturn": {"block-size": 2}}},
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true}
 
 var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
 
