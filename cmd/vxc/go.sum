@@ -259,8 +259,8 @@ github.com/versatile-sh/vxc/fmt v0.4.0 h1:p8QApc6syRGLDbkO0nVl81rhBrMtpT5RfQomvQ
 github.com/versatile-sh/vxc/fmt v0.4.0/go.mod h1:VqmGZCk2tZObSR/6Tu0CBI8KNEN5X6U8rAeP0mDFLlo=
 github.com/versatile-sh/vxc/kit v0.4.0 h1:RTP4NjuAiVa9Zl5KMF2xgOIda2hDUs0RgWlvgo4xNf8=
 github.com/versatile-sh/vxc/kit v0.4.0/go.mod h1:Vgi3RvyH58SE6gJ2vbkUErelHKhXXgkVyVlsph4Lmws=
-github.com/versatile-sh/vxc/lint v0.4.0 h1:a9hN1RGnEgVsRsWoTe8XJMRL2kgX1h7Rb0D/qd7CsrQ=
-github.com/versatile-sh/vxc/lint v0.4.0/go.mod h1:eZgTVNhqJsIIlPJtZ53woH9x3Oqw/0eMvUQIqtvXy0o=
+github.com/versatile-sh/vxc/lint v0.4.0 h1:lmHer86k492iO5lgsBC/L/kwAXiW6D3J+u7S27v28MA=
+github.com/versatile-sh/vxc/lint v0.4.0/go.mod h1:5+NcKK9DlRLZ2bMUl8jI+47AiP8sRxUZGk/5Qslqir4=
 github.com/versatile-sh/vxc/parser v0.4.0 h1:YFRqOHWzY4eF3gCTDeeUZSRDxoagSMocFfM2dCN8yjs=
 github.com/versatile-sh/vxc/parser v0.4.0/go.mod h1:XgtWARdqUzu8Ir4/Ivfz9T6UI+XwATMRQ6UQ4G6u1Rc=
 github.com/versatile-sh/vxc/test v0.4.0 h1:cdK5aMppuurQCjaG3xmNTdVkq50EHZSE6ZXDARV5NdU=
