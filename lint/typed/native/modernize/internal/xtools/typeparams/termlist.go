@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/internal/typeparams/termlist.go
+// Code generated from golang.org/x/tools@v0.52.0/internal/typeparams/termlist.go; DO NOT EDIT.
 
 package typeparams
 
