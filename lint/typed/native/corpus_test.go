@@ -24,6 +24,15 @@ const shown = 20
 
 const knownUnloaded = 2
 
+var checksWithNoStaticcheckTestData = []string{
+	"appends", "asmdecl", "assign", "atomic", "atomicalign", "bools", "buildtag", "cgocall",
+	"deepequalerrors", "defers", "directive", "errorsas", "fieldalignment", "framepointer", "hostport",
+	"httpmux", "httpresponse", "ifaceassert", "loopclosure", "nilerr", "nilfunc", "nilness", "noctx",
+	"reflectvaluecompare", "shift", "sigchanyzer", "slog", "sortslice", "sqlclosecheck", "stdmethods",
+	"stdversion", "stringintconv", "structtag", "tests", "timeformat", "unmarshal", "unreachable",
+	"waitgroup", "wastedassign",
+}
+
 func corpus(t *testing.T, dir string) {
 	t.Run("default", func(t *testing.T) { corpusUnder(t, dir, "", only(ported())) })
 	t.Run("dispatch", func(t *testing.T) { corpusUnder(t, dir, ".dispatch", only(dispatched())) })
@@ -126,8 +135,41 @@ func TestPortedChecksMatchTheHostedOnesOnAllTheTestDataOfUpstream(t *testing.T) 
 		t.Errorf("%d test data modules not compared, %d expected (sa1019/go1.0 and sa5008/go1.0 import modules the cache lacks)", unloaded, knownUnloaded)
 	}
 	for _, a := range native.Checks {
+		if !requiresOwnStaticcheckData(a.Name) {
+			if own[a.Name] != 0 {
+				t.Errorf("%s is listed as having no test data in the staticcheck module, compared %d on a directory of its name", a.Name, own[a.Name])
+			}
+			continue
+		}
 		if compared[a.Name] == 0 || own[a.Name] == 0 {
 			t.Errorf("%s: %d diagnostics compared, %d on its own test data", a.Name, compared[a.Name], own[a.Name])
 		}
+	}
+}
+
+func requiresOwnStaticcheckData(name string) bool {
+	return !slices.Contains(checksWithNoStaticcheckTestData, name)
+}
+
+func TestTheExemptionListsEveryCheckWithNoStaticcheckTestData(t *testing.T) {
+	dirs, err := filepath.Glob(filepath.Join(upstreamModule(t), "*", "*", "testdata", "go*"))
+	if err != nil || len(dirs) == 0 {
+		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools): %v", err)
+	}
+	withData := map[string]struct{}{}
+	for _, d := range dirs {
+		withData[strings.ToLower(filepath.Base(filepath.Dir(filepath.Dir(d))))] = struct{}{}
+	}
+	var want []string
+	for _, a := range native.Checks {
+		if _, ok := withData[strings.ToLower(a.Name)]; !ok {
+			want = append(want, a.Name)
+		}
+	}
+	slices.Sort(want)
+	got := slices.Clone(checksWithNoStaticcheckTestData)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("exemption %v, checks with no staticcheck test data %v", got, want)
 	}
 }

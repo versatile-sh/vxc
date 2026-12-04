@@ -74,7 +74,8 @@ func Begin(environ []string, w io.Writer) (stop func()) {
 				stall = d
 			}
 		}
-		closers = append(closers, startWatchdog(stall, w))
+		tick := time.NewTicker(max(stall/4, time.Millisecond))
+		closers = append(closers, startWatchdog(stall, w, tick.C, now), tick.Stop)
 	}
 	if modes["mutex"] {
 		runtime.SetMutexProfileFraction(1)
