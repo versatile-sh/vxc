@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"honnef.co/go/tools/config"
+	"github.com/versatile-sh/vxc/tools/staticcheck/config"
 )
 
 func TestStaticcheckConfigKeepsDefaultsForOmittedKeys(t *testing.T) {

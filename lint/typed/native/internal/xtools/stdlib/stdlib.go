@@ -58,7 +58,7 @@ func init() {
 }
 
 func HasPackage(path string) bool {
-	_, ok := PackageSymbols[path]
+	_, ok := PackageSymbols()[path]
 	return ok
 }
 

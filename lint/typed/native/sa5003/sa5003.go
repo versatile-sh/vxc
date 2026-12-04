@@ -8,20 +8,22 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports every defer statement inside a for loop without a condition whose body, function literals aside,
 // holds no return and no break.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA5003",
 	Doc:      "Defers in infinite loops will never execute",
 	URL:      "https://staticcheck.dev/docs/checks/#SA5003",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.ForStmt)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.ForStmt)(nil)}, func(n ast.Node) {
 		loop := n.(*ast.ForStmt)
 		if loop.Cond != nil {
 			return
@@ -49,8 +51,8 @@ func run(pass *analysis.Pass) (any, error) {
 			return
 		}
 		for _, stmt := range defers {
-			pass.Report(analysis.Diagnostic{Pos: stmt.Pos(), End: stmt.End(), Message: "defers in this infinite loop will never run"})
+			pass.Report(rule.Diagnostic{Pos: stmt.Pos(), End: stmt.End(), Message: "defers in this infinite loop will never run"})
 		}
 	})
-	return nil, nil
+	return nil
 }

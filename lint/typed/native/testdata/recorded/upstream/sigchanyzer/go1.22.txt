@@ -1,0 +1,4 @@
+sigchanyzer a/a.go:20:2..270: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:19:7..238 -> "make(chan os.Signal, 1)"]
+sigchanyzer a/a.go:26:2..434: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:25:7..402 -> "make(chan ao.Signal, 1)"]
+sigchanyzer a/a.go:31:2..571: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:10:9..108 -> "make(chan os.Signal, 1)"]
+sigchanyzer a/a.go:37:2..734: "misuse of unbuffered os.Signal channel as argument to signal.Notify" category="" url="" fix "Change to buffer channel" [a/a.go:35:7..694 -> "make(chan os.Signal, 1)"]

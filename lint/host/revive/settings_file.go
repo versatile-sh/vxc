@@ -27,7 +27,7 @@ func SettingsFromFile(path string) (typedapi.ReviveSettings, error) {
 			Severity:  string(rc.Severity),
 			Disabled:  rc.Disabled,
 			Exclude:   rc.Exclude,
-			Arguments: []any(rc.Arguments),
+			Arguments: rc.Arguments,
 		})
 	}
 	for name, d := range c.Directives {

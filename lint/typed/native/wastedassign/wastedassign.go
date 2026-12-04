@@ -13,26 +13,26 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/ssa"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports wasted assignments under the name wastedassign.
-var Analyzer = &analysis.Analyzer{
-	Name: "wastedassign",
-	Doc:  "wastedassign finds wasted assignment statements.",
-	Run:  run,
-	Requires: []*analysis.Analyzer{
-		inspect.Analyzer,
-	},
-}
+var Analyzer = rule.Typed{
+	Name:     "wastedassign",
+	Doc:      "wastedassign finds wasted assignment statements.",
+	Run:      run,
+	Requires: []*analysis.Analyzer{inspect.Analyzer},
+}.Analyzer()
 
 type wastedAssignStruct struct {
 	pos    token.Pos
 	reason string
 }
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	prog := ssa.NewProgram(pass.Fset, ssa.NaiveForm|ssa.BareInits)
-	for _, p := range referenced(pass) {
+	for _, p := range referenced(pass.Analysis()) {
 		prog.CreatePackage(p, nil, nil, true)
 	}
 
@@ -51,12 +51,12 @@ func run(pass *analysis.Pass) (any, error) {
 
 				fn := pass.TypesInfo.Defs[fdecl.Name].(*types.Func)
 				if fn == nil {
-					return nil, errors.New("failed to get func's typesinfo")
+					return errors.New("failed to get func's typesinfo")
 				}
 
 				f := ssapkg.Prog.FuncValue(fn)
 				if f == nil {
-					return nil, errors.New("failed to get func's SSA-form intermediate representation")
+					return errors.New("failed to get func's SSA-form intermediate representation")
 				}
 
 				var addAnons func(f *ssa.Function)
@@ -72,7 +72,7 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 
 	typeSwitchPos := map[int]bool{}
-	inspect := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	inspect := pass.Result(inspect.Analyzer).(*inspector.Inspector)
 	inspect.Preorder([]ast.Node{new(ast.TypeSwitchStmt)}, func(n ast.Node) {
 		if _, ok := n.(*ast.TypeSwitchStmt); ok {
 			typeSwitchPos[pass.Fset.Position(n.Pos()).Line] = true
@@ -120,10 +120,10 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 
 	for _, was := range wastedAssignMap {
-		pass.Report(analysis.Diagnostic{Pos: was.pos, Message: was.reason})
+		pass.Report(rule.Diagnostic{Pos: was.pos, Message: was.reason})
 	}
 
-	return nil, nil
+	return nil
 }
 
 type wastedReason string

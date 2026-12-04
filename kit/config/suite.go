@@ -332,9 +332,9 @@ func SetSection(path, tool, body string, force bool) error {
 	return WriteFile(path, out)
 }
 
-// WriteFile replaces the file at path with data, creating it with mode 0600 when it is missing.
+// WriteFile replaces the file at path with data, creating it with mode 0644 when it is missing, as a file meant to be committed.
 func WriteFile(path string, data []byte) error {
-	f, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	f, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err
 	}

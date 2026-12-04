@@ -11,17 +11,19 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports rand.Intn(1) and its relatives of math/rand and math/rand/v2, functions and methods, which always
 // return 0.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4030",
 	Doc:      "Ineffective attempt at generating random number",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4030",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
 var bounded = check.NewSymbols(
 	"math/rand.Int31n",
@@ -45,10 +47,10 @@ var bounded = check.NewSymbols(
 	"(*math/rand/v2.Rand).UintN",
 )
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	info := pass.TypesInfo
 	visible := map[string]bool{}
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		if len(call.Args) != 1 {
 			return
@@ -67,17 +69,17 @@ func run(pass *analysis.Pass) (any, error) {
 		path := fn.Pkg().Path()
 		shown, ok := visible[path]
 		if !ok {
-			shown = check.Visible(pass, path)
+			shown = check.Visible(pass.Analysis(), path)
 			visible[path] = shown
 		}
 		if !shown {
 			return
 		}
-		pass.Report(analysis.Diagnostic{
+		pass.Report(rule.Diagnostic{
 			Pos: call.Pos(), End: call.End(),
 			Message: fmt.Sprintf("%s(n) generates a random value 0 <= x < n; that is, the generated values don't include n; %s therefore always returns 0",
 				name, check.Render(pass.Fset, call)),
 		})
 	})
-	return nil, nil
+	return nil
 }

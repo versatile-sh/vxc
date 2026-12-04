@@ -122,6 +122,10 @@ func Vxlint(base []string, bin string) Side {
 			}
 			switch {
 			case s.Has(".vxlint.yml"), slices.Contains(s.Tags, "read-through"):
+			case len(rules) == 0 && len(s.Rules) == 0:
+				if err := os.WriteFile(filepath.Join(dir, ".vxlint.yml"), []byte("rules: {}\n"), 0o600); err != nil {
+					return Observation{}, err
+				}
 			case len(rules) < len(s.Rules):
 				if err := os.WriteFile(filepath.Join(dir, ".vxlint.yml"), []byte("rules:\n  nolint-unused: error\n"), 0o600); err != nil {
 					return Observation{}, err
@@ -143,7 +147,7 @@ func Vxlint(base []string, bin string) Side {
 				o.Class = Clean
 			case 1:
 				o.Class = Findings
-			case 2, 3:
+			case 2, 3, 4:
 				o.Class = Errored
 			default:
 				return o, fmt.Errorf("vxlint exited %d: %s", r.exit, r.stderr)
@@ -166,7 +170,9 @@ func GolangciLint(base []string) Side {
 		Version: Pinned("golangci-lint"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			cfg := filepath.Join(dir, ".golangci.yml")
-			if !s.Has(".golangci.yml") {
+			if slices.Contains(s.Tags, "no-config") {
+				cfg = ""
+			} else if !s.Has(".golangci.yml") {
 				if err := os.WriteFile(cfg, []byte(GolangciConfig(s.Rules)), 0o600); err != nil {
 					return Observation{}, err
 				}
@@ -221,11 +227,19 @@ func GolangciLint(base []string) Side {
 
 var scratchDirRE = regexp.MustCompile(regexp.QuoteMeta(os.TempDir()) + `/vxc-conform-[0-9]+/`)
 
-var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-from-merge-base", "-whole-files"}
+var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-from-merge-base", "-whole-files", "-timeout"}
+
+func configArg(cfg string) []string {
+	if cfg == "" {
+		return []string{"--no-config"}
+	}
+	return []string{"-c", cfg}
+}
 
 func golangciText(ctx context.Context, dir string, env []string, cfg string, s *Scenario) (Observation, error) {
-	r, err := command(ctx, dir, env, "golangci-lint", append(append([]string{"run", "--allow-parallel-runners", "-c", cfg,
-		"--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout"}, golangciArgs(s.Args)...), cmp.Or(s.Target, "./..."))...)
+	args := append([]string{"run", "--allow-parallel-runners"}, configArg(cfg)...)
+	args = append(args, "--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout")
+	r, err := command(ctx, dir, env, "golangci-lint", append(append(args, golangciArgs(s.Args)...), cmp.Or(s.Target, "./..."))...)
 	if err != nil {
 		return Observation{}, err
 	}

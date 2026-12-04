@@ -7,15 +7,14 @@ source: "docs/benchmarks/src/data.json"
 
 {/* i18n-meta:31c5fdead84e */}
 
-{/* i18n-section:81f58157f3de */}
+{/* i18n-section:375078617105 */}
 
-| Item | Situação | O quê |
+| Item | Status | O quê |
 |---|---|---|
-| vxc_parser | Fases 1 e 2 de 6 construídas, no vxlint | O parser próprio do vxc num armazém de nós plano: declarações, comentários e corpos preguiçosos com um conversor para go/ast (fase 1), depois a gramática completa com a recuperação do go/parser e uma passada de versão, as regras sintáticas do vxlint sobre o armazém, velocidade guiada por perfil, a camada semântica e o formatador sobre ele, e um verificador de tipos portado se o critério dele valer. |
-| Camada tipada | Planejada | Verificar tipos de pacotes sem compilar cada dependência: tipos das raízes a partir de dados de exportação, ou verificação apenas de assinaturas a partir do código-fonte. O gráfico de fases mostra o que isso precisa superar. |
-| Cache por hash de conteúdo | Planejado | Indexar os achados de cada arquivo pelo seu conteúdo e pelo conjunto de regras, para que um arquivo inalterado custe um hash. |
-| Daemon para editores | Planejado | Manter pacotes residentes e reverificar o editado. A sonda mede p50 de 1.9 ms e p90 de 25 ms no prometheus. |
-| Configuração, nolint e SARIF | Lançado | Um arquivo de configuração, diretivas nolint e saída SARIF, também com formatos JSON e anotação do GitHub. Veja `docs/configuration.md`. |
-| Portar linters de sintaxe do golangci | Planejado | Um por vez, cada um com um teste de paridade que compara os achados com o original em módulos reais. |
-| vxfmt | Lançado | Um formatador no mesmo kit: perfis gofmt, gofumpt, goimports, gci e golines, idêntico byte a byte a cada par nos cinco corpora, com um cache de arquivos formatados. Medido em results.md. |
-| vxtest | Lançado | Executa apenas os testes que sua mudança afeta, sem deixar passar uma falha: seleção pelo grafo de imports contra uma revisão base, um cache de resultados indexado pelo código-fonte, 0 falhas perdidas no replay de etcd e prometheus. Medido em results.md. |
+| vxc_parser | Fases 1 e 2 de 6 construídas, no vxlint | O parser próprio do vxc sobre um armazenamento plano de nós: declarações, comentários e corpos preguiçosos com um conversor para go/ast (fase 1), depois a gramática completa com a recuperação do go/parser e uma passada de versão, as regras de sintaxe do vxlint sobre o armazenamento, velocidade guiada por profile, a camada semântica e o formatador sobre ela, e um type checker portado se o seu gate se sustentar. |
+| Camada tipada | Planejado | Checar tipos de pacotes sem compilar todas as dependências: tipos das raízes a partir de export data, ou checagem só de assinaturas a partir do código-fonte. O gráfico de fases mostra o que isso precisa superar. |
+| Cache por hash de conteúdo | Planejado | Indexar os achados de cada arquivo pelo seu conteúdo e pelo conjunto de regras, de modo que um arquivo inalterado custe um hash. |
+| Daemon para editores | Planejado | Manter os pacotes residentes e rechecar o editado. O probe mede p50 de 1,9 ms e p90 de 25 ms no prometheus. |
+| Config, nolint e SARIF | Entregue | Um arquivo de configuração, diretivas nolint e saída SARIF, além dos formatos JSON e de anotações do GitHub. Veja `docs/configuration.md`. |
+| Portar linters de sintaxe do golangci | Planejado | Um de cada vez, cada um com um teste de paridade que compara os achados com o original em módulos reais. |
+| vxfmt | Entregue | Um formatador no mesmo kit: perfis gofmt, gofumpt, goimports, gci e golines, idêntico byte a byte a cada par nos cinco corpora, com um cache de arquivos formatados. Medido em results.md. |

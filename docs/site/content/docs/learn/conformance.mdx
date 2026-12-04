@@ -18,7 +18,6 @@ Measured on 2026-11-22 with `mise run conform`. "Equal" means the same findings 
 | vxfmt | gofumpt 0.12.0 | 150 | 150 | 0 | 0 |
 | vxfmt | goimports (x/tools 0.53.0) | 150 | 150 | 0 | 0 |
 | vxc_parser | go/parser (Go 1.27.3) | 162 | 154 | 8 | 0 |
-| vxtest | go test (Go 1.27.3) | 100 | 100 | 0 | 0 |
 | kit/load | go list -e -deps -test (Go 1.27.3) | 135 | 135 | 0 | 0 |
 
 ## A scenario
@@ -54,7 +53,6 @@ Most scenarios come from tables in `bench/conformance/gen_*_test.go`: each idiom
 | `vxlint` | golangci-lint (gochecknoinits, forbidigo, depguard, nolintlint), the earlier Versatile rule set (doc-comment, adr-ref, clock-seam, env-root, layout) | Every finding as `file:line:col: message`, the exit class, and the position and text of each syntax error |
 | `vxfmt` | gofmt, gofmt -s, gofumpt, goimports | The exact bytes of every formatted file, the exit class, and each syntax error; vxfmt also formats its own output again and must not change it |
 | `vxc_parser` | `go/parser` with comments, no object resolution | The whole tree printed by `ast.Fprint` with resolved positions, function bodies emptied on both sides since vxc_parser reads them lazily, and the position and text of the first syntax error |
-| `vxtest` | `go test ./...` | The exit class and the set of failing packages after a change: the scenario is committed to a fresh repository, its `.change/` files are applied, and `vxtest -since HEAD` must fail exactly where `go test ./...` fails, for failures, panics, timeouts, build failures, skips, embeds and testdata |
 | `kit/load` | `go list -e -deps -test -json` | Every package: import path, name, folder, test variant, Go, cgo, test and embed files, imports, module, whether it is a dependency or standard, and whether it carries an error |
 
 The outputs pass through a few normalisers, all in `bench/conformance`: the temporary folder is removed from paths, lines are sorted, and golangci-lint's `(linter)` suffix and the GOROOT prefix are dropped. Each tool runs in a fresh copy of the scenario with the go command offline (`GOPROXY=off`, `GOTOOLCHAIN=local`, `GOFLAGS` empty). golangci-lint gets a cache folder per environment (see below).
@@ -70,10 +68,9 @@ Tools that look like peers but implement a different rule, such as revive's `exp
 ```
 mise run conform
 mise run conform -- -out /tmp/conform        # also writes conformance.json and conformance.md
-go run ./bench/cmd/vxbench conform -tools vxfmt -tags messy
 ```
 
-`mise run conform` needs every peer at its pinned version (the pins are in `mise.toml`); a peer that is missing or at another version fails the run instead of being skipped. `mise run check` runs `mise run conform:fast`, every scenario except those tagged `slow` (the vxtest changes outside package `c` of the chain), in about 25 seconds; the whole suite takes about 35 seconds.
+`mise run conform` needs every peer at its pinned version (the pins are in `mise.toml`); a peer that is missing or at another version fails the run instead of being skipped. `mise run check` runs `mise run conform:fast`, every scenario except those tagged `slow`, in about 25 seconds; the whole suite takes about 35 seconds.
 
 ## What it found
 

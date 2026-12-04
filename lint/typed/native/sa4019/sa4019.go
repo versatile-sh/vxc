@@ -7,22 +7,22 @@ import (
 	"slices"
 	"strings"
 
-	"golang.org/x/tools/go/analysis"
-
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports a file, outside generated files, once for each pair of its // +build lines before the package
 // clause that list the same terms in any order.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name: "SA4019",
 	Doc:  "Multiple, identical build constraints in the same file",
 	URL:  "https://staticcheck.dev/docs/checks/#SA4019",
 	Run:  run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
-	r := check.NewReporter(pass)
+func run(pass *rule.Pass) error {
+	r := check.NewReporter(pass.Analysis())
 	for _, f := range pass.Files {
 		constraints := buildTags(f)
 		for i, constraint1 := range constraints {
@@ -30,12 +30,12 @@ func run(pass *analysis.Pass) (any, error) {
 				if i >= j || !identical(constraint1, constraint2) || r.Generated(f.Pos()) {
 					continue
 				}
-				pass.Report(analysis.Diagnostic{Pos: f.Pos(), End: f.Name.End(),
+				pass.Report(rule.Diagnostic{Pos: f.Pos(), End: f.Name.End(),
 					Message: fmt.Sprintf("identical build constraints %q and %q", strings.Join(constraint1, " "), strings.Join(constraint2, " "))})
 			}
 		}
 	}
-	return nil, nil
+	return nil
 }
 
 func identical(s1, s2 []string) bool {

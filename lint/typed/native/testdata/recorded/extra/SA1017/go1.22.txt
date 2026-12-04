@@ -1,0 +1,8 @@
+SA1017 shapes/line.go:10:16..119: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 shapes/shapes.go:11:16..159: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 shapes/shapes.go:12:16..213: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 shapes/shapes.go:17:16..430: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 shapes/shapes.go:19:22..544: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 shapes/shapes.go:20:19..584: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 shapes/shapes.go:22:17..632: "the channel used with signal.Notify should be buffered" category="" url=""
+SA1017 shapes/shapes.go:25:4..682: "the channel used with signal.Notify should be buffered" category="" url=""

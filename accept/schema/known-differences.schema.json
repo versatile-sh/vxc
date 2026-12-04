@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "known-differences.schema.json",
+  "title": "One line of accept/known-differences.jsonl",
+  "description": "An accepted divergence. A difference it matches is classed known and does not make a repository different. Every entry points to the lint/DIVERGENCES.md section that explains it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repo", "linter", "kind", "match", "reason", "link"],
+  "properties": {
+    "repo": {"type": "string", "description": "owner/name, or * for every repository."},
+    "linter": {"type": "string", "description": "The linter of the finding, or * (formatter and exit-code differences have no linter: use *)."},
+    "kind": {"type": "string", "description": "The class the difference would have without this entry, or *."},
+    "match": {"type": "string", "description": "Go regular expression over the finding's message, or over the file path for a formatter difference and the detail for an exit-code difference."},
+    "reason": {"type": "string"},
+    "link": {"type": "string", "pattern": "DIVERGENCES\\.md#", "description": "Link to the lint/DIVERGENCES.md anchor."}
+  }
+}

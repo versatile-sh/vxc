@@ -271,6 +271,26 @@ func TestLoadRefusesAModuleThatNeedsANewerGo(t *testing.T) {
 	}
 }
 
+func TestLoadRaisesTheGoLineUnderModModAsTheGoCommandWritesIt(t *testing.T) {
+	cache := tree{
+		"cache/download/example.com/dep/@v/v1.0.0.mod": "module example.com/dep\n\ngo 1.23.0\n",
+		"example.com/dep@v1.0.0/go.mod":                "module example.com/dep\n\ngo 1.23.0\n",
+		"example.com/dep@v1.0.0/dep.go":                "package dep\n",
+	}
+	files := tree{"go.mod": "module example.com/m\n\ngo 1.23\n\nrequire example.com/dep v1.0.0\n", "a.go": "package m\n\nimport _ \"example.com/dep\"\n"}
+	for _, tc := range []struct{ mod, want string }{{"mod", "1.23.0"}, {"", "1.23"}, {"readonly", "1.23"}} {
+		cfg := config(t, files, cache)
+		cfg.Mod = tc.mod
+		res, err := load.Load(cfg, "./...")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := byPath(res)["example.com/m"].Module.GoVersion; got != tc.want {
+			t.Errorf("-mod=%s: main module GoVersion = %q, want %q", tc.mod, got, tc.want)
+		}
+	}
+}
+
 func TestLoadReadsTheWorkspaceAsGoListDoes(t *testing.T) {
 	cfg := config(t, tree{"go.work": "go 1.22\n\nuse ./a\n", "a/go.mod": "module example.com/a\n\ngo 1.22\n", "a/a.go": "package a\n"}, nil)
 	cfg.GOWORK = ""

@@ -1,0 +1,2 @@
+noctx noctx/a.go:6:17..0: "net/http.Get must not be called. use net/http.NewRequestWithContext and (*net/http.Client).Do(*http.Request)" category="" url=""
+noctx noctx/a.go:7:24..0: "net/http.NewRequest must not be called. use net/http.NewRequestWithContext" category="" url=""
