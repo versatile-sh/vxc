@@ -109,6 +109,10 @@ lint/typed runs, unmodified and as dependencies, the go/analysis passes copylock
 unusedresult of golang.org/x/tools v0.53.0 (BSD 3-Clause, Copyright 2009 The Go Authors) and the SA checks of
 staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef).
 
+lint/typed/native/lostcancel/ is the lostcancel pass of golang.org/x/tools v0.53.0 (BSD 3-Clause, Copyright 2009 The Go Authors;
+lint/typed/native/lostcancel/LICENSE), with the comments removed except the analyzer doc. Its test data is the upstream one under
+lint/typed/native/testdata/upstream/lostcancel/, with the want expectations converted to diag annotations.
+
 lint/typed/native/ holds ports of the staticcheck checks S1000, S1001, S1002, S1003, S1004, S1005, S1006, S1007, S1008,
 S1009, S1010, S1012, S1016, S1017, S1018, S1019, S1020, S1021, S1023, S1024, S1028, S1029, S1030, S1031, S1032, S1033, S1034,
 S1035, S1036, S1037, S1038, S1039, S1040, QF1001, QF1002, QF1003, QF1004, QF1005, QF1006, QF1007, QF1008, QF1009,
@@ -181,15 +185,14 @@ xtools/testenv is new vxc code with the few functions of internal/testenv that t
 
 lint/typed/native/modernize/ holds the sub-analyzers of the modernize suite of golang.org/x/tools v0.52.0, the version that
 golangci-lint 2.15.0 pins (go/analysis/passes/modernize; BSD 3-Clause, Copyright 2009 The Go Authors;
-lint/typed/native/modernize/LICENSE), ported so far: any, atomictypes, errorsastype, forvar, importcomment, mapsloop, minmax, newexpr, omitzero, plusbuild, rangeint, reflecttypeassert, reflecttypefor, slicesbackward, slicesclip, slicescontains, slicessort, stditerators,
-stringsbuilder, stringscutprefix, stringsseq, testingcontext, unsafefuncs and waitgroupgo, with the helpers of
-modernize.go they use, and lint/typed/native/modernize/testdata/src/, the upstream test data of those twenty-four, unchanged. The code is
+lint/typed/native/modernize/LICENSE), all 26 of its sub-analyzers: any, atomictypes, embedlit, errorsastype, forvar, importcomment, mapsloop, minmax, newexpr, omitzero, plusbuild, rangeint, reflecttypeassert, reflecttypefor, slicesbackward, slicesclip, slicescontains, slicessort, stditerators,
+stringsbuilder, stringscut, stringscutprefix, stringsseq, testingcontext, unsafefuncs and waitgroupgo, with the helpers of
+modernize.go they use, and lint/typed/native/modernize/testdata/src/, the upstream test data of those twenty-six, unchanged; linter.go is new vxc code that runs them as the modernize linter. The code is
 unchanged except for the import paths (golang.org/x/tools/internal/ becomes lint/typed/native/internal/xtools/) and the
-comments, which are removed, two conditions of minmax.go and rangeint.go, one of forvar.go, one of atomictypes.go and one of unsafefuncs.go rewritten by De Morgan's law with the same meaning, and the strings.Title call of atomictypes.go (deprecated) replaced by upper-casing the first byte of the same basic type name; each file starts with `// Code generated from <module>@<version>/<file>; DO NOT EDIT.`, and
-doc.txt is doc.go of upstream, embedded as it was.
+comments, which are removed, two conditions of minmax.go and rangeint.go, one of atomictypes.go, two of embedlit.go and one of unsafefuncs.go rewritten by De Morgan's law with the same meaning, the log.Fatalf of rangeint.go replaced by a panic with the same message, a one-line doc comment added to each exported analyzer variable, and the strings.Title call of atomictypes.go (deprecated) replaced by capitalize, which upper-cases the first byte of the same basic type name (a test checks it against strings.Title on every type name the fix can see); every Go file starts with `// adapted from <module>@<version>/<file>`, because each differs from upstream at least by its removed comments; doc.txt is doc.go of upstream, embedded as it was.
 lint/typed/native/modernize/internal/xtools/ holds the v0.52.0 copies of the x/tools internals those files import that differ from v0.53.0
 (analysis/analyzerutil, analysis/typeindex, astutil, cursorutil, refactor, typeparams, typesinternal and typesinternal/typeindex; BSD 3-Clause, LICENSE and PATENTS
-alongside), changed in the same way.
+alongside), changed in the same way except that each keeps the header `// Code generated from <module>@<version>/<file>; DO NOT EDIT.`.
 
 lint/typed/native/internal/analysisutil/ copies github.com/gostaticanalysis/analysisutil v0.7.1 (MIT License, Copyright (c)
 2019 GoStaticAnalysis; lint/typed/native/internal/analysisutil/LICENSE) and, in analysisutil/comment, github.com/gostaticanalysis/comment
@@ -314,6 +317,12 @@ lint/typed/native/rowserrcheck/ is the rowserrcheck linter of github.com/golangc
 v0.0.0-20261005233414-e0740d52dee8, the one in lint/go.mod; passes/rowserr), MIT License, Copyright (c) 2019 Seiji
 Takahashi. lint/typed/native/sqlclosecheck/ is the defer-only analyzer of github.com/ryanrolds/sqlclosecheck v0.6.0
 (pkg/analyzer/defer_only.go, the mode golangci-lint runs), MIT License, Copyright (c) 2020 Ryan R. Olds.
+lint/typed/native/nilnesserr/ is the nilnesserr linter of github.com/alingse/nilnesserr v0.2.0, MIT License, Copyright (c)
+2024 alingse (lint/typed/native/nilnesserr/LICENSE). It keeps a copy of the nilness pass of golang.org/x/tools (BSD 3-Clause,
+Copyright 2018 The Go Authors), modified to check the error return, and a copy of the nilerr helpers of
+github.com/gostaticanalysis/nilerr (MIT License, Copyright (c) 2019 GoStaticAnalysis); the copies have their comments removed.
+lint/typed/native/nilnesserr/NOTICE lists each file.
+
 lint/typed/native/nilerr/ is the nilerr linter of github.com/gostaticanalysis/nilerr v0.1.2, MIT License, Copyright (c)
 2019 GoStaticAnalysis. lint/typed/native/testdata/upstream/{rowserrcheck,sqlclosecheck,nilerr}/ and each package's
 testdata/src hold their testdata, with the `// want` notes rewritten as `//@ diag(re"...")` notes in the former and the
@@ -465,6 +474,12 @@ checker finds what it checks: the composite-literal keys, the parameters, result
 the type-switch assignments are looked up in sets built during one walk, and the name of a type is built once per type.
 The licence text is in lint/typed/native/varnamelen/LICENSE.
 
+lint/typed/native/protogetter/ is the protogetter analyzer of github.com/ghostiam/protogetter v1.0.1
+(https://github.com/ghostiam/protogetter), MIT License, Copyright (c) 2023 Vladislav Fursov (GhostIAm), and lint/typed/native/testdata/upstream/protogetter/ is the testdata/
+of its upstream repository: the root cases with the expectation notes rewritten, and proto/ replaced by a stub of the
+generated test messages (the same type names, fields and getters, marked as generated, without the protobuf runtime). The
+reports, messages and suggested fixes are unchanged. The licence text is in lint/typed/native/protogetter/LICENSE.
+
 lint/typed/native/nlreturn/ is the nlreturn analyzer of github.com/ssgreg/nlreturn v2.2.1
 (https://github.com/ssgreg/nlreturn), MIT License, Copyright (c) 2018 Grigory Zubankov, and lint/typed/native/testdata/upstream/nlreturn/
 is its testdata/src/ (p and bs, the want notes rewritten to the oracle's diag form). The block size is read per analyzer
@@ -485,6 +500,21 @@ minus the SQL builder checks (off in the hosted configuration), and lint/typed/n
 testdata/, with the expectation notes rewritten. The reports, messages and positions are unchanged; changed is that the
 analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded from
 the typed settings. The licence text is in lint/typed/native/unqueryvet/LICENSE.
+
+lint/typed/native/containedctx/ is the containedctx linter of github.com/sivchari/containedctx v1.0.3
+(https://github.com/sivchari/containedctx), MIT License, Copyright (c) 2021 sivchari, and
+lint/typed/native/testdata/upstream/containedctx/ is a fixture written for vxc (the upstream test data is not in its module).
+The reports and messages are unchanged. The licence text is in lint/typed/native/containedctx/LICENSE.
+
+lint/typed/native/durationcheck/ is the durationcheck linter of github.com/charithe/durationcheck v0.0.11
+(https://github.com/charithe/durationcheck), Apache License 2.0, and lint/typed/native/testdata/upstream/durationcheck/ is
+its testdata/src/. The reports, messages and positions are unchanged. The licence text is in lint/typed/native/durationcheck/LICENSE.
+
+lint/typed/native/errname/ is the errname linter of github.com/Antonboom/errname v1.1.2
+(https://github.com/Antonboom/errname), MIT License, Copyright (c) 2021 Anton Telyshev, and
+lint/typed/native/testdata/upstream/errname/ is its pkg/analyzer/testdata/src/. The reports, messages and positions are
+unchanged. The licence text is in lint/typed/native/errname/LICENSE.
+
 lint/typed/native/unused/ is the unused linter of staticcheck, honnef.co/go/tools/unused v0.8.2
 (https://github.com/dominikh/go-tools), MIT License, Copyright (c) 2016 Dominik Honnef, with the parts of
 analysis/facts/directives, analysis/lint, go/ast/astutil and go/types/typeutil it uses, and unused_test.go is its

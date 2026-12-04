@@ -151,7 +151,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 46,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed containedctx",
    "note": ""
   },
@@ -322,7 +322,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 118,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed durationcheck",
    "note": ""
   },
@@ -398,7 +398,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 78,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed errname",
    "note": ""
   },
@@ -892,9 +892,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 115,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed modernize",
-   "note": "`disable` read through `typed-options`; the 26 analyzers of the suite at x/tools v0.53.0 (golangci-lint pins v0.52.0, divergence `modernize-x-tools`), messages prefixed with the analyzer name as golangci-lint does"
+   "note": "`disable` read through `typed-options`; the 26 analyzers of the suite at x/tools v0.52.0, the version golangci-lint pins, messages prefixed with the analyzer name as golangci-lint does"
   },
   {
    "name": "gomoddirectives",
@@ -970,7 +970,7 @@
    "uses": 113,
    "status": "hosted",
    "vxlint": "typed goprintffuncname",
-   "note": "port of x/tools v0.52.0 in progress, in groups of at most 6 of its 26 sub-analyzers: any, forvar, mapsloop, minmax, omitzero, plusbuild, rangeint, reflecttypefor, slicesclip, slicescontains, slicessort and stringscutprefix are native in lint/typed/native/modernize and tested, but not selectable until every sub-analyzer is native"
+   "note": ""
   },
   {
    "name": "gosec",
@@ -1405,9 +1405,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 66,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nilnesserr",
-   "note": "no settings"
+   "note": ""
   },
   {
    "name": "nilnil",
@@ -1633,7 +1633,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 54,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed protogetter",
    "note": "`skip-generated-by`, `skip-files`, `skip-any-generated` (golangci-lint 2.15.0 reports the same with it on or off) and `replace-first-arg-in-append` read through `typed-options`"
   },
