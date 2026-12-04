@@ -131,3 +131,11 @@ func isIncrementLoop(info *types.Info, loop *ast.ForStmt) *types.Var {
 	}
 	return nil
 }
+
+func isLocal(obj types.Object) bool {
+	var depth int
+	for scope := obj.Parent(); scope != nil; scope = scope.Parent() {
+		depth++
+	}
+	return depth >= 4
+}
