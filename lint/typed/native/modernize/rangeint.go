@@ -176,11 +176,11 @@ func rangeIntValidIncrement(info *types.Info, loop *ast.ForStmt, compare *ast.Bi
 }
 
 func rangeIntBodyUse(info *types.Info, curLoop inspector.Cursor, loop *ast.ForStmt, v *types.Var) (used, ok bool) {
-	for curId := range curLoop.Child(loop.Body).Preorder((*ast.Ident)(nil)) {
-		id := curId.Node().(*ast.Ident)
+	for curID := range curLoop.Child(loop.Body).Preorder((*ast.Ident)(nil)) {
+		id := curID.Node().(*ast.Ident)
 		if info.Uses[id] == v {
 			used = true
-			if typesinternal.IsAssignedOrAddressTaken(info, curId) {
+			if typesinternal.IsAssignedOrAddressTaken(info, curID) {
 				return false, false
 			}
 		}
@@ -193,15 +193,15 @@ func rangeIntAssignedVarConfined(info *types.Info, curLoop inspector.Cursor, loo
 	for is[*ast.LabeledStmt](ancestor.Node()) {
 		ancestor = ancestor.Parent()
 	}
-	for curId := range ancestor.Preorder((*ast.Ident)(nil)) {
-		id := curId.Node().(*ast.Ident)
+	for curID := range ancestor.Preorder((*ast.Ident)(nil)) {
+		id := curID.Node().(*ast.Ident)
 		if info.Uses[id] != v {
 			continue
 		}
 		if id.Pos() > loop.End() {
 			return false
 		}
-		for curDefer := range curId.Enclosing((*ast.DeferStmt)(nil)) {
+		for curDefer := range curID.Enclosing((*ast.DeferStmt)(nil)) {
 			if curDefer.Node().Pos() > v.Pos() {
 				return false
 			}

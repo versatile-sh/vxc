@@ -103,8 +103,8 @@ func stringscut(pass *analysis.Pass) (any, error) {
 				if len(assign.Lhs) != 1 {
 					continue
 				}
-				curLhs := curCall.Parent().ChildAt(edge.AssignStmt_Lhs, idx)
-				iIdent, _ = curLhs.Node().(*ast.Ident)
+				curLHS := curCall.Parent().ChildAt(edge.AssignStmt_Lhs, idx)
+				iIdent, _ = curLHS.Node().(*ast.Ident)
 			}
 
 			if iIdent == nil {
@@ -200,7 +200,7 @@ func stringscut(pass *analysis.Pass) (any, error) {
 				}
 			}
 
-			indexCallId := typesinternal.UsedIdent(info, indexCall.Fun)
+			indexCallID := typesinternal.UsedIdent(info, indexCall.Fun)
 			replacedFunc := cutName
 			if isContains {
 				replacedFunc = "Contains"
@@ -212,8 +212,8 @@ func stringscut(pass *analysis.Pass) (any, error) {
 					End:     iIdent.End(),
 					NewText: []byte(foundVarName),
 				}, analysis.TextEdit{
-					Pos:     indexCallId.Pos(),
-					End:     indexCallId.End(),
+					Pos:     indexCallID.Pos(),
+					End:     indexCallID.End(),
 					NewText: []byte("Contains"),
 				})
 			} else {
@@ -227,8 +227,8 @@ func stringscut(pass *analysis.Pass) (any, error) {
 					End:     iIdent.End(),
 					NewText: fmt.Appendf(nil, "%s, %s, %s", beforeVarName, afterVarName, okVarName),
 				}, analysis.TextEdit{
-					Pos:     indexCallId.Pos(),
-					End:     indexCallId.End(),
+					Pos:     indexCallID.Pos(),
+					End:     indexCallID.End(),
 					NewText: []byte(cutName),
 				})
 			}
@@ -256,7 +256,7 @@ func stringscut(pass *analysis.Pass) (any, error) {
 						edits = append(edits, analysis.TextEdit{
 							Pos:     substr.Pos(),
 							End:     substr.End(),
-							NewText: strconv.AppendQuote(nil, string([]byte{byte(val)})),
+							NewText: strconv.AppendQuote(nil, string([]byte{byte(val & 0xff)})),
 						})
 					}
 				case "bytes":
@@ -471,9 +471,9 @@ func checkIdxComparison(info *types.Info, check *ast.BinaryExpr, iObj types.Obje
 		return 0
 	}
 
-	x, op, y := check.X, check.Op, check.Y
-	if info.Types[x].Value != nil {
-		x, op, y = y, flip(op), x
+	op, y := check.Op, check.Y
+	if info.Types[check.X].Value != nil {
+		op, y = flip(op), check.X
 	}
 
 	yIsInt := func(k int64) bool {
