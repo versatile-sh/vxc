@@ -1,0 +1,21 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: config unapplied read-through
+summary: run.timeout is set: the findings are the same and vxlint says it does not apply the timeout
+expect.vxlint: run.timeout is not applied
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func init() {}
+-- .golangci.yml --
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: none
+  enable: [gochecknoinits]

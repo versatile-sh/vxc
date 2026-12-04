@@ -1,0 +1,8 @@
+SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:21:8..157: "argument should be pointer-like to avoid allocations" category="" url=""
+SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:23:8..225: "argument should be pointer-like to avoid allocations" category="" url=""
+SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:24:8..282: "argument should be pointer-like to avoid allocations" category="" url=""
+SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:27:8..356: "argument should be pointer-like to avoid allocations" category="" url=""
+SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:37:8..506: "argument should be pointer-like to avoid allocations" category="" url=""
+SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:44:18..675: "argument should be pointer-like to avoid allocations" category="" url=""
+SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:50:17..786: "argument should be pointer-like to avoid allocations" category="" url=""
+SA6002 CheckSyncPoolValue/CheckSyncPoolValue.go:51:14..853: "argument should be pointer-like to avoid allocations" category="" url=""

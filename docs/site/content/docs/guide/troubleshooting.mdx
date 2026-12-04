@@ -1,6 +1,6 @@
 ---
 title: "Troubleshooting"
-description: "The failures vxlint reports, what they mean and how to fix them."
+description: "The failures vxlint and vxfmt report, what they mean, how to fix them, and the questions people ask first."
 ---
 
 ## Exit status 2
@@ -30,6 +30,35 @@ It is probably skipped on purpose: nested modules, `testdata`, `vendor`, names s
 ## A finding names the wrong line
 
 Positions ignore `//line` directives, so a finding always names the real file and line, not the one a generator wrote. That is intended.
+
+## vxfmt
+
+| Symptom | Cause and fix |
+|---|---|
+| `vxfmt -check` exits 2 | A file could not be read, parsed or written, or a flag or the config is bad. Standard error names it; the other files are still checked |
+| vxfmt leaves a file alone that gofumpt would change | The file looks generated (`exclusions.generated: lax`, the default), or `exclusions.paths` matches it. A file named on the command line is always formatted |
+| A second run changes a file | gofumpt is not always idempotent on its first pass. Set `settings.gofumpt.fixed-point: true`, or pass `-gofumpt-fixed-point`, to rerun it until stable |
+| The output differs from my gofmt | gofmt's output depends on the Go release. vxfmt reproduces Go 1.27.3; another release may print differently |
+| `-w` complains with no path | Standard input has no file to write. Name a path, or drop `-w` |
+| A formatter failed and the exit status is 0 | Under a configuration vxfmt logs a warning, leaves the file as it was and exits 0, as `golangci-lint fmt` does. Look for `level=warning` on standard error |
+
+## FAQ
+
+**Do I have to remove golangci-lint?** No. vxlint reads your `.golangci.yml` as it is and hands the linters it does not cover to golangci-lint, so you can adopt it one job at a time.
+
+**Will my CI results change?** The same findings are reported in golangci-lint's text format. Compare both tools on the same commit before you switch.
+
+**Does vxfmt change my code style?** No. It has no style of its own: its output is byte-identical to gofmt, gofumpt, goimports, gci and golines, in golangci-lint's order, at pinned versions.
+
+**Which Go version do I need?** vxfmt reproduces the `go/printer` of Go 1.27.3, so build it with that release. The code it formats can target older `go` directives; gofumpt's rules follow each file's go.mod.
+
+**Where does the speed come from?** One parse and one print per already formatted file, parallel workers, a cache and no `go` subprocess. The [benchmark report](/docs/guide/benchmarks) has each number with its corpus.
+
+**Can it run in my editor?** Yes: `vxfmt lsp` gives format on save and range formatting. See [Editor setup](/docs/guide/formatter/editors).
+
+**How do I turn the cache off?** `-no-cache` for vxfmt. For vxlint, see [CI](/docs/guide/linter/ci).
+
+**Where do I report a bug?** On [GitHub](https://github.com/versatile-sh/vxc/issues), or ask on Discord below.
 
 ## Still stuck
 

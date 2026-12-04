@@ -3,7 +3,7 @@ package sa1019
 import (
 	"testing"
 
-	"honnef.co/go/tools/knowledge"
+	"github.com/versatile-sh/vxc/tools/staticcheck/knowledge"
 )
 
 func TestTheStandardLibraryTableIsUpstreams(t *testing.T) {

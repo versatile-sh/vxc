@@ -11,9 +11,3 @@ SA4021 shapes/shapes.go:7:7..138: "x = append(y) is equivalent to x = y" categor
 SA4021 shapes/shapes.go:8:7..157: "x = append(y) is equivalent to x = y" category="" url=""
 SA4021 shapes/shapes.go:9:14..181: "x = append(y) is equivalent to x = y" category="" url=""
 SA4021 shapes/shapes.go:9:7..182: "x = append(y) is equivalent to x = y" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-nlreturn shapes/shapes.go:15:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:15:2..311 -> "\n"]
-nlreturn shapes/shapes.go:20:2..0: "return with no blank line before" category="" url="" fix "" [shapes/shapes.go:20:2..424 -> "\n"]
-varnamelen shapes/shapes.go:3:14..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:3:24..0: "parameter name 'ys' is too short for the scope of its usage" category="" url=""

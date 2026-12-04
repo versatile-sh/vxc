@@ -1,0 +1,6 @@
+SA4010 appends/appends.go:11:7..134: "this result of append is never used, except maybe in other appends" category="" url=""
+SA4010 appends/appends.go:17:6..198: "this result of append is never used, except maybe in other appends" category="" url=""
+SA4010 appends/appends.go:31:6..381: "this result of append is never used, except maybe in other appends" category="" url=""
+SA4010 appends/appends.go:33:7..426: "this result of append is never used, except maybe in other appends" category="" url=""
+SA4010 appends/appends.go:39:7..506: "this result of append is never used, except maybe in other appends" category="" url=""
+SA4010 appends/appends.go:40:6..524: "this result of append is never used, except maybe in other appends" category="" url=""

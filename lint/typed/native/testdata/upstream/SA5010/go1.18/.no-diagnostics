@@ -1,0 +1,1 @@
+negative sample: SA5010 gives up on generic methods, and every assertion in this fixture is generic, so the hosted check reports nothing

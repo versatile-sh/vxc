@@ -1,0 +1,2 @@
+rowserrcheck rowserrcheck/a.go:6:21..0: "rows.Err must be checked" category="" url=""
+rowserrcheck rowserrcheckpkg/a.go:6:21..0: "rows.Err must be checked" category="" url=""

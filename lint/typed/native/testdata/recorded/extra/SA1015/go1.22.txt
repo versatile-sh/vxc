@@ -1,0 +1,2 @@
+SA1015 old/old.go:5:19..58: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""
+SA1015 old/old.go:8:18..107: "using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here" category="" url=""

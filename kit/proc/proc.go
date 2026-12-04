@@ -17,18 +17,20 @@ var (
 	once     sync.Once
 )
 
-// Start starts cmd tied to this process and returns the function that releases it once cmd has been waited for.
+// Start starts cmd tied to this process, registered before Reap can see a signal, and returns the function that releases it.
 // A Cancel set together with a WaitDelay is the caller's graceful stop and is left as given.
 func Start(cmd *exec.Cmd) (release func(), err error) {
 	tie(cmd)
 	if cmd.Cancel != nil && cmd.WaitDelay == 0 {
 		cmd.Cancel = func() error { return Kill(cmd) }
 	}
-	if err := cmd.Start(); err != nil {
+	mu.Lock()
+	err = cmd.Start()
+	if err != nil {
+		mu.Unlock()
 		return nil, err
 	}
 	p := cmd.Process
-	mu.Lock()
 	live[p] = struct{}{}
 	mu.Unlock()
 	return func() {

@@ -1,0 +1,7 @@
+SA4005 fields/fields.go:17:2..189: "ineffective assignment to field T.b" category="" url=""
+SA4005 fields/fields.go:25:3..286: "ineffective assignment to field T.a" category="" url=""
+SA4005 fields/fields.go:51:2..566: "ineffective assignment to field T.s" category="" url=""
+SA4005 fields/fields.go:62:3..677: "ineffective assignment to field T.a" category="" url=""
+SA4005 fields/fields.go:72:26..788: "ineffective assignment to field G.v" category="" url=""
+SA4005 fields/fields.go:76:24..836: "ineffective assignment to field Named.b" category="" url=""
+SA4005 fields/fields.go:8:21..84: "ineffective assignment to field T.a" category="" url=""

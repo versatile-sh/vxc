@@ -15,8 +15,8 @@ cmd=${1:?usage: release.sh prepare|publish X.Y.Z}
 v=${2:?usage: release.sh prepare|publish X.Y.Z}
 [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must be X.Y.Z" >&2; exit 2; }
 base=github.com/versatile-sh/vxc
-# every module of the workspace, by directory
-mods=$(sed -n '/^use (/,/^)/p' go.work | grep -oE '\./[^ ]+' | sed 's#^\./##')
+# every module of the workspace and bench (its own bench/go.work), by directory
+mods=$(tools/modules.sh | cut -d' ' -f2)
 alt=$(echo $mods | tr ' ' '|')
 path() { [[ $1 == cmd/vxc ]] && echo "vxc.versatile.sh/cmd/vxc" || echo "$base/$1"; }
 
@@ -25,20 +25,6 @@ trap 'rm -rf "$gosum"' EXIT
 cp tools/release/gosum.go "$gosum/main.go"
 printf 'module gosum\n\ngo 1.27.3\n\nrequire golang.org/x/mod v0.43.0\n' > "$gosum/go.mod"
 (cd "$gosum" && GOWORK=off GOFLAGS=-mod=mod go build -o gosum .)
-
-# lines <dir> prints the go.sum lines the tag of <dir> will have
-lines() { "$gosum/gosum" "$base/$1" "v$v" "$PWD/$1" "$PWD"; }
-# deps <dir> prints the workspace modules <dir> requires, transitively
-deps() {
-  local seen=" " todo=$1 d n
-  while [[ -n $todo ]]; do
-    d=${todo%% *}; todo=${todo#"$d"}; todo=${todo# }
-    for n in $(grep -oE "^(\s|require )\s*$base/($alt) " "$d/go.mod" | sed "s#.*$base/##" || true); do
-      [[ $seen == *" $n "* ]] || { seen+="$n "; todo+="$n "; }
-    done
-  done
-  echo $seen
-}
 
 case $cmd in
 prepare)
@@ -53,17 +39,24 @@ prepare)
   # go.work keeps local development on the working tree: the workspace cannot override a version it has no tag for
   others=$(perl -0ne 'print $1 if /\nreplace \((.*?)\n\)\n/s' go.work | grep -vF "$base/" | grep . || true)
   perl -0pi -e 's/\nreplace \(.*?\n\)\n//s' go.work
-  { printf '\nreplace (\n'; for m in $mods; do [[ $m == cmd/* ]] || printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; [[ -z $others ]] || printf '%s\n' "$others"; printf ')\n'; } >> go.work
+  { printf '\nreplace (\n'; for m in $mods; do [[ $m == cmd/* || $m == bench ]] || printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; [[ -z $others ]] || printf '%s\n' "$others"; printf ')\n'; } >> go.work
+  sed -i -E "s#^(\t$base/($alt)) v[0-9][^ ]* =>#\1 v$v =>#" bench/go.work
+  # go mod tidy against a file proxy of the tree is what a consumer's go command does, so go.sum gets the lines it needs in its order;
   # a module's hash covers its go.mod and go.sum, so repeat until nothing moves
+  px=$(mktemp -d)
+  cache=$(mktemp -d)
+  trap 'chmod -R u+w "$px" "$cache" 2>/dev/null; rm -rf "$gosum" "$px" "$cache"' EXIT
   for _ in $mods x; do
+    rm -rf "$px"/*
+    "$gosum/gosum" proxy "$px" "v$v" "$PWD" $mods
+    chmod -R u+w "$cache" && rm -rf "$cache/github.com/versatile-sh" "$cache/vxc.versatile.sh" "$cache/cache/download/github.com/versatile-sh" "$cache/cache/download/vxc.versatile.sh"
     for m in $mods; do
       touch "$m/go.sum"
-      sed -i -E "\#^$base/[a-z]+ v#d" "$m/go.sum"
-      for d in $(deps "$m"); do lines "$d" >> "$m/go.sum"; done
-      LC_ALL=C sort -o "$m/go.sum" "$m/go.sum"
+      sed -i -E "\#^($base/|vxc\\.versatile\\.sh/)#d" "$m/go.sum"
+      (cd "$m" && GOWORK=off GOFLAGS=-mod=mod GOMODCACHE=$cache GOPROXY=file://$px,https://proxy.golang.org GOSUMDB=off GOPRIVATE=github.com/versatile-sh/bench-engine go mod tidy)
       [[ -s $m/go.sum ]] || rm "$m/go.sum"
     done
-    sums=$( (cat $(for m in $mods; do echo "$m/go.sum"; done) 2>/dev/null || true) | md5sum)
+    sums=$( (cat $(for m in $mods; do echo "$m/go.mod $m/go.sum"; done) 2>/dev/null || true) | md5sum)
     [[ ${last:-} != "$sums" ]] || break
     last=$sums
   done
@@ -79,6 +72,7 @@ publish)
   # prepare must be a no-op: pins, replaces and hashes already match the tree
   tools/release.sh prepare "$v" >/dev/null
   [[ -z $(git status --porcelain) ]] || { echo "prepare changes the tree; it was not run in the release PR:"; git status --short; git checkout -q -- .; exit 1; }
+  tools/standalone-build.sh || { echo "a module does not build outside the workspace: nothing was tagged" >&2; exit 1; }
   ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null || { echo "tag v$v exists" >&2; exit 1; }
   notes=$(mktemp)
   awk -v h="## [$v] - " 'index($0,h)==1{p=1;next} p&&/^## \[/{exit} p&&/^\[[^]]+\]: /{exit} p' CHANGELOG.md | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > "$notes"

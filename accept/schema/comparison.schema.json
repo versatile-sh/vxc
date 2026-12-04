@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "comparison.schema.json",
+  "title": "The comparison of the golangci side with one vxc side on one repository (mise run accept:compare)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "path", "repo", "commit", "verdict", "matched", "golangci", "vxc", "gaps", "classes", "byLinter", "differences"],
+  "properties": {
+    "schema": {"const": "vxc-accept/comparison/1"},
+    "path": {"enum": ["vxc-readthrough", "vxc-migrate"]},
+    "repo": {"type": "string"},
+    "commit": {"type": "string"},
+    "verdict": {"enum": ["identical", "known", "different"], "description": "identical with no difference, known when every difference is a known or accepted one, different otherwise."},
+    "matched": {"type": "integer", "description": "Findings equal in file, line, column, linter and message."},
+    "golangci": {"$ref": "common.schema.json#/$defs/totals"},
+    "vxc": {"$ref": "common.schema.json#/$defs/totals"},
+    "gaps": {"type": "array", "items": {"type": "string"}, "description": "What vxlint migrate and vxfmt migrate report they did not carry over, and the caps and formatter notes."},
+    "classes": {"type": "object", "additionalProperties": {"type": "integer"}, "propertyNames": {"$ref": "common.schema.json#/$defs/class"}},
+    "byLinter": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "Keys are class/linter; fmt for formatter differences, exit for exit codes."},
+    "differences": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/difference"}}
+  }
+}

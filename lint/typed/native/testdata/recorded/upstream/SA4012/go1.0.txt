@@ -1,0 +1,4 @@
+SA4012 CheckNaNComparison/CheckNaNComparison.go:14:6..287: "no value is equal to NaN, not even NaN itself" category="" url=""
+SA4012 CheckNaNComparison/CheckNaNComparison.go:6:6..69: "no value is equal to NaN, not even NaN itself" category="" url=""
+SA4012 CheckNaNComparison/CheckNaNComparison.go:7:6..126: "no value is equal to NaN, not even NaN itself" category="" url=""
+SA4012 CheckNaNComparison/CheckNaNComparison.go:8:6..185: "no value is equal to NaN, not even NaN itself" category="" url=""

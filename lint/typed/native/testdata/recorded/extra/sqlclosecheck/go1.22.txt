@@ -1,0 +1,2 @@
+sqlclosecheck sqlclosecheck/a.go:13:12..0: "Close should use defer" category="" url=""
+sqlclosecheck sqlclosecheck/a.go:6:21..0: "Rows/Stmt/NamedStmt was not closed" category="" url=""

@@ -26,6 +26,7 @@ type Package struct {
 	goVersion *goversion.Version
 	typesPkg  *types.Package
 	typesInfo *types.Info
+	importer  types.Importer
 	// sortable is the set of types in the package that implement sort.Interface.
 	sortable map[string]bool
 	// main is whether this is a "main" package.
@@ -113,6 +114,20 @@ var (
 	importerImp  types.ImporterFrom
 )
 
+// UseDefaultImporter replaces the shared fallback importer and returns a function restoring the previous one.
+func UseDefaultImporter(imp types.ImporterFrom) func() {
+	sharedImporter()
+	importerMu.Lock()
+	defer importerMu.Unlock()
+	prev := importerImp
+	importerImp = imp
+	return func() {
+		importerMu.Lock()
+		defer importerMu.Unlock()
+		importerImp = prev
+	}
+}
+
 func sharedImporter() types.Importer {
 	importerOnce.Do(func() {
 		importerImp = importer.Default().(types.ImporterFrom)
@@ -148,7 +163,7 @@ func (p *Package) TypeCheck() error {
 	config := &types.Config{
 		// By setting a no-op error reporter, the type checker does as much work as possible.
 		Error:    func(error) {},
-		Importer: sharedImporter(),
+		Importer: chainImporter{first: p.importer, then: sharedImporter()},
 	}
 	info := &types.Info{
 		Types:  map[ast.Expr]types.TypeAndValue{},
@@ -278,4 +293,15 @@ func getSortableMethodFlagForFunction(fn *ast.FuncDecl) sortableMethodsFlags {
 	default:
 		return 0
 	}
+}
+
+type chainImporter struct{ first, then types.Importer }
+
+func (c chainImporter) Import(path string) (*types.Package, error) {
+	if c.first != nil {
+		if pkg, err := c.first.Import(path); err == nil && pkg != nil {
+			return pkg, nil
+		}
+	}
+	return c.then.Import(path)
 }

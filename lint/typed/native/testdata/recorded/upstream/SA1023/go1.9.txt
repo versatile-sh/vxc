@@ -1,0 +1,2 @@
+SA1023 CheckWriterBufferModified/CheckWriterBufferModified.go:12:2..199: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""
+SA1023 CheckWriterBufferModified/CheckWriterBufferModified.go:17:2..350: "io.Writer.Write must not modify the provided buffer, not even temporarily" category="" url=""

@@ -1,0 +1,1 @@
+negative sample: time.Tick no longer leaks from go1.23, so SA1015 skips this fixture and reports nothing

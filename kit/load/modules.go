@@ -66,14 +66,18 @@ func openModules(cfg Config) (*modules, error) {
 	if err := needGo(cfg.GoVersion, main.GoVersion, "go.mod"); err != nil {
 		return nil, err
 	}
-	m.pruned = goAtLeast(main.GoVersion, 17)
 	m.roots = map[string]string{}
 	for _, r := range f.Require {
 		if !m.exclude[r.Mod] && semver.Compare(r.Mod.Version, m.roots[r.Mod.Path]) > 0 {
 			m.roots[r.Mod.Path] = r.Mod.Version
 		}
 	}
-	if useVendor(cfg.Mod, main.GoVersion, 14, main.Dir) {
+	vendor := useVendor(cfg.Mod, main.GoVersion, 14, main.Dir)
+	if cfg.Mod == "mod" && !vendor {
+		m.raiseGo(main, f)
+	}
+	m.pruned = goAtLeast(main.GoVersion, 17)
+	if vendor {
 		if err := m.readVendor(main.Dir); err != nil {
 			return nil, err
 		}
@@ -83,6 +87,17 @@ func openModules(cfg Config) (*modules, error) {
 		return m, m.graphSums(main.Dir, f)
 	}
 	return m, nil
+}
+
+func (m *modules) raiseGo(main *Module, f *modfile.File) {
+	if main.GoVersion == "" {
+		return
+	}
+	for _, r := range m.requires(f) {
+		if _, v, err := m.summary(r); err == nil && v != "" && version.Compare("go"+v, "go"+main.GoVersion) > 0 {
+			main.GoVersion = v
+		}
+	}
 }
 
 func (m *modules) vendorConsistent(dir string, f *modfile.File) error {
@@ -299,11 +314,11 @@ func (m *modules) version(modPath string, full bool) string {
 	return m.selected[modPath]
 }
 
-func (m *modules) summary(v module.Version) ([]module.Version, bool, error) {
+func (m *modules) summary(v module.Version) ([]module.Version, string, error) {
 	var file string
 	if v.Version == "" && m.isMain(v.Path) {
 		f := m.mainFile[v.Path]
-		return m.requires(f), f.Go != nil && goAtLeast(f.Go.Version, 17), nil
+		return m.requires(f), fileGo(f), nil
 	}
 	actual := v
 	if r, ok := m.replacement(v); ok {
@@ -312,28 +327,35 @@ func (m *modules) summary(v module.Version) ([]module.Version, bool, error) {
 	if actual.Version == "" {
 		file = filepath.Join(actual.Path, "go.mod")
 		if _, err := os.Stat(actual.Path); err != nil {
-			return nil, false, fmt.Errorf("replacement directory %s for module %s does not exist", actual.Path, v.Path)
+			return nil, "", fmt.Errorf("replacement directory %s for module %s does not exist", actual.Path, v.Path)
 		}
 	} else {
 		ep, err1 := module.EscapePath(actual.Path)
 		ev, err2 := module.EscapeVersion(actual.Version)
 		if err := errors.Join(err1, err2); err != nil {
-			return nil, false, err
+			return nil, "", err
 		}
 		file = filepath.Join(m.cache, "cache", "download", ep, "@v", ev+".mod")
 	}
 	data, err := os.ReadFile(filepath.Clean(file))
 	if errors.Is(err, fs.ErrNotExist) && actual.Version == "" {
-		return nil, false, nil
+		return nil, "", nil
 	}
 	if err != nil {
-		return nil, false, fmt.Errorf("module %s@%s: go.mod is not in the module cache (%s); run go mod download %s", actual.Path, actual.Version, file, actual.Path)
+		return nil, "", fmt.Errorf("module %s@%s: go.mod is not in the module cache (%s); run go mod download %s", actual.Path, actual.Version, file, actual.Path)
 	}
 	f, err := modfile.ParseLax(file, data, nil)
 	if err != nil {
-		return nil, false, err
+		return nil, "", err
 	}
-	return m.requires(f), f.Go != nil && goAtLeast(f.Go.Version, 17), nil
+	return m.requires(f), fileGo(f), nil
+}
+
+func fileGo(f *modfile.File) string {
+	if f.Go == nil {
+		return ""
+	}
+	return f.Go.Version
 }
 
 func (m *modules) requires(f *modfile.File) []module.Version {
@@ -374,7 +396,7 @@ func (m *modules) loadGraph() {
 			return
 		}
 		seen[key{v, pruning}] = true
-		rs, isPruned, err := m.summary(v)
+		rs, goVersion, err := m.summary(v)
 		if err != nil {
 			m.graphErr = errors.Join(m.graphErr, err)
 			return
@@ -385,6 +407,7 @@ func (m *modules) loadGraph() {
 			require(rs)
 		}
 		next := unpruned
+		isPruned := goAtLeast(goVersion, 17)
 		if isPruned {
 			next = pruned
 		}

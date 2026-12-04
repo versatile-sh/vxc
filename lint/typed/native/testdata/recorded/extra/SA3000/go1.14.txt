@@ -3,4 +3,3 @@ SA3000 lit/main_test.go:5:1..74: "TestMain should call os.Exit to set exit code"
 SA3000 runs/main_test.go:8:1..155: "TestMain should call os.Exit to set exit code" category="" url=""
 SA3000 shapes/main_test.go:5:1..74: "TestMain should call os.Exit to set exit code" category="" url=""
 SA3000 value/main_test.go:9:1..156: "TestMain should call os.Exit to set exit code" category="" url=""
-nlreturn closure/main_test.go:12:2..0: "return with no blank line before" category="" url="" fix "" [closure/main_test.go:12:2..96 -> "\n"]

@@ -1,20 +1,21 @@
 Sources
   .golangci.yml  golangci-lint v1
 
-Migrated (5)
+Migrated (7)
   gochecknoinits -> no-init
   depguard -> import-policy
   gosimple -> typed: S1000, S1001, S1002, S1003, S1004, S1005, S1006, S1007, S1008, S1009, S1010, S1011, S1012, S1016, S1017, S1018, S1019, S1020, S1021, S1023, S1024, S1025, S1028, S1029, S1030, S1031, S1032, S1033, S1034, S1035, S1036, S1037, S1038, S1039, S1040
   stylecheck -> typed: ST1001, ST1003, ST1005, ST1006, ST1008, ST1011, ST1012, ST1013, ST1015, ST1016, ST1017, ST1018, ST1019, ST1020, ST1021, ST1022, ST1023
   forbidigo -> typed: forbidigo
+  issues.new-from-rev: written as new-from-rev
+  issues.exclude-use-default: golangci-lint 1.64's default exclusions, written as the exclusions of the presets comments, common-false-positives, legacy, std-error-handling, as golangci-lint migrate converts them
 
 Partial (0)
 
-Unsupported: keep running the original linter for these (2)
-  issues.new-from-rev: vxlint always reports every finding
+Unsupported: keep running the original linter for these (1)
   issues.exclude: message filters are not migrated
 
-Totals: migrated=5 partial=0 unsupported=2
+Totals: migrated=7 partial=0 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -47,6 +48,48 @@ exclude-regexp:
   - (^|/)(vendor|third_party|testdata|examples|Godeps|builtin)($|/)
   - third_party$
 exclusions:
+  - linters:
+      - staticcheck
+    text: (?:ST1000|ST1020|ST1021|ST1022)
+  - linters:
+      - revive
+    text: 'exported .+(?: should have comment or be unexported| should have comment \(or a comment on this block\) or be unexported)'
+  - linters:
+      - revive
+    text: package comment should be of the form ".+\.\.\."
+  - linters:
+      - revive
+    text: comment on exported .+ should be of the form ".+\.\.\."
+  - linters:
+      - revive
+    text: should have a package comment
+  - linters:
+      - gosec
+    text: 'G103: Use of unsafe calls should be audited'
+  - linters:
+      - gosec
+    text: 'G204: Subprocess launched with variable'
+  - linters:
+      - gosec
+    text: 'G304: Potential file inclusion via variable'
+  - linters:
+      - govet
+    text: possible misuse of unsafe\.Pointer
+  - linters:
+      - govet
+    text: should have signature
+  - linters:
+      - staticcheck
+    text: SA4011
+  - linters:
+      - gosec
+    text: G104
+  - linters:
+      - gosec
+    text: '(?:G301|G302|G307): Expect (?:directory permissions to be 0750|file permissions to be 0600) or less'
+  - linters:
+      - errcheck
+    text: (?i:Error return value of .(?:(?:stdout\.|stderr\.|os\.stdout\.|os\.stderr\.).*|.*(?:close|flush|print|printf|println)|(?:os\.remove|os\.removeall|os\.setenv|os\.unsetenv)). is not checked)
   - linters:
       - forbidigo
       - no-init
@@ -117,3 +160,7 @@ typed-options:
       - p: ^time\.Sleep$
         pkg: ^time$
   staticcheck: {}
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: lax
+new-from-rev: HEAD~1

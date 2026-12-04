@@ -38,15 +38,15 @@ func TestSyntaxErrors(t *testing.T) {
 
 func TestEncodings(t *testing.T) {
 	table(t, []scenario{
-		{name: "binary file named .go", files: map[string]string{"m.go": "\x00\x01\x02\xff\xfe\x00garbage\x00"}, exit: 2, stderr: []string{"m.go:"}},
-		{name: "NUL byte in source", files: map[string]string{"m.go": "package m\n\x00\nfunc F() {}\n"}, exit: 2, stderr: []string{"m.go:"}},
+		{name: "binary file named .go", files: map[string]string{"m.go": "\x00\x01\x02\xff\xfe\x00garbage\x00"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:"}},
+		{name: "NUL byte in source", files: map[string]string{"m.go": "package m\n\x00\nfunc F() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"m.go:"}},
 		{name: "invalid UTF-8 in a string", files: map[string]string{"m.go": "package m\n\nvar s = \"\xff\xfe\"\n"}, exit: 1, stdout: []string{"m.go:3:"}},
 		{name: "invalid UTF-8 in a comment", files: map[string]string{"m.go": "package m\n\n// \xff\xfe\nfunc F() {}\n"}, exit: 1, stdout: []string{"m.go:3:"}},
 		{name: "byte order mark", files: map[string]string{"m.go": "\xef\xbb\xbf" + undoc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "byte order mark in the middle", files: map[string]string{"m.go": "package m\n\xef\xbb\xbf\nfunc F() {}\n"}, exit: 1, stdout: []string{"m.go:2:"}},
 		{name: "CRLF line endings", files: map[string]string{"m.go": "package m\r\n\r\nfunc Missing() {}\r\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "no trailing newline", files: map[string]string{"m.go": "package m\n\nfunc Missing() {}"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
-		{name: "a very long line", files: map[string]string{"m.go": "package m\n\nvar s = \"" + strings.Repeat("a", 5<<20) + "\"\n"}, exit: 0},
+		{name: "a very long line", files: map[string]string{"m.go": "package m\n\nvar s = \"" + strings.Repeat("a", 5<<20) + "\"\n"}, args: []string{"-rules", docRule, "."}, exit: 0},
 		{name: "non-ASCII identifiers", files: map[string]string{"m.go": "package m\n\n// Doc.\nfunc Olá() {}\n\nfunc Último() {}\n"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:6:6"}},
 	})
 }
@@ -60,15 +60,15 @@ func TestScale(t *testing.T) {
 	chainInBody := "package m\n\n// F is documented.\nfunc F() int {\n\treturn 1" + strings.Repeat("+1", 2<<20) + "\n}\n"
 	calls := "package m\n\n// F is documented.\nfunc F() int {\n\treturn " + strings.Repeat("F()+", 100000) + "1\n}\n"
 	table(t, []scenario{
-		{name: "binary chain of two million terms", files: map[string]string{"m.go": chain}, exit: 1, stdout: []string{"m.go:3:", "max nesting depth"}},
-		{name: "binary chain of two million terms in a body", files: map[string]string{"m.go": chainInBody}, exit: 1, stdout: []string{"m.go:5:", "max nesting depth"}},
-		{name: "binary chain of two million terms with -full-parse", files: map[string]string{"m.go": chainInBody}, args: []string{"-full-parse", "."}, exit: 1, stdout: []string{"m.go:5:", "max nesting depth"}},
-		{name: "a hundred thousand calls in one expression is refused by the nesting limit", files: map[string]string{"m.go": calls}, exit: 1, stdout: []string{"m.go:5:", "exceeded max nesting depth"}},
-		{name: "ten megabyte generated file", files: map[string]string{"gen.go": big}, exit: 0, rssPerByte: scaleRSSPerByte},
-		{name: "ten megabyte generated file with -full-parse takes the generated skip", files: map[string]string{"gen.go": big}, args: []string{"-full-parse", "."}, exit: 0, rssPerByte: scaleFullParseRSSPerByte},
-		{name: "ten megabyte hand-written file", files: map[string]string{"big.go": hand}, exit: 1, stdout: []string{"big.go:3:5"}, rssPerByte: scaleRSSPerByte},
-		{name: "ten megabyte hand-written file with -full-parse", files: map[string]string{"big.go": hand}, args: []string{"-full-parse", "."}, exit: 1, stdout: []string{"big.go:3:5"}, rssPerByte: scaleFullParseRSSPerByte},
-		{name: "expression nested past the parser limit", files: map[string]string{"m.go": deep}, exit: 1, stdout: []string{"m.go:"}},
+		{name: "binary chain of two million terms", files: map[string]string{"m.go": chain}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:", "max nesting depth"}},
+		{name: "binary chain of two million terms in a body", files: map[string]string{"m.go": chainInBody}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:5:", "max nesting depth"}},
+		{name: "binary chain of two million terms with -full-parse", files: map[string]string{"m.go": chainInBody}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:5:", "max nesting depth"}},
+		{name: "a hundred thousand calls in one expression is refused by the nesting limit", files: map[string]string{"m.go": calls}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:5:", "exceeded max nesting depth"}},
+		{name: "ten megabyte generated file", files: map[string]string{"gen.go": big}, args: []string{"-rules", docRule, "."}, exit: 0, rssPerByte: scaleRSSPerByte},
+		{name: "ten megabyte generated file with -full-parse takes the generated skip", files: map[string]string{"gen.go": big}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 0, rssPerByte: scaleFullParseRSSPerByte},
+		{name: "ten megabyte hand-written file", files: map[string]string{"big.go": hand}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"big.go:3:5"}, rssPerByte: scaleRSSPerByte},
+		{name: "ten megabyte hand-written file with -full-parse", files: map[string]string{"big.go": hand}, args: []string{"-full-parse", "-rules", docRule, "."}, exit: 1, stdout: []string{"big.go:3:5"}, rssPerByte: scaleFullParseRSSPerByte},
+		{name: "expression nested past the parser limit", files: map[string]string{"m.go": deep}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:"}},
 		{name: "statements nested deeply", files: map[string]string{"m.go": nestedFunc}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 	})
 }
@@ -104,9 +104,9 @@ func TestBuildSelection(t *testing.T) {
 		{name: "cgo file is linted with cgo", files: map[string]string{"c.go": cgo, "m.go": "package m\n"}, env: []string{"CGO_ENABLED=1"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"c.go:6:6"}},
 		{name: "ignore build tag excludes the file", files: map[string]string{"x.go": "//go:build ignore\n\npackage m\n\nfunc Missing() {}\n", "m.go": "package m\n"}, args: []string{"-rules", docRule, "."}, exit: 0, stderr: []string{"excluded=1"}},
 		{name: "tag selected with -tags includes the file", files: map[string]string{"x.go": "//go:build special\n\npackage m\n\nfunc Missing() {}\n", "m.go": "package m\n"}, args: []string{"-tags", "special", "-rules", docRule, "."}, exit: 1, stdout: []string{"x.go:5:6"}},
-		{name: "malformed build constraint", files: map[string]string{"x.go": "//go:build (linux &&\n\npackage m\n", "m.go": "package m\n"}, exit: 2, stderr: []string{"x.go", "//go:build"}, absent: []string{"x.go: x.go"}},
+		{name: "malformed build constraint", files: map[string]string{"x.go": "//go:build (linux &&\n\npackage m\n", "m.go": "package m\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"x.go", "//go:build"}, absent: []string{"x.go: x.go"}},
 		{name: "wrong GOOS suffix excludes the file", files: map[string]string{"x_plan9.go": undoc, "m.go": "package m\n"}, env: []string{"GOOS=linux"}, args: []string{"-rules", docRule, "."}, exit: 0, stderr: []string{"excluded=1"}},
-		{name: "only excluded files means no Go files", files: map[string]string{"x.go": "//go:build ignore\n\npackage m\n"}, exit: 2, stderr: []string{"excluded by build constraints"}},
+		{name: "only excluded files means no Go files", files: map[string]string{"x.go": "//go:build ignore\n\npackage m\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"excluded by build constraints"}},
 	})
 }
 
@@ -129,10 +129,10 @@ func TestFilesystem(t *testing.T) {
 		{name: "symlink loop between directories", files: map[string]string{"m.go": undoc}, setup: func(dir string) error {
 			return errors.Join(os.MkdirAll(filepath.Join(dir, "a"), 0o750), os.Symlink("..", filepath.Join(dir, "a", "up")), os.Symlink("a", filepath.Join(dir, "b")), os.Symlink("b", filepath.Join(dir, "a", "b")))
 		}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"m.go:3:6"}},
-		{name: "go file that is a symlink to itself", files: map[string]string{"m.go": "package m\n"}, setup: func(dir string) error { return os.Symlink("loop.go", filepath.Join(dir, "loop.go")) }, exit: 2, stderr: []string{"loop.go"}},
-		{name: "dangling symlink named .go", files: map[string]string{"m.go": "package m\n"}, setup: func(dir string) error { return os.Symlink("nowhere.go", filepath.Join(dir, "dangling.go")) }, exit: 2, stderr: []string{"dangling.go"}},
-		{name: "unreadable file is skipped, as golangci-lint", files: map[string]string{"m.go": "package m\n", "locked.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked.go"), 0) }, exit: 0},
-		{name: "unreadable file with -fail-unreadable", files: map[string]string{"m.go": "package m\n", "locked.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked.go"), 0) }, args: []string{"-fail-unreadable", "."}, exit: 2, stderr: []string{"locked.go", "permission denied"}},
+		{name: "go file that is a symlink to itself", files: map[string]string{"m.go": "package m\n"}, setup: func(dir string) error { return os.Symlink("loop.go", filepath.Join(dir, "loop.go")) }, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"loop.go"}},
+		{name: "dangling symlink named .go", files: map[string]string{"m.go": "package m\n"}, setup: func(dir string) error { return os.Symlink("nowhere.go", filepath.Join(dir, "dangling.go")) }, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"dangling.go"}},
+		{name: "unreadable file is skipped, as golangci-lint", files: map[string]string{"m.go": "package m\n", "locked.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked.go"), 0) }, args: []string{"-rules", docRule, "."}, exit: 0},
+		{name: "unreadable file with -fail-unreadable", files: map[string]string{"m.go": "package m\n", "locked.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked.go"), 0) }, args: []string{"-fail-unreadable", "-rules", docRule, "."}, exit: 2, stderr: []string{"locked.go", "permission denied"}},
 		{name: "unreadable directory", files: map[string]string{"m.go": "package m\n", "locked/l.go": undoc}, setup: func(dir string) error { return os.Chmod(filepath.Join(dir, "locked"), 0) }, exit: 2, stderr: []string{"locked", "permission denied"}},
 		{name: "directory named like a Go file", files: map[string]string{"m.go": "package m\n"}, setup: func(dir string) error { return os.MkdirAll(filepath.Join(dir, "d.go"), 0o750) }, exit: 0},
 	})

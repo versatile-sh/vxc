@@ -1,2 +1,1 @@
 SA4019 CheckDuplicateBuildConstraints/CheckDuplicateBuildConstraints.go:5:1..148: "identical build constraints \"one two three go1.1\" and \"three one two go1.1\"" category="" url=""
-ST1000 CheckDuplicateBuildConstraints/CheckDuplicateBuildConstraints.go:5:1..148: "at least one file in a package should have a package comment" category="" url=""

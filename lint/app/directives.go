@@ -48,8 +48,8 @@ func (l *ledger) index(path string) *nolint.Index {
 	return nil
 }
 
-func judgeNolint(led *ledger, cfg *rules.Config, analyzers []typedapi.Entry, chosen []port.SyntaxRule, complete bool) []port.Finding {
-	running := typedRunning(analyzers)
+func judgeNolint(led *ledger, cfg *rules.Config, analyzers []typedapi.Entry, chosen []port.SyntaxRule, formatters []string, complete bool) []port.Finding {
+	running := append(typedRunning(analyzers), formatters...)
 	for _, r := range chosen {
 		running = append(running, r.Name())
 	}
