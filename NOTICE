@@ -298,6 +298,12 @@ lint/typed/native/rowserrcheck/ is the rowserrcheck linter of github.com/golangc
 v0.0.0-20261005233414-e0740d52dee8, the one in lint/go.mod; passes/rowserr), MIT License, Copyright (c) 2019 Seiji
 Takahashi. lint/typed/native/sqlclosecheck/ is the defer-only analyzer of github.com/ryanrolds/sqlclosecheck v0.6.0
 (pkg/analyzer/defer_only.go, the mode golangci-lint runs), MIT License, Copyright (c) 2020 Ryan R. Olds.
+lint/typed/native/nilnesserr/ is the nilnesserr linter of github.com/alingse/nilnesserr v0.2.0, MIT License, Copyright (c)
+2024 alingse (lint/typed/native/nilnesserr/LICENSE). It keeps a copy of the nilness pass of golang.org/x/tools (BSD 3-Clause,
+Copyright 2018 The Go Authors), modified to check the error return, and a copy of the nilerr helpers of
+github.com/gostaticanalysis/nilerr (MIT License, Copyright (c) 2019 GoStaticAnalysis); the copies have their comments removed.
+lint/typed/native/nilnesserr/NOTICE lists each file.
+
 lint/typed/native/nilerr/ is the nilerr linter of github.com/gostaticanalysis/nilerr v0.1.2, MIT License, Copyright (c)
 2019 GoStaticAnalysis. lint/typed/native/testdata/upstream/{rowserrcheck,sqlclosecheck,nilerr}/ and each package's
 testdata/src hold their testdata, with the `// want` notes rewritten as `//@ diag(re"...")` notes in the former and the
