@@ -298,7 +298,7 @@ func fixtures(t *testing.T) []fixture {
 	return out
 }
 
-var goVersion = regexp.MustCompile(`^go[0-9.]+$`)
+var goVersion = regexp.MustCompile(`^go[0-9.]+(-[a-z0-9]+)?$`)
 
 func (f fixture) module(t *testing.T) string {
 	t.Helper()
