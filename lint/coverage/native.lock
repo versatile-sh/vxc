@@ -1,8 +1,15 @@
+arangolint
 bodyclose
+canonicalheader
+clickhouselint
+containedctx
 depguard
 dogsled
+durationcheck
 errcheck
+errname
 exhaustive
+forcetypeassert
 gochecknoinits
 goheader
 gosmopolitan
@@ -10,12 +17,15 @@ grouper
 lll
 makezero
 misspell
+modernize
 nilerr
+nilnesserr
 nlreturn
 noctx
 nolintlint
 nonamedreturns
 promlinter
+protogetter
 rowserrcheck
 sloglint
 spancheck
@@ -26,3 +36,4 @@ unqueryvet
 unused
 varnamelen
 wastedassign
+whitespace

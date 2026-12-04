@@ -1,4 +1,8 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/modernize.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/modernize.go
+
+// Copyright 2024 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
 
 package modernize
 
@@ -56,6 +60,7 @@ var (
 	builtinRecover = types.Universe.Lookup("recover")
 	builtinString  = types.Universe.Lookup("string")
 	builtinTrue    = types.Universe.Lookup("true")
+	byteSliceType  = types.NewSlice(types.Typ[types.Byte])
 	errorType      = types.Universe.Lookup("error").Type()
 	omitemptyRegex = regexp.MustCompile(`(?:^json| json):"[^"]*(,omitempty)(?:"|,[^"]*")\s?`)
 )
@@ -130,4 +135,12 @@ func isIncrementLoop(info *types.Info, loop *ast.ForStmt) *types.Var {
 		return info.Defs[assign.Lhs[0].(*ast.Ident)].(*types.Var)
 	}
 	return nil
+}
+
+func isLocal(obj types.Object) bool {
+	var depth int
+	for scope := obj.Parent(); scope != nil; scope = scope.Parent() {
+		depth++
+	}
+	return depth >= 4
 }
