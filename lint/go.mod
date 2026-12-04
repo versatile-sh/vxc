@@ -91,6 +91,7 @@ require (
 	github.com/ultraware/whitespace v0.2.0
 	github.com/uudashr/gocognit v1.3.0
 	github.com/uudashr/iface v1.5.3
+	github.com/versatile-sh/vxc/fmt v0.4.0
 	github.com/versatile-sh/vxc/kit v0.4.0
 	github.com/versatile-sh/vxc/parser v0.4.0
 	github.com/versatile-sh/vxc/tools/staticcheck v0.4.0
@@ -114,6 +115,7 @@ require (
 	github.com/alfatraining/structtag v1.0.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.1.2 // indirect
+	github.com/daixiang0/gci v0.14.0 // indirect
 	github.com/go-toolsmith/astcast v1.1.0 // indirect
 	github.com/go-toolsmith/astcopy v1.1.0 // indirect
 	github.com/go-toolsmith/astequal v1.2.0 // indirect
@@ -138,4 +140,5 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
 	google.golang.org/protobuf v1.28.1 // indirect
+	mvdan.cc/gofumpt v0.12.0 // indirect
 )
