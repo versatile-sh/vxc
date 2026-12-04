@@ -35,6 +35,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/httpmux"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpresponse"
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
+	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
 	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
@@ -486,6 +487,7 @@ var Linters = []Linter{
 	{Analyzer: modernize.Analyzer, Configure: modernize.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
 	{Analyzer: whitespace.Analyzer, Configure: whitespace.Configure},
+	{Analyzer: goconst.Analyzer, Configure: goconst.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
 	{Analyzer: unused.Analyzer, Configure: unused.Configure},
 }

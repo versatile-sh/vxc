@@ -553,3 +553,10 @@ point at the copies vxc owns; the reports, messages and positions are unchanged.
 lint/typed/native/forcetypeassert/LICENSE.
 
 docs/site/content/docs/guide/linter/linters/ is generated from lint/coverage/checks.json, which holds one-line check descriptions taken from the upstreams that vxlint hosts: the titles of staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef), the summaries of go-critic (MIT License), the descriptions of gosec (Apache License 2.0) and the summaries of the go/analysis passes of golang.org/x/tools (BSD 3-Clause, Copyright 2009 The Go Authors). The descriptions of the revive rules and of every linter in the index are written for vxc; no text of golangci-lint (GPL-3.0) is copied.
+
+lint/typed/native/goconst/ is adapted from github.com/jgautheron/goconst v1.11.0 (MIT License, Copyright (c) 2015 Jonathan Gautheron;
+lint/typed/native/goconst/LICENSE), cut down to what the golangci-lint 2.15.0 analyzer path runs: Run, the string and constant
+visitor and ProcessResults. The standalone command-line code is not carried (Parser.ParseTree, the concurrent and batched directory
+walkers, readFileEfficiently, shouldSkipPath, the batch and concurrency setters, the file-reader, byte-buffer and position pools,
+New and NewWithIgnorePatterns, the log/slog output), the comments are removed, and the ignore-strings patterns are compiled once by
+the vxc analyzer in linter.go. lint/typed/native/goconst/NOTICE has the full list.
