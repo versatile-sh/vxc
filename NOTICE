@@ -514,6 +514,14 @@ lint/typed/native/promlinter/ is the promlinter linter of github.com/yeya24/prom
 derived from its testdata with the Kubernetes blocks removed and the client_golang imports replaced by type-checking stubs.
 The upstream lint logic is kept; the command, the list mode and the comments are dropped. The licence text is in
 lint/typed/native/promlinter/LICENSE.
+lint/typed/native/cyclop/ is the cyclop linter of github.com/bkielbasa/cyclop v1.2.3
+(https://github.com/bkielbasa/cyclop), MIT License, Copyright (c) 2020 Bartłomiej Klimczak, and
+lint/typed/native/testdata/upstream/cyclop/ is its testdata/src/ (its p and tests packages), with the expectation notes rewritten
+to the diag form and its avg package left out, since package-average is covered by the cyclop-options variant. The reports, messages and
+positions are unchanged; changed is that the max-complexity and package-average settings are closed over by each analyzer
+instead of set on package-level flags, and the test-function skip, which golangci-lint's cyclop never enables, is dropped.
+The licence text is in lint/typed/native/cyclop/LICENSE.
+
 lint/typed/native/unqueryvet/ is the unqueryvet analyzer of github.com/MirrexOne/unqueryvet v1.5.4
 (https://github.com/MirrexOne/unqueryvet), MIT License, Copyright (c) 2024 MirrexOne, with its internal/analyzer code
 minus the SQL builder checks (off in the hosted configuration), and lint/typed/native/testdata/upstream/unqueryvet/ is its

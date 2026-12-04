@@ -24,6 +24,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/defers"
 	"github.com/versatile-sh/vxc/lint/typed/native/directive"
 	"github.com/versatile-sh/vxc/lint/typed/native/durationcheck"
+	"github.com/versatile-sh/vxc/lint/typed/native/cyclop"
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/errname"
 	"github.com/versatile-sh/vxc/lint/typed/native/errorsas"
@@ -473,6 +474,7 @@ var Linters = []Linter{
 	{Analyzer: canonicalheader.Analyzer, Configure: canonicalheader.Configure},
 	{Analyzer: bodyclose.Analyzer, Configure: bodyclose.Configure},
 	{Analyzer: composite.Analyzer, Configure: govetflag.For(composite.Analyzer)},
+	{Analyzer: cyclop.Analyzer, Configure: cyclop.Configure},
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
 	{Analyzer: testpackage.Analyzer, Configure: testpackage.Configure},
 	{Analyzer: nlreturn.Analyzer, Configure: nlreturn.Configure},

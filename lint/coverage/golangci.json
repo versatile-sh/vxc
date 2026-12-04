@@ -208,7 +208,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 25,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed cyclop",
    "note": "`max-complexity` (0 keeps 10) and `package-average` read through `typed-options`"
   },
