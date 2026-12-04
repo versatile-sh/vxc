@@ -37,6 +37,16 @@ func (k KitLoad) Compile(ctx context.Context, dir string, paths []string) (map[s
 	return k.goList().Compile(ctx, dir, paths)
 }
 
+// CompileWithoutTests runs Go's cgo preprocessor without compiling tests of the requested paths.
+func (k KitLoad) CompileWithoutTests(ctx context.Context, dir string, paths []string) (map[string][]string, error) {
+	return k.goList().CompileWithoutTests(ctx, dir, paths)
+}
+
+// CompileStandard preprocesses standard-library cgo packages without asking Go for export data.
+func (k KitLoad) CompileStandard(ctx context.Context, dir string, paths []string, tests bool) (map[string][]string, error) {
+	return k.goList().CompileStandard(ctx, dir, paths, tests)
+}
+
 func (k KitLoad) goList() GoList { return GoList{Tags: k.Tags, Environ: k.Environ} }
 
 // List runs kit/load, or go list when kit/load cannot answer exactly; go version first parses GOFLAGS as the go command does.
