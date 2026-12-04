@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"math"
 	"os"
 	"path/filepath"
@@ -12,26 +13,56 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 )
 
-const indexMagic = "vxc-load-index-1\n"
+const (
+	indexDir   = "index-v2"
+	indexMagic = "vxc-load-index-2\n"
+)
 
 type indexEntry struct {
 	fp  cache.Key
 	val []byte
 }
 
-type index struct {
+type indexShard struct {
 	path string
-	mu   sync.Mutex
+	once sync.Once
 	disk map[cache.Key]indexEntry
+	mu   sync.Mutex
 	new  map[cache.Key]indexEntry
+}
+
+type index struct {
+	root   string
+	mu     sync.Mutex
+	shards map[string]*indexShard
 }
 
 func openIndex(dir string) *index {
 	if dir == "" {
 		return nil
 	}
-	path := filepath.Join(dir, "load-index-v1")
-	return &index{path: path, disk: readIndexFile(path), new: map[cache.Key]indexEntry{}}
+	return &index{root: filepath.Join(dir, indexDir), shards: map[string]*indexShard{}}
+}
+
+func shardPath(root, scope string) string {
+	sum := sha256.Sum256([]byte(scope))
+	h := hex.EncodeToString(sum[:])
+	return filepath.Join(root, h[:2], h[2:])
+}
+
+func (x *index) shard(scope string) *indexShard {
+	x.mu.Lock()
+	s := x.shards[scope]
+	if s == nil {
+		s = &indexShard{path: shardPath(x.root, scope), new: map[cache.Key]indexEntry{}}
+		x.shards[scope] = s
+	}
+	x.mu.Unlock()
+	return s
+}
+
+func (s *indexShard) load() {
+	s.once.Do(func() { s.disk = readIndexFile(s.path) })
 }
 
 func readIndexFile(path string) map[cache.Key]indexEntry {
@@ -67,33 +98,60 @@ func readIndexFile(path string) map[cache.Key]indexEntry {
 	return m
 }
 
-func (x *index) get(id, fp cache.Key) ([]byte, bool) {
-	if e, ok := x.disk[id]; ok && e.fp == fp {
+func (x *index) get(scope string, id, fp cache.Key) ([]byte, bool) {
+	s := x.shard(scope)
+	s.load()
+	if e, ok := s.disk[id]; ok && e.fp == fp {
 		return e.val, true
 	}
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	if e, ok := x.new[id]; ok && e.fp == fp {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if e, ok := s.new[id]; ok && e.fp == fp {
 		return e.val, true
 	}
 	return nil, false
 }
 
-func (x *index) put(id, fp cache.Key, val []byte) {
-	x.mu.Lock()
-	x.new[id] = indexEntry{fp: fp, val: val}
-	x.mu.Unlock()
+func (x *index) put(scope string, id, fp cache.Key, val []byte) {
+	s := x.shard(scope)
+	s.mu.Lock()
+	s.new[id] = indexEntry{fp: fp, val: val}
+	s.mu.Unlock()
 }
 
 func (x *index) flush() {
-	if x == nil || len(x.new) == 0 {
+	if x == nil {
 		return
 	}
-	merged := readIndexFile(x.path)
-	for id, e := range x.new {
+	x.mu.Lock()
+	shards := make([]*indexShard, 0, len(x.shards))
+	for _, s := range x.shards {
+		shards = append(shards, s)
+	}
+	x.mu.Unlock()
+	for _, s := range shards {
+		s.flush()
+	}
+}
+
+func (s *indexShard) flush() {
+	s.mu.Lock()
+	if len(s.new) == 0 {
+		s.mu.Unlock()
+		return
+	}
+	added := s.new
+	s.mu.Unlock()
+	merged := readIndexFile(s.path)
+	for id, e := range added {
 		merged[id] = e
 	}
+	total := len(indexMagic) + sha256.Size
+	for _, e := range merged {
+		total += 2*sha256.Size + binary.MaxVarintLen64 + len(e.val)
+	}
 	var buf bytes.Buffer
+	buf.Grow(total)
 	buf.WriteString(indexMagic)
 	var n [binary.MaxVarintLen64]byte
 	for id, e := range merged {
@@ -104,15 +162,15 @@ func (x *index) flush() {
 	}
 	sum := sha256.Sum256(buf.Bytes())
 	buf.Write(sum[:])
-	if os.MkdirAll(filepath.Dir(x.path), 0o750) != nil {
+	if os.MkdirAll(filepath.Dir(s.path), 0o750) != nil {
 		return
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(x.path), ".tmp-load-index-")
+	tmp, err := os.CreateTemp(filepath.Dir(s.path), ".tmp-load-index-")
 	if err != nil {
 		return
 	}
 	_, werr := tmp.Write(buf.Bytes())
-	if cerr := tmp.Close(); werr != nil || cerr != nil || os.Rename(tmp.Name(), x.path) != nil {
+	if cerr := tmp.Close(); werr != nil || cerr != nil || os.Rename(tmp.Name(), s.path) != nil {
 		_ = os.Remove(tmp.Name())
 	}
 }
