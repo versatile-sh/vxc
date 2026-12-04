@@ -330,16 +330,48 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 		return []error{fmt.Errorf("%s: cgo files need the cgo preprocessor, which this loader cannot run; set CGO_ENABLED=0 to check the pure Go files", need[0].pkg.ID)}
 	}
 	nodes := append(need[:len(need):len(need)], deps...)
+	required := len(need) > 0
+	cc, ok := plainCgoCompiler(g.opts.Loader)
+	if !ok {
+		return g.compileCgoBatch(ctx, nodes, required, c.Compile)
+	}
+	tested := make(map[string]bool)
+	for _, n := range g.nodes {
+		if n.pkg.ID != n.pkg.Path() {
+			tested[n.pkg.Path()] = true
+		}
+		if n.pkg.ForTest != "" {
+			tested[n.pkg.ForTest] = true
+		}
+	}
+	var plain, withTests []*node
+	for _, n := range nodes {
+		if n.root || !n.pkg.DepOnly || tested[n.pkg.Path()] {
+			withTests = append(withTests, n)
+		} else {
+			plain = append(plain, n)
+		}
+	}
+	if errs := g.compileCgoBatch(ctx, plain, required, cc.CompileWithoutTests); len(errs) > 0 {
+		return errs
+	}
+	return g.compileCgoBatch(ctx, withTests, required, c.Compile)
+}
+
+func (g *graph) compileCgoBatch(ctx context.Context, nodes []*node, required bool, compile func(context.Context, string, []string) (map[string][]string, error)) []error {
+	if len(nodes) == 0 {
+		return nil
+	}
 	var paths []string
 	for _, n := range nodes {
 		if !slices.Contains(paths, n.pkg.Path()) {
 			paths = append(paths, n.pkg.Path())
 		}
 	}
-	compiled, err := c.Compile(ctx, g.opts.Dir, paths)
+	compiled, err := compile(ctx, g.opts.Dir, paths)
 	var failed *CompileError
 	if err != nil && !errors.As(err, &failed) {
-		if len(need) == 0 {
+		if !required {
 			g.uncompiled = true
 			return nil
 		}
@@ -351,7 +383,7 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 			n.pkg.Compiled = files
 			continue
 		}
-		if slices.Contains(need, n) {
+		if n.mode == modeFull {
 			msg := "the cgo preprocessor returned no files"
 			if failed != nil && failed.Packages[n.pkg.Path()] != "" {
 				msg = failed.Packages[n.pkg.Path()]
@@ -379,12 +411,35 @@ func (g *graph) compileStd(ctx context.Context, n *node) bool {
 		return true
 	}
 	s := &g.stdCgo
-	s.once.Do(func() { s.files, _ = c.Compile(ctx, g.opts.Dir, s.paths) })
+	s.once.Do(func() {
+		if std, ok := standardCompiler(g.opts.Loader); ok {
+			s.files, _ = std.CompileStandard(ctx, g.opts.Dir, s.paths, g.stdCgoNeedsTests(s.paths))
+			return
+		}
+		compile := c.Compile
+		if plain, ok := plainCgoCompiler(g.opts.Loader); ok && !g.stdCgoNeedsTests(s.paths) {
+			compile = plain.CompileWithoutTests
+		}
+		s.files, _ = compile(ctx, g.opts.Dir, s.paths)
+	})
 	if files := s.files[n.pkg.ID]; len(files) > 0 {
 		n.pkg.Compiled = files
 		return true
 	}
 	s.missed.Store(true)
+	return false
+}
+
+func (g *graph) stdCgoNeedsTests(paths []string) bool {
+	for _, n := range g.nodes {
+		p := n.pkg
+		if p.ForTest != "" && slices.Contains(paths, p.ForTest) {
+			return true
+		}
+		if path := p.Path(); (n.root || !p.DepOnly || p.ID != path) && slices.Contains(paths, path) {
+			return true
+		}
+	}
 	return false
 }
 
