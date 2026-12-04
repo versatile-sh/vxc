@@ -1,0 +1,4 @@
+timeformat a/a.go:16:22..315: "2006-02-01 should be 2006-01-02" category="" url="" fix "Replace 2006-02-01 with 2006-01-02" [a/a.go:16:22..315 -> "2006-01-02"]
+timeformat a/a.go:17:12..417: "2006-02-01 should be 2006-01-02" category="" url="" fix "Replace 2006-02-01 with 2006-01-02" [a/a.go:17:12..417 -> "2006-01-02"]
+timeformat a/a.go:18:12..529: "2006-02-01 should be 2006-01-02" category="" url="" fix "Replace 2006-02-01 with 2006-01-02" [a/a.go:18:12..529 -> "2006-01-02"]
+timeformat a/a.go:21:11..0: "2006-02-01 should be 2006-01-02" category="" url=""

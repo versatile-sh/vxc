@@ -1,5 +1,3 @@
-ST1022 a/a.go:15:1..609: "comment on exported var Cases should be of the form \"Cases ...\"" category="" url=""
-ST1022 a/a.go:9:1..332: "comment on exported const URL should be of the form \"URL ...\"" category="" url=""
 misspell a/a.go:10:48..387: "`recieve` is a misspelling of `receive`" category="" url=""
 misspell a/a.go:12:22..428: "`recieve` is a misspelling of `receive`" category="" url=""
 misspell a/a.go:12:58..465: "`seperate` is a misspelling of `separate`" category="" url=""

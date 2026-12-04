@@ -1,0 +1,3 @@
+SA2003 locks/locks.go:70:3..797: "deferring Lock right after having locked already; did you mean to defer Unlock?" category="" url=""
+SA2003 locks/locks.go:73:2..844: "deferring RLock right after having locked already; did you mean to defer RUnlock?" category="" url=""
+SA2003 locks/locks.go:78:2..918: "deferring Lock right after having locked already; did you mean to defer Unlock?" category="" url=""

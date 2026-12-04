@@ -1,0 +1,1 @@
+golden-fix sample: upstream QF1011 is cgo and fix-only; the diagnostic oracle compares nothing here, and its golden file is checked by TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream

@@ -1,4 +1,1 @@
 SA6006 shapes/shapes.go:8:2..118: "use io.Writer.Write instead of converting from []byte to string to use io.WriteString" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-errcheck shapes/shapes.go:8:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""
-errcheck shapes/shapes.go:9:16..0: "Error return value of `io.WriteString` is not checked" category="" url=""

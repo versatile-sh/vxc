@@ -1,3 +1,2 @@
 SA9009 Directives/pkg.go:5:1..118: "ineffectual compiler directive due to extraneous space: \"// go:linkname bad1 foo.Bad1 //@ diag(`ineffectual compiler directive`)\"" category="" url=""
 SA9009 Directives/pkg.go:9:1..204: "ineffectual compiler directive due to extraneous space: \"//\\tgo:foobar sdlkfjlaksdj //@ diag(`ineffectual compiler directive`)\"" category="" url=""
-ST1000 Directives/pkg.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

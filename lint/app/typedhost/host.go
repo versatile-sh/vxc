@@ -48,6 +48,7 @@ var leverSwitches = map[string]func(*tuning){
 	"scoped-facts":   func(t *tuning) { t.levers.ScopedFacts = false },
 	"shared-imports": func(t *tuning) { t.levers.SharedImports = false },
 	"native":         func(t *tuning) { t.levers.Native = false },
+	"vendor-deps":    func(t *tuning) { t.levers.VendorDeps = false },
 	"list-cache":     func(t *tuning) { t.listCache = false },
 	"memory-budget":  func(t *tuning) { t.budget = 0 },
 }
@@ -157,12 +158,12 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		loader = typed.CachedList{List: lister, Store: store, Index: index}
 	}
 	defer memory.Tune(typedMinPercent, typedMaxPercent)()
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Hosted: t.hosted, Staticcheck: sc})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Hosted: t.hosted, Staticcheck: sc, NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped})
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
 	s := res.Stats
-	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors}}
+	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors}, Uncompiled: res.Uncompiled, Broken: res.Broken, Cut: res.Cut}
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
 		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {
@@ -238,7 +239,9 @@ var requestTimeout = 5 * time.Second
 func answer(conn net.Conn, st state) (stop bool) {
 	defer conn.Close()
 	_ = conn.SetReadDeadline(time.Now().Add(requestTimeout))
-	stop, _ = typedapi.Respond(conn, conn, func(r typedapi.Request) (typedapi.Outcome, error) { return run(context.Background(), r, st) })
+	stop, _ = typedapi.RespondContext(context.Background(), conn, conn, func(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+		return run(ctx, r, st)
+	})
 	return stop
 }
 

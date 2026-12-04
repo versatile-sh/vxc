@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 
@@ -30,23 +31,26 @@ type Source struct {
 }
 
 // Result is the proposed config and the report; Delegate names the enabled golangci-lint linters vxlint has nothing for,
-// ExitCode the exit status of a run with findings (run.issues-exit-code).
+// ExitCode the exit status of a run with findings (run.issues-exit-code), Timeout the run.timeout deadline (0 for none).
 type Result struct {
-	Sources  []Source `json:"sources"`
-	Items    []Item   `json:"items"`
-	Counts   Counts   `json:"counts"`
-	Target   string   `json:"target"`
-	Delegate []string `json:"-"`
-	ExitCode int      `json:"-"`
-	Output   Output   `json:"-"`
-	Config   string   `json:"config"`
-	Written  bool     `json:"written"`
+	Sources  []Source      `json:"sources"`
+	Items    []Item        `json:"items"`
+	Counts   Counts        `json:"counts"`
+	Target   string        `json:"target"`
+	Delegate []string      `json:"-"`
+	ExitCode int           `json:"-"`
+	Timeout  time.Duration `json:"-"`
+	Output   Output        `json:"-"`
+	Config   string        `json:"config"`
+	Written  bool          `json:"written"`
 	abs      string
 
 	// Generated is the exclusions.generated mode a golangci-lint v2 config applies (strict when unset), else empty.
 	Generated string `json:"-"`
 	// Base is the folder golangci-lint names files relative to (run.relative-path-mode), else empty.
 	Base string `json:"-"`
+	// Mod is the -mod that run.modules-download-mode sets for the packages vxlint loads, else empty.
+	Mod string `json:"-"`
 }
 
 // Counts totals the report by status.
@@ -89,6 +93,11 @@ func IsGolangci(path string) bool {
 		}
 	}
 	return false
+}
+
+// IsRevive reports whether path is a revive configuration file, which vxlint reads as revive reads it.
+func IsRevive(path string) bool {
+	return slices.Contains([]string{"revive.toml", ".revive.toml"}, filepath.Base(path))
 }
 
 // UnsupportedType is the extension, without its dot, of a -config file golangci-lint cannot read, or "" when it can or the file is not one of its own.
@@ -151,7 +160,7 @@ func Golangci(dir, modRoot string) (res *Result, ok bool, err error) {
 
 // GolangciFile is Golangci reading file, as golangci-lint's -c, when file is not empty.
 func GolangciFile(dir, modRoot, file string) (res *Result, ok bool, err error) {
-	res, err = migrateAt(dir, modRoot, true, file)
+	res, err = migrateAt(dir, modRoot, true, file, false)
 	if err != nil || len(res.Sources) == 0 || !strings.HasPrefix(res.Sources[0].Kind, "golangci-lint") {
 		return nil, false, err
 	}
@@ -179,11 +188,21 @@ func dirsOf(dir, modRoot string) []string {
 	return []string{dir, modRoot}
 }
 
-func migrate(dir, modRoot string, always bool) (*Result, error) {
-	return migrateAt(dir, modRoot, always, "")
+// GolangciDefaults is GolangciFile for a tree with no configuration: the result golangci-lint's own defaults give, as an empty version 2 .golangci.yml would.
+func GolangciDefaults(dir, modRoot string) (*Result, error) {
+	res, err := migrateAt(dir, modRoot, true, "", true)
+	if err != nil {
+		return nil, err
+	}
+	res.Sources[0].Kind = "golangci-lint defaults"
+	return res, nil
 }
 
-func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
+func migrate(dir, modRoot string, always bool) (*Result, error) {
+	return migrateAt(dir, modRoot, always, "", false)
+}
+
+func migrateAt(dir, modRoot string, always bool, file string, builtin bool) (*Result, error) {
 	dirs := dirsOf(dir, modRoot)
 	dirAbs, _ := filepath.Abs(dir)
 	rel := func(p string) string {
@@ -198,8 +217,15 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 	p := plan{delegateGaps: always}
 	res := &Result{}
 	rootDir := dir
+	var builtinPath string
 	read := func(path, kind string, apply func(*doc, map[string]any, string) (string, error)) error {
-		data, err := os.ReadFile(filepath.Clean(path))
+		var data []byte
+		var err error
+		if builtinPath != "" && path == builtinPath {
+			data = []byte("version: \"2\"\n")
+		} else {
+			data, err = os.ReadFile(filepath.Clean(path))
+		}
 		if err != nil {
 			return err
 		}
@@ -226,11 +252,13 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 		return nil
 	}
 	g := file
-	if abs, err := filepath.Abs(g); g != "" && err == nil {
-		g = abs
-	}
-	if g == "" {
+	if builtin {
+		g = filepath.Join(dir, ".golangci.yml")
+		builtinPath = g
+	} else if g == "" {
 		g = searchGolangci(dir, modRoot)
+	} else if abs, err := filepath.Abs(g); err == nil {
+		g = abs
 	}
 	if g != "" {
 		rootDir = filepath.Dir(g)
@@ -243,6 +271,8 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 			kind := p.golangci(d, m, s)
 			res.Generated = p.generatedMode(d, m, s)
 			res.ExitCode = p.run(d, m, s)
+			res.Timeout = p.timeout
+			res.Mod = p.mod
 			res.Output = p.output(d, m, s)
 			return kind, nil
 		})
@@ -250,8 +280,12 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 			return nil, err
 		}
 		res.Base = p.basePath()
-		if o := firstFile([]string{rootDir, filepath.Join(rootDir, "lint")}, "golangci.local.yml"); o != "" {
-			err := read(o, "go-lint overlay", func(d *doc, m map[string]any, s string) (string, error) {
+		var overlay string
+		if !builtin {
+			overlay = firstFile([]string{rootDir, filepath.Join(rootDir, "lint")}, "golangci.local.yml")
+		}
+		if overlay != "" {
+			err := read(overlay, "go-lint overlay", func(d *doc, m map[string]any, s string) (string, error) {
 				ex, ok := m["exclusions"].(map[string]any)
 				if !ok {
 					return "", nil
@@ -265,14 +299,9 @@ func migrateAt(dir, modRoot string, always bool, file string) (*Result, error) {
 			}
 		}
 	}
-	if r := firstFile(dirs, "revive.toml", ".revive.toml"); r != "" {
-		if err := read(r, "revive", func(d *doc, m map[string]any, s string) (string, error) { p.revive(d, m, s); return "", nil }); err != nil {
-			return nil, err
-		}
-	}
 	dropIn := always && len(res.Sources) > 0 && strings.HasPrefix(res.Sources[0].Kind, "golangci-lint")
 	if s := firstFile(dirs, "staticcheck.conf"); s != "" && !dropIn {
-		if err := read(s, "staticcheck", func(d *doc, m map[string]any, s string) (string, error) { p.staticcheck(d, m, s); return "", nil }); err != nil {
+		if err := read(s, "staticcheck", func(d *doc, m map[string]any, s string) (string, error) { p.staticcheck(s); return "", nil }); err != nil {
 			return nil, err
 		}
 	}
@@ -347,6 +376,7 @@ func Run(args []string, out, errOut io.Writer) error {
 		if err := report(out, *format, res); err != nil {
 			return err
 		}
+		fmt.Fprintf(errOut, "vxlint migrate: nothing to migrate in %s: no source config, or none of its settings maps to a vxlint rule\n", dir)
 		return ErrNothing
 	}
 	if *write && *suite {
@@ -365,7 +395,7 @@ func Run(args []string, out, errOut io.Writer) error {
 		if *force {
 			flags = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 		}
-		f, err := os.OpenFile(res.abs, flags, 0o600)
+		f, err := os.OpenFile(res.abs, flags, 0o644)
 		if errors.Is(err, os.ErrExist) {
 			return fmt.Errorf("%s exists; use -force to replace it", res.Target)
 		}
@@ -387,37 +417,7 @@ func report(out io.Writer, format string, r *Result) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(r)
 	}
-	fmt.Fprintln(out, "Sources")
-	for _, s := range r.Sources {
-		fmt.Fprintf(out, "  %s  %s\n", s.Path, s.Kind)
-	}
-	if len(r.Sources) == 0 {
-		fmt.Fprintln(out, "  none found: looked for .golangci.{yml,yaml,toml,json}, revive.toml, .revive.toml and staticcheck.conf, here and in .config/lint and the module root")
-	}
-	section := func(title string, st Status) {
-		var lines []string
-		for _, it := range r.Items {
-			if it.Status != st {
-				continue
-			}
-			l := "  " + it.Linter
-			if it.Rule != "" {
-				l += " -> " + it.Rule
-			}
-			if it.Note != "" {
-				l += ": " + it.Note
-			}
-			lines = append(lines, l)
-		}
-		fmt.Fprintf(out, "\n%s (%d)\n%s", title, len(lines), strings.Join(lines, "\n"))
-		if len(lines) > 0 {
-			fmt.Fprintln(out)
-		}
-	}
-	section("Migrated", Migrated)
-	section("Partial", Partial)
-	section("Unsupported: keep running the original linter for these", Unsupported)
-	fmt.Fprintf(out, "\nTotals: migrated=%d partial=%d unsupported=%d\n", r.Counts.Migrated, r.Counts.Partial, r.Counts.Unsupported)
+	Report(out, r.Sources, r.Items)
 	fmt.Fprintln(out, "//nolint directives keep working: vxlint reads them with the golangci-lint semantics.")
 	switch {
 	case r.Config == "":

@@ -12,21 +12,23 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports a division of two integer literals that truncates to zero.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4025",
 	Doc:      "Integer division of literals that results in zero",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4025",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
+func run(pass *rule.Pass) error {
 	info := pass.TypesInfo
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
 		bin := n.(*ast.BinaryExpr)
 		if bin.Op != token.QUO {
 			return
@@ -42,5 +44,5 @@ func run(pass *analysis.Pass) (any, error) {
 			r.Report(bin, fmt.Sprintf("the integer division '%s' results in zero", check.Render(pass.Fset, bin)))
 		}
 	})
-	return nil, nil
+	return nil
 }

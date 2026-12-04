@@ -4,6 +4,7 @@ package revive
 import (
 	"errors"
 	"fmt"
+	"go/types"
 	"maps"
 	"math"
 	"reflect"
@@ -18,6 +19,16 @@ import (
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
+
+// RuleNames returns the name of every revive rule the host can run, in revive order.
+func RuleNames() []string {
+	all := config.AllRules()
+	names := make([]string, len(all))
+	for i, r := range all {
+		names[i] = r.Name()
+	}
+	return names
+}
 
 type reviveRun struct {
 	config lint.Config
@@ -151,9 +162,12 @@ func reviveArgs(v any) any {
 func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 	files := shared.Sources(pass)
 	var names []string
+	absOf := map[string]string{}
 	for name := range files {
 		if strings.HasSuffix(name, ".go") {
-			names = append(names, name)
+			rel := shared.RelativeToWorkdir(name)
+			names = append(names, rel)
+			absOf[rel] = name
 		}
 	}
 	if len(names) == 0 {
@@ -173,7 +187,13 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 	if c.GoVersion == nil {
 		c.GoVersion = goversion.Must(goversion.NewVersion("1.0"))
 	}
-	l := lint.New(func(p string) ([]byte, error) { return pass.ReadFile(p) }, r.max)
+	read := func(p string) ([]byte, error) {
+		if a, ok := absOf[p]; ok {
+			p = a
+		}
+		return pass.ReadFile(p)
+	}
+	l := lint.New(read, r.max).WithImporter(passImporter{pass.Pkg})
 	failures, err := l.Lint([][]string{names}, r.rules, c)
 	if err != nil {
 		return nil, err
@@ -189,7 +209,11 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 		if noTypes && needsTypes[f.RuleName] {
 			continue
 		}
-		src, ok := files[f.Position.Start.Filename]
+		name, ok := absOf[f.Position.Start.Filename]
+		if !ok {
+			continue
+		}
+		src, ok := files[name]
 		if !ok {
 			continue
 		}
@@ -207,4 +231,23 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 		return nil, internal
 	}
 	return struct{}{}, nil
+}
+
+type passImporter struct{ pkg *types.Package }
+
+func (p passImporter) Import(path string) (*types.Package, error) {
+	if p.pkg != nil && isStdPath(path, p.pkg.Path()) {
+		for _, imp := range p.pkg.Imports() {
+			if imp.Path() == path {
+				return imp, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("%s: not a standard-library import of the analyzed package", path)
+}
+
+func isStdPath(path, own string) bool {
+	root, _, _ := strings.Cut(path, "/")
+	ownRoot, _, _ := strings.Cut(own, "/")
+	return !strings.Contains(root, ".") && root != ownRoot
 }

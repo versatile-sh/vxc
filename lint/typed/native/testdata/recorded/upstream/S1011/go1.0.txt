@@ -1,0 +1,4 @@
+S1011 CheckLoopAppend/loop-append.go:102:2..1327: "should replace loop with x = append(x, fn6()...)" category="" url="" fix "Replace loop with call to append" [CheckLoopAppend/loop-append.go:102:2..1415 -> "x = append(x, fn6()...)"]
+S1011 CheckLoopAppend/loop-append.go:16:2..172: "should replace loop with b = append(b, a...)" category="" url="" fix "Replace loop with call to append" [CheckLoopAppend/loop-append.go:16:2..228 -> "b = append(b, a...)"]
+S1011 CheckLoopAppend/loop-append.go:21:2..266: "should replace loop with b2 = append(b2, a2...)" category="" url="" fix "Replace loop with call to append" [CheckLoopAppend/loop-append.go:21:2..328 -> "b2 = append(b2, a2...)"]
+S1011 CheckLoopAppend/loop-append.go:26:2..366: "should replace loop with b3 = append(b3, a3...)" category="" url="" fix "Replace loop with call to append" [CheckLoopAppend/loop-append.go:26:2..437 -> "b3 = append(b3, a3...)"]

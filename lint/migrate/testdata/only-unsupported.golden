@@ -6,7 +6,7 @@ Migrated (0)
 Partial (0)
 
 Unsupported: keep running the original linter for these (1)
-  forcetypeassert: keep running golangci-lint for it
+  zerologlint: keep running golangci-lint for it
 
 Totals: migrated=0 partial=0 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.

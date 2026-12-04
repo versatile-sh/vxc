@@ -1,0 +1,68 @@
+name: vxc
+description: Install a pinned vxc release, checked against its checksums, and run vxc lint with GitHub annotations.
+author: Versatile
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  version:
+    description: The vxc release to install, such as 1.0.0. Empty takes the version of the action's own tag (uses versatile-sh/vxc@v1.0.0 installs 1.0.0); required when the action is pinned by commit.
+    default: ""
+  working-directory:
+    description: The directory vxc lint runs in, relative to the workspace.
+    default: "."
+  args:
+    description: Flags and arguments for vxc lint, after the ones the action adds.
+    default: "-full-parse"
+  only-new-issues:
+    description: true reports only findings on lines the change adds; the pull request's patch on pull_request events, the pushed range on push events, every finding on other events.
+    default: "false"
+  cache:
+    description: true keeps the vxc cache between runs with actions/cache.
+    default: "true"
+  github-token:
+    description: The token that downloads the release and reads the pull request's patch.
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: The vxc version installed.
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        VXC_VERSION: ${{ inputs.version }}
+        VXC_ACTION_REF: ${{ github.action_ref }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: bash "$GITHUB_ACTION_PATH/action/install.sh"
+    - if: inputs.cache == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/vxc-cache
+        key: vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}
+        restore-keys: |
+          vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}-
+          vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-
+    - id: lint
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        VXC_ARGS: ${{ inputs.args }}
+        VXC_ONLY_NEW: ${{ inputs.only-new-issues }}
+        VXC_CACHE: ${{ inputs.cache }}
+        VXC_CACHE_DIR: ${{ runner.temp }}/vxc-cache
+        VXC_EVENT: ${{ github.event_name }}
+        VXC_PR: ${{ github.event.pull_request.number }}
+        VXC_BEFORE: ${{ github.event.before }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: bash "$GITHUB_ACTION_PATH/action/run.sh"
+    - if: always() && inputs.cache == 'true' && steps.install.outcome == 'success'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/vxc-cache
+        key: vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}

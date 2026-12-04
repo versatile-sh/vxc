@@ -1,0 +1,12 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var counter = 0
+
+func F() int { return counter }
+-- expected --
+a.go:3:5: counter is a global variable (gochecknoglobals)

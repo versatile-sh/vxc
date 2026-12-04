@@ -2,12 +2,3 @@ S1005 CheckUnnecessaryBlank/range.go:13:9..194: "unnecessary assignment to the b
 S1005 CheckUnnecessaryBlank/range.go:16:6..276: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [CheckUnnecessaryBlank/range.go:16:6..278 -> ""]
 S1005 CheckUnnecessaryBlank/range.go:19:6..358: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [CheckUnnecessaryBlank/range.go:19:6..363 -> ""]
 S1005 CheckUnnecessaryBlank/range.go:7:9..69: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [CheckUnnecessaryBlank/range.go:7:7..69 -> ""]
-ST1000 CheckUnnecessaryBlank/range.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-varnamelen CheckUnnecessaryBlank/range.go:11:6..0: "variable name 'y' is too short for the scope of its usage" category="" url=""
-varnamelen CheckUnnecessaryBlank/range.go:32:6..0: "variable name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen CheckUnnecessaryBlank/range.go:4:6..0: "variable name 'm' is too short for the scope of its usage" category="" url=""
-wastedassign CheckUnnecessaryBlank/range.go:13:6..0: "assigned to y, but reassigned without using the value" category="" url=""
-wastedassign CheckUnnecessaryBlank/range.go:34:6..0: "assigned to y, but reassigned without using the value" category="" url=""
-wastedassign CheckUnnecessaryBlank/range.go:36:6..0: "assigned to y, but reassigned without using the value" category="" url=""
-wastedassign CheckUnnecessaryBlank/range.go:36:9..0: "assigned to x, but reassigned without using the value" category="" url=""
-wastedassign CheckUnnecessaryBlank/range.go:38:9..0: "assigned to x, but reassigned without using the value" category="" url=""

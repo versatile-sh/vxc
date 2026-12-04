@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "summary.schema.json",
+  "title": "accept/results/<date>/summary.json: one run over the pinned repositories (mise run accept)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "date", "command", "goVersion", "tools", "verdicts", "classes", "repos", "excluded", "headline", "causes"],
+  "properties": {
+    "schema": {"const": "vxc-accept/summary/1"},
+    "date": {"type": "string"},
+    "command": {"type": "string"},
+    "goVersion": {"type": "string"},
+    "tools": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/tool"}},
+    "verdicts": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "classes": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "excluded": {
+      "type": "array",
+      "description": "Repositories of accept/repos.jsonl with an exclude reason, which the run skipped.",
+      "items": {"type": "object", "additionalProperties": false, "required": ["repo", "stars", "commit", "reason"], "properties": {"repo": {"type": "string"}, "stars": {"type": "integer"}, "commit": {"type": "string"}, "reason": {"type": "string"}}}
+    },
+    "headline": {
+      "type": "array",
+      "description": "Verdicts per vxc path: identical, known (every difference known or accepted), different with both sides run, and failed (a side failed).",
+      "items": {"type": "object", "additionalProperties": false, "required": ["path", "identical", "different", "failed"], "properties": {"path": {"type": "string"}, "identical": {"type": "integer"}, "known": {"type": "integer"}, "different": {"type": "integer"}, "failed": {"type": "integer"}}}
+    },
+    "causes": {
+      "type": "array",
+      "description": "Every difference that is not known, grouped by the first matching line of accept/causes.jsonl (or by class, linter and check, with an id starting auto/), ranked by the repositories it hits.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "issue", "repos", "differences", "pathRepos", "examples"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "issue": {"type": "string", "description": "The tracking issue; empty for an auto/ cause."},
+          "repos": {"type": "integer", "description": "Repositories with at least one such difference on either path."},
+          "differences": {"type": "integer"},
+          "pathRepos": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "Repositories hit on each vxc path."},
+          "examples": {"type": "array", "items": {"type": "string"}, "description": "Up to three differences, one per repository."}
+        }
+      }
+    },
+    "repos": {
+      "type": "array",
+      "description": "One entry per repository and vxc path.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "path", "commit", "stars", "configVersion", "goFiles", "verdict", "matched", "golangci", "vxc", "classes", "top", "samples", "gaps", "overrides", "errors", "failed", "breakdown"],
+        "properties": {
+          "repo": {"type": "string"},
+          "path": {"enum": ["vxc-readthrough", "vxc-migrate"]},
+          "commit": {"type": "string"},
+          "stars": {"type": "integer"},
+          "configVersion": {"type": "string"},
+          "goFiles": {"type": "integer"},
+          "verdict": {"enum": ["identical", "known", "different"]},
+          "matched": {"type": "integer"},
+          "golangci": {"$ref": "common.schema.json#/$defs/totals"},
+          "vxc": {"$ref": "common.schema.json#/$defs/totals"},
+          "classes": {"type": "object", "additionalProperties": {"type": "integer"}},
+          "top": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["key", "count"], "properties": {"key": {"type": "string"}, "count": {"type": "integer"}}}},
+          "samples": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/difference"}, "description": "Up to three differences per class."},
+          "gaps": {"type": "array", "items": {"type": "string"}},
+          "overrides": {"type": "object", "additionalProperties": {"type": "string"}},
+          "errors": {"type": "array", "items": {"type": "string"}},
+          "failed": {"type": "array", "items": {"type": "string"}, "description": "The sides of this comparison that failed."},
+          "breakdown": {
+            "type": "array",
+            "description": "Every difference of this comparison, counted by cause, class, linter and check (known ones included, under the cause known). Summing these over the repositories gives causes.",
+            "items": {"type": "object", "additionalProperties": false, "required": ["cause", "class", "count"], "properties": {"cause": {"type": "string"}, "class": {"type": "string"}, "linter": {"type": "string"}, "rule": {"type": "string"}, "count": {"type": "integer"}}}
+          }
+        }
+      }
+    }
+  }
+}

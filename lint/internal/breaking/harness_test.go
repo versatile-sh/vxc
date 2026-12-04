@@ -98,6 +98,9 @@ func runBinary(t *testing.T, bin, dir string, env []string, args ...string) resu
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
 	cmd.Env = append(append(os.Environ(), "XDG_CACHE_HOME="+t.TempDir(), "GOCACHE="+goCache), env...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	cmd.WaitDelay = time.Second
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
 	if err := cmd.Start(); err != nil {
@@ -146,7 +149,7 @@ func watchCPU(pid int, done <-chan struct{}, overspent *atomic.Bool) {
 		case <-tick.C:
 			if processCPU(pid) > cpuBudget {
 				overspent.Store(true)
-				_ = syscall.Kill(pid, syscall.SIGKILL)
+				_ = syscall.Kill(-pid, syscall.SIGKILL)
 				return
 			}
 		}

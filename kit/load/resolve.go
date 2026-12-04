@@ -173,9 +173,11 @@ func (l *loader) entries(dir string) []os.DirEntry {
 
 func (l *loader) hasGo(dir string) bool {
 	var id cache.Key
+	scope := ""
 	if l.idx != nil && l.immutable(dir) {
+		scope = l.dirScope(dir, nil)
 		id = sha256.Sum256([]byte("hasgo\x00" + l.cfg.GoVersion + "\x00" + dir))
-		if v, ok := l.idx.get(id, cache.Key{}); ok {
+		if v, ok := l.idx.get(scope, id, cache.Key{}); ok {
 			return string(v) == "1"
 		}
 	}
@@ -188,7 +190,7 @@ func (l *loader) hasGo(dir string) bool {
 		}
 	}
 	if id != (cache.Key{}) && r.err == nil {
-		l.idx.put(id, cache.Key{}, []byte(map[bool]string{true: "1", false: "0"}[has]))
+		l.idx.put(scope, id, cache.Key{}, []byte(map[bool]string{true: "1", false: "0"}[has]))
 	}
 	return has
 }

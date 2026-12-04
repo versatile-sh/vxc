@@ -12,6 +12,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
@@ -23,7 +24,7 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	}
 	write(&b, opts.Patterns...)
 	for _, a := range opts.Analyzers {
-		write(&b, a.Name)
+		write(&b, a.Name, rule.VersionOf(a.Name))
 	}
 	confs := newConfDigests(opts.Staticcheck == nil)
 	for _, p := range pkgs {

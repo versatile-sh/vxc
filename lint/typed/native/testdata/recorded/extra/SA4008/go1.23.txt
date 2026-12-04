@@ -1,0 +1,1 @@
+SA4008 loops/loops.go:21:14..323: "variable in loop condition never changes" category="" url=""
