@@ -15,10 +15,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/purity"
+	upir "github.com/versatile-sh/vxc/tools/staticcheck/go/ir"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/ctrlflow"
-	"honnef.co/go/tools/analysis/facts/purity"
-	upir "honnef.co/go/tools/go/ir"
 
 	"github.com/versatile-sh/vxc/lint/typed"
 	vxir "github.com/versatile-sh/vxc/lint/typed/native/ir"
@@ -513,7 +513,7 @@ func TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData(t *testing.T) {
 			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
 				t.Parallel()
 				dir := f.module(t)
-				vs, err := irCompareAll(t, dir, loader(dir), irModes)
+				vs, err := irCompareAll(t, dir, loader(t, dir), irModes)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -564,7 +564,7 @@ func TestTheIRDumpOracleCatchesAWrongIR(t *testing.T) {
 		{name: "swapped phi edges", mutate: swapPhiEdges},
 		{name: "no no-return facts", build: func(pass *analysis.Pass) []*vxir.Function { return eager(pass, false) }},
 	}
-	same, err := irCompare(t, dir, loader(dir), irMode{name: "same"})
+	same, err := irCompare(t, dir, loader(t, dir), irMode{name: "same"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -572,7 +572,7 @@ func TestTheIRDumpOracleCatchesAWrongIR(t *testing.T) {
 		t.Fatalf("the unchanged IR gives %d differences on %d functions", len(same.diffs), same.functions)
 	}
 	for _, m := range wrong {
-		v, err := irCompare(t, dir, loader(dir), m)
+		v, err := irCompare(t, dir, loader(t, dir), m)
 		if err != nil {
 			t.Fatal(err)
 		}

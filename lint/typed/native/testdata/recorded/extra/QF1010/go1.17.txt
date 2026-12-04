@@ -7,4 +7,3 @@ QF1010 old/old.go:20:19..254: "could convert argument to string" category="" url
 QF1010 old/old.go:20:22..257: "could convert argument to string" category="" url="" fix "Convert argument to string" [old/old.go:20:22..257 -> "string(o)"]
 QF1010 old/old.go:20:25..260: "could convert argument to string" category="" url="" fix "Convert argument to string" [old/old.go:20:25..260 -> "string(b)"]
 QF1010 old/old.go:21:34..304: "could convert argument to string" category="" url="" fix "Convert argument to string" [old/old.go:21:34..304 -> "string([]byte{1})"]
-ST1000 old/old.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

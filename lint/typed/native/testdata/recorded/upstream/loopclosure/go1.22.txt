@@ -1,0 +1,2 @@
+loopclosure versions/pre.go:8:10..104: "loop variable i captured by func literal" category="" url=""
+loopclosure versions/pre.go:9:10..171: "loop variable v captured by func literal" category="" url=""

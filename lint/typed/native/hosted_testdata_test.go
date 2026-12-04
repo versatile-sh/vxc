@@ -102,7 +102,7 @@ func TestHostedChecksReportWhatTheTestDataOfUpstreamExpects(t *testing.T) {
 	t.Setenv("GOFLAGS", "-mod=vendor")
 	dirs, err := filepath.Glob(filepath.Join(upstreamModule(t), "*", "*", "testdata", "go*"))
 	if err != nil || len(dirs) == 0 {
-		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools): %v", err)
+		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools@v0.8.2): %v", err)
 	}
 	slices.Sort(dirs)
 	var unknown []string
@@ -111,6 +111,9 @@ func TestHostedChecksReportWhatTheTestDataOfUpstreamExpects(t *testing.T) {
 		a := hosted[check]
 		if a == nil {
 			unknown = append(unknown, check)
+			continue
+		}
+		if !selected(t, check) {
 			continue
 		}
 		f := fixture{set: "module cache", check: check, version: filepath.Base(d), dir: d}

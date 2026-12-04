@@ -1,9 +1,9 @@
 ---
 title: "Solução de problemas"
-description: "As falhas que o vxlint reporta, o que significam e como corrigi-las."
+description: "As falhas que o vxlint e o vxfmt reportam, o que significam, como corrigi-las e as perguntas que as pessoas fazem primeiro."
 ---
 
-{/* i18n-meta:d721c5f63875 */}
+{/* i18n-meta:10edba3791c4 */}
 
 {/* i18n-section:40a668f36235 */}
 
@@ -42,6 +42,39 @@ Provavelmente ele é pulado de propósito: módulos aninhados, `testdata`, `vend
 ## Um achado aponta a linha errada
 
 As posições ignoram as diretivas `//line`, então um achado sempre aponta para o arquivo e a linha reais, e não para os que um gerador escreveu. Isso é intencional.
+
+{/* i18n-section:f98a3c15591d */}
+
+## vxfmt
+
+| Sintoma | Causa e correção |
+|---|---|
+| `vxfmt -check` sai com 2 | Um arquivo não pôde ser lido, analisado ou gravado, ou uma flag ou a configuração é inválida. A saída de erro padrão o nomeia; os outros arquivos continuam sendo verificados |
+| O vxfmt deixa em paz um arquivo que o gofumpt alteraria | O arquivo parece gerado (`exclusions.generated: lax`, o padrão), ou `exclusions.paths` o casa. Um arquivo nomeado na linha de comando é sempre formatado |
+| Uma segunda execução altera um arquivo | O gofumpt nem sempre é idempotente na primeira passada. Defina `settings.gofumpt.fixed-point: true`, ou passe `-gofumpt-fixed-point`, para rodá-lo de novo até estabilizar |
+| A saída difere do meu gofmt | A saída do gofmt depende da versão do Go. O vxfmt reproduz o Go 1.27.3; outra versão pode imprimir de forma diferente |
+| `-w` reclama sem caminho | A entrada padrão não tem arquivo para gravar. Informe um caminho, ou retire o `-w` |
+| Um formatador falhou e o status de saída é 0 | Sob uma configuração, o vxfmt registra um aviso, deixa o arquivo como estava e sai com 0, como faz o `golangci-lint fmt`. Procure `level=warning` na saída de erro padrão |
+
+{/* i18n-section:abd3fae83c6c */}
+
+## Perguntas frequentes
+
+**Preciso remover o golangci-lint?** Não. O vxlint lê seu `.golangci.yml` como está e entrega ao golangci-lint os linters que não cobre, então você pode adotá-lo uma tarefa por vez.
+
+**Os resultados do meu CI vão mudar?** Os mesmos achados são reportados no formato de texto do golangci-lint. Compare as duas ferramentas na mesma revisão antes de trocar.
+
+**O vxfmt muda o estilo do meu código?** Não. Ele não tem estilo próprio: sua saída é idêntica byte a byte à do gofmt, gofumpt, goimports, gci e golines, na ordem do golangci-lint, em versões fixas.
+
+**Qual versão do Go preciso?** O vxfmt reproduz o `go/printer` do Go 1.27.3, então compile-o com essa versão. O código que ele formata pode usar diretivas `go` mais antigas; as regras do gofumpt seguem o go.mod de cada arquivo.
+
+**De onde vem a velocidade?** Um parse e uma impressão por arquivo já formatado, workers paralelos, um cache e nenhum subprocesso `go`. O [relatório de benchmarks](/docs/guide/benchmarks) traz cada número com seu corpus.
+
+**Ele roda no meu editor?** Sim: `vxfmt lsp` oferece formatar ao salvar e formatação por intervalo. Veja [Configuração de editores](/docs/guide/formatter/editors).
+
+**Como desligo o cache?** `-no-cache` no vxfmt. Para o vxlint, veja [CI](/docs/guide/linter/ci).
+
+**Onde reporto um bug?** No [GitHub](https://github.com/versatile-sh/vxc/issues), ou pergunte no Discord abaixo.
 
 {/* i18n-section:70a3595856b0 */}
 

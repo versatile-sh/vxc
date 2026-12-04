@@ -1,7 +1,2 @@
 SA1019 CheckDeprecated/CheckDeprecated.go:11:9..126: "syscall.StringByteSlice has been deprecated since Go 1.1: Use ByteSliceFromString instead. " category="" url=""
 SA1019 CheckDeprecated/CheckDeprecated.go:16:6..261: "syscall.StringByteSlice has been deprecated since Go 1.1: Use ByteSliceFromString instead. " category="" url=""
-ST1000 CheckDeprecated/CheckDeprecated.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-errcheck CheckDeprecated/CheckDeprecated.go:24:12..0: "Error return value of `conn.Begin` is not checked" category="" url=""
-nilness CheckDeprecated/CheckDeprecated.go:15:8..0: "nil dereference in field selection" category="nilderef" url=""
-nilness CheckDeprecated/CheckDeprecated.go:24:12..0: "nil dereference in dynamic method call" category="nilderef" url=""
-unparam CheckDeprecated/CheckDeprecated.go:13:10..0: "fn1 - err is unused" category="" url=""

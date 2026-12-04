@@ -6,11 +6,11 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/quickfix"
+	"github.com/versatile-sh/vxc/tools/staticcheck/simple"
+	"github.com/versatile-sh/vxc/tools/staticcheck/staticcheck"
+	"github.com/versatile-sh/vxc/tools/staticcheck/stylecheck"
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/quickfix"
-	"honnef.co/go/tools/simple"
-	"honnef.co/go/tools/staticcheck"
-	"honnef.co/go/tools/stylecheck"
 
 	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/rules/nonlatinliteral"
@@ -189,7 +189,7 @@ func settingsFailure(name string, err error) error {
 	if name == "revive" || strings.HasPrefix(name, "import") {
 		code = 7
 	}
-	return &typedapi.SettingsError{Code: code, Err: err}
+	return &typedapi.ExitError{Code: code, Err: err}
 }
 
 // SetWorkdir sets the directory the hosted dupl and goconst name the other copy of a duplicate relative to.
@@ -203,6 +203,11 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 		if _, named := settings[out[i].Name]; !named && out[i].Configure != nil {
 			if _, err := out[i].Configure(nil); err != nil {
 				return nil, settingsFailure(out[i].Name, err)
+			}
+			if out[i].NativeConfigure != nil && out[i].Linter == "govet" {
+				if _, err := out[i].NativeConfigure(nil); err != nil {
+					return nil, settingsFailure(out[i].Name, err)
+				}
 			}
 		}
 	}
@@ -236,6 +241,9 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 			out[i].Imports = out[i].ImportsFor(s)
 		}
 		if out[i].Native == nil {
+			continue
+		}
+		if out[i].NativeConfigure == nil && out[i].Linter == "govet" && len(s) == 0 {
 			continue
 		}
 		if out[i].NativeConfigure == nil {

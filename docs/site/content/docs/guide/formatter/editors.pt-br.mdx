@@ -1,12 +1,12 @@
 ---
 title: "Configuração de editores"
-description: "Rode o vxfmt ao salvar pela entrada padrão; ainda não há language server."
+description: "Formate ao salvar com o language server do vxfmt, ou pela entrada padrão."
 status: available
 ---
 
-{/* i18n-meta:eeec1743fe45 */}
+{/* i18n-meta:1a7058ae5ba0 */}
 
-{/* i18n-section:fe4e66b174c0 */}
+{/* i18n-section:193887d116d7 */}
 
 O vxfmt formata a entrada padrão quando nenhum caminho é informado, como o gofmt, e aceita um fragmento de programa nela. `-stdin-filename` diz a qual arquivo a entrada corresponde, para que o goimports veja seu módulo e seus arquivos vizinhos e o gofumpt o seu go.mod:
 
@@ -14,7 +14,21 @@ O vxfmt formata a entrada padrão quando nenhum caminho é informado, como o gof
 vxfmt -stdin-filename internal/app/app.go < internal/app/app.go
 ```
 
-Qualquer editor que consiga passar um buffer por um comando pode formatar ao salvar com ele. O vxfmt não tem language server: no VS Code com gopls, mantenha o gopls para formatar ou chame o vxfmt por uma extensão de executar ao salvar.
+Qualquer editor que consiga passar um buffer por um comando pode formatar ao salvar com ele. Para formatar uma seleção, passe `-lines start:end` (a partir de 1, inclusive): o vxfmt formata o arquivo inteiro e mantém só as alterações que tocam essas linhas.
+
+{/* i18n-section:5f5e2894053b */}
+
+## Language server
+
+`vxfmt lsp` fala o Language Server Protocol pela entrada e pela saída padrão. Ele aceita sincronização de documento por texto completo, `textDocument/formatting` e `textDocument/rangeFormatting`, e nada além disso. Aceita as mesmas flags de uma execução (`-config`, `-enable` e as demais) e formata cada documento como um arquivo nomeado na linha de comando.
+
+As edições são de linhas inteiras. Um pedido de trecho formata o documento inteiro e mantém as edições que tocam as linhas pedidas, então um alinhamento que cruza a borda do trecho pode ficar como estava.
+
+```sh
+vxfmt lsp
+```
+
+Aponte para esse comando qualquer editor que consiga iniciar um language server para arquivos Go.
 
 {/* i18n-section:0bb60071f1ca */}
 

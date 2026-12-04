@@ -9,8 +9,3 @@ SA4015 shapes/shapes.go:30:3..554: "calling math.Ceil on a converted integer is 
 SA4015 shapes/shapes.go:33:2..590: "calling math.Ceil on a converted integer is pointless" category="" url=""
 SA4015 shapes/shapes.go:37:2..686: "calling math.Ceil on a converted integer is pointless" category="" url=""
 SA4015 shapes/shapes.go:40:2..766: "calling math.Ceil on a converted integer is pointless" category="" url=""
-SA4017 shapes/shapes.go:19:2..308: "IsNaN doesn't have side effects and its return value is ignored" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-varnamelen shapes/shapes.go:15:13..0: "parameter name 'i' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:29..0: "parameter name 'f' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:40..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""

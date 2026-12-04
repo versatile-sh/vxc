@@ -1,2 +1,1 @@
 SA4016 CheckSillyBitwiseOps/generics.go:4:6..47: "x & 0 always equals 0" category="" url=""
-ST1000 CheckSillyBitwiseOps/generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

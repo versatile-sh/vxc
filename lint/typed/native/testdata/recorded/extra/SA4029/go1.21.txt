@@ -1,6 +1,3 @@
-S1021 shapes/shapes.go:32:2..562: "should merge variable declaration with assignment on next line" category="" url="" fix "Merge declaration with assignment" [shapes/shapes.go:32:2..586 -> "var ys []int = sort.IntSlice(xs)"]
-SA4006 shapes/shapes.go:27:2..507: "this value of named is never used" category="" url=""
-SA4009 shapes/shapes.go:16:59..222: "argument named is overwritten before first use" category="" url="" related shapes/shapes.go:27:2..507 "assignment to named"
 SA4029 shapes/shapes.go:17:2..263: "sort.IntSlice is a type, not a function, and sort.IntSlice(xs) doesn't sort your values; consider using sort.Ints instead" category="" url="" fix "Replace with call to sort.Ints" [shapes/shapes.go:17:2..263 -> "sort.Ints(xs)"]
 SA4029 shapes/shapes.go:18:2..291: "sort.Float64Slice is a type, not a function, and sort.Float64Slice(fs) doesn't sort your values; consider using sort.Float64s instead" category="" url="" fix "Replace with call to sort.Float64s" [shapes/shapes.go:18:2..291 -> "sort.Float64s(fs)"]
 SA4029 shapes/shapes.go:19:2..318: "sort.StringSlice is a type, not a function, and sort.StringSlice(ss) doesn't sort your values; consider using sort.Strings instead" category="" url="" fix "Replace with call to sort.Strings" [shapes/shapes.go:19:2..318 -> "sort.Strings(ss)"]
@@ -9,12 +6,3 @@ SA4029 shapes/shapes.go:21:2..367: "sort.IntSlice is a type, not a function, and
 SA4029 shapes/shapes.go:22:2..393: "sort.IntSlice is a type, not a function, and sort.IntSlice((xs)) doesn't sort your values; consider using sort.Ints instead" category="" url="" fix "Replace with call to sort.Ints" [shapes/shapes.go:22:2..393 -> "sort.Ints(xs)"]
 SA4029 shapes/shapes.go:23:2..419: "sort.IntSlice is a type, not a function, and sort.IntSlice(xs) doesn't sort your values; consider using sort.Ints instead" category="" url="" fix "Replace with call to sort.Ints" [shapes/shapes.go:23:2..419 -> "sort.Ints(xs)"]
 SA4029 shapes/shapes.go:24:2..434: "sort.IntSlice is a type, not a function, and ints(xs) doesn't sort your values; consider using sort.Ints instead" category="" url="" fix "Replace with call to sort.Ints" [shapes/shapes.go:24:2..434 -> "sort.Ints(xs)"]
-ST1000 alias/alias.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1019 shapes/shapes.go:4:2..32: "package \"sort\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..44 "other import of \"sort\""
-unparam shapes/shapes.go:16:59..0: "sorts - named is unused" category="" url=""
-varnamelen shapes/shapes.go:16:12..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:16:49..0: "parameter name 'h' is too short for the scope of its usage" category="" url=""
-wastedassign shapes/shapes.go:18:2..0: "assigned to fs, but never used afterwards" category="" url=""
-wastedassign shapes/shapes.go:19:2..0: "assigned to ss, but never used afterwards" category="" url=""
-wastedassign shapes/shapes.go:27:2..0: "assigned to named, but never used afterwards" category="" url=""

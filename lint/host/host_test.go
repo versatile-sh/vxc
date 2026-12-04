@@ -35,6 +35,7 @@ func TestSettings(t *testing.T) {
 		{"ineffassign", "ineffassignescaping", map[string]any{"check-escaping-errors": true}},
 		{"ineffassign", "ineffassignescapingoff", map[string]any{"check-escaping-errors": false}},
 		{"unused", "unusedfields", map[string]any{"field-writes-are-uses": false}},
+		{"unused", "unusedsameline", map[string]any{"local-variables-are-used": false, "parameters-are-used": false}},
 	}
 	for _, c := range cases {
 		t.Run(c.pkg, func(t *testing.T) {
@@ -46,6 +47,19 @@ func TestSettings(t *testing.T) {
 			analysistest.Run(t, analysistest.TestData(), a, c.pkg)
 		})
 	}
+}
+
+func TestBodycloseSettingsDoNotLeakAcrossConfigurations(t *testing.T) {
+	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "bodyclose" })
+	consuming, err := host.Linters[i].Configure(map[string]any{"check-consumption": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, analysistest.TestData(), host.Linters[i].Analyzer, "bodycloseclosed")
+	if _, err := host.Linters[i].Configure(nil); err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, analysistest.TestData(), consuming, "bodycloseconsume")
 }
 
 func TestUnknownSetting(t *testing.T) {

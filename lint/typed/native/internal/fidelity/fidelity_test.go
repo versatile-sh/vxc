@@ -20,6 +20,47 @@ import (
 	"testing"
 
 	"golang.org/x/mod/sumdb/dirhash"
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/appends"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/asmdecl"
+	"github.com/versatile-sh/vxc/lint/typed/native/assign"
+	"github.com/versatile-sh/vxc/lint/typed/native/atomic"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/atomicalign"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/bools"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/buildtag"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/cgocall"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/composite"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/deepequalerrors"
+	"github.com/versatile-sh/vxc/lint/typed/native/defers"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/directive"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/errorsas"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/fieldalignment"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/framepointer"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/hostport"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/httpmux"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/httpresponse"
+	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
+	"github.com/versatile-sh/vxc/lint/typed/native/nilfunc"
+	"github.com/versatile-sh/vxc/lint/typed/native/reflectvaluecompare"
+	"github.com/versatile-sh/vxc/lint/typed/native/shadow"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/shift"
+	"github.com/versatile-sh/vxc/lint/typed/native/sigchanyzer"
+	"github.com/versatile-sh/vxc/lint/typed/native/slog"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/sortslice"
+	"github.com/versatile-sh/vxc/lint/typed/native/stdmethods"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/stdversion"
+	"github.com/versatile-sh/vxc/lint/typed/native/stringintconv"
+	_ "github.com/versatile-sh/vxc/lint/typed/native/structtag"
+	"github.com/versatile-sh/vxc/lint/typed/native/testinggoroutine"
+	"github.com/versatile-sh/vxc/lint/typed/native/tests"
+	"github.com/versatile-sh/vxc/lint/typed/native/timeformat"
+	"github.com/versatile-sh/vxc/lint/typed/native/unmarshal"
+	"github.com/versatile-sh/vxc/lint/typed/native/unreachable"
+	"github.com/versatile-sh/vxc/lint/typed/native/unusedresult"
+	"github.com/versatile-sh/vxc/lint/typed/native/waitgroup"
 )
 
 const (
@@ -33,6 +74,7 @@ const (
 
 type tree struct {
 	name     string
+	dropped  []string
 	upstream string
 	copy     string
 	skipped  []string
@@ -112,8 +154,10 @@ func TestXtoolsFidelity(t *testing.T) {
 		switch d {
 		case "stdlib":
 			tr.data = []string{"testdata"}
+			tr.modified = map[string]map[string]string{"manifest.go": {"imports": "d88ae06a0d48c87a", "var PackageSymbols": "f3831cb04cbe9e79"}, "stdlib.go": {"HasPackage": "264b721b7f7c044d"}}
 		case "typesinternal":
 			tr.skipped = []string{"errorcode_test.go"}
+			tr.modified = map[string]map[string]string{"toonew.go": {"TooNewStdSymbols": "4f02702b08dbbeaf"}}
 		case "versions":
 			tr.modified = map[string]map[string]string{"types_test.go": {"TestToolchain122": ""}}
 		case "refactor":
@@ -129,6 +173,98 @@ func TestXtoolsFidelity(t *testing.T) {
 	}
 	if got := goFiles(t, filepath.Join("..", "xtools", "testenv")); !slices.Equal(got, []string{"testenv.go", "testenv_test.go"}) {
 		t.Fatalf("testenv must hold only the vxc-owned files: %v", got)
+	}
+}
+
+var govetPasses = []string{
+	"appends", "asmdecl", "assign", "atomic", "atomicalign", "bools", "buildtag", "cgocall", "composite", "deepequalerrors",
+	"defers", "directive", "errorsas", "fieldalignment", "framepointer", "hostport", "httpmux", "httpresponse", "ifaceassert",
+	"loopclosure", "nilfunc", "reflectvaluecompare", "shadow", "shift", "sigchanyzer", "slog", "sortslice", "stdmethods",
+	"stdversion", "stringintconv", "structtag", "testinggoroutine", "tests", "timeformat", "unmarshal", "unreachable",
+	"unusedresult", "waitgroup",
+}
+
+var govetModified = map[string]map[string]map[string]string{
+	"asmdecl": {"asmdecl.go": {
+		"imports": "dd8830bb7a771cdd", "init": "", "run": "ecc2c5b75d9fc087",
+		"var asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff":    "e5987025c848efb1",
+		"var re,asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff": "",
+		"var setup": "0ff68bf7469f28b5",
+	}},
+	"framepointer": {"framepointer.go": {"imports": "8cdff50c979285af", "run": "91800da7d91f2a02", "var arches": "c640cc6099f2cc8b"}, "framepointer_test.go": {"Test": "e317c358b7863e6a", "imports": "8b909b65601cf284"}},
+}
+
+var literalDoc = map[string]struct {
+	analyzer *analysis.Analyzer
+	modified map[string]string
+	file     string
+}{
+	"appends":             {analyzer: appends.Analyzer, modified: map[string]string{"const docText": "907078a65b321810", "imports": "972ff48ab168ca33", "var Analyzer": "d80ce52433157277", "var doc": ""}},
+	"assign":              {analyzer: assign.Analyzer, modified: map[string]string{"const docText": "9ab04176e0ad6b19", "imports": "15a03cb6229ed12a", "var Analyzer": "0b10f0b896f490e1", "var doc": ""}},
+	"atomic":              {analyzer: atomic.Analyzer, modified: map[string]string{"const docText": "d68589bd8ffd67fa", "imports": "6d334b85079f0663", "var Analyzer": "7e3db87b8966a7ce", "var doc": ""}},
+	"defers":              {analyzer: defers.Analyzer, modified: map[string]string{"const docText": "a09054e860a74742", "imports": "a84f93adfa1776dd", "var Analyzer": "6819e25f40029cf8", "var doc": ""}},
+	"ifaceassert":         {analyzer: ifaceassert.Analyzer, modified: map[string]string{"const docText": "b4fe7c5bee25ae92", "imports": "4192aaceaa5e0b47", "var Analyzer": "3712c0632005cff9", "var doc": ""}},
+	"nilfunc":             {analyzer: nilfunc.Analyzer, modified: map[string]string{"const docText": "f5460baa3f3e33fc", "imports": "05955d17c2a2b22f", "var Analyzer": "5339f7aa1f68acde", "var doc": ""}},
+	"reflectvaluecompare": {analyzer: reflectvaluecompare.Analyzer, modified: map[string]string{"const docText": "e575c116d7e27604", "imports": "0186de06560d66c7", "var Analyzer": "8202eb91a02961da", "var doc": ""}},
+	"sigchanyzer":         {analyzer: sigchanyzer.Analyzer, modified: map[string]string{"const docText": "7c0d3730440f4b72", "imports": "fac1daad05327b88", "var Analyzer": "b9290b1bd2d921aa", "var doc": ""}},
+	"slog":                {analyzer: slog.Analyzer, modified: map[string]string{"const docText": "fea507f0d7d560ef", "imports": "415b947af6624196", "var Analyzer": "aac5bebc95a214e5", "var doc": ""}},
+	"stdmethods":          {analyzer: stdmethods.Analyzer, modified: map[string]string{"const docText": "f9f36abd02659a2d", "imports": "c6ab8de1ccd001f1", "var Analyzer": "8ffb8144d70b17ca", "var doc": ""}},
+	"stringintconv":       {analyzer: stringintconv.Analyzer, modified: map[string]string{"const docText": "c3cae3e3bb2c8b15", "imports": "71adeff1e7496441", "var Analyzer": "1a4f32b8957ba0f5", "var doc": ""}, file: "string.go"},
+	"testinggoroutine":    {analyzer: testinggoroutine.Analyzer, modified: map[string]string{"const docText": "bfb9933b3388db5c", "imports": "5d3565840e40edee", "var Analyzer": "c6addfb75cf20315", "var doc": ""}},
+	"timeformat":          {analyzer: timeformat.Analyzer, modified: map[string]string{"const docText": "58e69c30625566f3", "imports": "151253e8048ba2f8", "var Analyzer": "98c73bf0460252f1", "var doc": ""}},
+	"unmarshal":           {analyzer: unmarshal.Analyzer, modified: map[string]string{"const docText": "3ba75e69b9c4715b", "imports": "fe3c033b4532ed2c", "var Analyzer": "afde0be2bc6eb6da", "var doc": ""}},
+	"loopclosure":         {analyzer: loopclosure.Analyzer, modified: map[string]string{"const docText": "dc15b32653864087", "imports": "bc28e73c3eeebfe1", "var Analyzer": "a61f961cd4c4272a", "var doc": ""}},
+	"shadow":              {analyzer: shadow.Analyzer, modified: map[string]string{"const docText": "8b0555eecf2c7dc2", "imports": "595c1f2703b57436", "var Analyzer": "f84bdf7bf57f8e24", "var doc": ""}},
+	"tests":               {analyzer: tests.Analyzer, modified: map[string]string{"const docText": "0b447ff6adc5b0ba", "imports": "a8614376598935c9", "var Analyzer": "5a5390b2574197aa", "var doc": ""}},
+	"unreachable":         {analyzer: unreachable.Analyzer, modified: map[string]string{"const docText": "7d0065cfa3486f60", "imports": "8ba4d9d278d75efe", "var Analyzer": "51baae8d68bac523", "var doc": ""}},
+	"unusedresult":        {analyzer: unusedresult.Analyzer, modified: map[string]string{"const docText": "089531358032b7cc", "imports": "ccae39de5d5517af", "var Analyzer": "50c03614b2152d63", "var doc": ""}},
+	"waitgroup":           {analyzer: waitgroup.Analyzer, modified: map[string]string{"const docText": "4aefb6772a0fce39", "imports": "fd8eb04138eab7b9", "var Analyzer": "bb00086919047d7b", "var doc": ""}},
+}
+
+func TestGovetPassesFidelity(t *testing.T) {
+	root := modCacheDir(t, "golang.org/x/tools", xtoolsVersion)
+	verifyHash(t, root, "golang.org/x/tools", xtoolsVersion, goSumHash(t, "golang.org/x/tools", xtoolsVersion))
+	for _, name := range govetPasses {
+		t.Run(name, func(t *testing.T) {
+			upstream := filepath.Join(root, "go", "analysis", "passes", name)
+			tr := tree{
+				name:     "x/tools go/analysis/passes/" + name,
+				upstream: upstream,
+				copy:     filepath.Join("..", "..", name),
+				data:     []string{"testdata"},
+				modified: govetModified[name],
+				rewrite: [][2]string{
+					{"golang.org/x/tools/internal/", vxcNative + "xtools/"},
+					{"golang.org/x/tools/go/analysis/passes/" + name, strings.TrimSuffix(vxcNative, "internal/") + name},
+				},
+			}
+			lit, literal := literalDoc[name]
+			if literal {
+				file := name + ".go"
+				if lit.file != "" {
+					file = lit.file
+				}
+				tr.modified = map[string]map[string]string{file: lit.modified}
+				tr.dropped = []string{"//go:embed doc.go"}
+			}
+			compareTree(t, tr)
+			sameBytes(t, filepath.Join(root, "LICENSE"), filepath.Join("..", "..", name, "LICENSE"))
+			docUpstream, err := os.ReadFile(filepath.Join(upstream, "doc.go"))
+			if err != nil {
+				return
+			}
+			docCopy, err := os.ReadFile(filepath.Join(tr.copy, "doc.go"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			header, body, _ := bytes.Cut(docCopy, []byte("\n\n"))
+			if !strings.HasPrefix(string(header), "// Code generated from golang.org/x/tools@"+xtoolsVersion+"/go/analysis/passes/"+name+"/doc.go;") || !bytes.Equal(body, docUpstream) {
+				t.Errorf("doc.go is the analyzer's embedded documentation and must equal upstream after its generated header")
+			}
+			if literal && lit.analyzer.Doc != analyzerutil.MustExtractDoc(string(docUpstream), name) {
+				t.Errorf("the literal Doc of the port must be what upstream extracts from doc.go at init")
+			}
+		})
 	}
 }
 
@@ -199,6 +335,7 @@ func compareTree(t *testing.T, tr tree) {
 	for _, f := range cp {
 		got, gotDirectives := normalize(t, filepath.Join(tr.copy, f), nil)
 		exp, expDirectives := normalize(t, filepath.Join(tr.upstream, f), tr.rewrite)
+		expDirectives = slices.DeleteFunc(expDirectives, func(d string) bool { return slices.Contains(tr.dropped, d) })
 		if !slices.Equal(gotDirectives, expDirectives) {
 			t.Errorf("%s: directives differ: %v vs %v", f, gotDirectives, expDirectives)
 		}

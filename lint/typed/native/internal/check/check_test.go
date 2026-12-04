@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	upstream "github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/generated"
 	"golang.org/x/tools/go/analysis"
-	upstream "honnef.co/go/tools/analysis/facts/generated"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
 )
