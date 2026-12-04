@@ -4,6 +4,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
+// Package modernize runs the sub-analyzers of golang.org/x/tools modernize as one native linter.
 package modernize
 
 import (

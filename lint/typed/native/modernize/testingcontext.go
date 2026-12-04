@@ -88,8 +88,8 @@ calls:
 		if !ok {
 			continue
 		}
-		deferId, ok := defr.Call.Fun.(*ast.Ident)
-		if !ok || !soleUseIs(index, lhs[1], deferId) {
+		deferID, ok := defr.Call.Fun.(*ast.Ident)
+		if !ok || !soleUseIs(index, lhs[1], deferID) {
 			continue
 		}
 
