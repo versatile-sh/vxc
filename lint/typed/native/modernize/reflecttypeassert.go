@@ -64,11 +64,11 @@ func reflecttypeassert(pass *analysis.Pass) (any, error) {
 			continue
 		}
 
-		curRhs := cursorutil.UnparenEnclosing(curAssert)
-		if curRhs.ParentEdgeKind() != edge.AssignStmt_Rhs {
+		curRHS := cursorutil.UnparenEnclosing(curAssert)
+		if curRHS.ParentEdgeKind() != edge.AssignStmt_Rhs {
 			continue
 		}
-		assign := curRhs.Parent().Node().(*ast.AssignStmt)
+		assign := curRHS.Parent().Node().(*ast.AssignStmt)
 		if len(assign.Lhs) != 2 || len(assign.Rhs) != 1 ||
 			(assign.Tok != token.ASSIGN && assign.Tok != token.DEFINE) {
 			continue
