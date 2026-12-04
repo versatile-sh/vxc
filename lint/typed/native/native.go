@@ -35,6 +35,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/nilerr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilfunc"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilness"
+	"github.com/versatile-sh/vxc/lint/typed/native/nilnesserr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nlreturn"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
 	"github.com/versatile-sh/vxc/lint/typed/native/promlinter"
@@ -252,6 +253,7 @@ var Checks = []*analysis.Analyzer{
 	loopclosure.Analyzer,
 	nilfunc.Analyzer,
 	nilness.Analyzer,
+	nilnesserr.Analyzer,
 	reflectvaluecompare.Analyzer,
 	shift.Analyzer,
 	sigchanyzer.Analyzer,
