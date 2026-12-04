@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:3e5b2dc328c5 */}
+{/* i18n-section:28885939874a */}
 
 | Código de saída | Significado |
 |---|---|
@@ -15,7 +15,7 @@ source: "docs/configuration.md"
 | 2 | Uma falha, quaisquer que sejam os achados: veja abaixo |
 | 3 | Um erro numa configuração do golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`), como o golangci-lint 2.15.0 sai: veja abaixo; ou uma configuração de um linter hospedado que ele recusa (`gocritic`, `forbidigo`), informada pela própria execução |
 | 4 | A execução demorou mais que `-timeout` ou que o `run.timeout` de uma configuração do golangci-lint que ele lê, como o golangci-lint 2.15.0 sai: nada na saída padrão, `Timeout exceeded: try increasing it by passing --timeout option` no stderr; o padrão é sem limite |
-| 7 | Uma configuração de `revive` que o golangci-lint 2.15.0 recusa (uma regra desconhecida, um argumento que a regra não consegue ler), como ele sai |
+| 7 | Uma configuração de `revive` que o golangci-lint 2.15.0 recusa (uma regra desconhecida, um argumento que a regra não consegue ler), como ele sai; ou uma execução tipada com um erro de carga sem posição, registrado como `typechecking error: ...` na saída de erro, sem nada na saída padrão |
 
 Uma configuração do golangci-lint lida diretamente define o código de uma execução com achados por `run.issues-exit-code`, como o golangci-lint faz: `0` sai com 0 com os achados impressos, qualquer outro valor sai com ele (o sistema guarda os 8 bits baixos, então `-1` dá 255), e o valor é decodificado como o golangci-lint 2.15.0 o decodifica (`2.5` é 2, `true` é 1, `false` e `""` são 0, `"0x10"` é 16). Um valor que o golangci-lint recusa (`abc`, `"2.5"`, uma lista) é um erro de configuração, saída 3. Os linters delegados rodam com `--issues-exit-code=1`, então seus achados se juntam sob o mesmo código. O `vxlint migrate` lista um valor diferente de 1 como não suportado: o `vxc.yml` não tem essa configuração.
 
@@ -97,9 +97,9 @@ $ echo $?
 
 `errors=` nos totais conta arquivos que falharam ao carregar, não achados de nível `error`. Uma execução com `errors=0` e achados de nível error sai com 1. Para decidir aprovação ou falha, leia o código de saída; para contar achados por nível, leia `severity` no [JSON](/docs/guide/linter/output-formats#json).
 
-{/* i18n-section:98b16885c874 */}
+{/* i18n-section:0db809324090 */}
 
-## O que não existe
+## Não existe
 
-- Flag de limite, como um número máximo de avisos: defina uma regra como `error` para que ela faça a execução falhar.
+- Flag de limite além de `-max-warnings N`, que sai com 1 quando sobram mais de N avisos; para fazer uma regra falhar a execução, defina-a como `error`.
 - Flag que transforma avisos em falha.

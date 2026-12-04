@@ -1,10 +1,10 @@
 ---
 title: "Agentes de código"
-description: "Como um agente de código com IA deve rodar o vxlint, e o ciclo completo vxfmt, vxlint, vxtest: os comandos, a saída JSON, o código de saída, o AGENTS.md e um hook do Claude Code."
+description: "Como um agente de código com IA deve rodar o vxlint, e o ciclo completo de vxfmt e vxlint: os comandos, a saída JSON, o código de saída, o AGENTS.md e um hook do Claude Code."
 status: available
 ---
 
-{/* i18n-meta:bf69ef09d4bd */}
+{/* i18n-meta:f88d91f39a48 */}
 
 {/* i18n-section:37045a471d8d */}
 
@@ -124,21 +124,20 @@ Um hook `PostToolUse` roda o vxlint na pasta de cada arquivo Go que o Claude edi
 
 Alimentado com a entrada de uma edição em `internal/store/store.go`, o comando imprime os achados desse pacote com caminhos absolutos e sai com 2; para um pacote limpo ou um arquivo que não é Go, sai com 0. Rode `/hooks` no Claude Code para conferir que ele está registrado.
 
-{/* i18n-section:8f3757852056 */}
+{/* i18n-section:90d9e1dfbdde */}
 
 ## O ciclo completo
 
-vxlint, vxfmt e vxtest seguem o mesmo contrato para um agente: a saída padrão traz o resultado, a saída de erro o resumo, 0 é pronto, 1 é trabalho a fazer, 2 é falha do próprio comando. Rode-os do mais barato ao mais caro, depois de cada mudança:
+vxlint e vxfmt seguem o mesmo contrato para um agente: a saída padrão traz o resultado, a saída de erro o resumo, 0 é pronto, 1 é trabalho a fazer, 2 é falha do próprio comando. Rode-os do mais barato ao mais caro, depois de cada mudança:
 
 ```sh
-vxfmt -w . && vxlint -full-parse -format json . && vxtest
+vxfmt -w . && vxlint -full-parse -format json .
 ```
 
 | Passo | Custa | Saída 1 significa |
 |---|---|---|
 | `vxfmt -w .` | só os arquivos que não se sabe se estão formatados | (nunca com `-w`) |
 | `vxlint -full-parse -format json .` | bem menos de um segundo na maioria dos módulos | achados a corrigir |
-| `vxtest` | os testes que a mudança pode afetar | um teste ou build falhando |
 
 Um bloco para o AGENTS.md ou o CLAUDE.md:
 
@@ -148,11 +147,10 @@ Um bloco para o AGENTS.md ou o CLAUDE.md:
 From the module root, after every change to Go code:
 1. `vxfmt -w .` formats. Never format Go code by hand.
 2. `vxlint -full-parse -format json .` lints. Exit 1: fix each finding (file, line, col, rule, message).
-3. `vxtest` runs the tests the change can affect. Exit 1: fix the failing test.
-Exit 2 from any of them: the command failed; read stderr and fix what it names first.
+Exit 2 from either of them: the command failed; read stderr and fix what it names first.
 ```
 
-As páginas do formatador e do executor de testes trazem os detalhes de cada um: [vxfmt](/docs/guide/formatter/coding-agents), [vxtest](/docs/guide/test-runner/coding-agents).
+A página do formatador traz os detalhes dele: [vxfmt](/docs/guide/formatter/coding-agents).
 
 {/* i18n-section:34c42c9c5533 */}
 

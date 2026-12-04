@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	fmtconfig "github.com/versatile-sh/vxc/fmt/config"
 	fmtmigrate "github.com/versatile-sh/vxc/fmt/migrate"
@@ -18,6 +20,9 @@ import (
 
 type part struct {
 	tool, from, body string
+	also             []string
+	lint             *lintmigrate.Result
+	fmt              *fmtmigrate.Result
 }
 
 func migrateSuite(args []string, stdout, stderr io.Writer) int {
@@ -25,6 +30,7 @@ func migrateSuite(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	write := fs.Bool("write", false, "write vxc.yml into the directory (default: print it)")
 	force := fs.Bool("force", false, "with -write, replace the sections an existing vxc.yml already has")
+	strict := fs.Bool("strict", false, "exit 3 and write nothing when vxc.yml would not carry every linter, formatter and setting of the .golangci.yml")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: vxc migrate [flags] [dir]\n\nWrites one vxc.yml from the .vxlint.yml and .vxfmt.yml of dir, or, for a tool without one, from its .golangci.yml.")
 		fs.PrintDefaults()
@@ -44,8 +50,15 @@ func migrateSuite(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "vxc migrate:", err)
 		return 2
 	}
-	if len(parts) == 0 {
-		fmt.Fprintf(stderr, "vxc migrate: nothing to migrate in %s: no .vxlint.yml, .vxfmt.yml or .golangci.yml\n", dir)
+	cov := coverageOf(parts)
+	cov.report(stderr, parts)
+	if *strict && len(cov.lost) > 0 {
+		fmt.Fprintf(stderr, "vxc migrate: -strict: vxc.yml would not carry %s; nothing written\n", strings.Join(cov.lost, ", "))
+		return 3
+	}
+	if !slices.ContainsFunc(parts, func(p part) bool { return p.body != "" }) {
+		fmt.Fprintf(stderr, "vxc migrate: nothing to migrate in %s: no .vxlint.yml, .vxfmt.yml or .golangci.yml with a setting vxc runs\n", dir)
+		cov.verdict(stderr, parts, "")
 		return 1
 	}
 	target, err := config.SuitePath(dir)
@@ -59,6 +72,9 @@ func migrateSuite(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	for _, p := range parts {
+		if p.body == "" {
+			continue
+		}
 		if data, err = config.WithSection(target, data, p.tool, p.body, *force); err != nil {
 			fmt.Fprintln(stderr, "vxc migrate:", err)
 			return 2
@@ -67,13 +83,14 @@ func migrateSuite(args []string, stdout, stderr io.Writer) int {
 	}
 	if !*write {
 		_, _ = stdout.Write(data)
+		cov.verdict(stderr, parts, "")
 		return 0
 	}
 	if err := config.WriteFile(target, data); err != nil {
 		fmt.Fprintln(stderr, "vxc migrate:", err)
 		return 2
 	}
-	fmt.Fprintf(stderr, "wrote %s; the per-tool files it replaces can be deleted\n", target)
+	cov.verdict(stderr, parts, target)
 	return 0
 }
 
@@ -125,13 +142,17 @@ func lintFromGolangci(dir string) ([]part, error) {
 		modRoot = root
 	}
 	res, err := lintmigrate.Migrate(dir, modRoot)
-	if err != nil || res.Config == "" {
+	if err != nil || len(res.Sources) == 0 {
 		return nil, err
 	}
-	if resolved, _ := filepath.EvalSymlinks(dir); filepath.Dir(res.Path()) != resolved {
+	if resolved, _ := filepath.EvalSymlinks(dir); res.Config != "" && filepath.Dir(res.Path()) != resolved {
 		return nil, fmt.Errorf("the lint config belongs in %s; run vxc migrate there", filepath.Dir(res.Path()))
 	}
-	return []part{{tool: "lint", from: filepath.Join(dir, res.Sources[0].Path), body: res.Config}}, nil
+	var also []string
+	for _, src := range res.Sources[1:] {
+		also = append(also, filepath.Join(dir, src.Path))
+	}
+	return []part{{tool: "lint", from: filepath.Join(dir, res.Sources[0].Path), also: also, body: res.Config, lint: res}}, nil
 }
 
 func fmtFromGolangci(dir string) ([]part, error) {
@@ -139,9 +160,9 @@ func fmtFromGolangci(dir string) ([]part, error) {
 	if src == "" {
 		return nil, nil
 	}
-	res, err := fmtmigrate.Migrate(src)
-	if err != nil || res.Config == "" {
+	res, err := fmtmigrate.MigrateFmt(src)
+	if err != nil || res.Config == "" && len(res.Lost()) == 0 {
 		return nil, err
 	}
-	return []part{{tool: "fmt", from: src, body: res.Config}}, nil
+	return []part{{tool: "fmt", from: src, body: res.Config, fmt: res}}, nil
 }

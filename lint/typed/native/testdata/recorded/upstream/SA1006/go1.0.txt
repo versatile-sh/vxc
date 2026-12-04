@@ -18,8 +18,3 @@ SA1006 CheckUnsafePrintf/CheckUnsafePrintf.go:44:2..1363: "printf-style function
 SA1006 CheckUnsafePrintf/CheckUnsafePrintf.go:45:2..1422: "printf-style function with dynamic format string and no further arguments should use print-style function instead" category="" url="" fix "Use tb.Skip instead of (testing.TB).Skipf" [CheckUnsafePrintf/CheckUnsafePrintf.go:45:2..1419 -> "tb.Skip"]
 SA1006 CheckUnsafePrintf/CheckUnsafePrintf.go:47:2..1485: "printf-style function with dynamic format string and no further arguments should use print-style function instead" category="" url="" fix "Use errors.New instead of fmt.Errorf" [CheckUnsafePrintf/CheckUnsafePrintf.go:47:2..1482 -> "errors.New"]
 SA1006 CheckUnsafePrintf/CheckUnsafePrintf.go:52:2..1589: "printf-style function with dynamic format string and no further arguments should use print-style function instead" category="" url="" fix "Use nested.l.Print instead of (*log.Logger).Printf" [CheckUnsafePrintf/CheckUnsafePrintf.go:52:2..1586 -> "nested.l.Print"]
-ST1000 CheckUnsafePrintf/CheckUnsafePrintf.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-errcheck CheckUnsafePrintf/CheckUnsafePrintf.go:17:13..0: "Error return value of `fmt.Fprintf` is not checked" category="" url=""
-errcheck CheckUnsafePrintf/CheckUnsafePrintf.go:18:13..0: "Error return value of `fmt.Fprintf` is not checked" category="" url=""
-errcheck CheckUnsafePrintf/CheckUnsafePrintf.go:47:12..0: "Error return value of `fmt.Errorf` is not checked" category="" url=""
-varnamelen CheckUnsafePrintf/CheckUnsafePrintf.go:10:9..0: "parameter name 's' is too short for the scope of its usage" category="" url=""

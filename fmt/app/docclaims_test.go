@@ -136,23 +136,23 @@ func claims() []claim {
 				t.Fatalf("clean tree: %q %v", out, err)
 			}
 		}},
-		{doc, "| `-no-config` | Ignore `vxc.yml` and any `.vxfmt.yml`: gofmt with `-s` |", func(t *testing.T) {
+		{doc, "| `-no-config` | Ignore `vxc.yml` and any `.vxfmt.yml`: plain gofmt |", func(t *testing.T) {
 			t.Helper()
-			tr := newTree(t, map[string]string{".git/HEAD": "", "a.go": unsimplified, "vxc.yml": "fmt:\n  enable: [gofmt]\n  settings:\n    gofmt:\n      simplify: false\n"})
+			tr := newTree(t, map[string]string{".git/HEAD": "", "a.go": unsimplified, "vxc.yml": "fmt:\n  enable: [gofmt]\n  settings:\n    gofmt:\n      simplify: true\n"})
 			out, _, err := tr.run("", "a.go")
-			if err != nil || out != unsimplified {
+			if err != nil || out != simplified {
 				t.Fatalf("with the config: %q %v", out, err)
 			}
 			out, _, err = tr.run("", "-no-config", "a.go")
-			if err != nil || out != simplified {
+			if err != nil || out != unsimplified {
 				t.Fatalf("-no-config: %q %v", out, err)
 			}
 		}},
-		{doc, "Without a file, vxfmt runs gofmt with `-s`.", func(t *testing.T) {
+		{doc, "Without a file, vxfmt runs gofmt without `-s`, as `golangci-lint fmt` does with no config.", func(t *testing.T) {
 			t.Helper()
 			tr := newTree(t, map[string]string{"a.go": unsimplified})
 			out, _, err := tr.run("", "a.go")
-			if err != nil || out != simplified {
+			if err != nil || out != unsimplified {
 				t.Fatalf("got %q %v", out, err)
 			}
 		}},

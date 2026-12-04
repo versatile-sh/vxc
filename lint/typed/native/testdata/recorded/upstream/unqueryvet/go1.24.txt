@@ -15,4 +15,3 @@ unqueryvet basic/unqueryvet.go:88:12..0: "avoid SELECT * - explicitly specify ne
 unqueryvet basic/unqueryvet.go:93:12..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet basic/unqueryvet.go:97:12..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
 unqueryvet clean/clean.go:6:11..0: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability" category="" url=""
-varnamelen basic/unqueryvet.go:34:2..0: "variable name 'db' is too short for the scope of its usage" category="" url=""

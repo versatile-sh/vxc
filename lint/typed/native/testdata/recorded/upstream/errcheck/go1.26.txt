@@ -1,18 +1,3 @@
-S1005 chan.go:35:2..819: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [chan.go:35:2..819 -> "err3 := <-errChan"]
-S1005 chan.go:39:2..886: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [chan.go:39:2..886 -> "<-errChan"]
-S1005 chan.go:41:2..957: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [chan.go:41:2..957 -> "_ = <-errChan"]
-S1005 chan.go:42:2..994: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [chan.go:42:2..994 -> "<-customErrChan"]
-S1005 chan.go:44:2..1059: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [chan.go:44:2..1059 -> "<-ptrErrChan"]
-S1005 chan.go:48:2..1182: "unnecessary assignment to the blank identifier" category="" url="" fix "Simplify channel receive operation" [chan.go:48:2..1182 -> "<-intChan"]
-S1005 chan.go:50:2..1220: "unnecessary assignment to the blank identifier" category="" url="" fix "Remove assignment to blank identifier" [chan.go:50:2..1220 -> "_ = <-intChan"]
-SA1019 main.go:147:2..3154: "math/rand.Read has been deprecated since Go 1.20 because it shouldn't be used: For almost all use cases, [crypto/rand.Read] is more appropriate. If a deterministic source is required, use [math/rand/v2.ChaCha8.Read]. " category="" url=""
-SA1019 main.go:148:2..3171: "math/rand.Read has been deprecated since Go 1.20 because it shouldn't be used: For almost all use cases, [crypto/rand.Read] is more appropriate. If a deterministic source is required, use [math/rand/v2.ChaCha8.Read]. " category="" url=""
-SA1019 main_test.go:82:2..1969: "math/rand.Read has been deprecated since Go 1.20 because it shouldn't be used: For almost all use cases, [crypto/rand.Read] is more appropriate. If a deterministic source is required, use [math/rand/v2.ChaCha8.Read]. " category="" url=""
-SA1019 main_test.go:83:2..1986: "math/rand.Read has been deprecated since Go 1.20 because it shouldn't be used: For almost all use cases, [crypto/rand.Read] is more appropriate. If a deterministic source is required, use [math/rand/v2.ChaCha8.Read]. " category="" url=""
-ST1003 sha3.go:14:6..168: "should not use underscores in Go names; func ignoreSHA3_SHAKE should be ignoreSHA3SHAKE" category="" url=""
-ST1019 main.go:7:2..57: "package \"math/rand\" is being imported more than once" category="" url="" related main.go:8:2..76 "other import of \"math/rand\""
-ST1019 main_test.go:6:2..61: "package \"math/rand\" is being imported more than once" category="" url="" related main_test.go:7:2..80 "other import of \"math/rand\""
-ST1021 main.go:69:1..1173: "comment on exported type ErrorMakerInterface should be of the form \"ErrorMakerInterface ...\" (with optional leading article)" category="" url=""
 errcheck chan.go:10:2..0: "Error return value is not checked" category="" url=""
 errcheck chan.go:11:3..0: "Error return value is not checked" category="" url=""
 errcheck chan.go:12:2..0: "Error return value is not checked" category="" url=""
@@ -54,41 +39,3 @@ errcheck main_test.go:75:6..0: "Error return value is not checked" category="" u
 errcheck main_test.go:76:9..0: "Error return value is not checked" category="" url=""
 errcheck main_test.go:86:13..0: "Error return value of `os.ReadFile` is not checked" category="" url=""
 errcheck main_test.go:89:19..0: "Error return value of `emiw.MakeNilError` is not checked" category="" url=""
-nilness main.go:127:10..0: "nil dereference in type assertion" category="nilderef" url=""
-nilness main.go:128:9..0: "nil dereference in type assertion" category="nilderef" url=""
-nilness main.go:156:19..0: "nil dereference in dynamic method call" category="nilderef" url=""
-nilness main_test.go:62:10..0: "nil dereference in type assertion" category="nilderef" url=""
-nilness main_test.go:63:9..0: "nil dereference in type assertion" category="nilderef" url=""
-nilness main_test.go:89:19..0: "nil dereference in dynamic method call" category="nilderef" url=""
-nlreturn main.go:14:2..0: "return with no blank line before" category="" url="" fix "" [main.go:14:2..163 -> "\n"]
-nlreturn main.go:19:2..0: "return with no blank line before" category="" url="" fix "" [main.go:19:2..272 -> "\n"]
-nlreturn main.go:24:2..0: "return with no blank line before" category="" url="" fix "" [main.go:24:2..362 -> "\n"]
-nlreturn main.go:61:2..0: "return with no blank line before" category="" url="" fix "" [main.go:61:2..1022 -> "\n"]
-nlreturn main.go:66:2..0: "return with no blank line before" category="" url="" fix "" [main.go:66:2..1134 -> "\n"]
-nlreturn main2.go:12:2..0: "return with no blank line before" category="" url="" fix "" [main2.go:12:2..281 -> "\n"]
-unparam main_test.go:12:15..0: "TestFunc - tt is unused" category="" url=""
-varnamelen chan.go:29:2..0: "variable name 'ok' is too short for the scope of its usage" category="" url=""
-varnamelen main.go:117:2..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
-varnamelen main.go:126:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
-varnamelen main.go:127:2..0: "variable name 's1' is too short for the scope of its usage" category="" url=""
-varnamelen main.go:129:2..0: "variable name 's2' is too short for the scope of its usage" category="" url=""
-varnamelen main.go:131:2..0: "variable name 'ok' is too short for the scope of its usage" category="" url=""
-varnamelen main.go:131:2..0: "variable name 's3' is too short for the scope of its usage" category="" url=""
-varnamelen main_test.go:52:2..0: "variable name 'z' is too short for the scope of its usage" category="" url=""
-varnamelen main_test.go:61:6..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
-varnamelen main_test.go:62:2..0: "variable name 's1' is too short for the scope of its usage" category="" url=""
-varnamelen main_test.go:64:2..0: "variable name 's2' is too short for the scope of its usage" category="" url=""
-varnamelen main_test.go:66:2..0: "variable name 'ok' is too short for the scope of its usage" category="" url=""
-varnamelen main_test.go:66:2..0: "variable name 's3' is too short for the scope of its usage" category="" url=""
-wastedassign chan.go:40:5..0: "assigned to ok, but reassigned without using the value" category="" url=""
-wastedassign chan.go:43:5..0: "assigned to ok, but reassigned without using the value" category="" url=""
-wastedassign chan.go:45:5..0: "assigned to ok, but never used afterwards" category="" url=""
-wastedassign chan.go:49:5..0: "assigned to ok2, but never used afterwards" category="" url=""
-wastedassign main.go:127:2..0: "assigned to s1, but reassigned without using the value" category="" url=""
-wastedassign main.go:129:2..0: "assigned to s2, but reassigned without using the value" category="" url=""
-wastedassign main.go:131:2..0: "assigned to s3, but reassigned without using the value" category="" url=""
-wastedassign main.go:131:6..0: "assigned to ok, but reassigned without using the value" category="" url=""
-wastedassign main_test.go:62:2..0: "assigned to s1, but reassigned without using the value" category="" url=""
-wastedassign main_test.go:64:2..0: "assigned to s2, but reassigned without using the value" category="" url=""
-wastedassign main_test.go:66:2..0: "assigned to s3, but reassigned without using the value" category="" url=""
-wastedassign main_test.go:66:6..0: "assigned to ok, but reassigned without using the value" category="" url=""

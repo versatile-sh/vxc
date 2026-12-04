@@ -113,10 +113,15 @@ Migrated (108)
 
 Partial (0)
 
-Unsupported: keep running the original linter for these (1)
-  (every other linter): enable-all or default all turns on linters vxlint does not have
+Unsupported: keep running the original linter for these (6)
+  zerologlint: keep running golangci-lint for it
+  musttag: keep running golangci-lint for it
+  wrapcheck: keep running golangci-lint for it
+  wsl_v5: keep running golangci-lint for it
+  tagliatelle: keep running golangci-lint for it
+  exhaustruct_v5: keep running golangci-lint for it
 
-Totals: migrated=108 partial=0 unsupported=1
+Totals: migrated=108 partial=0 unsupported=6
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -248,3 +253,6 @@ typed:
   - wsl
 typed-options:
   staticcheck: {}
+max-same-issues: 3
+max-issues-per-linter: 50
+generated: strict

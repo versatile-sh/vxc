@@ -280,7 +280,7 @@ func stditerators(pass *analysis.Pass) (any, error) {
 
 func methodGoVersion(pkgpath, recvtype, method string) (stdlib.Version, error) {
 
-	for _, sym := range stdlib.PackageSymbols[pkgpath] {
+	for _, sym := range stdlib.PackageSymbols()[pkgpath] {
 		if sym.Kind == stdlib.Method {
 			_, recv, name := sym.SplitMethod()
 			if recv == recvtype && name == method {

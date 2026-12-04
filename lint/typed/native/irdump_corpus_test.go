@@ -52,7 +52,7 @@ func TestTheIRCopyBuildsWhatUpstreamBuildsOnAllTheTestDataOfUpstream(t *testing.
 	for _, d := range dirs {
 		f := fixture{set: "module cache", check: filepath.Base(filepath.Dir(filepath.Dir(d))), version: filepath.Base(d), dir: d}
 		dir := f.module(t)
-		vs, err := irCompareAll(t, dir, loader(dir), irModes)
+		vs, err := irCompareAll(t, dir, loader(t, dir), irModes)
 		if err != nil {
 			unloaded++
 			t.Logf("%s/%s not compared: %.200s", f.check, f.version, err.Error())

@@ -17,9 +17,7 @@ import (
 
 const namedresultSpecRoot = "../rules/namedresult/testdata/spec"
 
-var namedresultDivergences = map[string]string{
-	"29-type-error": "#528: with only a syntax rule enabled vxlint runs no type check, so it prints the import typecheck issue but not the type error of the same package; with a typed analyzer (-typed govet) it prints both, as golangci-lint does",
-}
+var namedresultDivergences = map[string]string{}
 
 var namedresultFailures = map[string]string{
 	"17-report-error-in-defer-quoted-hex-string": "as bool",

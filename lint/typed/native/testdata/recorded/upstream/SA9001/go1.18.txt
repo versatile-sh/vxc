@@ -1,3 +1,1 @@
 SA9001 CheckDubiousDeferInChannelRangeLoop/generics.go:6:3..82: "defers in this range loop won't run unless the channel gets closed" category="" url=""
-ST1000 CheckDubiousDeferInChannelRangeLoop/generics.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-nilness CheckDubiousDeferInChannelRangeLoop/generics.go:5:2..0: "receive from nil channel" category="nilderef" url=""
