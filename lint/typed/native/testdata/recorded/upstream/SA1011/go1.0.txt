@@ -1,0 +1,1 @@
+SA1011 checkStdlibUsageUTF8Cutset/checkStdlibUsageUTF8Cutset.go:6:39..87: "argument is not a valid UTF-8 encoded string" category="" url=""

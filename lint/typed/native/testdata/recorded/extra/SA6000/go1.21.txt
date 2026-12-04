@@ -1,0 +1,1 @@
+SA6000 loopvar/loopvar.go:15:3..251: "calling regexp.MatchString in a loop has poor performance, consider using regexp.Compile" category="" url=""

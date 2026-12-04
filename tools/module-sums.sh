@@ -2,10 +2,11 @@
 # module-sums.sh               every module resolves outside the workspace: go mod verify and go mod tidy -diff with GOWORK=off
 # module-sums.sh served X.Y.Z  after the tags are pushed: the module each vxc tag serves has the hash every go.sum of the repository holds
 set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
 cd "$(git rev-parse --show-toplevel)"
 base=github.com/versatile-sh/vxc
 export GOWORK=off GOPRIVATE=${GOPRIVATE-github.com/versatile-sh} GOPROXY=${GOPROXY:-direct}
-mods=$(sed -n '/^use (/,/^)/p' go.work | grep -oE '\./[^ ]+' | sed 's#^\./##')
+mods=$("$here/modules.sh" | cut -d' ' -f2)
 fail=0
 
 case ${1:-check} in

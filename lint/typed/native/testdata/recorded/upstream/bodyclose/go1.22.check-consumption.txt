@@ -1,0 +1,7 @@
+bodyclose consumption/consumption.go:105:23..0: "response body must be closed and consumed" category="" url=""
+bodyclose consumption/consumption.go:117:23..0: "response body must be closed and consumed" category="" url=""
+bodyclose consumption/consumption.go:143:23..0: "response body must be closed and consumed" category="" url=""
+bodyclose consumption/consumption.go:152:23..0: "response body must be closed and consumed" category="" url=""
+bodyclose consumption/consumption.go:166:23..0: "response body must be closed and consumed" category="" url=""
+bodyclose consumption/consumption.go:180:21..0: "response body must be closed and consumed" category="" url=""
+bodyclose consumption/consumption.go:189:21..0: "response body must be closed and consumed" category="" url=""

@@ -18,7 +18,8 @@ vxfmt migrate -format json
 |---|---|
 | gci v0.13.7 and goimports of x/tools v0.52.0, embedded | gci v0.14.0 and x/tools v0.53.0, the standalone tools' versions |
 | gofumpt with an empty module path | gofumpt with each file's go.mod, as the gofumpt command does; set `module-path` to pin one |
-| golines, swaggo | not supported; `migrate` reports them |
+| golines | the pinned golines v0.16.0, the version golangci-lint embeds, ported to the token stream; `formatters.settings.golines` carries over |
+| swaggo | not supported; `migrate` reports it |
 
 ## From the commands
 

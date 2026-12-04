@@ -18,5 +18,3 @@ SA5008 CheckStructTags/CheckStructTags.go:68:8..2626: "invalid XML tag: name \"f
 SA5008 CheckStructTags2/CheckStructTags2.go:4:10..66: "duplicate struct tag \"choice\"" category="" url=""
 SA5008 CheckStructTags2/CheckStructTags2.go:5:10..168: "duplicate struct tag \"optional-value\"" category="" url=""
 SA5008 CheckStructTags2/CheckStructTags2.go:6:10..240: "duplicate struct tag \"default\"" category="" url=""
-ST1000 CheckStructTags/CheckStructTags.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckStructTags2/CheckStructTags2.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""

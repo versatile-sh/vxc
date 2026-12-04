@@ -30,6 +30,29 @@ func V2(cfg map[string]any) bool {
 	return v == "2"
 }
 
+// CustomPlugins returns the linters, among names, that the config declares as golangci-lint custom plugins
+// (`linters.settings.custom` in version 2, `linters-settings.custom` in version 1), in names' order.
+func CustomPlugins(cfg map[string]any, names []string) []string {
+	var custom map[string]any
+	if l, ok := cfg["linters"].(map[string]any); ok {
+		if s, ok := l["settings"].(map[string]any); ok {
+			custom, _ = s["custom"].(map[string]any)
+		}
+	}
+	if custom == nil {
+		if s, ok := cfg["linters-settings"].(map[string]any); ok {
+			custom, _ = s["custom"].(map[string]any)
+		}
+	}
+	var out []string
+	for _, n := range names {
+		if _, ok := custom[n]; ok {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 // DelegateConfig returns cfg as YAML with its linter selection narrowed to linters and, in version 2, its formatters
 // to those named in linters; settings, exclusions, issues and run options stay as they are.
 func DelegateConfig(cfg map[string]any, linters []string) ([]byte, error) {

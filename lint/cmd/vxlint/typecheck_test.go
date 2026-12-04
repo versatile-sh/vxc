@@ -17,8 +17,7 @@ import (
 )
 
 var typecheckDivergences = map[string]string{
-	"import-and-type-govet": "#334: an unresolved import fails the typed load, so the type error of the same package is not reported",
-	"import-whitespace":     "#334: an unresolved import fails the typed load (exit 2), so a hosted syntax-mode analyzer does not lint the package",
+	"import-whitespace": "#334: an unresolved import fails the typed load (exit 2), so a hosted syntax-mode analyzer does not lint the package",
 }
 
 var golangciLinter = map[string]string{"blank-assign": "dogsled", "no-init": "gochecknoinits", "max-line-length": "lll", "named-result": "nonamedreturns"}

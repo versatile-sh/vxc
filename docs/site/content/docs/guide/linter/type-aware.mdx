@@ -6,21 +6,27 @@ status: available
 
 `vxlint -typed a,b` runs `go/analysis` analyzers on packages that the Tier T engine type-checks, next to the syntax rules. `typed: [a, b]` in `.vxlint.yml` does the same, and `-rules none -typed all` runs only the typed analyzers.
 
-## Analyzers
+## What runs
 
-| Analyzer | Same findings as |
+`-typed` takes the name of a linter or a group. The groups are `govet` (the go vet passes golangci-lint's `govet` runs by default), `staticcheck` (the SA, S, ST and QF checks golangci-lint enables by default) and `versatile` (`errstring` and `noskipenv`). Every other linter runs under its golangci-lint name, so a `.golangci.yml` that enables it runs it.
+
+Each linter has one of these statuses in the [linter coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md), a table generated from the code and checked by a test:
+
+| Status | Meaning |
 |---|---|
-| `copylocks`, `errorsas`, `lostcancel`, `nilness`, `printf`, `unusedresult` | golangci-lint 2.15.0 with `govet` and only these analyzers |
-| `copylocks`, `errorsas`, `lostcancel`, `printf`, `unusedresult` | `go vet` with the same analyzers |
-| The 95 SA checks (`-typed staticcheck`) | `staticcheck -checks 'SA*'` 2026.2.2, and golangci-lint with `staticcheck` and `checks: ["SA*"]` |
-| `errstring`, `noskipenv` | the earlier Versatile rule set |
+| native | vxc reimplemented it; the findings equal the original's by conformance |
+| hosted | The upstream `go/analysis` code runs unmodified in the typed engine |
+| partial | Some checks or options are covered; the note says which |
+| missing | Not covered; vxlint hands it to golangci-lint when one is installed |
 
-The parity tests compare every finding, position and message on cobra, etcd and prometheus, with violations seeded into a sample of packages, including a printf wrapper in one package called from another. `//nolint:govet` silences the six `govet` analyzers and `//nolint:staticcheck` the SA checks.
+The table also names the upstream module, its version and its licence for every linter, and the settings each one reads through `typed-options`. The parity tests compare every finding, position and message with the original tool on cobra, etcd and prometheus with violations seeded into a sample of packages. `//nolint:govet` silences the go vet passes and `//nolint:staticcheck` the staticcheck checks, as in golangci-lint.
+
+To see where a native port and its hosted upstream differ in speed, `-typed-off native` runs the ported checks on their hosted analyzers, and `-typed-off native:<check>` does it for one; the findings are the same. The other values of `-typed-off` switch engine optimisations off for measurement, and are listed in the [CLI reference](/docs/guide/linter/cli).
 
 ## How it stays cheap
 
 - Each package is type-checked alone, against the export data of its direct dependencies. Dependencies are checked by signature only, unless an enabled analyzer needs their facts (`printf`, and `lostcancel` through `ctrlflow`).
-- Export data, facts and findings are kept per package in a cache under the user cache directory (`-cache-dir`, `-no-cache`), keyed by file contents, the Go version, the build environment, the analyzers and the vxlint build, never by modification time.
+- Export data, facts and findings are kept per package in a cache under the user cache directory (`-cache-dir`, `-no-cache`), keyed by file contents, the Go version, the build environment, the analyzers and the vxlint build, never by modification time. The cache, its two typed tiers and how to share it between machines: [Cache](/docs/guide/linter/cache).
 - A dependency enters its dependents' keys through a hash of its API and facts, so an edit inside a function body re-checks only that package.
 - A package that imports nothing an enabled analyzer looks for (`errors` for `errorsas`, `context` for `lostcancel`, `testing` for `noskipenv`) is not analysed for findings.
 - The `go list` result is cached too, keyed on the module files and the content of every `.go` file.

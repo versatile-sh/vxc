@@ -1,0 +1,1 @@
+SA1007 CheckURLs/CheckURLs.go:7:12..78: "\":\" is not a valid URL: parse \":\": missing protocol scheme" category="" url=""

@@ -3,8 +3,8 @@
 package native_test
 
 import (
+	upir "github.com/versatile-sh/vxc/tools/staticcheck/go/ir"
 	"golang.org/x/tools/go/analysis"
-	upir "honnef.co/go/tools/go/ir"
 
 	vxir "github.com/versatile-sh/vxc/lint/typed/native/ir"
 )

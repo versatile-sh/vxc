@@ -27,7 +27,7 @@ func TestArguments(t *testing.T) {
 		{name: "removed schedule flag", files: map[string]string{"m.go": undoc}, args: []string{"-schedule", "pool", "."}, exit: 2, stderr: []string{"flag provided but not defined: -schedule"}},
 		{name: "unknown format", files: map[string]string{"m.go": undoc}, args: []string{"-format", "xml", "."}, exit: 2, stderr: []string{`unknown format "xml"`, "text, json, sarif, github"}},
 		{name: "unknown rule", files: map[string]string{"m.go": undoc}, args: []string{"-rules", "nope", "."}, exit: 2, stderr: []string{`unknown rule "nope"`}},
-		{name: "empty rule list means the enabled rules", files: map[string]string{"m.go": undoc}, args: []string{"-rules", "", "."}, exit: 1, stdout: []string{"m.go:3:6"}},
+		{name: "empty rule list means the enabled rules", files: map[string]string{"m.go": undoc, ".vxlint.yml": "rules: {}\n"}, args: []string{"-rules", "", "."}, exit: 1, stdout: []string{"m.go:3:6"}},
 		{name: "help exits cleanly", files: map[string]string{"m.go": undoc}, args: []string{"-h"}, exit: 0, stderr: []string{"usage: vxlint"}},
 		{name: "config and no-config together", files: map[string]string{"m.go": undoc}, args: []string{"-config", "x.yml", "-no-config", "."}, exit: 2, stderr: []string{"cannot be used together"}},
 		{name: "unreadable format flag value with a space", files: map[string]string{"m.go": undoc}, args: []string{"-format", "json ", "."}, exit: 2, stderr: []string{"unknown format"}},
