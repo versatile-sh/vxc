@@ -30,3 +30,13 @@ func TestRelevant(t *testing.T) {
 		}
 	}
 }
+
+func TestRelevantWhenTheDirectiveNamesTheRunningHostedLinter(t *testing.T) {
+	running := func(rule string) bool { return rule == "forbidigo" }
+	if !nolint.Relevant([]byte("x() //nolint:forbidigo // why\n"), running) {
+		t.Fatal("a //nolint:forbidigo directive is not relevant while forbidigo runs")
+	}
+	if nolint.Relevant([]byte("x() //nolint:errcheck\n"), running) {
+		t.Fatal("a //nolint:errcheck directive is relevant while only forbidigo runs")
+	}
+}

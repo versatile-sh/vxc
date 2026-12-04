@@ -1,0 +1,2 @@
+SA4006 cgo/cgo.go:11:2..11:13: "this value of v is never used" category="" url=""
+SA4006 cgo/cgo.go:9:2..9:24: "this value of r is never used" category="" url=""

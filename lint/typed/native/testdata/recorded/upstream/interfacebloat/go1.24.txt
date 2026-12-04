@@ -1,0 +1,5 @@
+interfacebloat a.go:18:8..0: "the interface has more than 10 methods: 11" category="" url=""
+interfacebloat a.go:33:18..0: "the interface has more than 10 methods: 11" category="" url=""
+interfacebloat a.go:3:16..0: "the interface has more than 10 methods: 11" category="" url=""
+interfacebloat a.go:50:6..0: "the interface has more than 10 methods: 11" category="" url=""
+interfacebloat a.go:88:2..0: "the interface has more than 10 methods: 11" category="" url=""

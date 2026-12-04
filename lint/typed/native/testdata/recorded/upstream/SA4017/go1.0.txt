@@ -1,0 +1,5 @@
+SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:11:2..110: "Replace doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:12:2..159: "foo doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:13:2..229: "baz doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls.go:21:2..420: "WithContext doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 CheckSideEffectFreeCalls/CheckSideEffectFreeCalls_test.go:9:2..107: "Replace doesn't have side effects and its return value is ignored" category="" url=""

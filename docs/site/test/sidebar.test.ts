@@ -4,7 +4,7 @@ import type * as PageTree from "fumadocs-core/page-tree";
 import { docsTree } from "../app/lib/sections";
 import { readPages } from "../src/pages";
 
-const names = { introduction: "Introduction", configure: "Configure and integrate", features: "Features", migration: "Migration", reference: "Reference", resources: "Resources", contribute: "Contribute", overview: "Overview", rules: "Rules", results: "All benchmark results" };
+const names = { introduction: "Introduction", configure: "Configure and integrate", features: "Features", migration: "Migration", reference: "Reference", resources: "Resources", contribute: "Contribute", overview: "Overview", rules: "Rules", linters: "Linters", results: "All benchmark results" };
 const visible = readPages(join(import.meta.dir, "../content/docs")).filter((p) => p.lang === "en");
 const tree: PageTree.Root = { name: "docs", children: visible.map((p) => ({ type: "page", name: p.title, url: p.url })) };
 const sidebar = docsTree(tree, "", names);

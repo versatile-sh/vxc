@@ -1,3 +1,2 @@
 S1033 CheckGuardedDelete/LintGuardedDelete.go:20:2..324: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [CheckGuardedDelete/LintGuardedDelete.go:20:2..376 -> "delete(m, key)"]
 S1033 CheckGuardedDelete/LintGuardedDelete.go:5:2..78: "unnecessary guard around call to delete" category="" url="" fix "Remove guard" [CheckGuardedDelete/LintGuardedDelete.go:5:2..128 -> "delete(m, 0)"]
-varnamelen CheckGuardedDelete/LintGuardedDelete.go:4:9..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""

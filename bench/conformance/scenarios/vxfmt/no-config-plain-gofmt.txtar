@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: golangci-fmt
+category: edge
+tags: vxfmt golangci no-config
+summary: with no configuration vxfmt runs plain gofmt, as golangci-lint fmt does: -s simplifications are left alone
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+type P struct{ X int }
+
+var _ = []P{P{1}}
+
+func G(s []int) []int { return s[1:len(s)] }

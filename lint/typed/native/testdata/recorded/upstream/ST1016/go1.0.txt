@@ -1,4 +1,2 @@
-ST1006 CheckReceiverNamesIdentical/CheckReceiverNames.go:10:7..0: "receiver name should not be an underscore, omit the name if it is unused" category="" url=""
-ST1006 CheckReceiverNamesIdentical/CheckReceiverNames.go:11:7..0: "receiver name should be a reflection of its identity; don't use generic names such as \"this\" or \"self\"" category="" url=""
 ST1016 CheckReceiverNamesIdentical/CheckReceiverNames.go:13:15..0: "methods on the same type should have the same receiver name (seen 1x \"bar\", 1x \"meow\")" category="" url=""
 ST1016 CheckReceiverNamesIdentical/CheckReceiverNames.go:6:13..0: "methods on the same type should have the same receiver name (seen 1x \"self\", 1x \"y\", 2x \"x\")" category="" url=""

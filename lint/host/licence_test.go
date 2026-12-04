@@ -20,6 +20,7 @@ var copyleft = regexp.MustCompile(`(?i)mozilla public license|gnu (affero |lesse
 var denied = []string{
 	"github.com/hashicorp/go-immutable-radix/v2",
 	"github.com/hashicorp/go-version",
+	"github.com/hashicorp/golang-lru",
 	"github.com/hashicorp/golang-lru/v2",
 	"github.com/hashicorp/hcl",
 	"github.com/go-sql-driver/mysql",
@@ -38,7 +39,7 @@ func isDenied(path string) bool {
 }
 
 // TestModuleFilesNameNoCopyleftModule fails when a go.mod, go.sum or go.work.sum line names a denied module or one whose
-// requirement graph, unpruned and read from the module cache, reaches one.
+// own go.mod, read from the module cache, requires one; deeper edges are not loaded by a pruned module graph.
 func TestModuleFilesNameNoCopyleftModule(t *testing.T) {
 	root, err := filepath.Abs("../..")
 	if err != nil {
@@ -61,6 +62,52 @@ func TestModuleFilesNameNoCopyleftModule(t *testing.T) {
 		} else if via != "" {
 			t.Errorf("%s names %s, whose requirement graph reaches %s on the copyleft deny list", e.file, e.mod, via)
 		}
+	}
+}
+
+// TestGoSumModulesCarryNoCopyleftLicence fails when the licence file of any module a go.sum holds a zip hash for, found
+// in the module cache, names an MPL, GPL, LGPL or AGPL licence, whether or not a binary links the module.
+func TestGoSumModulesCarryNoCopyleftLicence(t *testing.T) {
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache := strings.TrimSpace(goEnv(t, "GOMODCACHE"))
+	named, _ := moduleFileEntries(t, root)
+	checked := map[module.Version]bool{}
+	cached := 0
+	for _, e := range named {
+		if !strings.HasSuffix(e.file, "go.sum") || checked[e.mod] {
+			continue
+		}
+		checked[e.mod] = true
+		escPath, err := module.EscapePath(e.mod.Path)
+		if err != nil {
+			continue
+		}
+		escVersion, err := module.EscapeVersion(e.mod.Version)
+		if err != nil {
+			continue
+		}
+		files, _ := filepath.Glob(filepath.Join(cache, escPath+"@"+escVersion, "*"))
+		if len(files) > 0 {
+			cached++
+		}
+		for _, f := range files {
+			base := strings.ToUpper(filepath.Base(f))
+			if !strings.HasPrefix(base, "LICEN") && !strings.HasPrefix(base, "COPYING") {
+				continue
+			}
+			if text, err := os.ReadFile(f); err == nil && copyleft.Match(text) {
+				t.Errorf("%s names %s and %s names an MPL or GPL licence", e.file, e.mod, filepath.Base(f))
+			}
+		}
+	}
+	if len(checked) == 0 {
+		t.Fatal("no go.sum line found")
+	}
+	if cached*10 < len(checked)*9 {
+		t.Fatalf("only %d of %d go.sum modules are in the module cache; run go mod download first", cached, len(checked))
 	}
 }
 
@@ -159,13 +206,9 @@ func (r *reacher) reaches(m module.Version) (string, error) {
 	}
 	r.memo[m] = ""
 	for _, req := range f.Require {
-		via, err := r.reaches(req.Mod)
-		if err != nil && !errors.Is(err, errNotCached) {
-			return "", err
-		}
-		if via != "" {
-			r.memo[m] = via
-			return via, nil
+		if isDenied(req.Mod.Path) {
+			r.memo[m] = req.Mod.Path
+			return req.Mod.Path, nil
 		}
 	}
 	return "", nil

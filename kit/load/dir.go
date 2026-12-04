@@ -21,14 +21,16 @@ type sourceInfo struct {
 
 func (l *loader) read(p *Package) *sourceInfo {
 	id, fp, cached := l.cacheKey(p.Dir)
+	scope := ""
 	info, ok := (*sourceInfo)(nil), false
 	if cached {
-		info, ok = readCache(l.idx, id, fp, p)
+		scope = l.dirScope(p.Dir, p.Module)
+		info, ok = readCache(l.idx, scope, id, fp, p)
 	}
 	if !ok {
 		info = l.readDir(p)
 		if cached {
-			writeCache(l.idx, id, fp, p, info)
+			writeCache(l.idx, scope, id, fp, p, info)
 		}
 	}
 	var err error

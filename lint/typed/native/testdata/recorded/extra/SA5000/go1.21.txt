@@ -1,0 +1,5 @@
+SA5000 nilmap/nilmap.go:34:2..431: "assignment to nil map" category="" url=""
+SA5000 nilmap/nilmap.go:41:2..498: "assignment to nil map" category="" url=""
+SA5000 nilmap/nilmap.go:46:2..547: "assignment to nil map" category="" url=""
+SA5000 nilmap/nilmap.go:51:2..607: "assignment to nil map" category="" url=""
+SA5000 nilmap/nilmap.go:5:2..67: "assignment to nil map" category="" url=""

@@ -1,16 +1,3 @@
-ST1000 alias/alias.go:1:1..13: "at least one file in a package should have a package comment" category="" url=""
-ST1000 assigned/assigned.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 common/common.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 const/const.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 embedded/embedded.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 exclusions/exclusions.go:1:1..18: "at least one file in a package should have a package comment" category="" url=""
-ST1000 global/global.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 global/global_usage.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 initialism/initialism.go:1:1..47: "package comment should be of the form \"Package initialism...\"" category="" url=""
-ST1000 struct/struct.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
-ST1000 underlying/type_casting.go:1:1..18: "at least one file in a package should have a package comment" category="" url=""
-ST1003 const/const.go:1:9..14: "should not use underscores in package names" category="" url=""
-ST1003 struct/struct.go:1:9..15: "should not use underscores in package names" category="" url=""
 canonicalheader alias/alias.go:8:17..94: "use \"Tt\" instead of \"TT\"" category="" url="" fix "should be replaced \"TT\" with \"Tt\"" [alias/alias.go:8:17..94 -> "\"Tt\""]
 canonicalheader assigned/assigned.go:13:4..122: "use \"Tt\" instead of \"TT\"" category="" url="" fix "should be replaced \"TT\" with \"Tt\"" [assigned/assigned.go:13:4..122 -> "\"Tt\""]
 canonicalheader assigned/assigned.go:16:4..183: "use \"Tt\" instead of \"TT\"" category="" url="" fix "should be replaced \"TT\" with \"Tt\"" [assigned/assigned.go:16:4..183 -> "\"Tt\""]
@@ -96,8 +83,3 @@ canonicalheader initialism/initialism.go:9:8..132: "use \"A-IM\" instead of \"A-
 canonicalheader struct/struct.go:10:15..132: "use \"Tt\" instead of \"TT\"" category="" url="" fix "should be replaced \"TT\" with \"Tt\"" [struct/struct.go:10:15..132 -> "\"Tt\""]
 canonicalheader struct/struct.go:14:28..218: "use \"Tt\" instead of \"TT\"" category="" url="" fix "should be replaced \"TT\" with \"Tt\"" [struct/struct.go:14:28..218 -> "\"Tt\""]
 canonicalheader underlying/type_casting.go:12:43..196: "use \"Tt\" instead of \"TT\"" category="" url="" fix "should be replaced \"TT\" with \"Tt\"" [underlying/type_casting.go:12:43..196 -> "\"Tt\""]
-errcheck common/common.go:28:9..0: "Error return value of `v.Write` is not checked" category="" url=""
-errcheck common/common.go:30:15..0: "Error return value of `v.WriteSubset` is not checked" category="" url=""
-varnamelen assigned/assigned.go:9:2..0: "variable name 'h' is too short for the scope of its usage" category="" url=""
-varnamelen common/common.go:10:2..0: "variable name 'v' is too short for the scope of its usage" category="" url=""
-varnamelen initialism/initialism.go:7:2..0: "variable name 'h' is too short for the scope of its usage" category="" url=""

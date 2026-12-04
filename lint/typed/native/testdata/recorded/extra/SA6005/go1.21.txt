@@ -13,15 +13,3 @@ SA6005 shapes/shapes.go:26:6..747: "should use !strings.EqualFold instead" categ
 SA6005 shapes/shapes.go:35:6..1092: "should use strings.EqualFold instead" category="" url="" fix "replace with strings.EqualFold" [shapes/shapes.go:35:6..1092 -> "strings.EqualFold(a, b)"]
 SA6005 shapes/shapes.go:36:6..1155: "should use strings.EqualFold instead" category="" url="" fix "replace with strings.EqualFold" [shapes/shapes.go:36:6..1155 -> "strings.EqualFold(a,\n\tb)"]
 SA6005 shapes/shapes.go:39:5..1200: "should use !strings.EqualFold instead" category="" url="" fix "replace with !strings.EqualFold" [shapes/shapes.go:39:5..1200 -> "!strings.EqualFold(a, b)"]
-ST1000 dotstrings/dotstrings.go:1:1..18: "at least one file in a package should have a package comment" category="" url=""
-ST1000 fakestrings/fakestrings.go:1:1..19: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1001 dotstrings/dotstrings.go:3:8..38: "should not use dot imports" category="" url=""
-ST1019 shapes/shapes.go:5:2..44: "package \"strings\" is being imported more than once" category="" url="" related shapes/shapes.go:6:2..59 "other import of \"strings\""
-varnamelen shapes/shapes.go:15:15..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:15..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:28..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:33..0: "parameter name 'xs' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:46..0: "parameter name 'x' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:46..0: "parameter name 'y' is too short for the scope of its usage" category="" url=""

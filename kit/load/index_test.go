@@ -128,19 +128,81 @@ func TestIndexSurvivesADamagedFile(t *testing.T) {
 	cfg.CacheDir = t.TempDir()
 	backdate(t, cfg.Dir)
 	want := summary(t, cfg)
-	raw, err := os.ReadFile(load.IndexFile(cfg.CacheDir))
-	if err != nil {
-		t.Fatal(err)
+	files := load.IndexFiles(cfg.CacheDir)
+	if len(files) == 0 {
+		t.Fatal("no index shard written")
 	}
-	for name, damaged := range map[string][]byte{"truncated": raw[:len(raw)/2], "garbage": []byte("not an index"), "flipped byte": append(append([]byte{}, raw[:len(raw)-40]...), append([]byte{raw[len(raw)-40] ^ 1}, raw[len(raw)-39:]...)...)} {
-		if err := os.WriteFile(load.IndexFile(cfg.CacheDir), damaged, 0o600); err != nil {
+	originals := make(map[string][]byte, len(files))
+	for _, p := range files {
+		raw, err := os.ReadFile(p)
+		if err != nil {
 			t.Fatal(err)
+		}
+		originals[p] = raw
+	}
+	for name, damage := range map[string]func([]byte) []byte{
+		"truncated": func(raw []byte) []byte { return raw[:len(raw)/2] },
+		"garbage":   func([]byte) []byte { return []byte("not an index") },
+		"flipped byte": func(raw []byte) []byte {
+			return append(append([]byte{}, raw[:len(raw)-40]...), append([]byte{raw[len(raw)-40] ^ 1}, raw[len(raw)-39:]...)...)
+		},
+	} {
+		for _, p := range files {
+			if err := os.WriteFile(p, damage(originals[p]), 0o600); err != nil {
+				t.Fatal(err)
+			}
 		}
 		if got := summary(t, cfg); got != want {
 			t.Errorf("%s index changed the result:\n%s\nwant:\n%s", name, got, want)
 		}
 		if n := load.IndexEntries(cfg.CacheDir); n == 0 {
 			t.Errorf("%s index was not repaired", name)
+		}
+	}
+}
+
+// TestIndexDoesNotReadOrRewriteUnrelatedModuleShards guards against a monolithic cross-repository index: loading one
+// module must write to its own shard and leave another module's shard unread and untouched.
+func TestIndexDoesNotReadOrRewriteUnrelatedModuleShards(t *testing.T) {
+	a := config(t, tree{"go.mod": "module example.com/a\n\ngo 1.22\n", "a.go": "package a\n"}, nil)
+	b := config(t, tree{"go.mod": "module example.com/b\n\ngo 1.22\n", "b.go": "package b\n"}, nil)
+	a.Tests, b.Tests = false, false
+	a.CacheDir = t.TempDir()
+	b.CacheDir = a.CacheDir
+	backdate(t, a.Dir)
+	backdate(t, b.Dir)
+	_ = summary(t, a)
+	shardsA := load.IndexFiles(a.CacheDir)
+	if len(shardsA) == 0 {
+		t.Fatal("module a wrote no shard")
+	}
+	origA := make(map[string][]byte, len(shardsA))
+	for _, p := range shardsA {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		origA[p] = raw
+		if err := os.Chmod(p, 0); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(p, 0o600) })
+	}
+	_ = summary(t, b)
+	shardsB := load.IndexFiles(a.CacheDir)
+	if len(shardsB) <= len(shardsA) {
+		t.Fatalf("module b shared module a's shard: %d shards total, %d after a", len(shardsB), len(shardsA))
+	}
+	for _, p := range shardsA {
+		if err := os.Chmod(p, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != string(origA[p]) {
+			t.Errorf("loading module b rewrote module a's shard %s", p)
 		}
 	}
 }

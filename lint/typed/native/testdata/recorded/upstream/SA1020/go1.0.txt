@@ -1,0 +1,2 @@
+SA1020 CheckListenAddress/CheckListenAddress.go:7:22..106: "invalid port or service name in host:port pair" category="" url=""
+SA1020 CheckListenAddress/CheckListenAddress.go:8:22..204: "invalid port or service name in host:port pair" category="" url=""
