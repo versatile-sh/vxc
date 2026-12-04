@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readRecords, type BenchRecord } from '../../../benchmarks/src/records.mjs';
+import { isToolShown } from '../../src/visibility';
 import { benchmarksDir } from './bench';
 import { currentFor, type IsCurrent } from './current';
 import type { Lang } from './i18n';
@@ -217,7 +218,7 @@ const pairOf = (input: Inputs, spec: PairSpec, lang: Lang): RacePair => {
 /** The hero chart from the current records only: invalid and correction records are left out by readRecords, a pair whose records are of an older binary or peer shows as re-measuring, one with no record as measuring. */
 export function buildRace(dir: string = benchmarksDir(), lang: Lang = 'en', now: IsCurrent = currentFor(dir)): RaceTab[] {
   const input = inputs(dir, now);
-  return raceSpec.map((tab) => ({ id: tab.id, tool: tab.tool, pairs: tab.pairs.map((p) => pairOf(input, p, lang)) }));
+  return raceSpec.filter((tab) => isToolShown(tab.tool)).map((tab) => ({ id: tab.id, tool: tab.tool, pairs: tab.pairs.map((p) => pairOf(input, p, lang)) }));
 }
 
 /** Watts drawn by one busy vCPU, as the economics model of methodology.md states it. */
@@ -226,7 +227,7 @@ export const WATTS_PER_CPU = 3.76;
 /** The savings calculator's steps with every scenario recorded on the current binary; any other is left out, and a step with none shows as re-measuring (older records exist) or measuring. */
 export function buildSavings(dir: string = benchmarksDir(), lang: Lang = 'en', now: IsCurrent = currentFor(dir)): Savings {
   const input = inputs(dir, now);
-  const steps = savingSpec.map((step) => ({
+  const steps = savingSpec.filter((step) => isToolShown(step.tool)).map((step) => ({
     id: step.id,
     tool: step.tool,
     peer: step.peer,

@@ -123,6 +123,13 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	if err != nil {
 		return err
 	}
+	if gofumpt := &cfg.Settings.GoFumpt; cfg.Enabled(config.GoFumpt) && gofumpt.IgnoreGoMod && gofumpt.LangVersion == "" {
+		lang, ok := langVersion(cwd, "")
+		if !ok {
+			lang = "1.17"
+		}
+		gofumpt.LangVersion = "go" + strings.TrimPrefix(lang, "go")
+	}
 	cacheDir := o.cacheDir
 	if cacheDir == "" {
 		cacheDir = getenv("VXFMT_CACHE")
@@ -189,7 +196,7 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 	doDiff := flagSet.Bool("d", false, "print diffs instead of rewriting files; exit 1 when a file differs")
 	check := flagSet.Bool("check", false, "list files whose formatting differs and exit 1 when one does (for CI)")
 	flagSet.StringVar(&o.configPath, "config", "", "path of the "+config.FileName+", or of a vxc.yml whose fmt: section to use (default: the fmt: section of the nearest vxc.yml, else the nearest "+config.FileName+" up from the current directory)")
-	flagSet.BoolVar(&o.noConfig, "no-config", false, "ignore vxc.yml and "+config.FileName+" and run gofmt -s")
+	flagSet.BoolVar(&o.noConfig, "no-config", false, "ignore vxc.yml and "+config.FileName+" and run gofmt")
 	flagSet.BoolVar(&o.explain, "explain-config", false, "print which configuration file the run uses, and any it ignores, to stderr")
 	flagSet.BoolVar(&o.noCache, "no-cache", false, "do not read or write the cache of files known to be formatted")
 	flagSet.StringVar(&o.cacheDir, "cache-dir", "", "cache directory (default: $VXFMT_CACHE, else the user cache directory)")
@@ -246,6 +253,9 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 	if flagSet.NArg() == 0 && o.write {
 		return nil, nil, errors.New("cannot use -w with standard input")
 	}
+	if flagSet.NArg() == 0 && *check && o.stdinName == "" && o.lines == nil {
+		return o, []string{"."}, nil
+	}
 	return o, flagSet.Args(), nil
 }
 
@@ -297,7 +307,7 @@ func loadConfig(o *options, errOut io.Writer) (*config.Config, error) {
 
 func chooseConfig(o *options, errOut io.Writer) (*config.Config, string, error) {
 	if o.noConfig {
-		return config.Default(), "none (-no-config): gofmt -s", nil
+		return config.Default(), "none (-no-config): gofmt", nil
 	}
 	if o.configPath != "" {
 		sec, err := kitconfig.Open(o.configPath, "fmt", errOut)
@@ -314,7 +324,7 @@ func chooseConfig(o *options, errOut io.Writer) (*config.Config, string, error) 
 	top := string(filepath.Separator)
 	src, err := kitconfig.Resolve(cwd, top, "fmt", func() (string, error) { return kitconfig.Nearest(cwd, top, config.FileNames) }, errOut)
 	if err != nil {
-		return config.Default(), "none: gofmt -s", err
+		return config.Default(), "none: gofmt", err
 	}
 	if !src.Found {
 		return golangciFormatters(cwd, top)
@@ -326,9 +336,9 @@ func chooseConfig(o *options, errOut io.Writer) (*config.Config, string, error) 
 func golangciFormatters(cwd, top string) (*config.Config, string, error) {
 	path, err := kitconfig.Nearest(cwd, top, migrate.Names)
 	if err != nil || path == "" {
-		return config.Default(), "none: gofmt -s", err
+		return config.Default(), "none: gofmt", err
 	}
-	res, err := migrate.Migrate(path)
+	res, err := migrate.MigrateFmt(path)
 	if err != nil {
 		return nil, "", err
 	}

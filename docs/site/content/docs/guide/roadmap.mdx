@@ -14,4 +14,3 @@ source: "docs/benchmarks/src/data.json"
 | Config, nolint and SARIF | Shipped | A configuration file, nolint directives and SARIF output, with JSON and GitHub annotation formats too. See `docs/configuration.md`. |
 | Port golangci syntax linters | Planned | One at a time, each with a parity test that compares findings with the original on real modules. |
 | vxfmt | Shipped | A formatter in the same kit: gofmt, gofumpt, goimports, gci and golines profiles, byte-identical to each peer on the five corpora, with a cache of formatted files. Measured in results.md. |
-| vxtest | Shipped | Runs only the tests your change affects, without missing a failure: selection by the import graph against a base revision, a result cache keyed by source, 0 missed failures in the replay of etcd and prometheus. Measured in results.md. |

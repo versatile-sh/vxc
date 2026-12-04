@@ -12,12 +12,3 @@ SA4019 shapes/thrice.go:9:1..215: "identical build constraints \"!plan9 !windows
 SA4019 shapes/thrice.go:9:1..215: "identical build constraints \"!windows !plan9\" and \"!plan9 !windows\"" category="" url=""
 SA4019 shapes/thrice.go:9:1..215: "identical build constraints \"!windows !plan9\" and \"!windows !plan9\"" category="" url=""
 SA4019 shapes/twice.go:5:1..111: "identical build constraints \"linux darwin\" and \"darwin linux\"" category="" url=""
-ST1000 shapes/docblock.go:1:1..45: "package comment should be of the form \"Package shapes...\"" category="" url=""
-ST1000 shapes/thrice.go:8:1..200: "package comment should be of the form \"Package shapes...\"" category="" url=""
-modernize shapes/after.go:2:1..72: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [shapes/after.go:2:1..72 -> ""]
-modernize shapes/differ.go:2:1..153: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [shapes/differ.go:2:1..153 -> ""]
-modernize shapes/gen.go:4:1..113: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [shapes/gen.go:4:1..113 -> ""]
-modernize shapes/moved.go:2:1..72: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [shapes/moved.go:2:1..72 -> ""]
-modernize shapes/shapes_test.go:2:1..72: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [shapes/shapes_test.go:2:1..72 -> ""]
-modernize shapes/thrice.go:4:1..127: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [shapes/thrice.go:4:1..127 -> ""]
-modernize shapes/twice.go:2:1..72: "plusbuild: +build line is no longer needed" category="" url="" fix "Remove obsolete +build line" [shapes/twice.go:2:1..72 -> ""]

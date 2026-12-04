@@ -1,0 +1,119 @@
+---
+title: "revive rules"
+description: "Every revive check vxlint runs: 105 checks with one line each."
+source: "lint/coverage"
+---
+
+vxlint runs the rules of revive. A rule runs when the `revive` settings list it, or when `enable-all-rules` is on.
+
+revive publishes no description in its code, so these descriptions are written for this site. Upstream: [revive](https://github.com/mgechev/revive), MIT.
+
+## 105 checks
+
+| Id | Check |
+|---|---|
+| `add-constant` | Flags magic numbers and repeated string literals that should be constants. |
+| `argument-limit` | Flags functions with more parameters than a limit. |
+| `atomic` | Flags `x = atomic.AddXxx(&x, ...)` assignments that defeat the atomic update. |
+| `banned-characters` | Flags identifiers that contain a banned character. |
+| `bare-return` | Flags naked returns. |
+| `blank-imports` | Flags blank imports outside `main` and test files, and those without a justification comment. |
+| `bool-literal-in-expr` | Flags `true` and `false` literals inside boolean expressions. |
+| `call-to-gc` | Flags explicit calls to `runtime.GC`. |
+| `cognitive-complexity` | Flags functions whose cognitive complexity is above a limit. |
+| `comment-spacings` | Requires a space after `//` in comments, except for allowed directives. |
+| `comments-density` | Flags files whose share of comment lines is below a minimum. |
+| `confusing-naming` | Flags methods and functions whose names differ only by capitalization. |
+| `confusing-results` | Flags unnamed results of the same type, which are hard to tell apart. |
+| `constant-logical-expr` | Flags boolean expressions that are always true or always false. |
+| `context-as-argument` | Requires `context.Context` to be the first parameter. |
+| `context-keys-type` | Flags built-in types used as `context.WithValue` keys. |
+| `cyclomatic` | Flags functions whose cyclomatic complexity is above a limit. |
+| `datarace` | Flags likely data races on loop variables and named results captured by goroutines. |
+| `deep-exit` | Flags exits such as `os.Exit` and `log.Fatal` outside `main` and `init`. |
+| `defer` | Flags risky `defer` uses: in loops, in `defer` calls, with recover or with return. |
+| `dot-imports` | Flags dot imports. |
+| `duplicated-imports` | Flags a package imported more than once in a file. |
+| `early-return` | Flags `if` blocks that could return early to cut nesting. |
+| `empty-block` | Flags empty blocks. |
+| `empty-lines` | Flags needless empty lines at the start and end of blocks. |
+| `enforce-map-style` | Enforces one style for creating maps: literal or `make`. |
+| `enforce-repeated-arg-type-style` | Enforces one style for repeated parameter types: short or full. |
+| `enforce-slice-style` | Enforces one style for creating slices: literal, `make` or `nil`. |
+| `enforce-switch-style` | Enforces the presence and position of `default` in `switch` statements. |
+| `epoch-naming` | Requires names that hold a Unix epoch to carry its unit. |
+| `error-naming` | Requires error variables to be named `errX` or `ErrX`. |
+| `error-return` | Requires the error to be the last result. |
+| `error-strings` | Flags error strings that start with a capital or end with punctuation. |
+| `errorf` | Flags `errors.New(fmt.Sprintf(...))`, which `fmt.Errorf` replaces. |
+| `exported` | Flags exported names without a doc comment or with a badly formed one. |
+| `file-header` | Checks that every file starts with a configured header. |
+| `file-length-limit` | Flags files longer than a limit. |
+| `filename-format` | Checks file names against a pattern. |
+| `flag-parameter` | Flags boolean parameters that switch the function between two behaviors. |
+| `forbidden-call-in-wg-go` | Flags calls that must not run inside a `WaitGroup.Go` function. |
+| `function-length` | Flags functions longer than a limit of statements or lines. |
+| `function-result-limit` | Flags functions with more results than a limit. |
+| `get-return` | Flags `Get` functions that return nothing. |
+| `identical-branches` | Flags `if` statements whose branches are identical. |
+| `identical-ifelseif-branches` | Flags `if-else-if` chains with two identical branches. |
+| `identical-ifelseif-conditions` | Flags `if-else-if` chains with two identical conditions. |
+| `identical-switch-branches` | Flags `switch` statements with two identical branches. |
+| `identical-switch-conditions` | Flags `switch` statements with two identical case conditions. |
+| `if-return` | Flags `if err != nil { return err }` followed by `return nil` that can be one `return`. |
+| `import-alias-naming` | Checks import aliases against a pattern. |
+| `import-shadowing` | Flags identifiers that shadow an imported package name. |
+| `imports-blocklist` | Flags imports of packages on a blocklist. |
+| `increment-decrement` | Flags `x += 1` and `x -= 1`, which `x++` and `x--` replace. |
+| `indent-error-flow` | Flags `else` blocks after an `if` that ends in a return. |
+| `inefficient-map-lookup` | Flags map lookups made inefficient by iterating the map to find a key. |
+| `line-length-limit` | Flags lines longer than a limit. |
+| `marshal-receiver` | Flags `MarshalJSON`-style methods that use a receiver the encoder cannot reach. |
+| `max-control-nesting` | Flags control structures nested deeper than a limit. |
+| `max-public-structs` | Flags packages with more exported structs than a limit. |
+| `modifies-parameter` | Flags assignments to function parameters. |
+| `modifies-value-receiver` | Flags assignments to a value receiver, which change only a copy. |
+| `multiline-if-init` | Flags `if` initializers that span several lines. |
+| `nested-structs` | Flags struct types declared inside another struct. |
+| `optimize-operands-order` | Flags boolean operands that would be cheaper in another order. |
+| `package-comments` | Checks the form and placement of package comments. |
+| `package-directory-mismatch` | Flags packages whose name differs from their directory. |
+| `package-naming` | Flags package names with capitals, underscores or generic words. |
+| `range` | Flags `for _ = range` and `for x, _ = range` forms that can be shorter. |
+| `range-val-address` | Flags the address of a `range` value variable. |
+| `range-val-in-closure` | Flags `range` value variables captured by a closure. |
+| `receiver-naming` | Flags receiver names that are `this`, `self`, `_` or inconsistent between methods. |
+| `redefines-builtin-id` | Flags declarations that shadow a built-in identifier. |
+| `redundant-build-tag` | Flags a `// +build` line that repeats a `//go:build` line. |
+| `redundant-import-alias` | Flags import aliases equal to the package name. |
+| `redundant-test-main-exit` | Flags `os.Exit` in `TestMain`, which the test runner already does. |
+| `string-format` | Checks the format strings of chosen calls against a pattern. |
+| `string-of-int` | Flags `string(int)` conversions that yield a rune, not digits. |
+| `struct-tag` | Checks struct tags for well-formed `json`, `xml`, `yaml` and similar options. |
+| `superfluous-else` | Flags `else` blocks after `break`, `continue`, `goto` or `return`. |
+| `time-date` | Flags `time.Date` calls with a misleading month, day or time argument. |
+| `time-equal` | Flags `==` on `time.Time` values, which `Equal` replaces. |
+| `time-naming` | Flags `time.Duration` names that carry a unit suffix. |
+| `unchecked-type-assertion` | Flags type assertions that skip the `ok` check. |
+| `unconditional-recursion` | Flags functions that always call themselves. |
+| `unexported-naming` | Flags unexported names written like exported ones. |
+| `unexported-return` | Flags exported functions that return an unexported type. |
+| `unhandled-error` | Flags calls whose error result is ignored. |
+| `unnecessary-format` | Flags formatting calls with a constant format and no verbs. |
+| `unnecessary-if` | Flags `if` statements that only return or assign a boolean. |
+| `unnecessary-stmt` | Flags statements that do nothing, such as a final `return` or a `break` in a `switch`. |
+| `unreachable-code` | Flags code that can never run. |
+| `unsecure-url-scheme` | Flags `http://` and other insecure URL schemes in string literals. |
+| `unused-parameter` | Flags function parameters that are never used. |
+| `unused-receiver` | Flags method receivers that are never used. |
+| `use-any` | Flags `interface{}`, which `any` replaces. |
+| `use-errors-new` | Flags `fmt.Errorf` calls with no verb, which `errors.New` replaces. |
+| `use-fmt-print` | Flags the `print` and `println` built-ins, which `fmt` replaces. |
+| `use-slices-concat` | Flags `append` chains that `slices.Concat` replaces. |
+| `use-slices-sort` | Flags `sort` calls that `slices.Sort` replaces. |
+| `use-waitgroup-go` | Flags `Add` and `Done` pairs that `WaitGroup.Go` replaces. |
+| `useless-break` | Flags `break` as the last statement of a `case`. |
+| `useless-fallthrough` | Flags `fallthrough` that adds nothing. |
+| `var-declaration` | Flags `var x T = zero` forms that can be shorter. |
+| `var-naming` | Flags names that break Go conventions: underscores, initialisms, all caps. |
+| `waitgroup-by-value` | Flags a `sync.WaitGroup` passed by value. |

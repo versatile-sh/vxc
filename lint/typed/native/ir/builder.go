@@ -537,6 +537,9 @@ func (b *builder) expr0(fn *Function, e ast.Expr, tv types.TypeAndValue) Value {
 
 		case token.EQL, token.NEQ, token.GTR, token.LSS, token.LEQ, token.GEQ:
 			cmp := emitCompare(fn, e.Op, b.expr(fn, e.X), b.expr(fn, e.Y), e)
+			if tv.Type == nil {
+				return cmp
+			}
 			return emitConv(fn, cmp, types.Default(fn.typ(tv.Type)), e)
 		default:
 			panic("illegal op in BinaryExpr: " + e.Op.String())

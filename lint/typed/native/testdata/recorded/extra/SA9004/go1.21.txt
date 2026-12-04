@@ -7,5 +7,3 @@ SA9004 shapes/shapes.go:59:2..454: "only the first constant in this group has an
 SA9004 shapes/shapes.go:6:2..50: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:7:2..62 -> "B Enum = 2"] [shapes/shapes.go:8:2..74 -> "C Enum = 3"]
 SA9004 shapes/shapes.go:81:2..661: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:82:2..677 -> "KK uint8 = 300"]
 SA9004 shapes/shapes.go:89:3..737: "only the first constant in this group has an explicit type" category="" url="" fix "Add type to all constants in group" [shapes/shapes.go:90:3..751 -> "NN Enum = 2"]
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""

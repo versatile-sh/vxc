@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"fmt"
 	"go/token"
+	"go/types"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -27,6 +28,13 @@ type Linter struct {
 	reader         ReadFile
 	fileReadTokens chan struct{}
 	logger         *slog.Logger
+	importer       types.Importer
+}
+
+// WithImporter makes packages resolve their imports through imp first, falling back to the default importer.
+func (l Linter) WithImporter(imp types.Importer) Linter {
+	l.importer = imp
+	return l
 }
 
 // New creates a new Linter.
@@ -143,6 +151,7 @@ func (l *Linter) lintPackage(filenames []string, gover *goversion.Version, ruleS
 		fset:      token.NewFileSet(),
 		files:     map[string]*File{},
 		goVersion: gover,
+		importer:  l.importer,
 	}
 	for _, filename := range filenames {
 		content, err := l.readFile(filename)

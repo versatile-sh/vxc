@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/token"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -49,7 +50,7 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 		{"nonamedreturns over unparam", []Finding{at(5, "unparam"), at(5, "nonamedreturns")}, []string{"nonamedreturns"}},
 		{"unused over govet", []Finding{at(5, "govet"), at(5, "unused")}, []string{"unused"}},
 		{"nolintlint after reporters, before diagnostics", []Finding{at(5, "govet"), at(5, "nolintlint"), at(5, "unused")}, []string{"unused"}},
-		{"nolintlint over govet", []Finding{at(5, "govet"), at(5, "nolintlint")}, []string{"nolintlint"}},
+		{"govet over nolintlint", []Finding{at(5, "govet"), at(5, "nolintlint")}, []string{"govet"}},
 	}
 	for _, tc := range cases {
 		got := UniqByLine(slices.Clone(tc.in))
@@ -59,6 +60,33 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 		}
 		if !slices.Equal(rules, tc.want) {
 			t.Errorf("%s: kept rules %v, want %v", tc.name, rules, tc.want)
+		}
+	}
+}
+
+func TestUniqByLineTiesFollowGolangciLintEmissionOrder(t *testing.T) {
+	at := func(col int, rule, msg string) Finding {
+		return Finding{Pos: token.Position{Filename: "a.go", Line: 5, Column: col}, Rule: rule, Message: msg}
+	}
+	unused := "directive `//nolint:forbidigo` is unused for linter \"forbidigo\""
+	cases := []struct {
+		name string
+		in   []Finding
+		want string
+	}{
+		{"goconst keeps the smallest string", []Finding{at(10, "goconst", "string `module` has 4 occurrences"), at(20, "goconst", "string `browser` has 4 occurrences")}, "string `browser` has 4 occurrences"},
+		{"staticcheck main over its related entry", []Finding{at(15, "staticcheck", "SA4023(related information): the lhs"), at(36, "staticcheck", "SA4023: always true")}, "SA4023: always true"},
+		{"lll over an unused directive", []Finding{at(103, "nolintlint", unused), at(1, "lll", "too long")}, "too long"},
+		{"govet over an unused directive", []Finding{at(1, "nolintlint", unused), at(9, "govet", "printf: x")}, "printf: x"},
+		{"govet over a nolintlint report", []Finding{at(1, "nolintlint", "directive `//nolint` should mention a linter"), at(9, "govet", "printf: x")}, "printf: x"},
+		{"govet over a bare unused directive", []Finding{at(1, "nolintlint", "directive `//nolint` is unused"), at(9, "govet", "printf: x")}, "printf: x"},
+		{"goconst orders a quoted string by its value", []Finding{at(10, "goconst", "string `abc` has 3 occurrences"), at(20, "goconst", "string \"zzz\\n\" has 3 occurrences")}, "string `abc` has 3 occurrences"},
+		{"goconst orders a string with a backtick raw", []Finding{at(10, "goconst", "string a`b has 3 occurrences"), at(20, "goconst", "string `a` has 3 occurrences")}, "string `a` has 3 occurrences"},
+	}
+	for _, tc := range cases {
+		got := UniqByLine(slices.Clone(tc.in))
+		if len(got) != 1 || got[0].Message != tc.want {
+			t.Errorf("%s: kept %v, want %q", tc.name, got, tc.want)
 		}
 	}
 }
@@ -232,5 +260,52 @@ func TestSamePositionFindingsOfOneRuleKeepTheirEmissionSequence(t *testing.T) {
 	SortFindings(plain)
 	if plain[0].Rule != "a-rule" || plain[1].Message != "a" || plain[2].Message != "b" {
 		t.Fatalf("findings without a sequence sort by rule then message: %v", plain)
+	}
+}
+
+func TestUniqByLineKeepsTheStaticcheckAnalyzerGolangciLintEmitsFirst(t *testing.T) {
+	at := func(msg string) Finding {
+		return Finding{Pos: token.Position{Filename: "a.go", Line: 5, Column: 1}, Rule: "staticcheck", Message: msg}
+	}
+	for _, c := range []struct{ name, want string }{
+		{"ST1023 over QF1011", "ST1023: x"},
+		{"SA1019 over ST1005", "SA1019: x"},
+		{"ST1005 over S1000", "ST1005: x"},
+		{"S1000 over QF1004", "S1000: x"},
+	} {
+		first, _, _ := strings.Cut(c.name, " over ")
+		second := strings.Split(c.name, " over ")[1]
+		for _, in := range [][]Finding{{at(first + ": x"), at(second + ": x")}, {at(second + ": x"), at(first + ": x")}} {
+			got := UniqByLine(slices.Clone(in))
+			if len(got) != 1 || got[0].Message != c.want {
+				t.Errorf("%s: kept %v, want %q", c.name, got, c.want)
+			}
+		}
+	}
+}
+
+func TestUniqByLineKeepsTheFindingOneAnalyzerEmitsFirst(t *testing.T) {
+	field := Finding{Pos: token.Position{Filename: "a_test.go", Line: 180, Column: 73}, Rule: "staticcheck", Message: "SA1019: (p.DecryptRequest).Version is deprecated", Seq: 7}
+	typ := Finding{Pos: token.Position{Filename: "a_test.go", Line: 180, Column: 51}, Rule: "staticcheck", Message: "SA1019: p.DecryptRequest is deprecated", Seq: 8}
+	for _, in := range [][]Finding{{typ, field}, {field, typ}} {
+		got := UniqByLine(slices.Clone(in))
+		if len(got) != 1 || got[0] != field {
+			t.Errorf("kept %v, want the first emitted %v", got, field)
+		}
+	}
+}
+
+func TestFirstPerFileKeepsTheFirstFindingOfEachNamedRuleInEachFile(t *testing.T) {
+	at := func(file string, line int, rule string) Finding {
+		return Finding{Pos: token.Position{Filename: file, Line: line, Column: 1}, Rule: rule}
+	}
+	in := []Finding{at("a.go", 1, "gofmt"), at("a.go", 2, "gofmt"), at("a.go", 2, "gci"), at("a.go", 3, "gci"), at("a.go", 4, "govet"), at("a.go", 5, "govet"), at("b.go", 1, "gofmt")}
+	want := []Finding{in[0], in[2], in[4], in[5], in[6]}
+	got := FirstPerFile(slices.Clone(in), []string{"gofmt", "gci"})
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if got := FirstPerFile(slices.Clone(in), nil); !slices.Equal(got, in) {
+		t.Fatalf("no rules named: got %v, want all", got)
 	}
 }

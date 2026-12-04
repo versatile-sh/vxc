@@ -18,6 +18,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 )
 
+// ForVarAnalyzer is the forvar sub-analyzer of the modernize suite.
 var ForVarAnalyzer = &analysis.Analyzer{
 	Name:     "forvar",
 	Doc:      analyzerutil.MustExtractDoc(doc, "forvar"),

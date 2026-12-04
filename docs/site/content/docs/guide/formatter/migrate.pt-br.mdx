@@ -6,7 +6,7 @@ status: available
 
 {/* i18n-meta:6297433fb486 */}
 
-{/* i18n-section:e71809f6c9c4 */}
+{/* i18n-section:79487a467262 */}
 
 ## Do golangci-lint fmt
 
@@ -16,13 +16,14 @@ vxfmt migrate -write     # writes .vxfmt.yml; -force replaces an existing one
 vxfmt migrate -format json
 ```
 
-`migrate` lê `.golangci.yml`, `.golangci.yaml`, `.golangci.toml` ou `.golangci.json` no diretório ou em `.config/lint/`. De uma configuração v2 ele leva `formatters.enable`, `formatters.settings` e `formatters.exclusions`, e `run.go` como a versão da linguagem do gofumpt; de uma configuração v1, os linters de formatação em `linters.enable` e seus `linters-settings`. Ele nunca edita o original e sai com 1 quando não há nada a migrar.
+`migrate` lê `.golangci.yml`, `.golangci.yaml`, `.golangci.toml` ou `.golangci.json` no diretório ou em `.config/lint/`. De uma configuração v2 ele leva `formatters.enable`, `formatters.settings` e `formatters.exclusions`, e `run.go` como a versão da linguagem do gofumpt; de uma configuração v1, os linters formatadores de `linters.enable` e seus `linters-settings`. Nunca edita o original e sai com 1 quando não há nada a migrar.
 
 | golangci-lint 2.15.0 fmt | vxfmt |
 |---|---|
 | gci v0.13.7 e goimports do x/tools v0.52.0, embutidos | gci v0.14.0 e x/tools v0.53.0, as versões das ferramentas avulsas |
 | gofumpt com caminho de módulo vazio | gofumpt com o go.mod de cada arquivo, como faz o comando gofumpt; defina `module-path` para fixar um |
-| golines, swaggo | não suportados; o `migrate` os relata |
+| golines | o golines v0.16.0 fixado, a versão que o golangci-lint embute, portado para o fluxo de tokens; `formatters.settings.golines` é levado junto |
+| swaggo | não suportado; o `migrate` o relata |
 
 {/* i18n-section:ca2a521ee78c */}
 

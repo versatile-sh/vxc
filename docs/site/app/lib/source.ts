@@ -26,8 +26,11 @@ export const docs = defineDocs({
 const all = docs.toFumadocsSource();
 const hiddenPaths = new Set(all.files.filter((f) => f.type === 'page' && !/\.pt-br\.mdx?$/.test(f.path) && isHidden(f.data as { status?: string; draft?: boolean })).map((f) => f.path));
 
+const hiddenFolders = new Set([...hiddenPaths].filter((p) => /(^|\/)index\.mdx?$/.test(p)).map((p) => p.replace(/\/?index\.mdx?$/, '')));
+const inHiddenFolder = (path: string) => hiddenFolders.has(path.replace(/\/?[^/]*$/, ''));
+
 export const source = loader({
-  source: { files: all.files.filter((f) => f.type !== 'page' || !hiddenPaths.has(f.path.replace(/\.pt-br(\.mdx?)$/, '$1'))) },
+  source: { files: all.files.filter((f) => (f.type === 'page' ? !hiddenPaths.has(f.path.replace(/\.pt-br(\.mdx?)$/, '$1')) : !inHiddenFolder(f.path))) },
   baseUrl: docsRoute,
   i18n,
   icon: (name) => {

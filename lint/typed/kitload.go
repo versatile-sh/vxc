@@ -39,12 +39,17 @@ func (k KitLoad) Compile(ctx context.Context, dir string, paths []string) (map[s
 
 func (k KitLoad) goList() GoList { return GoList{Tags: k.Tags, Environ: k.Environ} }
 
-// List runs kit/load, or go list when kit/load cannot answer exactly.
+// List runs kit/load, or go list when kit/load cannot answer exactly; go version first parses GOFLAGS as the go command does.
 func (k KitLoad) List(ctx context.Context, dir string, patterns []string) ([]*Package, error) {
 	fallback := func() ([]*Package, error) { return k.goList().List(ctx, dir, patterns) }
 	env, err := k.Env(ctx, dir)
 	if err != nil {
 		return nil, err
+	}
+	if env.GoFlags != "" {
+		if _, err := goCmd(ctx, dir, k.Environ, "version"); err != nil {
+			return nil, err
+		}
 	}
 	if env.GoMod == "" || env.GoMod == "/dev/null" {
 		return fallback()
@@ -56,6 +61,9 @@ func (k KitLoad) List(ctx context.Context, dir string, patterns []string) ([]*Pa
 	cfg.Tests, cfg.CacheDir = true, k.CacheDir
 	if len(k.Tags) > 0 {
 		cfg.Tags = k.Tags
+	}
+	if cfg.Mod == "mod" && cfg.GOWORK != "off" {
+		return fallback()
 	}
 	res, err := load.Load(cfg, patterns...)
 	if err != nil {

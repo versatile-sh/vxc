@@ -4,73 +4,76 @@ import (
 	"go/ast"
 	"go/token"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 )
 
-var formatFunctions = map[string]int{
+var formatFunctions = sync.OnceValue(func() map[string]int {
+	return map[string]int{
 
-	"fmt.Sprintf": 0,
-	"fmt.Printf":  0,
-	"fmt.Fprintf": 1,
-	"fmt.Errorf":  0,
-	"fmt.Fscanf":  1,
-	"fmt.Sscanf":  1,
-	"Sprintf":     0,
-	"Printf":      0,
-	"Errorf":      0,
+		"fmt.Sprintf": 0,
+		"fmt.Printf":  0,
+		"fmt.Fprintf": 1,
+		"fmt.Errorf":  0,
+		"fmt.Fscanf":  1,
+		"fmt.Sscanf":  1,
+		"Sprintf":     0,
+		"Printf":      0,
+		"Errorf":      0,
 
-	"log.Printf":    0,
-	"log.Fatalf":    0,
-	"log.Panicf":    0,
-	"log.Logf":      1,
-	"Logger.Printf": 0,
-	"Logger.Fatalf": 0,
-	"Logger.Panicf": 0,
+		"log.Printf":    0,
+		"log.Fatalf":    0,
+		"log.Panicf":    0,
+		"log.Logf":      1,
+		"Logger.Printf": 0,
+		"Logger.Fatalf": 0,
+		"Logger.Panicf": 0,
 
-	"testing.T.Logf":   0,
-	"testing.T.Errorf": 0,
-	"testing.T.Fatalf": 0,
-	"testing.T.Skipf":  0,
-	"testing.B.Logf":   0,
-	"testing.B.Errorf": 0,
-	"testing.B.Fatalf": 0,
-	"T.Logf":           0,
-	"T.Errorf":         0,
-	"T.Fatalf":         0,
-	"B.Logf":           0,
-	"B.Errorf":         0,
-	"B.Fatalf":         0,
+		"testing.T.Logf":   0,
+		"testing.T.Errorf": 0,
+		"testing.T.Fatalf": 0,
+		"testing.T.Skipf":  0,
+		"testing.B.Logf":   0,
+		"testing.B.Errorf": 0,
+		"testing.B.Fatalf": 0,
+		"T.Logf":           0,
+		"T.Errorf":         0,
+		"T.Fatalf":         0,
+		"B.Logf":           0,
+		"B.Errorf":         0,
+		"B.Fatalf":         0,
 
-	"errors.Errorf": 0,
-	"errors.Wrapf":  1,
+		"errors.Errorf": 0,
+		"errors.Wrapf":  1,
 
-	"errors.WithMessagef": 1,
+		"errors.WithMessagef": 1,
 
-	"logrus.Infof":  0,
-	"logrus.Warnf":  0,
-	"logrus.Errorf": 0,
-	"logrus.Debugf": 0,
-	"logrus.Fatalf": 0,
-	"logrus.Panicf": 0,
-	"logrus.Tracef": 0,
-	"logrus.Printf": 0,
-	"Entry.Infof":   0,
-	"Entry.Warnf":   0,
-	"Entry.Errorf":  0,
-	"Entry.Debugf":  0,
+		"logrus.Infof":  0,
+		"logrus.Warnf":  0,
+		"logrus.Errorf": 0,
+		"logrus.Debugf": 0,
+		"logrus.Fatalf": 0,
+		"logrus.Panicf": 0,
+		"logrus.Tracef": 0,
+		"logrus.Printf": 0,
+		"Entry.Infof":   0,
+		"Entry.Warnf":   0,
+		"Entry.Errorf":  0,
+		"Entry.Debugf":  0,
 
-	"zap.S.Infof":          0,
-	"zap.S.Warnf":          0,
-	"zap.S.Errorf":         0,
-	"zap.S.Debugf":         0,
-	"zap.S.Fatalf":         0,
-	"zap.S.Panicf":         0,
-	"SugaredLogger.Infof":  0,
-	"SugaredLogger.Warnf":  0,
-	"SugaredLogger.Errorf": 0,
-	"SugaredLogger.Debugf": 0,
-}
+		"zap.S.Infof":          0,
+		"zap.S.Warnf":          0,
+		"zap.S.Errorf":         0,
+		"zap.S.Debugf":         0,
+		"zap.S.Fatalf":         0,
+		"zap.S.Panicf":         0,
+		"SugaredLogger.Infof":  0,
+		"SugaredLogger.Warnf":  0,
+		"SugaredLogger.Errorf": 0,
+		"SugaredLogger.Debugf": 0,
+	}
+})
 
 type formatStringAnalyzer struct {
 	pass *analysis.Pass
@@ -91,7 +94,7 @@ func (fsa *formatStringAnalyzer) analyzeFormatCall(call *ast.CallExpr) bool {
 		return false
 	}
 
-	argIndex, ok := formatFunctions[funcName]
+	argIndex, ok := formatFunctions()[funcName]
 	if !ok {
 		return false
 	}

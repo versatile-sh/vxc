@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/pprof"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -147,29 +150,87 @@ func (l *lockedBuffer) String() string {
 	return l.b.String()
 }
 
+type fakeClock struct{ ns atomic.Int64 }
+
+func (c *fakeClock) now() time.Time          { return time.Unix(0, c.ns.Load()) }
+func (c *fakeClock) advance(d time.Duration) { c.ns.Add(int64(d)) }
+
 func TestWatchdogReportsAStalledSpanAndStaysQuietWhileProgressMoves(t *testing.T) {
-	env := map[string]string{"VXC_DEBUG": "watchdog", "VXC_DEBUG_DIR": filepath.Join(t.TempDir(), "out"), "VXC_DEBUG_STALL": "80ms"}
+	reset()
+	on.Store(true)
+	t.Cleanup(func() { on.Store(false); reset() })
+	const stall = 80 * time.Millisecond
 	var out lockedBuffer
-	stop := Begin(environ(env), &out)
+	clock := &fakeClock{}
+	ticks := make(chan time.Time)
+	stop := startWatchdog(stall, &out, ticks, clock.now)
+	var once sync.Once
+	t.Cleanup(func() { once.Do(stop) })
+	settle := func() { ticks <- time.Time{} }
 	for range 10 {
 		testCounter.Add(1)
-		time.Sleep(20 * time.Millisecond)
+		clock.advance(stall - 1)
+		settle()
 	}
+	settle()
 	if strings.Contains(out.String(), "no progress") {
 		t.Fatalf("reported a stall while the counter moved:\n%s", out.String())
 	}
 	end := testSpan.Start()
-	deadline := time.Now().Add(5 * time.Second)
-	for !strings.Contains(out.String(), "goroutine ") && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
+	settle()
+	settle()
+	clock.advance(stall - 1)
+	settle()
+	settle()
+	if strings.Contains(out.String(), "no progress") {
+		t.Fatalf("reported a stall before the threshold:\n%s", out.String())
 	}
+	clock.advance(1)
+	settle()
+	settle()
 	end()
-	stop()
+	once.Do(stop)
 	got := out.String()
 	for _, want := range []string{"no progress for 80ms", "open spans: test.span x1", "goroutine "} {
 		if !strings.Contains(got, want) {
 			t.Errorf("watchdog output lacks %q:\n%.600s", want, got)
 		}
+	}
+}
+
+func goroutineText() string {
+	var b bytes.Buffer
+	_ = pprof.Lookup("goroutine").WriteTo(&b, 1)
+	return b.String()
+}
+
+func waitWatchdog(t *testing.T, running bool) {
+	t.Helper()
+	for range 1000 {
+		if strings.Contains(goroutineText(), "startWatchdog") == running {
+			return
+		}
+		runtime.Gosched()
+	}
+	t.Fatalf("startWatchdog goroutine running=%v, want %v", !running, running)
+}
+
+func TestBeginWiresTheWatchdogAndCleansUpWithoutSleeping(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "out")
+	env := map[string]string{"VXC_DEBUG": "watchdog", "VXC_DEBUG_DIR": dir, "VXC_DEBUG_STALL": "1h"}
+	var out lockedBuffer
+	stop := Begin(environ(env), &out)
+	var once sync.Once
+	t.Cleanup(func() { once.Do(stop) })
+	waitWatchdog(t, true)
+	once.Do(stop)
+	waitWatchdog(t, false)
+	got := out.String()
+	if strings.Contains(got, "no progress") || os.Getenv(parentEnv) != "" {
+		t.Errorf("watchdog run left a stall %q or %s=%q", got, parentEnv, os.Getenv(parentEnv))
+	}
+	if !strings.Contains(got, "vxc debug\n") {
+		t.Errorf("watchdog run wrote no report: %q", got)
 	}
 }
 

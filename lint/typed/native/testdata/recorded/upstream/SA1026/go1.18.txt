@@ -1,0 +1,1 @@
+SA1026 CheckUnsupportedMarshal/generics.go:15:15..210: "trying to marshal unsupported type chan int, via x[k]" category="" url=""

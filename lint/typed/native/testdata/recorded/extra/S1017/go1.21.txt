@@ -1,5 +1,3 @@
-QF1004 shapes/shapes.go:19:7..335: "could use strings.ReplaceAll instead" category="" url="" fix "Use strings.ReplaceAll instead" [shapes/shapes.go:19:7..335 -> "strings.ReplaceAll"] [shapes/shapes.go:19:33..348 -> ""]
-QF1004 shapes/shapes.go:34:7..650: "could use bytes.ReplaceAll instead" category="" url="" fix "Use bytes.ReplaceAll instead" [shapes/shapes.go:34:7..650 -> "bytes.ReplaceAll"] [shapes/shapes.go:34:32..664 -> ""]
 S1017 dot/dot.go:6:2..114: "should replace this if statement with an unconditional strings.TrimPrefix" category="" url=""
 S1017 dot/dot.go:9:2..134: "should replace this if statement with an unconditional strings.TrimSuffix" category="" url=""
 S1017 dotb/dotb.go:6:2..85: "should replace this if statement with an unconditional bytes.TrimPrefix" category="" url=""
@@ -21,27 +19,3 @@ S1017 shapes/shapes.go:66:2..1234: "should replace this if statement with an unc
 S1017 shapes/shapes.go:69:2..1291: "should replace this if statement with an unconditional strings.TrimPrefix" category="" url=""
 S1017 shapes/shapes.go:72:2..1392: "should replace this if statement with an unconditional strings.TrimPrefix" category="" url=""
 S1017 shapes/shapes.go:81:2..1524: "should replace this if statement with an unconditional strings.TrimPrefix" category="" url=""
-ST1000 dot/dot.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 dotb/dotb.go:1:1..12: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1001 dot/dot.go:3:8..31: "should not use dot imports" category="" url=""
-ST1001 dotb/dotb.go:3:8..30: "should not use dot imports" category="" url=""
-ST1019 shapes/shapes.go:5:2..44: "package \"strings\" is being imported more than once" category="" url="" related shapes/shapes.go:6:2..59 "other import of \"strings\""
-modernize dot/dot.go:6:5..86: "stringscutprefix: HasPrefix + TrimPrefix can be simplified to CutPrefix" category="" url="" fix "Replace HasPrefix/TrimPrefix with CutPrefix" [dot/dot.go:6:5..71 -> "after, ok :="] [dot/dot.go:6:5..80 -> "CutPrefix"] [dot/dot.go:6:20..86 -> "; ok "] [dot/dot.go:7:7..111 -> "after"]
-modernize dotb/dotb.go:9:5..127: "stringscutprefix: HasSuffix + TrimSuffix can be simplified to CutSuffix" category="" url="" fix "Replace HasSuffix/TrimSuffix with CutSuffix" [dotb/dotb.go:9:5..112 -> "before, ok :="] [dotb/dotb.go:9:5..121 -> "CutSuffix"] [dotb/dotb.go:9:20..127 -> "; ok "] [dotb/dotb.go:10:7..152 -> "before"]
-modernize shapes/gen.go:11:5..189: "stringscutprefix: HasPrefix + TrimPrefix can be simplified to CutPrefix" category="" url="" fix "Replace HasPrefix/TrimPrefix with CutPrefix" [shapes/gen.go:11:5..166 -> "after, ok :="] [shapes/gen.go:11:5..183 -> "strings.CutPrefix"] [shapes/gen.go:11:28..189 -> "; ok "] [shapes/gen.go:12:7..222 -> "after"]
-modernize shapes/shapes.go:12:5..184: "stringscutprefix: HasPrefix + TrimPrefix can be simplified to CutPrefix" category="" url="" fix "Replace HasPrefix/TrimPrefix with CutPrefix" [shapes/shapes.go:12:5..161 -> "after, ok :="] [shapes/shapes.go:12:5..178 -> "strings.CutPrefix"] [shapes/shapes.go:12:28..184 -> "; ok "] [shapes/shapes.go:13:7..217 -> "after"]
-modernize shapes/shapes.go:15:5..248: "stringscutprefix: HasSuffix + TrimSuffix can be simplified to CutSuffix" category="" url="" fix "Replace HasSuffix/TrimSuffix with CutSuffix" [shapes/shapes.go:15:5..225 -> "before, ok :="] [shapes/shapes.go:15:5..242 -> "strings.CutSuffix"] [shapes/shapes.go:15:28..248 -> "; ok "] [shapes/shapes.go:16:7..281 -> "before"]
-modernize shapes/shapes.go:27:5..509: "stringscutprefix: HasPrefix + TrimPrefix can be simplified to CutPrefix" category="" url="" fix "Replace HasPrefix/TrimPrefix with CutPrefix" [shapes/shapes.go:27:5..488 -> "after, ok :="] [shapes/shapes.go:27:5..503 -> "bytes.CutPrefix"] [shapes/shapes.go:27:26..509 -> "; ok "] [shapes/shapes.go:28:7..540 -> "after"]
-modernize shapes/shapes.go:30:5..569: "stringscutprefix: HasSuffix + TrimSuffix can be simplified to CutSuffix" category="" url="" fix "Replace HasSuffix/TrimSuffix with CutSuffix" [shapes/shapes.go:30:5..548 -> "before, ok :="] [shapes/shapes.go:30:5..563 -> "bytes.CutSuffix"] [shapes/shapes.go:30:26..569 -> "; ok "] [shapes/shapes.go:31:7..600 -> "before"]
-modernize shapes/shapes.go:72:5..1350: "stringscutprefix: HasPrefix + TrimPrefix can be simplified to CutPrefix" category="" url="" fix "Replace HasPrefix/TrimPrefix with CutPrefix" [shapes/shapes.go:72:5..1324 -> "after, ok :="] [shapes/shapes.go:72:5..1341 -> "strings.CutPrefix"] [shapes/shapes.go:72:31..1350 -> "; ok "] [shapes/shapes.go:73:10..1389 -> "after"]
-varnamelen dot/dot.go:5:13..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen dotb/dotb.go:5:13..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/gen.go:7:16..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:11:12..0: "parameter name 'p' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:11:12..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:11:25..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:11:30..0: "parameter name 'a' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:11:42..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:11:42..0: "parameter name 'q' is too short for the scope of its usage" category="" url=""

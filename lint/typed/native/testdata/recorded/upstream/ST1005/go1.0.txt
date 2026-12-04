@@ -1,0 +1,3 @@
+ST1005 CheckErrorStrings/CheckErrorStrings.go:12:2..408: "error strings should not end with punctuation or newlines" category="" url=""
+ST1005 CheckErrorStrings/CheckErrorStrings.go:8:2..131: "error strings should not be capitalized" category="" url=""
+ST1005 CheckErrorStrings/CheckErrorStrings.go:9:2..228: "error strings should not end with punctuation or newlines" category="" url=""
