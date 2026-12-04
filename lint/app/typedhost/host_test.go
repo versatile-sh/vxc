@@ -18,6 +18,12 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
+func TestTypedPhaseDoesNotRaiseTheCollector(t *testing.T) {
+	if typedMinPercent != 100 || typedMaxPercent != typedMinPercent {
+		t.Fatalf("typed collector target %d..%d; a higher ceiling keeps garbage up to the heap goal", typedMinPercent, typedMaxPercent)
+	}
+}
+
 func TestLeversAreTheSwitches(t *testing.T) {
 	if got := slices.Sorted(maps.Keys(leverSwitches)); !slices.Equal(got, typedapi.Levers) {
 		t.Fatalf("switches %v, typedapi.Levers %v", got, typedapi.Levers)
