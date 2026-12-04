@@ -1,0 +1,58 @@
+package modernize
+
+import (
+	"fmt"
+	"reflect"
+	"slices"
+
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/typedapi"
+)
+
+// Analyzer runs every sub-analyzer of the suite, as the modernize linter does with its default settings.
+var Analyzer = build(nil)
+
+// Configure builds the linter from the linters.settings.modernize entries of the configuration.
+func Configure(m map[string]any) (*analysis.Analyzer, error) {
+	s, err := typedapi.DecodeSettings[typedapi.ModernizeSettings]("modernize", m)
+	if err != nil {
+		return nil, fmt.Errorf("modernize settings: %w", err)
+	}
+	return build(s.Disable), nil
+}
+
+func build(disable []string) *analysis.Analyzer {
+	var requires []*analysis.Analyzer
+	var facts []analysis.Fact
+	subs := Without(disable)
+	for _, a := range subs {
+		for _, r := range a.Requires {
+			if !slices.Contains(requires, r) {
+				requires = append(requires, r)
+			}
+		}
+		facts = append(facts, a.FactTypes...)
+	}
+	return &analysis.Analyzer{
+		Name:       "modernize",
+		Doc:        "suggests simplifications that newer Go versions and libraries allow, as golangci-lint's modernize suite",
+		Requires:   requires,
+		FactTypes:  facts,
+		ResultType: reflect.TypeFor[struct{}](),
+		Run: func(pass *analysis.Pass) (any, error) {
+			for _, a := range subs {
+				sub := *pass
+				sub.Analyzer = a
+				sub.Report = func(d analysis.Diagnostic) {
+					d.Message = a.Name + ": " + d.Message
+					pass.Report(d)
+				}
+				if _, err := a.Run(&sub); err != nil {
+					return nil, fmt.Errorf("%s: %w", a.Name, err)
+				}
+			}
+			return struct{}{}, nil
+		},
+	}
+}

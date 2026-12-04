@@ -69,6 +69,7 @@ func TestNativeRulesImportReflectOnlyWhereTheyAlreadyDid(t *testing.T) {
 		"modernize/internal/xtools/astutil/clone.go",
 		"modernize/internal/xtools/astutil/equal.go",
 		"modernize/internal/xtools/typesinternal/types.go",
+		"modernize/linter.go",
 		"modernize/omitzero.go",
 		"s1017/s1017.go",
 		"sa4000/sa4000.go",

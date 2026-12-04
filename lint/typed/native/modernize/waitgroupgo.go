@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/waitgroupgo.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/waitgroupgo.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -25,6 +25,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
+// WaitGroupGoAnalyzer is the waitgroupgo sub-analyzer of the modernize suite.
 var WaitGroupGoAnalyzer = &analysis.Analyzer{
 	Name: "waitgroupgo",
 	Doc:  analyzerutil.MustExtractDoc(doc, "waitgroupgo"),
