@@ -111,9 +111,57 @@ type Compiler interface {
 	Compile(ctx context.Context, dir string, paths []string) (map[string][]string, error)
 }
 
-// Compile runs go list -compiled -test on paths and returns the CompiledGoFiles of each package and test variant.
+type compilerWithoutTests interface {
+	CompileWithoutTests(ctx context.Context, dir string, paths []string) (map[string][]string, error)
+}
+
+type standardCgoCompiler interface {
+	CompileStandard(ctx context.Context, dir string, paths []string, tests bool) (map[string][]string, error)
+}
+
+func unwrapList(loader Loader) Loader {
+	switch c := loader.(type) {
+	case CachedList:
+		return c.List
+	case *CachedList:
+		return c.List
+	default:
+		return loader
+	}
+}
+
+func plainCgoCompiler(loader Loader) (compilerWithoutTests, bool) {
+	cc, ok := unwrapList(loader).(compilerWithoutTests)
+	return cc, ok
+}
+
+func standardCompiler(loader Loader) (standardCgoCompiler, bool) {
+	cc, ok := unwrapList(loader).(standardCgoCompiler)
+	return cc, ok
+}
+
+// Compile returns the CompiledGoFiles of each package and test variant, without asking Go for export data.
+// Export data compiles the whole import graph of a cgo package, which the typed engine never reads.
 func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[string][]string, error) {
-	args := []string{"list", "-e", "-compiled", "-test", "-json=ImportPath,Dir,CompiledGoFiles,Error"}
+	return g.compileMode(ctx, dir, paths, true)
+}
+
+// CompileWithoutTests only preprocesses the requested packages, not their tests, and never asks for export data.
+func (g GoList) CompileWithoutTests(ctx context.Context, dir string, paths []string) (map[string][]string, error) {
+	return g.compileMode(ctx, dir, paths, false)
+}
+
+// CompileStandard preprocesses standard-library cgo packages without -export.
+// These packages are preprocessed only after a typed-cache miss.
+func (g GoList) CompileStandard(ctx context.Context, dir string, paths []string, tests bool) (map[string][]string, error) {
+	return g.compileMode(ctx, dir, paths, tests)
+}
+
+func (g GoList) compileMode(ctx context.Context, dir string, paths []string, tests bool) (map[string][]string, error) {
+	args := []string{"list", "-e", "-compiled", "-json=ImportPath,Dir,CompiledGoFiles,Error"}
+	if tests {
+		args = append(args, "-test")
+	}
 	if len(g.Tags) > 0 {
 		args = append(args, "-tags="+strings.Join(g.Tags, ","))
 	}

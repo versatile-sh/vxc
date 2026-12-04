@@ -216,7 +216,17 @@ func TestATypeErrorBelowAnotherIsExportedWithoutThePackageAboveIt(t *testing.T) 
 	if code != 1 || !strings.HasPrefix(out, "low/low.go:1: : # example.com/m/low\nlow/low.go:5:13: ") || strings.Contains(out, "high") {
 		t.Fatalf("exit %d\n%s\n%s", code, out, errOut)
 	}
-	if ran := exports(); len(ran) != 1 || wholeExports(ran) != 0 || strings.Contains(ran[0], "high") {
-		t.Errorf("want one export of the low package; ran:\n%s", strings.Join(ran, "\n"))
+	ran := exports()
+	peer := slices.DeleteFunc(slices.Clone(ran), func(call string) bool {
+		args := strings.Fields(call)
+		return len(args) >= 5 && slices.Contains(args, "-compiled") &&
+			slices.Contains(args, "-json=ImportPath,Dir,CompiledGoFiles,Error") &&
+			!slices.Contains(args, "-deps") && !strings.Contains(call, dir)
+	})
+	if len(peer) != 1 || wholeExports(ran) != 0 || !strings.Contains(peer[0], filepath.Join(dir, "low")) ||
+		slices.ContainsFunc(ran, func(call string) bool {
+			return strings.Contains(call, filepath.Join(dir, "high")) || strings.Contains(call, filepath.Join(dir, "safe"))
+		}) {
+		t.Errorf("want one peer export of the low package; ran:\n%s", strings.Join(ran, "\n"))
 	}
 }
