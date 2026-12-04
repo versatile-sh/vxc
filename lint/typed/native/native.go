@@ -37,6 +37,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
+	"github.com/versatile-sh/vxc/lint/typed/native/loggercheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
 	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
 	"github.com/versatile-sh/vxc/lint/typed/native/maintidx"
@@ -230,6 +231,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/testpackage"
 	"github.com/versatile-sh/vxc/lint/typed/native/tests"
 	"github.com/versatile-sh/vxc/lint/typed/native/timeformat"
+	"github.com/versatile-sh/vxc/lint/typed/native/tparallel"
 	"github.com/versatile-sh/vxc/lint/typed/native/unmarshal"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet"
@@ -451,6 +453,7 @@ var Checks = []*analysis.Analyzer{
 	containedctx.Analyzer,
 	durationcheck.Analyzer,
 	errname.New(),
+	tparallel.Analyzer,
 	wastedassign.Analyzer,
 }
 
@@ -474,6 +477,7 @@ var Linters = []Linter{
 	{Analyzer: nlreturn.Analyzer, Configure: nlreturn.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
 	{Analyzer: maintidx.Analyzer, Configure: maintidx.Configure},
+	{Analyzer: loggercheck.Analyzer, Configure: loggercheck.Configure},
 	{Analyzer: interfacebloat.Analyzer, Configure: interfacebloat.Configure},
 	{Analyzer: makezero.Analyzer, Configure: makezero.Configure},
 	{Analyzer: rowserrcheck.Analyzer, Configure: rowserrcheck.Configure},

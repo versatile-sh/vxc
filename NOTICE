@@ -407,6 +407,15 @@ and without the corrected text. The matching, the redaction and the messages are
 driver, which is a go/analysis analyzer with golangci-lint's settings. The licence text is in
 lint/typed/native/misspell/LICENSE.
 
+lint/typed/native/tparallel/ is the tparallel linter of github.com/moricho/tparallel v0.3.2 (https://github.com/moricho/tparallel),
+MIT License, Copyright (c) 2020 moricho, with its pkg/ssafunc and pkg/ssainstr packages and the analysisutil functions it
+calls written into the package, over the SSA input of buildssa. The licence text is in lint/typed/native/tparallel/LICENSE.
+
+lint/typed/native/loggercheck/ is the loggercheck linter of github.com/timonwong/loggercheck v0.13.0
+(https://github.com/timonwong/loggercheck), MIT License, Copyright (c) 2022 Timon Wong, with its rule parser, its checkers
+and its nil index (a lazily built SSA with a fixed no-return set) as vxc code, without the process-wide receiver-type cache
+of the upstream. Its printf directive scanner, printf.go, is copied from golang.org/x/tools (BSD 3-Clause, Copyright 2009
+The Go Authors). The licence texts are in lint/typed/native/loggercheck/LICENSE.
 lint/typed/native/makezero/ is the makezero linter of github.com/ashanbrown/makezero/v2 v2.2.1 (its makezero and
 pkg/analyzer packages), Apache License 2.0, Copyright 2019 Andrew Shannon Brown, and its testdata/src and
 lint/typed/native/testdata/upstream/makezero/ are its pkg/analyzer/testdata/src. lint/typed/native/spancheck/ is the

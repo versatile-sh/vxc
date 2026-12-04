@@ -1234,7 +1234,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 66,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed loggercheck",
    "note": "`kitlog`, `klog`, `logr`, `slog`, `zap`, `require-string-key`, `no-printf-like` and `rules` read through `typed-options`"
   },
@@ -1918,7 +1918,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 88,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed tparallel",
    "note": ""
   },
