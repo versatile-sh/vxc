@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 11 | 36 | 0 | 0 | 0 | 47 |
-| typed linters | 22 | 40 | 0 | 0 | 6 | 68 |
+| typed linters | 25 | 37 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -108,7 +108,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | golines (formatter) | 46 | vxfmt | `vxfmt` | `github.com/golangci/golines` | v0.16.0 | MIT | F | Syntax |  |  |  |  |
 | recvcheck | 46 | hosted | `typed recvcheck` | `github.com/raeperd/recvcheck` | v0.3.1 | MIT | A | TypesInfo |  |  |  | `disable-builtin` and `exclusions` read through `typed-options` |
 | zerologlint | 46 | missing |  | `github.com/ykadowak/zerologlint` | v0.1.5 | MIT | A | TypesInfo |  | yes |  | not hosted: the module graph reaches github.com/hashicorp/go-version (MPL-2.0, on the copyleft deny list) |
-| canonicalheader | 45 | hosted | `typed canonicalheader` | `github.com/golangci/canonicalheader` | v0.0.0-20260928145534-e18e5c5a078f | MIT | A | TypesInfo |  |  |  | use-default-exclusions (decoded as golangci-lint decodes booleans) and exclusions (a string is one entry; entries are comma-split and trimmed, as the upstream flag reads them) |
+| canonicalheader | 45 | native | `typed canonicalheader` | `github.com/golangci/canonicalheader` | v0.0.0-20260928145534-e18e5c5a078f | MIT | A | TypesInfo |  |  |  | use-default-exclusions (decoded as golangci-lint decodes booleans) and exclusions (a string is one entry; entries are comma-split and trimmed, as the upstream flag reads them) |
 | musttag | 43 | missing |  | `go-simpler.org/musttag` | v0.14.0 | MPL-2.0 | A | TypesInfo |  |  |  |  |
 | nilnil | 42 | hosted | `typed nilnil` | `github.com/Antonboom/nilnil` | v1.1.2 | MIT | A | TypesInfo |  |  |  | `only-two`, `detect-opposite` and `checked-types` read through `typed-options` |
 | iotamixing | 41 | hosted | `typed iotamixing` | `github.com/AdminBenni/iota-mixing` | v1.0.0 | MIT | A | Syntax |  |  |  | `report-individual` read through `typed-options` |
@@ -121,8 +121,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | interfacebloat | 36 | hosted | `typed interfacebloat` | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  | `max` read through `typed-options` |
 | swaggo (formatter) | 36 | missing |  | `github.com/golangci/swaggoswag` | v0.0.0-20250504205917-77f2aca3143e | MIT | F | Syntax |  |  |  |  |
 | inamedparam | 35 | hosted | `typed inamedparam` | `github.com/macabu/inamedparam` | v0.2.0 | MIT | A | Syntax |  |  |  | `skip-single-param` read through `typed-options` |
-| arangolint | 33 | hosted | `typed arangolint` | `go.augendre.info/arangolint` | v0.4.0 | MIT | A | TypesInfo |  |  |  |  |
-| clickhouselint | 33 | hosted | `typed clickhouselint` | `github.com/ClickHouse/clickhouse-go-linter` | v1.2.1 | Apache-2.0 | C | TypesInfo |  |  |  | two analyzers (`chbatchclosecheck`, `chrowserrcheck`) under one name, each finding prefixed with the analyzer name as golangci-lint prints it |
+| arangolint | 33 | native | `typed arangolint` | `go.augendre.info/arangolint` | v0.4.0 | MIT | A | TypesInfo |  |  |  |  |
+| clickhouselint | 33 | native | `typed clickhouselint` | `github.com/ClickHouse/clickhouse-go-linter` | v1.2.1 | Apache-2.0 | C | TypesInfo |  |  |  | two analyzers (`chbatchclosecheck`, `chrowserrcheck`) under one name, each finding prefixed with the analyzer name as golangci-lint prints it |
 | gocognit | 33 | hosted | `typed gocognit` | `github.com/uudashr/gocognit` | v1.3.0 | MIT | A | Syntax |  |  |  | `min-complexity` read through `typed-options` |
 | unqueryvet | 31 | native | `typed unqueryvet` | `github.com/MirrexOne/unqueryvet` | v1.5.4 | MIT | A | Syntax |  |  |  | `check-aliased-wildcard`, `check-string-concat`, `check-format-strings`, `check-subqueries`, `check-n1`, `check-sql-injection`, `check-tx-leaks`, `allowed-patterns` and `ignored-functions` read through `typed-options`; `check-sql-builders`, `check-string-builder`, `sql-builders`, `allow` and `custom-rules` are accepted and change nothing, as in golangci-lint 2.15.0 |
 | embeddedstructfieldcheck | 30 | hosted | `typed embeddedstructfieldcheck` | `github.com/manuelarte/embeddedstructfieldcheck` | v0.4.0 | Apache-2.0 | A | Syntax |  |  |  | `empty-line` (default true) and `forbid-mutex` read through `typed-options` |

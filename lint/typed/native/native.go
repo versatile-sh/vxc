@@ -7,6 +7,7 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed/govetflag"
 	"github.com/versatile-sh/vxc/lint/typed/native/appends"
+	"github.com/versatile-sh/vxc/lint/typed/native/arangolint"
 	"github.com/versatile-sh/vxc/lint/typed/native/asmdecl"
 	"github.com/versatile-sh/vxc/lint/typed/native/assign"
 	"github.com/versatile-sh/vxc/lint/typed/native/atomic"
@@ -14,7 +15,9 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/bodyclose"
 	"github.com/versatile-sh/vxc/lint/typed/native/bools"
 	"github.com/versatile-sh/vxc/lint/typed/native/buildtag"
+	"github.com/versatile-sh/vxc/lint/typed/native/canonicalheader"
 	"github.com/versatile-sh/vxc/lint/typed/native/cgocall"
+	"github.com/versatile-sh/vxc/lint/typed/native/clickhouselint"
 	"github.com/versatile-sh/vxc/lint/typed/native/composite"
 	"github.com/versatile-sh/vxc/lint/typed/native/containedctx"
 	"github.com/versatile-sh/vxc/lint/typed/native/deepequalerrors"
@@ -235,6 +238,8 @@ import (
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
+	arangolint.Analyzer,
+	clickhouselint.Analyzer,
 	lostcancel.Analyzer,
 	nilerr.Analyzer,
 	noctx.Analyzer,
@@ -453,6 +458,7 @@ type Linter struct {
 
 // Linters holds the ported hosted linters and go vet passes that take settings, each under the name it replaces.
 var Linters = []Linter{
+	{Analyzer: canonicalheader.Analyzer, Configure: canonicalheader.Configure},
 	{Analyzer: bodyclose.Analyzer, Configure: bodyclose.Configure},
 	{Analyzer: composite.Analyzer, Configure: govetflag.For(composite.Analyzer)},
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},

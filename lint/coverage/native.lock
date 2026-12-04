@@ -1,4 +1,7 @@
+arangolint
 bodyclose
+canonicalheader
+clickhouselint
 containedctx
 depguard
 dogsled

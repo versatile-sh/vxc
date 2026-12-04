@@ -307,7 +307,10 @@ func (f fixture) module(t *testing.T) string {
 	version, arch, _ := strings.Cut(strings.TrimPrefix(f.version, "go"), "-")
 	mod := "module example.com\n\ngo " + version + "\n"
 	if extra, err := os.ReadFile(filepath.Join(dir, "go.mod.extra")); err == nil {
-		mod += string(extra)
+		mod += "\n" + string(extra)
+		if err := os.Remove(filepath.Join(dir, "go.mod.extra")); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 		t.Fatal(err)
@@ -563,6 +566,8 @@ var flagsetVariants = []variant{
 var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true}
 
 var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
+
+var extraOwnChecks = map[string]bool{"arangolint": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {
@@ -860,7 +865,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 							t.Errorf("%s: %s", name, d)
 						}
 						compared += v.compared
-						if name == f.check && f.set == "upstream" {
+						if name == f.check && (f.set == "upstream" || f.set == "extra" && extraOwnChecks[name]) {
 							mu.Lock()
 							own[name+label] += v.compared
 							mu.Unlock()

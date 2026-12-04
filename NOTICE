@@ -276,9 +276,24 @@ of its own repository: gitlab.com/bosi/decorder v0.4.2 (Copyright (c) 2021 Flori
 (Copyright (c) 2022 Abirdcfly); github.com/nunnatsa/ginkgolinter v0.24.0 (Copyright (c) 2022 Nahshon Unna Tsameret);
 github.com/macabu/inamedparam v0.2.0 (Copyright (c) 2023 Matheus Macabu); and github.com/go-toolsmith/astcopy v1.1.0
 (Copyright (c) 2018 go-toolsmith), which ginkgolinter uses.
-lint/host links, unmodified, the upstream analyzers of canonicalheader, exptostd, nilnesserr and testableexamples, each under
-the licence of its own repository: MIT License: github.com/golangci/canonicalheader v0.0.0-20260928145534-e18e5c5a078f
-(Copyright (c) 2023 Roman Chaliy), github.com/alingse/nilnesserr v0.2.0 (Copyright (c) 2024 alingse) and
+lint/typed/native/canonicalheader/ is the canonicalheader linter of github.com/golangci/canonicalheader
+v0.0.0-20260928145534-e18e5c5a078f (the version in lint/go.mod; https://github.com/golangci/canonicalheader), MIT License,
+Copyright (c) 2023 Roman Chaliy. The findings, the suggested fixes and the default exclusions are unchanged; the analyzer is
+a go/analysis analyzer built from linters.settings. lint/typed/native/testdata/upstream/canonicalheader/go1.24/ holds its
+testdata/src cases, copied without the golden files. The licence text is in lint/typed/native/canonicalheader/LICENSE.
+lint/typed/native/clickhouselint/ is the chbatchclosecheck and chrowserrcheck analyzers of github.com/ClickHouse/clickhouse-go-linter
+v1.2.1 (the version in lint/go.mod; https://github.com/ClickHouse/clickhouse-go-linter), Apache License 2.0. Its findings and
+messages are unchanged; the debug switch and its logging are dropped, and the two analyzers run as one go/analysis analyzer
+under the clickhouselint name. lint/typed/native/testdata/upstream/clickhouselint/go1.24/ holds the testcases of both analyzers
+and a mock of the clickhouse-go driver package they match, written for the tests of that repository. The licence text is in
+lint/typed/native/clickhouselint/LICENSE.
+lint/typed/native/arangolint/ is the arangolint linter of go.augendre.info/arangolint v0.4.0 (https://github.com/Crocmagnon/arangolint),
+MIT License, Copyright (c) 2025 Gabriel Augendre. The analyzer is the upstream pkg/analyzer source with its comments removed and
+its constructor replaced by the Analyzer variable; the findings and messages are unchanged. Upstream ships no testdata, so
+lint/typed/native/testdata/extra/arangolint/go1.24/ is a fixture written for this repository, with a stub of the arangodb
+driver package it matches. The licence text is in lint/typed/native/arangolint/LICENSE.
+lint/host links, unmodified, the upstream analyzers of exptostd, nilnesserr and testableexamples, each under
+the licence of its own repository: MIT License: github.com/alingse/nilnesserr v0.2.0 (Copyright (c) 2024 alingse) and
 github.com/maratori/testableexamples v1.0.1 (Copyright (c) 2022 Marat Reymers); Apache License 2.0: github.com/ldez/exptostd
 v0.4.5, by its authors.
 BSD 2-Clause License: github.com/nishanths/exhaustive v0.15.0 (Copyright (c) 2020 Nishanth Shanmugham).
