@@ -138,7 +138,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | err113 | 18 | hosted | `typed err113` | `github.com/Djarvur/go-err113` | v0.1.1 | MIT | A | TypesInfo |  |  |  |  |
 | tagliatelle | 18 | missing |  | `github.com/ldez/tagliatelle` | v0.8.0 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | gochecknoglobals | 17 | hosted | `typed gochecknoglobals` | `4d63.com/gochecknoglobals` | v0.2.2 | MIT | A | TypesInfo |  |  |  |  |
-| testpackage | 16 | hosted | `typed testpackage` | `github.com/maratori/testpackage` | v1.1.2 | MIT | A | Syntax |  |  |  | `skip-regexp` and `allow-packages` read through `typed-options` |
+| testpackage | 16 | native | `typed testpackage` | `github.com/maratori/testpackage` | v1.1.2 | MIT | A | Syntax |  |  |  | `skip-regexp` and `allow-packages` read through `typed-options`; allow-packages is not exercised by the oracle: its upstream fixture needs a package set of its own |
 | exhaustruct_v5 | 15 | missing |  | `dev.gaijin.team/go/exhaustruct/v5` | v5.2.0 | MIT | A | TypesInfo |  |  |  |  |
 | funcorder | 15 | hosted | `typed funcorder` | `github.com/manuelarte/funcorder` | v0.6.0 | Apache-2.0 | A | Syntax |  |  |  | `constructor` (default true), `struct-method` (default true), `alphabetical` and `function` read through `typed-options` |
 | nlreturn | 14 | native | `typed nlreturn` | `github.com/ssgreg/nlreturn/v2` | v2.2.1 | MIT | A | Syntax |  |  |  | `block-size` read through `typed-options` with golangci-lint's loose int decoding; port with block-size unset = 0 as golangci-lint 2.15 (no default of 1); fixtures run as block-size-1 and block-size-2 variants |

@@ -31,6 +31,7 @@ rowserrcheck
 sloglint
 spancheck
 sqlclosecheck
+testpackage
 unparam
 unqueryvet
 unused

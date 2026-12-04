@@ -1880,9 +1880,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 16,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed testpackage",
-   "note": "`skip-regexp` and `allow-packages` read through `typed-options`"
+   "note": "`skip-regexp` and `allow-packages` read through `typed-options`; allow-packages is not exercised by the oracle: its upstream fixture needs a package set of its own"
   },
   {
    "name": "thelper",

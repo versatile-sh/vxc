@@ -225,6 +225,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/structtag"
 	"github.com/versatile-sh/vxc/lint/typed/native/testifylint"
 	"github.com/versatile-sh/vxc/lint/typed/native/testinggoroutine"
+	"github.com/versatile-sh/vxc/lint/typed/native/testpackage"
 	"github.com/versatile-sh/vxc/lint/typed/native/tests"
 	"github.com/versatile-sh/vxc/lint/typed/native/timeformat"
 	"github.com/versatile-sh/vxc/lint/typed/native/unmarshal"
@@ -466,6 +467,7 @@ var Linters = []Linter{
 	{Analyzer: bodyclose.Analyzer, Configure: bodyclose.Configure},
 	{Analyzer: composite.Analyzer, Configure: govetflag.For(composite.Analyzer)},
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
+	{Analyzer: testpackage.Analyzer, Configure: testpackage.Configure},
 	{Analyzer: nlreturn.Analyzer, Configure: nlreturn.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
 	{Analyzer: maintidx.Analyzer, Configure: maintidx.Configure},
