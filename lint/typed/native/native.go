@@ -16,10 +16,13 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/buildtag"
 	"github.com/versatile-sh/vxc/lint/typed/native/cgocall"
 	"github.com/versatile-sh/vxc/lint/typed/native/composite"
+	"github.com/versatile-sh/vxc/lint/typed/native/containedctx"
 	"github.com/versatile-sh/vxc/lint/typed/native/deepequalerrors"
 	"github.com/versatile-sh/vxc/lint/typed/native/defers"
 	"github.com/versatile-sh/vxc/lint/typed/native/directive"
+	"github.com/versatile-sh/vxc/lint/typed/native/durationcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
+	"github.com/versatile-sh/vxc/lint/typed/native/errname"
 	"github.com/versatile-sh/vxc/lint/typed/native/errorsas"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/fieldalignment"
@@ -432,6 +435,9 @@ var Checks = []*analysis.Analyzer{
 	st1021.Analyzer,
 	st1022.Analyzer,
 	st1023.Analyzer,
+	containedctx.Analyzer,
+	durationcheck.Analyzer,
+	errname.New(),
 	wastedassign.Analyzer,
 }
 

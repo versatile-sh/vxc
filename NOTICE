@@ -485,6 +485,21 @@ minus the SQL builder checks (off in the hosted configuration), and lint/typed/n
 testdata/, with the expectation notes rewritten. The reports, messages and positions are unchanged; changed is that the
 analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded from
 the typed settings. The licence text is in lint/typed/native/unqueryvet/LICENSE.
+
+lint/typed/native/containedctx/ is the containedctx linter of github.com/sivchari/containedctx v1.0.3
+(https://github.com/sivchari/containedctx), MIT License, Copyright (c) 2021 sivchari, and
+lint/typed/native/testdata/upstream/containedctx/ is a fixture written for vxc (the upstream test data is not in its module).
+The reports and messages are unchanged. The licence text is in lint/typed/native/containedctx/LICENSE.
+
+lint/typed/native/durationcheck/ is the durationcheck linter of github.com/charithe/durationcheck v0.0.11
+(https://github.com/charithe/durationcheck), Apache License 2.0, and lint/typed/native/testdata/upstream/durationcheck/ is
+its testdata/src/. The reports, messages and positions are unchanged. The licence text is in lint/typed/native/durationcheck/LICENSE.
+
+lint/typed/native/errname/ is the errname linter of github.com/Antonboom/errname v1.1.2
+(https://github.com/Antonboom/errname), MIT License, Copyright (c) 2021 Anton Telyshev, and
+lint/typed/native/testdata/upstream/errname/ is its pkg/analyzer/testdata/src/. The reports, messages and positions are
+unchanged. The licence text is in lint/typed/native/errname/LICENSE.
+
 lint/typed/native/unused/ is the unused linter of staticcheck, honnef.co/go/tools/unused v0.8.2
 (https://github.com/dominikh/go-tools), MIT License, Copyright (c) 2016 Dominik Honnef, with the parts of
 analysis/facts/directives, analysis/lint, go/ast/astutil and go/types/typeutil it uses, and unused_test.go is its

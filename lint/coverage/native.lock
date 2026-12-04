@@ -1,7 +1,10 @@
 bodyclose
+containedctx
 depguard
 dogsled
+durationcheck
 errcheck
+errname
 exhaustive
 gochecknoinits
 goheader

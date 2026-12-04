@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 11 | 36 | 0 | 0 | 0 | 47 |
-| typed linters | 19 | 43 | 0 | 0 | 6 | 68 |
+| typed linters | 22 | 40 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -47,7 +47,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | errorlint | 144 | hosted | `typed errorlint` | `codeberg.org/polyfloyd/go-errorlint` | v1.9.0 | MIT | A | TypesInfo |  |  |  | all six keys read through `typed-options`; the allowed-errors lists are kept per configuration |
 | nakedret | 143 | hosted | `typed nakedret` | `github.com/alexkohler/nakedret/v2` | v2.0.6 | MIT | A | Syntax |  |  |  | `max-func-lines` read through `typed-options` |
 | asciicheck | 127 | hosted | `typed asciicheck` | `github.com/golangci/asciicheck` | v0.5.0 | MIT | A | Syntax |  |  |  |  |
-| durationcheck | 118 | hosted | `typed durationcheck` | `github.com/charithe/durationcheck` | v0.0.11 | Apache-2.0 | A | TypesInfo |  |  |  |  |
+| durationcheck | 118 | native | `typed durationcheck` | `github.com/charithe/durationcheck` | v0.0.11 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | modernize | 115 | native | `typed modernize` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo |  |  |  | `disable` read through `typed-options`; the 26 analyzers of the suite at x/tools v0.52.0, the version golangci-lint pins, messages prefixed with the analyzer name as golangci-lint does |
 | goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
 | gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7); `vxc lint` reports it itself, and delegates every formatter when one setting is not read, the module has no `go.mod` or `issues.fix` is on |
@@ -76,7 +76,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | mirror | 81 | hosted | `typed mirror` | `github.com/butuzov/mirror` | v1.3.3 | MIT | A | TypesInfo |  |  |  | reports in test files too, as golangci-lint does (`with-tests` on) |
 | perfsprint | 81 | hosted | `typed perfsprint` | `github.com/catenacyber/perfsprint` | v0.10.1 | MIT | A | TypesInfo |  |  |  | all twelve keys read through `typed-options`; the `fiximports` diagnostic is off, as golangci-lint 2.15.0 reports none |
 | dupl | 79 | hosted | `typed dupl` | `github.com/golangci/dupl` | v0.0.0-20260401084720-c99c5cf5c202 | MIT | A | Syntax |  |  |  | `threshold` read through `typed-options`; the other copy is named relative to the working directory, as in golangci-lint |
-| errname | 78 | hosted | `typed errname` | `github.com/Antonboom/errname` | v1.1.2 | MIT | A | TypesInfo |  |  |  |  |
+| errname | 78 | native | `typed errname` | `github.com/Antonboom/errname` | v1.1.2 | MIT | A | TypesInfo |  |  |  |  |
 | gocyclo | 78 | hosted | `typed gocyclo` | `github.com/fzipp/gocyclo` | v0.6.0 | BSD-3-Clause | A | Syntax |  |  |  | `min-complexity` read through `typed-options`; run through `gocyclo.AnalyzeASTFile` with golangci-lint's message |
 | nosprintfhostport | 77 | hosted | `typed nosprintfhostport` | `github.com/stbenjam/no-sprintf-host-port` | v0.3.1 | MIT | A | Syntax |  |  |  |  |
 | godot | 73 | hosted | `typed godot` | `github.com/tetafro/godot` | v1.5.6 | MIT | A | Syntax |  |  |  | `scope`, `exclude`, `period` and `capital` read through `typed-options`; run through `godot.Run` |
@@ -104,7 +104,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | gochecknoinits | 50 | native | `no-init` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
 | iface | 50 | hosted | `typed iface` | `github.com/uudashr/iface` | v1.5.3 | Apache-2.0 | C | TypesInfo |  |  |  | `enable` and `settings.unused.exclude` / `settings.unusedmethod.exclude` read through `typed-options`; every finding is prefixed with the analyzer name; the `nerd` flag of each analyzer is read as golangci-lint does |
 | lll | 49 | native | `max-line-length` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | line-length and tab-width; generated files follow exclusions.generated (lax, strict or disable), as for every native rule |
-| containedctx | 46 | hosted | `typed containedctx` | `github.com/sivchari/containedctx` | v1.0.3 | MIT | A | TypesInfo |  |  |  |  |
+| containedctx | 46 | native | `typed containedctx` | `github.com/sivchari/containedctx` | v1.0.3 | MIT | A | TypesInfo |  |  |  |  |
 | golines (formatter) | 46 | vxfmt | `vxfmt` | `github.com/golangci/golines` | v0.16.0 | MIT | F | Syntax |  |  |  |  |
 | recvcheck | 46 | hosted | `typed recvcheck` | `github.com/raeperd/recvcheck` | v0.3.1 | MIT | A | TypesInfo |  |  |  | `disable-builtin` and `exclusions` read through `typed-options` |
 | zerologlint | 46 | missing |  | `github.com/ykadowak/zerologlint` | v0.1.5 | MIT | A | TypesInfo |  | yes |  | not hosted: the module graph reaches github.com/hashicorp/go-version (MPL-2.0, on the copyleft deny list) |

@@ -151,7 +151,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 46,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed containedctx",
    "note": ""
   },
@@ -322,7 +322,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 118,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed durationcheck",
    "note": ""
   },
@@ -398,7 +398,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 78,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed errname",
    "note": ""
   },
