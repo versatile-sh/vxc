@@ -49,6 +49,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/nilnesserr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nlreturn"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
+	"github.com/versatile-sh/vxc/lint/typed/native/noinlineerr"
 	"github.com/versatile-sh/vxc/lint/typed/native/promlinter"
 	"github.com/versatile-sh/vxc/lint/typed/native/protogetter"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
@@ -286,6 +287,7 @@ var Checks = []*analysis.Analyzer{
 	unmarshal.Analyzer,
 	unreachable.Analyzer,
 	waitgroup.Analyzer,
+	noinlineerr.Analyzer,
 	qf1001.Analyzer,
 	qf1002.Analyzer,
 	qf1003.Analyzer,

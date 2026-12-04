@@ -560,3 +560,13 @@ visitor and ProcessResults. The standalone command-line code is not carried (Par
 walkers, readFileEfficiently, shouldSkipPath, the batch and concurrency setters, the file-reader, byte-buffer and position pools,
 New and NewWithIgnorePatterns, the log/slog output), the comments are removed, and the ignore-strings patterns are compiled once by
 the vxc analyzer in linter.go. lint/typed/native/goconst/NOTICE has the full list.
+lint/typed/native/noinlineerr/ is the noinlineerr linter of github.com/AlwxSin/noinlineerr v1.0.6
+(https://github.com/AlwxSin/noinlineerr), MIT, Copyright (c) 2025 Alwx, and
+lint/typed/native/testdata/upstream/noinlineerr/ is its testdata/src with the want notes rewritten to the oracle's diag
+form and the imports of its own test packages moved under example.com. The comments are stripped and the imports point
+at the copies vxc owns. The code is changed in two places in noinlineerr.go: the Reportf call takes the constant format
+"%s" with the message as its argument (tools/noinlineerr-reportf-format.patch, the same text, since the messages hold no
+%), and the error of printer.Fprint, which upstream drops, now makes the check report without a suggested fix (it
+cannot fail on a bytes.Buffer). The golden file of the oracle data has its want notes in the diag form and is gofmt
+formatted. The reports, messages and positions are unchanged. The licence text is in
+lint/typed/native/noinlineerr/LICENSE.
