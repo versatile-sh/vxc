@@ -1,0 +1,1 @@
+SA1018 CheckStringsReplaceZero/CheckStringsReplaceZero.go:6:34..77: "calling strings.Replace with n == 0 will return no results, did you mean -1?" category="" url=""

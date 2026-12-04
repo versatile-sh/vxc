@@ -23,6 +23,12 @@ The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at
 | `max-same-issues` | integer | Keeps at most this many findings with the same message, as golangci-lint issues.max-same-issues; 0 (the default) is no cap. |
 | `max-issues-per-linter` | integer | Keeps at most this many findings of each linter, after max-same-issues, as golangci-lint issues.max-issues-per-linter; 0 (the default) is no cap. |
 | `build-tags` | list of strings | Build tags files and typed analyzers are selected under, as golangci-lint run.build-tags; -tags beats it. |
+| `generated` | `strict` \| `lax` \| `disable` | Which files count as generated, whose findings are dropped, as golangci-lint linters.exclusions.generated: strict, lax or disable. Unset, the syntax rules skip files with go/ast's generated marker and the typed analyzers report in every file. |
+| `new` | boolean | true reports only the findings on new lines, as the -new flag does; set at most one of new, new-from-rev, new-from-merge-base and new-from-patch. A flag on the command line replaces the file's filter. |
+| `new-from-rev` | string | Reports only the findings on lines changed between this revision and the working tree, plus every line of an untracked file, as the -new-from-rev flag does. |
+| `new-from-merge-base` | string | As new-from-rev, from the merge base of this revision and HEAD: what a pull request into it adds, as the -new-from-merge-base flag does. |
+| `new-from-patch` | string | Reports only the findings on lines a patch file adds, as the -new-from-patch flag does. |
+| `whole-files` | boolean | true reports every finding of a file that has a new line, not only the findings on the new lines, as the -whole-files flag does. Used with the new filters. |
 | `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
 | `memory` | map | Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable. |
 | `typed-options` | map | Settings of typed analyzers by name, with the keys of golangci-lint's linters.settings for that linter (errcheck, unused); a key the analyzer does not take is an error. |
@@ -203,6 +209,67 @@ Build tags files and typed analyzers are selected under, as golangci-lint run.bu
 
 ```yaml
 build-tags: [integration]
+```
+
+## `generated`
+
+Type: `strict` \| `lax` \| `disable`.
+
+Which files count as generated, whose findings are dropped, as golangci-lint linters.exclusions.generated: strict, lax or disable. Unset, the syntax rules skip files with go/ast's generated marker and the typed analyzers report in every file.
+
+```yaml
+generated: strict
+```
+
+## `new`
+
+Type: boolean.
+
+true reports only the findings on new lines, as the -new flag does; set at most one of new, new-from-rev, new-from-merge-base and new-from-patch. A flag on the command line replaces the file's filter.
+
+```yaml
+new: true
+```
+
+## `new-from-rev`
+
+Type: string.
+
+Reports only the findings on lines changed between this revision and the working tree, plus every line of an untracked file, as the -new-from-rev flag does.
+
+```yaml
+new-from-rev: origin/main
+```
+
+## `new-from-merge-base`
+
+Type: string.
+
+As new-from-rev, from the merge base of this revision and HEAD: what a pull request into it adds, as the -new-from-merge-base flag does.
+
+```yaml
+new-from-merge-base: origin/main
+```
+
+## `new-from-patch`
+
+Type: string.
+
+Reports only the findings on lines a patch file adds, as the -new-from-patch flag does.
+
+```yaml
+new-from-patch: changes.patch
+```
+
+## `whole-files`
+
+Type: boolean.
+
+true reports every finding of a file that has a new line, not only the findings on the new lines, as the -whole-files flag does. Used with the new filters.
+
+```yaml
+new: true
+whole-files: true
 ```
 
 ## `cache`

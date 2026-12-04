@@ -1,0 +1,5 @@
+SA4017 use/use.go:13:2..157: "Add doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 use/use.go:14:2..173: "Upper doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 use/use.go:15:2..182: "Sum doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 use/use.go:17:2..205: "Make doesn't have side effects and its return value is ignored" category="" url=""
+SA4017 use/use.go:18:2..223: "Recursive doesn't have side effects and its return value is ignored" category="" url=""

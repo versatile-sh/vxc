@@ -2,7 +2,7 @@ The documents of vxc:
 
 | Document | Read it to |
 |---|---|
-| [ARCHITECTURE.md](../ARCHITECTURE.md) | Understand the tiers, the engine, the probes and the code layout |
+| [ARCHITECTURE.md](../ARCHITECTURE.md) | Understand the tiers, the engine and the code layout |
 | [benchmarks/methodology.md](benchmarks/methodology.md) | Reproduce a number, or measure a change the accepted way |
 | [benchmarks/results.md](benchmarks/results.md) | See every measured result with its corpus, versions and caveats |
 | [benchmarks/index.html](benchmarks/index.html) | Sort and filter every result in a browser, with the chart and the parity table |

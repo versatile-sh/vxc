@@ -1,0 +1,4 @@
+SA4005 CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:22:2..221: "ineffective assignment to field T1.y" category="" url=""
+SA4005 CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:28:2..330: "ineffective assignment to field T1.x" category="" url=""
+SA4005 CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:35:2..440: "ineffective assignment to field T1.x" category="" url=""
+SA4005 CheckIneffectiveFieldAssignments/CheckIneffectiveFieldAssignments.go:69:2..896: "ineffective assignment to field T1.x" category="" url=""

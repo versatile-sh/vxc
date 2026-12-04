@@ -1,0 +1,200 @@
+---
+title: "Formatters"
+description: "Every formatter vxfmt runs: what it does, its settings with defaults, the vxc.yml and golangci-lint configuration, and how it compares with the upstream tool."
+status: available
+---
+
+vxfmt runs five formatters in one process. They always run in this order, whatever the order of `enable`: `gofmt`, `gofumpt`, `goimports`, `gci`, `golines`. Without a config file only gofmt runs, without `-s`, as `golangci-lint fmt` does with no config. The keys below live in `.vxfmt.yml` or under `fmt:` in `vxc.yml`; the [config file reference](/docs/guide/formatter/config-file-reference) lists every key in one table and [Configuration](/docs/guide/formatter/configuration) explains where the file is looked up.
+
+| Formatter | Upstream version | Byte-identical to upstream | In golangci-lint 2.15.0 |
+|---|---|---|---|
+| [`gofmt`](#gofmt) | Go 1.27.3 | Yes | Yes, with `-s` and `-r` |
+| [`gofumpt`](#gofumpt) | `mvdan.cc/gofumpt` v0.12.0 | Yes | Yes |
+| [`goimports`](#goimports) | `golang.org/x/tools` v0.53.0 | Yes; golangci-lint embeds v0.52.0 | Yes |
+| [`gci`](#gci) | `github.com/daixiang0/gci` v0.14.0 | Yes, with two documented exceptions; golangci-lint embeds v0.13.7 | Yes |
+| [`golines`](#golines) | `github.com/golangci/golines` v0.16.0 | Yes, to the fork golangci-lint embeds | Yes |
+
+The golangci-lint equivalent of every block is the `formatters:` section of a version 2 config, run with `golangci-lint fmt`. [`vxfmt migrate`](/docs/guide/formatter/migrate) writes the vxfmt side from it. `swaggo` is the one golangci-lint formatter vxfmt does not have; see [Unsupported features](/docs/guide/formatter/unsupported-features).
+
+## Versions and identity
+
+vxfmt's contract is byte-identical output to the standalone reference tools at the versions it pins. `vxfmt version` prints the pins; the pins and the divergences below are those of [`docs/vxfmt.md`](https://github.com/versatile-sh/vxc/blob/main/docs/vxfmt.md) and [`fmt/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/fmt/DIVERGENCES.md), and the reference for golangci-lint is version 2.15.0, the one `mise.toml` pins.
+
+- gofmt's output is that of the Go release vxfmt is built with, Go 1.27.3. Another release may print differently.
+- The conformance suite runs the golden cases of each tool (gofmt 80, gofumpt 64, goimports 52, gci 47, golines 50 runs) through vxfmt with no difference on Go 1.27.3 and 1.27.4 data.
+- golangci-lint 2.15.0 embeds goimports of x/tools v0.52.0 and gci v0.13.7, so a file that hits a change between those releases and the pinned ones can differ between the two tools. No such file was seen on the five corpora of the acceptance runs.
+- The [benchmark report](/docs/guide/benchmarks) has the speed of each formatter against its peer.
+
+## gofmt
+
+Parses the file, applies the `-r` rewrite rules, sorts the import blocks, applies `-s` simplifications and prints with `go/printer`. It is the only formatter that runs when nothing else is enabled.
+
+| Setting | Default | Meaning | golangci-lint key |
+|---|---|---|---|
+| `settings.gofmt.simplify` | `true` | gofmt `-s` | `formatters.settings.gofmt.simplify` |
+| `settings.gofmt.rewrite-rules` | none | List of `{pattern, replacement}`, gofmt `-r`, applied in order | `formatters.settings.gofmt.rewrite-rules` |
+| `settings.gofmt.token-check` | `true` | With only gofmt enabled, prove an already formatted file with vxc_parser and vxc_printer instead of printing it; the output is the same. `-token-check=false` turns it off | none: vxfmt only |
+
+```yaml title="vxc.yml"
+fmt:
+  enable: [gofmt]
+  settings:
+    gofmt:
+      simplify: true
+      rewrite-rules:
+        - pattern: 'interface{}'
+          replacement: 'any'
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+formatters:
+  enable: [gofmt]
+  settings:
+    gofmt:
+      simplify: true
+      rewrite-rules:
+        - pattern: 'interface{}'
+          replacement: 'any'
+```
+
+Identity: the output is that of `cmd/gofmt` of Go 1.27.3, vendored and run through the same `go/printer`.
+
+## gofumpt
+
+A stricter gofmt that applies gofumpt's extra formatting rules on top of gofmt's. It reads the `go.mod` above each file for the module path and the Go language version, as the gofumpt command does.
+
+| Setting | Default | Meaning | golangci-lint key |
+|---|---|---|---|
+| `settings.gofumpt.module-path` | each file's `go.mod` | gofumpt `-modpath` | `formatters.settings.gofumpt.module-path` |
+| `settings.gofumpt.lang-version` | each file's `go.mod` `go` directive, `go1.16` without one | gofumpt `-lang` | `run.go`, which `vxfmt migrate` writes here |
+| `settings.gofumpt.ignore-go-mod` | `false` | `true` passes `module-path` as given and `lang-version` from the run directory's `go.mod` when empty (its `toolchain` line first, `go1.17` with no `go.mod`), as golangci-lint does; `vxfmt migrate` sets it | none: golangci-lint always behaves this way |
+| `settings.gofumpt.extra-rules` | `false` | All of gofumpt's extra rules | `formatters.settings.gofumpt.extra-rules` |
+| `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | `false` | One extra rule each | none: vxfmt only |
+| `settings.gofumpt.fixed-point` | `false` | `false` prints gofumpt's first pass, as the command does. `true`, `-gofumpt-fixed-point` or `VXFMT_GOFUMPT_FIXED_POINT=true` reruns gofumpt until its output is stable, so a second run never changes a file, at the cost of a second pass on every changed file | none: vxfmt only |
+
+```yaml title="vxc.yml"
+fmt:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      extra-rules: true
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      extra-rules: true
+```
+
+Identity: byte-identical to gofumpt v0.12.0; `fmt/DIVERGENCES.md` records no version gap with golangci-lint 2.15.0 for gofumpt. Run from the repository root, vxfmt gives gofumpt the go.mod of each file, as the command does; golangci-lint gives it an empty module path and the run module's Go version for every file, which `vxfmt migrate` reproduces through `ignore-go-mod`.
+
+## goimports
+
+Adds the imports a file needs, removes the ones it does not use, groups and sorts them, and puts the `local-prefixes` after the third-party ones. vxfmt resolves missing imports without starting the `go` command, from the file's siblings, the main modules, the build list or `vendor/`, and GOROOT.
+
+| Setting | Default | Meaning | golangci-lint key |
+|---|---|---|---|
+| `settings.goimports.local-prefixes` | none | goimports `-local`: import path prefixes that sort after the third-party imports; the `-local` flag overrides it | `formatters.settings.goimports.local-prefixes` |
+
+```yaml title="vxc.yml"
+fmt:
+  enable: [goimports]
+  settings:
+    goimports:
+      local-prefixes: [example.com/me]
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+formatters:
+  enable: [goimports]
+  settings:
+    goimports:
+      local-prefixes:
+        - example.com/me
+```
+
+Identity: byte-identical to goimports of `golang.org/x/tools` v0.53.0, with `internal/imports` vendored; golangci-lint 2.15.0 embeds v0.52.0. A missing import from a module outside the build list is not resolved: the goimports command also scans the whole module cache. See [Unsupported features](/docs/guide/formatter/unsupported-features).
+
+## gci
+
+Sorts imports into sections and keeps the sections in a fixed order, which goimports' two groups cannot express.
+
+| Setting | Default | Meaning | golangci-lint key |
+|---|---|---|---|
+| `settings.gci.sections` | `[standard, default]` | Sections, in this order: `standard`, `default`, `prefix(a,b)`, `blank`, `dot`, `alias`, `localmodule` | `formatters.settings.gci.sections` |
+| `settings.gci.custom-order` | `false` | Keep the sections in the order written | `formatters.settings.gci.custom-order` |
+| `settings.gci.no-lex-order` | `false` | Do not sort custom sections by name | `formatters.settings.gci.no-lex-order` |
+| `settings.gci.no-inline-comments` | `false` | Drop the comment on an import's line | `formatters.settings.gci.no-inline-comments` |
+| `settings.gci.no-prefix-comments` | `false` | Drop the comments above an import | `formatters.settings.gci.no-prefix-comments` |
+
+```yaml title="vxc.yml"
+fmt:
+  enable: [gci]
+  settings:
+    gci:
+      sections: [standard, default, prefix(example.com/me), localmodule]
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(example.com/me)
+        - localmodule
+```
+
+Identity: byte-identical to gci v0.14.0 except where `fmt/DIVERGENCES.md` says otherwise, and vxfmt agrees with golangci-lint in both cases:
+
+- The `standard` section comes from the toolchain's standard library, so a package added in Go 1.27 such as `crypto/mldsa` stays standard. gci's own list is generated from go1.25rc1 and puts it in `default`; golangci-lint 2.15.0 embeds a list from go1.27.0 and keeps it standard.
+- A file with at most one import goes through gofmt when gci runs with no gofmt, gofumpt or goimports before it, as golangci-lint does.
+
+## golines
+
+Splits lines longer than `max-len` at the points the pinned golines chooses, and by default aligns struct tags and splits method chains at the dots. vxfmt ports the golangci-lint fork from its decorated tree to line breaks on the token stream (`fmt/internal/lines`).
+
+| Setting | Default | Meaning | golangci-lint key |
+|---|---|---|---|
+| `settings.golines.max-len` | `100` | Longest line, a whole number of at least 1 | `formatters.settings.golines.max-len` |
+| `settings.golines.tab-len` | `4` | Width of a tab when measuring a line | `formatters.settings.golines.tab-len` |
+| `settings.golines.shorten-comments` | `false` | Wrap long comments | `formatters.settings.golines.shorten-comments` |
+| `settings.golines.reformat-tags` | `true` | Align struct tags | `formatters.settings.golines.reformat-tags` |
+| `settings.golines.chain-split-dots` | `true` | Split method chains at the dots | `formatters.settings.golines.chain-split-dots` |
+
+```yaml title="vxc.yml"
+fmt:
+  enable: [gofmt, golines]
+  settings:
+    golines:
+      max-len: 120
+```
+
+```yaml title=".golangci.yml"
+version: "2"
+formatters:
+  enable: [gofmt, golines]
+  settings:
+    golines:
+      max-len: 120
+```
+
+Identity: byte-identical to golines v0.16.0, the version golangci-lint 2.15.0 embeds. A standalone golines v0.13.0 prints an extra blank line after a split method chain in a composite literal field; compare with the pinned version only. The standalone command also skips generated files by default, where golangci-lint and vxfmt leave them to `exclusions.generated`.
+
+## Files no formatter touches
+
+| Key | Default | Meaning | golangci-lint key |
+|---|---|---|---|
+| `exclusions.generated` | `lax` | `lax` skips files whose comments before the package clause match golangci-lint's markers, `strict` only the `// Code generated ... DO NOT EDIT.` line, `disable` formats them | `formatters.exclusions.generated` |
+| `exclusions.paths` | none | Regular expressions on the slash-separated path relative to the config file's directory | `formatters.exclusions.paths` |
+| `exclusions.warn-unused` | `false` | Warn on standard error about a pattern that matched no walked file | `formatters.exclusions.warn-unused` |
+
+A file named on the command line is always formatted, whatever `exclusions.generated` says; the exclusion drops generated files found by walking a directory. A formatter that fails on a file under a configuration logs a warning, leaves the file as it was and the exit status stays 0, as `golangci-lint fmt` does. To keep a file from being formatted, see [Ignore files](/docs/guide/formatter/ignore-files).

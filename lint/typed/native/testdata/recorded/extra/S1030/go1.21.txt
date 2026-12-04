@@ -1,4 +1,3 @@
-QF1008 shapes/shapes.go:51:15..1000: "could remove embedded field \"Buffer\" from selector" category="" url="" fix "Remove embedded field \"Buffer\" from selector" [shapes/shapes.go:51:15..1001 -> ""]
 S1030 shapes/shapes.go:32:6..516: "should use buf.String() instead of string(buf.Bytes())" category="" url="" fix "Simplify conversion" [shapes/shapes.go:32:6..516 -> "buf.String()"]
 S1030 shapes/shapes.go:33:6..542: "should use buf.Bytes() instead of []byte(buf.String())" category="" url="" fix "Simplify conversion" [shapes/shapes.go:33:6..542 -> "buf.Bytes()"]
 S1030 shapes/shapes.go:34:6..567: "should use ptr.String() instead of string(ptr.Bytes())" category="" url="" fix "Simplify conversion" [shapes/shapes.go:34:6..567 -> "ptr.String()"]
@@ -27,11 +26,3 @@ S1030 shapes/shapes.go:70:6..1571: "should use buf.Bytes() instead of []byte(buf
 S1030 shapes/shapes.go:71:21..1614: "should use buf.String() instead of string(buf.Bytes())" category="" url="" fix "Simplify conversion" [shapes/shapes.go:71:21..1614 -> "buf.String()"]
 S1030 shapes/shapes.go:72:10..1647: "should use buf.String() instead of string(buf.Bytes())" category="" url="" fix "Simplify conversion" [shapes/shapes.go:72:10..1647 -> "buf.String()"]
 S1030 shapes/shapes.go:73:6..1676: "should use ptr.String() instead of string(ptr.\n\tBytes())" category="" url="" fix "Simplify conversion" [shapes/shapes.go:73:6..1676 -> "ptr.String()"]
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1019 shapes/shapes.go:4:2..33: "package \"bytes\" is being imported more than once" category="" url="" related shapes/shapes.go:5:2..51 "other import of \"bytes\""
-varnamelen shapes/shapes.go:31:110..0: "parameter name 'm' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:31:55..0: "parameter name 'e' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:31:65..0: "parameter name 'h' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:31:74..0: "parameter name 'sb' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:31:94..0: "parameter name 'o' is too short for the scope of its usage" category="" url=""

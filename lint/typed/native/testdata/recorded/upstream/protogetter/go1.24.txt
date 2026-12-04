@@ -1,29 +1,3 @@
-QF1011 issue21.go:10:8..109: "could omit type bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [issue21.go:10:8..109 -> ""]
-QF1011 issue21.go:11:8..256: "could omit type bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [issue21.go:11:8..256 -> ""]
-QF1011 issue21.go:12:11..439: "could omit type bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [issue21.go:12:11..439 -> ""]
-QF1011 issue21.go:16:8..720: "could omit type bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [issue21.go:16:8..720 -> ""]
-QF1011 issue21.go:19:8..766: "could omit type *bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [issue21.go:19:8..766 -> ""]
-QF1011 issue21.go:20:8..791: "could omit type *bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [issue21.go:20:8..791 -> ""]
-QF1011 issue21.go:21:11..833: "could omit type *bool from declaration; it will be inferred from the right-hand side" category="" url="" fix "Remove redundant type" [issue21.go:21:11..833 -> ""]
-SA9003 test.go:90:2..8557: "empty branch" category="" url=""
-ST1000 issue11.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 issue21.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 issue22.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 issue23.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 issue24.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 issue25_alias.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 proto/proto.go:5:1..98: "at least one file in a package should have a package comment" category="" url=""
-ST1000 tassert.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1000 test.go:1:1..16: "at least one file in a package should have a package comment" category="" url=""
-ST1003 issue24.go:11:6..170: "should not use underscores in Go names; func testIssue24_addressOfScalarField should be testIssue24AddressOfScalarField" category="" url=""
-ST1003 issue24.go:15:6..245: "should not use underscores in Go names; func testIssue24_scalarFieldValue should be testIssue24ScalarFieldValue" category="" url=""
-ST1003 issue24.go:19:6..393: "should not use underscores in Go names; func testIssue24_mixedResults should be testIssue24MixedResults" category="" url=""
-ST1003 issue24.go:7:6..88: "should not use underscores in Go names; func testIssue24_optionalFieldPointer should be testIssue24OptionalFieldPointer" category="" url=""
-ST1003 issue25_alias.go:12:6..331: "should not use underscores in Go names; func testIssue25Alias_read should be testIssue25AliasRead" category="" url=""
-ST1003 issue25_alias.go:16:6..494: "should not use underscores in Go names; func testIssue25Alias_readEmbedded should be testIssue25AliasReadEmbedded" category="" url=""
-ST1003 issue25_alias.go:20:6..686: "should not use underscores in Go names; func testIssue25Alias_write should be testIssue25AliasWrite" category="" url=""
-ST1003 issue25_alias.go:24:6..760: "should not use underscores in Go names; func testIssue25Alias_getter should be testIssue25AliasGetter" category="" url=""
-errcheck test.go:124:11..0: "Error return value of `fmt.Scanf` is not checked" category="" url=""
 protogetter issue11.go:18:15..228: "avoid direct access to proto field t.Embedded.OptBool, use t.GetEmbedded().OptBool instead" category="" url="" fix "avoid direct access to proto field t.Embedded.OptBool, use t.GetEmbedded().OptBool instead" [issue11.go:18:15..228 -> "t.GetEmbedded().OptBool"]
 protogetter issue11.go:22:12..411: "avoid direct access to proto field t.Embedded.OptBool, use t.GetEmbedded().OptBool instead" category="" url="" fix "avoid direct access to proto field t.Embedded.OptBool, use t.GetEmbedded().OptBool instead" [issue11.go:22:12..411 -> "t.GetEmbedded().OptBool"]
 protogetter issue11.go:25:19..564: "avoid direct access to proto field t.Embedded.OptBool, use t.GetEmbedded().OptBool instead" category="" url="" fix "avoid direct access to proto field t.Embedded.OptBool, use t.GetEmbedded().OptBool instead" [issue11.go:25:19..564 -> "t.GetEmbedded().OptBool"]
@@ -129,9 +103,3 @@ protogetter test.go:93:6..8672: "avoid direct access to proto field *t.OptEnum, 
 protogetter test.go:95:57..8842: "avoid direct access to proto field t.RepeatedEmbeddeds, use t.GetRepeatedEmbeddeds() instead" category="" url="" fix "avoid direct access to proto field t.RepeatedEmbeddeds, use t.GetRepeatedEmbeddeds() instead" [test.go:95:57..8842 -> "t.GetRepeatedEmbeddeds()"]
 protogetter test.go:96:52..9019: "avoid direct access to proto field t.Embedded, use t.GetEmbedded() instead" category="" url="" fix "avoid direct access to proto field t.Embedded, use t.GetEmbedded() instead" [test.go:96:52..9019 -> "t.GetEmbedded()"]
 protogetter test.go:98:6..9142: "avoid direct access to proto field t.Map, use t.GetMap() instead" category="" url="" fix "avoid direct access to proto field t.Map, use t.GetMap() instead" [test.go:98:6..9142 -> "t.GetMap()"]
-unparam issue23.go:9:43..0: "(issue23Foo).present - result 0 (bool) is never used" category="" url=""
-varnamelen issue11.go:7:18..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-varnamelen issue21.go:7:18..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-varnamelen test.go:112:16..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-varnamelen test.go:14:18..0: "parameter name 't' is too short for the scope of its usage" category="" url=""
-wastedassign issue11.go:92:2..0: "assigned to optBoolVar, but reassigned without using the value" category="" url=""

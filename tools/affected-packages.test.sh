@@ -37,3 +37,16 @@ mkdir -p a/broken
 printf 'package broken\n' >a/broken/broken.go
 printf 'package broken\n\nimport _ "example.com/a/missing"\n' >a/broken/broken_test.go
 expect broken-test-import a/leaf/leaf.go a '6 6 ./... '
+rm -rf a/broken
+mkdir -p lint/typed lint/coverage lint/rules
+printf 'module example.com/lint\n\ngo 1.21\n' >lint/go.mod
+printf 'package typed\n' >lint/typed/typed.go
+printf 'package coverage\n' >lint/coverage/coverage.go
+printf 'package rules\n' >lint/rules/rules.go
+printf 'go 1.21\n\nuse (\n\t./a\n\t./b\n\t./lint\n)\n' >go.work
+expect root-file-selects-reader NOTICE lint '1 3 example.com/lint/coverage '
+expect root-file-selects-readers docs/vxlint.schema.json lint '2 3 example.com/lint/rules example.com/lint/typed '
+expect root-patch-selects-typed tools/staticcheck-x.patch lint '1 3 example.com/lint/typed '
+expect root-file-other-module NOTICE a '0 5 '
+expect root-file-unmapped docs/other.json lint '3 3 ./... '
+expect root-file-ignored README.md lint '0 3 '

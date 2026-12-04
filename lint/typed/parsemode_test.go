@@ -17,17 +17,21 @@ import (
 var objectRead = regexp.MustCompile(`\.Obj\b([^(]|$)|\.Unresolved\b|\bast\.Scope\b|astutil\.(UsesImport|DeleteImport|DeleteNamedImport)\b`)
 
 var objectReadAllowed = map[string]string{
-	"golang.org/x/tools/go/ast/astutil/imports.go":                           "UsesImport and DeleteNamedImport, flagged at their callers",
-	"golang.org/x/tools/internal/stdlib/manifest.go":                         "API names in a table",
-	"golang.org/x/tools/internal/astutil/clone.go":                           "skips the object fields",
-	"golang.org/x/tools/internal/astutil/equal.go":                           "skips the object fields",
-	"golang.org/x/tools/internal/astutil/free/free.go":                       "a doc comment",
-	"golang.org/x/tools/internal/refactor/inline/inline.go":                  "skips the object fields when cloning",
-	"golang.org/x/tools/internal/typeparams/copytermlist.go":                 "copies the field in a code generator",
-	"honnef.co/go/tools/internal/xtools-internal/astutil/clone.go":           "skips the object fields",
-	"honnef.co/go/tools/internal/xtools-internal/astutil/equal.go":           "skips the object fields",
-	"honnef.co/go/tools/internal/xtools-internal/typeparams/copytermlist.go": "copies the field in a code generator",
-	"honnef.co/go/tools/knowledge/deprecated.go":                             "API names in a table",
+	"golang.org/x/tools/go/ast/astutil/imports.go":                                                      "UsesImport and DeleteNamedImport, flagged at their callers",
+	"golang.org/x/tools/internal/stdlib/manifest.go":                                                    "API names in a table",
+	"golang.org/x/tools/internal/astutil/clone.go":                                                      "skips the object fields",
+	"golang.org/x/tools/internal/astutil/equal.go":                                                      "skips the object fields",
+	"golang.org/x/tools/internal/astutil/free/free.go":                                                  "a doc comment",
+	"golang.org/x/tools/internal/refactor/inline/inline.go":                                             "skips the object fields when cloning",
+	"golang.org/x/tools/internal/typeparams/copytermlist.go":                                            "copies the field in a code generator",
+	"github.com/versatile-sh/vxc/tools/staticcheck/internal/xtools-internal/astutil/clone.go":           "skips the object fields",
+	"github.com/versatile-sh/vxc/tools/staticcheck/internal/xtools-internal/astutil/equal.go":           "skips the object fields",
+	"github.com/versatile-sh/vxc/tools/staticcheck/internal/xtools-internal/typeparams/copytermlist.go": "copies the field in a code generator",
+	"github.com/versatile-sh/vxc/tools/staticcheck/knowledge/deprecated.go":                             "API names in a table",
+}
+
+var wrappedRunOwner = map[string]string{
+	"nlreturn": "github.com/ssgreg/nlreturn/v2/pkg/nlreturn",
 }
 
 func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
@@ -42,6 +46,9 @@ func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 		name := runtime.FuncForPC(reflect.ValueOf(a.Run).Pointer()).Name()
 		slash := strings.LastIndex(name, "/")
 		pkgOf[a] = name[:slash+strings.Index(name[slash:], ".")]
+		if owner, ok := wrappedRunOwner[a.Name]; ok && strings.HasSuffix(pkgOf[a], "/lint/host") {
+			pkgOf[a] = owner
+		}
 		args = append(args, pkgOf[a])
 	}
 	out, err := exec.Command("go", args...).Output()

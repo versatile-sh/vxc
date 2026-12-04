@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/lint/coverage"
 )
@@ -90,6 +91,19 @@ func TestIssuesExitCodeDecodesAsGolangciLint(t *testing.T) {
 		_, err := golangciIn(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: "+value+"\n")
 		if err == nil || err.Error() != want {
 			t.Errorf("issues-exit-code %s: error %v, want %q", value, err, want)
+		}
+	}
+}
+
+func TestRunTimeoutDecodesAsGolangciLint(t *testing.T) {
+	for value, want := range map[string]time.Duration{"": 0, "1ms": time.Millisecond, `"2m"`: 2 * time.Minute, "5": 5, "true": 1, "false": 0, "1.5": 1, `"0s"`: 0} {
+		body := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"
+		if value != "" {
+			body += "run:\n  timeout: " + value + "\n"
+		}
+		res, err := golangciIn(t, body)
+		if err != nil || res.Timeout != want {
+			t.Errorf("timeout %s: %v, %v; want %v", value, res.Timeout, err, want)
 		}
 	}
 }

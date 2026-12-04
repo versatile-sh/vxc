@@ -1,21 +1,43 @@
 package app
 
 import (
-	"os"
+	"io"
 	"slices"
 
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/rules"
 )
 
-var nativeFormatters = []string{"gofmt", "goimports"}
+var nativeFormatters = []string{"gci", "gofmt", "gofumpt", "goimports"}
 
-// Formatter reports the files a golangci-lint formatter, gofmt or goimports, would change under root with the
-// formatters section of the golangci-lint config at config, as golangci-lint reports them.
-type Formatter func(root, config, name string) ([]port.Finding, error)
+// Formatter reports the files the formatter name would change under root, as golangci-lint does, with the
+// config at config and the linters.exclusions.generated mode.
+type Formatter func(root, config, name, generated string) ([]port.Finding, error)
 
-func splitFormatters(names []string) (rest, formatters []string) {
+// Reproduced returns the formatters of the golangci-lint config at config that a Formatter reports exactly as golangci-lint
+// does when run from root; the others stay delegated.
+type Reproduced func(root, config string) []string
+
+func (t Tool) reproduced() Reproduced {
+	switch {
+	case t.Format == nil:
+		return nil
+	case t.Reproduced != nil:
+		return t.Reproduced
+	}
+	return func(string, string) []string { return nativeFormatters }
+}
+
+var allFormatters = []string{"gci", "gofmt", "gofumpt", "goimports", "golines", "swaggo"}
+
+func splitFormatters(names, native []string) (rest, formatters []string) {
 	for _, n := range names {
-		if slices.Contains(nativeFormatters, n) {
+		if slices.Contains(allFormatters, n) && !slices.Contains(native, n) {
+			return names, nil
+		}
+	}
+	for _, n := range names {
+		if slices.Contains(native, n) {
 			formatters = append(formatters, n)
 		} else {
 			rest = append(rest, n)
@@ -30,18 +52,14 @@ func startFormat(f Formatter, d *delegation, root string) func() ([]port.Finding
 	}
 	done := make(chan delegated, 1)
 	go func() {
-		cwd, _ := os.Getwd()
 		var out delegated
 		for _, n := range d.formatters {
-			found, err := f(root, d.config, n)
+			found, err := f(root, d.config, n, d.generated)
 			if err != nil {
 				out.err = err
 				break
 			}
-			for _, x := range found {
-				x.Pos.Filename = display(root, cwd, x.Pos.Filename)
-				out.found = append(out.found, x)
-			}
+			out.found = append(out.found, found...)
 		}
 		done <- out
 	}()
@@ -51,13 +69,17 @@ func startFormat(f Formatter, d *delegation, root string) func() ([]port.Finding
 	}
 }
 
-func both(a, b func() ([]port.Finding, error)) func() ([]port.Finding, error) {
-	return func() ([]port.Finding, error) {
-		x, errA := a()
-		y, errB := b()
-		if errA != nil {
-			return nil, errA
-		}
-		return append(x, y...), errB
+func formatterNames(d *delegation) []string {
+	if d == nil {
+		return nil
 	}
+	return d.formatters
+}
+
+func filterFormatted(wait func() ([]port.Finding, error), cfg *rules.Config, root string, names []string, ignoreNolint bool, led *ledger, errOut io.Writer) ([]port.Finding, error) {
+	found, err := wait()
+	if err != nil {
+		return nil, err
+	}
+	return filterTyped(cfg, root, found, names, ignoreNolint, led, errOut), nil
 }

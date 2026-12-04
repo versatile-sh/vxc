@@ -6,15 +6,14 @@ status: available
 
 {/* i18n-meta:12632c109f7c */}
 
-{/* i18n-section:a6d3c6b591a5 */}
+{/* i18n-section:e7e1744d7ab4 */}
 
 | Recurso | Situação |
 |---|---|
-| Quebra de linhas longas (golines) | Fora da v1; planejada como uma passada sobre tokens, e não sobre uma árvore decorada |
-| Formatação de comentários do swaggo | Não suportada |
-| Formatação de intervalo | Não suportada; nenhum formatador Go a tem |
-| Um language server | Indisponível; os editores passam o buffer pelo `vxfmt` |
-| Comentários de ignorar na linha | Nenhum, como no gofmt; exclua arquivos com `exclusions.paths` |
-| Um import ausente de um módulo fora da lista de build | Não resolvido: o comando goimports também varre todo o cache de módulos, o vxfmt apenas os módulos principais, a lista de build ou `vendor/`, e o GOROOT |
-| Uma seção de configuração no `.vxlint.yml` | Não: o vxfmt lê `.vxfmt.yml` |
-| Compilar com outra release do Go | Possível, mas a saída do gofmt passa a ser a dessa release, não a do Go 1.27.3 |
+| Formatação de comentários do swaggo | Não suportada; o `vxfmt migrate` a relata |
+| Formatação por intervalo que fica dentro do intervalo | `-lines` formata o arquivo inteiro e mantém as mudanças que tocam as linhas, então um alinhamento que cruza a borda do intervalo pode ficar como estava |
+| Um servidor de linguagem além da formatação | `vxfmt lsp` faz apenas formatação de documento e de intervalo |
+| Comentários de ignorar no código | Nenhum, como no gofmt; exclua arquivos com `exclusions.paths` |
+| Um import ausente de um módulo fora da lista de build | Não resolvido: o comando goimports também varre todo o cache de módulos, o vxfmt só os módulos principais, a lista de build ou `vendor/`, e o GOROOT |
+| Uma seção de configuração no `.vxlint.yml` | Não: o vxfmt lê o `.vxfmt.yml` |
+| Compilar com outra versão do Go | Possível, mas a saída do gofmt passa a ser a dessa versão, não a do Go 1.27.3 |

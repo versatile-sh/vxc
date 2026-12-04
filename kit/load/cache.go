@@ -43,10 +43,41 @@ func (l *loader) cacheKey(dir string) (id, fp cache.Key, ok bool) {
 }
 
 func (l *loader) immutable(dir string) bool {
-	under := func(root string) bool {
-		return root != "" && strings.HasPrefix(dir, root+string(filepath.Separator))
+	return underDir(dir, filepath.Join(l.cfg.GOROOT, "src")) || underDir(dir, l.cfg.GOMODCACHE) && !underDir(dir, filepath.Join(l.cfg.GOMODCACHE, "cache"))
+}
+
+func underDir(dir, root string) bool {
+	return root != "" && (dir == root || strings.HasPrefix(dir, root+string(filepath.Separator)))
+}
+
+func (l *loader) dirScope(dir string, mod *Module) string {
+	if underDir(dir, filepath.Join(l.cfg.GOROOT, "src")) {
+		return "goroot\x00" + l.cfg.GOROOT
 	}
-	return under(filepath.Join(l.cfg.GOROOT, "src")) || under(l.cfg.GOMODCACHE) && !under(filepath.Join(l.cfg.GOMODCACHE, "cache"))
+	if underDir(dir, l.cfg.GOMODCACHE) && !underDir(dir, filepath.Join(l.cfg.GOMODCACHE, "cache")) {
+		if mod != nil && mod.Dir != "" {
+			return "mod\x00" + mod.Dir
+		}
+		return "mod\x00" + modCacheRoot(l.cfg.GOMODCACHE, dir)
+	}
+	if mod != nil && mod.Dir != "" {
+		return "root\x00" + mod.Dir
+	}
+	return "root\x00" + l.cfg.Dir
+}
+
+func modCacheRoot(modCache, dir string) string {
+	rel, err := filepath.Rel(modCache, dir)
+	if err != nil {
+		return dir
+	}
+	parts := strings.Split(rel, string(filepath.Separator))
+	for i, part := range parts {
+		if strings.Contains(part, "@") {
+			return filepath.Join(append([]string{modCache}, parts[:i+1]...)...)
+		}
+	}
+	return filepath.Join(modCache, parts[0])
 }
 
 func fingerprint(h hash.Hash, entries []os.DirEntry, cutoff time.Time) bool {
@@ -74,7 +105,7 @@ func cachedLists(p *Package, info *sourceInfo) []*[]string {
 		&info.embeds, &info.testEmbeds, &info.xtestEmbeds}
 }
 
-func writeCache(idx *index, id, fp cache.Key, p *Package, info *sourceInfo) {
+func writeCache(idx *index, scope string, id, fp cache.Key, p *Package, info *sourceInfo) {
 	errText := ""
 	if p.Err != nil {
 		errText = p.Err.Error()
@@ -92,11 +123,11 @@ func writeCache(idx *index, id, fp cache.Key, p *Package, info *sourceInfo) {
 		}
 		fields = append(fields, strings.Join(*list, "\x00"))
 	}
-	idx.put(id, fp, []byte(strings.Join(fields, "\n")))
+	idx.put(scope, id, fp, []byte(strings.Join(fields, "\n")))
 }
 
-func readCache(idx *index, id, fp cache.Key, p *Package) (*sourceInfo, bool) {
-	data, ok := idx.get(id, fp)
+func readCache(idx *index, scope string, id, fp cache.Key, p *Package) (*sourceInfo, bool) {
+	data, ok := idx.get(scope, id, fp)
 	if !ok {
 		return nil, false
 	}

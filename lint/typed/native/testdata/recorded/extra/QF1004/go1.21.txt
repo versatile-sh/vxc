@@ -12,13 +12,3 @@ QF1004 shapes/shapes.go:32:6..842: "could use strings.ReplaceAll instead" catego
 QF1004 shapes/shapes.go:38:6..1009: "could use strings.ReplaceAll instead" category="" url="" fix "Use strings.ReplaceAll instead" [shapes/shapes.go:38:6..1009 -> "strings.ReplaceAll"] [shapes/shapes.go:42:3..1034 -> ""]
 QF1004 shapes/shapes.go:44:21..1074: "could use strings.ReplaceAll instead" category="" url="" fix "Use strings.ReplaceAll instead" [shapes/shapes.go:44:21..1074 -> "strings.ReplaceAll"] [shapes/shapes.go:44:50..1090 -> ""]
 QF1004 shapes/shapes.go:44:6..1058: "could use strings.Split instead" category="" url="" fix "Use strings.Split instead" [shapes/shapes.go:44:6..1058 -> "strings.Split"] [shapes/shapes.go:44:60..1100 -> ""]
-ST1000 dotted/dot.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/gen.go:3:1..55: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/own.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 shapes/shapes.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-ST1000 strings/strings.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
-ST1001 dotted/dot.go:3:8..32: "should not use dot imports" category="" url=""
-ST1019 shapes/shapes.go:5:2..44: "package \"strings\" is being imported more than once" category="" url="" related shapes/shapes.go:6:2..59 "other import of \"strings\""
-varnamelen shapes/shapes.go:15:12..0: "parameter name 's' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:22..0: "parameter name 'b' is too short for the scope of its usage" category="" url=""
-varnamelen shapes/shapes.go:15:32..0: "parameter name 'r' is too short for the scope of its usage" category="" url=""

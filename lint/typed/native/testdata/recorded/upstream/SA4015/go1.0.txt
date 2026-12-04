@@ -1,0 +1,2 @@
+SA4015 CheckMathInt/CheckMathInt.go:6:2..67: "calling math.Ceil on a converted integer is pointless" category="" url=""
+SA4015 CheckMathInt/CheckMathInt.go:7:2..148: "calling math.Floor on a converted integer is pointless" category="" url=""

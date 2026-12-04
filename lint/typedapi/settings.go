@@ -332,6 +332,8 @@ func (e *TypeError) Error() string { return strings.Join(e.Messages, "; ") }
 // UnknownKeyError is a linters.settings key the hosted analyzer does not declare; golangci-lint runs the linter without it.
 type UnknownKeyError struct {
 	Message string
+	// Path is the key below the analyzer's settings, its parents joined by dots (forbid[0].message).
+	Path string
 }
 
 // Error returns the message.
@@ -369,8 +371,9 @@ func DecodeSettings[S any](name string, m map[string]any) (S, error) {
 		return s, fmt.Errorf("%s settings: %w", name, err)
 	}
 	for _, msg := range me.Errors {
-		if _, keys, ok := strings.Cut(msg, "has invalid keys: "); ok {
-			return s, &UnknownKeyError{Message: fmt.Sprintf("%s settings: json: unknown field %q", name, strings.Split(keys, ", ")[0])}
+		if at, keys, ok := strings.Cut(msg, "has invalid keys: "); ok {
+			key := strings.Split(keys, ", ")[0]
+			return s, &UnknownKeyError{Message: fmt.Sprintf("%s settings: json: unknown field %q", name, key), Path: keyPath(strings.Trim(strings.TrimSpace(at), "'"), key)}
 		}
 		if loc := quoted().FindStringSubmatchIndex(msg); loc != nil {
 			msg = msg[:loc[2]] + "linters.settings." + name + "." + msg[loc[2]:]
