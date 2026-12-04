@@ -10,7 +10,7 @@
     "path": {"enum": ["vxc-readthrough", "vxc-migrate"]},
     "repo": {"type": "string"},
     "commit": {"type": "string"},
-    "verdict": {"enum": ["identical", "different"], "description": "identical when every difference is known."},
+    "verdict": {"enum": ["identical", "known", "different"], "description": "identical with no difference, known when every difference is a known or accepted one, different otherwise."},
     "matched": {"type": "integer", "description": "Findings equal in file, line, column, linter and message."},
     "golangci": {"$ref": "common.schema.json#/$defs/totals"},
     "vxc": {"$ref": "common.schema.json#/$defs/totals"},

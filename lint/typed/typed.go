@@ -19,8 +19,8 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/config"
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/config"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -55,24 +55,25 @@ func AllLevers() Levers {
 	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true}
 }
 
-// Options configures one run. A nil Store runs without a cache; DepStore keeps GOROOT, module-cache and vendored packages apart.
-// Version and Settings salt every key; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted.
+// Options configures one run: a nil Store runs without a cache, DepStore keeps GOROOT and module packages apart, Version and Settings salt every key.
+// SkipOnIllTyped stops analysing once a root fails to type-check; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted.
 type Options struct {
-	Dir         string
-	Patterns    []string
-	Analyzers   []Analyzer
-	Loader      Loader
-	Store       cache.Store
-	DepStore    cache.Store
-	Workers     int
-	Version     string
-	Levers      Levers
-	Budget      int64
-	Universe    *Universe
-	Settings    string
-	Hosted      []string
-	Staticcheck *config.Config
-	NoTests     bool
+	Dir            string
+	Patterns       []string
+	Analyzers      []Analyzer
+	Loader         Loader
+	Store          cache.Store
+	DepStore       cache.Store
+	Workers        int
+	Version        string
+	Levers         Levers
+	Budget         int64
+	Universe       *Universe
+	Settings       string
+	Hosted         []string
+	Staticcheck    *config.Config
+	NoTests        bool
+	SkipOnIllTyped bool
 
 	goMod string
 }
@@ -89,14 +90,16 @@ type Stats struct {
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
-// Uncompiled marks a dependency that was checked without its cgo files.
+// Uncompiled marks a dependency checked without its cgo files, Broken the packages that failed to check, Cut a stop after an ill-typed root.
 type Result struct {
 	Findings   []port.Finding
 	Checked    []string
+	Broken     []string
 	Errors     []error
 	CacheErr   error
 	Stats      Stats
 	Uncompiled bool
+	Cut        bool
 }
 
 // Run loads the packages of opts.Patterns, checks each along the import graph and returns the findings of the roots.
@@ -112,7 +115,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	env, pkgs, err := opts.Loader.Load(ctx, opts.Dir, opts.Patterns)
 	end()
 	if err != nil {
-		return Result{}, err
+		return Result{}, loadFailure(err)
 	}
 	if opts.NoTests {
 		pkgs = withoutTests(pkgs)
@@ -128,7 +131,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		}
 	}
 	res, err := runGraph(ctx, env, pkgs, opts)
-	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.Uncompiled {
+	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.Uncompiled && !res.Cut {
 		if err := saveMemo(opts.Store, memo, res); err != nil {
 			res.CacheErr = err
 		}
@@ -145,7 +148,7 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
 	if errs := g.compileCgo(ctx); len(errs) > 0 {
-		return Result{Errors: errs}, nil
+		return Result{Errors: errs, Broken: g.brokenIDs()}, nil
 	}
 	workers := opts.Workers
 	if workers <= 0 {
@@ -182,6 +185,7 @@ type graph struct {
 	facts      []*analysis.Analyzer
 	roots      int
 	uncompiled bool
+	noCgo      []string
 	stdCgo     stdCgo
 	mu         sync.Mutex
 	errs       []failure
@@ -201,6 +205,8 @@ type graph struct {
 
 	cacheErr atomic.Pointer[error]
 	noSave   atomic.Bool
+	illTyped atomic.Bool
+	cut      atomic.Bool
 }
 
 func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
@@ -341,7 +347,7 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 	}
 	var errs []error
 	for _, n := range nodes {
-		if files := compiled[n.pkg.ID]; len(files) > 0 {
+		if files := g.cgoFiles(compiled, n.pkg); len(files) > 0 {
 			n.pkg.Compiled = files
 			continue
 		}
@@ -351,9 +357,11 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 				msg = failed.Packages[n.pkg.Path()]
 			}
 			errs = append(errs, fmt.Errorf("cgo preprocessing: %s: %s", n.pkg.ID, msg))
+			g.noCgo = append(g.noCgo, n.pkg.ID)
 			continue
 		}
 		g.uncompiled = true
+		g.noCgo = append(g.noCgo, n.pkg.ID)
 	}
 	return errs
 }
@@ -520,11 +528,25 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load()}
+	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
 	return r
+}
+
+func (g *graph) brokenIDs() []string {
+	ids := slices.Clone(g.noCgo)
+	for _, f := range g.errs {
+		ids = append(ids, f.id)
+	}
+	for _, n := range g.nodes {
+		if n.depErrors {
+			ids = append(ids, n.pkg.ID)
+		}
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
 }
 
 func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) []port.Finding {

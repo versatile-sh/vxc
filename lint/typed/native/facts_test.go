@@ -5,8 +5,8 @@ import (
 	"go/types"
 	"slices"
 
+	upstream "github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/deprecated"
 	"golang.org/x/tools/go/analysis"
-	upstream "honnef.co/go/tools/analysis/facts/deprecated"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/deprecated"
 )

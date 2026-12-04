@@ -118,6 +118,36 @@ func TestModes(t *testing.T) {
 	}
 }
 
+func TestIgnoreGoModUsesTheRunModuleGoVersion(t *testing.T) {
+	const cfg = "enable:\n  - gofumpt\nsettings:\n  gofumpt:\n    ignore-go-mod: true\n"
+	const octal = "package p\n\nconst m = 0755\n"
+	for _, c := range []struct{ name, mod, want string }{
+		{"go 1.22 rewrites the octal literal", "module example.com/m\n\ngo 1.22\n", "package p\n\nconst m = 0o755\n"},
+		{"go 1.12 keeps the octal literal", "module example.com/m\n\ngo 1.12\n", octal},
+		{"a newer toolchain line wins over go 1.12", "module example.com/m\n\ngo 1.12\n\ntoolchain go1.22.0\n", "package p\n\nconst m = 0o755\n"},
+		{"an older toolchain line wins over go 1.22", "module example.com/m\n\ngo 1.22\n\ntoolchain go1.12.0\n", octal},
+		{"toolchain default falls through to the go line", "module example.com/m\n\ngo 1.22\n\ntoolchain default\n", "package p\n\nconst m = 0o755\n"},
+		{"no go.mod rewrites the octal literal", "", "package p\n\nconst m = 0o755\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tr := newTree(t, map[string]string{".vxfmt.yml": cfg, "a.go": octal})
+			if c.mod == "" {
+				if err := os.Remove(filepath.Join(tr.dir, "go.mod")); err != nil && !os.IsNotExist(err) {
+					t.Fatal(err)
+				}
+			} else if err := os.WriteFile(filepath.Join(tr.dir, "go.mod"), []byte(c.mod), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if _, _, err := tr.run("", "-w", "."); err != nil {
+				t.Fatal(err)
+			}
+			if got := tr.read("a.go"); got != c.want {
+				t.Fatalf("a.go = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
 func TestCacheSkipsUnchangedFilesAndSeesEdits(t *testing.T) {
 	tr := newTree(t, map[string]string{"a.go": clean, "b.go": clean})
 	_, stats, err := tr.run("", "-check", "-stats", ".")

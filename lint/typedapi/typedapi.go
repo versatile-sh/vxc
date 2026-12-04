@@ -20,22 +20,24 @@ import (
 )
 
 // Request asks for one typed run over the module at Root, without tests if NoTests; Stop asks a daemon to exit instead.
+// SkipOnIllTyped stops analysing once a root fails to type-check; the Outcome then has Cut set.
 type Request struct {
-	Root     string
-	Cwd      string
-	Names    []string
-	Off      []string
-	Loader   string
-	CacheDir string
-	NoCache  bool
-	Tags     []string
-	Workers  int
-	Environ  []string
-	Remote   string
-	Settings map[string]map[string]any
-	Build    string
-	Stop     bool
-	NoTests  bool
+	Root           string
+	Cwd            string
+	Names          []string
+	Off            []string
+	Loader         string
+	CacheDir       string
+	NoCache        bool
+	Tags           []string
+	Workers        int
+	Environ        []string
+	Remote         string
+	Settings       map[string]map[string]any
+	Build          string
+	Stop           bool
+	NoTests        bool
+	SkipOnIllTyped bool `json:",omitempty"`
 }
 
 // Stats counts the packages a typed run listed, checked and replayed from the cache.
@@ -49,12 +51,14 @@ type Stats struct {
 }
 
 // Outcome is what a typed run reports: findings, the errors that fail the run (Analyzers of them from a failing analyzer),
-// cache warnings, stats, and Uncompiled when a dependency fell back without its cgo files.
+// cache warnings, stats, Uncompiled for a cgo fallback, Broken for packages that failed to check, Cut for a stop after an ill-typed root.
 type Outcome struct {
 	Findings   []port.Finding
 	Errors     []string
-	Analyzers  int  `json:",omitempty"`
-	Uncompiled bool `json:",omitempty"`
+	Broken     []string `json:",omitempty"`
+	Analyzers  int      `json:",omitempty"`
+	Uncompiled bool     `json:",omitempty"`
+	Cut        bool     `json:",omitempty"`
 	CacheErr   string
 	RemoteErr  string
 	Stats      Stats
@@ -79,17 +83,17 @@ var HeartbeatInterval = 2 * time.Second
 // LineOnly is the diagnostic category of a finding that golangci-lint prints as file:line, without a column.
 const LineOnly = "vxc:line-only"
 
-// SettingsError is an invalid linters.settings entry of a hosted linter, with the exit status golangci-lint gives it.
-type SettingsError struct {
+// ExitError is a run error with the exit status golangci-lint gives it: an invalid linters.settings entry, or a package load golangci-lint fails.
+type ExitError struct {
 	Code int
 	Err  error
 }
 
 // Error is the message of the settings error.
-func (e *SettingsError) Error() string { return e.Err.Error() }
+func (e *ExitError) Error() string { return e.Err.Error() }
 
 // Unwrap returns the settings error itself, without the exit status.
-func (e *SettingsError) Unwrap() error { return e.Err }
+func (e *ExitError) Unwrap() error { return e.Err }
 
 // Host is the typed engine linked into a binary: it runs one request, or serves requests on a socket until idle.
 type Host interface {
@@ -210,7 +214,7 @@ func RespondContext(ctx context.Context, in io.Reader, out io.Writer, run func(c
 		o, err := beating(ctx, out, func(ctx context.Context) (Outcome, error) { return run(ctx, r) })
 		if err != nil {
 			rep.Err = err.Error()
-			if se, ok := errors.AsType[*SettingsError](err); ok {
+			if se, ok := errors.AsType[*ExitError](err); ok {
 				rep.Code = se.Code
 			}
 		}
@@ -264,7 +268,7 @@ func Ask(w io.Writer, rd io.Reader, r Request) (Outcome, error) {
 	}
 	if rep.Err != "" {
 		if rep.Code != 0 {
-			return Outcome{}, &SettingsError{Code: rep.Code, Err: errors.New(rep.Err)}
+			return Outcome{}, &ExitError{Code: rep.Code, Err: errors.New(rep.Err)}
 		}
 		return Outcome{}, errors.New(rep.Err)
 	}

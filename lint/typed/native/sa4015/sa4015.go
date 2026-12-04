@@ -6,7 +6,7 @@ import (
 	"go/types"
 	"sync"
 
-	"honnef.co/go/tools/go/types/typeutil"
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/types/typeutil"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/callcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir"

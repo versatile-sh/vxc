@@ -6,10 +6,10 @@ import (
 	"go/token"
 	"go/types"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/types/typeutil"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"honnef.co/go/tools/go/types/typeutil"
 
 	"github.com/versatile-sh/vxc/lint/rule"
 )

@@ -94,6 +94,22 @@ func TestNoConfigRunsTheGolangciLintDefaultSetNotTheHouseRules(t *testing.T) {
 	}
 }
 
+func TestNoConfigIgnoresGolangciFileAndLocalOverlay(t *testing.T) {
+	const src = "package m\n\nimport \"os\"\n\nfunc Delete() { os.Remove(\"x\") }\n"
+	for name, config := range map[string]string{
+		".golangci.yml":      "version: \"2\"\nlinters: {default: none}\n",
+		"golangci.local.yml": "exclusions: [\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := fixture(t, map[string]string{"m.go": src, name: config})
+			out, _, err := lint("-no-config", dir)
+			if !errors.Is(err, app.ErrFindings) || !strings.Contains(out, "Error return value of `os.Remove` is not checked") {
+				t.Fatalf("default errcheck was affected by %s: out=%q err=%v", name, out, err)
+			}
+		})
+	}
+}
+
 func TestRulesFlagBeatsTheConfig(t *testing.T) {
 	dir := fixture(t, map[string]string{"m.go": missing, ".vxlint.yml": "rules: {doc-comment: off}\n"})
 	if _, _, err := lint("-rules", "doc-comment", dir); !errors.Is(err, app.ErrFindings) {

@@ -19,7 +19,7 @@ go build -o ~/go/bin/vxfmt ./fmt/cmd/vxfmt
 vxfmt version
 ```
 
-{/* i18n-section:20d0d5631afb */}
+{/* i18n-section:4aeff336f4b8 */}
 
 ## Formatar um módulo
 
@@ -29,6 +29,7 @@ Sem arquivo de configuração, o vxfmt roda o gofmt simples, como o `golangci-li
 vxfmt -l .     # list the files that would change
 vxfmt -d .     # show the changes as a diff
 vxfmt -w .     # write them
+vxfmt -stats . # how many files the cache answered, and how many changed
 ```
 
 Para rodar mais formatadores, coloque um `.vxfmt.yml` na raiz do módulo:
@@ -37,7 +38,7 @@ Para rodar mais formatadores, coloque um `.vxfmt.yml` na raiz do módulo:
 enable: [gofmt, gofumpt, goimports, gci]
 ```
 
-Os formatadores sempre rodam na ordem do golangci-lint, gofmt, gofumpt, goimports, gci, e o resultado é idêntico byte a byte a rodar os quatro comandos um após o outro. Veja [Configuração](/docs/guide/formatter/configuration) para todas as opções.
+Os formatadores sempre rodam na ordem do golangci-lint, gofmt, gofumpt, goimports, gci, e o resultado é idêntico byte a byte a rodar os mesmos comandos um após o outro. Veja [Configuração](/docs/guide/formatter/configuration) para todas as opções.
 
 {/* i18n-section:8f4bd5d3fc50 */}
 

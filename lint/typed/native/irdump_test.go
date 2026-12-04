@@ -15,10 +15,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/purity"
+	upir "github.com/versatile-sh/vxc/tools/staticcheck/go/ir"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/ctrlflow"
-	"honnef.co/go/tools/analysis/facts/purity"
-	upir "honnef.co/go/tools/go/ir"
 
 	"github.com/versatile-sh/vxc/lint/typed"
 	vxir "github.com/versatile-sh/vxc/lint/typed/native/ir"

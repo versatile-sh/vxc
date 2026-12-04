@@ -10,7 +10,6 @@ One binary runs every tool:
 ```sh
 vxc lint      # the linter
 vxc fmt -l .  # the formatter
-vxc test      # go test on the packages a change can affect
 vxc migrate   # one vxc.yml from a .golangci.yml
 ```
 
@@ -30,7 +29,7 @@ tar -xzf "vxc_${v}_${os}_${arch}.tar.gz"
 install "vxc_${v}_${os}_${arch}/vxc" "vxc_${v}_${os}_${arch}/vxc-typed" ~/.local/bin/
 ```
 
-The archive also holds `vxlint`, `vxfmt` and `vxtest`, the same tools as their own binaries, with `LICENSE`, `NOTICE`, `README.md` and `CHANGELOG.md`.
+The archive also holds `vxlint` and `vxfmt`, the same tools as their own binaries, with `LICENSE`, `NOTICE`, `README.md` and `CHANGELOG.md`.
 
 ### With go install
 
@@ -43,7 +42,6 @@ Each tool also installs as its own binary, with the same flags; this `vxlint` li
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
-go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
 ```
 
 The binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. To pin a release, use its version instead of `latest`, such as `@v1.0.0`.
@@ -66,9 +64,9 @@ The action installs the release archive of its own tag, checked against `SHA256S
 
 A binary from a release archive runs without Go for the syntax rules and the formatter. The typed analyzers type-check your packages, so they need a `go` command on `PATH` and the module's dependencies, as `go vet` does.
 
-With `go install`, any Go from 1.21 on runs the commands above. vxlint, vxfmt and `vxc` are built with Go 1.27.3; when your Go is older, `go install` downloads that toolchain by itself (`GOTOOLCHAIN=auto`, the default) and your own Go stays as it is. vxfmt needs that exact release because its output is byte-identical to gofmt of Go 1.27.3. vxtest builds with Go 1.26 or later.
+With `go install`, any Go from 1.21 on runs the commands above. vxlint, vxfmt and `vxc` are built with Go 1.27.3; when your Go is older, `go install` downloads that toolchain by itself (`GOTOOLCHAIN=auto`, the default) and your own Go stays as it is. vxfmt needs that exact release because its output is byte-identical to gofmt of Go 1.27.3.
 
-The code you lint, format or test can declare any `go` version in its `go.mod`.
+The code you lint or format can declare any `go` version in its `go.mod`.
 
 An install script, a Homebrew tap and a mise entry are not available yet.
 

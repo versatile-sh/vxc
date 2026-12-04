@@ -20,7 +20,7 @@
    "proof": "VX_PARITY_DIR=<corpus> go test -tags parity -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest",
    "parity": "golangci-lint",
    "more": ["No package loading and no build cache: a cold run costs what a warm run costs", "Config migration from other linters"],
-   "less": ["Typed rules (go/types)", "SSA and data-flow rules", "Runs existing go/analysis analyzers", "Autofix", "Eight ported rules against more than a hundred linters"],
+   "less": ["Typed rules (go/types)", "SSA and data-flow rules", "Runs existing go/analysis analyzers", "Autofix", "Seven golangci-lint linters and formatters not covered yet (six typed linters, one formatter; docs/linters-coverage.md)"],
    "targets": [
     { "metric": "warm", "min": 30, "scope": "medium,large", "why": "golangci-lint pays for loading and type-checking every package even for these syntax rules; vxlint's floor is one parse of each file, and the measured warm ratio already grows with the corpus. Small corpora are dominated by process start, so they are not held to it." },
     { "metric": "cold", "min": 100, "scope": "all", "why": "A fresh CI runner compiles every dependency for golangci-lint; vxlint needs no build cache, so a cold run with -no-cache costs what a warm one does." },

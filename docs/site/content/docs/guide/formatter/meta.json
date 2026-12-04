@@ -16,6 +16,7 @@
     "migrate",
     "---Reference---",
     "cli",
+    "formatters",
     "config-file-reference",
     "language-support",
     "unsupported-features"

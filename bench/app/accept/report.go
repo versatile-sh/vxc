@@ -29,10 +29,11 @@ type Summary struct {
 	Causes    []Cause        `json:"causes"`
 }
 
-// Headline counts the verdicts of one vxc path, failed comparisons apart from different ones.
+// Headline counts the verdicts of one vxc path, known ones (every difference accepted) and failed comparisons apart from different ones.
 type Headline struct {
 	Path      string `json:"path"`
 	Identical int    `json:"identical"`
+	Known     int    `json:"known"`
 	Different int    `json:"different"`
 	Failed    int    `json:"failed"`
 }
@@ -113,6 +114,8 @@ func summarize(date, command string, tools []Tool, goVersion string, repos []Rep
 		for _, r := range repos {
 			switch {
 			case r.Path != p:
+			case r.Verdict == verdictKnown:
+				h.Known++
 			case len(r.Failed) > 0:
 				h.Failed++
 			case r.Verdict == verdictIdentical:
@@ -187,11 +190,11 @@ func WriteReport(w io.Writer, s Summary) error {
 		fmt.Fprintf(&b, "| %s | %s | `%s` |\n", t.Name, cell(t.Version), t.SHA256)
 	}
 	fmt.Fprintf(&b, "\nRepositories: %d run, %d excluded. Verdicts: %s. Differences: %s.\n\n", len(s.Repos)/max(1, len(ChangeSides)), len(s.Excluded), verdicts(s.Verdicts), classList(s.Classes))
-	b.WriteString("| vxc path | identical | different | failed |\n| --- | ---: | ---: | ---: |\n")
+	b.WriteString("| vxc path | identical | known | different | failed |\n| --- | ---: | ---: | ---: | ---: |\n")
 	for _, h := range s.Headline {
-		fmt.Fprintf(&b, "| %s | %d | %d | %d |\n", h.Path, h.Identical, h.Different, h.Failed)
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d |\n", h.Path, h.Identical, h.Known, h.Different, h.Failed)
 	}
-	b.WriteString("\nFailed: a side of the comparison failed (a step did not run, exited with an error, or left no output), so it is never identical; it is counted apart from different.\n\n")
+	b.WriteString("\nFailed: a side of the comparison failed (a step did not run, exited with an error, or left no output), so it is never identical; it is counted apart from different. Known: every difference is a known one or an accepted cause (accept/causes.jsonl), including the same failure on both sides.\n\n")
 	writeCauses(&b, s.Causes)
 	if len(s.Excluded) > 0 {
 		b.WriteString("## Excluded\n\n| Repository | Stars | Commit | Reason |\n| --- | ---: | --- | --- |\n")
@@ -204,8 +207,12 @@ func WriteReport(w io.Writer, s Summary) error {
 	b.WriteString("| Repository | Stars | Config | Go files | vxc path | Verdict | Matched | golangci-lint | vxlint | Differences | fmt files (gl / vx) | lint wall s (gl / vx) | lint CPU s (gl / vx) | peak RSS MiB (gl / vx) |\n")
 	b.WriteString("| --- | ---: | --- | ---: | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- |\n")
 	for _, r := range s.Repos {
+		verdict := r.Verdict
+		if r.Golangci.TypecheckFinds > 0 || r.Vxc.TypecheckFinds > 0 {
+			verdict += fmt.Sprintf(" (typecheck %d / %d, no benchmark)", r.Golangci.TypecheckFinds, r.Vxc.TypecheckFinds)
+		}
 		fmt.Fprintf(&b, "| %s | %d | %s | %d | %s | %s | %d | %d | %d | %s | %s | %s / %s | %s / %s | %s / %s |\n",
-			r.Repo, r.Stars, configLabel(r.ConfigVersion), r.GoFiles, r.Path, r.Verdict, r.Matched, r.Golangci.Findings, r.Vxc.Findings, classList(r.Classes),
+			r.Repo, r.Stars, configLabel(r.ConfigVersion), r.GoFiles, r.Path, verdict, r.Matched, r.Golangci.Findings, r.Vxc.Findings, classList(r.Classes),
 			fmtFiles(r), secs(r.Golangci.LintWallMs), secs(r.Vxc.LintWallMs),
 			secs(r.Golangci.LintCPUMs), secs(r.Vxc.LintCPUMs), mib(r.Golangci.LintRSSKiB), mib(r.Vxc.LintRSSKiB))
 	}

@@ -72,11 +72,9 @@ Seven rows of the 10x floor cannot reach 10x on the terms first measured, whatev
 | I2 | vxfmt on one file from the command line against gofmt (3.77 ms, under ten times the 1.79 ms of a minimal Go binary) | The editor scenario is `vxfmt lsp`, resident, per save, against gofmt per save | `fmt-editor-1file-vxfmt-lsp` is the judged row (pending its LSP save driver); `fmt-editor-1file-vxfmt-cli` stays as information (`"floor": false`) |
 | I3 | Tier T warm (build cache warm, no result cache) for analyzer sets that read every body | Warm is "GOCACHE warm with whatever each tool keeps there" | The `tier-t-*-restored-*` scenarios already run vxlint with its typed results warm, as go vet replays its verdicts from GOCACHE; the typed tier's warm target follows this definition |
 | I4 | Tier T cold on kubernetes-class modules once peers run Go 1.28 | The cold floor applies to small and medium modules; large ones are bounded | `floor.bounded` in `src/verdict-spec.json` lists `tier-t-*` cold rows on large corpora with the arithmetic, apart from the red list. The CI headline is "PR CI with a shared cache from main" |
-| I5 | vxtest on a pull request whose change is executed by more than a tenth of the peer's test CPU (`R <= 1/s`) | The PR scenario is judged on the distribution over 200 commits: p50 at least 10x, p90 reported | `vxtest-pr-distribution-etcd-200-*` (`"judge": "distribution"`, pending its replay driver): the record's `distribution` holds `n`, `p50`, `p90` and the commits with `s` above 0.1, which are listed as bounded with their `s` |
-| I6 | vxtest peak memory, set by the largest test binary on both sides | vxtest's memory is its own overhead: the vxtest process against the go command, test binaries excluded | The vxtest, go test and gotestsum scenarios carry `"rss": "self"`; the metric reads `self_rss_mb`, labelled "rss (own process)", and stays unmeasured until the runner records it |
 | I7 | vxc_parser against go/parser when the output must be go/ast | Equal work is "a complete tree with every body, in vxc's store, the same information" | The parser verdict's work says so; the acceptance is staged 4x, then 6x, then 10x |
 
-A scenario with `pending` set is defined but not measurable yet: `vxbench scenario run` refuses it with the reason, and the floor lists it as unmeasured.
+A scenario with `pending` set is defined but not measurable yet: the scenario runner refuses it with the reason, and the floor lists it as unmeasured.
 
 ## Verdict targets
 
@@ -93,11 +91,10 @@ Each verdict carries targets next to its measurement. A target is met when the l
 | vxfmt | golangci-lint fmt | cold \>= 3x | every corpus | With no cache, vxfmt still parses and prints each file once for the four formatters, against four passes and golangci-lint's start in the chain. |
 | kit/load | go list | warm \>= 5x | large corpora | go list's per-package work grows with the module; kit/load reads only file headers and its cache, so the gap shows on large modules, where a typed tier spends its load time. |
 | kit/load | go list (all fields) | warm \>= 5x | large corpora | The same target as with the loader fields: the cost a typed tool pays on a large module. |
-| vxtest | go test | none for v1 | | At least 3x faster on fresh-CI pull requests once the shared content cache exists; a roadmap item, not a v1 target. |
 
 `warm`, `cold` and `rerun` are wall-time ratios of the peer over vxc; `cpu` is the ratio of CPU seconds; `ram` the ratio of peak memory, so `ram >= 1x` means vxc uses no more than the peer.
 
-Above every target sits the floor: vxc's target: at least 10x against every peer in every scenario, on wall time, CPU time, peak memory and, where both records hold them, instructions. A pair or metric with no record is unmeasured, which is not met. Peak memory is judged as the working set above each side's own idle process (idle_rss_mb, the same binary doing no work, measured in the same record; raw RSS stays recorded and shown), and vxtest's as its own process against the go command, test binaries excluded (design decisions I1 and I6, 2026-11-22). The section "The 10x floor" of `docs/benchmarks/results.md` lists each peer, corpus, scenario and metric below it, and `mise run bench:verdict` fails while any is listed. A cached vxc run counts against a peer only under the cache fairness rule: the peer has no equivalent cache, or it runs with the cache its users have. A row turns green only through records: once both sides of a `scenarios.json` scenario are recorded with `mise run bench`, that pair replaces the session row of the same pair, corpus and mode.
+Above every target sits the floor: vxc's target: at least 10x against every peer in every scenario, on wall time, CPU time, peak memory and, where both records hold them, instructions. A pair or metric with no record is unmeasured, which is not met. Peak memory is judged as the working set above each side's own idle process (idle_rss_mb, the same binary doing no work, measured in the same record; raw RSS stays recorded and shown; design decisions I1, 2026-11-22). The section "The 10x floor" of `docs/benchmarks/results.md` lists each peer, corpus, scenario and metric below it, and `mise run bench:verdict` fails while any is listed. A cached vxc run counts against a peer only under the cache fairness rule: the peer has no equivalent cache, or it runs with the cache its users have. A row turns green only through records: once both sides of a `scenarios.json` scenario are recorded with `mise run bench`, that pair replaces the session row of the same pair, corpus and mode.
 
 ## The machine
 
@@ -131,7 +128,7 @@ Each run is isolated the same way:
 | Fixed cores | `taskset -c 0-3` on four distinct physical cores, checked with `lscpu -e`; their SMT siblings stay idle | Every tool gets the same compute, and no tool borrows a busy sibling |
 | Threads | `GOMAXPROCS=4` | A Go tool does not start more threads than cores |
 | Priority | `nice 19` | Background work of the desktop keeps its share predictable |
-| Memory cap | Each run in a `systemd-run --user --scope` with `MemoryMax=8G` and `MemorySwapMax=0` (`vxbench compare -memory`) | A tool that exceeds the cap is stopped and reported, never swapped |
+| Memory cap | Each run in a `systemd-run --user --scope` with `MemoryMax=8G` and `MemorySwapMax=0` (the paired comparison) | A tool that exceeds the cap is stopped and reported, never swapped |
 | One at a time | A measurement lock; a run that overlapped other heavy work is discarded and repeated | Two benchmarks on one machine slow each other |
 | Pinned inputs | Each corpus at a recorded commit; each tool at a recorded version | The result can be reproduced |
 
@@ -139,7 +136,7 @@ Each run is isolated the same way:
 
 In plain words: run both tools many times, taking turns, so that a slow minute of the machine hits both. Report the middle run, because one slow run should not move the result. Give a range for the ratio rather than one number, and say whether the difference is larger than the noise.
 
-Precisely, `vxbench compare -a "<cmd A>" -b "<cmd B>"`:
+Precisely, the paired comparison:
 
 - Runs A and B alternately (A, B, A, B, ...) after one discarded warm-up pair, for `-runs` measured runs each. Published ratios use 20 runs per side.
 - Reports, for wall time, CPU time and peak memory, the median and the minimum of each side, the ratio of the medians B/A, its 95% interval and a p-value, then one verdict line per metric.
@@ -150,13 +147,13 @@ Precisely, `vxbench compare -a "<cmd A>" -b "<cmd B>"`:
 | Bootstrap, percentile | 95% interval of the ratio of medians: both sides are resampled with replacement 10,000 times from a seeded generator, and the 2.5th and 97.5th percentiles of the resampled ratios are the bounds. The same runs and seed give the same interval | Runs are independent within a side. With about 10 runs the interval is a little too narrow, which is why published ratios use 20 or more |
 | Mann–Whitney U, two-sided | Whether one side's times tend to be larger, without assuming a normal distribution | Independent samples. Exact distribution with no ties and at most 25 runs per side, otherwise the normal approximation with tie and continuity correction. It tests a shift, not the ratio |
 
-The verdict says "A faster" or "B faster" only when p \< 0.05 and the interval excludes 1; otherwise it says "no significant difference", which is not evidence of equality. In a same-work case several peers are compared with vxlint on the same corpus, so their p-values are adjusted together with Holm's method (see [Statistics of a case](#statistics-of-a-case)). The cold runs of the `golangci-equal-2026-11-22` session used `vxbench run` with three runs per side and carry a ratio of medians only; the cold CI runs of the cases use `vxbench compare -mode cold`, with an interval and a p-value. With three runs per side the smallest two-sided Mann–Whitney p is 0.1, with five 0.008, so a three-run pair reports its ratio and interval but no verdict, however large the gap.
+The verdict says "A faster" or "B faster" only when p \< 0.05 and the interval excludes 1; otherwise it says "no significant difference", which is not evidence of equality. In a same-work case several peers are compared with vxlint on the same corpus, so their p-values are adjusted together with Holm's method (see [Statistics of a case](#statistics-of-a-case)). The cold runs of the `golangci-equal-2026-11-22` session used the suite runner with three runs per side and carry a ratio of medians only; the cold CI runs of the cases use the paired comparison, with an interval and a p-value. With three runs per side the smallest two-sided Mann–Whitney p is 0.1, with five 0.008, so a three-run pair reports its ratio and interval but no verdict, however large the gap.
 
 `-ok-exit` lists the exit codes that count as a valid run (default 0 and 1, since a linter exits 1 on findings); a run outside it is dropped and reported. `-reset-a` and `-reset-b` run a command, unmeasured, before every run of that side, such as a cache clean. `-out` writes every raw run as TSV.
 
 ## What is measured
 
-`vxbench` reads the kernel's accounting of each child process at `wait4`:
+The benchmark runner reads the kernel's accounting of each child process at `wait4`:
 
 | Column | Source | Caveat |
 |---|---|---|
@@ -228,11 +225,11 @@ Before any timing, each pair runs its parity test on all five corpora (`VX_PARIT
 - gochecknoinits prints no column: it is not a peer, so this never applies;
 - case 2 applies the subset above.
 
-A pair is published only when the lists are equal on **every** corpus; one difference anywhere drops the peer, with the reason, from that case. The timed command of a stand-alone forbidigo passes the patterns without their messages, because `vxbench compare` splits a command on spaces; the messages change the text of a finding, not the work.
+A pair is published only when the lists are equal on **every** corpus; one difference anywhere drops the peer, with the reason, from that case. The timed command of a stand-alone forbidigo passes the patterns without their messages, because the paired comparison splits a command on spaces; the messages change the text of a finding, not the work.
 
 ### Statistics of a case
 
-Every pair is a `vxbench compare` with the peer as A and vxlint as B, under the [isolation](#isolation) above: interleaved, four physical cores, `nice 19`, `GOMAXPROCS=4`, the 8 GB cap, the measurement lock (`flock ~/.cache/gvl-bench/measure.lock`), and only once at least 10 GB of memory is available. Every corpus is a private clone at its pinned commit, so no other session can add or change a file under a measurement.
+Every pair is the paired comparison with the peer as A and vxlint as B, under the [isolation](#isolation) above: interleaved, four physical cores, `nice 19`, `GOMAXPROCS=4`, the 8 GB cap, the measurement lock (`flock ~/.cache/gvl-bench/measure.lock`), and only once at least 10 GB of memory is available. Every corpus is a private clone at its pinned commit, so no other session can add or change a file under a measurement.
 
 | Scenario | Runs per side | Warm-up |
 |---|---|---|
@@ -249,11 +246,11 @@ Every number in `results.md` and in the measured blocks of `src/data.json` comes
 
 ### The record
 
-One line of `history.jsonl` is one measured command on one corpus. A record is immutable: it is never edited or removed, a later record corrects it, and its id is the first 10 hex digits of the SHA-256 of its line. `vxbench results -check` fails when a line present on `origin/main` was changed or removed. The file at a release tag is that release's record set: `git show vX.Y.Z:docs/benchmarks/history.jsonl`.
+One line of `history.jsonl` is one measured command on one corpus. A record is immutable: it is never edited or removed, a later record corrects it, and its id is the first 10 hex digits of the SHA-256 of its line. The results check fails when a line present on `origin/main` was changed or removed. The file at a release tag is that release's record set: `git show vX.Y.Z:docs/benchmarks/history.jsonl`.
 
 A correction is a record with `source: correction`, `corrects` (the ids it corrects) and the reason in `note`; with `invalid: true` the records it names are not publishable: every generated table, the verdicts and the report leave them out, a document that cites them fails the check, and the Re-measure list shows them with the reason. The first corrections mark the kubernetes full-run rows of session `usecases-2026-11-22-k8s` invalid (vxlint cached against golangci-lint with its caches reset) and name the binary of the vxfmt 0.1.1-dev gofumpt row.
 
-A record of format 2 (`"v": 2`, written by `vxbench scenario run`) holds every field needed to run it again:
+A record of format 2 (`"v": 2`, written by the scenario runner) holds every field needed to run it again:
 
 | Field | Holds |
 |---|---|
@@ -286,56 +283,17 @@ Allocation counts and the tools' own work counters (files parsed, packages loade
 1. Add the scenario to `scenarios.json`: tool, corpus, mode, argv, cache state, CPUs, runs. Build placeholders (`{vxc}` built from `./cmd/vxc`) make the vxc binary part of the record. The runner refuses a scenario whose cache declaration its command does not enforce (a vxc side with no result cache that lacks `-no-cache`, a peer with no result cache and no `reset`, a warm cache with no `prime`) and a pair whose sides differ in whether a result cache serves the answer: equal work is checked before anything runs.
 2. `VX_BENCH_LOCK=<lock file> mise run bench -- <scenario-id>...`, from a committed checkout (it refuses uncommitted changes, so the record's commit names the measured source), builds the binaries with `-trimpath -buildvcs=false` (the hash depends on the source and the toolchain only), checks the corpus pin and the peer pins, primes or resets the caches, runs the warm-up and the runs under `taskset`, `nice 19` and the memory ceiling, counts instructions with `perf stat`, and appends one format-2 record per scenario. A scenario with `baseline` measured in the same call gets the ratio, its bootstrap interval and the Mann-Whitney p.
 3. Add a table to `tables.json` (the records it selects and its columns) and a `<!-- table:<id> -->` block to `results.md`, then `mise run results`. A table of `results.md` that is not generated must carry `<!-- unbacked: reason -->`, which puts it on the Re-measure list.
-4. `mise run check` runs `vxbench results -check` (in `conform:fast`): it fails when `results.md` is stale, a table has neither a block nor an unbacked mark, a session or record cited in `results.md`, this file or the README, or a `session` of `data.json`, is not in `history.jsonl`, a measured object of `data.json` has no session nor `unbacked` reason, a format-2 record lacks a reproduction field, a record dated after 2026-11-22 is not format 2, or a line of `origin/main` was edited.
+4. `mise run check` runs the results check (in `conform:fast`): it fails when `results.md` is stale, a table has neither a block nor an unbacked mark, a session or record cited in `results.md`, this file or the README, or a `session` of `data.json`, is not in `history.jsonl`, a measured object of `data.json` has no session nor `unbacked` reason, a format-2 record lacks a reproduction field, a record dated after 2026-11-22 is not format 2, or a line of `origin/main` was edited.
 
 ### Proving a version's number
 
 `mise run bench:verify -- <scenario-id|commit>` re-runs the latest record of each scenario (or every scenario recorded at that commit): it builds vxc at the record's commit in a temporary worktree, checks the same corpus tree and peer pins, runs the same command and fails when the work differs or the instructions drift beyond the tolerance. `conform:fast` runs the scenarios tagged `fast` (small corpora) with `-at head -work-only`: the exact work of the current tree must equal the latest record, so a change of behaviour on those corpora must come with a new record.
 
-## Reproduce
-
-Build the tools:
-
-```sh
-(cd lint && go build -o ../vxlint ./cmd/vxlint)
-(cd bench && go build -o ../vxbench ./cmd/vxbench)
-```
-
-Check parity on a corpus checkout, then time one pair:
-
-```sh
-VX_PARITY_DIR=/path/to/prometheus go test -tags parity -count=1 -run TestGolangciRulesMatchGolangciLint ./lint/internal/paritytest
-
-./vxbench compare -runs 20 -dir /path/to/prometheus \
-  -a "golangci-lint run -c golangci-equal.yml ./..." -reset-a "golangci-lint cache clean" \
-  -b "$PWD/vxlint -rules no-init,forbid-call,deny-import ." \
-  -out runs.tsv
-```
-
-`golangci-equal.yml` enables only `gochecknoinits`, `forbidigo` and `depguard`, with the settings of the parity test (`lint/internal/paritytest/golangci_test.go`). For a suite file of commands, such as `bench/suites/go/suite.json`, `vxbench run -out out <suite.json>` runs each one with a warm-up and five runs under the same isolation, with `GO_CORPUS`, `VXLINT`, `VXBENCH`, `VX_GOCACHE` and `VX_TREESITTER` set to the corpus, the binaries and an empty build cache.
-
-## Detection quality: `vxbench mutate`
-
-`vxbench mutate -corpus dir -rule <id> -n N -seed S -tools vxlint` measures recall. It copies the corpus under `~/.cache/gvl-bench/mutate/` (the original is never written), injects one violation per mutant at a random eligible site, runs each tool on every mutant, and removes the copy when it ends. A mutant is detected when the tool reports a finding at the injected file and line. `golangci=<config>` adds a golangci-lint configuration that implements the same rule.
-
-| Rule | Mutators |
-|---|---|
-| `doc-comment` | Delete the doc comment of an exported function; add a comment as the first line of a function body (alternating) |
-| `clock-seam` | `_ = time.Now()` at the top of a function in a package that is not a composition root, test kit or clock package, adding the import |
-| `env-root` | `_ = os.Getenv("...")` in the same kind of package, adding the import |
-| `layout` | A blank import, from a `core/` or `port/` file, of a package those layers may not import |
-| `adr-ref` | A comment holding a design-record id in a function body |
-
-| Method | Use | Assumptions and limits |
-|---|---|---|
-| Wilson score interval | 95% interval of recall = detected / N | Mutants are independent draws from the eligible sites. Recall is a property of the injected patterns, not of every real violation |
-| McNemar's test | Whether two tools differ on the same mutants, from the mutants only one of them detected | Paired outcomes. Exact binomial when the discordant count is under 25, chi-square with continuity correction otherwise |
-
 ## The scanner
 
-`vxbench probe scan [-engine custom|std] [-workers n] <dir>` reads every `.go` file under the directory (vendor and testdata included) into memory, tokenizes them once to warm up, then once timed, and prints MB/s, tokens/s, ns per token, allocations and the garbage collector's share. Run the two engines alternately, ten times each, under the isolation above with at least 10 GB of memory free, and report the median and the minimum. `go/scanner` pays for a line table that `parser/scan` does not build; the report says so next to the ratio. The parity gate is `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
+The scan probe reads every `.go` file under the directory (vendor and testdata included) into memory, tokenizes them once to warm up, then once timed, and prints MB/s, tokens/s, ns per token, allocations and the garbage collector's share. Run the two engines alternately, ten times each, under the isolation above with at least 10 GB of memory free, and report the median and the minimum. `go/scanner` pays for a line table that `parser/scan` does not build; the report says so next to the ratio. The parity gate is `VX_SCAN_CORPUS=<dir> mise run parity-scan`.
 
-`vxbench probe parser [-parser vxc|vxc-goast|shallow|goparser] [-workers n] <dir>` reads every `.go` file under the directory into memory, parses them once to warm up, then once timed, and prints the time, MB/s, allocations per file, the garbage collector's share and peak RSS. `vxc` is vxc_parser into its node store with lazy bodies, `vxc-goast` adds the conversion to go/ast, `shallow` is today's vxlint path (scan, bodies cut out of the text, go/parser) and `goparser` parses every body. `vxc-goast` and `shallow` do the same work (a go/ast tree without statements in bodies); `vxc` is the store a rule would read once rules move to it. Run the four engines in turn, ten rounds, under the isolation above, and read the ratios paired by round. `BenchmarkParse` in `bench/probe` (`VX_PARSER_CORPUS=<dir> VX_PARSER_BENCH=<corpus>`) runs the same four in one process for benchstat. The equality gate is `VX_PARSER_CORPUS=<dir> mise run parity-parser`.
+The parser probe reads every `.go` file under the directory into memory, parses them once to warm up, then once timed, and prints the time, MB/s, allocations per file, the garbage collector's share and peak RSS. `vxc` is vxc_parser into its node store with lazy bodies, `vxc-goast` adds the conversion to go/ast, `shallow` is today's vxlint path (scan, bodies cut out of the text, go/parser) and `goparser` parses every body. `vxc-goast` and `shallow` do the same work (a go/ast tree without statements in bodies); `vxc` is the store a rule would read once rules move to it. Run the four engines in turn, ten rounds, under the isolation above, and read the ratios paired by round. `BenchmarkParse` in `bench/probe` (`VX_PARSER_CORPUS=<dir> VX_PARSER_BENCH=<corpus>`) runs the same four in one process for benchstat. The equality gate is `VX_PARSER_CORPUS=<dir> mise run parity-parser`.
 
 ## Micro-benchmarks
 
@@ -343,13 +301,13 @@ VX_PARITY_DIR=/path/to/prometheus go test -tags parity -count=1 -run TestGolangc
 
 ## Market use cases
 
-The tables above time one tool on one corpus. The use cases time the same equal-work pair in the situations where a company pays for linting, and turn the measured seconds into money and energy. Each one is a script in `bench/usecases/`, run under the isolation above (`flock` on the measurement lock, `vxbench compare` with `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` and a `systemd-run` scope of `MemoryMax=8G`, `MemorySwapMax=0`). The scripts work on clones of the corpora under `~/.cache/gvl-bench/usecases/work`; the corpora themselves are never written.
+The tables above time one tool on one corpus. The use cases time the same equal-work pair in the situations where a company pays for linting, and turn the measured seconds into money and energy. Each one is a script in `bench/usecases/`, run under the isolation above (`flock` on the measurement lock, the paired comparison with `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` and a `systemd-run` scope of `MemoryMax=8G`, `MemorySwapMax=0`). The scripts work on clones of the corpora under `~/.cache/gvl-bench/usecases/work`; the corpora themselves are never written.
 
-How large companies run these checks, from the market notes of the study (`studies/go-versatile-lint/notes/vxtest-market.md`, `vxfmt-market.md`, `bench-market.md`, `peers.md` in the research harness): every one that selects work per change also runs everything on a schedule (Google post-submit, Meta every few hours, Microsoft TIA, Shopify every deploy); Uber validates thousands of diffs a day through a merge queue on a Bazel monorepo; CI runners start from a fresh clone and restore build caches when they can, and Go's own test cache misses on a fresh checkout because it keys files by modification time. The five use cases follow that shape.
+How large companies run these checks, from the market notes of the study (`vxfmt-market.md`, `bench-market.md`, `peers.md` in the research harness): every one that selects work per change also runs everything on a schedule (Google post-submit, Meta every few hours, Microsoft TIA, Shopify every deploy); Uber validates thousands of diffs a day through a merge queue on a Bazel monorepo; CI runners start from a fresh clone and restore build caches when they can, and Go's own test cache misses on a fresh checkout because it keys files by modification time. The five use cases follow that shape.
 
 | Use case | Script | What runs | Statistic |
 |---|---|---|---|
-| Developer inner loop | `uc1-inner-loop.sh` | kubernetes at `43cbb94ee`, the files of a real merged PR edited again before every run: the most recent of the last 200 PR merges that touched exactly one `.go` file of the root module outside `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), and the most recent that touched exactly ten (`5ea8f9b0cf0`); both tools lint the smallest set of directories that holds the files, recursively; build and lint caches warm, as on a developer machine. The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship | `vxbench compare`, 20 interleaved runs, bootstrap interval and Mann-Whitney p |
+| Developer inner loop | `uc1-inner-loop.sh` | kubernetes at `43cbb94ee`, the files of a real merged PR edited again before every run: the most recent of the last 200 PR merges that touched exactly one `.go` file of the root module outside `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), and the most recent that touched exactly ten (`5ea8f9b0cf0`); both tools lint the smallest set of directories that holds the files, recursively; build and lint caches warm, as on a developer machine. The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass | the paired comparison, 20 interleaved runs, bootstrap interval and Mann-Whitney p |
 | Pull-request CI | `uc2-pr-replay.sh` | real merged PRs checked out one at a time: 8 prometheus commits from the study's replay list, stratified by changed files, and 4 kubernetes PR merges, stratified the same way from the last 200 first-parent merges; the whole module linted, once with every cache empty (a fresh runner) and once with the build and lint caches restored from a snapshot taken at the pinned head (a runner that restores the cache of `main`) | one run per tool per PR, both from the same checkout; the ratio is the median over PRs of the per-PR ratio, with a seeded bootstrap interval over PRs and an exact two-sided sign test |
 | Monorepo full run | `uc3-full-run.sh` | kubernetes, whole module, warm build cache with the lint result cache emptied (20 runs), and cold (3 runs); vxlint always with `-no-cache` (the first session ran it cached, so its rows are invalid) | as in Runs and statistics; cold rows carry no interval |
 | Nightly full run | none, derived | the cold full run of the previous row, priced | arithmetic on measured medians |
@@ -359,7 +317,7 @@ Cache state is part of each scenario. The inner loop is a cached rerun on both s
 
 Before any ratio, the findings of both tools are compared line by line for that exact scope and commit (`parity.sh` for the inner loop and the full run; the outputs of the measured runs themselves for the PR replay). A PR whose findings differ, or where golangci-lint fails instead of reporting, is dropped and counted.
 
-Out of every number: the clone, the module download (the module cache stays filled, which favours golangci-lint, the only side that needs modules), restoring the cache (unmeasured, before the timed run), the build and the tests. The use-case session measured the lint pair; its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.
+Out of every number: the clone, the module download (the module cache stays filled, which favours golangci-lint, the only side that needs modules), restoring the cache (unmeasured, before the timed run), the build and the tests. The use-case session measured the lint pair; its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md.
 
 ### The economics model
 

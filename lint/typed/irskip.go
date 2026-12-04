@@ -5,11 +5,11 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/nilness"
+	"github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/purity"
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/ir"
+	"github.com/versatile-sh/vxc/tools/staticcheck/staticcheck/sa5012"
 	"golang.org/x/tools/go/analysis"
-	"honnef.co/go/tools/analysis/facts/nilness"
-	"honnef.co/go/tools/analysis/facts/purity"
-	"honnef.co/go/tools/go/ir"
-	"honnef.co/go/tools/staticcheck/sa5012"
 
 	vxcnilness "github.com/versatile-sh/vxc/lint/typed/native/facts/nilness"
 	vxcpurity "github.com/versatile-sh/vxc/lint/typed/native/facts/purity"

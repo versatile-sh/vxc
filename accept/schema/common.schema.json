@@ -44,12 +44,13 @@
         "lintRssKiB": {"type": "integer", "description": "Peak resident memory of the lint step: the larger of the largest process and the sum over its process group."},
         "fmtWallMs": {"type": "integer"},
         "errors": {"type": "integer"},
-        "formatterFindings": {"type": "integer"}
+        "formatterFindings": {"type": "integer"},
+        "typecheckFindings": {"type": "integer", "minimum": 0, "description": "Load or typecheck diagnostics included in findings, even when shared by both tools. Missing on historical records."}
       }
     },
     "class": {
-      "enum": ["known", "missing-linter", "ignored-config-key", "generated-file", "exclusion-preset", "depguard-default", "position", "message", "extra-finding", "missing-finding", "formatter", "exit-code"],
-      "description": "known: matched by accept/known-differences.jsonl. missing-linter: vxc-migrate only; golangci-lint only, from a linter vxc migrate did not port. ignored-config-key: vxc-migrate only; from a linter vxc migrate ported without some of its settings. generated-file: in a file with a generated-code marker. exclusion-preset: vxc only, and a golangci-lint exclusion preset of the config drops it. depguard-default: golangci-lint only, from depguard's default Main list. position: same file, linter and message at another line or column. message: same position and linter, another message. extra-finding: vxc only. missing-finding: golangci-lint only. formatter: a file one formatter changes and the other does not, or changes differently. exit-code: the exit codes differ, or a side failed (a failed side is never identical)."
+      "enum": ["known", "missing-linter", "ignored-config-key", "generated-file", "exclusion-preset", "depguard-default", "position", "message", "rule", "extra-finding", "missing-finding", "formatter", "exit-code"],
+      "description": "known: matched by accept/known-differences.jsonl. missing-linter: vxc-migrate only; golangci-lint only, from a linter vxc migrate did not port. ignored-config-key: vxc-migrate only; from a linter vxc migrate ported without some of its settings. generated-file: in a file with a generated-code marker. exclusion-preset: vxc only, and a golangci-lint exclusion preset of the config drops it. depguard-default: golangci-lint only, from depguard's default Main list. position: same file, linter and message at another line or column. message: same position and linter, another message. rule: revive only; the same file and line, `exported` against `unused-parameter`; it stays different unless accept/known-differences.jsonl lists it (golangci-lint keeps one rule per line in a random order, `lint/DIVERGENCES.md#revive-rule-order`). extra-finding: vxc only. missing-finding: golangci-lint only. formatter: a file one formatter changes and the other does not, or changes differently. exit-code: the exit codes differ, or a side failed (a failed side is never identical)."
     },
     "difference": {
       "type": "object",

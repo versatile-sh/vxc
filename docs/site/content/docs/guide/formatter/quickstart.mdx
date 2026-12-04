@@ -23,6 +23,7 @@ Without a configuration file vxfmt runs plain gofmt, as `golangci-lint fmt` does
 vxfmt -l .     # list the files that would change
 vxfmt -d .     # show the changes as a diff
 vxfmt -w .     # write them
+vxfmt -stats . # how many files the cache answered, and how many changed
 ```
 
 To run more formatters, put a `.vxfmt.yml` at the root of the module:
@@ -31,7 +32,7 @@ To run more formatters, put a `.vxfmt.yml` at the root of the module:
 enable: [gofmt, gofumpt, goimports, gci]
 ```
 
-The formatters always run in golangci-lint's order, gofmt, gofumpt, goimports, gci, and the result is byte-identical to running the four commands one after the other. See [Configuration](/docs/guide/formatter/configuration) for every setting.
+The formatters always run in golangci-lint's order, gofmt, gofumpt, goimports, gci, and the result is byte-identical to running the same commands one after the other. See [Configuration](/docs/guide/formatter/configuration) for every setting.
 
 ## Coming from golangci-lint
 

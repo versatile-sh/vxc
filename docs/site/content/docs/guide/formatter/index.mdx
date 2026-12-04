@@ -1,19 +1,21 @@
 ---
 title: "vxfmt"
-description: "A Go formatter that runs gofmt, gofumpt, goimports and gci in one pass, byte-identical to each, in parallel and with a cache."
+description: "A Go formatter that runs gofmt, gofumpt, goimports, gci and golines in one pass, byte-identical to each, in parallel and with a cache."
 status: available
 ---
 
 <ToolBenchmarks tool="vxfmt" compact />
 
-vxfmt runs gofmt (with `-s` and `-r`), gofumpt, goimports and gci in one process. Its output is byte-identical to the four commands run one after the other in golangci-lint's order, at pinned versions: gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of golang.org/x/tools v0.53.0 and gci v0.14.0.
+vxfmt runs gofmt (with `-s` and `-r`), gofumpt, goimports, gci and golines in one process. Its output is byte-identical to the five commands run one after the other in golangci-lint's order, at pinned versions: gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of golang.org/x/tools v0.53.0, gci v0.14.0 and golines v0.16.0. Each formatter, its settings and its golangci-lint equivalent are on the [Formatters](/docs/guide/formatter/formatters) page.
 
 ## Features
 
 - One parse and one print for a file that is already formatted; any other file goes through each formatter exactly as its command does. [How](/docs/guide/formatter/beyond-gofmt)
 - goimports without the `go` command: package names and missing imports come from go.work, go.mod, `vendor/` and a package index. [Sorting](/docs/guide/formatter/sorting)
 - Parallel by file, with a cache of formatted files keyed by version, config and module context.
-- `-l`, `-w`, `-d`, `-check` and standard input. [CLI](/docs/guide/formatter/cli)
+- `-l`, `-w`, `-d`, `-check` and standard input; `-lines start:end` for range formatting and `-stats` for what the cache saved. [CLI](/docs/guide/formatter/cli)
+- `vxfmt lsp`, a language server for format on save and range formatting. [Editors](/docs/guide/formatter/editors)
+- Long-line splitting (golines) as one more formatter in the same pass. [Configuration](/docs/guide/formatter/configuration#golines)
 - A [`.vxfmt.yml`](/docs/guide/formatter/configuration) in the shape of golangci-lint v2's `formatters:` section, and [`vxfmt migrate`](/docs/guide/formatter/migrate) to convert one.
 
 ## Proof

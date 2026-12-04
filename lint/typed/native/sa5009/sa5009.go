@@ -12,7 +12,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/printf"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir/irutil"
-	"honnef.co/go/tools/go/types/typeutil"
+	"github.com/versatile-sh/vxc/tools/staticcheck/go/types/typeutil"
 )
 
 // Analyzer reports what staticcheck's SA5009 reports, from the call sites callcheck.Sites collects.

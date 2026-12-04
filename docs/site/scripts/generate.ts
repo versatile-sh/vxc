@@ -2,25 +2,160 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
+import { hiddenTools, isToolShown } from "../src/visibility";
+import { withoutBenchName } from "../src/hidden-names";
 import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle, stripComments } from "../src/markdown";
 import { usageTable } from "./vxlint-usage";
 import { releasesPage, writePartials } from "./changes";
+import { linterMeta, linterReferences } from "./linter-reference";
+import { assemble, readSource } from "../src/i18n";
 
 const repo = join(import.meta.dir, "../../..");
 const out = join(import.meta.dir, "../content/docs");
 const read = (path: string) => readFileSync(join(repo, path), "utf8");
 const written: string[] = [];
 
-function page(path: string, fm: { title: string; description: string; status?: string; draft?: boolean }, body: string, from: string) {
+type Fields = { title: string; description: string; status?: string; draft?: boolean };
+
+const hiddenName = new RegExp(`\\b(${hiddenTools.join("|")})\\b`, "i");
+const hiddenListed = new RegExp(`(,| and| or)\\s*(\`(${hiddenTools.join("|")})[^\`]*\`|\\b(${hiddenTools.join("|")})\\b)(?![\\w'-])(\\s*\\([^)]*\\))?|\`[^\`]*(${hiddenTools.join("|")})[^\`]*\`,\\s*|\\b(${hiddenTools.join("|")}),\\s*`, "gi");
+const hiddenColumn = new Set(hiddenTools.map((tool) => tool.replace(/^vx/, "")));
+
+/** Prose that names a hidden tool, as source text → site text per page; a sentence is never dropped by itself, and an entry that no longer matches fails the generator. */
+const proseRewrites: Record<string, Array<[string, string]>> = {
+  "guide/linter/configuration": [
+    ["up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root.", "up to the module root and vxfmt from the current directory up to the filesystem root."],
+    ["test:\n  granularity: test\n  vet: auto\n  ignore: [docs/**, '*.md']\n", ""],
+  ],  "contribute/index": [
+    ["It builds `vxfmt`, `vxlint` and `vxtest` from the checkout", "It builds `vxfmt` and `vxlint` from the checkout"],
+    ["), `vxlint` on every module and `vxtest --all` for the race tests (the full suite, no selection). It also runs", ") and `vxlint` on every module. It also runs"],
+    ["for 10 minutes each (vxtest has no fuzz target).", "for 10 minutes each."],
+    ["says what a vxfmt, vxlint or vxtest flag does is a row of `TestDocClaims` in `fmt/app`, `lint/app` or `test/app`:", "says what a vxfmt or vxlint flag does is a row of `TestDocClaims` in `fmt/app` or `lint/app`:"],
+  ],
+  "guide/benchmarks": [
+    ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
+    ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
+  ],
+  "guide/usecases": [
+    ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
+    ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
+    ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
+    ["The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship", "The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass"],
+    ["its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.", "its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md."],
+  ],
+  "learn/benchmark-methodology": [
+    ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
+    ["The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship", "The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass"],
+    ["its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.", "its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md."],
+    ["shown), and vxtest's as its own process against the go command, test binaries excluded (owner decisions I1 and I6, 2026-11-22).", "shown; owner decision I1, 2026-11-22)."],
+  ],
+};
+
+/** Sections that belong to a hidden tool though their heading does not name it, per page. */
+const hiddenSections: Record<string, string[]> = {
+  "learn/architecture": ["Test selection"],
+  "learn/benchmark-methodology": ["Reproduce"],
+};
+
+/** Table rows and column headers of a hidden tool that do not name it, per page. */
+const hiddenRows: Record<string, RegExp> = {
+  "learn/architecture": /^\| (`test` )?\| `test\//,
+};
+const hiddenColumnHeaders: Record<string, string[]> = {
+  "guide/usecases": ["`go test`"],
+  "guide/benchmarks": ["`go test`"],
+};
+
+const unresolvedProse: string[] = [];
+
+function applyRewrites(body: string, path: string): string {
+  let text = body;
+  for (const [from, to] of proseRewrites[path] ?? []) {
+    if (!text.includes(from)) fail(`proseRewrites["${path}"] no longer matches the source: ${from.slice(0, 80)}`);
+    text = text.replace(from, () => to);
+  }
+  return text;
+}
+
+function dropHidden(body: string, path: string): string {
+  const out: string[] = [];
+  body = applyRewrites(body, path);
+  let fenced = false;
+  let skipLevel = 0;
+  let columns: number[] = [];
+  let item = false;
+  for (const rawLine of body.split("\n")) {
+    if (/^\s*```/.test(rawLine)) fenced = !fenced;
+    const line = fenced || /^\s*(```|#{1,6}\s)/.test(rawLine) ? rawLine : withoutBenchName(rawLine);
+    const heading = !fenced && /^(#{1,6})\s/.exec(line);
+    if (heading) {
+      item = false;
+      if (skipLevel && heading[1].length > skipLevel) continue;
+      skipLevel = 0;
+      if (hiddenName.test(line) || hiddenSections[path]?.includes(line.replace(/^#+\s+/, "").trim())) {
+        skipLevel = heading[1].length;
+        continue;
+      }
+    }
+    if (skipLevel) continue;
+    if (fenced || /^\s*```/.test(line)) {
+      if (!hiddenName.test(line)) out.push(line);
+      continue;
+    }
+    if (/^\s*\|/.test(line)) {
+      const cells = line.trim().replace(/^\||\|$/g, "").split("|");
+      const hiddenHeader = (c: string) => hiddenColumn.has(c.trim()) || (hiddenColumnHeaders[path] ?? []).some((h) => c.trim().startsWith(h));
+      if (!columns.length && cells.some(hiddenHeader)) {
+        columns = cells.map((c, i) => (hiddenHeader(c) ? i : -1)).filter((i) => i >= 0);
+      }
+      if (hiddenRows[path]?.test(line)) continue;
+      if (columns.length) {
+        out.push(`|${cells.filter((_, i) => !columns.includes(i)).join("|")}|`);
+        continue;
+      }
+      const row = line.replace(hiddenListed, "");
+      if (!hiddenName.test(row)) out.push(row);
+      continue;
+    }
+    columns = [];
+    if (/^\s*([-*]|\d+\.)\s/.test(line)) {
+      item = hiddenName.test(line);
+      if (!item) out.push(line);
+      continue;
+    }
+    if (item && /^\s+\S/.test(line)) continue;
+    item = false;
+    if (!hiddenName.test(line)) {
+      out.push(line);
+      continue;
+    }
+    unresolvedProse.push(`${path}\n  ${line}`);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+function page(path: string, fm: Fields, body: string, from: string, pt?: { fm: Fields; body: string }) {
   const lines = ["---", `title: ${JSON.stringify(fm.title)}`, `description: ${JSON.stringify(fm.description)}`];
   if (fm.status) lines.push(`status: ${fm.status}`);
   if (fm.draft) lines.push("draft: true");
-  lines.push(`source: ${JSON.stringify(from)}`, "---", "", body.trim(), "");
+  lines.push(`source: ${JSON.stringify(from)}`, "---", "", dropHidden(body, path).trim(), "");
   const file = join(out, `${path}.mdx`);
   mkdirSync(dirname(file), { recursive: true });
   if (/^(guide\/linter\/|guide\/benchmarks$|learn\/benchmark-methodology$|learn\/performance$)/.test(path) && internal.test(body)) fail(`${path} names an internal tool`);
-  writeFileSync(file, lines.join("\n"));
+  const en = lines.join("\n");
+  writeFileSync(file, en);
   written.push(relative(out, file));
+  if (pt) writeFileSync(file.replace(/\.mdx$/, ".pt-br.mdx"), twin(en, pt, path, from));
+}
+
+function twin(en: string, pt: { fm: Fields; body: string }, path: string, from: string): string {
+  const source = readSource(en);
+  const ptLines = ["---", `title: ${JSON.stringify(pt.fm.title)}`, `description: ${JSON.stringify(pt.fm.description)}`, `source: ${JSON.stringify(from)}`, "---", "", pt.body.trim(), ""];
+  const translated = readSource(ptLines.join("\n"));
+  if (translated.sections.length !== source.sections.length) fail(`${path}: the pt-br text has ${translated.sections.length} sections, the English ${source.sections.length}`);
+  const done = new Map<string, string>([[source.meta.hash, translated.meta.text]]);
+  source.sections.forEach((sec, i) => done.set(sec.hash, translated.sections[i]!.text));
+  return assemble(source, done);
 }
 
 function fromRepo(source: string, text: string): string {
@@ -154,6 +289,24 @@ page(
   "docs/configuration.md",
 );
 
+const typedParts = sections(parts.get("Typed analyzers") ?? fail('docs/configuration.md has no section "Typed analyzers"'), 3);
+const typedPart = (name: string) => typedParts.get(name) ?? fail(`"Typed analyzers" of docs/configuration.md has no subsection "${name}"`);
+page(
+  "guide/linter/cache",
+  { title: "Cache", description: "How vxlint caches findings and typed packages, what a key holds, how to share the cache between machines, and where the typed engine runs.", status: "available" },
+  fromRepo(
+    "docs/configuration.md",
+    [take("Result cache").replace(/^## Result cache\n+/, ""), "## Typed cache", typedPart("Cache").replace(/^### Cache\n+/, ""), "## Where the typed engine runs", typedPart("Where the typed engine runs").replace(/^### Where the typed engine runs\n+/, ""), "## Limits", typedPart("Limits").replace(/^### Limits\n+/, "")].join("\n\n"),
+  ),
+  "docs/configuration.md",
+);
+page(
+  "guide/linter/new-code",
+  { title: "New code only", description: "Report only the findings on lines a change adds, so a team can adopt vxlint on a codebase with old findings.", status: "available" },
+  fromRepo("docs/configuration.md", take("New code only").replace(/^## New code only\n+/, "")),
+  "docs/configuration.md",
+);
+
 const output = take("Output and exit codes").replace(/^## Output and exit codes\n+/, "");
 const [formats, codes] = [output.slice(0, output.indexOf("| Exit code")), output.slice(output.indexOf("| Exit code"))];
 page(
@@ -190,7 +343,7 @@ page(
       "",
       "## There is no",
       "",
-      "- Threshold flag such as a maximum number of warnings: set a rule to `error` to make it fail the run.",
+      "- Threshold flag other than `-max-warnings N`, which exits 1 when more than N warnings are left; to make a rule fail the run, set it to `error`.",
       "- Flag that turns warnings into a failure.",
     ].join("\n"),
   "docs/configuration.md",
@@ -287,7 +440,7 @@ page(
 
 page(
   "learn/architecture",
-  { title: "Architecture", description: "The tiers, the Tier S engine, the probes and the code layout of vxc." },
+  { title: "Architecture", description: "The tiers, the Tier S engine and the code layout of vxc." },
   fromRepo("ARCHITECTURE.md", neutralNames(stripTitle(read("ARCHITECTURE.md")))),
   "ARCHITECTURE.md",
 );
@@ -299,23 +452,24 @@ const benchTools: { id: string; lead: string; component: string; sections: RegEx
   { id: "vxfmt", lead: "vxfmt against gofmt, gofumpt, goimports, gci and golangci-lint fmt: the same profile, the same unformatted files, then the time.", component: '<ToolBenchmarks tool="vxfmt" />', sections: /^vxfmt/ },
   { id: "vxtest", lead: "vxtest against go test and gotestsum on real etcd commits: the same test results, then the CPU.", component: '<ToolBenchmarks tool="vxtest" />', sections: /^vxtest/ },
   { id: "Parser", lead: "The parser inside vxlint, against go/parser on the same files. Its rows come from the preliminary scoreboard above (row 5).", component: '<ToolBenchmarks tool="parser" />', sections: /^$^/ },
-  { id: "Resolver", lead: "kit/load, the package loader inside vxlint and vxtest, against go list: the same packages and fields, then the time.", component: '<ToolBenchmarks tool="resolver" />', sections: /^Package loading/ },
+  { id: "Resolver", lead: "kit/load, the package loader inside vxlint, against go list: the same packages and fields, then the time.", component: '<ToolBenchmarks tool="resolver" />', sections: /^Package loading/ },
 ];
 const benchUsed = new Set<string>();
+const benchHidden = (name: string) => hiddenTools.some((tool) => name.startsWith(tool));
 const benchSection = (name: string, body: string) => {
   benchUsed.add(name);
   return fromRepo("docs/benchmarks/results.md", body);
 };
-const benchOf = (re: RegExp) => [...results].filter(([name, body]) => name !== "" && re.test(name) && !internal.test(body)).map(([name, body]) => benchSection(name, body));
+const benchOf = (re: RegExp) => [...results].filter(([name, body]) => name !== "" && re.test(name) && !benchHidden(name) && !internal.test(body)).map(([name, body]) => benchSection(name, body));
 
 page(
   "guide/benchmarks",
-  { title: "Benchmarks", description: "Every measured result of vxlint, vxfmt, vxtest, the parser and the package loader, by tool, with its corpus, versions and caveats. Same result before any ratio." },
+  { title: "Benchmarks", description: "Every measured result of vxlint, vxfmt, the parser and the package loader, by tool, with its corpus, versions and caveats. Same result before any ratio." },
   [
     fromRepo(
       "docs/benchmarks/results.md",
       [
-        "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes, and is grouped by tool: [vxlint](#vxlint), [vxfmt](#vxfmt), [vxtest](#vxtest), the [parser](#parser) and the [resolver](#resolver). A ratio appears only where both sides were proven to give the same result first.",
+        "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes, and is grouped by tool: [vxlint](#vxlint), [vxfmt](#vxfmt), the [parser](#parser) and the [resolver](#resolver). A ratio appears only where both sides were proven to give the same result first.",
         "",
         results.get("") ?? "",
         "",
@@ -333,9 +487,9 @@ page(
       ].join("\n"),
     ),
     ...benchOf(/^Verdicts$/),
-    ...benchTools.flatMap((t) => [`## ${t.id}\n\n${t.lead}\n\n${t.component}`, ...benchOf(t.sections)]),
+    ...benchTools.filter((t) => isToolShown(t.id)).flatMap((t) => [`## ${t.id}\n\n${t.lead}\n\n${t.component}`, ...benchOf(t.sections)]),
     ...(() => {
-      const rest = [...results].filter(([name, body]) => name !== "" && !benchUsed.has(name) && !internal.test(body) && name !== "Measurement backlog" && name !== "The 10x floor");
+      const rest = [...results].filter(([name, body]) => name !== "" && !benchUsed.has(name) && !benchHidden(name) && !internal.test(body) && name !== "Measurement backlog" && name !== "The 10x floor");
       return rest.length ? ["## Across tools", ...rest.map(([name, body]) => benchSection(name, body))] : [];
     })(),
     ...benchOf(/^Measurement backlog$/),
@@ -783,6 +937,10 @@ const rulesMeta = { title: "Rules", pages: [...ordered.map((r) => r.id), "nolint
 writeFileSync(join(out, "guide/linter/rules/meta.json"), `${JSON.stringify(rulesMeta, null, 2)}\n`);
 writeFileSync(join(out, "guide/linter/rules/meta.pt-br.json"), `${JSON.stringify({ ...rulesMeta, title: "Regras" }, null, 2)}\n`);
 
+for (const r of linterReferences()) page(r.path, r.en, r.en.body, "lint/coverage", { fm: r.pt, body: r.pt.body });
+writeFileSync(join(out, "guide/linter/linters/meta.json"), `${JSON.stringify(linterMeta(), null, 2)}\n`);
+writeFileSync(join(out, "guide/linter/linters/meta.pt-br.json"), `${JSON.stringify(linterMeta(), null, 2)}\n`);
+
 const stale = readdirSync(join(out, "guide/linter/rules")).filter((f) => f.endsWith(".mdx") && !f.endsWith(".pt-br.mdx") && !written.includes(`guide/linter/rules/${f}`));
 for (const f of stale) rmSync(join(out, "guide/linter/rules", f));
 
@@ -835,3 +993,5 @@ page(
   "docs/benchmarks/src/data.json",
 );
 console.log(`generated ${written.length} pages in total`);
+
+if (unresolvedProse.length) fail(`prose that names a hidden tool needs an entry in proseRewrites:\n${unresolvedProse.join("\n")}`);

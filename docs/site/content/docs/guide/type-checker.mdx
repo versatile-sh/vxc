@@ -19,4 +19,4 @@ Each package is checked alone with `go/types`, against the export data (`gcexpor
 | Types for the roots from export data, cold build cache | 130 s |
 | Recheck of one package with the rest resident | 1.9 ms p50, 25 ms p90, 100 ms max |
 
-These come from `vxbench probe phases` and `vxbench probe daemon`. The engine's own numbers are on [Performance](/docs/learn/performance); its use is in [Type-aware linting](/docs/guide/linter/type-aware).
+These come from the phases and daemon probes. The engine's own numbers are on [Performance](/docs/learn/performance); its use is in [Type-aware linting](/docs/guide/linter/type-aware).

@@ -1,0 +1,1 @@
+negative sample: encoding/binary accepts bool from go1.8, so SA1003 reports nothing on this bool argument
