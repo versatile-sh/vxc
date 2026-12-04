@@ -3,10 +3,12 @@
 package varnamelen
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 	"strings"
 
@@ -14,6 +16,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/versatile-sh/vxc/lint/rule"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -105,18 +108,18 @@ func New(s typedapi.VarnamelenSettings) *analysis.Analyzer {
 		ignoreDeclarations:     parseDeclarations(strings.Join(s.IgnoreDecls, ",")),
 		checkTypeParameters:    s.CheckTypeParam,
 	}
-	return &analysis.Analyzer{
+	return rule.Typed{
 		Name: "varnamelen",
 		Doc: "checks that the length of a variable's name matches its scope\n\n" +
 			"A variable with a short name can be hard to use if the variable is used\n" +
 			"over a longer span of lines of code. A longer variable name may be easier\n" +
 			"to comprehend.",
-		Run: func(pass *analysis.Pass) (any, error) {
+		Run: func(pass *rule.Pass) error {
 			c.run(pass)
-			return nil, nil
+			return nil
 		},
 		Requires: []*analysis.Analyzer{inspect.Analyzer},
-	}
+	}.Analyzer()
 }
 
 // Configure builds the analyzer from a linters.settings.varnamelen entry.
@@ -164,7 +167,7 @@ func parseDeclarations(values string) []declaration {
 	return out
 }
 
-func (c *checker) run(pass *analysis.Pass) {
+func (c *checker) run(pass *rule.Pass) {
 	varToDist, paramToDist, returnToDist, typeParamToDist := c.distances(pass)
 
 	c.checkVariables(pass, varToDist)
@@ -191,8 +194,9 @@ func (c *checker) ignoredDecl(match func(declaration) bool) bool {
 	return false
 }
 
-func (c *checker) checkVariables(pass *analysis.Pass, varToDist map[variable]int) {
-	for vari, dist := range varToDist {
+func (c *checker) checkVariables(pass *rule.Pass, varToDist map[variable]int) {
+	for _, vari := range inReportOrder(varToDist) {
+		dist := varToDist[vari]
 		if c.ignoredName(vari.name) {
 			continue
 		}
@@ -230,8 +234,9 @@ func (c *checker) checkVariables(pass *analysis.Pass, varToDist map[variable]int
 	}
 }
 
-func (c *checker) checkParams(pass *analysis.Pass, paramToDist map[parameter]int) {
-	for param, dist := range paramToDist {
+func (c *checker) checkParams(pass *rule.Pass, paramToDist map[parameter]int) {
+	for _, param := range inReportOrder(paramToDist) {
+		dist := paramToDist[param]
 		if c.ignoredName(param.name) {
 			continue
 		}
@@ -252,8 +257,9 @@ func (c *checker) checkParams(pass *analysis.Pass, paramToDist map[parameter]int
 	}
 }
 
-func (c *checker) checkReturns(pass *analysis.Pass, returnToDist map[parameter]int) {
-	for returnValue, dist := range returnToDist {
+func (c *checker) checkReturns(pass *rule.Pass, returnToDist map[parameter]int) {
+	for _, returnValue := range inReportOrder(returnToDist) {
+		dist := returnToDist[returnValue]
 		if c.ignoredName(returnValue.name) {
 			continue
 		}
@@ -270,8 +276,9 @@ func (c *checker) checkReturns(pass *analysis.Pass, returnToDist map[parameter]i
 	}
 }
 
-func (c *checker) checkTypeParams(pass *analysis.Pass, paramToDist map[typeParam]int) {
-	for param, dist := range paramToDist {
+func (c *checker) checkTypeParams(pass *rule.Pass, paramToDist map[typeParam]int) {
+	for _, param := range inReportOrder(paramToDist) {
+		dist := paramToDist[param]
 		if c.ignoredName(param.name) {
 			continue
 		}
@@ -312,7 +319,7 @@ func (c *checker) checkChannelReceiveOk(vari variable) bool {
 	return c.ignoreChannelReceiveOk && vari.isChannelReceiveOk()
 }
 
-func (c *checker) distances(pass *analysis.Pass) (map[variable]int, map[parameter]int, map[parameter]int, map[typeParam]int) {
+func (c *checker) distances(pass *rule.Pass) (map[variable]int, map[parameter]int, map[parameter]int, map[typeParam]int) {
 	assignIdents, valueSpecIdents, paramIdents, returnIdents, typeParamIdents, imports, switches := c.identsAndImports(pass)
 	names := &namer{imports: imports, memo: map[types.Type]string{}}
 	typeSwitchAssigns := make(map[ast.Stmt]bool, len(switches))
@@ -409,9 +416,9 @@ func (c *checker) distances(pass *analysis.Pass) (map[variable]int, map[paramete
 	return varToDist, paramToDist, returnToDist, typeParamToDist
 }
 
-func (c *checker) identsAndImports(pass *analysis.Pass) ([]*ast.Ident, []*ast.Ident, []*ast.Ident, []*ast.Ident,
+func (c *checker) identsAndImports(pass *rule.Pass) ([]*ast.Ident, []*ast.Ident, []*ast.Ident, []*ast.Ident,
 	[]*ast.Ident, []importDeclaration, []*ast.TypeSwitchStmt) {
-	ins := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	ins := pass.Result(inspect.Analyzer).(*inspector.Inspector)
 
 	filter := []ast.Node{
 		(*ast.ImportSpec)(nil),
@@ -764,4 +771,36 @@ func (n *namer) short(typ types.Type) string {
 
 	n.memo[typ] = typStr
 	return typStr
+}
+
+type reportKey interface {
+	comparable
+	at() (token.Pos, string)
+}
+
+func (v variable) at() (token.Pos, string) {
+	if v.assign != nil {
+		return v.assign.Pos(), v.name
+	}
+	return v.valueSpec.Pos(), v.name
+}
+
+func (p parameter) at() (token.Pos, string) { return p.field.Pos(), p.name }
+
+func (p typeParam) at() (token.Pos, string) { return p.field.Pos(), p.name }
+
+func inReportOrder[K reportKey](m map[K]int) []K {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b K) int {
+		pa, na := a.at()
+		pb, nb := b.at()
+		if c := cmp.Compare(pa, pb); c != 0 {
+			return c
+		}
+		return strings.Compare(nb, na)
+	})
+	return keys
 }

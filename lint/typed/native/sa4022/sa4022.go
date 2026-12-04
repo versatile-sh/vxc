@@ -10,20 +10,22 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports &x == nil and &x != nil.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4022",
 	Doc:      "Comparing the address of a variable against nil",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4022",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
 		bin := n.(*ast.BinaryExpr)
 		if bin.Op != token.EQL && bin.Op != token.NEQ {
 			return
@@ -35,5 +37,5 @@ func run(pass *analysis.Pass) (any, error) {
 			r.Report(bin, "the address of a variable cannot be nil")
 		}
 	})
-	return nil, nil
+	return nil
 }

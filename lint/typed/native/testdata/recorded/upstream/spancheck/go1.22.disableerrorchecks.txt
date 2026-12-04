@@ -1,0 +1,4 @@
+spancheck disableerrorchecks/disable_error_checks.go:15:2..264: "span.RecordError is not called on all paths" category="" url=""
+spancheck disableerrorchecks/disable_error_checks.go:15:2..264: "span.SetStatus is not called on all paths" category="" url=""
+spancheck disableerrorchecks/disable_error_checks.go:20:3..444: "return can be reached without calling span.RecordError" category="" url=""
+spancheck disableerrorchecks/disable_error_checks.go:20:3..444: "return can be reached without calling span.SetStatus" category="" url=""

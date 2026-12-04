@@ -122,6 +122,10 @@ func Vxlint(base []string, bin string) Side {
 			}
 			switch {
 			case s.Has(".vxlint.yml"), slices.Contains(s.Tags, "read-through"):
+			case len(rules) == 0 && len(s.Rules) == 0:
+				if err := os.WriteFile(filepath.Join(dir, ".vxlint.yml"), []byte("rules: {}\n"), 0o600); err != nil {
+					return Observation{}, err
+				}
 			case len(rules) < len(s.Rules):
 				if err := os.WriteFile(filepath.Join(dir, ".vxlint.yml"), []byte("rules:\n  nolint-unused: error\n"), 0o600); err != nil {
 					return Observation{}, err
@@ -143,7 +147,7 @@ func Vxlint(base []string, bin string) Side {
 				o.Class = Clean
 			case 1:
 				o.Class = Findings
-			case 2, 3:
+			case 2, 3, 4:
 				o.Class = Errored
 			default:
 				return o, fmt.Errorf("vxlint exited %d: %s", r.exit, r.stderr)
@@ -166,7 +170,9 @@ func GolangciLint(base []string) Side {
 		Version: Pinned("golangci-lint"),
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
 			cfg := filepath.Join(dir, ".golangci.yml")
-			if !s.Has(".golangci.yml") {
+			if slices.Contains(s.Tags, "no-config") {
+				cfg = ""
+			} else if !s.Has(".golangci.yml") {
 				if err := os.WriteFile(cfg, []byte(GolangciConfig(s.Rules)), 0o600); err != nil {
 					return Observation{}, err
 				}
@@ -221,11 +227,19 @@ func GolangciLint(base []string) Side {
 
 var scratchDirRE = regexp.MustCompile(regexp.QuoteMeta(os.TempDir()) + `/vxc-conform-[0-9]+/`)
 
-var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-from-merge-base", "-whole-files"}
+var sharedFlags = []string{"-new", "-new-from-rev", "-new-from-patch", "-new-from-merge-base", "-whole-files", "-timeout"}
+
+func configArg(cfg string) []string {
+	if cfg == "" {
+		return []string{"--no-config"}
+	}
+	return []string{"-c", cfg}
+}
 
 func golangciText(ctx context.Context, dir string, env []string, cfg string, s *Scenario) (Observation, error) {
-	r, err := command(ctx, dir, env, "golangci-lint", append(append([]string{"run", "--allow-parallel-runners", "-c", cfg,
-		"--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout"}, golangciArgs(s.Args)...), cmp.Or(s.Target, "./..."))...)
+	args := append([]string{"run", "--allow-parallel-runners"}, configArg(cfg)...)
+	args = append(args, "--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout")
+	r, err := command(ctx, dir, env, "golangci-lint", append(append(args, golangciArgs(s.Args)...), cmp.Or(s.Target, "./..."))...)
 	if err != nil {
 		return Observation{}, err
 	}
@@ -381,4 +395,66 @@ var golangciSettings = map[string]string{
             - pkg: github.com/rs/zerolog
               desc: use log/slog
 `,
+}
+
+// Revive is revive 1.17.1 with the scenario's revive.toml, read as revive reads it with -config. Its findings are printed as the
+// hosted revive prints them, file:line:col: rule: message, one per line as vxlint's default uniq-by-line keeps them.
+func Revive(base []string) Side {
+	return Side{
+		Name:    "revive",
+		Version: Pinned("revive"),
+		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
+			args := []string{"-formatter", "json"}
+			if s.Has("revive.toml") {
+				args = append(args, "-config", "revive.toml")
+			}
+			bin, err := reviveBinary(ctx)
+			if err != nil {
+				return Observation{}, err
+			}
+			r, err := command(ctx, dir, Env(base, s), bin, append(args, "./...")...)
+			if err != nil {
+				return Observation{}, err
+			}
+			var failures []struct {
+				Failure, RuleName string
+				Position          struct {
+					Start struct {
+						Filename     string
+						Line, Column int
+					}
+				}
+			}
+			if err := json.Unmarshal(r.stdout, &failures); err != nil {
+				return Observation{}, fmt.Errorf("revive output: %w: %s", err, r.stdout)
+			}
+			o := Observation{Class: Clean}
+			seen := map[string]bool{}
+			for _, f := range failures {
+				file := strings.TrimPrefix(filepath.Clean(f.Position.Start.Filename), "./")
+				at := f.Position.Start
+				if seen[fmt.Sprintf("%s:%d", file, at.Line)] {
+					continue
+				}
+				seen[fmt.Sprintf("%s:%d", file, at.Line)] = true
+				if at.Column == 0 {
+					o.Lines = append(o.Lines, fmt.Sprintf("%s:%d: %s: %s", file, at.Line, f.RuleName, f.Failure))
+					continue
+				}
+				o.Lines = append(o.Lines, fmt.Sprintf("%s:%d:%d: %s: %s", file, at.Line, at.Column, f.RuleName, f.Failure))
+			}
+			if len(o.Lines) > 0 {
+				o.Class = Findings
+			}
+			return o, nil
+		},
+	}
+}
+
+func reviveBinary(ctx context.Context) (string, error) {
+	out, err := exec.CommandContext(ctx, "mise", "which", "revive").Output()
+	if err != nil {
+		return "", fmt.Errorf("mise which revive: %w", err)
+	}
+	return strings.TrimSpace(string(out)), nil
 }

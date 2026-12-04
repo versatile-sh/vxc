@@ -50,14 +50,12 @@ func runVxlint(t *testing.T, caseDir string) (stdout string, exit int, stderr st
 }
 
 const (
-	loadError    = "#334: a package that does not load is a vxlint error, where golangci-lint prints only typecheck issues"
 	unstableSort = "#518: golangci-lint's sort is unstable across the files of one package; vxlint keeps emission order"
 )
 
 func TestSloglintSpecThroughVxlint(t *testing.T) {
 	pipelineDivergences := map[string]string{
-		"178-type-error-other-package": loadError,
-		"136-ordering":                 unstableSort,
+		"136-ordering": unstableSort,
 	}
 	spectest.Score(t, "../../rules/slogstyle/testdata/spec", runVxlint, pipelineDivergences)
 }

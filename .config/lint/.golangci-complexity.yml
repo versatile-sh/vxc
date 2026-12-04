@@ -15,6 +15,15 @@ linters:
       - path: parser/scan/scan\.go
         text: "\\(\\*Scanner\\)\\.fast`"
         linters: [gocognit, gocyclo]
+      - path: typed/native/ir/lift\.go
+        text: "func `lift`"
+        linters: [gocognit]
+      - path: typed/native/bodyclose/bodyclose\.go
+        text: "\\(\\*runner\\)\\.isopen`"
+        linters: [gocognit]
+      - path: typed/native/ir/sanity\.go
+        text: "\\(\\*sanity\\)\\.checkInstr`"
+        linters: [gocyclo]
 issues:
   uniq-by-line: false
   max-issues-per-linter: 0

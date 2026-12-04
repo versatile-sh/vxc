@@ -3,70 +3,83 @@ package host
 import (
 	"fmt"
 	"go/token"
-	"reflect"
+	"os"
+	"slices"
 	"strings"
 	"sync"
-	"unicode"
 
 	"github.com/golangci/misspell"
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/versatile-sh/vxc/lint/internal/misspellcfg"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 func misspellLinter(s typedapi.MisspellSettings) (*analysis.Analyzer, error) {
-	r := &misspell.Replacer{Replacements: misspell.DictMain}
-	switch strings.ToUpper(s.Locale) {
-	case "":
-	case "US":
-		r.AddRuleList(misspell.DictAmerican)
-	case "UK", "GB":
-		r.AddRuleList(misspell.DictBritish)
-	case "NZ", "AU", "CA":
-		return nil, fmt.Errorf("unknown locale: %q", s.Locale)
+	region, extra, err := misspellcfg.Normalize(s)
+	if err != nil {
+		return nil, err
 	}
-	var extra []string
-	for _, w := range s.ExtraWords {
-		if w.Typo == "" || w.Correction == "" {
-			return nil, fmt.Errorf("process extra words: typo (%q) and correction (%q) fields should not be empty", w.Typo, w.Correction)
+
+	ignore := slices.Clone(s.IgnoreRules)
+	restricted := strings.EqualFold(s.Mode, "restricted")
+
+	buildReplacer := sync.OnceValue(func() *misspell.Replacer {
+		r := misspell.New()
+		switch region {
+		case misspellcfg.American:
+			r.AddRuleList(misspell.DictAmerican)
+		case misspellcfg.British:
+			r.AddRuleList(misspell.DictBritish)
 		}
-		for _, f := range [...]struct{ field, word string }{{"typo", w.Typo}, {"correction", w.Correction}} {
-			if strings.ContainsFunc(f.word, func(r rune) bool { return !unicode.IsLetter(r) }) {
-				return nil, fmt.Errorf("process extra words: the word %q in the '%s' field should only contain letters", f.word, f.field)
-			}
+		if len(extra) > 0 {
+			r.AddRuleList(extra)
 		}
-		extra = append(extra, strings.ToLower(w.Typo), strings.ToLower(w.Correction))
-	}
-	if len(extra) > 0 {
-		r.AddRuleList(extra)
-	}
-	if len(s.IgnoreRules) > 0 {
-		r.RemoveRule(s.IgnoreRules)
-	}
-	compile := sync.OnceFunc(r.Compile)
-	replace := r.Replace
-	if strings.EqualFold(s.Mode, "restricted") {
-		replace = r.ReplaceGo
-	}
+		if len(ignore) > 0 {
+			r.RemoveRule(ignore)
+		}
+		r.Compile()
+		return r
+	})
+
 	return &analysis.Analyzer{
-		Name:       "misspell",
-		Doc:        "reports commonly misspelled English words, with golangci-lint's misspell settings and wording",
-		ResultType: reflect.TypeFor[struct{}](),
+		Name: "misspell",
+		Doc:  "Checks for commonly misspelled English words in Go source files.",
 		Run: func(pass *analysis.Pass) (any, error) {
-			compile()
+			r := buildReplacer()
+			readFile := pass.ReadFile
+			if readFile == nil {
+				readFile = os.ReadFile
+			}
 			for _, f := range pass.Files {
-				tf := pass.Fset.File(f.Pos())
-				src, err := pass.ReadFile(pass.Fset.PositionFor(f.Pos(), false).Filename)
+				tf := pass.Fset.File(f.FileStart)
+				if tf == nil {
+					continue
+				}
+				src, err := readFile(tf.Name())
 				if err != nil {
 					return nil, err
 				}
-				_, diffs := replace(string(src))
+				var diffs []misspell.Diff
+				if restricted {
+					_, diffs = r.ReplaceGo(string(src))
+				} else {
+					_, diffs = r.Replace(string(src))
+				}
 				for _, d := range diffs {
-					pos := tf.LineStart(d.Line) + token.Pos(d.Column)
-					pass.Report(analysis.Diagnostic{Pos: pos, End: pos + token.Pos(len(d.Original)), Message: fmt.Sprintf("%#q is a misspelling of %#q", d.Original, d.Corrected)})
+					if d.Line < 1 || d.Line > tf.LineCount() {
+						continue
+					}
+					start := tf.LineStart(d.Line) + token.Pos(d.Column)
+					end := start + token.Pos(len(d.Original))
+					pass.Report(analysis.Diagnostic{
+						Pos:     start,
+						End:     end,
+						Message: fmt.Sprintf("%#q is a misspelling of %#q", d.Original, d.Corrected),
+					})
 				}
 			}
-			return struct{}{}, nil
+			return nil, nil
 		},
 	}, nil
 }

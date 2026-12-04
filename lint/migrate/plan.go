@@ -3,7 +3,9 @@ package migrate
 import (
 	"slices"
 	"sync"
+	"time"
 
+	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/rules/declgroups"
@@ -40,6 +42,8 @@ type denyList struct {
 
 type plan struct {
 	delegateGaps bool
+	timeout      time.Duration
+	mod          string
 	cfgDir       string
 	modRoot      string
 	pathMode     string
@@ -68,6 +72,9 @@ type plan struct {
 	fileHeader   *fileheader.Options
 	configDir    string
 	baseDir      string
+	generated    string
+	newCode      config.NewCode
+	v1           bool
 }
 
 var ruleOrder = sync.OnceValue(func() []string { return append(rules.Names(), "nolint-unused") })

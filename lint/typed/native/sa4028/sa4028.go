@@ -10,20 +10,22 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
+
+	"github.com/versatile-sh/vxc/lint/rule"
 )
 
 // Analyzer reports a remainder by an integer literal of value 1.
-var Analyzer = &analysis.Analyzer{
+var Analyzer = rule.Typed{
 	Name:     "SA4028",
 	Doc:      "x % 1 is always zero",
 	URL:      "https://staticcheck.dev/docs/checks/#SA4028",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
-}
+}.Analyzer()
 
-func run(pass *analysis.Pass) (any, error) {
-	r := check.NewReporter(pass)
-	pass.ResultOf[inspect.Analyzer].(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
+func run(pass *rule.Pass) error {
+	r := check.NewReporter(pass.Analysis())
+	pass.Result(inspect.Analyzer).(*inspector.Inspector).Preorder([]ast.Node{(*ast.BinaryExpr)(nil)}, func(n ast.Node) {
 		bin := n.(*ast.BinaryExpr)
 		if bin.Op != token.REM {
 			return
@@ -32,5 +34,5 @@ func run(pass *analysis.Pass) (any, error) {
 			r.Report(bin, "x % 1 is always zero")
 		}
 	})
-	return nil, nil
+	return nil
 }

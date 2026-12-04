@@ -20,10 +20,3 @@ SA4003 CheckExtremeComparison/CheckExtremeComparison.go:53:6..1826: "no value of
 SA4003 CheckExtremeComparison/CheckExtremeComparison.go:54:6..1907: "no value of type uint8 is greater than math.MaxUint8" category="" url=""
 SA4003 CheckExtremeComparison/CheckExtremeComparison64.go:13:6..281: "no value of type uint is greater than math.MaxUint64" category="" url=""
 SA4003 CheckExtremeComparison/CheckExtremeComparison64.go:14:6..369: "no value of type int is greater than math.MaxInt64" category="" url=""
-ST1000 CheckExtremeComparison/CheckExtremeComparison.go:1:1..11: "at least one file in a package should have a package comment" category="" url=""
-ST1000 CheckExtremeComparison/CheckExtremeComparison64.go:4:1..201: "at least one file in a package should have a package comment" category="" url=""
-varnamelen CheckExtremeComparison/CheckExtremeComparison.go:11:3..0: "variable name 'i8' is too short for the scope of its usage" category="" url=""
-varnamelen CheckExtremeComparison/CheckExtremeComparison.go:13:3..0: "variable name 'i' is too short for the scope of its usage" category="" url=""
-varnamelen CheckExtremeComparison/CheckExtremeComparison.go:7:3..0: "variable name 'u8' is too short for the scope of its usage" category="" url=""
-varnamelen CheckExtremeComparison/CheckExtremeComparison.go:9:3..0: "variable name 'u' is too short for the scope of its usage" category="" url=""
-whitespace CheckExtremeComparison/CheckExtremeComparison64.go:16:1..0: "unnecessary trailing newline" category="" url="" fix "" [CheckExtremeComparison/CheckExtremeComparison64.go:14:87..435 -> "\n"]

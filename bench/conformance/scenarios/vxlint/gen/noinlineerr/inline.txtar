@@ -1,0 +1,26 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: noinlineerr hosted
+args: -rules none -typed noinlineerr
+summary: an error declared in an if
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [noinlineerr]
+-- a.go --
+package m
+
+import "os"
+
+func F() error {
+	if err := os.Remove("x"); err != nil {
+		return err
+	}
+	return nil
+}

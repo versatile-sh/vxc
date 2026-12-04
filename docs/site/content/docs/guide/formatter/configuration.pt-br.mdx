@@ -6,12 +6,12 @@ status: available
 
 {/* i18n-meta:59617126b7d0 */}
 
-{/* i18n-section:b33d952ffdce */}
+{/* i18n-section:8cf3a4b342e9 */}
 
 O vxfmt lê o `.vxfmt.yml` mais próximo, do diretório atual até a raiz do sistema de arquivos; `-config` indica outro arquivo e `-no-config` o ignora. O arquivo tem o formato da seção `formatters:` de uma configuração do golangci-lint v2, então o [`vxfmt migrate`](/docs/guide/formatter/migrate) é quase uma cópia.
 
 ```yaml
-enable: [gofmt, gofumpt, goimports, gci]
+enable: [gofmt, gofumpt, goimports, gci, golines]
 settings:
   gofmt:
     simplify: true
@@ -24,10 +24,19 @@ settings:
     local-prefixes: [example.com/me]
   gci:
     sections: [standard, default, prefix(example.com/me)]
+  golines:
+    max-len: 100
+    tab-len: 4
 exclusions:
   generated: lax
   paths: ['^third_party/']
 ```
+
+{/* i18n-section:5be5da404495 */}
+
+## golines
+
+O golines quebra linhas maiores que `max-len` (padrão 100, com `tab-len` 4). As outras chaves são `shorten-comments` (padrão false), `reformat-tags` (padrão true) e `chain-split-dots` (padrão true), os padrões do próprio golines. O vxfmt porta o golines v0.16.0, o fork que o golangci-lint embute, da sua árvore decorada para quebras de linha sobre o fluxo de tokens, e o roda por último, como no golangci-lint.
 
 {/* i18n-section:f5eead8d55fe */}
 
@@ -47,13 +56,13 @@ O `.vxfmt.yml` é separado do `.vxlint.yml`, e o `vxc.yml` mantém uma seção p
 
 Chaves desconhecidas (com a chave conhecida mais próxima: `did you mean "enable"?`), formatadores desconhecidos, um `enable` vazio, um modo gerado inválido, um padrão de caminho ou uma regra de reescrita inválidos são erros, reportados antes de qualquer arquivo ser lido. O vxfmt sai com 2.
 
-{/* i18n-section:45303f8ad4d0 */}
+{/* i18n-section:4e3b8109ae0f */}
 
 ## Padrões
 
 | Situação | Formatadores |
 |---|---|
-| Sem `.vxfmt.yml` | gofmt com `-s` |
+| Sem `.vxfmt.yml` | gofmt, sem `-s` |
 | `-enable a,b` | esses formatadores, com as configurações do arquivo |
 | `generated` não definido | `lax`, o padrão do golangci-lint: arquivos que parecem gerados são deixados em paz |
 

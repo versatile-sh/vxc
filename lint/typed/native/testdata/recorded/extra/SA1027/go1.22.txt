@@ -1,0 +1,6 @@
+SA1027 shapes/shapes.go:25:2..246: "address of non 64-bit aligned field b passed to sync/atomic.AddInt64" category="" url=""
+SA1027 shapes/shapes.go:26:2..275: "address of non 64-bit aligned field y passed to sync/atomic.AddUint64" category="" url=""
+SA1027 shapes/shapes.go:28:2..332: "address of non 64-bit aligned field c passed to sync/atomic.StoreInt64" category="" url=""
+SA1027 shapes/shapes.go:29:2..360: "address of non 64-bit aligned field z passed to sync/atomic.SwapUint64" category="" url=""
+SA1027 shapes/shapes.go:30:2..400: "address of non 64-bit aligned field b passed to sync/atomic.CompareAndSwapInt64" category="" url=""
+SA1027 shapes/shapes.go:33:2..488: "address of non 64-bit aligned field z passed to sync/atomic.LoadUint64" category="" url=""

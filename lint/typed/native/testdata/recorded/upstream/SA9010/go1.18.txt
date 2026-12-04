@@ -1,3 +1,1 @@
 SA9010 deferr/deferr.go:5:2..58: "deferred return function not called" category="" url=""
-ST1000 deferr/deferr.go:1:1..14: "at least one file in a package should have a package comment" category="" url=""
-whitespace deferr/deferr.go:3:11..0: "unnecessary leading newline" category="" url="" fix "" [deferr/deferr.go:3:11..29 -> "\n"]

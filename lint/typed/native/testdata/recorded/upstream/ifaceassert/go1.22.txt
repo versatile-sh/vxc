@@ -1,0 +1,8 @@
+ifaceassert a/a.go:21:9..0: "impossible type assertion: no type can implement both interface{Read(); Write()} and io.Reader (conflicting types for Read method)" category="" url=""
+ifaceassert a/a.go:22:9..0: "impossible type assertion: no type can implement both interface{Read(); Write()} and interface{Read(p []byte) (n int, err error)} (conflicting types for Read method)" category="" url=""
+ifaceassert a/a.go:28:7..0: "impossible type assertion: no type can implement both io.ReadWriteSeeker and interface{Write()} (conflicting types for Write method)" category="" url=""
+ifaceassert a/a.go:35:7..0: "impossible type assertion: no type can implement both interface{Read(); Write()} and io.ReadWriter (conflicting types for Read method)" category="" url=""
+ifaceassert a/a.go:36:7..0: "impossible type assertion: no type can implement both interface{Read(); Write()} and io.Writer (conflicting types for Write method)" category="" url=""
+ifaceassert typeparams/typeparams.go:20:9..0: "impossible type assertion: no type can implement both example.com/typeparams.SourceReader[[]int] and io.Reader (conflicting types for Read method)" category="" url=""
+ifaceassert typeparams/typeparams.go:23:9..0: "impossible type assertion: no type can implement both io.Reader and example.com/typeparams.SourceReader[[]int] (conflicting types for Read method)" category="" url=""
+ifaceassert typeparams/typeparams.go:32:7..0: "impossible type assertion: no type can implement both example.com/typeparams.SourceReader[[]int] and io.Reader (conflicting types for Read method)" category="" url=""
