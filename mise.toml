@@ -334,6 +334,7 @@ run = [
 description = "Expensive half of site:check: tests, type check, build and internal links"
 dir = "docs/site"
 run = [
+  "bun install --frozen-lockfile",
   "bun test",
   "bun run typecheck",
   "bun run build",

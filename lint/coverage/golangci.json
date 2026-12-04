@@ -1405,9 +1405,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 66,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nilnesserr",
-   "note": "no settings"
+   "note": ""
   },
   {
    "name": "nilnil",
