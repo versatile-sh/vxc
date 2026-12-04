@@ -28,7 +28,7 @@ type Host struct{}
 
 const (
 	typedMinPercent = 100
-	typedMaxPercent = 400
+	typedMaxPercent = 100
 )
 
 var _ typedapi.Host = Host{}
