@@ -540,6 +540,8 @@ var flagsetVariants = []variant{
 	{"always", map[string]map[string]any{"makezero": {"always": true}}},
 	{"disableerrorchecks", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "ignore-check-signatures": []any{"telemetry.Record", "recordErr"}}}},
 	{"enableall", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "extra-start-span-signatures": []any{"util.TestStartTrace:opentelemetry", "enableall.testStartTrace:opencensus"}}}},
+	{"min-complexity-0", map[string]map[string]any{"gocognit": {"min-complexity": 0}}},
+	{"min-complexity-3", map[string]map[string]any{"gocognit": {"min-complexity": 3}}},
 	{"switch-mapliteral", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}}}},
 	{"switch-mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "explicit-exhaustive": true}}},
 	{"switch-default", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}, "default-signifies-exhaustive": true}}},
@@ -575,6 +577,7 @@ var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlre
 var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
 
 var extraOwnChecks = map[string]bool{"arangolint": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "gocognit": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {

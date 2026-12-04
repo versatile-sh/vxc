@@ -42,6 +42,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
 	"github.com/versatile-sh/vxc/lint/typed/native/maintidx"
 	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
+	"github.com/versatile-sh/vxc/lint/typed/native/gocognit"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilerr"
@@ -496,4 +497,5 @@ var Linters = []Linter{
 	{Analyzer: goconst.Analyzer, Configure: goconst.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
 	{Analyzer: unused.Analyzer, Configure: unused.Configure},
+	{Analyzer: gocognit.Analyzer, Configure: gocognit.Configure},
 }

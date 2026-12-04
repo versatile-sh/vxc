@@ -1,0 +1,7 @@
+gocognit b/b.go:148:1..0: "cognitive complexity 4 of func `GetWords_Complex` is high (> 3)" category="" url=""
+gocognit b/b.go:160:1..0: "cognitive complexity 7 of func `SumOfPrimes` is high (> 3)" category="" url=""
+gocognit b/b.go:22:1..0: "cognitive complexity 4 of func `IfElseNested` is high (> 3)" category="" url=""
+gocognit b/b.go:235:1..0: "cognitive complexity 6 of func `MyFunc` is high (> 3)" category="" url=""
+gocognit b/b.go:34:1..0: "cognitive complexity 4 of func `IfElseIfNested` is high (> 3)" category="" url=""
+gocognit b/b.go:46:1..0: "cognitive complexity 7 of func `NestingIfElseIfNested` is high (> 3)" category="" url=""
+gocognit b/b.go:84:1..0: "cognitive complexity 4 of func `ComplexLogicalSeq1` is high (> 3)" category="" url=""

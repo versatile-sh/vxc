@@ -579,3 +579,10 @@ at the copies vxc owns. The code is changed in two places in noinlineerr.go: the
 cannot fail on a bytes.Buffer). The golden file of the oracle data has its want notes in the diag form and is gofmt
 formatted. The reports, messages and positions are unchanged. The licence text is in
 lint/typed/native/noinlineerr/LICENSE.
+lint/typed/native/gocognit/ is the gocognit analyzer of github.com/uudashr/gocognit v1.3.0
+(https://github.com/uudashr/gocognit), MIT License, Copyright (c) 2019 Nuruddin Ashr: the complexity visitor and the
+syntactic recursion detection of its package, without the diagnostics output (off in the hosted configuration), and
+lint/typed/native/testdata/upstream/gocognit/ is its testdata/, with the expectation messages rewritten to the wording of
+golangci-lint and split by the flag set the hosted run uses. The reports, messages and positions are unchanged; changed is
+that the analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded
+from the typed settings. The licence text is in lint/typed/native/gocognit/LICENSE.
