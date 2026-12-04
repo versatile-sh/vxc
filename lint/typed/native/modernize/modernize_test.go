@@ -1,6 +1,7 @@
 package modernize_test
 
 import (
+	"path/filepath"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
@@ -10,24 +11,32 @@ import (
 )
 
 var upstream = map[string]string{
-	"any":              "any",
-	"forvar":           "forvar",
-	"omitzero":         "omitzero/...",
-	"plusbuild":        "plusbuild",
-	"slicesclip":       "slicesclip",
-	"slicessort":       "slicessort",
-	"rangeint":         "rangeint",
-	"minmax":           "minmax/...",
-	"slicescontains":   "slicescontains",
-	"mapsloop":         "mapsloop",
-	"reflecttypefor":   "reflecttypefor",
-	"stringscutprefix": "stringscutprefix/...",
-	"errorsastype":     "errorsastype/...",
-	"newexpr":          "newexpr",
-	"stditerators":     "stditerators",
-	"stringsbuilder":   "stringsbuilder",
-	"testingcontext":   "testingcontext",
-	"waitgroupgo":      "waitgroupgo",
+	"any":               "any",
+	"forvar":            "forvar",
+	"omitzero":          "omitzero/...",
+	"plusbuild":         "plusbuild",
+	"slicesclip":        "slicesclip",
+	"slicessort":        "slicessort",
+	"rangeint":          "rangeint",
+	"minmax":            "minmax/...",
+	"slicescontains":    "slicescontains",
+	"mapsloop":          "mapsloop",
+	"reflecttypefor":    "reflecttypefor",
+	"stringscutprefix":  "stringscutprefix/...",
+	"errorsastype":      "errorsastype/...",
+	"newexpr":           "newexpr",
+	"stditerators":      "stditerators",
+	"stringsbuilder":    "stringsbuilder",
+	"testingcontext":    "testingcontext",
+	"waitgroupgo":       "waitgroupgo",
+	"atomictypes":       "atomictypes/...",
+	"importcomment":     "./...",
+	"reflecttypeassert": "reflecttypeassert",
+	"slicesbackward":    "slicesbackward",
+	"stringsseq":        "splitseq/...",
+	"unsafefuncs":       "unsafefuncs",
+	"embedlit":          "embedlit",
+	"stringscut":        "stringscut",
 }
 
 func byName(t *testing.T, name string) *analysis.Analyzer {
@@ -51,7 +60,15 @@ func TestSubAnalyzersReportAndFixWhatTheUpstreamTestDataExpects(t *testing.T) {
 				t.Setenv("GOOS", "linux")
 				t.Setenv("GOARCH", "amd64")
 			}
-			analysistest.RunWithSuggestedFixes(t, analysistest.TestData(), byName(t, name), pattern)
+			dir := analysistest.TestData()
+			patterns := []string{pattern}
+			switch name {
+			case "importcomment":
+				dir = filepath.Join(dir, "importcommentmod")
+			case "stringsseq":
+				patterns = append(patterns, "fieldsseq")
+			}
+			analysistest.RunWithSuggestedFixes(t, dir, byName(t, name), patterns...)
 		})
 	}
 }
