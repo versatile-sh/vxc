@@ -1,0 +1,7 @@
+arangolint queries/queries.go:11:26..0: "query string uses concatenation instead of bind variables" category="" url=""
+arangolint queries/queries.go:17:31..0: "query string uses concatenation instead of bind variables" category="" url=""
+arangolint queries/queries.go:22:26..0: "query string uses concatenation instead of bind variables" category="" url=""
+arangolint queries/queries.go:27:27..0: "query string uses concatenation instead of bind variables" category="" url=""
+arangolint queries/queries.go:32:30..0: "query string uses concatenation instead of bind variables" category="" url=""
+arangolint transactions/transactions.go:10:96..0: "missing AllowImplicit option" category="" url=""
+arangolint transactions/transactions.go:15:96..0: "missing AllowImplicit option" category="" url=""
