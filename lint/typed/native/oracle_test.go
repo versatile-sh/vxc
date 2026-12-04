@@ -569,6 +569,9 @@ var flagsetVariants = []variant{
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
 	{"multiline", map[string]map[string]any{"whitespace": {"multi-if": true, "multi-func": true}}},
 	{"no_multiline", map[string]map[string]any{"whitespace": {"multi-if": false, "multi-func": false}}},
+	{"funlen-lines", map[string]map[string]any{"funlen": {"lines": 1, "statements": 10}}},
+	{"funlen-statements", map[string]map[string]any{"funlen": {"lines": 1, "statements": 1}}},
+	{"funlen-inline", map[string]map[string]any{"funlen": {"lines": 1, "statements": 1}}},
 	{"block-size-1", map[string]map[string]any{"nlreturn": {"block-size": 1}}},
 	{"block-size-2", map[string]map[string]any{"nlreturn": {"block-size": 2}}},
 }
@@ -579,6 +582,7 @@ var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "sp
 
 var extraOwnChecks = map[string]bool{"arangolint": true}
 var flagsetChecks = map[string]bool{"exhaustive": true, "gocognit": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "funlen": true, "nlreturn": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {

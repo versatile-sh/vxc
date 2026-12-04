@@ -500,6 +500,10 @@ lint/typed/native/testpackage/ is the testpackage analyzer of github.com/marator
 (https://github.com/maratori/testpackage), MIT License, and lint/typed/native/testdata/upstream/testpackage/ is the bad and good
 testdata of its pkg/testpackage, with the expectation notes rewritten. The reports, messages and positions are unchanged. The
 licence text is in lint/typed/native/testpackage/LICENSE.
+lint/typed/native/funlen/ is the funlen analyzer of github.com/ultraware/funlen v0.2.0 (https://github.com/ultraware/funlen),
+MIT License, Copyright 2018 Ultraware Consultancy and Development B.V., and lint/typed/native/testdata/upstream/funlen/ is
+the testdata/src/ of its four cases, one per limit set (funlen-lines, funlen-statements, funlen-inline), with the expectation
+notes rewritten. The reports, messages and positions are unchanged. The licence text is in lint/typed/native/funlen/LICENSE.
 lint/typed/native/nlreturn/ is the nlreturn analyzer of github.com/ssgreg/nlreturn v2.2.1
 (https://github.com/ssgreg/nlreturn), MIT License, Copyright (c) 2018 Grigory Zubankov, and lint/typed/native/testdata/upstream/nlreturn/
 is its testdata/src/ (p and bs, the want notes rewritten to the oracle's diag form). The block size is read per analyzer

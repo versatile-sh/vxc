@@ -1,0 +1,1 @@
+funlen too_many_lines.go:3:6..0: "Function 'main' is too long (4 > 1)" category="" url=""

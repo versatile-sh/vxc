@@ -37,6 +37,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/httpresponse"
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
+	"github.com/versatile-sh/vxc/lint/typed/native/funlen"
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
 	"github.com/versatile-sh/vxc/lint/typed/native/loggercheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
@@ -481,6 +482,7 @@ var Linters = []Linter{
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
 	{Analyzer: maintidx.Analyzer, Configure: maintidx.Configure},
 	{Analyzer: loggercheck.Analyzer, Configure: loggercheck.Configure},
+	{Analyzer: funlen.Analyzer, Configure: funlen.Configure},
 	{Analyzer: interfacebloat.Analyzer, Configure: interfacebloat.Configure},
 	{Analyzer: makezero.Analyzer, Configure: makezero.Configure},
 	{Analyzer: rowserrcheck.Analyzer, Configure: rowserrcheck.Configure},
