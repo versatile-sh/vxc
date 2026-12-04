@@ -517,6 +517,7 @@ var variants = []variant{
 	{"modernize-disable", map[string]map[string]any{"modernize": {"disable": []any{"any", "slicescontains", "nosuch"}}}},
 	{"rowserrcheck-packages", map[string]map[string]any{"rowserrcheck": {"packages": []any{"example.com/rowserrcheckpkg/db", "github.com/jmoiron/sqlx"}}}},
 	{"unqueryvet-options", map[string]map[string]any{"unqueryvet": {"check-n1": true, "check-sql-injection": true, "check-tx-leaks": true, "allowed-patterns": []any{`(?i)SELECT \* FROM audit\..*`}, "ignored-functions": []any{"Query"}}}},
+	{"maintidx-options", map[string]map[string]any{"maintidx": {"under": 100}}},
 	{"varnamelen-options", map[string]map[string]any{"varnamelen": {"check-receiver": true, "check-return": true, "check-type-param": true, "ignore-names": []any{"err", "x"}, "ignore-decls": []any{"ok bool"}, "max-distance": 2, "min-name-length": 2, "ignore-type-assert-ok": true, "ignore-map-index-ok": true, "ignore-chan-recv-ok": true}}},
 	{"testifylint-bool-compare", map[string]map[string]any{"testifylint": {"disable-all": true, "enable": []any{"bool-compare"}}}},
 	{"unused-field-writes", map[string]map[string]any{"unused": {"field-writes-are-uses": false}}},

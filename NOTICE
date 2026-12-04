@@ -522,6 +522,12 @@ lint/typed/native/errname/ is the errname linter of github.com/Antonboom/errname
 lint/typed/native/testdata/upstream/errname/ is its pkg/analyzer/testdata/src/. The reports, messages and positions are
 unchanged. The licence text is in lint/typed/native/errname/LICENSE.
 
+lint/typed/native/maintidx/ is the maintidx linter of github.com/yagipy/maintidx v1.0.0 (https://github.com/yagipy/maintidx),
+MIT License, Copyright (c) 2021 Hiroyuki Yagihashi, with its pkg/cyc and pkg/halstvol folded into the package. The
+reports, messages and positions are unchanged; changed is that the under setting is closed over by each analyzer instead
+of set on a package-level flag, and the unused debug printer is dropped. The upstream module ships no testdata, so
+lint/typed/native/testdata/upstream/maintidx/ is a fixture written for this port. The licence text is in
+lint/typed/native/maintidx/LICENSE.
 lint/typed/native/unused/ is the unused linter of staticcheck, honnef.co/go/tools/unused v0.8.2
 (https://github.com/dominikh/go-tools), MIT License, Copyright (c) 2016 Dominik Honnef, with the parts of
 analysis/facts/directives, analysis/lint, go/ast/astutil and go/types/typeutil it uses, and unused_test.go is its

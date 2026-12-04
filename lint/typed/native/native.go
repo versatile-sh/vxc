@@ -38,6 +38,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
 	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
+	"github.com/versatile-sh/vxc/lint/typed/native/maintidx"
 	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize"
@@ -467,6 +468,7 @@ var Linters = []Linter{
 	{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},
 	{Analyzer: nlreturn.Analyzer, Configure: nlreturn.Configure},
 	{Analyzer: exhaustive.Analyzer, Configure: exhaustive.Configure},
+	{Analyzer: maintidx.Analyzer, Configure: maintidx.Configure},
 	{Analyzer: interfacebloat.Analyzer, Configure: interfacebloat.Configure},
 	{Analyzer: makezero.Analyzer, Configure: makezero.Configure},
 	{Analyzer: rowserrcheck.Analyzer, Configure: rowserrcheck.Configure},
