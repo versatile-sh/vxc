@@ -33,14 +33,18 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
+	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
 	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilerr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilfunc"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilness"
+	"github.com/versatile-sh/vxc/lint/typed/native/nilnesserr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nlreturn"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
 	"github.com/versatile-sh/vxc/lint/typed/native/promlinter"
+	"github.com/versatile-sh/vxc/lint/typed/native/protogetter"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1003"
@@ -231,6 +235,7 @@ import (
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
 var Checks = []*analysis.Analyzer{
+	lostcancel.Analyzer,
 	nilerr.Analyzer,
 	noctx.Analyzer,
 	sqlclosecheck.Analyzer,
@@ -255,6 +260,7 @@ var Checks = []*analysis.Analyzer{
 	loopclosure.Analyzer,
 	nilfunc.Analyzer,
 	nilness.Analyzer,
+	nilnesserr.Analyzer,
 	reflectvaluecompare.Analyzer,
 	shift.Analyzer,
 	sigchanyzer.Analyzer,
@@ -461,8 +467,10 @@ var Linters = []Linter{
 	{Analyzer: unusedresult.Analyzer, Configure: govetflag.For(unusedresult.Analyzer)},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
+	{Analyzer: protogetter.Analyzer, Configure: protogetter.Configure},
 	{Analyzer: promlinter.Analyzer, Configure: promlinter.Configure},
 	{Analyzer: testifylint.Analyzer, Configure: testifylint.Configure},
+	{Analyzer: modernize.Analyzer, Configure: modernize.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
 	{Analyzer: unused.Analyzer, Configure: unused.Configure},

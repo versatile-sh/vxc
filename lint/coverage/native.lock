@@ -13,12 +13,15 @@ grouper
 lll
 makezero
 misspell
+modernize
 nilerr
+nilnesserr
 nlreturn
 noctx
 nolintlint
 nonamedreturns
 promlinter
+protogetter
 rowserrcheck
 sloglint
 spancheck

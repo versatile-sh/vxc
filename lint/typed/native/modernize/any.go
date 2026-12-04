@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/any.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/any.go
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 )
 
+// AnyAnalyzer is the any sub-analyzer of the modernize suite.
 var AnyAnalyzer = &analysis.Analyzer{
 	Name:     "any",
 	Doc:      analyzerutil.MustExtractDoc(doc, "any"),

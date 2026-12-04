@@ -35,6 +35,8 @@ var upstream = map[string]string{
 	"slicesbackward":    "slicesbackward",
 	"stringsseq":        "splitseq/...",
 	"unsafefuncs":       "unsafefuncs",
+	"embedlit":          "embedlit",
+	"stringscut":        "stringscut",
 }
 
 func byName(t *testing.T, name string) *analysis.Analyzer {
