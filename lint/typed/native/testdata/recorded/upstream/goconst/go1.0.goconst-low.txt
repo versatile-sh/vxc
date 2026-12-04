@@ -1,1 +1,0 @@
-goconst goconst/repeat.go:4:6..0: "string `repeated-value` has 3 occurrences, make it a constant" category="" url=""

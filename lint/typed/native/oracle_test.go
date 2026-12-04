@@ -364,6 +364,7 @@ var (
 )
 
 var ignoredExpectations = map[string]bool{"buildtag": true, "directive": true}
+var analysisWant = regexp.MustCompile("\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`")
 
 type expectation struct {
 	text    string
@@ -417,6 +418,16 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 						t.Fatalf("%s:%d: %s: %v", path, i+1, part, err)
 					}
 					out[line{path, n}] = append(out[line{path, n}], expectation{text: text, pattern: regexp.MustCompile(text)})
+				}
+				continue
+			}
+			if _, wants, ok := strings.Cut(text, "// want "); ok && !strings.Contains(text, "//@") {
+				for _, w := range analysisWant.FindAllString(wants, -1) {
+					pat, err := strconv.Unquote(w)
+					if err != nil {
+						t.Fatalf("%s:%d: %s: %v", path, i+1, w, err)
+					}
+					out[line{path, i + 1}] = append(out[line{path, i + 1}], expectation{text: pat, pattern: regexp.MustCompile(pat)})
 				}
 				continue
 			}
@@ -574,15 +585,36 @@ var flagsetVariants = []variant{
 	{"funlen-inline", map[string]map[string]any{"funlen": {"lines": 1, "statements": 1}}},
 	{"block-size-1", map[string]map[string]any{"nlreturn": {"block-size": 1}}},
 	{"block-size-2", map[string]map[string]any{"nlreturn": {"block-size": 2}}},
+	{"context-background", map[string]map[string]any{"usetesting": {"context-background": true}}},
+	{"context-todo", map[string]map[string]any{"usetesting": {"context-todo": true}}},
+	{"os-disabled-temp-dir", map[string]map[string]any{"usetesting": {"os-chdir": false, "os-mkdir-temp": false, "os-setenv": false, "os-create-temp": false, "os-temp-dir": true}}},
+	{"t-begin", thelperOnly("test", "begin")},
+	{"t-first", thelperOnly("test", "first")},
+	{"t-name", thelperOnly("test", "name")},
+	{"f-begin", thelperOnly("fuzz", "begin")},
+	{"f-first", thelperOnly("fuzz", "first")},
+	{"f-name", thelperOnly("fuzz", "name")},
+	{"b-begin", thelperOnly("benchmark", "begin")},
+	{"b-first", thelperOnly("benchmark", "first")},
+	{"b-name", thelperOnly("benchmark", "name")},
+	{"tb-begin", thelperOnly("tb", "begin")},
+	{"tb-first", thelperOnly("tb", "first")},
+	{"tb-name", thelperOnly("tb", "name")},
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true}
+func thelperOnly(group, check string) map[string]map[string]any {
+	settings := map[string]any{}
+	for _, g := range []string{"test", "fuzz", "benchmark", "tb"} {
+		settings[g] = map[string]any{"begin": g == group && check == "begin", "first": g == group && check == "first", "name": g == group && check == "name"}
+	}
+	return map[string]map[string]any{"thelper": settings}
+}
+
+var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true, "gocognit": true, "funlen": true}
 
 var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
 
 var extraOwnChecks = map[string]bool{"arangolint": true}
-var flagsetChecks = map[string]bool{"exhaustive": true, "gocognit": true}
-var flagsetChecks = map[string]bool{"exhaustive": true, "funlen": true, "nlreturn": true}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {

@@ -598,3 +598,17 @@ lint/typed/native/testdata/upstream/gocognit/ is its testdata/, with the expecta
 golangci-lint and split by the flag set the hosted run uses. The reports, messages and positions are unchanged; changed is
 that the analyzer is one package with the settings it reads, unexported, and that the settings of golangci-lint are decoded
 from the typed settings. The licence text is in lint/typed/native/gocognit/LICENSE.
+
+lint/typed/native/usetesting/ is a port of the usetesting analyzer of github.com/ldez/usetesting v0.5.0
+(https://github.com/ldez/usetesting), Apache License 2.0. The reports, messages and positions follow the upstream analyzer;
+its fixture testdata/upstream/usetesting is the testdata/src of that module with its golden files. The licence text is in
+lint/typed/native/usetesting/LICENSE.
+
+lint/typed/native/thelper/ is a port of the thelper analyzer of github.com/kulti/thelper v0.7.1
+(https://github.com/kulti/thelper), MIT License. Its fixture testdata/upstream/thelper is the testdata/src of the analyzer
+package of that module. The licence text is in lint/typed/native/thelper/LICENSE.
+
+lint/typed/native/unconvert/ is a port of the unconvert analyzer of github.com/golangci/unconvert
+v0.0.0-20250410112200-a129a6e6413e (https://github.com/golangci/unconvert), BSD 3-Clause License, Copyright (c) 2012 The Go
+Authors. Its fixture testdata/upstream/unconvert holds input_test.go and regress.go of that module; cgo.go is left out
+because it needs cgo. The licence text is in lint/typed/native/unconvert/LICENSE.

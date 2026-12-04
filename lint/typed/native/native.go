@@ -20,11 +20,11 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/clickhouselint"
 	"github.com/versatile-sh/vxc/lint/typed/native/composite"
 	"github.com/versatile-sh/vxc/lint/typed/native/containedctx"
+	"github.com/versatile-sh/vxc/lint/typed/native/cyclop"
 	"github.com/versatile-sh/vxc/lint/typed/native/deepequalerrors"
 	"github.com/versatile-sh/vxc/lint/typed/native/defers"
 	"github.com/versatile-sh/vxc/lint/typed/native/directive"
 	"github.com/versatile-sh/vxc/lint/typed/native/durationcheck"
-	"github.com/versatile-sh/vxc/lint/typed/native/cyclop"
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/errname"
 	"github.com/versatile-sh/vxc/lint/typed/native/errorsas"
@@ -32,19 +32,19 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/fieldalignment"
 	"github.com/versatile-sh/vxc/lint/typed/native/forcetypeassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/framepointer"
+	"github.com/versatile-sh/vxc/lint/typed/native/funlen"
+	"github.com/versatile-sh/vxc/lint/typed/native/gocognit"
+	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
 	"github.com/versatile-sh/vxc/lint/typed/native/hostport"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpmux"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpresponse"
 	"github.com/versatile-sh/vxc/lint/typed/native/ifaceassert"
-	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
-	"github.com/versatile-sh/vxc/lint/typed/native/funlen"
 	"github.com/versatile-sh/vxc/lint/typed/native/interfacebloat"
 	"github.com/versatile-sh/vxc/lint/typed/native/loggercheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/loopclosure"
 	"github.com/versatile-sh/vxc/lint/typed/native/lostcancel"
 	"github.com/versatile-sh/vxc/lint/typed/native/maintidx"
 	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
-	"github.com/versatile-sh/vxc/lint/typed/native/gocognit"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilerr"
@@ -233,14 +233,17 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/testinggoroutine"
 	"github.com/versatile-sh/vxc/lint/typed/native/testpackage"
 	"github.com/versatile-sh/vxc/lint/typed/native/tests"
+	"github.com/versatile-sh/vxc/lint/typed/native/thelper"
 	"github.com/versatile-sh/vxc/lint/typed/native/timeformat"
 	"github.com/versatile-sh/vxc/lint/typed/native/tparallel"
+	"github.com/versatile-sh/vxc/lint/typed/native/unconvert"
 	"github.com/versatile-sh/vxc/lint/typed/native/unmarshal"
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet"
 	"github.com/versatile-sh/vxc/lint/typed/native/unreachable"
 	"github.com/versatile-sh/vxc/lint/typed/native/unused"
 	"github.com/versatile-sh/vxc/lint/typed/native/unusedresult"
+	"github.com/versatile-sh/vxc/lint/typed/native/usetesting"
 	"github.com/versatile-sh/vxc/lint/typed/native/varnamelen"
 	"github.com/versatile-sh/vxc/lint/typed/native/waitgroup"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
@@ -499,6 +502,9 @@ var Linters = []Linter{
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
 	{Analyzer: whitespace.Analyzer, Configure: whitespace.Configure},
 	{Analyzer: goconst.Analyzer, Configure: goconst.Configure},
+	{Analyzer: thelper.Analyzer, Configure: thelper.Configure},
+	{Analyzer: unconvert.Analyzer, Configure: unconvert.Configure},
+	{Analyzer: usetesting.Analyzer, Configure: usetesting.Configure},
 	{Analyzer: unqueryvet.Analyzer, Configure: unqueryvet.Configure},
 	{Analyzer: unused.Analyzer, Configure: unused.Configure},
 	{Analyzer: gocognit.Analyzer, Configure: gocognit.Configure},

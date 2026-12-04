@@ -1,2 +1,0 @@
-ST1000 goconst/repeat.go:1:1..15: "at least one file in a package should have a package comment" category="" url=""
-goconst goconst/repeat.go:4:6..0: "string `repeated-value` has 3 occurrences, make it a constant" category="" url=""

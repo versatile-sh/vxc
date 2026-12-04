@@ -1899,7 +1899,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 65,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed thelper",
    "note": "the `first`, `name` and `begin` checks of `test`, `benchmark`, `tb` and `fuzz` read through `typed-options`; every check off is an error, as in golangci-lint"
   },
@@ -1937,7 +1937,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 260,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed unconvert",
    "note": "`fast-math` and `safe` read through `typed-options`"
   },
@@ -2032,7 +2032,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 102,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed usetesting",
    "note": "all seven keys read through `typed-options`, with golangci-lint's defaults (`os-setenv` on)"
   },
