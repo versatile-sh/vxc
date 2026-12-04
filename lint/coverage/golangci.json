@@ -531,7 +531,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 40,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed forcetypeassert",
    "note": ""
   },

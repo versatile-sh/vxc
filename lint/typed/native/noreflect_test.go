@@ -51,6 +51,7 @@ func TestNativeRulesImportReflectOnlyWhereTheyAlreadyDid(t *testing.T) {
 		"exhaustive/finder.go",
 		"facts/nilness/nilness.go",
 		"facts/purity/purity.go",
+		"forcetypeassert/forcetypeassert.go",
 		"internal/analysisutil/comment/commentmap/commentmap.go",
 		"internal/callcheck/callcheck.go",
 		"internal/check/equal.go",

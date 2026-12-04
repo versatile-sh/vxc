@@ -29,6 +29,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/errorsas"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
 	"github.com/versatile-sh/vxc/lint/typed/native/fieldalignment"
+	"github.com/versatile-sh/vxc/lint/typed/native/forcetypeassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/framepointer"
 	"github.com/versatile-sh/vxc/lint/typed/native/hostport"
 	"github.com/versatile-sh/vxc/lint/typed/native/httpmux"
@@ -264,6 +265,7 @@ var Checks = []*analysis.Analyzer{
 	ifaceassert.Analyzer,
 	loopclosure.Analyzer,
 	nilfunc.Analyzer,
+	forcetypeassert.Analyzer,
 	nilness.Analyzer,
 	nilnesserr.Analyzer,
 	reflectvaluecompare.Analyzer,
