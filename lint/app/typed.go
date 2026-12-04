@@ -201,13 +201,13 @@ func (in typecheckInput) needsExport(typed bool, checked int) bool {
 	return typed && (in.untyped || in.degraded || checked > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0)
 }
 
-func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string) {
+func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string, dropped bool) {
 	found, failed, logged := runWideTypecheck(in)
 	for _, l := range logged {
 		fmt.Fprintln(errOut, "typechecking error: "+l)
 	}
 	if failed {
-		return found, nil, nil, logged
+		return found, nil, nil, logged, true
 	}
 	for _, e := range in.parseErrs {
 		fmt.Fprintln(errOut, e)
@@ -215,7 +215,7 @@ func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding,
 	for _, e := range in.loadErrs {
 		fmt.Fprintln(errOut, e)
 	}
-	return found, in.parseErrs, in.loadErrs, nil
+	return found, in.parseErrs, in.loadErrs, nil, false
 }
 
 func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, logged []string) {
@@ -654,7 +654,7 @@ func (u typecheckUnit) issues(name func(string) string, typed bool, found []port
 	fset := token.NewFileSet()
 	for _, f := range u.files {
 		path := filepath.Join(u.pkg.Dir, f)
-		_, err := parser.ParseFile(fset, path, nil, parser.ParseComments)
+		_, err := parser.ParseFile(fset, path, nil, parser.ParseComments|parser.SkipObjectResolution)
 		if list, ok := errors.AsType[scanner.ErrorList](err); ok {
 			for _, e := range list {
 				add(path, e.Pos.Line, e.Pos.Column, e.Msg)

@@ -75,7 +75,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		switch d.str(linters, "default") {
 		case "none":
 		case "all":
-			sel.all = true
+			sel.base = d.allLinters()
 		case "fast":
 			sel.base = d.fastLinters()
 		default:
@@ -83,6 +83,14 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 		settings = d.obj(linters, "settings")
 	} else {
+		for _, name := range sel.disable {
+			switch name {
+			case "goerr113":
+				sel.disable = append(sel.disable, "err113")
+			case "gomnd":
+				sel.disable = append(sel.disable, "mnd")
+			}
+		}
 		switch {
 		case d.flagStrict(linters, "disable-all"):
 		case d.flagStrict(linters, "enable-all"), len(d.strs(linters, "presets")) > 0, d.flagStrict(linters, "fast"):

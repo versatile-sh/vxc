@@ -40,10 +40,12 @@ function spec(names: SidebarNames): Spec[] {
             `${linter}/multi-file-analysis`,
             `${linter}/output-formats`,
             `${linter}/type-aware`,
+            `${linter}/cache`,
+            `${linter}/new-code`,
             `${linter}/custom-rules`,
           ],
         },
-        { folder: names.migration, items: [`${linter}/migrate`] },
+        { folder: names.migration, items: [`${linter}/migrate-from-golangci-lint`, `${linter}/migrate`] },
         { folder: names.reference, items: [{ folder: names.linters, index: `${linter}/linters`, items: ['linters:*'] }, `${linter}/cli`, `${linter}/config-file-reference`, `${linter}/lsp-config-reference`, `${linter}/exit-codes`, `${linter}/versioning`] },
         `${linter}/benchmarks`,
       ],
@@ -69,7 +71,7 @@ function spec(names: SidebarNames): Spec[] {
       ],
     },
     { separator: true },
-    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/benchmark-grid', '/docs/guide/usecases', '/docs/guide/ci-month', '/docs/guide/parity', '/docs/learn/benchmark-methodology', '/docs/learn/conformance', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
+    { folder: names.resources, items: [{ link: '/docs/guide/benchmarks', name: 'results' }, '/docs/guide/benchmark-grid', '/docs/guide/adopting', '/docs/guide/usecases', '/docs/guide/ci-month', '/docs/guide/parity', '/docs/learn/benchmark-methodology', '/docs/learn/conformance', '/docs/learn/performance', '/docs/guide/troubleshooting', '/docs/guide/projects', '/docs/guide/releases', '/docs/guide/about'] },
     {
       folder: names.contribute,
       items: [

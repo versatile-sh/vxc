@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
@@ -56,6 +57,8 @@ func (t Tool) Lint(args []string, out, errOut io.Writer) error {
 	return t.lint(args, out, errOut, false)
 }
 
+var errRerunFull = errors.New("the typed run stopped early and the typecheck did not drop the rest")
+
 func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if len(args) > 0 && args[0] == "daemon" {
 		return t.daemonCmd(args[1:], errOut)
@@ -72,6 +75,33 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if len(args) > 0 && args[0] == "cache" {
 		return cacheCommand(args[1:], out, errOut)
 	}
+	var held syncBuffer
+	err := t.lintOnce(args, out, &held, timed, true)
+	if errors.Is(err, errRerunFull) {
+		return t.lintOnce(args, out, errOut, timed, false)
+	}
+	_, _ = held.WriteTo(errOut)
+	return err
+}
+
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) WriteTo(w io.Writer) (int64, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.WriteTo(w)
+}
+
+func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped bool) error {
 	fs := flag.NewFlagSet("vxlint", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	workers := fs.Int("workers", runtime.GOMAXPROCS(0), "parallel workers")
@@ -180,7 +210,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, NoTests: cfg.ExcludesTests()})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Settings: typedSettings(cfg), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))
@@ -270,7 +300,11 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		port.SortFindings(res.Findings)
 	}
 	var logged []string
-	res.Findings, res.Errors, typedErrs, logged = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests(), broken: typedOut.Broken}, errOut)
+	var dropped bool
+	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests(), broken: typedOut.Broken}, errOut)
+	if typedOut.Cut && !dropped {
+		return errRerunFull
+	}
 	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)

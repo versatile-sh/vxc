@@ -7,7 +7,7 @@ status: available
 vxfmt reads the nearest `.vxfmt.yml` from the current directory up to the filesystem root; `-config` names another file and `-no-config` ignores it. The file has the shape of the `formatters:` section of a golangci-lint v2 config, so [`vxfmt migrate`](/docs/guide/formatter/migrate) is close to a copy.
 
 ```yaml
-enable: [gofmt, gofumpt, goimports, gci]
+enable: [gofmt, gofumpt, goimports, gci, golines]
 settings:
   gofmt:
     simplify: true
@@ -20,10 +20,17 @@ settings:
     local-prefixes: [example.com/me]
   gci:
     sections: [standard, default, prefix(example.com/me)]
+  golines:
+    max-len: 100
+    tab-len: 4
 exclusions:
   generated: lax
   paths: ['^third_party/']
 ```
+
+## golines
+
+golines splits lines longer than `max-len` (default 100, with `tab-len` 4). The other keys are `shorten-comments` (default false), `reformat-tags` (default true) and `chain-split-dots` (default true), golines' own defaults. vxfmt ports golines v0.16.0, the fork golangci-lint embeds, from its decorated tree to line breaks on the token stream, and it runs last, as in golangci-lint.
 
 ## In vxc.yml
 

@@ -207,8 +207,12 @@ func WriteReport(w io.Writer, s Summary) error {
 	b.WriteString("| Repository | Stars | Config | Go files | vxc path | Verdict | Matched | golangci-lint | vxlint | Differences | fmt files (gl / vx) | lint wall s (gl / vx) | lint CPU s (gl / vx) | peak RSS MiB (gl / vx) |\n")
 	b.WriteString("| --- | ---: | --- | ---: | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- |\n")
 	for _, r := range s.Repos {
+		verdict := r.Verdict
+		if r.Golangci.TypecheckFinds > 0 || r.Vxc.TypecheckFinds > 0 {
+			verdict += fmt.Sprintf(" (typecheck %d / %d, no benchmark)", r.Golangci.TypecheckFinds, r.Vxc.TypecheckFinds)
+		}
 		fmt.Fprintf(&b, "| %s | %d | %s | %d | %s | %s | %d | %d | %d | %s | %s | %s / %s | %s / %s | %s / %s |\n",
-			r.Repo, r.Stars, configLabel(r.ConfigVersion), r.GoFiles, r.Path, r.Verdict, r.Matched, r.Golangci.Findings, r.Vxc.Findings, classList(r.Classes),
+			r.Repo, r.Stars, configLabel(r.ConfigVersion), r.GoFiles, r.Path, verdict, r.Matched, r.Golangci.Findings, r.Vxc.Findings, classList(r.Classes),
 			fmtFiles(r), secs(r.Golangci.LintWallMs), secs(r.Vxc.LintWallMs),
 			secs(r.Golangci.LintCPUMs), secs(r.Vxc.LintCPUMs), mib(r.Golangci.LintRSSKiB), mib(r.Vxc.LintRSSKiB))
 	}

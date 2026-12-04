@@ -44,7 +44,8 @@
         "lintRssKiB": {"type": "integer", "description": "Peak resident memory of the lint step: the larger of the largest process and the sum over its process group."},
         "fmtWallMs": {"type": "integer"},
         "errors": {"type": "integer"},
-        "formatterFindings": {"type": "integer"}
+        "formatterFindings": {"type": "integer"},
+        "typecheckFindings": {"type": "integer", "minimum": 0, "description": "Load or typecheck diagnostics included in findings, even when shared by both tools. Missing on historical records."}
       }
     },
     "class": {

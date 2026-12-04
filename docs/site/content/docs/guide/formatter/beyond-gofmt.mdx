@@ -18,6 +18,10 @@ vxfmt has no style of its own. Everything it does to a file is what one of five 
 
 A file is parsed once. On that tree vxfmt checks that goimports would add, remove and reorder nothing and that gci's import block is already in place, applies gofumpt's rules (or gofmt's `-s`) and prints once. When the print equals the input, the file is done. Any other file goes through each formatter in turn, as the commands do. The single pass only ever says "unchanged"; a fuzz test checks it against the plain chain.
 
+## The token check
+
+With only gofmt, or only gofumpt, enabled, an already formatted file is proved with the project's own parser and printer before the `go/printer` pipeline runs. The output is the same and the work is smaller. `-token-check=false` turns it off to compare or to rule it out.
+
 ## Proof of compatibility
 
 - gofmt's own testdata, gofumpt's test scripts, gci's and goimports' test tables run through vxfmt.

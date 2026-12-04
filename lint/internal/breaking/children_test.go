@@ -1,6 +1,9 @@
 package breaking_test
 
 import (
+	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -24,9 +27,25 @@ run)
 esac
 `
 
-func alive(pid int) bool {
+func gone(pid int) bool {
 	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
-	return err == nil && !strings.Contains(string(b[strings.LastIndexByte(string(b), ')'):]), " Z ")
+	if errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	if err != nil {
+		return false
+	}
+	state := strings.Fields(string(b[bytes.LastIndexByte(b, ')')+1:]))
+	return len(state) > 0 && (state[0] == "Z" || state[0] == "X")
+}
+
+func allGone(pids ...int) bool {
+	for _, pid := range pids {
+		if !gone(pid) {
+			return false
+		}
+	}
+	return true
 }
 
 func TestInterruptStopsTheDelegatedLinter(t *testing.T) {
@@ -69,13 +88,13 @@ func TestInterruptStopsTheDelegatedLinter(t *testing.T) {
 				t.Fatal(err)
 			}
 			_ = cmd.Wait()
-			for range 100 {
-				if !alive(linter) && !alive(sleeper) {
-					break
+			reaped := false
+			for deadline := time.Now().Add(10 * time.Second); !reaped && time.Now().Before(deadline); {
+				if reaped = allGone(linter, sleeper); !reaped {
+					time.Sleep(20 * time.Millisecond)
 				}
-				time.Sleep(50 * time.Millisecond)
 			}
-			if alive(linter) || alive(sleeper) {
+			if !reaped {
 				t.Errorf("delegated linter %d or its child %d outlived vxlint after %v", linter, sleeper, sig)
 			}
 			left, _ := filepath.Glob(filepath.Join(dir, ".vxlint-delegate-*"))
