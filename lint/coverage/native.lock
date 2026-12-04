@@ -18,6 +18,7 @@ noctx
 nolintlint
 nonamedreturns
 promlinter
+protogetter
 rowserrcheck
 sloglint
 spancheck

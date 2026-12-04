@@ -41,6 +41,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/nlreturn"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
 	"github.com/versatile-sh/vxc/lint/typed/native/promlinter"
+	"github.com/versatile-sh/vxc/lint/typed/native/protogetter"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1002"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1003"
@@ -460,6 +461,7 @@ var Linters = []Linter{
 	{Analyzer: unusedresult.Analyzer, Configure: govetflag.For(unusedresult.Analyzer)},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},
+	{Analyzer: protogetter.Analyzer, Configure: protogetter.Configure},
 	{Analyzer: promlinter.Analyzer, Configure: promlinter.Configure},
 	{Analyzer: testifylint.Analyzer, Configure: testifylint.Configure},
 	{Analyzer: modernize.Analyzer, Configure: modernize.Configure},

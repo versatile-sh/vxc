@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 11 | 36 | 0 | 0 | 0 | 47 |
-| typed linters | 18 | 44 | 0 | 0 | 6 | 68 |
+| typed linters | 19 | 43 | 0 | 0 | 6 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -100,7 +100,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | ginkgolinter | 57 | hosted | `typed ginkgolinter` | `github.com/nunnatsa/ginkgolinter` | v0.24.0 | MIT | A | TypesInfo |  |  |  | all 14 settings keys read through `typed-options` |
 | grouper | 57 | native | `decl-groups` | `github.com/leonklingele/grouper` | v1.1.2 | GPL-3.0 | A | Syntax |  |  |  | the eight *-require-* settings, read as golangci-lint reads a bool; generated files follow exclusions.generated (lax, strict or disable), as for every native rule; a related finding has the peer's text, 'grouper(related information): found here', and sorts after its main finding through port.Finding.IsRelated; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted |
 | gomodguard_v2 | 56 | hosted | `typed gomodguard_v2` | `github.com/ryancurrah/gomodguard/v2` | v2.1.3 | MIT | C | Syntax |  |  |  | every golangci-lint setting read through `typed-options` (allowed, blocked, local-replace-directives; module, version, match-type, reason, recommendations) |
-| protogetter | 54 | hosted | `typed protogetter` | `github.com/ghostiam/protogetter` | v1.0.1 | MIT | A | TypesInfo |  |  |  | `skip-generated-by`, `skip-files`, `skip-any-generated` (golangci-lint 2.15.0 reports the same with it on or off) and `replace-first-arg-in-append` read through `typed-options` |
+| protogetter | 54 | native | `typed protogetter` | `github.com/ghostiam/protogetter` | v1.0.1 | MIT | A | TypesInfo |  |  |  | `skip-generated-by`, `skip-files`, `skip-any-generated` (golangci-lint 2.15.0 reports the same with it on or off) and `replace-first-arg-in-append` read through `typed-options` |
 | gochecknoinits | 50 | native | `no-init` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  |  |
 | iface | 50 | hosted | `typed iface` | `github.com/uudashr/iface` | v1.5.3 | Apache-2.0 | C | TypesInfo |  |  |  | `enable` and `settings.unused.exclude` / `settings.unusedmethod.exclude` read through `typed-options`; every finding is prefixed with the analyzer name; the `nerd` flag of each analyzer is read as golangci-lint does |
 | lll | 49 | native | `max-line-length` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | line-length and tab-width; generated files follow exclusions.generated (lax, strict or disable), as for every native rule |
