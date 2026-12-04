@@ -586,6 +586,9 @@ div:has(> a > .repo-link) > a {
   user-select: none;
   pointer-events: none;
 }
+.dark .mascot {
+  filter: drop-shadow(0 0 1px var(--color-fd-foreground)) drop-shadow(0 0 1px var(--color-fd-foreground));
+}
 .display,
 .headline {
   display: flex;
