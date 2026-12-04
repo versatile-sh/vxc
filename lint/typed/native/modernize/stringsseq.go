@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/stringsseq.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/stringsseq.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -22,6 +22,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
+// StringsSeqAnalyzer is the stringsseq sub-analyzer of the modernize suite.
 var StringsSeqAnalyzer = &analysis.Analyzer{
 	Name: "stringsseq",
 	Doc:  analyzerutil.MustExtractDoc(doc, "stringsseq"),

@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/testingcontext.go; DO NOT EDIT.
+// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/testingcontext.go
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -29,6 +29,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
+// TestingContextAnalyzer is the testingcontext sub-analyzer of the modernize suite.
 var TestingContextAnalyzer = &analysis.Analyzer{
 	Name: "testingcontext",
 	Doc:  analyzerutil.MustExtractDoc(doc, "testingcontext"),
