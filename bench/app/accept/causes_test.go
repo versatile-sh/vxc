@@ -330,3 +330,31 @@ func TestReviveRuleOrderOfWeKnoraIsKnown(t *testing.T) {
 		}
 	}
 }
+
+func TestTypecheckRaceOfPhotoprismIsKnown(t *testing.T) {
+	const repo = "photoprism/photoprism"
+	const header = "fatal error: tensorflow/c/c_api.h: No such file or directory\n   20 | // #include \"tensorflow/c/c_api.h\"\n      |           ^~~~~~~~~~~~~~~~~~~~~~\ncompilation terminated."
+	const cgo = "(-: # github.com/wamuir/graft/tensorflow\n/home/runner/go/pkg/mod/github.com/wamuir/graft@v0.10.0/tensorflow/context.go:20:11: " + header + ")"
+	govips := finding("internal/thumb/filter.go", 4, 2, "typecheck", "could not import github.com/davidbyttow/govips/v2/vips (-: # github.com/davidbyttow/govips/v2/vips\n# [pkg-config --cflags  -- vips]\nPackage vips was not found in the pkg-config search path.)")
+	tensorflow := []Finding{
+		finding("internal/ai/tensorflow/image.go", 9, 5, "typecheck", "could not import github.com/wamuir/graft/tensorflow "+cgo),
+		finding("internal/ai/tensorflow/image.go", 10, 2, "typecheck", "could not import github.com/wamuir/graft/tensorflow/op (/home/runner/go/pkg/mod/github.com/wamuir/graft@v0.10.0/tensorflow/op/gradients.go:22:5: could not import github.com/wamuir/graft/tensorflow "+cgo+")"),
+		finding("internal/ai/tensorflow/image.go", 84, 2, "typecheck", "declared and not used: tensor"),
+	}
+	for name, tc := range map[string]struct {
+		repo, path   string
+		base, change []Finding
+		verdict      string
+	}{
+		"golangci-lint reports govips":            {repo, SideReadthrough, []Finding{govips}, tensorflow, verdictKnown},
+		"golangci-lint reports govips, migrate":   {repo, SideMigrate, []Finding{govips}, tensorflow, verdictKnown},
+		"golangci-lint reports the graft set":     {repo, SideReadthrough, tensorflow, tensorflow, verdictIdentical},
+		"another repository":                      {"o/n", SideReadthrough, []Finding{govips}, tensorflow, verdictDifferent},
+		"another import of the same package":      {repo, SideReadthrough, []Finding{govips}, []Finding{finding("internal/ai/tensorflow/image.go", 11, 2, "typecheck", "could not import github.com/wamuir/graft/other (x)")}, verdictDifferent},
+		"a graft line outside the typecheck race": {repo, SideReadthrough, nil, []Finding{finding("a.go", 1, 1, "govet", "could not import github.com/wamuir/graft/tensorflow (x)")}, verdictDifferent},
+	} {
+		if c := committedVerdict(t, tc.repo, tc.path, tc.base, tc.change); c.Verdict != tc.verdict {
+			t.Errorf("%s: verdict %s, want %s; classes %v", name, c.Verdict, tc.verdict, c.Classes)
+		}
+	}
+}

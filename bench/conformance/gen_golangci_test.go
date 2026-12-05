@@ -11,7 +11,7 @@ func golangci(name, category, tags, rules, summary string, files ...string) gen 
 }
 
 func golangciScenarios() []gen {
-	return concat(noInitScenarios(), forbidCallScenarios(), denyImportScenarios(), nolintScenarios(), lintEdgeScenarios(), hostedScenarios(), unappliedKeyScenarios(), wrapcheckScenarios(), missingLinterScenarios(), uniqPairScenarios(), wslV5Scenarios())
+	return concat(noInitScenarios(), forbidCallScenarios(), denyImportScenarios(), nolintScenarios(), lintEdgeScenarios(), hostedScenarios(), unappliedKeyScenarios(), wrapcheckScenarios(), missingLinterScenarios(), uniqPairScenarios(), wslV5Scenarios(), typecheckCgoScenarios())
 }
 
 func concat(lists ...[]gen) []gen {
@@ -393,4 +393,18 @@ func unappliedKeyScenarios() []gen {
 		out = append(out, g)
 	}
 	return out
+}
+
+func typecheckCgoScenarios() []gen {
+	g := golangci("typecheck/cgo-missing-header-imports", Finding, "typecheck cgo", "",
+		"a package importing a dependency whose cgo header is missing, and a package of that dependency that imports it: both imports are typecheck findings on both",
+		".golangci.yml", "version: \"2\"\nlinters:\n  default: none\n  enable: [govet]\n",
+		"go.mod", "module example.com/m\n\ngo 1.24\n\nrequire example.com/tf v0.0.0\n\nreplace example.com/tf => ./tf\n",
+		"img/img.go", "package img\n\nimport (\n\ttf \"example.com/tf\"\n\t\"example.com/tf/op\"\n)\n\n// Run builds a tensor.\nfunc Run() int {\n\ttensor, _ := tf.NewTensor(1)\n\n\treturn op.Const(tensor)\n}\n",
+		"tf/go.mod", "module example.com/tf\n\ngo 1.24\n",
+		"tf/tf.go", "package tf\n\n// #include \"tensorflow/c/c_api.h\"\nimport \"C\"\n\n// DataType is a tensor type.\ntype DataType C.TF_DataType\n\n// NewTensor makes a tensor.\nfunc NewTensor(v any) (int, error) { return 0, nil }\n",
+		"tf/op/op.go", "package op\n\nimport tf \"example.com/tf\"\n\n// Const makes a constant.\nfunc Const(v any) int {\n\tn, _ := tf.NewTensor(v)\n\n\treturn n\n}\n")
+	g.files = g.files[2:]
+	g.args = "-rules none -typed govet"
+	return []gen{g}
 }

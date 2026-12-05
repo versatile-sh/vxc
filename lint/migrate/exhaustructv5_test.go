@@ -62,3 +62,31 @@ func TestExhaustructV5SettingsGolangciLintRefusesStayDelegated(t *testing.T) {
 		})
 	}
 }
+
+func TestExhaustructV5RunsNativelyForAV1EnableAll(t *testing.T) {
+	res, err := migrateConfigFile(t, "linters:\n  enable-all: true\n  disable: [exhaustruct, wsl]\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasItem(res, "exhaustruct_v5", migrate.Migrated) || slices.Contains(res.Delegate, "exhaustruct_v5") || !strings.Contains(res.Config, "- exhaustruct_v5\n") {
+		t.Fatalf("a v1 enable-all does not run exhaustruct_v5 natively, as golangci-lint migrate's default: all does: %+v", res)
+	}
+}
+
+func TestExhaustructV5NamedByAV1ConfigStaysDelegated(t *testing.T) {
+	for name, cfg := range map[string]string{
+		"enable":     "linters:\n  disable-all: true\n  enable: [exhaustruct_v5]\n",
+		"enable-all": "linters:\n  enable-all: true\n  enable: [exhaustruct_v5]\n",
+		"settings":   "linters:\n  enable-all: true\nlinters-settings:\n  exhaustruct_v5:\n    explicit-mode: true\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			res, err := migrateConfigFile(t, cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !hasItem(res, "exhaustruct_v5", migrate.Unsupported) || !slices.Contains(res.Delegate, "exhaustruct_v5") {
+				t.Fatalf("a v1 config naming exhaustruct_v5 stopped delegating it: %+v", res)
+			}
+		})
+	}
+}
