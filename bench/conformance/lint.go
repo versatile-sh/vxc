@@ -162,8 +162,8 @@ func Vxlint(base []string, bin string) Side {
 	}
 }
 
-// GolangciLint is the golangci-lint side: the scenario's .golangci.yml or one built from its rules' shared settings. A
-// typecheck issue is a finding, its text split into lines as vxlint prints it; a logged error is the error class.
+// GolangciLint is the golangci-lint side: the scenario's .golangci.yml (migrated first when tagged v1-config) or one built
+// from its rules' shared settings. A typecheck issue is a finding, split into lines as vxlint prints it; a logged error is the error class.
 func GolangciLint(base []string) Side {
 	return Side{
 		Name:    "golangci-lint",
@@ -178,6 +178,15 @@ func GolangciLint(base []string) Side {
 				}
 			}
 			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
+			if slices.Contains(s.Tags, "v1-config") {
+				r, err := command(ctx, dir, env, "golangci-lint", "migrate", "--skip-validation", "-c", cfg)
+				if err != nil {
+					return Observation{}, err
+				}
+				if r.exit != 0 {
+					return Observation{}, fmt.Errorf("golangci-lint migrate exited %d: %s", r.exit, r.stderr)
+				}
+			}
 			if slices.Contains(s.Tags, "output-format") {
 				return golangciRaw(ctx, dir, env, cfg, s)
 			}

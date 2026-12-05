@@ -69,10 +69,18 @@ func wslV5SettingScenarios() []gen {
 }
 
 func wslV5Scenarios() []gen {
-	return append(wslV5SettingScenarios(), wslV5Set([]wslV5Case{
+	return append(append(wslV5SettingScenarios(), wslV5V1Scenarios()...), wslV5Set([]wslV5Case{
 		{"cuddled-if", "func F(x int) int {\n\ty := x\n\tz := y + 1\n\tif z > 0 {\n\t\treturn z\n\t}\n\n\treturn 0\n}\n", "two assignments cuddled with an if"},
 		{"leading", "func F() {\n\n\t_ = 1\n}\n", "a block that starts with a blank line"},
 	}, []wslV5Case{
 		{"spaced", "func F(x int) int {\n\ty := x\n\n\tif y > 0 {\n\t\treturn y\n\t}\n\n\treturn 0\n}\n", "blank lines between the groups"},
 	})...)
+}
+
+func wslV5V1Scenarios() []gen {
+	const src = "package m\n\n// T is a pair.\ntype T struct {\n\tA int\n\tB int\n}\n\n// F returns a T with one field set.\nfunc F(n int) T {\n\tif n > 0 {\n\t\tn++\n\t}\n\treturn T{A: n}\n}\n"
+	const cfg = "output:\n  show-stats: true\nlinters:\n  enable-all: true\n  disable:\n    - wsl\n    - exhaustruct\n    - nlreturn\n"
+	return []gen{golangci("wsl_v5/v1-enable-all-exhaustruct-same-line", Finding, "wsl_v5 native read-through v1-config", "",
+		"a v1 config with enable-all: exhaustruct_v5 runs as after golangci-lint migrate, and its finding is the one uniq-by-line keeps over wsl_v5's on the line",
+		".golangci.yml", cfg, "a.go", src)}
 }

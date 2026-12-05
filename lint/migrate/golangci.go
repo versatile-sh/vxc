@@ -195,11 +195,12 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			st, note := Migrated, ""
 			s := d.obj(settings, name)
 			if name == "exhaustruct_v5" {
-				if why := exhaustructV5Delegated(v2, s); why != "" {
-					if v2 || slices.Contains(sel.enable, name) || settings[name] != nil {
-						p.add(source, name, "", Unsupported, why)
-						p.delegate = append(p.delegate, name)
-					}
+				why, delegated := exhaustructV5Kept(v2, slices.Contains(sel.enable, name) || settings[name] != nil, d.flagStrict(linters, "enable-all"), s)
+				if delegated {
+					p.add(source, name, "", Unsupported, why)
+					p.delegate = append(p.delegate, name)
+				}
+				if why != "" {
 					handled[name] = true
 					continue
 				}
@@ -565,6 +566,11 @@ func gitRoot(dir string) string {
 			return dir
 		}
 	}
+}
+
+func exhaustructV5Kept(v2, named, enableAll bool, s map[string]any) (string, bool) {
+	why := exhaustructV5Delegated(v2 || (!named && enableAll), s)
+	return why, why != "" && (v2 || named)
 }
 
 func exhaustructV5Delegated(v2 bool, s map[string]any) string {

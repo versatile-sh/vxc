@@ -1,0 +1,34 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wsl_v5 native read-through v1-config
+summary: a v1 config with enable-all: exhaustruct_v5 runs as after golangci-lint migrate, and its finding is the one uniq-by-line keeps over wsl_v5's on the line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  enable-all: true
+  disable:
+    - wsl
+    - exhaustruct
+    - nlreturn
+-- a.go --
+package m
+
+// T is a pair.
+type T struct {
+	A int
+	B int
+}
+
+// F returns a T with one field set.
+func F(n int) T {
+	if n > 0 {
+		n++
+	}
+	return T{A: n}
+}
