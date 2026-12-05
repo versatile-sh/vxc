@@ -1,0 +1,11 @@
+---
+section: Fixed
+---
+
+## en
+
+- gci under a golangci-lint config, read directly or through `vxc migrate`: `sections` is decoded as golangci-lint 2.15.0 decodes it, onto its default list `[standard, default]`. A one-entry list keeps the default second entry (`[default]` empties the import block, as it does there), a `null` entry keeps the default at its position, a string is split at commas (`sections: default`), and a number or a boolean becomes its text. A version 1 file gets the same result as `golangci-lint migrate` followed by `run`. The `standard` section is golangci-lint 2.15.0's own table of standard packages, so an import the toolchain has and that table lacks, such as `simd/archsimd`, goes to `default` as it does there; `vxfmt -enable gci` takes it too, and `vxfmt migrate` and `vxc migrate` carry it as the new `settings.gci.golangci-standard`. Keys are read case-insensitively, as viper reads them (`Sections:`). A `sections` value golangci-lint cannot load (a date, a nested list, a map) and an invalid section stop vxfmt with golangci-lint's message and exit 3, instead of formatting with the defaults or exiting 2. Closes a separate change.
+
+## pt-br
+
+- gci sob uma config do golangci-lint, lida direto ou via `vxc migrate`: `sections` é decodificado como o golangci-lint 2.15.0 decodifica, sobre a lista padrão `[standard, default]`. Uma lista de uma entrada mantém a segunda entrada padrão (`[default]` esvazia o bloco de imports, como lá), uma entrada `null` mantém o padrão daquela posição, uma string é dividida nas vírgulas (`sections: default`), e um número ou booleano vira o seu texto. Um arquivo de versão 1 dá o mesmo resultado que `golangci-lint migrate` seguido de `run`. A seção `standard` é a tabela de pacotes padrão do próprio golangci-lint 2.15.0, então um import que o toolchain tem e essa tabela não, como `simd/archsimd`, vai para `default` como lá; o `vxfmt -enable gci` também a usa, e o `vxfmt migrate` e o `vxc migrate` a levam como o novo `settings.gci.golangci-standard`. As chaves são lidas sem distinguir maiúsculas, como o viper as lê (`Sections:`). Um valor de `sections` que o golangci-lint não carrega (uma data, uma lista aninhada, um mapa) e uma seção inválida param o vxfmt com a mensagem do golangci-lint e saída 3, em vez de formatar com o padrão ou sair com 2. Closes a separate change.

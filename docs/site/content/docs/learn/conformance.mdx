@@ -78,14 +78,19 @@ A setting that vxlint accepts but never forwards passes every scenario that does
 
 - `inventory.json` lists every setting key, and every value of an enum key, that golangci-lint 2.15.0's JSON schema accepts for those linters. `TestInventoryIsCurrent` rebuilds it from the schema in the module cache and from `lint/coverage`.
 - The recorder runs golangci-lint on the linter's fixtures (golangci-lint's own testdata, the upstream testdata vendored in the repository, and `testdata/extra/<linter>.txtar`) twice per key: once without the key and once with a changed value, each enum value in turn. When the output differs, the key is live, and the smallest fixture package that shows the difference is stored as a scenario under `scenarios/<linter>/`, with golangci-lint's output in its `@recorded` member. `coverage.json` maps each key to its scenario.
+- A linter's `Cases` in `probe.go` are recordings the schema does not reach: a value of another YAML type, a `null` item, a value the default hides. Each names its settings and one package of `testdata/cases/<linter>.txtar`, and is stored as `scenarios/<linter>/case-<name>.txtar`. A case marked `Native` is replayed with `-delegate=false`, so it passes only when vxlint matches golangci-lint without starting it.
+- The gci `sections` decoding has its own differential guard in `fmt/app`: every value kind the YAML, TOML and JSON decoders produce, as a scalar and at each index of a list of one to three items, in version 1 and version 2 configs, run through golangci-lint 2.15.0 and vxfmt, comparing exit code, standard error and the formatted file. The peer side is recorded in `fmt/app/testdata/gcisections.json` by `cd fmt && go test ./app -run TestGciSectionsMatchGolangciLint -record`, with golangci-lint 2.15.0 on `PATH`; the normal test replays it offline.
 - `TestRecordingsMatchVxlint` builds vxlint and runs it on every recording, offline, and fails when its output differs. `TestEveryPointIsCoveredOrAllowlisted` fails when a key is neither covered nor listed with a reason in `allowlist.txt`, and when a listed key is covered: the list only shrinks. `known.txt` lists the recordings vxlint does not match yet.
 
-Record again after adding a fixture, a probe value in `probe.go` or a linter (needs golangci-lint 2.15.0; not part of the normal tests):
+Record again after adding a fixture, a probe value or a case in `probe.go`, or a linter (needs golangci-lint 2.15.0; not part of the normal tests):
 
 ```
 cd bench && go test ./conformance/optionparity -run '^TestRecord$' -record [-linters wsl_v5,gci]
 cd bench && go test ./conformance/optionparity -run Inventory -update     # after a golangci-lint bump
+cd bench && go test ./conformance/optionparity -run GciStandard -update   # after a golangci-lint bump
 ```
+
+The second `-update` rewrites `fmt/gomod/golangci-std.txt`, the standard packages gci knows inside golangci-lint 2.15.0. vxfmt uses that table for the `standard` section when it reads a golangci-lint config, and `TestGciStandardTableIsThePeers` fails when the file is not the table in golangci-lint's module.
 
 ## What it found
 

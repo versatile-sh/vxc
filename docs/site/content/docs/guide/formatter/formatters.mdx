@@ -131,6 +131,7 @@ Sorts imports into sections and keeps the sections in a fixed order, which goimp
 | `settings.gci.no-lex-order` | `false` | Do not sort custom sections by name | `formatters.settings.gci.no-lex-order` |
 | `settings.gci.no-inline-comments` | `false` | Drop the comment on an import's line | `formatters.settings.gci.no-inline-comments` |
 | `settings.gci.no-prefix-comments` | `false` | Drop the comments above an import | `formatters.settings.gci.no-prefix-comments` |
+| `settings.gci.golangci-standard` | `false` | `true` matches `standard` against golangci-lint 2.15.0's table of standard packages instead of the toolchain's; `vxfmt migrate` sets it | none: golangci-lint always uses its table |
 
 ```yaml title="vxc.yml"
 fmt:

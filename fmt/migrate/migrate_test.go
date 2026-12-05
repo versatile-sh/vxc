@@ -311,7 +311,7 @@ func TestMigrateDropsTheGciKeysGolangciLintV2DoesNotRead(t *testing.T) {
 			notes = append(notes, n.Status+" "+n.Setting)
 		}
 	}
-	if want := []string{"migrated settings.gci.skip-generated", "migrated settings.gci"}; !slices.Equal(notes, want) {
+	if want := []string{"migrated settings.gci.skip-generated", "migrated settings.gci", "migrated settings.gci.golangci-standard"}; !slices.Equal(notes, want) {
 		t.Errorf("notes = %v, want %v", notes, want)
 	}
 }
@@ -325,5 +325,143 @@ func TestMigrateV1KeepsAnUnreadGciKeyPartial(t *testing.T) {
 	}
 	if !slices.ContainsFunc(res.Notes, func(n migrate.Note) bool { return n.Status == "partial" && n.Setting == "settings.gci" }) {
 		t.Errorf("notes = %+v, want settings.gci partial", res.Notes)
+	}
+}
+
+func migratedGciSections(t *testing.T, golangci string) ([]string, *migrate.Result) {
+	t.Helper()
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", golangci)
+	res, err := migrate.Migrate(migrate.Find(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Parse([]byte(res.Config))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg.Settings.Gci.Sections, res
+}
+
+const (
+	v2GciSections = "version: \"2\"\nformatters:\n  enable: [gci]\n  settings:\n    gci:\n      sections: "
+	v1GciSections = "linters:\n  enable: [gci]\nlinters-settings:\n  gci:\n    sections: "
+)
+
+func TestMigrateDecodesGciSectionsOntoTheDefaultListAsGolangciLintDoes(t *testing.T) {
+	for in, want := range map[string][]string{
+		"[default]":                         {"default", "default"},
+		"[standard]":                        {"standard", "default"},
+		"[prefix(example.com)]":             {"prefix(example.com)", "default"},
+		"[default, standard]":               {"default", "standard"},
+		"[standard, default, blank]":        {"standard", "default", "blank"},
+		"[default, null]":                   {"default", "default"},
+		"[null, default]":                   {"standard", "default"},
+		"[null]":                            {"standard", "default"},
+		"[default, null, standard]":         {"default", "default", "standard"},
+		"[default, standard, null]":         nil,
+		`[""]`:                              nil,
+		`[bogus, ""]`:                       nil,
+		"[]":                                nil,
+		"~":                                 nil,
+		"{}":                                nil,
+		`""`:                                nil,
+		"default":                           {"default", "default"},
+		`"default,standard"`:                {"default", "standard"},
+		`"prefix(example.com),default,dot"`: {"prefix(example.com)", "default", "dot"},
+		`"default, standard"`:               {"default", " standard"},
+		"[1]":                               {"1", "default"},
+		"[true]":                            {"1", "default"},
+		"[default, false]":                  {"default", "0"},
+		"[1.5]":                             {"1.5", "default"},
+		"7":                                 {"7", "default"},
+		"true":                              {"1", "default"},
+	} {
+		got, res := migratedGciSections(t, v2GciSections+in+"\n")
+		if !slices.Equal(got, want) {
+			t.Errorf("sections %s migrated to %q, want %q", in, got, want)
+		}
+		if slices.ContainsFunc(res.Notes, func(n migrate.Note) bool { return n.Status == "partial" }) {
+			t.Errorf("sections %s: notes = %+v, want none partial", in, res.Notes)
+		}
+	}
+}
+
+func TestMigrateV1DecodesGciSectionsAsGolangciLintMigrateThenRun(t *testing.T) {
+	for in, want := range map[string][]string{
+		"[default]":                  {"default", "default"},
+		"[standard, default, blank]": {"standard", "default", "blank"},
+		"[default, null]":            nil,
+		"[null, default]":            nil,
+		"[null]":                     nil,
+		"default":                    {"default", "default"},
+		`"default,standard"`:         {"default", "standard"},
+		"[true]":                     {"1", "default"},
+		"[]":                         nil,
+	} {
+		got, res := migratedGciSections(t, v1GciSections+in+"\n")
+		if !slices.Equal(got, want) {
+			t.Errorf("v1 sections %s migrated to %q, want %q", in, got, want)
+		}
+		if slices.ContainsFunc(res.Notes, func(n migrate.Note) bool { return n.Status == "partial" }) {
+			t.Errorf("v1 sections %s: notes = %+v, want none partial", in, res.Notes)
+		}
+	}
+}
+
+func TestMigrateRefusesGciSectionsGolangciLintCannotLoad(t *testing.T) {
+	const viper = "can't load config: can't unmarshal config by viper (flags, file): "
+	const v1 = "decoding configuration file: decoding failed due to the following error(s):\n\n"
+	for in, text := range map[string]string{
+		v2GciSections + "[[default]]": viper + "1 error(s) decoding:\n\n* 'formatters.settings.gci.sections[0]' expected type 'string', got unconvertible type '[]interface {}', value: '[default]'",
+		v2GciSections + "{a: b}":      viper + "1 error(s) decoding:\n\n* 'formatters.settings.gci.sections[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[a:b]'",
+		v2GciSections + "[2020-01-02, {}]": viper + "2 error(s) decoding:\n\n" +
+			"* 'formatters.settings.gci.sections[0]' expected type 'string', got unconvertible type 'time.Time', value: '2020-01-02 00:00:00 +0000 UTC'\n" +
+			"* 'formatters.settings.gci.sections[1]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[]'",
+		v1GciSections + "{a: null}":    v1 + "'linters-settings.gci.sections[0]' expected type 'string', got unconvertible type 'map[string]interface {}'",
+		v1GciSections + "[2020-01-02]": v1 + "'linters-settings.gci.sections[0]' expected type 'string', got unconvertible type 'time.Time'",
+		"version: \"2\"\nformatters:\n  enable: [gofmt]\n  settings:\n    gci:\n      sections: [2020-01-02]": viper + "1 error(s) decoding:\n\n* 'formatters.settings.gci.sections[0]' expected type 'string', got unconvertible type 'time.Time', value: '2020-01-02 00:00:00 +0000 UTC'",
+	} {
+		dir := t.TempDir()
+		write(t, dir, ".golangci.yml", in+"\n")
+		_, err := migrate.Migrate(migrate.Find(dir))
+		le := (*migrate.LoadError)(nil)
+		if !errors.As(err, &le) || le.Text != text || le.Migrate != strings.HasPrefix(in, "linters") {
+			t.Errorf("%s: golangci-lint refuses to load it with\n%s\ngot %#v", in, text, err)
+		}
+	}
+}
+
+func TestMigrateReadsGciSectionsOfNullLeavesAsViperOmitsThem(t *testing.T) {
+	got, res := migratedGciSections(t, v2GciSections+"{a: null}\n")
+	if got != nil || slices.ContainsFunc(res.Notes, func(n migrate.Note) bool { return n.Status != "migrated" }) {
+		t.Errorf("sections {a: null} migrated to %q with notes %+v, want the defaults and every note migrated", got, res.Notes)
+	}
+}
+
+func TestMigrateFoldsKeysAsViperDoes(t *testing.T) {
+	for _, in := range []string{
+		"Version: \"2\"\nFormatters:\n  Enable: [gci]\n  Settings:\n    GCI:\n      Sections: [prefix(github.com)]\n",
+		"LINTERS:\n  ENABLE: [gci]\nLinters-Settings:\n  Gci:\n    SECTIONS: [prefix(github.com)]\n",
+	} {
+		got, _ := migratedGciSections(t, in)
+		if want := []string{"prefix(github.com)", "default"}; !slices.Equal(got, want) {
+			t.Errorf("%s: migrated to %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestMigrateCarriesGolangciLintsStandardTable(t *testing.T) {
+	for _, in := range []string{v2GciSections + "[standard]\n", v1GciSections + "[standard]\n"} {
+		dir := t.TempDir()
+		write(t, dir, ".golangci.yml", in)
+		res, err := migrate.Migrate(migrate.Find(dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := config.Parse([]byte(res.Config))
+		if err != nil || !cfg.Settings.Gci.GolangciStandard {
+			t.Errorf("%s: the migrated config must keep golangci-lint's standard table:\n%s%v", in, res.Config, err)
+		}
 	}
 }

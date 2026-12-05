@@ -79,6 +79,7 @@ type options struct {
 	workers        int
 	stdinName      string
 	enable         string
+	golangci       bool
 	stats          bool
 	list           bool
 	write          bool
@@ -91,6 +92,26 @@ type options struct {
 // Main runs vxfmt, or vxfmt migrate, with args; in is standard input, out and errOut the outputs, getenv the
 // process environment.
 func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string) string) error {
+	err := run(args, in, out, errOut, getenv)
+	if le := (*migrate.LoadError)(nil); errors.As(err, &le) {
+		terminated(errOut, le.Text, !le.Migrate)
+		return ErrFatal
+	}
+	return err
+}
+
+func terminated(errOut io.Writer, msg string, withError bool) {
+	if withError {
+		fmt.Fprintf(errOut, "Error: %s\n", msg)
+	}
+	fmt.Fprintf(errOut, "The command is terminated due to an error: %s\n", msg)
+}
+
+type gciSectionsError struct{ err error }
+
+func (e *gciSectionsError) Error() string { return "settings.gci: " + e.err.Error() }
+
+func run(args []string, in io.Reader, out, errOut io.Writer, getenv func(string) string) error {
 	if len(args) > 0 && args[0] == "migrate" {
 		return migrate.Run(args[1:], out, errOut)
 	}
@@ -142,6 +163,10 @@ func Main(args []string, in io.Reader, out, errOut io.Writer, getenv func(string
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
 	pipe, err := pipeline(cfg, proj, src, cfg.Path != "" || cfg.Enabled(config.Gci))
+	if gse := (*gciSectionsError)(nil); o.golangci && errors.As(err, &gse) {
+		terminated(errOut, "failed to create meta-formatter: gci: creating formatter: "+gse.err.Error(), true)
+		return ErrFatal
+	}
 	if err != nil {
 		return err
 	}
@@ -302,6 +327,13 @@ func loadConfig(o *options, errOut io.Writer) (*config.Config, error) {
 		}
 		cfg = &c
 	}
+	if o.golangci {
+		cwd, err := os.Getwd()
+		if err != nil {
+			return nil, err
+		}
+		return cfg, golangciLocalModule(cfg, cwd)
+	}
 	return cfg, nil
 }
 
@@ -327,17 +359,18 @@ func chooseConfig(o *options, errOut io.Writer) (*config.Config, string, error) 
 		return config.Default(), "none: gofmt", err
 	}
 	if !src.Found {
-		return golangciFormatters(cwd, top)
+		return golangciFormatters(o, cwd, top)
 	}
 	c, err := config.ParseSection(src.Section)
 	return c, src.Section.String(), err
 }
 
-func golangciFormatters(cwd, top string) (*config.Config, string, error) {
+func golangciFormatters(o *options, cwd, top string) (*config.Config, string, error) {
 	path, err := kitconfig.Nearest(cwd, top, migrate.Names)
 	if err != nil || path == "" {
 		return config.Default(), "none: gofmt", err
 	}
+	o.golangci = true
 	res, err := migrate.MigrateFmt(path)
 	if err != nil {
 		return nil, "", err
@@ -346,7 +379,7 @@ func golangciFormatters(cwd, top string) (*config.Config, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	return c, "golangci-lint config, formatters read natively: " + path, golangciLocalModule(c, cwd)
+	return c, "golangci-lint config, formatters read natively: " + path, nil
 }
 
 func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn bool) (*format.Pipeline, error) {
@@ -381,9 +414,13 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn b
 		}
 		parsed, err := yc.Parse()
 		if err != nil {
-			return nil, fmt.Errorf("settings.gci: %w", err)
+			return nil, &gciSectionsError{err}
 		}
-		format.ToolchainStandard(parsed, gomod.CachedStdPackages(proj.Env.GOROOT, src.Index.Dir))
+		if s.Gci.GolangciStandard {
+			format.StandardSection(parsed, gomod.GolangciStdPackages())
+		} else {
+			format.StandardSection(parsed, gomod.CachedStdPackages(proj.Env.GOROOT, src.Index.Dir))
+		}
 		p.Gci = parsed
 	}
 	if cfg.Enabled(config.Golines) {
@@ -607,8 +644,7 @@ func (r *runner) files(paths []string) error {
 		var pe *format.ParseError
 		if errors.As(res.err, &pe) {
 			if !fatal {
-				msg := "failed to process files: failed to parse file: " + pe.Error()
-				fmt.Fprintf(r.errOut, "Error: %s\nThe command is terminated due to an error: %s\n", msg, msg)
+				terminated(r.errOut, "failed to process files: failed to parse file: "+pe.Error(), true)
 			}
 			fatal = true
 			continue

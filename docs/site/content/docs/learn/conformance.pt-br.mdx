@@ -86,7 +86,7 @@ mise run conform -- -out /tmp/conform        # also writes conformance.json and 
 
 `mise run conform` precisa de todos os pares na versão fixada (as fixações estão em `mise.toml`); um par ausente ou em outra versão faz a execução falhar em vez de ser ignorado. `mise run check` executa `mise run conform:fast`, todos os cenários exceto os marcados como `slow`, em cerca de 25 segundos; a suíte inteira leva cerca de 35 segundos.
 
-{/* i18n-section:e169dd92ba16 */}
+{/* i18n-section:d1cc56471e6e */}
 
 ## Paridade de opções
 
@@ -94,14 +94,19 @@ Uma configuração que o vxlint aceita mas nunca repassa passa em todo cenário 
 
 - `inventory.json` lista cada chave de configuração, e cada valor de uma chave enum, que o schema JSON do golangci-lint 2.15.0 aceita para esses linters. `TestInventoryIsCurrent` o reconstrói a partir do schema no cache de módulos e de `lint/coverage`.
 - O gravador roda o golangci-lint nas fixtures do linter (os testdata do próprio golangci-lint, os testdata do upstream copiados no repositório e `testdata/extra/<linter>.txtar`) duas vezes por chave: uma sem a chave e outra com um valor alterado, cada valor de enum por vez. Quando a saída muda, a chave está viva, e o menor pacote de fixture que mostra a diferença é gravado como cenário em `scenarios/<linter>/`, com a saída do golangci-lint no membro `@recorded`. `coverage.json` liga cada chave ao seu cenário.
+- Os `Cases` de um linter em `probe.go` são gravações que o schema não alcança: um valor de outro tipo YAML, um item `null`, um valor que o padrão esconde. Cada um nomeia sua configuração e um pacote de `testdata/cases/<linter>.txtar`, e é gravado como `scenarios/<linter>/case-<name>.txtar`. Um caso marcado `Native` é reproduzido com `-delegate=false`, então só passa quando o vxlint iguala o golangci-lint sem iniciá-lo.
+- A decodificação de `sections` do gci tem a sua própria guarda diferencial em `fmt/app`: cada tipo de valor que os decodificadores de YAML, TOML e JSON produzem, como escalar e em cada índice de uma lista de um a três itens, em configs de versão 1 e versão 2, passa pelo golangci-lint 2.15.0 e pelo vxfmt, comparando o código de saída, a saída de erro e o arquivo formatado. O lado do par é gravado em `fmt/app/testdata/gcisections.json` por `cd fmt && go test ./app -run TestGciSectionsMatchGolangciLint -record`, com o golangci-lint 2.15.0 no `PATH`; o teste normal o reproduz offline.
 - `TestRecordingsMatchVxlint` compila o vxlint e o roda em cada gravação, offline, e falha quando a saída difere. `TestEveryPointIsCoveredOrAllowlisted` falha quando uma chave não está coberta nem listada com um motivo em `allowlist.txt`, e quando uma chave listada está coberta: a lista só diminui. `known.txt` lista as gravações que o vxlint ainda não reproduz.
 
-Grave de novo depois de adicionar uma fixture, um valor de sonda em `probe.go` ou um linter (precisa do golangci-lint 2.15.0; não faz parte dos testes normais):
+Grave de novo depois de adicionar uma fixture, um valor de sonda ou um caso em `probe.go`, ou um linter (precisa do golangci-lint 2.15.0; não faz parte dos testes normais):
 
 ```
 cd bench && go test ./conformance/optionparity -run '^TestRecord$' -record [-linters wsl_v5,gci]
 cd bench && go test ./conformance/optionparity -run Inventory -update     # after a golangci-lint bump
+cd bench && go test ./conformance/optionparity -run GciStandard -update   # after a golangci-lint bump
 ```
+
+O segundo `-update` reescreve `fmt/gomod/golangci-std.txt`, os pacotes padrão que o gci conhece dentro do golangci-lint 2.15.0. O vxfmt usa essa tabela para a seção `standard` quando lê uma config do golangci-lint, e `TestGciStandardTableIsThePeers` falha quando o arquivo não é a tabela do módulo do golangci-lint.
 
 {/* i18n-section:55972b7cb355 */}
 

@@ -20,9 +20,9 @@ func (stdSection) String() string { return section.StandardType }
 
 func (stdSection) Type() string { return section.StandardType }
 
-// ToolchainStandard makes gci's standard section of cfg match the toolchain's standard packages, std, instead of gci's
-// built-in list, which lacks packages added after it was generated (fmt/DIVERGENCES.md).
-func ToolchainStandard(cfg *gciconfig.Config, std map[string]bool) {
+// StandardSection makes gci's standard section of cfg match std, the toolchain's standard packages or golangci-lint's
+// table, instead of gci's built-in list, which lacks packages added after it was generated (fmt/DIVERGENCES.md).
+func StandardSection(cfg *gciconfig.Config, std map[string]bool) {
 	for i, s := range cfg.Sections {
 		if s.Type() == section.StandardType {
 			cfg.Sections[i] = stdSection{std}

@@ -1,0 +1,37 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gci
+summary: gci case sections-null-first
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      sections:
+          - null
+          - default
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-sorted/sorted.go --
+package sorted
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/x/y"
+)
+
+var _ = fmt.Sprint(os.Args, y.A)
+-- @recorded --
+class: clean
+0 issues.

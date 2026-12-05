@@ -1,0 +1,38 @@
+Fixtures of the gci cases: an import block out of order, one that is formatted as gci formats it with the default
+settings, and one that imports a package of the toolchain golangci-lint's standard table does not list.
+-- tail/tail.go --
+package tail
+
+import (
+	"os"
+	"github.com/x/y"
+	"example.com/m/x-tail/z"
+	"fmt"
+)
+
+var _ = fmt.Sprint(os.Args, y.A, z.B)
+-- tail/z/z.go --
+package z
+
+// B is a value.
+const B = 1
+-- sorted/sorted.go --
+package sorted
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/x/y"
+)
+
+var _ = fmt.Sprint(os.Args, y.A)
+-- simd/simd.go --
+package simd
+
+import (
+	"fmt"
+	"simd/archsimd"
+)
+
+var _ = fmt.Sprint(archsimd.Int8x16{})
