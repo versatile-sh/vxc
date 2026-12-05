@@ -331,6 +331,32 @@ func TestReviveRuleOrderOfWeKnoraIsKnown(t *testing.T) {
 	}
 }
 
+func TestReviveVarNamingOrderOfWeKnoraIsKnown(t *testing.T) {
+	const repo = "Tencent/WeKnora"
+	const allCaps = "var-naming: don't use ALL_CAPS in Go names; use CamelCase"
+	agentGolangci := Finding{File: "internal/application/service/agent_service.go", Line: 37, Col: 7, Linter: "revive", Rule: "var-naming", Message: allCaps}
+	agentVxc := Finding{File: agentGolangci.File, Line: 37, Col: 7, Linter: "revive", Rule: "exported", Message: "exported: exported const MAX_ITERATIONS should have comment or be unexported"}
+	chatGolangci := Finding{File: "internal/types/chat_manage.go", Line: 397, Col: 2, Linter: "revive", Rule: "var-naming", Message: allCaps}
+	chatVxc := Finding{File: chatGolangci.File, Line: 397, Col: 2, Linter: "revive", Rule: "exported", Message: "exported: exported const LOAD_HISTORY should have comment (or a comment on this block) or be unexported"}
+	otherNaming := Finding{File: agentGolangci.File, Line: 37, Col: 7, Linter: "revive", Rule: "var-naming", Message: "var-naming: var maxIds should be maxIDs"}
+	for name, tc := range map[string]struct {
+		repo, path   string
+		base, change []Finding
+		verdict      string
+	}{
+		"both pairs, readthrough":                  {repo, SideReadthrough, []Finding{agentGolangci, chatGolangci}, []Finding{agentVxc, chatVxc}, verdictKnown},
+		"both pairs, migrate":                      {repo, SideMigrate, []Finding{agentGolangci, chatGolangci}, []Finding{agentVxc, chatVxc}, verdictKnown},
+		"another var-naming message":               {repo, SideReadthrough, []Finding{otherNaming}, []Finding{agentVxc}, verdictDifferent},
+		"another var-naming message on vxc":        {repo, SideReadthrough, []Finding{agentVxc}, []Finding{otherNaming}, verdictDifferent},
+		"another repository":                       {"o/n", SideReadthrough, []Finding{agentGolangci}, []Finding{agentVxc}, verdictDifferent},
+		"a pair plus a line only golangci reports": {repo, SideReadthrough, []Finding{agentGolangci, chatGolangci}, []Finding{agentVxc}, verdictDifferent},
+	} {
+		if c := committedVerdict(t, tc.repo, tc.path, tc.base, tc.change); c.Verdict != tc.verdict {
+			t.Errorf("%s: verdict %s, want %s; classes %v", name, c.Verdict, tc.verdict, c.Classes)
+		}
+	}
+}
+
 func TestTypecheckRaceOfPhotoprismIsKnown(t *testing.T) {
 	const repo = "photoprism/photoprism"
 	const header = "fatal error: tensorflow/c/c_api.h: No such file or directory\n   20 | // #include \"tensorflow/c/c_api.h\"\n      |           ^~~~~~~~~~~~~~~~~~~~~~\ncompilation terminated."
