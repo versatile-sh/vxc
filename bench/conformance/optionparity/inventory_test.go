@@ -12,7 +12,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/coverage"
 )
 
-var update = flag.Bool("update", false, "rewrite inventory.json from golangci-lint's schema in the module cache")
+var update = flag.Bool("update", false, "rewrite inventory.json and fmt/gomod/golangci-std.txt from golangci-lint's module in the module cache")
 
 func modCache(t *testing.T) string {
 	t.Helper()

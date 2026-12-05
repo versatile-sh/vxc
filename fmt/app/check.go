@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"errors"
 	"go/build"
 	"go/parser"
 	"go/token"
@@ -29,6 +30,16 @@ import (
 )
 
 const unformattedMessage = "File is not properly formatted"
+
+// AnalyzerError is a formatter golangci-lint run cannot create from its settings: Text is the line it logs before it
+// exits with ExitStatus.
+type AnalyzerError struct{ Text string }
+
+// Error returns Text.
+func (e *AnalyzerError) Error() string { return e.Text }
+
+// ExitStatus is golangci-lint's exit status for a formatter it cannot create.
+func (e *AnalyzerError) ExitStatus() int { return 3 }
 
 // Check returns one finding per change the golangci-lint formatter name alone would make to each Go file under root,
 // placed as golangci-lint does, skipping generated files by the linters.exclusions.generated mode generated.
@@ -75,6 +86,9 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 		}
 	}
 	pipe, err := pipeline(cfg, proj, src, false)
+	if gse := (*gciSectionsError)(nil); errors.As(err, &gse) {
+		return nil, &AnalyzerError{Text: `level=error msg="[linter] ` + name + `: create analyzer: ` + gse.err.Error() + `"`}
+	}
 	if err != nil {
 		return nil, err
 	}

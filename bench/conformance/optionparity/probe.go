@@ -28,6 +28,17 @@ type Table struct {
 	Context map[string]map[string]any
 	// Values are the values to try for a leaf the schema gives no enum for, by its path.
 	Values map[string][]any
+	// Cases are recordings of settings no point of the schema reaches, by name: a value of another YAML type, a null
+	// item, a value the default hides, an import only the peer's own tables tell apart.
+	Cases map[string]Case
+}
+
+// Case is one recording outside the inventory: the settings and the package of testdata/cases/<linter>.txtar they run on.
+// A Native case replays with -delegate=false, so it passes only when vxlint matches golangci-lint without running it.
+type Case struct {
+	Unit     string
+	Settings map[string]any
+	Native   bool
 }
 
 // Probes are the probe tables of the linters the recorder covers; every other native linter is allowlisted.
@@ -117,6 +128,17 @@ var Probes = map[string]Table{
 		},
 		Values: map[string][]any{
 			"sections[]": {"prefix(example.com/m)", "prefix(github.com)", "prefix(golang.org)"},
+		},
+		Cases: map[string]Case{
+			"sections-one-standard":   {Unit: "tail", Settings: map[string]any{"sections": []any{"standard"}}, Native: true},
+			"sections-one-prefix":     {Unit: "tail", Settings: map[string]any{"sections": []any{"prefix(example.com)"}}, Native: true},
+			"sections-null-item":      {Unit: "sorted", Settings: map[string]any{"sections": []any{"default", nil}}},
+			"sections-null-first":     {Unit: "sorted", Settings: map[string]any{"sections": []any{nil, "default"}}},
+			"sections-scalar":         {Unit: "sorted", Settings: map[string]any{"sections": "default"}},
+			"sections-scalar-list":    {Unit: "tail", Settings: map[string]any{"sections": "prefix(example.com),default"}},
+			"sections-bool":           {Unit: "sorted", Settings: map[string]any{"sections": []any{true}}, Native: true},
+			"standard-table":          {Unit: "simd", Settings: map[string]any{"sections": []any{"standard"}}},
+			"standard-table-defaults": {Unit: "simd"},
 		},
 	},
 	"gofmt": {

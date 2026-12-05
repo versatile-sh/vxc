@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gci
+summary: gci case sections-one-prefix
+args: -delegate=false
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      sections:
+          - prefix(example.com)
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-tail/tail.go --
+package tail
+
+import (
+	"os"
+	"github.com/x/y"
+	"example.com/m/x-tail/z"
+	"fmt"
+)
+
+var _ = fmt.Sprint(os.Args, y.A, z.B)
+-- x-tail/z/z.go --
+package z
+
+// B is a value.
+const B = 1
+-- @recorded --
+class: findings
+x-tail/tail.go:4:1: File is not properly formatted (gci)
+	"os"
+^
+1 issues:
+* gci: 1

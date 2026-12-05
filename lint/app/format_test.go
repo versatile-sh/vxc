@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	fmtapp "github.com/versatile-sh/vxc/fmt/app"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/app"
 )
@@ -230,5 +231,19 @@ func TestEachFormatterReportsOnlyItsFirstFindingInAFile(t *testing.T) {
 	}
 	if got := strings.Count(out.String(), "File is not properly formatted"); got != 2 || !strings.Contains(out.String(), "m.go:3:1") || !strings.Contains(out.String(), "m.go:103:1") {
 		t.Fatalf("want the first finding of gofumpt and of gci, got: %s", out.String())
+	}
+}
+
+func TestAGciSectionGolangciLintCannotParseStopsNativelyAsGolangciLintRun(t *testing.T) {
+	marker := fakeGolangci(t)
+	dir := module(t)
+	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci]\n  settings:\n    gci:\n      sections: [true]\n"})
+	var out, errOut bytes.Buffer
+	code := app.Tool{Format: fmtapp.Check, Reproduced: fmtapp.Reproduced}.Main("vxlint", []string{dir}, &out, &errOut)
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("sections: [true] started a golangci-lint child")
+	}
+	if want := "level=error msg=\"[linter] gci: create analyzer: invalid params: 1\"\n"; code != 3 || errOut.String() != want {
+		t.Fatalf("golangci-lint run exits 3 with %q, got %d %q", want, code, errOut.String())
 	}
 }

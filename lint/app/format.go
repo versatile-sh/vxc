@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"io"
 	"slices"
 
@@ -78,6 +79,12 @@ func formatterNames(d *delegation) []string {
 
 func filterFormatted(wait func() ([]port.Finding, error), cfg *rules.Config, root string, names []string, ignoreNolint bool, led *ledger, errOut io.Writer) ([]port.Finding, error) {
 	found, err := wait()
+	if se, ok := errors.AsType[interface {
+		error
+		ExitStatus() int
+	}](err); ok {
+		return nil, configError{err: se, code: se.ExitStatus()}
+	}
 	if err != nil {
 		return nil, err
 	}

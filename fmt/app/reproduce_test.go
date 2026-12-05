@@ -26,7 +26,7 @@ func TestReproducedListsTheFormattersCheckReportsExactly(t *testing.T) {
 		{"gofumpt with extra-rules and a module path", "version: \"2\"\nformatters:\n  enable: [gofumpt]\n  settings:\n    gofumpt:\n      module-path: fx\n      extra-rules: true\n", nil, []string{"gofumpt"}},
 		{"a gci key golangci-lint v2 does not read", "version: \"2\"\nformatters:\n  enable: [gci, gofmt]\n  settings:\n    gci:\n      unknown-key: true\n      skip-generated: false\n", nil, []string{"gci", "gofmt"}},
 		{"gci sections without default", "version: \"2\"\nformatters:\n  enable: [gci, gofmt]\n  settings:\n    gci:\n      sections: [standard, prefix(fx)]\n      custom-order: true\n", nil, []string{"gofmt"}},
-		{"gci with an unknown section", "version: \"2\"\nformatters:\n  enable: [gci, gofmt]\n  settings:\n    gci:\n      sections: [standard, bogus, default]\n", nil, []string{"gofmt"}},
+		{"gci with an unknown section", "version: \"2\"\nformatters:\n  enable: [gci, gofmt]\n  settings:\n    gci:\n      sections: [standard, bogus, default]\n", nil, []string{"gci", "gofmt"}},
 		{"gci with a value of the wrong type", "version: \"2\"\nformatters:\n  enable: [gci, gofmt]\n  settings:\n    gci:\n      custom-order: [true]\n", nil, []string{"gofmt"}},
 		{"gitea's formatters with gci custom order and gofumpt extra", "version: \"2\"\nformatters:\n  enable: [gci, gofumpt]\n  settings:\n    gci:\n      custom-order: true\n      sections: [standard, prefix(gitea.dev), blank, default]\n    gofumpt:\n      extra:\n        group-params: true\n", nil, []string{"gci", "gofumpt"}},
 		{"a path mode vxfmt does not follow", "version: \"2\"\nrun:\n  relative-path-mode: gitroot\nformatters:\n  enable: [gci, gofmt]\n  exclusions:\n    paths: [a]\n", nil, nil},

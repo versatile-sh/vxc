@@ -90,6 +90,7 @@ settings:
     no-lex-order: false
     no-inline-comments: false
     no-prefix-comments: false
+    golangci-standard: false               # true: the standard section matches golangci-lint 2.15.0's table of standard packages, not the toolchain's (vxfmt migrate sets it)
   golines:
     max-len: 100                            # golines' defaults
     tab-len: 4

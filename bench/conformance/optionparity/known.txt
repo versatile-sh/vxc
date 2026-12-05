@@ -1,3 +1,2 @@
 # Recordings vxlint does not match yet, one per line: linter, scenario file name without .txtar, then the issue
 # and what differs. The gate fails on a recording that differs and is not listed, and on a listed one that matches.
-gci sections_=default #1349: with sections [default] alone, golangci-lint 2.15.0 (gci v0.13.7) deletes the standard imports of a block, which match no section, and reports the file; vxlint (gci v0.14.0) keeps them and reports nothing

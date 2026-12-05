@@ -132,7 +132,7 @@ formatters:
 
 Identidade: idêntico byte a byte ao goimports do `golang.org/x/tools` v0.53.0, com o `internal/imports` vendorizado; o golangci-lint 2.15.0 embute a v0.52.0. Um import ausente de um módulo fora da lista de build não é resolvido: o comando goimports também varre todo o cache de módulos. Veja [Recursos não suportados](/docs/guide/formatter/unsupported-features).
 
-{/* i18n-section:6e337f5614ee */}
+{/* i18n-section:d69a2484685a */}
 
 ## gci
 
@@ -145,6 +145,7 @@ Ordena os imports em seções e mantém as seções em uma ordem fixa, o que os 
 | `settings.gci.no-lex-order` | `false` | Não ordena as seções personalizadas pelo nome | `formatters.settings.gci.no-lex-order` |
 | `settings.gci.no-inline-comments` | `false` | Descarta o comentário na linha de um import | `formatters.settings.gci.no-inline-comments` |
 | `settings.gci.no-prefix-comments` | `false` | Descarta os comentários acima de um import | `formatters.settings.gci.no-prefix-comments` |
+| `settings.gci.golangci-standard` | `false` | `true` compara `standard` com a tabela de pacotes padrão do golangci-lint 2.15.0 em vez da do toolchain; o `vxfmt migrate` a define | nenhuma: o golangci-lint sempre usa a sua tabela |
 
 ```yaml title="vxc.yml"
 fmt:

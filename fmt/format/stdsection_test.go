@@ -43,7 +43,7 @@ func TestGciStandardSectionFollowsTheToolchain(t *testing.T) {
 			t.Fatal(err)
 		}
 		if toolchain {
-			format.ToolchainStandard(cfg, std)
+			format.StandardSection(cfg, std)
 		}
 		p := &format.Pipeline{Gci: cfg, Project: project(t, dir)}
 		res, err := p.File(context.Background(), name, []byte(mldsa), false, false)
@@ -83,5 +83,17 @@ func TestCachedStdPackagesMatchesTheWalk(t *testing.T) {
 	}
 	if got := gomod.CachedStdPackages(build.Default.GOROOT, ""); len(got) != len(want) {
 		t.Fatalf("without a directory: %d packages, want %d", len(got), len(want))
+	}
+}
+
+func TestGolangciStdPackagesIsTheTableOfTheRelease(t *testing.T) {
+	std := gomod.GolangciStdPackages()
+	if len(std) != 185 || !std["fmt"] || !std["crypto/mldsa"] || !std["arena"] || std[""] {
+		t.Fatalf("golangci-lint 2.15.0's table has 185 packages, fmt, crypto/mldsa and arena among them: got %d", len(std))
+	}
+	for _, p := range []string{"simd", "simd/archsimd", "builtin", "runtime/asan", "runtime/msan"} {
+		if std[p] {
+			t.Errorf("%s is not in golangci-lint 2.15.0's table", p)
+		}
 	}
 }

@@ -1,0 +1,36 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: read-through option-parity gci
+summary: gci case sections-bool
+args: -delegate=false
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      sections:
+          - true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-sorted/sorted.go --
+package sorted
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/x/y"
+)
+
+var _ = fmt.Sprint(os.Args, y.A)
+-- @recorded --
+class: error

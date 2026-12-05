@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -64,6 +65,31 @@ type Recorder struct {
 
 type fixture struct {
 	units map[string]map[string]string
+}
+
+func (f fixture) add(unit, rel, content string) {
+	if f.units[unit] == nil {
+		f.units[unit] = map[string]string{}
+	}
+	f.units[unit][unit+"/"+rel] = content
+}
+
+func (f fixture) addArchive(path string) error {
+	a, err := txtar.ParseFile(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, file := range a.Files {
+		unit, rel, ok := strings.Cut(file.Name, "/")
+		if !ok {
+			return fmt.Errorf("%s: %s is not in a package folder", path, file.Name)
+		}
+		f.add("x-"+unit, rel, string(file.Data))
+	}
+	return nil
 }
 
 func (f fixture) names() []string {
@@ -121,8 +147,39 @@ func (r *Recorder) Record(ctx context.Context, inv Inventory, names []string) (C
 		}
 		cov[name] = got
 		uncovered = append(uncovered, miss...)
+		if err := r.cases(ctx, l, t); err != nil {
+			return nil, nil, fmt.Errorf("%s: %w", name, err)
+		}
 	}
 	return cov, uncovered, nil
+}
+
+func (r *Recorder) cases(ctx context.Context, l Linter, t Table) error {
+	fx := fixture{units: map[string]map[string]string{}}
+	if err := fx.addArchive(filepath.Join(r.Dir, "testdata", "cases", l.Name+".txtar")); err != nil {
+		return err
+	}
+	for _, name := range slices.Sorted(maps.Keys(t.Cases)) {
+		c := t.Cases[name]
+		units := []string{"x-" + c.Unit}
+		if _, ok := fx.units[units[0]]; !ok {
+			return fmt.Errorf("case %s: no package %s in testdata/cases/%s.txtar", name, c.Unit, l.Name)
+		}
+		o, err := r.observe(ctx, l, c.Settings, fx, units)
+		if err != nil {
+			return err
+		}
+		a := archive(l, fmt.Sprintf("%s case %s", l.Name, name), c.Settings, fx, units, o)
+		if c.Native {
+			a.Comment = append(a.Comment, "args: -delegate=false\n"...)
+		}
+		scenario := l.Name + "/case-" + name
+		if err := os.WriteFile(filepath.Join(r.Dir, "scenarios", filepath.FromSlash(scenario)+".txtar"), txtar.Format(a), 0o600); err != nil {
+			return err
+		}
+		fmt.Fprintf(r.Log, "  case %s (%s) -> %s\n", name, o.Class, scenario)
+	}
+	return nil
 }
 
 type outcome struct {
@@ -226,7 +283,7 @@ func (r *Recorder) point(ctx context.Context, l Linter, t Table, fx fixture, pkg
 			}
 			ambiguous = ambiguous || amb
 			if !amb && !same(b, v) {
-				return outcome{point: p, status: Live, archive: archive(l, p, Live, pr.Variant, fx, units, v)}, nil
+				return outcome{point: p, status: Live, archive: archive(l, pointSummary(l, p, Live), pr.Variant, fx, units, v)}, nil
 			}
 		}
 	}
@@ -241,7 +298,7 @@ func (r *Recorder) point(ctx context.Context, l Linter, t Table, fx fixture, pkg
 				return outcome{}, err
 			}
 			if !amb {
-				return outcome{point: p, status: Default, archive: archive(l, p, Default, probes[0].Variant, fx, units, v)}, nil
+				return outcome{point: p, status: Default, archive: archive(l, pointSummary(l, p, Default), probes[0].Variant, fx, units, v)}, nil
 			}
 		}
 	}
@@ -355,12 +412,16 @@ func twoOnALine(o conformance.Observation) bool {
 
 var lineHead = regexp.MustCompile(`^([^\s:]+\.go:\d+)(:\d+)?: `)
 
-func archive(l Linter, p Point, status string, settings map[string]any, fx fixture, units []string, o conformance.Observation) *txtar.Archive {
+func pointSummary(l Linter, p Point, status string) string {
+	return fmt.Sprintf("%s %s is %s", l.Name, p.ID, status)
+}
+
+func archive(l Linter, summary string, settings map[string]any, fx fixture, units []string, o conformance.Observation) *txtar.Archive {
 	category := map[string]string{conformance.Clean: conformance.Success, conformance.Findings: conformance.Finding}[o.Class]
 	if category == "" {
 		category = conformance.Edge
 	}
-	header := fmt.Sprintf("tool: vxlint\npeers: golangci-lint\ncategory: %s\ntags: read-through option-parity %s\nsummary: %s %s is %s\n", category, l.Name, l.Name, p.ID, status)
+	header := fmt.Sprintf("tool: vxlint\npeers: golangci-lint\ncategory: %s\ntags: read-through option-parity %s\nsummary: %s\n", category, l.Name, summary)
 	a := &txtar.Archive{Comment: []byte(header)}
 	a.Files = append(a.Files, files(l, settings, fx, units)...)
 	var rec strings.Builder
@@ -498,12 +559,7 @@ func (r *Recorder) dropBroken(ctx context.Context, l Linter, fx fixture) (fixtur
 
 func (r *Recorder) fixture(name string, t Table) (fixture, error) {
 	fx := fixture{units: map[string]map[string]string{}}
-	add := func(unit, rel, content string) {
-		if fx.units[unit] == nil {
-			fx.units[unit] = map[string]string{}
-		}
-		fx.units[unit][unit+"/"+rel] = content
-	}
+	add := fx.add
 	if t.Upstream != "" {
 		dir := filepath.Join(r.ModCache, filepath.FromSlash(SchemaModule), "pkg", "golinters", t.Upstream, "testdata")
 		ents, err := os.ReadDir(dir)
@@ -542,17 +598,5 @@ func (r *Recorder) fixture(name string, t Table) (fixture, error) {
 			return fx, err
 		}
 	}
-	extra := filepath.Join(r.Dir, "testdata", "extra", name+".txtar")
-	if a, err := txtar.ParseFile(extra); err == nil {
-		for _, f := range a.Files {
-			unit, rel, ok := strings.Cut(f.Name, "/")
-			if !ok {
-				return fx, fmt.Errorf("%s: %s is not in a package folder", extra, f.Name)
-			}
-			add("x-"+unit, rel, string(f.Data))
-		}
-	} else if !os.IsNotExist(err) {
-		return fx, err
-	}
-	return fx, nil
+	return fx, fx.addArchive(filepath.Join(r.Dir, "testdata", "extra", name+".txtar"))
 }

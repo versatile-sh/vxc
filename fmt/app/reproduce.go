@@ -65,7 +65,7 @@ func reproduces(res *migrate.Result, cfg *config.Config, root, name string) bool
 func gciPlacesEveryImport(s config.GciSettings) bool {
 	sections, err := section.Parse(s.Sections)
 	if err != nil {
-		return false
+		return true
 	}
 	return sections == nil || slices.ContainsFunc(sections, func(sec section.Section) bool { return sec.Type() == section.DefaultType })
 }
@@ -74,6 +74,7 @@ func golangciLocalModule(cfg *config.Config, dir string) error {
 	if !cfg.Enabled(config.Gci) {
 		return nil
 	}
+	cfg.Settings.Gci.GolangciStandard = true
 	if mf, ok := goModOf(dir); ok && mf.Module != nil {
 		cfg.Settings.Gci.LocalModule = mf.Module.Mod.Path
 		return nil
