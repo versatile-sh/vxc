@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -16,11 +17,11 @@ import (
 
 const racyWindow = 2 * time.Second
 
-var indexMagic = []byte("vxi1")
+var indexMagic = []byte("vxi2")
 
 type stat struct {
 	size, mtime, ctime int64
-	ino                uint64
+	ino, dev           uint64
 }
 
 type record struct {
@@ -49,6 +50,8 @@ type Run struct {
 	Salt Hash
 	// Context returns what else, beyond the file's bytes and path, can change the file's findings.
 	Context func(path string) []byte
+	// Retain keeps, on Close, the records of files this run did not touch that are still regular files.
+	Retain bool
 }
 
 // Probe is what the cache knows about one file: its stat and, when Known, the hash of its bytes.
@@ -116,11 +119,49 @@ func (r *Run) Get(p *Probe) ([]byte, bool) {
 // Put records v as the file's value after a Get that missed; the value lives in the root's index only.
 func (r *Run) Put(p *Probe, v []byte) { r.keep(p, v, true) }
 
+// ReadFile reads the probed file through one descriptor and takes the probe's stat from it, trusted only when the stat
+// before and after the read agree, so the record describes the bytes read even when the path changes meanwhile.
+func (r *Run) ReadFile(p *Probe) ([]byte, error) {
+	f, err := os.Open(filepath.Clean(p.path))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	before, exact, err := statFile(f, p.path)
+	if err != nil {
+		return nil, err
+	}
+	src, err := readAll(f, before.size)
+	if err != nil {
+		return nil, err
+	}
+	after, _, err := statFile(f, p.path)
+	p.st, p.stated, p.exact = before, true, exact && err == nil && after == before
+	return src, nil
+}
+
+func readAll(f *os.File, size int64) ([]byte, error) {
+	b := make([]byte, 0, max(size, 0)+1)
+	for {
+		n, err := f.Read(b[len(b):cap(b)])
+		b = b[:len(b)+n]
+		if errors.Is(err, io.EOF) {
+			return b, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if len(b) == cap(b) {
+			b = append(b, 0)[:len(b)]
+		}
+	}
+}
+
 // FileSum returns the hash of the file at path, read only when its stat does not match the index.
 func (r *Run) FileSum(path string) (Hash, error) {
 	p := r.Probe(path)
 	if !p.Known {
-		b, err := os.ReadFile(filepath.Clean(path))
+		b, err := r.ReadFile(&p)
 		if err != nil {
 			return Hash{}, err
 		}
@@ -150,12 +191,26 @@ func (r *Run) Close() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	err := r.err
+	if r.Retain {
+		r.retain()
+	}
 	if r.changed || len(r.next) != len(r.old) {
 		err = errors.Join(err, writeFile(r.file, encodeIndex(r.next)))
 	} else if fi, statErr := os.Stat(r.file); statErr == nil && r.start.Sub(fi.ModTime()) > trimEvery {
 		_ = os.Chtimes(r.file, r.start, r.start)
 	}
 	return errors.Join(err, r.store.trim())
+}
+
+func (r *Run) retain() {
+	for p, rec := range r.old {
+		if _, ok := r.next[p]; ok {
+			continue
+		}
+		if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() {
+			r.next[p] = rec
+		}
+	}
 }
 
 func encodeIndex(m map[string]record) []byte {
@@ -167,6 +222,7 @@ func encodeIndex(m map[string]record) []byte {
 		b = binary.AppendVarint(b, rec.st.mtime)
 		b = binary.AppendVarint(b, rec.st.ctime)
 		b = binary.AppendUvarint(b, rec.st.ino)
+		b = binary.AppendUvarint(b, rec.st.dev)
 		b = append(b, rec.sum[:]...)
 		b = append(b, rec.key[:]...)
 		var flags byte
@@ -197,7 +253,7 @@ func decodeIndex(b []byte) map[string]record {
 	for range n {
 		path := string(d.bytes())
 		var rec record
-		rec.st = stat{size: d.varint(), mtime: d.varint(), ctime: d.varint(), ino: d.uvarint()}
+		rec.st = stat{size: d.varint(), mtime: d.varint(), ctime: d.varint(), ino: d.uvarint(), dev: d.uvarint()}
 		copy(rec.sum[:], d.take(16))
 		copy(rec.key[:], d.take(16))
 		flags := d.take(1)

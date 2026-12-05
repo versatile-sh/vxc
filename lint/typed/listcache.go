@@ -211,7 +211,13 @@ func sumsOf(r *cache.Run, fset *token.FileSet, file string) (fileSums, error) {
 			}
 		}
 	}
-	data, err := os.ReadFile(filepath.Clean(file))
+	var data []byte
+	var err error
+	if r != nil {
+		data, err = r.ReadFile(&p)
+	} else {
+		data, err = os.ReadFile(filepath.Clean(file))
+	}
 	if err != nil {
 		return fileSums{}, err
 	}

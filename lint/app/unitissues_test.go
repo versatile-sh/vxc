@@ -30,10 +30,10 @@ func TestUnitIssuesMatchesTheSequentialScanInOrder(t *testing.T) {
 		units = append(units, typecheckUnit{pkg: listedPackage{Dir: dir, ImportPath: fmt.Sprintf("x/p%02d", i)}, files: []string{"a.go"}})
 	}
 	name := func(f string) string { return f }
-	got := unitIssues(units, name, true, nil)
+	got := unitIssues(nil, units, name, true, nil)
 	broken := 0
 	for i, u := range units {
-		if want := u.issues(name, true, nil); !reflect.DeepEqual(got[i], want) {
+		if want := u.issues(nil, name, true, nil); !reflect.DeepEqual(got[i], want) {
 			t.Fatalf("unit %d: got %v, want %v", i, got[i], want)
 		}
 		if len(got[i]) > 0 {
@@ -60,7 +60,7 @@ func TestTypecheckUnitKeepsSyntaxErrorsWithoutResolution(t *testing.T) {
 			_, before := parser.ParseFile(token.NewFileSet(), path, nil, parser.ParseComments)
 			list, _ := errors.AsType[scanner.ErrorList](before)
 			unit := typecheckUnit{pkg: listedPackage{Dir: dir}, files: []string{"a.go"}}
-			got := unit.issues(func(file string) string { return file }, true, nil)
+			got := unit.issues(nil, func(file string) string { return file }, true, nil)
 			if len(got) != len(list) {
 				t.Fatalf("got %v, previous parser returned %v", got, list)
 			}

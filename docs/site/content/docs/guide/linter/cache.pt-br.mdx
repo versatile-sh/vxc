@@ -7,7 +7,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:a9f48d8abe9c */}
 
-{/* i18n-section:41cd51341450 */}
+{/* i18n-section:6985c67dde3e */}
 
 O `vxlint` guarda os achados de cada arquivo que analisa em `lint/` do cache do vxc: `vxc` no diretório de cache do usuário (`$XDG_CACHE_HOME`, senão `~/.cache` no Linux; `~/Library/Caches` no macOS), ou na pasta que `-cache-dir` nomeia. Os analisadores tipados guardam os deles em `typed/` da mesma pasta. Uma execução posterior sobre um arquivo cujos achados não puderam mudar reproduz esses achados em vez de analisar de novo, então uma execução em que nada mudou custa só a varredura da pasta e um `stat` por arquivo. A saída é idêntica byte a byte com e sem o cache.
 
@@ -20,7 +20,7 @@ A entrada de um arquivo é identificada por:
 
 Assim, editar um arquivo analisa de novo só esse arquivo; um override para um glob analisa só os arquivos que ele casa; um `vxlint` novo, um `-tags` ou `-rules` novo, ou uma opção de topo analisa todos os arquivos. O processamento de `//nolint` faz parte da entrada. Um achado de escopo de pacote (o achado da pasta `layout`) fica no cache junto ao arquivo que o reportou e é mantido uma vez por pacote depois da execução, então adicionar ou remover um arquivo do pacote o move como faria uma execução sem cache.
 
-Para não ler arquivos inalterados, um índice por pasta analisada registra, para cada arquivo, o tamanho, as datas de modificação e de alteração e o inode, junto ao hash. O hash só é tirado do índice quando as quatro coisas batem e o arquivo não tinha mudado nos dois segundos antes da gravação do índice; caso contrário o arquivo é lido e hasheado, e o hash decide. Um `touch` sem mudança é um acerto; uma edição que mantém o tamanho e restaura a data de modificação é vista pela data de alteração.
+Para não ler arquivos inalterados, um índice por pasta analisada registra, para cada arquivo, o dispositivo, o inode, o tamanho e as datas de modificação e de alteração, junto ao hash. O hash só é tirado do índice quando as cinco coisas batem e o arquivo não tinha mudado nos dois segundos antes da gravação do índice; caso contrário o arquivo é lido e hasheado, e o hash decide. Um `touch` sem mudança é um acerto; uma edição que mantém o tamanho e restaura a data de modificação é vista pela data de alteração. O stat registrado é o do arquivo aberto de onde os bytes foram lidos, tirado antes e depois da leitura, então um arquivo trocado ou reescrito durante a leitura nunca é confiável. Em sistemas de arquivos FUSE (entre eles o SSHFS), SquashFS, EROFS e ISO 9660 a data de alteração segue a de modificação, então ali o stat nunca é confiável e todo arquivo é lido e hasheado.
 
 - `-no-cache` ou `cache: false` em `.vxlint.yml` não lê nem grava nada, para as regras de sintaxe e para os analisadores tipados.
 - `vxlint cache stats [-cache-dir dir] [-format text|json]` mostra a pasta e, para `lint`, `typed` e `typed-deps`, o número de entradas, de índices e de bytes; `vxlint cache clean` remove as três pastas. O cache tipado tem dois níveis: `typed-deps` guarda os pacotes da biblioteca padrão, do cache de módulos e da pasta `vendor/` do módulo (um pacote vendorizado é identificado pelo conteúdo dos arquivos, então uma edição manual é um erro de cache), e `typed` guarda os do próprio projeto. `vxlint cache clean -results` remove só `lint` e `typed`, como um cache de build do Go aquecido mantém as dependências compiladas enquanto os resultados de um linter são limpos. Para analisar uma pasta chamada `cache`, escreva `vxlint ./cache`.
