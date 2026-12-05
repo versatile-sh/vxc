@@ -31,11 +31,13 @@ Para não ler arquivos inalterados, um índice por pasta analisada registra, par
 
 A linha de resumo no stderr termina com `cached=N`, o número de arquivos cujos achados foram reproduzidos.
 
-{/* i18n-section:d79029521c6a */}
+{/* i18n-section:e5e20dc4076e */}
 
 ## Cache tipado
 
 Os resultados ficam em `typed/` do cache do vxc (`vxc` dentro do diretório de cache do usuário: `$XDG_CACHE_HOME` ou `~/.cache` no Linux, `~/Library/Caches` no macOS, `%LocalAppData%` no Windows; ou a pasta que `-cache-dir` indicar). `-no-cache` e `cache: false` não o leem nem o escrevem. As entradas são identificadas pelo conteúdo dos arquivos, a versão do Go, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, as build tags, os analisadores e o build do vxlint, nunca por horário de modificação, então uma entrada obsoleta não pode ser lida; qualquer um deles mudar é um erro de cache (miss). Nada é removido ainda: apague a pasta para recuperar o espaço (cerca de 90 MB para o prometheus com os seis analisadores do `govet`).
+
+Uma execução sobre uma árvore sem nenhuma mudança não inicia nenhum processo `go`. As respostas do `go env`, do `go list` que lista os pacotes, do `go list -compiled` dos pacotes cgo e do `go list -export` da checagem de compilação ficam em `lint/` e `load/` da mesma pasta, identificadas pelo que o comando go lê para produzi-las: o ambiente (`GOFLAGS`, `GOOS`, `GOARCH`, `GOEXPERIMENT`, `CGO_ENABLED`, toda variável `GO*` e `CGO_*`, `CC`, `CXX`, `PKG_CONFIG*` e os caminhos de include do C), o executável `go` do `PATH`, as configurações de `go env -w`, `go.mod`, `go.sum`, `go.work`, `go.work.sum` e `vendor/modules.txt`, os argumentos (`-tags` e `-mod` inclusive) e os arquivos de cada módulo da execução que não está no cache de módulos: seus nomes e as build constraints, a cláusula package, o preâmbulo cgo e os imports de cada arquivo Go (o arquivo inteiro quando ele embute arquivos, mais todo nome dentro da pasta embutida). Os comandos que compilam ou rodam o cgo são identificados pelos bytes de cada arquivo desses módulos, pastas `testdata` e `_` inclusive. Uma listagem que relata um erro de pacote, um comando que falha, uma árvore que mudou enquanto o comando rodava ou uma resposta guardada que cita um arquivo do cache de build que sumiu roda o comando de novo. Um header C fora dos módulos (um header do sistema, um arquivo do `pkg-config`) não entra na chave, como o cache de build do Go também não o acompanha: depois de mudar um deles, rode uma vez com `-no-cache`.
 
 {/* i18n-section:961ed2e9c505 */}
 

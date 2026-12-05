@@ -329,3 +329,18 @@ func fileSum(s *Files, path string) (Hash, error) {
 	sum, err := run.FileSum(path)
 	return sum, errors.Join(err, run.Close())
 }
+
+// Settled reports that the probe holds an exact stat of a file that last changed before t.
+func (p Probe) Settled(t time.Time) bool {
+	return p.stated && p.exact && p.st.mtime < t.UnixNano() && p.st.ctime < t.UnixNano()
+}
+
+// Settled reports that path has an exact stat and last changed before t; for a directory, that no entry was added,
+// removed or renamed since.
+func Settled(path string, t time.Time) bool {
+	st, exact, err := statOf(path)
+	return err == nil && exact && st.mtime < t.UnixNano() && st.ctime < t.UnixNano()
+}
+
+// RacyWindow is how long after a change a timestamp can still miss a write in the same tick.
+const RacyWindow = racyWindow

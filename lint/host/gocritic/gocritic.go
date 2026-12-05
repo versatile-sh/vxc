@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"github.com/go-critic/go-critic/checkers"
+	"github.com/go-critic/go-critic/checkers/rulesdata"
 	"github.com/go-critic/go-critic/linter"
 	"golang.org/x/tools/go/analysis"
 
@@ -26,6 +27,19 @@ var gocriticOffByDefault = []string{linter.ExperimentalTag, linter.OpinionatedTa
 var gocriticParamsMu sync.RWMutex
 
 var gocriticEmbedded = sync.OnceValue(checkers.InitEmbeddedRules)
+
+var gocriticCoded = linter.GetCheckersInfo()
+
+var gocriticAll = sync.OnceValue(func() []*linter.CheckerInfo {
+	all := slices.Clone(gocriticCoded)
+	for _, g := range rulesdata.PrecompiledRules.RuleGroups {
+		if !slices.ContainsFunc(all, func(i *linter.CheckerInfo) bool { return i.Name == g.Name }) {
+			all = append(all, &linter.CheckerInfo{Name: g.Name, Summary: g.DocSummary, Before: g.DocBefore, After: g.DocAfter, Note: g.DocNote, Tags: g.DocTags, EmbeddedRuleguard: true})
+		}
+	}
+	slices.SortFunc(all, func(a, b *linter.CheckerInfo) int { return strings.Compare(a.Name, b.Name) })
+	return all
+})
 
 type gocriticParam struct {
 	param *linter.CheckerParam
@@ -110,6 +124,9 @@ func gocriticCheckers(ctx *linter.Context, infos []*linter.CheckerInfo, params [
 }
 
 func gocriticBuild(ctx *linter.Context, infos []*linter.CheckerInfo) ([]*linter.Checker, error) {
+	if err := gocriticEmbedded(); err != nil {
+		return nil, err
+	}
 	out := make([]*linter.Checker, 0, len(infos))
 	for _, info := range infos {
 		c, err := linter.NewChecker(ctx, info)
@@ -197,10 +214,7 @@ func validateGocriticOptions(s typedapi.GocriticSettings, knownChecks map[string
 }
 
 func gocriticSelect(s typedapi.GocriticSettings) ([]*linter.CheckerInfo, error) {
-	if err := gocriticEmbedded(); err != nil {
-		return nil, err
-	}
-	all := linter.GetCheckersInfo()
+	all := gocriticAll()
 	knownChecks := make(map[string]*linter.CheckerInfo, len(all))
 	knownLower := make(map[string]*linter.CheckerInfo, len(all))
 	knownTags := make(map[string]bool)

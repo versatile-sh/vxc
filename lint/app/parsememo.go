@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/lint/gocmd"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -199,4 +200,19 @@ func decodeFacts(b []byte) (fileFacts, bool) {
 		b = b[l:]
 	}
 	return f, len(b) == 0
+}
+
+func openGoMemo(dir string, noCache bool) *gocmd.Memo {
+	if noCache {
+		return nil
+	}
+	base, err := typedapi.CacheRoot(dir)
+	if err != nil {
+		return nil
+	}
+	store, err := cache.Open(filepath.Join(base, "lint"), memoClock)
+	if err != nil {
+		return nil
+	}
+	return &gocmd.Memo{Files: store, EnvDir: filepath.Join(base, "load"), Now: memoClock}
 }

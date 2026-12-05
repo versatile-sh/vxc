@@ -1,9 +1,12 @@
-package typed
+// Package gocmd keeps the answers of the go command: go env, and the output of go list, reused while nothing the go
+// command reads for them changed, so a run over an unchanged tree starts no go process.
+package gocmd
 
 import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -14,7 +17,43 @@ import (
 	"strings"
 )
 
-func memoEnv(ctx context.Context, cacheDir, dir string, environ []string, run func(context.Context, string) (Env, error)) (Env, error) {
+// Env is the build environment a load ran under; every field is part of every cache key.
+type Env struct {
+	GoVersion  string `json:"GOVERSION"`
+	GOOS       string `json:"GOOS"`
+	GOARCH     string `json:"GOARCH"`
+	CgoEnabled string `json:"CGO_ENABLED"`
+	GoFlags    string `json:"GOFLAGS"`
+	Experiment string `json:"GOEXPERIMENT"`
+	GOROOT     string `json:"GOROOT"`
+	ModCache   string `json:"GOMODCACHE"`
+	GoMod      string `json:"GOMOD"`
+	GoWork     string `json:"GOWORK"`
+	Tags       []string
+}
+
+// EnvArgs are the arguments of the go env call whose answer is an Env.
+var EnvArgs = []string{"env", "-json", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOEXPERIMENT", "GOROOT", "GOMODCACHE", "GOMOD", "GOWORK"}
+
+// RunEnv runs go env in dir under environ, the process environment when nil.
+func RunEnv(ctx context.Context, dir string, environ []string) (Env, error) {
+	var env Env
+	cmd := exec.CommandContext(ctx, "go", EnvArgs...)
+	cmd.Dir, cmd.Env = dir, environ
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	raw, err := cmd.Output()
+	if err != nil {
+		return env, fmt.Errorf("go env: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return env, fmt.Errorf("go env: %w", err)
+	}
+	return env, nil
+}
+
+// MemoEnv returns the go env answer kept in cacheDir while nothing go env reads changed, or calls run and keeps its answer.
+func MemoEnv(ctx context.Context, cacheDir, dir string, environ []string, run func(context.Context, string) (Env, error)) (Env, error) {
 	key, ok := envKey(dir, environ)
 	if !ok || cacheDir == "" {
 		return run(ctx, dir)
@@ -42,6 +81,14 @@ func memoEnv(ctx context.Context, cacheDir, dir string, environ []string, run fu
 }
 
 func envKey(dir string, environ []string) (string, bool) {
+	sum, ok := envSum(dir, environ)
+	if !ok {
+		return "", false
+	}
+	return hex.EncodeToString(sum[:]), true
+}
+
+func envSum(dir string, environ []string) ([sha256.Size]byte, bool) {
 	vars := map[string]string{}
 	var kept []string
 	for _, kv := range environ {
@@ -56,11 +103,11 @@ func envKey(dir string, environ []string) (string, bool) {
 	write(&b, kept...)
 	goBin, err := lookIn(vars["PATH"])
 	if err != nil {
-		return "", false
+		return [sha256.Size]byte{}, false
 	}
 	fi, err := os.Stat(goBin)
 	if err != nil {
-		return "", false
+		return [sha256.Size]byte{}, false
 	}
 	write(&b, goBin, fmt.Sprint(fi.Size(), fi.ModTime().UnixNano()))
 	goenv := vars["GOENV"]
@@ -73,7 +120,7 @@ func envKey(dir string, environ []string) (string, bool) {
 	write(&b, goenv, string(data))
 	abs, err := filepath.Abs(dir)
 	if err != nil {
-		return "", false
+		return [sha256.Size]byte{}, false
 	}
 	write(&b, abs)
 	for d := abs; ; d = filepath.Dir(d) {
@@ -90,13 +137,12 @@ func envKey(dir string, environ []string) (string, bool) {
 		data, _ := os.ReadFile(filepath.Clean(filepath.Join(cfg, "mise", "config.toml")))
 		write(&b, string(data))
 	}
-	sum := sha256.Sum256(b.Bytes())
-	return hex.EncodeToString(sum[:]), true
+	return sha256.Sum256(b.Bytes()), true
 }
 
 var (
-	envPrefixes = []string{"GO", "CGO_", "MISE_", "ASDF_"}
-	envNames    = []string{"PATH", "HOME", "XDG_CONFIG_HOME", "CC", "CXX"}
+	envPrefixes = []string{"GO", "CGO_", "MISE_", "ASDF_", "PKG_CONFIG"}
+	envNames    = []string{"PATH", "HOME", "XDG_CONFIG_HOME", "CC", "CXX", "FC", "AR", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH"}
 	envFiles    = []string{"go.mod", "go.work", "mise.toml", ".mise.toml", "mise.local.toml", ".tool-versions", ".go-version", ".config/mise.toml"}
 )
 
@@ -108,4 +154,12 @@ func lookIn(path string) (string, error) {
 		}
 	}
 	return "", exec.ErrNotFound
+}
+
+func write(b *bytes.Buffer, parts ...string) {
+	for _, p := range parts {
+		var n [binary.MaxVarintLen64]byte
+		b.Write(n[:binary.PutUvarint(n[:], uint64(len(p)))])
+		b.WriteString(p)
+	}
 }

@@ -19,6 +19,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/memory"
+	"github.com/versatile-sh/vxc/lint/gocmd"
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -53,11 +54,13 @@ var leverSwitches = map[string]func(*tuning){
 	"memory-budget":  func(t *tuning) { t.budget = 0 },
 }
 
-var loaders = map[string]func(r typedapi.Request, cacheDir string) typed.Lister{
-	"kit": func(r typedapi.Request, cacheDir string) typed.Lister {
-		return typed.KitLoad{Tags: r.Tags, Environ: environOr(r.Environ), CacheDir: cacheDir}
+var loaders = map[string]func(r typedapi.Request, cacheDir string, memo *gocmd.Memo) typed.Lister{
+	"kit": func(r typedapi.Request, cacheDir string, memo *gocmd.Memo) typed.Lister {
+		return typed.KitLoad{Tags: r.Tags, Environ: environOr(r.Environ), CacheDir: cacheDir, Memo: memo}
 	},
-	"go-list": func(r typedapi.Request, _ string) typed.Lister { return typed.GoList{Tags: r.Tags, Environ: r.Environ} },
+	"go-list": func(r typedapi.Request, _ string, memo *gocmd.Memo) typed.Lister {
+		return typed.GoList{Tags: r.Tags, Environ: environOr(r.Environ), Memo: memo}
+	},
 }
 
 func known[V any](m map[string]V) string { return strings.Join(slices.Sorted(maps.Keys(m)), ", ") }
@@ -152,7 +155,11 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		store, deps, loadDir = tier(typedapi.ProjectTier), tier(typedapi.DepsTier), filepath.Join(root, "load")
 		index, _ = cache.Open(filepath.Join(root, "lint"), time.Now)
 	}
-	lister := newLister(r, loadDir)
+	var memo *gocmd.Memo
+	if index != nil && t.listCache {
+		memo = &gocmd.Memo{Files: index, EnvDir: loadDir, Now: time.Now}
+	}
+	lister := newLister(r, loadDir, memo)
 	var loader typed.Loader = lister
 	if store != nil && t.listCache {
 		loader = typed.CachedList{List: lister, Store: store, Index: index}

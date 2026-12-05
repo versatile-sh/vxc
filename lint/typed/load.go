@@ -16,6 +16,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/proc"
+	"github.com/versatile-sh/vxc/lint/gocmd"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -58,19 +59,7 @@ func (p *Package) Path() string {
 }
 
 // Env is the build environment a load ran under; every field is part of every cache key.
-type Env struct {
-	GoVersion  string `json:"GOVERSION"`
-	GOOS       string `json:"GOOS"`
-	GOARCH     string `json:"GOARCH"`
-	CgoEnabled string `json:"CGO_ENABLED"`
-	GoFlags    string `json:"GOFLAGS"`
-	Experiment string `json:"GOEXPERIMENT"`
-	GOROOT     string `json:"GOROOT"`
-	ModCache   string `json:"GOMODCACHE"`
-	GoMod      string `json:"GOMOD"`
-	GoWork     string `json:"GOWORK"`
-	Tags       []string
-}
+type Env = gocmd.Env
 
 // Loader turns patterns into the packages they match plus every dependency, in any order, with test variants.
 type Loader interface {
@@ -81,6 +70,8 @@ type Loader interface {
 type GoList struct {
 	Tags    []string
 	Environ []string
+	// Memo, when set, keeps the answers of the cgo preprocessor while nothing they depend on changed.
+	Memo *gocmd.Memo
 }
 
 const listFields = "ImportPath,Name,Dir,GoFiles,CgoFiles,SFiles,SysoFiles,TestGoFiles,XTestGoFiles,Imports,ImportMap,ForTest,DepOnly,Standard,Module,Error"
@@ -98,7 +89,7 @@ func (g GoList) Load(ctx context.Context, dir string, patterns []string) (Env, [
 // Env runs go env in dir.
 func (g GoList) Env(ctx context.Context, dir string) (Env, error) {
 	var env Env
-	raw, err := goCmd(ctx, dir, g.Environ, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOEXPERIMENT", "GOROOT", "GOMODCACHE", "GOMOD", "GOWORK")
+	raw, err := goCmd(ctx, dir, g.Environ, gocmd.EnvArgs...)
 	if err != nil {
 		return env, err
 	}
@@ -184,7 +175,10 @@ func (g GoList) compileMode(ctx context.Context, dir string, paths []string, tes
 	if len(g.Tags) > 0 {
 		args = append(args, "-tags="+strings.Join(g.Tags, ","))
 	}
-	raw, err := goCmd(ctx, dir, g.Environ, append(args, paths...)...)
+	args = append(args, paths...)
+	raw, err := g.Memo.Output(ctx, gocmd.Call{Dir: dir, Environ: g.Environ, Args: args, Content: true}, func() ([]byte, error) {
+		return goCmd(ctx, dir, g.Environ, args...)
+	})
 	if err != nil {
 		return nil, err
 	}
