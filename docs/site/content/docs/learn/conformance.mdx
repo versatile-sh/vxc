@@ -72,6 +72,21 @@ mise run conform -- -out /tmp/conform        # also writes conformance.json and 
 
 `mise run conform` needs every peer at its pinned version (the pins are in `mise.toml`); a peer that is missing or at another version fails the run instead of being skipped. `mise run check` runs `mise run conform:fast`, every scenario except those tagged `slow`, in about 25 seconds; the whole suite takes about 35 seconds.
 
+## Option parity
+
+A setting that vxlint accepts but never forwards passes every scenario that does not set it. `bench/conformance/optionparity` closes that gap for the linters vxlint runs natively and the formatters vxfmt reproduces:
+
+- `inventory.json` lists every setting key, and every value of an enum key, that golangci-lint 2.15.0's JSON schema accepts for those linters. `TestInventoryIsCurrent` rebuilds it from the schema in the module cache and from `lint/coverage`.
+- The recorder runs golangci-lint on the linter's fixtures (golangci-lint's own testdata, the upstream testdata vendored in the repository, and `testdata/extra/<linter>.txtar`) twice per key: once without the key and once with a changed value, each enum value in turn. When the output differs, the key is live, and the smallest fixture package that shows the difference is stored as a scenario under `scenarios/<linter>/`, with golangci-lint's output in its `@recorded` member. `coverage.json` maps each key to its scenario.
+- `TestRecordingsMatchVxlint` builds vxlint and runs it on every recording, offline, and fails when its output differs. `TestEveryPointIsCoveredOrAllowlisted` fails when a key is neither covered nor listed with a reason in `allowlist.txt`, and when a listed key is covered: the list only shrinks. `known.txt` lists the recordings vxlint does not match yet.
+
+Record again after adding a fixture, a probe value in `probe.go` or a linter (needs golangci-lint 2.15.0; not part of the normal tests):
+
+```
+cd bench && go test ./conformance/optionparity -run '^TestRecord$' -record [-linters wsl_v5,gci]
+cd bench && go test ./conformance/optionparity -run Inventory -update     # after a golangci-lint bump
+```
+
 ## What it found
 
 The suite found and fixed these differences in vxc: `forbid-call` printed `forbidden because ""` for a pattern without a message, where forbidigo names the pattern; `kit/load` missed five errors `go list` reports (an import cycle blamed on the wrong package, an import cycle through a test, a local import, an import of a main package, and a `go.mod` that needs a newer Go) and was shaped differently in five setups (no `go.mod`, `./...` at a workspace root that is no module, a missing folder, an inconsistent `vendor/modules.txt`, an unpruned module without `go.sum` lines); `vxlint -rules` rejected `nolint-unused`; and vxc_parser's "expected X, found Y" errors named the token kind (`found INT`) where go/parser names the token (`found 1`). While the suite ran, the parser's own fuzz test also found a `//go:build` line with a carriage return inside, which gave a Go version go/parser does not see; that is fixed too.

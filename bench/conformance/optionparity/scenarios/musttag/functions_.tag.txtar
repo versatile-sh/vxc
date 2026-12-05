@@ -1,0 +1,43 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity musttag
+summary: musttag functions[].tag is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [musttag]
+  settings:
+    musttag:
+      functions:
+          - arg-pos: 1
+            name: example.com/m/x-enc.Encode
+            tag: json
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-enc/enc.go --
+package enc
+
+// Encode encodes v.
+func Encode(prefix string, v any) { _, _ = prefix, v }
+
+// F encodes a struct without tags.
+func F() {
+	var user struct {
+		Name string
+	}
+	Encode("x", user)
+}
+-- @recorded --
+class: findings
+x-enc/enc.go:11:14: the given struct should be annotated with the `json` tag (musttag)
+	Encode("x", user)
+	            ^
+1 issues:
+* musttag: 1

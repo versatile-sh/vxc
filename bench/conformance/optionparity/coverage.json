@@ -1,0 +1,620 @@
+{
+ "exhaustruct_v5": {
+  "allow-empty": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/allow-empty"
+  },
+  "allow-empty-blank-assignments": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/allow-empty-blank-assignments"
+  },
+  "allow-empty-declarations": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/allow-empty-declarations"
+  },
+  "allow-empty-patterns[]": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/allow-empty-patterns_"
+  },
+  "allow-empty-returns": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/allow-empty-returns"
+  },
+  "explicit-mode": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/explicit-mode"
+  },
+  "ignore-patterns[]": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/ignore-patterns_"
+  },
+  "optional-patterns[]": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/optional-patterns_"
+  }
+ },
+ "gci": {
+  "custom-order": {
+   "status": "live",
+   "scenario": "gci/custom-order"
+  },
+  "sections[]": {
+   "status": "live",
+   "scenario": "gci/sections_"
+  },
+  "sections[]=alias": {
+   "status": "live",
+   "scenario": "gci/sections_=alias"
+  },
+  "sections[]=blank": {
+   "status": "live",
+   "scenario": "gci/sections_=blank"
+  },
+  "sections[]=default": {
+   "status": "live",
+   "scenario": "gci/sections_=default"
+  },
+  "sections[]=dot": {
+   "status": "live",
+   "scenario": "gci/sections_=dot"
+  }
+ },
+ "gofmt": {
+  "rewrite-rules[].pattern": {
+   "status": "live",
+   "scenario": "gofmt/rewrite-rules_.pattern"
+  },
+  "rewrite-rules[].replacement": {
+   "status": "live",
+   "scenario": "gofmt/rewrite-rules_.pattern"
+  },
+  "simplify": {
+   "status": "live",
+   "scenario": "gofmt/simplify"
+  }
+ },
+ "gofumpt": {
+  "extra-rules": {
+   "status": "live",
+   "scenario": "gofumpt/extra-rules"
+  },
+  "extra.balance-calls": {
+   "status": "live",
+   "scenario": "gofumpt/extra.balance-calls"
+  },
+  "extra.clothe-returns": {
+   "status": "live",
+   "scenario": "gofumpt/extra.clothe-returns"
+  },
+  "extra.group-params": {
+   "status": "live",
+   "scenario": "gofumpt/extra.group-params"
+  }
+ },
+ "goimports": {
+  "local-prefixes[]": {
+   "status": "live",
+   "scenario": "goimports/local-prefixes_"
+  }
+ },
+ "musttag": {
+  "functions[].arg-pos": {
+   "status": "live",
+   "scenario": "musttag/functions_.arg-pos"
+  },
+  "functions[].name": {
+   "status": "live",
+   "scenario": "musttag/functions_.name"
+  },
+  "functions[].tag": {
+   "status": "live",
+   "scenario": "musttag/functions_.tag"
+  }
+ },
+ "tagliatelle": {
+  "case.extended-rules.*.case=": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case="
+  },
+  "case.extended-rules.*.case=camel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=camel"
+  },
+  "case.extended-rules.*.case=goCamel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=goCamel"
+  },
+  "case.extended-rules.*.case=goKebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=goKebab"
+  },
+  "case.extended-rules.*.case=goPascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=goPascal"
+  },
+  "case.extended-rules.*.case=goSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=goSnake"
+  },
+  "case.extended-rules.*.case=header": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=header"
+  },
+  "case.extended-rules.*.case=kebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=kebab"
+  },
+  "case.extended-rules.*.case=lower": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=lower"
+  },
+  "case.extended-rules.*.case=pascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=pascal"
+  },
+  "case.extended-rules.*.case=snake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=snake"
+  },
+  "case.extended-rules.*.case=upper": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=upper"
+  },
+  "case.extended-rules.*.case=upperSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=upperSnake"
+  },
+  "case.extended-rules.*.extra-initialisms": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.extra-initialisms"
+  },
+  "case.extended-rules.*.initialism-overrides.*": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.initialism-overrides.~"
+  },
+  "case.ignored-fields[]": {
+   "status": "live",
+   "scenario": "tagliatelle/case.ignored-fields_"
+  },
+  "case.overrides[].extended-rules.*.case=": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case="
+  },
+  "case.overrides[].extended-rules.*.case=camel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=camel"
+  },
+  "case.overrides[].extended-rules.*.case=goCamel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=goCamel"
+  },
+  "case.overrides[].extended-rules.*.case=goKebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=goKebab"
+  },
+  "case.overrides[].extended-rules.*.case=goPascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=goPascal"
+  },
+  "case.overrides[].extended-rules.*.case=goSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=goSnake"
+  },
+  "case.overrides[].extended-rules.*.case=header": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=header"
+  },
+  "case.overrides[].extended-rules.*.case=kebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=kebab"
+  },
+  "case.overrides[].extended-rules.*.case=lower": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=lower"
+  },
+  "case.overrides[].extended-rules.*.case=pascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=pascal"
+  },
+  "case.overrides[].extended-rules.*.case=snake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=snake"
+  },
+  "case.overrides[].extended-rules.*.case=upper": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=upper"
+  },
+  "case.overrides[].extended-rules.*.case=upperSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=upperSnake"
+  },
+  "case.overrides[].extended-rules.*.extra-initialisms": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.extra-initialisms"
+  },
+  "case.overrides[].extended-rules.*.initialism-overrides.*": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.initialism-overrides.~"
+  },
+  "case.overrides[].ignore": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.ignore"
+  },
+  "case.overrides[].ignored-fields[]": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.ignored-fields_"
+  },
+  "case.overrides[].pkg": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.ignore"
+  },
+  "case.overrides[].rules.*=": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~="
+  },
+  "case.overrides[].rules.*=camel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=camel"
+  },
+  "case.overrides[].rules.*=goCamel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=goCamel"
+  },
+  "case.overrides[].rules.*=goKebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=goKebab"
+  },
+  "case.overrides[].rules.*=goPascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=goPascal"
+  },
+  "case.overrides[].rules.*=goSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=goSnake"
+  },
+  "case.overrides[].rules.*=header": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=header"
+  },
+  "case.overrides[].rules.*=kebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=kebab"
+  },
+  "case.overrides[].rules.*=lower": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=lower"
+  },
+  "case.overrides[].rules.*=pascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=pascal"
+  },
+  "case.overrides[].rules.*=snake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=snake"
+  },
+  "case.overrides[].rules.*=upper": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=upper"
+  },
+  "case.overrides[].rules.*=upperSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=upperSnake"
+  },
+  "case.overrides[].use-field-name": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.use-field-name"
+  },
+  "case.rules.*=": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~="
+  },
+  "case.rules.*=camel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=camel"
+  },
+  "case.rules.*=goCamel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=goCamel"
+  },
+  "case.rules.*=goKebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=goKebab"
+  },
+  "case.rules.*=goPascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=goPascal"
+  },
+  "case.rules.*=goSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=goSnake"
+  },
+  "case.rules.*=header": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=header"
+  },
+  "case.rules.*=kebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=kebab"
+  },
+  "case.rules.*=lower": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=lower"
+  },
+  "case.rules.*=pascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=pascal"
+  },
+  "case.rules.*=snake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=snake"
+  },
+  "case.rules.*=upper": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=upper"
+  },
+  "case.rules.*=upperSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=upperSnake"
+  },
+  "case.use-field-name": {
+   "status": "live",
+   "scenario": "tagliatelle/case.use-field-name"
+  }
+ },
+ "wrapcheck": {
+  "extra-ignore-sigs[]": {
+   "status": "live",
+   "scenario": "wrapcheck/extra-ignore-sigs_"
+  },
+  "ignore-interface-regexps[]": {
+   "status": "live",
+   "scenario": "wrapcheck/ignore-interface-regexps_"
+  },
+  "ignore-package-globs[]": {
+   "status": "live",
+   "scenario": "wrapcheck/ignore-package-globs_"
+  },
+  "ignore-sig-regexps[]": {
+   "status": "live",
+   "scenario": "wrapcheck/ignore-sig-regexps_"
+  },
+  "ignore-sigs[]": {
+   "status": "live",
+   "scenario": "wrapcheck/ignore-sigs_"
+  },
+  "report-internal-errors": {
+   "status": "live",
+   "scenario": "wrapcheck/report-internal-errors"
+  }
+ },
+ "wsl_v5": {
+  "allow-first-in-block": {
+   "status": "live",
+   "scenario": "wsl_v5/allow-first-in-block"
+  },
+  "allow-whole-block": {
+   "status": "live",
+   "scenario": "wsl_v5/allow-whole-block"
+  },
+  "branch-max-lines": {
+   "status": "live",
+   "scenario": "wsl_v5/branch-max-lines"
+  },
+  "case-max-lines": {
+   "status": "live",
+   "scenario": "wsl_v5/case-max-lines"
+  },
+  "cuddle-max-statements": {
+   "status": "live",
+   "scenario": "wsl_v5/cuddle-max-statements"
+  },
+  "default=": {
+   "status": "default",
+   "scenario": "wsl_v5/default="
+  },
+  "default=all": {
+   "status": "live",
+   "scenario": "wsl_v5/default=all"
+  },
+  "default=default": {
+   "status": "default",
+   "scenario": "wsl_v5/default=default"
+  },
+  "default=none": {
+   "status": "live",
+   "scenario": "wsl_v5/default=none"
+  },
+  "disable[]=after-block": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=after-block"
+  },
+  "disable[]=after-decl": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=after-decl"
+  },
+  "disable[]=after-defer": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=after-defer"
+  },
+  "disable[]=after-expr": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=after-expr"
+  },
+  "disable[]=assign": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=assign"
+  },
+  "disable[]=assign-exclusive": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=assign-exclusive"
+  },
+  "disable[]=assign-expr": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=assign-expr"
+  },
+  "disable[]=branch": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=branch"
+  },
+  "disable[]=cuddle-group": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=cuddle-group"
+  },
+  "disable[]=defer": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=defer"
+  },
+  "disable[]=err": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=err"
+  },
+  "disable[]=for": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=for"
+  },
+  "disable[]=go": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=go"
+  },
+  "disable[]=if": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=if"
+  },
+  "disable[]=inc-dec": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=inc-dec"
+  },
+  "disable[]=label": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=label"
+  },
+  "disable[]=leading-whitespace": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=leading-whitespace"
+  },
+  "disable[]=range": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=range"
+  },
+  "disable[]=return": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=return"
+  },
+  "disable[]=select": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=select"
+  },
+  "disable[]=send": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=send"
+  },
+  "disable[]=switch": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=switch"
+  },
+  "disable[]=trailing-whitespace": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=trailing-whitespace"
+  },
+  "disable[]=type-switch": {
+   "status": "live",
+   "scenario": "wsl_v5/disable_=type-switch"
+  },
+  "enable[]=after-block": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=after-block"
+  },
+  "enable[]=after-decl": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=after-decl"
+  },
+  "enable[]=after-defer": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=after-defer"
+  },
+  "enable[]=after-expr": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=after-expr"
+  },
+  "enable[]=after-go": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=after-go"
+  },
+  "enable[]=append": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=append"
+  },
+  "enable[]=assign": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=assign"
+  },
+  "enable[]=branch": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=branch"
+  },
+  "enable[]=decl": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=decl"
+  },
+  "enable[]=defer": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=defer"
+  },
+  "enable[]=err": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=err"
+  },
+  "enable[]=expr": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=expr"
+  },
+  "enable[]=for": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=for"
+  },
+  "enable[]=go": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=go"
+  },
+  "enable[]=if": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=if"
+  },
+  "enable[]=label": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=label"
+  },
+  "enable[]=leading-whitespace": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=leading-whitespace"
+  },
+  "enable[]=range": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=range"
+  },
+  "enable[]=return": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=return"
+  },
+  "enable[]=select": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=select"
+  },
+  "enable[]=send": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=send"
+  },
+  "enable[]=switch": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=switch"
+  },
+  "enable[]=trailing-whitespace": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=trailing-whitespace"
+  },
+  "enable[]=type-switch": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=type-switch"
+  }
+ }
+}

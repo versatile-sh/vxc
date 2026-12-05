@@ -1,0 +1,60 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=for is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - for
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-default_config-for/for.go --
+package testpkg
+
+func keepCuddledVar() {
+	a := 1
+	b := 2 // want `missing whitespace above this line \(too many statements above for\)`
+	for i := 0; i < b; i++ {
+		panic(1)
+	}
+
+	_, _ = a, b
+}
+
+func keepNone() {
+	b := 2
+	a := 1
+	for i := 0; i < b; i++ { // want `missing whitespace above this line \(no shared variables above for\)`
+		panic(1)
+	}
+
+	_, _ = a, b
+}
+
+func separateBlocks() {
+	for i := 0; i < 1; i++ {
+		panic("")
+	}
+	for i := 0; i < 1; i++ { // want `missing whitespace above this line \(invalid statement above for\)`
+		panic("")
+	}
+}
+-- @recorded --
+class: findings
+repo-default_config-for/for.go:26:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+1 issues:
+* wsl_v5: 1

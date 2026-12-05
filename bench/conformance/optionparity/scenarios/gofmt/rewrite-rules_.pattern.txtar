@@ -1,0 +1,34 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gofmt
+summary: gofmt rewrite-rules[].pattern is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofmt]
+  settings:
+    gofmt:
+      rewrite-rules:
+          - pattern: interface{}
+            replacement: any
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-rewrite/rewrite.go --
+package rewrite
+
+func F() interface{} { return nil }
+-- @recorded --
+class: findings
+x-rewrite/rewrite.go:3:1: File is not properly formatted (gofmt)
+func F() interface{} { return nil }
+^
+1 issues:
+* gofmt: 1

@@ -1,0 +1,35 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wrapcheck
+summary: wrapcheck report-internal-errors is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+  settings:
+    wrapcheck:
+      report-internal-errors: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-internal/internal.go --
+package internal
+
+func g() error { return nil }
+
+func F() error {
+	return g()
+}
+-- @recorded --
+class: findings
+x-internal/internal.go:6:9: package-internal error should be wrapped: sig: func example.com/m/x-internal.g() error (wrapcheck)
+	return g()
+	       ^
+1 issues:
+* wrapcheck: 1

@@ -1,0 +1,39 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity musttag
+summary: musttag functions[].arg-pos is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [musttag]
+  settings:
+    musttag:
+      functions:
+          - arg-pos: 0
+            name: example.com/m/x-enc.Encode
+            tag: enc
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-enc/enc.go --
+package enc
+
+// Encode encodes v.
+func Encode(prefix string, v any) { _, _ = prefix, v }
+
+// F encodes a struct without tags.
+func F() {
+	var user struct {
+		Name string
+	}
+	Encode("x", user)
+}
+-- @recorded --
+class: clean
+0 issues.

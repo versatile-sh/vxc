@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 allow-whole-block is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      allow-whole-block: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-with_config-first_in_block_n1/block.go --
+package testpkg
+
+func Fn(_ int) {}
+
+func fn1() {
+	one := 1
+	two := 2
+	three := 3
+
+	a := 1
+	if true {
+		Fn(a)
+	}
+
+	b := 1
+	if true { // want `missing whitespace above this line \(no shared variables above if\)`
+		Fn(one)
+
+		if false {
+			Fn(two)
+
+			if true {
+				Fn(three)
+
+				if true {
+					Fn(b)
+				}
+			}
+		}
+	}
+}
+-- @recorded --
+class: clean
+0 issues.

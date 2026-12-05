@@ -1,0 +1,14 @@
+Fixtures of musttag: a function of the module whose second argument is encoded.
+-- enc/enc.go --
+package enc
+
+// Encode encodes v.
+func Encode(prefix string, v any) { _, _ = prefix, v }
+
+// F encodes a struct without tags.
+func F() {
+	var user struct {
+		Name string
+	}
+	Encode("x", user)
+}

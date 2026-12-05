@@ -1,0 +1,144 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=inc-dec is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - inc-dec
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-default_config-assign/assign.go --
+package testpkg
+
+import (
+	"bytes"
+	"encoding/json"
+)
+
+type T struct {
+	I int
+}
+
+func NewT() *T {
+	return &T{}
+}
+
+func (*T) Fn() int {
+	return 1
+}
+
+func FnC(_ string, fn func() error) error {
+	fn()
+	return nil
+}
+
+func strictAppend() {
+	s := []string{}
+	s = append(s, "a")
+	s = append(s, "b")
+	x := "c"
+	s = append(s, x)
+	y := "e"
+	s = append(s, "d") // want `missing whitespace above this line \(no shared variables above append\)`
+	s = append(s, y)
+}
+
+func incDec() {
+	x := 1
+	x++
+	x--
+	y := x
+
+	_ = y
+}
+
+func assignAndCall() {
+	t1 := NewT()
+	t2 := NewT()
+
+	t1.Fn()
+	x := t1.Fn()
+	t1.Fn()
+
+	_, _ = t2, x
+}
+
+func closureInCall() {
+	buf := &bytes.Buffer{}
+	err := FnC("buf", func() error {
+		return json.NewEncoder(buf).Encode("x")
+	})
+
+	_ = err
+}
+
+func assignAfterBlock() {
+	x := 1
+	if x > 0 {
+		return
+	}
+	x = 2 // want `missing whitespace above this line \(invalid statement above assign\)`
+}
+
+func decl() {
+	var x string
+	y := "" // want `missing whitespace above this line \(invalid statement above assign\)`
+
+	_, _ = x, y
+}
+-- @recorded --
+class: findings
+repo-default_config-assign/assign.go:21:6: missing whitespace below this line (after-expr) (wsl_v5)
+	fn()
+	    ^
+repo-default_config-assign/assign.go:27:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	s = append(s, "a")
+	^
+repo-default_config-assign/assign.go:29:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x := "c"
+	^
+repo-default_config-assign/assign.go:30:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	s = append(s, x)
+	^
+repo-default_config-assign/assign.go:31:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	y := "e"
+	^
+repo-default_config-assign/assign.go:32:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	s = append(s, "d") // want `missing whitespace above this line \(no shared variables above append\)`
+	^
+repo-default_config-assign/assign.go:40:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	y := x
+	^
+repo-default_config-assign/assign.go:49:9: missing whitespace below this line (after-expr) (wsl_v5)
+	t1.Fn()
+	       ^
+repo-default_config-assign/assign.go:50:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x := t1.Fn()
+	^
+repo-default_config-assign/assign.go:69:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+repo-default_config-assign/assign.go:70:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x = 2 // want `missing whitespace above this line \(invalid statement above assign\)`
+	^
+repo-default_config-assign/assign.go:74:14: missing whitespace below this line (after-decl) (wsl_v5)
+	var x string
+	            ^
+repo-default_config-assign/assign.go:75:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	y := "" // want `missing whitespace above this line \(invalid statement above assign\)`
+	^
+13 issues:
+* wsl_v5: 13

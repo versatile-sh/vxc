@@ -1,0 +1,60 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity exhaustruct_v5
+summary: exhaustruct_v5 allow-empty-declarations is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustruct_v5]
+  settings:
+    exhaustruct_v5:
+      allow-empty-declarations: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-empty/empty.go --
+package empty
+
+type T struct{ A int }
+
+type U struct{ B int }
+
+func R() T { return T{} }
+
+func D() int {
+	var t = T{}
+	return t.A
+}
+
+func S() int {
+	t := T{}
+	return t.A
+}
+
+func B() { _ = T{} }
+
+func P() U { return U{} }
+
+func L() []T { return []T{{}} }
+-- @recorded --
+class: findings
+x-empty/empty.go:7:21: empty.T is missing field A (exhaustruct_v5)
+func R() T { return T{} }
+                    ^
+x-empty/empty.go:19:16: empty.T is missing field A (exhaustruct_v5)
+func B() { _ = T{} }
+               ^
+x-empty/empty.go:21:21: empty.U is missing field B (exhaustruct_v5)
+func P() U { return U{} }
+                    ^
+x-empty/empty.go:23:27: empty.T is missing field A (exhaustruct_v5)
+func L() []T { return []T{{}} }
+                          ^
+4 issues:
+* exhaustruct_v5: 4

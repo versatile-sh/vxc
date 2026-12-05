@@ -1,0 +1,45 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=assign-expr is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - assign-expr
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-with_config-assign_expr/assign_expr.go --
+package testpkg
+
+type SomeT int
+
+func (SomeT) Fn() int {
+	return 1
+}
+
+func assignAndCall(t1 SomeT) {
+	t1.Fn()
+	x := t1.Fn() // want `missing whitespace above this line \(invalid statement above assign\)`
+	t1.Fn()
+
+	_ = x
+}
+-- @recorded --
+class: findings
+repo-with_config-assign_expr/assign_expr.go:10:9: missing whitespace below this line (after-expr) (wsl_v5)
+	t1.Fn()
+	       ^
+1 issues:
+* wsl_v5: 1

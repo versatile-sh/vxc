@@ -1,0 +1,32 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gofumpt
+summary: gofumpt extra-rules is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      extra-rules: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-params/params.go --
+package params
+
+func F(a int, b int) int { return a + b }
+-- @recorded --
+class: findings
+x-params/params.go:3:1: File is not properly formatted (gofumpt)
+func F(a int, b int) int { return a + b }
+^
+1 issues:
+* gofumpt: 1

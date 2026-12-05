@@ -1,0 +1,3376 @@
+{
+ "peer": "golangci-lint 2.15.0",
+ "schema": "github.com/golangci/golangci-lint/v2@v2.15.0/jsonschema/golangci.jsonschema.json",
+ "sha256": "ba7cf9724760549ebf3370db1344863be2f95db88772c2506e4ead597ca91987",
+ "linters": [
+  {
+   "name": "arangolint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "bodyclose",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-consumption",
+     "path": "check-consumption",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "canonicalheader",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "exclusions[]",
+     "path": "exclusions[]",
+     "type": "string"
+    },
+    {
+     "id": "use-default-exclusions",
+     "path": "use-default-exclusions",
+     "type": "boolean",
+     "default": true
+    }
+   ]
+  },
+  {
+   "name": "clickhouselint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "containedctx",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "cyclop",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "max-complexity",
+     "path": "max-complexity",
+     "type": "integer",
+     "default": 10
+    },
+    {
+     "id": "package-average",
+     "path": "package-average",
+     "type": "number",
+     "default": 0
+    }
+   ]
+  },
+  {
+   "name": "depguard",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "rules.*.allow[]",
+     "path": "rules.*.allow[]",
+     "type": "string"
+    },
+    {
+     "id": "rules.*.deny[].desc",
+     "path": "rules.*.deny[].desc",
+     "type": "string"
+    },
+    {
+     "id": "rules.*.deny[].pkg",
+     "path": "rules.*.deny[].pkg",
+     "type": "string"
+    },
+    {
+     "id": "rules.*.files[]",
+     "path": "rules.*.files[]",
+     "type": "string"
+    },
+    {
+     "id": "rules.*.list-mode=original",
+     "path": "rules.*.list-mode",
+     "type": "enum",
+     "value": "original",
+     "default": "original"
+    },
+    {
+     "id": "rules.*.list-mode=strict",
+     "path": "rules.*.list-mode",
+     "type": "enum",
+     "value": "strict",
+     "default": "original"
+    },
+    {
+     "id": "rules.*.list-mode=lax",
+     "path": "rules.*.list-mode",
+     "type": "enum",
+     "value": "lax",
+     "default": "original"
+    }
+   ]
+  },
+  {
+   "name": "dogsled",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "max-blank-identifiers",
+     "path": "max-blank-identifiers",
+     "type": "integer",
+     "default": 2
+    }
+   ]
+  },
+  {
+   "name": "durationcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "errcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-blank",
+     "path": "check-blank",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "check-type-assertions",
+     "path": "check-type-assertions",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "disable-default-exclusions",
+     "path": "disable-default-exclusions",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "exclude-functions[]",
+     "path": "exclude-functions[]",
+     "type": "string"
+    },
+    {
+     "id": "verbose",
+     "path": "verbose",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "errname",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "exhaustive",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check[]",
+     "path": "check[]",
+     "type": "string"
+    },
+    {
+     "id": "default-case-required",
+     "path": "default-case-required",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "default-signifies-exhaustive",
+     "path": "default-signifies-exhaustive",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "explicit-exhaustive-map",
+     "path": "explicit-exhaustive-map",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "explicit-exhaustive-switch",
+     "path": "explicit-exhaustive-switch",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-enum-members",
+     "path": "ignore-enum-members",
+     "type": "string"
+    },
+    {
+     "id": "ignore-enum-types",
+     "path": "ignore-enum-types",
+     "type": "string"
+    },
+    {
+     "id": "package-scope-only",
+     "path": "package-scope-only",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "exhaustruct_v5",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-empty",
+     "path": "allow-empty",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-empty-blank-assignments",
+     "path": "allow-empty-blank-assignments",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-empty-declarations",
+     "path": "allow-empty-declarations",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-empty-patterns[]",
+     "path": "allow-empty-patterns[]",
+     "type": "string"
+    },
+    {
+     "id": "allow-empty-returns",
+     "path": "allow-empty-returns",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "enforce-patterns[]",
+     "path": "enforce-patterns[]",
+     "type": "string"
+    },
+    {
+     "id": "explicit-mode",
+     "path": "explicit-mode",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-patterns[]",
+     "path": "ignore-patterns[]",
+     "type": "string"
+    },
+    {
+     "id": "optional-patterns[]",
+     "path": "optional-patterns[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "forcetypeassert",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "funlen",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "ignore-comments",
+     "path": "ignore-comments",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "lines",
+     "path": "lines",
+     "type": "integer",
+     "default": 60
+    },
+    {
+     "id": "statements",
+     "path": "statements",
+     "type": "integer",
+     "default": 40
+    }
+   ]
+  },
+  {
+   "name": "gci",
+   "kind": "formatter",
+   "status": "vxfmt",
+   "section": "formatters",
+   "points": [
+    {
+     "id": "custom-order",
+     "path": "custom-order",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "no-inline-comments",
+     "path": "no-inline-comments",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "no-lex-order",
+     "path": "no-lex-order",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "no-prefix-comments",
+     "path": "no-prefix-comments",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "sections[]=standard",
+     "path": "sections[]",
+     "type": "enum",
+     "value": "standard"
+    },
+    {
+     "id": "sections[]=default",
+     "path": "sections[]",
+     "type": "enum",
+     "value": "default"
+    },
+    {
+     "id": "sections[]=blank",
+     "path": "sections[]",
+     "type": "enum",
+     "value": "blank"
+    },
+    {
+     "id": "sections[]=dot",
+     "path": "sections[]",
+     "type": "enum",
+     "value": "dot"
+    },
+    {
+     "id": "sections[]=alias",
+     "path": "sections[]",
+     "type": "enum",
+     "value": "alias"
+    },
+    {
+     "id": "sections[]=localmodule",
+     "path": "sections[]",
+     "type": "enum",
+     "value": "localmodule"
+    },
+    {
+     "id": "sections[]",
+     "path": "sections[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "gochecknoinits",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "gocognit",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "min-complexity",
+     "path": "min-complexity",
+     "type": "integer",
+     "default": 30
+    }
+   ]
+  },
+  {
+   "name": "gofmt",
+   "kind": "formatter",
+   "status": "vxfmt",
+   "section": "formatters",
+   "points": [
+    {
+     "id": "rewrite-rules[].pattern",
+     "path": "rewrite-rules[].pattern",
+     "type": "string"
+    },
+    {
+     "id": "rewrite-rules[].replacement",
+     "path": "rewrite-rules[].replacement",
+     "type": "string"
+    },
+    {
+     "id": "simplify",
+     "path": "simplify",
+     "type": "boolean",
+     "default": true
+    }
+   ]
+  },
+  {
+   "name": "gofumpt",
+   "kind": "formatter",
+   "status": "vxfmt",
+   "section": "formatters",
+   "points": [
+    {
+     "id": "extra.balance-calls",
+     "path": "extra.balance-calls",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "extra.clothe-returns",
+     "path": "extra.clothe-returns",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "extra.group-params",
+     "path": "extra.group-params",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "extra-rules",
+     "path": "extra-rules",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "module-path",
+     "path": "module-path",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "goheader",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "",
+     "path": "",
+     "type": "any"
+    }
+   ]
+  },
+  {
+   "name": "goimports",
+   "kind": "formatter",
+   "status": "vxfmt",
+   "section": "formatters",
+   "points": [
+    {
+     "id": "local-prefixes[]",
+     "path": "local-prefixes[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "golines",
+   "kind": "formatter",
+   "status": "vxfmt",
+   "section": "formatters",
+   "points": [
+    {
+     "id": "chain-split-dots",
+     "path": "chain-split-dots",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "max-len",
+     "path": "max-len",
+     "type": "integer",
+     "default": 100
+    },
+    {
+     "id": "reformat-tags",
+     "path": "reformat-tags",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "shorten-comments",
+     "path": "shorten-comments",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "tab-len",
+     "path": "tab-len",
+     "type": "integer",
+     "default": 4
+    }
+   ]
+  },
+  {
+   "name": "gosmopolitan",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-time-local",
+     "path": "allow-time-local",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "escape-hatches[]",
+     "path": "escape-hatches[]",
+     "type": "string"
+    },
+    {
+     "id": "watch-for-scripts[]",
+     "path": "watch-for-scripts[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "grouper",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "const-require-grouping",
+     "path": "const-require-grouping",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "const-require-single-const",
+     "path": "const-require-single-const",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "import-require-grouping",
+     "path": "import-require-grouping",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "import-require-single-import",
+     "path": "import-require-single-import",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "type-require-grouping",
+     "path": "type-require-grouping",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "type-require-single-type",
+     "path": "type-require-single-type",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "var-require-grouping",
+     "path": "var-require-grouping",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "var-require-single-var",
+     "path": "var-require-single-var",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "lll",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "line-length",
+     "path": "line-length",
+     "type": "integer",
+     "default": 120
+    },
+    {
+     "id": "tab-width",
+     "path": "tab-width",
+     "type": "integer",
+     "default": 1
+    }
+   ]
+  },
+  {
+   "name": "loggercheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "kitlog",
+     "path": "kitlog",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "klog",
+     "path": "klog",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "logr",
+     "path": "logr",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "no-printf-like",
+     "path": "no-printf-like",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "require-string-key",
+     "path": "require-string-key",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "rules[]",
+     "path": "rules[]",
+     "type": "string"
+    },
+    {
+     "id": "slog",
+     "path": "slog",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "zap",
+     "path": "zap",
+     "type": "boolean",
+     "default": true
+    }
+   ]
+  },
+  {
+   "name": "maintidx",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "under",
+     "path": "under",
+     "type": "number",
+     "default": 20
+    }
+   ]
+  },
+  {
+   "name": "makezero",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "always",
+     "path": "always",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "misspell",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "extra-words[].correction",
+     "path": "extra-words[].correction",
+     "type": "string"
+    },
+    {
+     "id": "extra-words[].typo",
+     "path": "extra-words[].typo",
+     "type": "string"
+    },
+    {
+     "id": "ignore-rules[]",
+     "path": "ignore-rules[]",
+     "type": "string"
+    },
+    {
+     "id": "locale=US",
+     "path": "locale",
+     "type": "enum",
+     "value": "US"
+    },
+    {
+     "id": "locale=UK",
+     "path": "locale",
+     "type": "enum",
+     "value": "UK"
+    },
+    {
+     "id": "mode=restricted",
+     "path": "mode",
+     "type": "enum",
+     "value": "restricted",
+     "default": ""
+    },
+    {
+     "id": "mode=",
+     "path": "mode",
+     "type": "enum",
+     "value": "",
+     "default": ""
+    },
+    {
+     "id": "mode=default",
+     "path": "mode",
+     "type": "enum",
+     "value": "default",
+     "default": ""
+    }
+   ]
+  },
+  {
+   "name": "modernize",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "disable[]=any",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "any"
+    },
+    {
+     "id": "disable[]=atomictypes",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "atomictypes"
+    },
+    {
+     "id": "disable[]=embedlit",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "embedlit"
+    },
+    {
+     "id": "disable[]=errorsastype",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "errorsastype"
+    },
+    {
+     "id": "disable[]=forvar",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "forvar"
+    },
+    {
+     "id": "disable[]=importcomment",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "importcomment"
+    },
+    {
+     "id": "disable[]=mapsloop",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "mapsloop"
+    },
+    {
+     "id": "disable[]=minmax",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "minmax"
+    },
+    {
+     "id": "disable[]=newexpr",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "newexpr"
+    },
+    {
+     "id": "disable[]=omitzero",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "omitzero"
+    },
+    {
+     "id": "disable[]=plusbuild",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "plusbuild"
+    },
+    {
+     "id": "disable[]=rangeint",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "rangeint"
+    },
+    {
+     "id": "disable[]=reflecttypeassert",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "reflecttypeassert"
+    },
+    {
+     "id": "disable[]=reflecttypefor",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "reflecttypefor"
+    },
+    {
+     "id": "disable[]=slicesbackward",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "slicesbackward"
+    },
+    {
+     "id": "disable[]=slicesclip",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "slicesclip"
+    },
+    {
+     "id": "disable[]=slicescontains",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "slicescontains"
+    },
+    {
+     "id": "disable[]=slicessort",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "slicessort"
+    },
+    {
+     "id": "disable[]=stditerators",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "stditerators"
+    },
+    {
+     "id": "disable[]=stringscut",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "stringscut"
+    },
+    {
+     "id": "disable[]=stringscutprefix",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "stringscutprefix"
+    },
+    {
+     "id": "disable[]=stringsseq",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "stringsseq"
+    },
+    {
+     "id": "disable[]=stringsbuilder",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "stringsbuilder"
+    },
+    {
+     "id": "disable[]=testingcontext",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "testingcontext"
+    },
+    {
+     "id": "disable[]=unsafefuncs",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "unsafefuncs"
+    },
+    {
+     "id": "disable[]=waitgroupgo",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "waitgroupgo"
+    }
+   ]
+  },
+  {
+   "name": "musttag",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "functions[].arg-pos",
+     "path": "functions[].arg-pos",
+     "type": "integer"
+    },
+    {
+     "id": "functions[].name",
+     "path": "functions[].name",
+     "type": "string"
+    },
+    {
+     "id": "functions[].tag",
+     "path": "functions[].tag",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "nilerr",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "nilnesserr",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "nlreturn",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "block-size",
+     "path": "block-size",
+     "type": "number",
+     "default": 0
+    }
+   ]
+  },
+  {
+   "name": "noctx",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "noinlineerr",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "nolintlint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-no-explanation[]=arangolint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "arangolint"
+    },
+    {
+     "id": "allow-no-explanation[]=asasalint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "asasalint"
+    },
+    {
+     "id": "allow-no-explanation[]=asciicheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "asciicheck"
+    },
+    {
+     "id": "allow-no-explanation[]=bidichk",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "bidichk"
+    },
+    {
+     "id": "allow-no-explanation[]=bodyclose",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "bodyclose"
+    },
+    {
+     "id": "allow-no-explanation[]=canonicalheader",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "canonicalheader"
+    },
+    {
+     "id": "allow-no-explanation[]=clickhouselint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "clickhouselint"
+    },
+    {
+     "id": "allow-no-explanation[]=containedctx",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "containedctx"
+    },
+    {
+     "id": "allow-no-explanation[]=contextcheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "contextcheck"
+    },
+    {
+     "id": "allow-no-explanation[]=copyloopvar",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "copyloopvar"
+    },
+    {
+     "id": "allow-no-explanation[]=cyclop",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "cyclop"
+    },
+    {
+     "id": "allow-no-explanation[]=decorder",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "decorder"
+    },
+    {
+     "id": "allow-no-explanation[]=depguard",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "depguard"
+    },
+    {
+     "id": "allow-no-explanation[]=dogsled",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "dogsled"
+    },
+    {
+     "id": "allow-no-explanation[]=dupl",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "dupl"
+    },
+    {
+     "id": "allow-no-explanation[]=dupword",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "dupword"
+    },
+    {
+     "id": "allow-no-explanation[]=durationcheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "durationcheck"
+    },
+    {
+     "id": "allow-no-explanation[]=embeddedstructfieldcheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "embeddedstructfieldcheck"
+    },
+    {
+     "id": "allow-no-explanation[]=errcheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "errcheck"
+    },
+    {
+     "id": "allow-no-explanation[]=errchkjson",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "errchkjson"
+    },
+    {
+     "id": "allow-no-explanation[]=errname",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "errname"
+    },
+    {
+     "id": "allow-no-explanation[]=errorlint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "errorlint"
+    },
+    {
+     "id": "allow-no-explanation[]=exhaustive",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "exhaustive"
+    },
+    {
+     "id": "allow-no-explanation[]=exhaustruct",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "exhaustruct"
+    },
+    {
+     "id": "allow-no-explanation[]=exhaustruct_v5",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "exhaustruct_v5"
+    },
+    {
+     "id": "allow-no-explanation[]=exptostd",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "exptostd"
+    },
+    {
+     "id": "allow-no-explanation[]=fatcontext",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "fatcontext"
+    },
+    {
+     "id": "allow-no-explanation[]=forbidigo",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "forbidigo"
+    },
+    {
+     "id": "allow-no-explanation[]=forcetypeassert",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "forcetypeassert"
+    },
+    {
+     "id": "allow-no-explanation[]=funcorder",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "funcorder"
+    },
+    {
+     "id": "allow-no-explanation[]=funlen",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "funlen"
+    },
+    {
+     "id": "allow-no-explanation[]=ginkgolinter",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "ginkgolinter"
+    },
+    {
+     "id": "allow-no-explanation[]=gocheckcompilerdirectives",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gocheckcompilerdirectives"
+    },
+    {
+     "id": "allow-no-explanation[]=gochecknoglobals",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gochecknoglobals"
+    },
+    {
+     "id": "allow-no-explanation[]=gochecknoinits",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gochecknoinits"
+    },
+    {
+     "id": "allow-no-explanation[]=gochecksumtype",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gochecksumtype"
+    },
+    {
+     "id": "allow-no-explanation[]=gocognit",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gocognit"
+    },
+    {
+     "id": "allow-no-explanation[]=goconst",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "goconst"
+    },
+    {
+     "id": "allow-no-explanation[]=gocritic",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gocritic"
+    },
+    {
+     "id": "allow-no-explanation[]=gocyclo",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gocyclo"
+    },
+    {
+     "id": "allow-no-explanation[]=godoclint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "godoclint"
+    },
+    {
+     "id": "allow-no-explanation[]=godot",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "godot"
+    },
+    {
+     "id": "allow-no-explanation[]=godox",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "godox"
+    },
+    {
+     "id": "allow-no-explanation[]=err113",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "err113"
+    },
+    {
+     "id": "allow-no-explanation[]=goheader",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "goheader"
+    },
+    {
+     "id": "allow-no-explanation[]=gomoddirectives",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gomoddirectives"
+    },
+    {
+     "id": "allow-no-explanation[]=gomodguard",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gomodguard"
+    },
+    {
+     "id": "allow-no-explanation[]=gomodguard_v2",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gomodguard_v2"
+    },
+    {
+     "id": "allow-no-explanation[]=goprintffuncname",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "goprintffuncname"
+    },
+    {
+     "id": "allow-no-explanation[]=gosec",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gosec"
+    },
+    {
+     "id": "allow-no-explanation[]=gosimple",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gosimple"
+    },
+    {
+     "id": "allow-no-explanation[]=gosmopolitan",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "gosmopolitan"
+    },
+    {
+     "id": "allow-no-explanation[]=govet",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "govet"
+    },
+    {
+     "id": "allow-no-explanation[]=grouper",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "grouper"
+    },
+    {
+     "id": "allow-no-explanation[]=iface",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "iface"
+    },
+    {
+     "id": "allow-no-explanation[]=importas",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "importas"
+    },
+    {
+     "id": "allow-no-explanation[]=inamedparam",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "inamedparam"
+    },
+    {
+     "id": "allow-no-explanation[]=ineffassign",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "ineffassign"
+    },
+    {
+     "id": "allow-no-explanation[]=interfacebloat",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "interfacebloat"
+    },
+    {
+     "id": "allow-no-explanation[]=intrange",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "intrange"
+    },
+    {
+     "id": "allow-no-explanation[]=iotamixing",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "iotamixing"
+    },
+    {
+     "id": "allow-no-explanation[]=ireturn",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "ireturn"
+    },
+    {
+     "id": "allow-no-explanation[]=lll",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "lll"
+    },
+    {
+     "id": "allow-no-explanation[]=loggercheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "loggercheck"
+    },
+    {
+     "id": "allow-no-explanation[]=maintidx",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "maintidx"
+    },
+    {
+     "id": "allow-no-explanation[]=makezero",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "makezero"
+    },
+    {
+     "id": "allow-no-explanation[]=mirror",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "mirror"
+    },
+    {
+     "id": "allow-no-explanation[]=misspell",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "misspell"
+    },
+    {
+     "id": "allow-no-explanation[]=mnd",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "mnd"
+    },
+    {
+     "id": "allow-no-explanation[]=modernize",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "modernize"
+    },
+    {
+     "id": "allow-no-explanation[]=musttag",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "musttag"
+    },
+    {
+     "id": "allow-no-explanation[]=nakedret",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nakedret"
+    },
+    {
+     "id": "allow-no-explanation[]=nestif",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nestif"
+    },
+    {
+     "id": "allow-no-explanation[]=nilerr",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nilerr"
+    },
+    {
+     "id": "allow-no-explanation[]=nilnesserr",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nilnesserr"
+    },
+    {
+     "id": "allow-no-explanation[]=nilnil",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nilnil"
+    },
+    {
+     "id": "allow-no-explanation[]=nlreturn",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nlreturn"
+    },
+    {
+     "id": "allow-no-explanation[]=noctx",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "noctx"
+    },
+    {
+     "id": "allow-no-explanation[]=noinlineerr",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "noinlineerr"
+    },
+    {
+     "id": "allow-no-explanation[]=nolintlint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nolintlint"
+    },
+    {
+     "id": "allow-no-explanation[]=nonamedreturns",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nonamedreturns"
+    },
+    {
+     "id": "allow-no-explanation[]=nosprintfhostport",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "nosprintfhostport"
+    },
+    {
+     "id": "allow-no-explanation[]=paralleltest",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "paralleltest"
+    },
+    {
+     "id": "allow-no-explanation[]=perfsprint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "perfsprint"
+    },
+    {
+     "id": "allow-no-explanation[]=prealloc",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "prealloc"
+    },
+    {
+     "id": "allow-no-explanation[]=predeclared",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "predeclared"
+    },
+    {
+     "id": "allow-no-explanation[]=promlinter",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "promlinter"
+    },
+    {
+     "id": "allow-no-explanation[]=protogetter",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "protogetter"
+    },
+    {
+     "id": "allow-no-explanation[]=reassign",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "reassign"
+    },
+    {
+     "id": "allow-no-explanation[]=recvcheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "recvcheck"
+    },
+    {
+     "id": "allow-no-explanation[]=revive",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "revive"
+    },
+    {
+     "id": "allow-no-explanation[]=rowserrcheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "rowserrcheck"
+    },
+    {
+     "id": "allow-no-explanation[]=sloglint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "sloglint"
+    },
+    {
+     "id": "allow-no-explanation[]=sqlclosecheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "sqlclosecheck"
+    },
+    {
+     "id": "allow-no-explanation[]=staticcheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "staticcheck"
+    },
+    {
+     "id": "allow-no-explanation[]=stylecheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "stylecheck"
+    },
+    {
+     "id": "allow-no-explanation[]=tagalign",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "tagalign"
+    },
+    {
+     "id": "allow-no-explanation[]=tagliatelle",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "tagliatelle"
+    },
+    {
+     "id": "allow-no-explanation[]=testableexamples",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "testableexamples"
+    },
+    {
+     "id": "allow-no-explanation[]=testifylint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "testifylint"
+    },
+    {
+     "id": "allow-no-explanation[]=testpackage",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "testpackage"
+    },
+    {
+     "id": "allow-no-explanation[]=thelper",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "thelper"
+    },
+    {
+     "id": "allow-no-explanation[]=tparallel",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "tparallel"
+    },
+    {
+     "id": "allow-no-explanation[]=unconvert",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "unconvert"
+    },
+    {
+     "id": "allow-no-explanation[]=unparam",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "unparam"
+    },
+    {
+     "id": "allow-no-explanation[]=unused",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "unused"
+    },
+    {
+     "id": "allow-no-explanation[]=usestdlibvars",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "usestdlibvars"
+    },
+    {
+     "id": "allow-no-explanation[]=usetesting",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "usetesting"
+    },
+    {
+     "id": "allow-no-explanation[]=varnamelen",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "varnamelen"
+    },
+    {
+     "id": "allow-no-explanation[]=wastedassign",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "wastedassign"
+    },
+    {
+     "id": "allow-no-explanation[]=whitespace",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "whitespace"
+    },
+    {
+     "id": "allow-no-explanation[]=wrapcheck",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "wrapcheck"
+    },
+    {
+     "id": "allow-no-explanation[]=wsl",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "wsl"
+    },
+    {
+     "id": "allow-no-explanation[]=wsl_v5",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "wsl_v5"
+    },
+    {
+     "id": "allow-no-explanation[]=zerologlint",
+     "path": "allow-no-explanation[]",
+     "type": "enum",
+     "value": "zerologlint"
+    },
+    {
+     "id": "allow-no-explanation[]",
+     "path": "allow-no-explanation[]",
+     "type": "string"
+    },
+    {
+     "id": "allow-unused",
+     "path": "allow-unused",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "require-explanation",
+     "path": "require-explanation",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "require-specific",
+     "path": "require-specific",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "nonamedreturns",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-unused-named-returns",
+     "path": "allow-unused-named-returns",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "report-error-in-defer",
+     "path": "report-error-in-defer",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "promlinter",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "disabled-linters[]=Help",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "Help"
+    },
+    {
+     "id": "disabled-linters[]=MetricUnits",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "MetricUnits"
+    },
+    {
+     "id": "disabled-linters[]=Counter",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "Counter"
+    },
+    {
+     "id": "disabled-linters[]=HistogramSummaryReserved",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "HistogramSummaryReserved"
+    },
+    {
+     "id": "disabled-linters[]=MetricTypeInName",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "MetricTypeInName"
+    },
+    {
+     "id": "disabled-linters[]=ReservedChars",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "ReservedChars"
+    },
+    {
+     "id": "disabled-linters[]=CamelCase",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "CamelCase"
+    },
+    {
+     "id": "disabled-linters[]=UnitAbbreviations",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "UnitAbbreviations"
+    },
+    {
+     "id": "strict",
+     "path": "strict",
+     "type": "any"
+    }
+   ]
+  },
+  {
+   "name": "protogetter",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "replace-first-arg-in-append",
+     "path": "replace-first-arg-in-append",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "skip-any-generated",
+     "path": "skip-any-generated",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "skip-files[]",
+     "path": "skip-files[]",
+     "type": "string"
+    },
+    {
+     "id": "skip-generated-by[]",
+     "path": "skip-generated-by[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "rowserrcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "packages[]",
+     "path": "packages[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "sloglint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allowed-keys[]",
+     "path": "allowed-keys[]",
+     "type": "string"
+    },
+    {
+     "id": "args-on-sep-lines",
+     "path": "args-on-sep-lines",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "attr-only",
+     "path": "attr-only",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "context=",
+     "path": "context",
+     "type": "enum",
+     "value": "",
+     "default": ""
+    },
+    {
+     "id": "context=all",
+     "path": "context",
+     "type": "enum",
+     "value": "all",
+     "default": ""
+    },
+    {
+     "id": "context=scope",
+     "path": "context",
+     "type": "enum",
+     "value": "scope",
+     "default": ""
+    },
+    {
+     "id": "custom-funcs[].args-pos",
+     "path": "custom-funcs[].args-pos",
+     "type": "integer"
+    },
+    {
+     "id": "custom-funcs[].msg-pos",
+     "path": "custom-funcs[].msg-pos",
+     "type": "integer"
+    },
+    {
+     "id": "custom-funcs[].name",
+     "path": "custom-funcs[].name",
+     "type": "string"
+    },
+    {
+     "id": "forbidden-keys[]",
+     "path": "forbidden-keys[]",
+     "type": "string"
+    },
+    {
+     "id": "key-naming-case=snake",
+     "path": "key-naming-case",
+     "type": "enum",
+     "value": "snake"
+    },
+    {
+     "id": "key-naming-case=kebab",
+     "path": "key-naming-case",
+     "type": "enum",
+     "value": "kebab"
+    },
+    {
+     "id": "key-naming-case=camel",
+     "path": "key-naming-case",
+     "type": "enum",
+     "value": "camel"
+    },
+    {
+     "id": "key-naming-case=pascal",
+     "path": "key-naming-case",
+     "type": "enum",
+     "value": "pascal"
+    },
+    {
+     "id": "kv-only",
+     "path": "kv-only",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "msg-style=",
+     "path": "msg-style",
+     "type": "enum",
+     "value": "",
+     "default": ""
+    },
+    {
+     "id": "msg-style=lowercased",
+     "path": "msg-style",
+     "type": "enum",
+     "value": "lowercased",
+     "default": ""
+    },
+    {
+     "id": "msg-style=capitalized",
+     "path": "msg-style",
+     "type": "enum",
+     "value": "capitalized",
+     "default": ""
+    },
+    {
+     "id": "no-global=",
+     "path": "no-global",
+     "type": "enum",
+     "value": "",
+     "default": ""
+    },
+    {
+     "id": "no-global=all",
+     "path": "no-global",
+     "type": "enum",
+     "value": "all",
+     "default": ""
+    },
+    {
+     "id": "no-global=default",
+     "path": "no-global",
+     "type": "enum",
+     "value": "default",
+     "default": ""
+    },
+    {
+     "id": "no-mixed-args",
+     "path": "no-mixed-args",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "no-raw-keys",
+     "path": "no-raw-keys",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "static-msg",
+     "path": "static-msg",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "spancheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "checks[]=end",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "end"
+    },
+    {
+     "id": "checks[]=record-error",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "record-error"
+    },
+    {
+     "id": "checks[]=set-status",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "set-status"
+    },
+    {
+     "id": "extra-start-span-signatures[]",
+     "path": "extra-start-span-signatures[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-check-signatures[]",
+     "path": "ignore-check-signatures[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "sqlclosecheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "tagliatelle",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "case.extended-rules.*.case=",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": ""
+    },
+    {
+     "id": "case.extended-rules.*.case=camel",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "camel"
+    },
+    {
+     "id": "case.extended-rules.*.case=pascal",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "pascal"
+    },
+    {
+     "id": "case.extended-rules.*.case=kebab",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "kebab"
+    },
+    {
+     "id": "case.extended-rules.*.case=snake",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "snake"
+    },
+    {
+     "id": "case.extended-rules.*.case=goCamel",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "goCamel"
+    },
+    {
+     "id": "case.extended-rules.*.case=goPascal",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "goPascal"
+    },
+    {
+     "id": "case.extended-rules.*.case=goKebab",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "goKebab"
+    },
+    {
+     "id": "case.extended-rules.*.case=goSnake",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "goSnake"
+    },
+    {
+     "id": "case.extended-rules.*.case=upper",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "upper"
+    },
+    {
+     "id": "case.extended-rules.*.case=upperSnake",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "upperSnake"
+    },
+    {
+     "id": "case.extended-rules.*.case=lower",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "lower"
+    },
+    {
+     "id": "case.extended-rules.*.case=header",
+     "path": "case.extended-rules.*.case",
+     "type": "enum",
+     "value": "header"
+    },
+    {
+     "id": "case.extended-rules.*.extra-initialisms",
+     "path": "case.extended-rules.*.extra-initialisms",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "case.extended-rules.*.initialism-overrides.*",
+     "path": "case.extended-rules.*.initialism-overrides.*",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "case.ignored-fields[]",
+     "path": "case.ignored-fields[]",
+     "type": "string"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": ""
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=camel",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "camel"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=pascal",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "pascal"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=kebab",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "kebab"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=snake",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "snake"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=goCamel",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "goCamel"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=goPascal",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "goPascal"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=goKebab",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "goKebab"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=goSnake",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "goSnake"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=upper",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "upper"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=upperSnake",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "upperSnake"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=lower",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "lower"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.case=header",
+     "path": "case.overrides[].extended-rules.*.case",
+     "type": "enum",
+     "value": "header"
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.extra-initialisms",
+     "path": "case.overrides[].extended-rules.*.extra-initialisms",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "case.overrides[].extended-rules.*.initialism-overrides.*",
+     "path": "case.overrides[].extended-rules.*.initialism-overrides.*",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "case.overrides[].ignore",
+     "path": "case.overrides[].ignore",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "case.overrides[].ignored-fields[]",
+     "path": "case.overrides[].ignored-fields[]",
+     "type": "string"
+    },
+    {
+     "id": "case.overrides[].pkg",
+     "path": "case.overrides[].pkg",
+     "type": "string"
+    },
+    {
+     "id": "case.overrides[].rules.*=",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": ""
+    },
+    {
+     "id": "case.overrides[].rules.*=camel",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "camel"
+    },
+    {
+     "id": "case.overrides[].rules.*=pascal",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "pascal"
+    },
+    {
+     "id": "case.overrides[].rules.*=kebab",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "kebab"
+    },
+    {
+     "id": "case.overrides[].rules.*=snake",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "snake"
+    },
+    {
+     "id": "case.overrides[].rules.*=goCamel",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "goCamel"
+    },
+    {
+     "id": "case.overrides[].rules.*=goPascal",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "goPascal"
+    },
+    {
+     "id": "case.overrides[].rules.*=goKebab",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "goKebab"
+    },
+    {
+     "id": "case.overrides[].rules.*=goSnake",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "goSnake"
+    },
+    {
+     "id": "case.overrides[].rules.*=upper",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "upper"
+    },
+    {
+     "id": "case.overrides[].rules.*=upperSnake",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "upperSnake"
+    },
+    {
+     "id": "case.overrides[].rules.*=lower",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "lower"
+    },
+    {
+     "id": "case.overrides[].rules.*=header",
+     "path": "case.overrides[].rules.*",
+     "type": "enum",
+     "value": "header"
+    },
+    {
+     "id": "case.overrides[].use-field-name",
+     "path": "case.overrides[].use-field-name",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "case.rules.*=",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": ""
+    },
+    {
+     "id": "case.rules.*=camel",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "camel"
+    },
+    {
+     "id": "case.rules.*=pascal",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "pascal"
+    },
+    {
+     "id": "case.rules.*=kebab",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "kebab"
+    },
+    {
+     "id": "case.rules.*=snake",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "snake"
+    },
+    {
+     "id": "case.rules.*=goCamel",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "goCamel"
+    },
+    {
+     "id": "case.rules.*=goPascal",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "goPascal"
+    },
+    {
+     "id": "case.rules.*=goKebab",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "goKebab"
+    },
+    {
+     "id": "case.rules.*=goSnake",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "goSnake"
+    },
+    {
+     "id": "case.rules.*=upper",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "upper"
+    },
+    {
+     "id": "case.rules.*=upperSnake",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "upperSnake"
+    },
+    {
+     "id": "case.rules.*=lower",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "lower"
+    },
+    {
+     "id": "case.rules.*=header",
+     "path": "case.rules.*",
+     "type": "enum",
+     "value": "header"
+    },
+    {
+     "id": "case.use-field-name",
+     "path": "case.use-field-name",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "testpackage",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-packages[]",
+     "path": "allow-packages[]",
+     "type": "string"
+    },
+    {
+     "id": "skip-regexp",
+     "path": "skip-regexp",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "thelper",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "benchmark.begin",
+     "path": "benchmark.begin",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "benchmark.first",
+     "path": "benchmark.first",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "benchmark.name",
+     "path": "benchmark.name",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "fuzz.begin",
+     "path": "fuzz.begin",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "fuzz.first",
+     "path": "fuzz.first",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "fuzz.name",
+     "path": "fuzz.name",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "tb.begin",
+     "path": "tb.begin",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "tb.first",
+     "path": "tb.first",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "tb.name",
+     "path": "tb.name",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "test.begin",
+     "path": "test.begin",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "test.first",
+     "path": "test.first",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "test.name",
+     "path": "test.name",
+     "type": "boolean",
+     "default": true
+    }
+   ]
+  },
+  {
+   "name": "tparallel",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "unconvert",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "fast-math",
+     "path": "fast-math",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "safe",
+     "path": "safe",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "unparam",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-exported",
+     "path": "check-exported",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "unqueryvet",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow[]",
+     "path": "allow[]",
+     "type": "string"
+    },
+    {
+     "id": "allowed-patterns[]",
+     "path": "allowed-patterns[]",
+     "type": "string"
+    },
+    {
+     "id": "check-aliased-wildcard",
+     "path": "check-aliased-wildcard",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "check-format-strings",
+     "path": "check-format-strings",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "check-n1",
+     "path": "check-n1",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "check-sql-builders",
+     "path": "check-sql-builders",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "check-sql-injection",
+     "path": "check-sql-injection",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "check-string-builder",
+     "path": "check-string-builder",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "check-string-concat",
+     "path": "check-string-concat",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "check-subqueries",
+     "path": "check-subqueries",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "check-tx-leaks",
+     "path": "check-tx-leaks",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "custom-rules[].action",
+     "path": "custom-rules[].action",
+     "type": "string"
+    },
+    {
+     "id": "custom-rules[].id",
+     "path": "custom-rules[].id",
+     "type": "string"
+    },
+    {
+     "id": "custom-rules[].message",
+     "path": "custom-rules[].message",
+     "type": "string"
+    },
+    {
+     "id": "custom-rules[].pattern",
+     "path": "custom-rules[].pattern",
+     "type": "string"
+    },
+    {
+     "id": "custom-rules[].patterns[]",
+     "path": "custom-rules[].patterns[]",
+     "type": "string"
+    },
+    {
+     "id": "custom-rules[].when",
+     "path": "custom-rules[].when",
+     "type": "string"
+    },
+    {
+     "id": "ignored-functions[]",
+     "path": "ignored-functions[]",
+     "type": "string"
+    },
+    {
+     "id": "sql-builders.bun",
+     "path": "sql-builders.bun",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "sql-builders.ent",
+     "path": "sql-builders.ent",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "sql-builders.gorm",
+     "path": "sql-builders.gorm",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "sql-builders.jet",
+     "path": "sql-builders.jet",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "sql-builders.pgx",
+     "path": "sql-builders.pgx",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "sql-builders.sqlboiler",
+     "path": "sql-builders.sqlboiler",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "sql-builders.sqlx",
+     "path": "sql-builders.sqlx",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "sql-builders.squirrel",
+     "path": "sql-builders.squirrel",
+     "type": "boolean",
+     "default": true
+    }
+   ]
+  },
+  {
+   "name": "unused",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "exported-fields-are-used",
+     "path": "exported-fields-are-used",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "field-writes-are-uses",
+     "path": "field-writes-are-uses",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "generated-is-used",
+     "path": "generated-is-used",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "local-variables-are-used",
+     "path": "local-variables-are-used",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "parameters-are-used",
+     "path": "parameters-are-used",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "post-statements-are-reads",
+     "path": "post-statements-are-reads",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "usetesting",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "context-background",
+     "path": "context-background",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "context-todo",
+     "path": "context-todo",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "os-chdir",
+     "path": "os-chdir",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "os-create-temp",
+     "path": "os-create-temp",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "os-mkdir-temp",
+     "path": "os-mkdir-temp",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "os-setenv",
+     "path": "os-setenv",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "os-temp-dir",
+     "path": "os-temp-dir",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "varnamelen",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-receiver",
+     "path": "check-receiver",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "check-return",
+     "path": "check-return",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "check-type-param",
+     "path": "check-type-param",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-chan-recv-ok",
+     "path": "ignore-chan-recv-ok",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-decls[]",
+     "path": "ignore-decls[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-map-index-ok",
+     "path": "ignore-map-index-ok",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-names[]",
+     "path": "ignore-names[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-type-assert-ok",
+     "path": "ignore-type-assert-ok",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "max-distance",
+     "path": "max-distance",
+     "type": "integer",
+     "default": 5
+    },
+    {
+     "id": "min-name-length",
+     "path": "min-name-length",
+     "type": "integer",
+     "default": 3
+    }
+   ]
+  },
+  {
+   "name": "wastedassign",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "whitespace",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "multi-func",
+     "path": "multi-func",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "multi-if",
+     "path": "multi-if",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "wrapcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "extra-ignore-sigs[]",
+     "path": "extra-ignore-sigs[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-interface-regexps[]",
+     "path": "ignore-interface-regexps[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-package-globs[]",
+     "path": "ignore-package-globs[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-sig-regexps[]",
+     "path": "ignore-sig-regexps[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-sigs[]",
+     "path": "ignore-sigs[]",
+     "type": "string"
+    },
+    {
+     "id": "report-internal-errors",
+     "path": "report-internal-errors",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "wsl_v5",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-first-in-block",
+     "path": "allow-first-in-block",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "allow-whole-block",
+     "path": "allow-whole-block",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "branch-max-lines",
+     "path": "branch-max-lines",
+     "type": "integer",
+     "default": 2
+    },
+    {
+     "id": "case-max-lines",
+     "path": "case-max-lines",
+     "type": "integer",
+     "default": 0
+    },
+    {
+     "id": "cuddle-max-statements",
+     "path": "cuddle-max-statements",
+     "type": "integer",
+     "default": 1
+    },
+    {
+     "id": "default=all",
+     "path": "default",
+     "type": "enum",
+     "value": "all",
+     "default": "default"
+    },
+    {
+     "id": "default=none",
+     "path": "default",
+     "type": "enum",
+     "value": "none",
+     "default": "default"
+    },
+    {
+     "id": "default=default",
+     "path": "default",
+     "type": "enum",
+     "value": "default",
+     "default": "default"
+    },
+    {
+     "id": "default=",
+     "path": "default",
+     "type": "enum",
+     "value": "",
+     "default": "default"
+    },
+    {
+     "id": "disable[]=after-block",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "after-block"
+    },
+    {
+     "id": "disable[]=after-decl",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "after-decl"
+    },
+    {
+     "id": "disable[]=after-defer",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "after-defer"
+    },
+    {
+     "id": "disable[]=after-expr",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "after-expr"
+    },
+    {
+     "id": "disable[]=after-go",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "after-go"
+    },
+    {
+     "id": "disable[]=append",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "append"
+    },
+    {
+     "id": "disable[]=assign-exclusive",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "assign-exclusive"
+    },
+    {
+     "id": "disable[]=assign-expr",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "assign-expr"
+    },
+    {
+     "id": "disable[]=assign",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "assign"
+    },
+    {
+     "id": "disable[]=branch",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "branch"
+    },
+    {
+     "id": "disable[]=cuddle-group",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "cuddle-group"
+    },
+    {
+     "id": "disable[]=decl",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "decl"
+    },
+    {
+     "id": "disable[]=defer",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "defer"
+    },
+    {
+     "id": "disable[]=err",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "err"
+    },
+    {
+     "id": "disable[]=expr",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "expr"
+    },
+    {
+     "id": "disable[]=for",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "for"
+    },
+    {
+     "id": "disable[]=go",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "go"
+    },
+    {
+     "id": "disable[]=if",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "if"
+    },
+    {
+     "id": "disable[]=inc-dec",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "inc-dec"
+    },
+    {
+     "id": "disable[]=label",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "label"
+    },
+    {
+     "id": "disable[]=leading-whitespace",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "leading-whitespace"
+    },
+    {
+     "id": "disable[]=range",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "range"
+    },
+    {
+     "id": "disable[]=return",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "return"
+    },
+    {
+     "id": "disable[]=select",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "select"
+    },
+    {
+     "id": "disable[]=send",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "send"
+    },
+    {
+     "id": "disable[]=switch",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "switch"
+    },
+    {
+     "id": "disable[]=trailing-whitespace",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "trailing-whitespace"
+    },
+    {
+     "id": "disable[]=type-switch",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "type-switch"
+    },
+    {
+     "id": "enable[]=after-block",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "after-block"
+    },
+    {
+     "id": "enable[]=after-decl",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "after-decl"
+    },
+    {
+     "id": "enable[]=after-defer",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "after-defer"
+    },
+    {
+     "id": "enable[]=after-expr",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "after-expr"
+    },
+    {
+     "id": "enable[]=after-go",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "after-go"
+    },
+    {
+     "id": "enable[]=append",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "append"
+    },
+    {
+     "id": "enable[]=assign-exclusive",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "assign-exclusive"
+    },
+    {
+     "id": "enable[]=assign-expr",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "assign-expr"
+    },
+    {
+     "id": "enable[]=assign",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "assign"
+    },
+    {
+     "id": "enable[]=branch",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "branch"
+    },
+    {
+     "id": "enable[]=cuddle-group",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "cuddle-group"
+    },
+    {
+     "id": "enable[]=decl",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "decl"
+    },
+    {
+     "id": "enable[]=defer",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "defer"
+    },
+    {
+     "id": "enable[]=err",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "err"
+    },
+    {
+     "id": "enable[]=expr",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "expr"
+    },
+    {
+     "id": "enable[]=for",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "for"
+    },
+    {
+     "id": "enable[]=go",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "go"
+    },
+    {
+     "id": "enable[]=if",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "if"
+    },
+    {
+     "id": "enable[]=inc-dec",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "inc-dec"
+    },
+    {
+     "id": "enable[]=label",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "label"
+    },
+    {
+     "id": "enable[]=leading-whitespace",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "leading-whitespace"
+    },
+    {
+     "id": "enable[]=range",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "range"
+    },
+    {
+     "id": "enable[]=return",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "return"
+    },
+    {
+     "id": "enable[]=select",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "select"
+    },
+    {
+     "id": "enable[]=send",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "send"
+    },
+    {
+     "id": "enable[]=switch",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "switch"
+    },
+    {
+     "id": "enable[]=trailing-whitespace",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "trailing-whitespace"
+    },
+    {
+     "id": "enable[]=type-switch",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "type-switch"
+    }
+   ]
+  },
+  {
+   "name": "zerologlint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  }
+ ]
+}

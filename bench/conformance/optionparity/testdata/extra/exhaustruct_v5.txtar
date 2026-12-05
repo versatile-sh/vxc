@@ -1,0 +1,25 @@
+Fixtures of exhaustruct_v5 for the empty literals each allow-empty key exempts.
+-- empty/empty.go --
+package empty
+
+type T struct{ A int }
+
+type U struct{ B int }
+
+func R() T { return T{} }
+
+func D() int {
+	var t = T{}
+	return t.A
+}
+
+func S() int {
+	t := T{}
+	return t.A
+}
+
+func B() { _ = T{} }
+
+func P() U { return U{} }
+
+func L() []T { return []T{{}} }
