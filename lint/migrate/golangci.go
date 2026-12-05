@@ -19,18 +19,21 @@ var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "static
 var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
 
 type selection struct {
-	base, enable, disable []string
-	all                   bool
+	base, enable, disable, slow []string
+	all                         bool
 }
 
 func (s selection) on(n string) bool {
-	return !slices.Contains(s.disable, n) && (s.all || slices.Contains(s.base, n) || slices.Contains(s.enable, n))
+	if slices.Contains(s.disable, n) {
+		return false
+	}
+	return slices.Contains(s.enable, n) || !slices.Contains(s.slow, n) && (s.all || slices.Contains(s.base, n))
 }
 
 func (s selection) names() []string {
 	var out []string
 	for _, n := range append(slices.Clone(s.base), s.enable...) {
-		if !slices.Contains(s.disable, n) && !slices.Contains(out, n) {
+		if !slices.Contains(s.disable, n) && !slices.Contains(out, n) && s.on(n) {
 			out = append(out, n)
 		}
 	}
@@ -94,10 +97,14 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 		switch {
 		case d.flagStrict(linters, "disable-all"):
-		case d.flagStrict(linters, "enable-all"), len(d.strs(linters, "presets")) > 0, d.flagStrict(linters, "fast"):
+		case d.flagStrict(linters, "enable-all"):
 			sel.all = true
 		default:
-			sel.base = v1Default
+			sel.base = slices.Clone(v1Default)
+		}
+		sel.base = append(sel.base, v1PresetLinters(d.strs(linters, "presets"))...)
+		if d.flagStrict(linters, "fast") {
+			sel.slow = v1SlowLinters
 		}
 		settings = d.obj(m, "linters-settings")
 	}

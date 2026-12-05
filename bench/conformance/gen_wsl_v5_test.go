@@ -1,5 +1,7 @@
 package conformance
 
+import "strings"
+
 type wslV5Case struct{ name, src, summary string }
 
 func wslV5Native(name, category, summary string, files ...string) gen {
@@ -80,7 +82,12 @@ func wslV5Scenarios() []gen {
 func wslV5V1Scenarios() []gen {
 	const src = "package m\n\n// T is a pair.\ntype T struct {\n\tA int\n\tB int\n}\n\n// F returns a T with one field set.\nfunc F(n int) T {\n\tif n > 0 {\n\t\tn++\n\t}\n\treturn T{A: n}\n}\n"
 	const cfg = "output:\n  show-stats: true\nlinters:\n  enable-all: true\n  disable:\n    - wsl\n    - exhaustruct\n    - nlreturn\n"
-	return []gen{golangci("wsl_v5/v1-enable-all-exhaustruct-same-line", Finding, "wsl_v5 native read-through v1-config", "",
+	quiet := func(name, linters string) gen {
+		return golangci("wsl_v5/"+name, Success, "wsl_v5 native read-through v1-config", "",
+			"a v1 config with "+linters+" turns on neither exhaustruct_v5, wsl_v5 nor godot, as golangci-lint migrate writes it, so a comment with no period goes unreported",
+			".golangci.yml", "output:\n  show-stats: true\nlinters:\n  "+linters+"\n", "a.go", strings.Replace(src, "// F returns a T with one field set.", "// F returns a T with one field set", 1))
+	}
+	return []gen{quiet("v1-presets-skip-v2-only", "presets: [sql]"), quiet("v1-fast-skips-v2-only", "fast: true"), golangci("wsl_v5/v1-enable-all-exhaustruct-same-line", Finding, "wsl_v5 native read-through v1-config", "",
 		"a v1 config with enable-all: exhaustruct_v5 runs as after golangci-lint migrate, and its finding is the one uniq-by-line keeps over wsl_v5's on the line",
 		".golangci.yml", cfg, "a.go", src)}
 }
