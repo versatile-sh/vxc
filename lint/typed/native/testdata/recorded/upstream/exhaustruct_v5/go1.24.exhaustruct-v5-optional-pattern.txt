@@ -1,0 +1,1 @@
+exhaustruct_v5 types/optional_pattern/optional_pattern.go:26:6..0: "optionalpattern.TestRequired is missing fields A, B, C" category="" url=""

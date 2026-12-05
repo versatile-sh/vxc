@@ -1,0 +1,27 @@
+module example.com/m
+
+go 1.22
+
+require (
+	github.com/BurntSushi/toml v0.0.0
+	github.com/go-viper/mapstructure/v2 v2.0.0
+	github.com/goccy/go-yaml v0.0.0
+	github.com/jmoiron/sqlx v0.0.0
+	github.com/mitchellh/mapstructure v0.0.0
+	github.com/pelletier/go-toml/v2 v2.0.0
+	github.com/spf13/viper v0.0.0
+	gopkg.in/yaml.v2 v2.0.0
+	gopkg.in/yaml.v3 v3.0.0
+)
+
+replace (
+	github.com/BurntSushi/toml => ./stubs/toml
+	github.com/go-viper/mapstructure/v2 => ./stubs/msv2
+	github.com/goccy/go-yaml => ./stubs/gyaml
+	github.com/jmoiron/sqlx => ./stubs/sqlx
+	github.com/mitchellh/mapstructure => ./stubs/ms
+	github.com/pelletier/go-toml/v2 => ./stubs/pt2
+	github.com/spf13/viper => ./stubs/viper
+	gopkg.in/yaml.v2 => ./stubs/yaml2
+	gopkg.in/yaml.v3 => ./stubs/yaml3
+)

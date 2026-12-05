@@ -1,0 +1,8 @@
+main.go:17:17: the given struct should be annotated with the `yaml` tag (musttag)
+main.go:20:22: the given struct should be annotated with the `yaml` tag (musttag)
+main.go:22:19: the given struct should be annotated with the `toml` tag (musttag)
+main.go:23:19: the given struct should be annotated with the `toml` tag (musttag)
+main.go:24:19: the given struct should be annotated with the `toml` tag (musttag)
+main.go:25:8: the given struct should be annotated with the `toml` tag (musttag)
+main.go:27:10: the given struct should be annotated with the `json` tag (musttag)
+main.go:29:16: the given struct should be annotated with the `json` tag (musttag)

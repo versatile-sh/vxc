@@ -113,7 +113,7 @@ vxfmt reproduces each command's own behaviour, including what it reads besides t
 | gofmt | the file | `cmd/gofmt`: parse, `-r` rules, sort imports, `-s`, print |
 | gofumpt | the go.mod above the file | the gofumpt command: `-lang` and `-modpath` from that go.mod; its rules are skipped on generated files found by walking a directory, applied to files named on the command line and to standard input |
 | goimports | the file's siblings, the main modules, the build list, `vendor/` | the goimports command run from the current directory: `GOWORK`, else the go.mod above it; vendoring as the go command decides it |
-| gci | `go.work` or `go.mod` in the current directory | the gci command, for the `localmodule` section |
+| gci | `go.work` or `go.mod` in the current directory; with a golangci-lint config, the `go.mod` at or above it | the gci command, for the `localmodule` section; golangci-lint, which passes that one module path |
 
 The go environment (`GOROOT`, `GOMODCACHE`, `GOFLAGS`, `GOWORK`, `GOOS`, `GOARCH`, `CGO_ENABLED`) is read once from
 the process environment, then the `go env` file, then the defaults: no `go env` subprocess.

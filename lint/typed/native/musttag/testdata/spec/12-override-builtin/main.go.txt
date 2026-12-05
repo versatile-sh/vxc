@@ -1,0 +1,25 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+type JSONOnly struct {
+	A int `json:"a"`
+}
+
+type YAMLOnly struct {
+	A int `yaml:"a"`
+}
+
+func Run() {
+	_, _ = json.Marshal(Bare{})
+	_, _ = json.Marshal(JSONOnly{})
+	_, _ = json.Marshal(YAMLOnly{})
+	_, _ = json.MarshalIndent(Bare{}, "", "")
+	_ = json.Unmarshal(nil, Bare{})
+	_ = json.Unmarshal(nil, &Bare{})
+	_ = json.Unmarshal(Bare{}.Bytes(), nil)
+}
+
+func (Bare) Bytes() []byte { return nil }

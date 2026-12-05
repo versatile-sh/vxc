@@ -6,11 +6,11 @@ source: "lint/coverage"
 
 {/* i18n-meta:b86e4de2a79e */}
 
-{/* i18n-section:c73ece0df445 */}
+{/* i18n-section:0ce3607cf60f */}
 
-O vxlint executa 109 dos linters do golangci-lint 2.15.0: 49 nativos, escritos para o vxlint, e 60 hospedados, cujos analisadores de origem rodam sem alteração. Cada linter mantém o nome do golangci-lint, então um `.golangci.yml` e os comentários `//nolint:nome` continuam valendo. Um linter com várias verificações as lista na própria página.
+O vxlint executa 115 dos linters do golangci-lint 2.15.0: 55 nativos, escritos para o vxlint, e 60 hospedados, cujos analisadores de origem rodam sem alteração. Cada linter mantém o nome do golangci-lint, então um `.golangci.yml` e os comentários `//nolint:nome` continuam valendo. Um linter com várias verificações as lista na própria página.
 
-{/* i18n-section:6218b9940102 */}
+{/* i18n-section:c78c2a853c5c */}
 
 ## Todos os linters
 
@@ -41,6 +41,7 @@ O vxlint executa 109 dos linters do golangci-lint 2.15.0: 49 nativos, escritos p
 | `errorlint` | Aponta comparações de erro, asserções de tipo e verbos de `fmt.Errorf` que quebram com erros encapsulados. | Hospedado |  | [codeberg.org/polyfloyd/go-errorlint](https://pkg.go.dev/codeberg.org/polyfloyd/go-errorlint) | MIT |
 | `exhaustive` | Aponta `switch` sobre um enum que deixa um membro de fora. | Nativo |  | [github.com/nishanths/exhaustive](https://pkg.go.dev/github.com/nishanths/exhaustive) | BSD-3-Clause |
 | `exhaustruct` (descontinuado) | Aponta literais de struct que deixam campos sem valor. | Hospedado |  | [dev.gaijin.team/go/exhaustruct/v4](https://pkg.go.dev/dev.gaijin.team/go/exhaustruct/v4) | MIT |
+| `exhaustruct_v5` | Aponta literais de struct que deixam campos obrigatórios sem valor, com diretivas `//exhaustruct:` para incluir ou excluir tipos, literais e campos. | Nativo |  | [dev.gaijin.team/go/exhaustruct/v5](https://pkg.go.dev/dev.gaijin.team/go/exhaustruct/v5) | MIT |
 | `exptostd` | Aponta funções de `golang.org/x/exp` que a biblioteca padrão já oferece. | Hospedado |  | [github.com/ldez/exptostd](https://pkg.go.dev/github.com/ldez/exptostd) | Apache-2.0 |
 | `fatcontext` | Aponta contextos aninhados de novo a cada volta de laço ou em funções literais. | Hospedado |  | [go.augendre.info/fatcontext](https://pkg.go.dev/go.augendre.info/fatcontext) | MIT |
 | `forbidigo` | Aponta usos de identificadores que uma lista de padrões proíbe. | Hospedado |  | [github.com/ashanbrown/forbidigo/v2](https://pkg.go.dev/github.com/ashanbrown/forbidigo/v2) | Apache-2.0 |
@@ -84,6 +85,7 @@ O vxlint executa 109 dos linters do golangci-lint 2.15.0: 49 nativos, escritos p
 | `misspell` | Aponta erros comuns de grafia em inglês em comentários e strings. | Nativo |  | [github.com/golangci/misspell](https://pkg.go.dev/github.com/golangci/misspell) | MIT |
 | `mnd` | Aponta números mágicos. | Hospedado |  | [github.com/tommy-muehle/go-mnd/v2](https://pkg.go.dev/github.com/tommy-muehle/go-mnd/v2) | MIT |
 | `modernize` | Sugere construções e chamadas da biblioteca padrão mais novas no lugar de código antigo. | Nativo |  | [golang.org/x/tools](https://pkg.go.dev/golang.org/x/tools) | BSD-3-Clause |
+| `musttag` | Aponta structs passados a funções de codificação cujos campos exportados não têm a tag de struct desse formato. | Nativo |  | [go-simpler.org/musttag](https://pkg.go.dev/go-simpler.org/musttag) | MPL-2.0 |
 | `nakedret` | Aponta retornos nus em funções mais longas que um limite. | Hospedado |  | [github.com/alexkohler/nakedret/v2](https://pkg.go.dev/github.com/alexkohler/nakedret/v2) | MIT |
 | `nestif` | Aponta instruções `if` muito aninhadas. | Hospedado |  | [github.com/nakabonne/nestif](https://pkg.go.dev/github.com/nakabonne/nestif) | BSD-2-Clause |
 | `nilerr` | Aponta funções que retornam `nil` logo após verificar que um erro não é nulo. | Nativo |  | [github.com/gostaticanalysis/nilerr](https://pkg.go.dev/github.com/gostaticanalysis/nilerr) | MIT |
@@ -110,6 +112,7 @@ O vxlint executa 109 dos linters do golangci-lint 2.15.0: 49 nativos, escritos p
 | `sqlclosecheck` | Aponta `sql.Rows` e prepared statements que nunca são fechados. | Nativo |  | [github.com/ryanrolds/sqlclosecheck](https://pkg.go.dev/github.com/ryanrolds/sqlclosecheck) | MIT |
 | [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Executa o conjunto Staticcheck de verificações de bugs, simplificações, estilo e correções rápidas. | Hospedado | [160](/docs/guide/linter/linters/staticcheck) | [honnef.co/go/tools](https://pkg.go.dev/honnef.co/go/tools) | MIT |
 | `tagalign` | Verifica se as tags de struct estão alinhadas e ordenadas. | Hospedado |  | [github.com/4meepo/tagalign](https://pkg.go.dev/github.com/4meepo/tagalign) | MIT |
+| `tagliatelle` | Verifica se os nomes nas tags de struct seguem uma convenção, como camelCase em `json`. | Nativo |  | [github.com/ldez/tagliatelle](https://pkg.go.dev/github.com/ldez/tagliatelle) | Apache-2.0 |
 | `testableexamples` | Aponta funções de exemplo sem saída esperada. | Hospedado |  | [github.com/maratori/testableexamples](https://pkg.go.dev/github.com/maratori/testableexamples) | MIT |
 | `testifylint` | Aponta mau uso da biblioteca de asserções `testify`. | Hospedado |  | [github.com/Antonboom/testifylint](https://pkg.go.dev/github.com/Antonboom/testifylint) | MIT |
 | `testpackage` | Exige que os testes fiquem em um pacote `_test` separado. | Nativo |  | [github.com/maratori/testpackage](https://pkg.go.dev/github.com/maratori/testpackage) | MIT |
@@ -124,7 +127,10 @@ O vxlint executa 109 dos linters do golangci-lint 2.15.0: 49 nativos, escritos p
 | `varnamelen` | Aponta nomes de variável curtos demais para o tamanho do escopo. | Nativo |  | [github.com/blizzy78/varnamelen](https://pkg.go.dev/github.com/blizzy78/varnamelen) | MIT |
 | `wastedassign` | Aponta atribuições cujo valor é sobrescrito antes de ser lido. | Nativo |  | [github.com/sanposhiho/wastedassign/v2](https://pkg.go.dev/github.com/sanposhiho/wastedassign/v2) | MIT |
 | `whitespace` | Aponta linhas em branco desnecessárias no início e no fim de blocos. | Nativo |  | [github.com/ultraware/whitespace](https://pkg.go.dev/github.com/ultraware/whitespace) | MIT |
+| `wrapcheck` | Aponta erros retornados de outro pacote ou de uma interface sem serem encapsulados. | Nativo |  | [github.com/tomarrell/wrapcheck/v2](https://pkg.go.dev/github.com/tomarrell/wrapcheck/v2) | MIT |
 | `wsl` (descontinuado) | Impõe linhas em branco entre instruções de tipos diferentes. | Hospedado |  | [github.com/bombsimon/wsl/v4](https://pkg.go.dev/github.com/bombsimon/wsl/v4) | MIT |
+| `wsl_v5` | Impõe linhas em branco entre instruções de tipos diferentes, no conjunto de regras reescrito da v5. | Nativo |  | [github.com/bombsimon/wsl/v5](https://pkg.go.dev/github.com/bombsimon/wsl/v5) | MIT |
+| `zerologlint` | Aponta eventos do `zerolog` que nunca são enviados com `Msg`, `Msgf`, `MsgFunc` ou `Send`. | Nativo |  | [github.com/ykadowak/zerologlint](https://pkg.go.dev/github.com/ykadowak/zerologlint) | MIT |
 
 {/* i18n-section:90b05f9ea3b9 */}
 

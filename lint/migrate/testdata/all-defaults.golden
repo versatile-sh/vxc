@@ -1,7 +1,7 @@
 Sources
   .golangci.yml  golangci-lint v2
 
-Migrated (108)
+Migrated (114)
   depguard -> import-policy
   lll -> max-line-length
   dogsled -> blank-assign
@@ -91,11 +91,14 @@ Migrated (108)
   iotamixing -> typed: iotamixing
   testpackage -> typed: testpackage
   exhaustruct -> typed: exhaustruct
+  exhaustruct_v5 -> typed: exhaustruct_v5
   funcorder -> typed: funcorder
   godox -> typed: godox
   nlreturn -> typed: nlreturn
   tagalign -> typed: tagalign
   wsl -> typed: wsl
+  wrapcheck -> typed: wrapcheck
+  wsl_v5 -> typed: wsl_v5
   canonicalheader -> typed: canonicalheader
   exptostd -> typed: exptostd
   nilnesserr -> typed: nilnesserr
@@ -110,18 +113,15 @@ Migrated (108)
   gomoddirectives -> typed: gomoddirectives
   gomodguard -> typed: gomodguard
   gomodguard_v2 -> typed: gomodguard_v2
+  tagliatelle -> typed: tagliatelle
+  zerologlint -> typed: zerologlint
+  musttag -> typed: musttag
 
 Partial (0)
 
-Unsupported: keep running the original linter for these (6)
-  zerologlint: keep running golangci-lint for it
-  musttag: keep running golangci-lint for it
-  wrapcheck: keep running golangci-lint for it
-  wsl_v5: keep running golangci-lint for it
-  tagliatelle: keep running golangci-lint for it
-  exhaustruct_v5: keep running golangci-lint for it
+Unsupported: keep running the original linter for these (0)
 
-Totals: migrated=108 partial=0 unsupported=6
+Totals: migrated=114 partial=0 unsupported=0
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):
@@ -173,6 +173,7 @@ typed:
   - errorlint
   - exhaustive
   - exhaustruct
+  - exhaustruct_v5
   - exptostd
   - fatcontext
   - forbidigo
@@ -212,6 +213,7 @@ typed:
   - misspell
   - mnd
   - modernize
+  - musttag
   - nakedret
   - nestif
   - nilerr
@@ -236,6 +238,7 @@ typed:
   - sqlclosecheck
   - staticcheck
   - tagalign
+  - tagliatelle
   - testableexamples
   - testifylint
   - testpackage
@@ -250,7 +253,10 @@ typed:
   - varnamelen
   - wastedassign
   - whitespace
+  - wrapcheck
   - wsl
+  - wsl_v5
+  - zerologlint
 typed-options:
   staticcheck: {}
 max-same-issues: 3

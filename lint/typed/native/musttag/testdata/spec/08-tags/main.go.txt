@@ -1,0 +1,61 @@
+package m
+
+import (
+	"encoding/json"
+	"encoding/xml"
+)
+
+type OmitEmpty struct {
+	A int `json:",omitempty"`
+}
+
+type EmptyName struct {
+	A int `json:""`
+}
+
+type Dash struct {
+	A int `json:"-"`
+}
+
+type OtherKey struct {
+	A int `yaml:"a"`
+}
+
+type Both struct {
+	A int `json:"a" xml:"a"`
+}
+
+type Spaced struct {
+	A int `xml:"a"   json:"a"`
+}
+
+type Malformed struct {
+	A int `json:a`
+}
+
+type Quoted struct {
+	A int "json:\"a\""
+}
+
+type CaseKey struct {
+	A int `JSON:"a"`
+}
+
+type Multi struct {
+	A, B int `json:"ab"`
+	C, D int
+}
+
+func Run() {
+	_, _ = json.Marshal(OmitEmpty{})
+	_, _ = json.Marshal(EmptyName{})
+	_, _ = json.Marshal(Dash{})
+	_, _ = json.Marshal(OtherKey{})
+	_, _ = json.Marshal(Both{})
+	_, _ = xml.Marshal(Both{})
+	_, _ = json.Marshal(Spaced{})
+	_, _ = json.Marshal(Malformed{})
+	_, _ = json.Marshal(Quoted{})
+	_, _ = json.Marshal(CaseKey{})
+	_, _ = json.Marshal(Multi{})
+}

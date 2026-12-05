@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wrapcheck hosted
+args: -rules none -typed wrapcheck
+summary: an exported interface method error returned unwrapped
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+-- a.go --
+package m
+
+type I interface{ Do() error }
+
+func F(i I) error {
+	return i.Do()
+}

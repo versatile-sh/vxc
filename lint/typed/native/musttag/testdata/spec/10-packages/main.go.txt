@@ -1,0 +1,15 @@
+package m
+
+import (
+	"encoding/json"
+
+	"example.com/m/model"
+)
+
+func Run(u model.User, t model.Tagged, w model.Wrapper) {
+	_, _ = json.Marshal(u)
+	_, _ = json.Marshal(t)
+	_, _ = json.Marshal(w)
+	_, _ = json.Marshal(&model.User{})
+	_, _ = json.Marshal([]model.User{})
+}

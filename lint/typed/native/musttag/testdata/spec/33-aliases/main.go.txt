@@ -1,0 +1,32 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+type Alias = Bare
+
+type PtrAlias = *Bare
+
+type Holder struct {
+	X Alias `json:"x"`
+}
+
+type HolderPtr struct {
+	X *Alias `json:"x"`
+}
+
+type EmbedAlias struct {
+	Alias
+}
+
+func Run(a Alias, pa *Alias, ptr PtrAlias) {
+	_, _ = json.Marshal(a)
+	_, _ = json.Marshal(pa)
+	_, _ = json.Marshal(&a)
+	_, _ = json.Marshal(ptr)
+	_, _ = json.Marshal(Holder{})
+	_, _ = json.Marshal(HolderPtr{})
+	_, _ = json.Marshal(EmbedAlias{})
+	_, _ = json.Marshal([]Alias{})
+}

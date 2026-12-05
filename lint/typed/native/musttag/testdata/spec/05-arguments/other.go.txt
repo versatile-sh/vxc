@@ -1,0 +1,9 @@
+package m
+
+type Other struct{ A int }
+
+var OtherGlobal Other
+
+var OtherPtr = &Other{}
+
+func OtherFunc() Other { return Other{} }

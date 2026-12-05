@@ -1,10 +1,13 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
+	"github.com/daixiang0/gci/pkg/section"
 	"golang.org/x/mod/modfile"
 
 	"github.com/versatile-sh/vxc/fmt/config"
@@ -50,19 +53,42 @@ func reproduces(res *migrate.Result, cfg *config.Config, root, name string) bool
 		if _, ok := goModOf(root); !ok {
 			return false
 		}
-		if _, ok := langVersion(root, res.RunGo); !ok {
-			return false
-		}
-		x := cfg.Settings.GoFumpt.Extra
-		return !x.GroupParams && !x.ClotheReturns && !x.BalanceCalls
+		_, ok := langVersion(root, res.RunGo)
+		return ok
 	case config.Gci:
 		_, ok := goModOf(root)
-		return ok
+		return ok && gciPlacesEveryImport(cfg.Settings.Gci)
 	}
 	return true
 }
 
+func gciPlacesEveryImport(s config.GciSettings) bool {
+	sections, err := section.Parse(s.Sections)
+	if err != nil {
+		return false
+	}
+	return sections == nil || slices.ContainsFunc(sections, func(sec section.Section) bool { return sec.Type() == section.DefaultType })
+}
+
+func golangciLocalModule(cfg *config.Config, dir string) error {
+	if !cfg.Enabled(config.Gci) {
+		return nil
+	}
+	if mf, ok := goModOf(dir); ok && mf.Module != nil {
+		cfg.Settings.Gci.LocalModule = mf.Module.Mod.Path
+		return nil
+	}
+	sections, _ := section.Parse(cfg.Settings.Gci.Sections)
+	if slices.ContainsFunc(sections, func(s section.Section) bool { return s.Type() == section.LocalModuleType }) {
+		return fmt.Errorf("settings.gci: the localmodule section needs a go.mod in %s or above, as golangci-lint reads it", dir)
+	}
+	return nil
+}
+
 func goModOf(dir string) (*modfile.File, bool) {
+	if abs, err := filepath.Abs(dir); err == nil {
+		dir = abs
+	}
 	for d, prev := dir, ""; d != prev; d, prev = filepath.Dir(d), d {
 		data, err := os.ReadFile(filepath.Clean(filepath.Join(d, "go.mod")))
 		if err != nil {

@@ -1,0 +1,41 @@
+package m
+
+import (
+	"bytes"
+	"encoding/json"
+	"strings"
+)
+
+type Bare struct {
+	Name string
+	Age  int
+}
+
+type Tagged struct {
+	Name string `json:"name"`
+	Age  int    `json:"age"`
+}
+
+type Half struct {
+	Name string `json:"name"`
+	Age  int
+}
+
+func Encode(b Bare, t Tagged, h Half) {
+	_, _ = json.Marshal(b)
+	_, _ = json.Marshal(t)
+	_, _ = json.Marshal(h)
+	_, _ = json.MarshalIndent(b, "", " ")
+	_, _ = json.MarshalIndent(t, "", " ")
+	_ = json.Unmarshal([]byte("{}"), &b)
+	_ = json.Unmarshal([]byte("{}"), &t)
+	_ = json.Unmarshal([]byte("{}"), &h)
+	_ = json.NewEncoder(&bytes.Buffer{}).Encode(b)
+	_ = json.NewEncoder(&bytes.Buffer{}).Encode(t)
+	_ = json.NewDecoder(strings.NewReader("{}")).Decode(&b)
+	_ = json.NewDecoder(strings.NewReader("{}")).Decode(&t)
+	enc := json.NewEncoder(&bytes.Buffer{})
+	_ = enc.Encode(&h)
+	dec := json.NewDecoder(strings.NewReader("{}"))
+	_ = dec.Decode(&h)
+}

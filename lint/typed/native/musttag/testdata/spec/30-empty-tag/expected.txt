@@ -1,0 +1,4 @@
+main.go:20:10: the given struct should be annotated with the `` tag (musttag)
+main.go:21:10: the given struct should be annotated with the `` tag (musttag)
+main.go:22:10: the given struct should be annotated with the `` tag (musttag)
+main.go:23:10: the given struct should be annotated with the `` tag (musttag)

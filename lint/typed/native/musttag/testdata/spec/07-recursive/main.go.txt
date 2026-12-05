@@ -1,0 +1,34 @@
+package m
+
+import "encoding/json"
+
+type Node struct {
+	Val  int
+	Next *Node
+}
+
+type TaggedNode struct {
+	Val  int         `json:"val"`
+	Next *TaggedNode `json:"next"`
+}
+
+type A struct {
+	B *B `json:"b"`
+}
+
+type B struct {
+	A *A
+}
+
+type Tree struct {
+	Kids []Tree `json:"kids"`
+	Name string
+}
+
+func Run() {
+	_, _ = json.Marshal(Node{})
+	_, _ = json.Marshal(TaggedNode{})
+	_, _ = json.Marshal(A{})
+	_, _ = json.Marshal(B{})
+	_, _ = json.Marshal(Tree{})
+}

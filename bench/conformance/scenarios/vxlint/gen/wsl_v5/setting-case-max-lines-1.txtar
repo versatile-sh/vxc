@@ -1,0 +1,31 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wsl_v5 native read-through
+summary: a two-line case with no blank line after it, case-max-lines 1
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      case-max-lines: 1
+-- a.go --
+package m
+
+func F(n int) int {
+	switch n {
+	case 1:
+		n++
+		n++
+	case 2:
+		n--
+	}
+
+	return n
+}

@@ -1,0 +1,269 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- dep/dep.go --
+package dep
+
+type Remote struct {
+	Name  string
+	Port  int
+	inner int
+}
+
+//exhaustruct:enforce
+type Marked struct {
+	A string
+	//exhaustruct:optional
+	B string
+}
+
+//exhaustruct:optional
+type Loose struct {
+	X int
+	//exhaustruct:enforce
+	Y int
+}
+
+type Bad struct {
+	//exhaustruct:optionall
+	F int
+}
+-- lit/lit.go --
+package lit
+
+import (
+	"errors"
+
+	"example.com/m/dep"
+)
+
+type Config struct {
+	Host string
+	Port int
+}
+
+//exhaustruct:enforce
+type Enforced struct {
+	Left  string
+	Right string
+}
+
+//exhaustruct:ignore
+type Skipped struct {
+	P int
+	Q int
+}
+
+type Fields struct {
+	Must string
+	//exhaustruct:optional
+	Maybe string
+	Also  int //exhaustruct:optional
+}
+
+type Alias = Config
+
+//exhaustruct:enforce
+type EnforcedAlias = dep.Remote
+
+type Derived Config
+
+type Generic[T any] struct {
+	Value T
+	Count int
+}
+
+type Doer interface{ Do() }
+
+func (Config) Do() {}
+
+var _ Doer = Config{}
+
+var global = Config{}
+
+func returns() Config {
+	return Config{}
+}
+
+func withError() (Config, error) {
+	return Config{}, errors.New("x")
+}
+
+func declarations() {
+	var a = Config{}
+	b := Config{}
+	var _ = Config{Host: "h"}
+	_ = a
+	_ = b
+}
+
+func literals() {
+	_ = Config{Host: "h"}
+	_ = Config{Host: "h", Port: 1}
+	_ = Enforced{Left: "l"}
+	_ = Skipped{P: 1}
+	_ = Fields{}
+	_ = Fields{Must: "m"}
+	_ = Alias{}
+	_ = EnforcedAlias{Name: "n"}
+	_ = Derived{Host: "h"}
+	_ = Generic[int]{Value: 1}
+	_ = dep.Remote{Name: "n"}
+	_ = dep.Marked{}
+	_ = dep.Loose{}
+	_ = dep.Bad{}
+	_ = struct{ A, B int }{A: 1}
+	_ = []Config{{Host: "h"}, {}}
+	_ = map[string]Config{"a": {Port: 1}}
+	_ = &Config{}
+	//exhaustruct:ignore
+	_ = Config{}
+	_ = Config{} //exhaustruct:ignore
+	//exhaustruct:enforce
+	_ = Skipped{}
+	_ = Config{} //exhaustruct:enforce
+}
+
+func directives() {
+	//exhaustruct:unknown
+	_ = Config{}
+	//exhaustruct:
+	_ = Config{}
+	//exhaustruct:ignore,ignore
+	_ = Config{}
+	//exhaustruct:ignore, enforce
+	_ = Config{}
+	// exhaustruct:ignore
+	_ = Config{}
+	/*exhaustruct:ignore*/ _ = Config{}
+	//exhaustruct:ignore
+	//exhaustruct:enforce
+	_ = Config{}
+	//exhaustruct:ignore
+	_ = Config{} //exhaustruct:enforce
+}
+-- lit/tags.go --
+package lit
+
+type Tagged struct {
+	Need string
+	Opt  string `exhaustruct:"optional"`
+	JSON string `json:"j" exhaustruct:"optional"`
+}
+
+var _ = Tagged{Need: "n"}
+-- lit/blank.go --
+package lit
+
+type NoCompare struct {
+	_ [0]func()
+	A int
+	B int
+}
+
+func blanks() {
+	_ = NoCompare{A: 1}
+	_ = NoCompare{}
+	_ = NoCompare{[0]func(){}, 1, 2}
+}
+-- emb/emb.go --
+package emb
+
+type Base struct {
+	ID   string
+	Name string
+}
+
+type Server struct {
+	Base
+	Port int
+}
+
+//exhaustruct:optional
+type Holder struct {
+	Inner
+	Port int
+}
+
+type Inner struct {
+	ID string
+	//exhaustruct:enforce
+	Must string
+}
+
+func embedded() {
+	_ = Server{Base: Base{ID: "1"}, Port: 1}
+	_ = Server{Port: 1}
+	_ = Holder{Port: 1}
+}
+-- lined/lined.go --
+//line generated.tmpl:1
+
+package lined
+
+type Shape struct {
+	W int
+	H int `exhaustruct:"optional"`
+}
+
+var _ = Shape{W: 1}
+
+/*line other.tmpl:40*/ var _ = Shape{}
+-- clean/clean.go --
+package clean
+
+type Point struct {
+	X int
+	Y int
+}
+
+var _ = Point{X: 1, Y: 2}
+-- settings --
+      enforce-patterns: ['.*\.Fields#Maybe']
+-- expected --
+dep/dep.go:24:2: unknown directive (directive=optionall) (exhaustruct_v5)
+emb/emb.go:26:19: emb.Base is missing field Name (exhaustruct_v5)
+emb/emb.go:27:6: emb.Server is missing field Base (exhaustruct_v5)
+emb/emb.go:28:6: emb.Holder is missing field Inner (exhaustruct_v5)
+lined/lined.go:10:9: lined.Shape is missing field H (exhaustruct_v5)
+lined/lined.go:12:32: lined.Shape is missing fields W, H (exhaustruct_v5)
+lined/lined.go:7:8: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)
+lit/blank.go:10:6: lit.NoCompare is missing field B (exhaustruct_v5)
+lit/blank.go:11:6: lit.NoCompare is missing fields A, B (exhaustruct_v5)
+lit/lit.go:100:6: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:101:2: duplicate directives (exhaustruct_v5)
+lit/lit.go:103:2: directive after a space is not read (directive=enforce) (exhaustruct_v5)
+lit/lit.go:106:6: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:109:2: multiple exhaustruct directives in a single comment group, ignoring (exhaustruct_v5)
+lit/lit.go:112:15: directive ignored, conflicting directive already exists for the same target line (exhaustruct_v5)
+lit/lit.go:49:14: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:51:14: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:54:9: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:62:10: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:63:7: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:64:10: lit.Config is missing field Port (exhaustruct_v5)
+lit/lit.go:70:6: lit.Config is missing field Port (exhaustruct_v5)
+lit/lit.go:72:6: lit.Enforced is missing field Right (exhaustruct_v5)
+lit/lit.go:74:6: lit.Fields is missing field Must (exhaustruct_v5)
+lit/lit.go:76:6: lit.Alias is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:77:6: lit.EnforcedAlias is missing field Port (exhaustruct_v5)
+lit/lit.go:78:6: lit.Derived is missing field Port (exhaustruct_v5)
+lit/lit.go:79:6: lit.Generic is missing field Count (exhaustruct_v5)
+lit/lit.go:80:6: dep.Remote is missing field Port (exhaustruct_v5)
+lit/lit.go:81:6: dep.Marked is missing field A (exhaustruct_v5)
+lit/lit.go:82:6: dep.Loose is missing field Y (exhaustruct_v5)
+lit/lit.go:83:6: dep.Bad is missing field F (exhaustruct_v5)
+lit/lit.go:84:6: lit.<anonymous> is missing field B (exhaustruct_v5)
+lit/lit.go:85:15: lit.Config is missing field Port (exhaustruct_v5)
+lit/lit.go:85:28: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:86:29: lit.Config is missing field Host (exhaustruct_v5)
+lit/lit.go:87:7: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:92:6: lit.Skipped is missing fields P, Q (exhaustruct_v5)
+lit/lit.go:93:6: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:97:2: unknown directive (directive=unknown) (exhaustruct_v5)
+lit/lit.go:98:6: lit.Config is missing fields Host, Port (exhaustruct_v5)
+lit/lit.go:99:2: empty directive (exhaustruct_v5)
+lit/tags.go:5:14: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)
+lit/tags.go:6:14: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)
+lit/tags.go:9:9: lit.Tagged is missing fields Opt, JSON (exhaustruct_v5)

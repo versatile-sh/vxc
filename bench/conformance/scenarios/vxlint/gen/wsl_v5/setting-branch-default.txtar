@@ -1,0 +1,27 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wsl_v5 native read-through
+summary: a break after three lines, default settings
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+-- a.go --
+package m
+
+func F(n int) int {
+	for i := range n {
+		n += i
+		n += i
+		n += i
+		break
+	}
+
+	return n
+}

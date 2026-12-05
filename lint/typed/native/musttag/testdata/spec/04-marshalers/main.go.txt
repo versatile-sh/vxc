@@ -1,0 +1,64 @@
+package m
+
+import (
+	"encoding/json"
+	"encoding/xml"
+)
+
+type JM struct{ A int }
+
+func (JM) MarshalJSON() ([]byte, error) { return nil, nil }
+
+type JMPtr struct{ A int }
+
+func (*JMPtr) MarshalJSON() ([]byte, error) { return nil, nil }
+
+type JU struct{ A int }
+
+func (*JU) UnmarshalJSON(data []byte) error { return nil }
+
+type TM struct{ A int }
+
+func (TM) MarshalText() (text []byte, err error) { return nil, nil }
+
+type TU struct{ A int }
+
+func (*TU) UnmarshalText([]byte) error { return nil }
+
+type XM struct{ A int }
+
+func (XM) MarshalXML(*xml.Encoder, xml.StartElement) error { return nil }
+
+type XU struct{ A int }
+
+func (*XU) UnmarshalXML(*xml.Decoder, xml.StartElement) error { return nil }
+
+type Holder struct {
+	J  JM    `json:"j"`
+	JP JMPtr `json:"jp"`
+	T  TM    `json:"t"`
+}
+
+type HolderBare struct {
+	J JM
+}
+
+func Run() {
+	_, _ = json.Marshal(JM{})
+	_, _ = json.Marshal(JMPtr{})
+	_, _ = json.Marshal(&JMPtr{})
+	_, _ = json.Marshal(TM{})
+	_ = json.Unmarshal(nil, &JU{})
+	_ = json.Unmarshal(nil, JU{})
+	_ = json.Unmarshal(nil, &TU{})
+	_, _ = json.Marshal(JU{})
+	_, _ = json.Marshal(TU{})
+	_, _ = json.Marshal(XM{})
+	_, _ = xml.Marshal(XM{})
+	_, _ = xml.Marshal(JM{})
+	_, _ = xml.Marshal(TM{})
+	_ = xml.Unmarshal(nil, &XU{})
+	_ = xml.Unmarshal(nil, &JU{})
+	_, _ = json.Marshal(Holder{})
+	_, _ = json.Marshal(HolderBare{})
+}

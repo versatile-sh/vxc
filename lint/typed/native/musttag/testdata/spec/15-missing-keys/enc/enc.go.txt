@@ -1,0 +1,5 @@
+package enc
+
+func Encode(v any) error { return nil }
+
+func Decode(data []byte, v any) error { return nil }

@@ -1,0 +1,33 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: tagliatelle native read-through
+summary: setting extended-and-rules-same-key
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+        rules:
+          json: snake
+        extended-rules:
+          json:
+            case: pascal
+  exclusions:
+    generated: disable
+-- a.go --
+package m
+
+// T is a struct.
+type T struct {
+	APIKey string `json:"api_key"`
+	HTTPURL string `json:"HttpUrl"`
+	Other  string `json:"other_thing"`
+}

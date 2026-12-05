@@ -1,0 +1,26 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: tagliatelle native read-through
+summary: one tag breaking an extended rule and a simple rule: the extended rule's finding is kept
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+        extended-rules:
+          yaml:
+            case: snake
+-- a.go --
+package m
+
+type T struct {
+	UserID string `json:"user_id" yaml:"userId"`
+}

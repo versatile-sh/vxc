@@ -1,0 +1,33 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: tagliatelle native read-through
+summary: setting default
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle: {}
+  exclusions:
+    generated: disable
+-- a.go --
+package m
+
+// T is a struct.
+type T struct {
+	UserName string `json:"user_name"`
+	OkName   string `json:"okName"`
+	YAMLKey  string `yaml:"yaml_key"`
+	Hdr      string `header:"x-request-id"`
+	Skip     int    `json:"-"`
+	Emb      int    `json:"emb,omitempty"`
+	Inl      int    `json:"inl,inline"`
+	XML      string `xml:"a:b"`
+	NoTag    string
+}

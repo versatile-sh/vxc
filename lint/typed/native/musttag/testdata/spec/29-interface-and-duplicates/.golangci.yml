@@ -1,0 +1,23 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - musttag
+  settings:
+    musttag:
+      functions:
+        - name: (example.com/m/enc.Coder).Put
+          tag: json
+          arg-pos: 0
+        - name: example.com/m/enc.Dup
+          tag: json
+          arg-pos: 0
+        - name: example.com/m/enc.Dup
+          tag: yaml
+          arg-pos: 0
+        - name: (*example.com/m/enc.Impl).Put
+          tag: toml
+          arg-pos: 0
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

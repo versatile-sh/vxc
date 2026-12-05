@@ -1,0 +1,24 @@
+package m
+
+import "example.com/m/enc"
+
+type Bare struct{ A int }
+
+type J struct {
+	A int `json:"a"`
+}
+
+type Y struct {
+	A int `yaml:"a"`
+}
+
+func Run(c enc.Coder, i *enc.Impl) {
+	c.Put(Bare{})
+	c.Put(J{})
+	i.Put(J{})
+	i.Put(Bare{})
+	enc.Dup(J{})
+	enc.Dup(Y{})
+	var cc enc.Coder = i
+	cc.Put(Y{})
+}

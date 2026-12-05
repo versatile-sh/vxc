@@ -273,6 +273,24 @@ func asStrings(v any) []string {
 	return out
 }
 
+var gciKeys = []string{"sections", "no-inline-comments", "no-prefix-comments", "custom-order", "no-lex-order"}
+
+func (r *Result) dropUnreadGci(v any) any {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return v
+	}
+	kept := map[string]any{}
+	for _, k := range sortedKeys(m) {
+		if slices.Contains(gciKeys, k) {
+			kept[k] = m[k]
+			continue
+		}
+		r.note("migrated", "settings.gci."+k, "golangci-lint 2.15.0 ignores it; so does vxfmt")
+	}
+	return kept
+}
+
 func remarshal(in, out any) error {
 	data, err := yaml.Marshal(in)
 	if err != nil {
@@ -308,6 +326,9 @@ func (r *Result) settings(cfg *config.Config, s map[string]any, dir, goVersion s
 		case config.GoImports:
 			err = remarshal(v, &cfg.Settings.GoImports)
 		case config.Gci:
+			if !v1 {
+				v = r.dropUnreadGci(v)
+			}
 			err = remarshal(v, &cfg.Settings.Gci)
 		case config.Golines:
 			err = remarshal(v, &cfg.Settings.Golines)

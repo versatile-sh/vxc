@@ -1,0 +1,52 @@
+package m
+
+import (
+	"context"
+
+	"github.com/BurntSushi/toml"
+	"github.com/jmoiron/sqlx"
+	"gopkg.in/yaml.v3"
+)
+
+type Y struct{ A int }
+
+func (Y) MarshalYAML() (any, error) { return nil, nil }
+
+type YI struct{ A int }
+
+func (YI) MarshalYAML() (interface{}, error) { return nil, nil }
+
+type YU struct{ A int }
+
+func (*YU) UnmarshalYAML(value *yaml.Node) error { return nil }
+
+type TU struct{ A int }
+
+func (*TU) UnmarshalTOML(data any) error { return nil }
+
+type TT struct{ A int }
+
+func (TT) MarshalText() ([]byte, error) { return nil, nil }
+
+type SC struct{ A int }
+
+func (*SC) Scan(src any) error { return nil }
+
+type Bare struct{ A int }
+
+func Run() {
+	_, _ = yaml.Marshal(Y{})
+	_, _ = yaml.Marshal(YI{})
+	_, _ = yaml.Marshal(YU{})
+	_ = yaml.Unmarshal(nil, &YU{})
+	_ = yaml.Unmarshal(nil, &Y{})
+	_, _ = toml.Decode("", &TU{})
+	_, _ = toml.Decode("", &Y{})
+	_ = toml.NewEncoder(nil).Encode(TT{})
+	_ = toml.NewEncoder(nil).Encode(TU{})
+	_, _ = toml.Decode("", &TT{})
+	_ = sqlx.Get(nil, &SC{}, "")
+	_ = sqlx.Get(nil, &Bare{}, "")
+	_ = sqlx.GetContext(context.Background(), nil, &TT{}, "")
+	_, _ = yaml.Marshal(TT{})
+}

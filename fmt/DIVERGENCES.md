@@ -31,6 +31,15 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 | Decision | vxfmt copies it, since the contract is the reference tools' bytes; do not rely on a duplicated prefix |
 | Tests | `TestEqualSpecificitySectionsMatchUpstream` |
 
+## gci localmodule: standalone gci v0.14.0 or golangci-lint 2.15.0, by the config read
+
+| | |
+|---|---|
+| Behaviour | Standalone gci v0.14.0 configures `localmodule` from `go.work` in the working directory (every `use` module is local), else from `./go.mod` or `$GOMOD`, and fails when neither is there. golangci-lint 2.15.0 (gci v0.13.7) passes one module path: the module of the `go.mod` at or above the working directory, `go.work` ignored; with no `go.mod` above, `golangci-lint fmt` and `run` stop with exit 3 |
+| Decision | Under a `.vxfmt.yml` or a `vxc.yml` fmt section vxfmt follows standalone gci v0.14.0. When it reads a golangci-lint config (`vxfmt` with no vxfmt config, and `vxc lint`), it follows golangci-lint: the nearest `go.mod` from the working directory (`vxc lint`: from the linted directory), and without one an error that names the missing `go.mod`, exit 2 |
+| Agreement | Black-box against golangci-lint 2.15.0 fmt and run: a `go.work` root with and without its own `go.mod`, a module directory inside a workspace, a package directory below the `go.mod`; byte-identical trees and the same findings. Only the error case differs, in text and exit code (2 against 3), as for every invalid gci setting (`sections: [bogus]`) |
+| Tests | `TestGolangciLocalModuleIsTheGoModModuleNotTheWorkspace`, `TestGolangciLocalModuleComesFromTheGoModAboveTheWorkingDirectory`, `TestGolangciLocalModuleWithoutAGoModFails` |
+
 ## Generated files: named on the command line, or found by a walk
 
 Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) when it walks, even if a path names one. vxfmt follows both: a file named on the command line is always formatted, whatever `exclusions.generated` says, and the exclusion (`lax` by default, `strict`, `disable`) drops generated files found by walking a directory. Scenario `vxfmt/generated-named`.
@@ -51,6 +60,12 @@ Comparison note: on a generated file a plain `golines` run prints nothing and vx
 golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7; vxfmt pins x/tools v0.53.0 and gci v0.14.0, the standalone tools it is byte-identical to. The settings golangci-lint passes to gofumpt (an empty module path and the run module's Go version for every file) are no longer a difference: `vxfmt migrate` writes `settings.gofumpt.ignore-go-mod: true`, and when the config carries no `lang-version` vxfmt takes it from the run directory's `go.mod` (the `toolchain` line first, then `go`; go1.17 when there is no `go.mod`), so gofumpt gets the same options for every file. `vxfmt migrate` writes `lang-version` itself only when the config sits inside the module.
 
 Comparison note: not observed as a byte difference on the five corpora (no file, exit code 0 on both); a reviewer sees none unless a file hits a change between the embedded and the pinned release, and the version gap is inherent to using the standalone tools as the reference.
+
+## gofumpt-extra-rules-deprecation
+
+Peer: golangci-lint 2.15.0 `fmt` and `run` with `formatters.settings.gofumpt.extra-rules: true`. golangci-lint prints `level=warning msg="[formatter] gofumpt: \`extra-rules\` is deprecated, please use \`extra.group-params\` and \`extra.clothe-returns\` instead."` on standard error (once for `fmt`, twice for `run`) and then formats with all three extra rules (group-params, clothe-returns, balance-calls), as gofumpt v0.12.0's `Options.ExtraRules` does. vxfmt and `vxc lint` read the same config, apply the same three rules with the same output and findings, and print no warning: `extra-rules` is a supported key of `.vxfmt.yml`, and `vxc lint` printed none either while it delegated the formatter, since it discards the standard error of a child that succeeds.
+
+Comparison note: on the gofumpt extra-rules fixtures of `fmt/app/check_test.go` the formatted files, the findings, standard output and exit codes are the same; only the warning line on standard error differs.
 
 ## generated-lax
 

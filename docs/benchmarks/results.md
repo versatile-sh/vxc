@@ -155,7 +155,7 @@ One line per vxc tool and peer doing the same work: whether the result is the sa
 
 **vxc_parser vs go/parser.** Same result proven (a complete tree of every file with every body, in vxc's own store, the same information as go/parser's go/ast tree (I7, owner, 2026-11-22: equal work is equal information, not go/ast output; staged acceptance 4x, 6x, 10x)); not timed as equal work yet. More: Lazy function bodies; Flat node store with generated accessors and visitors. Less: Function bodies are not parsed into the store yet; No public API.
 
-**vxlint vs golangci-lint.** Its records are of an older binary or peer version, so it shows no ratio until it is recorded again on the current one. More: No package loading and no build cache: a cold run costs what a warm run costs; Config migration from other linters. Less: Typed rules (go/types); SSA and data-flow rules; Runs existing go/analysis analyzers; Autofix; Seven golangci-lint linters and formatters not covered yet (six typed linters, one formatter; docs/linters-coverage.md).
+**vxlint vs golangci-lint.** Its records are of an older binary or peer version, so it shows no ratio until it is recorded again on the current one. More: No package loading and no build cache: a cold run costs what a warm run costs; Config migration from other linters. Less: Typed rules (go/types); SSA and data-flow rules; Runs existing go/analysis analyzers; Autofix; Six golangci-lint linters and formatters not covered yet (five typed linters, one formatter; docs/linters-coverage.md).
 
 **vxfmt vs gofmt.** Its records are of an older binary or peer version, so it shows no ratio until it is recorded again on the current one. More: Cache of unchanged files; Bounded per-file parallelism; Import grouping and sorting.
 

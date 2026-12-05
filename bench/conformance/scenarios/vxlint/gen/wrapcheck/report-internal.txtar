@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wrapcheck setting read-through
+summary: a package-internal error reported when enabled
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+  settings:
+    wrapcheck:
+      report-internal-errors: true
+-- a.go --
+package m
+
+func g() error { return nil }
+
+func F() error {
+	return g()
+}

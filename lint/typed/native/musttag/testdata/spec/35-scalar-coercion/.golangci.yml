@@ -1,0 +1,14 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - musttag
+  settings:
+    musttag:
+      functions:
+        - name: example.com/m/enc.Put
+          tag: 5
+          arg-pos: "1"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

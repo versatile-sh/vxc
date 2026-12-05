@@ -1,0 +1,29 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: tagliatelle native read-through
+summary: setting override-other-pkg
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+        overrides:
+          - pkg: other/pkg
+            ignore: true
+  exclusions:
+    generated: disable
+-- a.go --
+package m
+
+// T is a struct.
+type T struct {
+	UserName string `json:"user_name"`
+}

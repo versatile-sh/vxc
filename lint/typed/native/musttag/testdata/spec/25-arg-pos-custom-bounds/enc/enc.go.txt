@@ -1,0 +1,5 @@
+package enc
+
+func Two(a, b any) {}
+
+func Variadic(a any, rest ...any) {}

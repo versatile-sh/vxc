@@ -1,0 +1,1 @@
+main.go:8:17: the given struct should be annotated with the `` tag (musttag)

@@ -8,6 +8,7 @@ require (
 	codeberg.org/chavacava/garif v0.2.1
 	codeberg.org/polyfloyd/go-errorlint v1.9.0
 	dev.gaijin.team/go/exhaustruct/v4 v4.0.0
+	dev.gaijin.team/go/exhaustruct/v5 v5.2.0
 	github.com/4meepo/tagalign v1.4.4
 	github.com/Abirdcfly/dupword v0.1.8
 	github.com/AdminBenni/iota-mixing v1.0.0
@@ -36,11 +37,13 @@ require (
 	github.com/catenacyber/perfsprint v0.10.1
 	github.com/charithe/durationcheck v0.0.11
 	github.com/curioswitch/go-reassign v0.3.0
+	github.com/ettle/strcase v0.2.0
 	github.com/fatih/color v1.19.0
 	github.com/fatih/structtag v1.2.0
 	github.com/fzipp/gocyclo v0.6.0
 	github.com/ghostiam/protogetter v1.0.1
 	github.com/go-critic/go-critic v0.15.0
+	github.com/gobwas/glob v0.2.3
 	github.com/godoc-lint/godoc-lint v0.11.4
 	github.com/golangci/asciicheck v0.5.0
 	github.com/golangci/canonicalheader v0.0.0-20260928145534-e18e5c5a078f
@@ -123,7 +126,6 @@ require (
 	github.com/go-toolsmith/astp v1.1.0 // indirect
 	github.com/go-toolsmith/strparse v1.1.0 // indirect
 	github.com/go-toolsmith/typep v1.1.0 // indirect
-	github.com/gobwas/glob v0.2.3 // indirect
 	github.com/golang/protobuf v1.5.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/ldez/grignotin v0.10.1 // indirect

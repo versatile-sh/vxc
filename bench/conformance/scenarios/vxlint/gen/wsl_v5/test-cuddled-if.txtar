@@ -1,0 +1,29 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wsl_v5 native
+args: -rules none -typed wsl_v5
+summary: two assignments cuddled with an if in a test file
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+-- a.go --
+package m
+-- a_test.go --
+package m
+
+func F(x int) int {
+	y := x
+	z := y + 1
+	if z > 0 {
+		return z
+	}
+
+	return 0
+}

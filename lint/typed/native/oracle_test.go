@@ -600,6 +600,21 @@ var flagsetVariants = []variant{
 	{"tb-begin", thelperOnly("tb", "begin")},
 	{"tb-first", thelperOnly("tb", "first")},
 	{"tb-name", thelperOnly("tb", "name")},
+	{"exhaustruct-v5-test", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*\.Test`}})},
+	{"exhaustruct-v5-aliases", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*\.(Base|Alias|Simple).*`}, "ignore-patterns": []any{`.*Excluded.*`}})},
+	{"exhaustruct-v5-derived", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*\.(Base|Derived|External|Simple).*`}, "ignore-patterns": []any{`.*Excluded.*`}})},
+	{"exhaustruct-v5-embedded", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*\.(Embedded|TestEmbedded|Simple).*`}})},
+	{"exhaustruct-v5-generics", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*\.testGenericStruct`}})},
+	{"exhaustruct-v5-anonymous", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*\.<anonymous>`}})},
+	{"exhaustruct-v5-directives", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*\.(Test|Embedded|Simple|WithOptionalDirective).*`}, "ignore-patterns": []any{`.*Excluded.*`}})},
+	{"exhaustruct-v5-optional-pattern", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*\.Test.*`}, "optional-patterns": []any{`.*\.TestOptionalByPattern`}, "explicit-mode": true})},
+	{"exhaustruct-v5-explicit", exhaustructV5(map[string]any{"enforce-patterns": []any{`.*Enforced.*`}, "explicit-mode": true})},
+	{"exhaustruct-v5-paren-tags", exhaustructV5(map[string]any{"ignore-patterns": []any{`.*\.ExcludedParen`}})},
+	{"exhaustruct-v5-ignored-tags", exhaustructV5(map[string]any{"ignore-patterns": []any{`.*\.Excluded.*`, `.*\.<anonymous>`}})},
+	{"exhaustruct-v5-allow-empty-returns", exhaustructV5(map[string]any{"allow-empty-returns": true})},
+	{"exhaustruct-v5-allow-empty-declarations", exhaustructV5(map[string]any{"allow-empty-declarations": true})},
+	{"exhaustruct-v5-allow-empty-blank-assignments", exhaustructV5(map[string]any{"allow-empty-blank-assignments": true})},
+	{"exhaustruct-v5-allow-empty-patterns", exhaustructV5(map[string]any{"allow-empty-patterns": []any{".*Allowed.*", ".*Nested.*"}})},
 }
 
 func thelperOnly(group, check string) map[string]map[string]any {
@@ -610,9 +625,13 @@ func thelperOnly(group, check string) map[string]map[string]any {
 	return map[string]map[string]any{"thelper": settings}
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true, "gocognit": true, "funlen": true}
+func exhaustructV5(s map[string]any) map[string]map[string]any {
+	return map[string]map[string]any{"exhaustruct_v5": s}
+}
 
-var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true}
+var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true, "gocognit": true, "funlen": true, "exhaustruct_v5": true}
+
+var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true, "exhaustruct_v5": true}
 
 var extraOwnChecks = map[string]bool{"arangolint": true}
 

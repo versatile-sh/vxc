@@ -214,6 +214,14 @@ var settingsCheck = sync.OnceValue(func() map[string]func(map[string]any) error 
 			_, err := DecodeSettings[ParalleltestSettings]("paralleltest", m)
 			return err
 		},
+		"tagliatelle": func(m map[string]any) error {
+			_, err := DecodeSettings[TagliatelleSettings]("tagliatelle", m)
+			return err
+		},
+		"musttag": func(m map[string]any) error {
+			_, err := DecodeMusttag(m)
+			return err
+		},
 		"varnamelen": func(m map[string]any) error {
 			_, err := DecodeSettings[VarnamelenSettings]("varnamelen", m)
 			return err
@@ -277,6 +285,10 @@ var settingsCheck = sync.OnceValue(func() map[string]func(map[string]any) error 
 			_, err := DecodeSettings[ExhaustructSettings]("exhaustruct", m)
 			return err
 		},
+		"exhaustruct_v5": func(m map[string]any) error {
+			_, err := DecodeSettings[ExhaustructV5Settings]("exhaustruct_v5", m)
+			return err
+		},
 		"funcorder": func(m map[string]any) error {
 			_, err := DecodeSettings[FuncorderSettings]("funcorder", m)
 			return err
@@ -291,6 +303,11 @@ var settingsCheck = sync.OnceValue(func() map[string]func(map[string]any) error 
 		},
 		"tagalign": func(m map[string]any) error {
 			_, err := DecodeSettings[TagalignSettings]("tagalign", m)
+			return err
+		},
+		"wrapcheck": func(m map[string]any) error { _, err := DecodeSettings[WrapcheckSettings]("wrapcheck", m); return err },
+		"wsl_v5": func(m map[string]any) error {
+			_, err := DecodeSettings[WslV5Settings]("wsl_v5", m)
 			return err
 		},
 		"wsl": func(m map[string]any) error {

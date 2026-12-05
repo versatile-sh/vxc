@@ -1,0 +1,34 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: tagliatelle native read-through
+summary: setting extended-initialism-override
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+        extended-rules:
+          json:
+            case: camel
+            initialism-overrides:
+              url: true
+              api: false
+  exclusions:
+    generated: disable
+-- a.go --
+package m
+
+// T is a struct.
+type T struct {
+	APIKey string `json:"api_key"`
+	HTTPURL string `json:"HttpUrl"`
+	Other  string `json:"other_thing"`
+}

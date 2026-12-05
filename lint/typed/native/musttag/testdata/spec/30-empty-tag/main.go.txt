@@ -1,0 +1,25 @@
+package m
+
+import "example.com/m/enc"
+
+type Bare struct{ A int }
+
+type J struct {
+	A int `json:"a"`
+}
+
+type Raw struct {
+	A int `whatever`
+}
+
+type Colon struct {
+	A int `:"x"`
+}
+
+func Run() {
+	enc.Put(Bare{})
+	enc.Put(J{})
+	enc.Put(Raw{})
+	enc.Put(Colon{})
+	enc.Put(1)
+}

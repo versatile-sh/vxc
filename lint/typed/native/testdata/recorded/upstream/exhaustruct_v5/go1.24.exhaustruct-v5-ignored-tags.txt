@@ -1,0 +1,5 @@
+exhaustruct_v5 config/ignored_tags/ignored_tags.go:14:15..0: "struct tag \"exhaustruct\" is not supported anymore, use comment directives" category="" url="" fix "fix" [config/ignored_tags/ignored_tags.go:14:14..568 -> " //exhaustruct:optional"]
+exhaustruct_v5 config/ignored_tags/ignored_tags.go:21:15..0: "struct tag \"exhaustruct\" is not supported anymore, use comment directives" category="" url="" fix "fix" [config/ignored_tags/ignored_tags.go:21:14..850 -> " //exhaustruct:optional"]
+exhaustruct_v5 config/ignored_tags/ignored_tags.go:27:6..0: "ignored_tags.ExcludedButEnforcedAtUse is missing fields Field, Other" category="" url=""
+exhaustruct_v5 config/ignored_tags/ignored_tags.go:35:16..0: "struct tag \"exhaustruct\" is not supported anymore, use comment directives" category="" url="" fix "fix" [config/ignored_tags/ignored_tags.go:35:15..1261 -> " //exhaustruct:optional"]
+exhaustruct_v5 config/ignored_tags/ignored_tags.go:9:15..0: "struct tag \"exhaustruct\" is not supported anymore, use comment directives" category="" url="" fix "fix" [config/ignored_tags/ignored_tags.go:9:14..439 -> " //exhaustruct:optional"]

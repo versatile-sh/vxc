@@ -45,9 +45,7 @@ func Materialise(t *testing.T, caseDir string) string {
 		}
 		dest := rel
 		switch {
-		case rel == "go.mod.txt":
-			dest = "go.mod"
-		case strings.HasSuffix(rel, ".go.txt"):
+		case strings.HasSuffix(rel, "go.mod.txt"), strings.HasSuffix(rel, ".go.txt"):
 			dest = strings.TrimSuffix(rel, ".txt")
 		}
 		data, err := fs.ReadFile(src, rel)

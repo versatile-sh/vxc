@@ -1,0 +1,29 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: wsl_v5 native read-through
+summary: a variable used later in the next block, allow-whole-block on
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      allow-whole-block: true
+-- a.go --
+package m
+
+func F(c bool) int {
+	x := 1
+	if c {
+		_ = c
+		x++
+	}
+
+	return x
+}

@@ -1,0 +1,10 @@
+package m
+
+import "example.com/m/enc"
+
+type Bare struct{ A int }
+
+func Run() {
+	_ = enc.Encode(Bare{})
+	_ = enc.Decode(nil, Bare{})
+}

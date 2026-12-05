@@ -1,0 +1,29 @@
+package m
+
+import "example.com/m/enc"
+
+type JM struct{ A int }
+
+func (JM) MarshalJSON() ([]byte, error) { return nil, nil }
+
+type JU struct{ A int }
+
+func (*JU) UnmarshalJSON(b []byte) error { return nil }
+
+type TM struct{ A int }
+
+func (TM) MarshalText() ([]byte, error) { return nil, nil }
+
+type Bare struct{ A int }
+
+func Run() {
+	_ = enc.Encode(JM{})
+	_ = enc.Encode(TM{})
+	_ = enc.Encode(Bare{})
+	_ = enc.Decode(nil, &JU{})
+	_ = enc.Decode(nil, &TM{})
+	_ = enc.Yaml(JM{})
+	_ = enc.Yaml(TM{})
+	_ = enc.Text(TM{})
+	_ = enc.Text(JM{})
+}

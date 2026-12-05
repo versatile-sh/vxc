@@ -1,0 +1,53 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+type Box struct {
+	Val Bare
+	Ptr *Bare
+}
+
+var Global Bare
+
+var GlobalPtr = &Bare{}
+
+func Make() Bare { return Bare{} }
+
+func MakePtr() *Bare { return &Bare{} }
+
+func Args(box Box, items []Bare, byName map[string]Bare, i any) {
+	_, _ = json.Marshal(Global)
+	_, _ = json.Marshal(&Global)
+	_, _ = json.Marshal(GlobalPtr)
+	_, _ = json.Marshal(OtherGlobal)
+	_, _ = json.Marshal(&OtherGlobal)
+	_, _ = json.Marshal(OtherPtr)
+	_, _ = json.Marshal(OtherFunc())
+	_, _ = json.Marshal(Make())
+	_, _ = json.Marshal(MakePtr())
+	_, _ = json.Marshal(box.Val)
+	_, _ = json.Marshal(box.Ptr)
+	_, _ = json.Marshal(items[0])
+	_, _ = json.Marshal(byName["a"])
+	_, _ = json.Marshal(i)
+	_, _ = json.Marshal(i.(Bare))
+	_, _ = json.Marshal((Bare{}))
+	_, _ = json.Marshal(Bare(Other{}))
+	local := Bare{}
+	_, _ = json.Marshal(local)
+	var declared Bare
+	_, _ = json.Marshal(declared)
+	_, _ = json.Marshal(declared)
+	func() {
+		_, _ = json.Marshal(local)
+	}()
+	for _, it := range items {
+		_, _ = json.Marshal(it)
+	}
+	{
+		type scoped struct{ X int }
+		_, _ = json.Marshal(scoped{})
+	}
+}

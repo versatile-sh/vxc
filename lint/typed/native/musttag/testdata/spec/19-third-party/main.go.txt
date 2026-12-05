@@ -1,0 +1,122 @@
+package m
+
+import (
+	"bytes"
+	"context"
+	"io/fs"
+	"strings"
+
+	"github.com/BurntSushi/toml"
+	msv2 "github.com/go-viper/mapstructure/v2"
+	gyaml "github.com/goccy/go-yaml"
+	"github.com/jmoiron/sqlx"
+	"github.com/mitchellh/mapstructure"
+	pt2 "github.com/pelletier/go-toml/v2"
+	"github.com/spf13/viper"
+	yaml2 "gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
+)
+
+type Bare struct{ A int }
+
+func Yaml3(b Bare) {
+	_, _ = yaml.Marshal(b)
+	_ = yaml.Unmarshal(nil, &b)
+	_ = yaml.NewEncoder(&bytes.Buffer{}).Encode(b)
+	_ = yaml.NewDecoder(strings.NewReader("")).Decode(&b)
+	var n yaml.Node
+	_ = n.Decode(&b)
+	_ = n.Encode(b)
+}
+
+func Yaml2(b Bare) {
+	_, _ = yaml2.Marshal(b)
+	_ = yaml2.Unmarshal(nil, &b)
+	_ = yaml2.UnmarshalStrict(nil, &b)
+	_ = yaml2.NewEncoder(&bytes.Buffer{}).Encode(b)
+	_ = yaml2.NewDecoder(strings.NewReader("")).Decode(&b)
+}
+
+func GoccyYaml(b Bare) {
+	_, _ = gyaml.Marshal(b)
+	_ = gyaml.Unmarshal(nil, &b)
+	_ = gyaml.NewEncoder(&bytes.Buffer{}).Encode(b)
+	_ = gyaml.NewDecoder(strings.NewReader("")).Decode(&b)
+}
+
+func Toml(b Bare, fsys fs.FS) {
+	_ = toml.Unmarshal(nil, &b)
+	_, _ = toml.Decode("", &b)
+	_, _ = toml.DecodeFile("", &b)
+	_, _ = toml.DecodeFS(fsys, "", &b)
+	_, _ = toml.DecodeReader(strings.NewReader(""), &b)
+	_, _ = toml.Marshal(b)
+	_ = toml.NewEncoder(&bytes.Buffer{}).Encode(b)
+	_, _ = toml.NewDecoder(strings.NewReader("")).Decode(&b)
+}
+
+func TomlPelletier(b Bare, fsys fs.FS) {
+	_ = pt2.Unmarshal(nil, &b)
+	_, _ = pt2.Marshal(b)
+	_ = pt2.NewEncoder(&bytes.Buffer{}).Encode(b)
+	_, _ = pt2.NewDecoder(strings.NewReader("")).Decode(&b)
+}
+
+func Mapstructure(b Bare) {
+	_ = mapstructure.Decode(nil, &b)
+	_ = mapstructure.DecodeMetadata(nil, &b, nil)
+	_ = mapstructure.WeakDecode(nil, &b)
+	_ = mapstructure.WeakDecodeMetadata(nil, &b, nil)
+	_ = msv2.Decode(nil, &b)
+	_ = msv2.DecodeMetadata(nil, &b, nil)
+	_ = msv2.WeakDecode(nil, &b)
+	_ = msv2.WeakDecodeMetadata(nil, &b, nil)
+}
+
+func Viper(b Bare) {
+	v := viper.New()
+	_ = viper.Unmarshal(&b)
+	_ = viper.UnmarshalExact(&b)
+	_ = viper.UnmarshalKey("k", &b)
+	_ = v.Unmarshal(&b)
+	_ = v.UnmarshalExact(&b)
+	_ = v.UnmarshalKey("k", &b)
+}
+
+func Sqlx(b Bare) {
+	ctx := context.Background()
+	var (
+		db   sqlx.DB
+		tx   sqlx.Tx
+		st   sqlx.Stmt
+		ns   sqlx.NamedStmt
+		conn sqlx.Conn
+		rows sqlx.Rows
+		row  sqlx.Row
+	)
+	_ = sqlx.Get(nil, &b, "")
+	_ = sqlx.GetContext(ctx, nil, &b, "")
+	_ = sqlx.Select(nil, &b, "")
+	_ = sqlx.SelectContext(ctx, nil, &b, "")
+	_ = sqlx.StructScan(&rows, &b)
+	_ = rows.StructScan(&b)
+	_ = row.StructScan(&b)
+	_ = db.Get(&b, "")
+	_ = db.GetContext(ctx, &b, "")
+	_ = db.Select(&b, "")
+	_ = db.SelectContext(ctx, &b, "")
+	_ = tx.Get(&b, "")
+	_ = tx.GetContext(ctx, &b, "")
+	_ = tx.Select(&b, "")
+	_ = tx.SelectContext(ctx, &b, "")
+	_ = st.Get(&b)
+	_ = st.GetContext(ctx, &b)
+	_ = st.Select(&b)
+	_ = st.SelectContext(ctx, &b)
+	_ = ns.Get(&b, nil)
+	_ = ns.GetContext(ctx, &b, nil)
+	_ = ns.Select(&b, nil)
+	_ = ns.SelectContext(ctx, &b, nil)
+	_ = conn.GetContext(ctx, &b, "")
+	_ = conn.SelectContext(ctx, &b, "")
+}

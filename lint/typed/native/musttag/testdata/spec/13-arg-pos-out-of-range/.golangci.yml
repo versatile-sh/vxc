@@ -1,0 +1,14 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - musttag
+  settings:
+    musttag:
+      functions:
+        - name: encoding/json.Marshal
+          tag: json
+          arg-pos: 3
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

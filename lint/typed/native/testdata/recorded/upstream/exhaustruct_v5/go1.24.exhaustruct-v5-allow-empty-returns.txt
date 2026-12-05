@@ -1,0 +1,2 @@
+exhaustruct_v5 config/allow_empty/returns/returns.go:34:6..0: "returns.TestStruct is missing fields A, B" category="" url=""
+exhaustruct_v5 config/allow_empty/returns/returns.go:38:19..0: "returns.TestStruct is missing fields A, B" category="" url=""

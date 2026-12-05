@@ -1,0 +1,2 @@
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: musttag: musttag: Func.ArgPos cannot be 1: example.com/m/enc.Variadic accepts only 1 argument(s)"
+level=error msg="Running error: can't run linter goanalysis_metalinter\nmusttag: musttag: Func.ArgPos cannot be 1: example.com/m/enc.Variadic accepts only 1 argument(s)"

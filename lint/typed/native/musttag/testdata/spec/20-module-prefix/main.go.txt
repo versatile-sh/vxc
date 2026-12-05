@@ -1,0 +1,16 @@
+package m
+
+import (
+	"encoding/json"
+
+	"example.com/mx"
+)
+
+type Holder struct {
+	B mx.Bare `json:"b"`
+}
+
+func Run() {
+	_, _ = json.Marshal(mx.Bare{})
+	_, _ = json.Marshal(Holder{})
+}

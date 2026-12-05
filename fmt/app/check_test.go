@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -192,7 +193,20 @@ func TestCheckMatchesGolangciLint(t *testing.T) {
 	for i, c := range checkCases {
 		files[filepath.Join("p"+strconv.Itoa(i), "a.go")] = c.src
 	}
-	dir := checkModule(t, formattersConfig+"issues:\n  max-same-issues: 0\n  max-issues-per-linter: 0\n", files)
+	matchGolangciLint(t, bin, formattersConfig, files)
+}
+
+func TestCheckMatchesGolangciLintWithGofumptExtraRules(t *testing.T) {
+	bin, err := exec.LookPath("golangci-lint")
+	if err != nil || testing.Short() {
+		t.Skip("golangci-lint is not installed")
+	}
+	matchGolangciLint(t, bin, gofumptExtraConfig("      extra-rules: true\n"), maps.Clone(gofumptExtraFiles))
+}
+
+func matchGolangciLint(t *testing.T, bin, config string, files map[string]string) {
+	t.Helper()
+	dir := checkModule(t, config+"issues:\n  max-same-issues: 0\n  max-issues-per-linter: 0\n", files)
 	cmd := exec.Command(bin, "run", "--allow-parallel-runners", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs", "./...")
 	cmd.Dir = dir
 	var out bytes.Buffer
@@ -278,5 +292,50 @@ func TestCheckReportsASymbolicLinkToAGoFile(t *testing.T) {
 	}
 	if got := reported(dir, found); !slices.Equal(got, []string{"a.go gofmt:3", "alink.go gofmt:3"}) {
 		t.Fatalf("reported %v, want a.go and alink.go", got)
+	}
+}
+
+var gofumptExtraFiles = map[string]string{
+	"g1.go":  "package m\n\nfunc g1(a int, b int) {}\n",
+	"g2.go":  "package m\n\nfunc g2(a int /* first */, b int) {}\n",
+	"cm.go":  "package m\n\n// cm groups.\nfunc cm(a /* x */ int, b /* y */ int) {}\n\nfunc cm2(a int, /* between */ b int) {}\n\nfunc cm3(a int,\n\t// lead\n\tb int) {}\n",
+	"c1.go":  "package m\n\nfunc c1(a int) (n int, err error) {\n\tif a > 0 {\n\t\treturn\n\t}\n\tn = a\n\treturn\n}\n",
+	"c2.go":  "package m\n\nfunc c2() (int, error) {\n\tf := func() (x int) {\n\t\tx = 1\n\t\treturn\n\t}\n\treturn f(), nil\n}\n",
+	"b1.go":  "package m\n\nimport \"fmt\"\n\nfunc b1() {\n\tfmt.Println(\n\t\t\"a\", \"b\")\n}\n",
+	"b2.go":  "package m\n\nimport \"fmt\"\n\nfunc b2() {\n\tfmt.Println(\"a\",\n\t\t\"b\")\n\tfmt.Println(\n\t\t\"a\", // c\n\t\t\"b\") // d\n}\n",
+	"n1.go":  "package m\n\nfunc n1(a int, b int32) {}\n\nfunc n1b(a, b int) (x, y string) { return }\n",
+	"r1.go":  "package m\n\ntype R struct{}\n\nfunc (r R) r1(a string, b string) (x int, y int) { return 0, 0 }\n",
+	"i1.go":  "package m\n\ntype I interface {\n\tM(a int, b int)\n}\n\ntype F func(a int, b int) (x int, y int)\n\nfunc G[T any, U any](a T, b T, c U) {}\n",
+	"lit.go": "package m\n\nfunc lit() {\n\t_ = func(u int, v int) (r int, s int) { return }\n\t_ = func(u, v int) {}\n}\n",
+	"ps.go":  "package m\n\nimport \"fmt\"\n\nfunc ps(a string, b string) string { return fmt.Sprintf(\"%s\", a) + b }\n\nfunc ps2(x int) (s string) {\n\ts = fmt.Sprintf(\"%d\", x)\n\treturn\n}\n",
+}
+
+func gofumptExtraConfig(settings string) string {
+	return "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofumpt]\n  settings:\n    gofumpt:\n" + settings
+}
+
+func TestCheckAppliesGofumptExtraRulesAsGolangciLintDoes(t *testing.T) {
+	for _, c := range []struct {
+		name, settings string
+		want           []string
+	}{
+		{"extra-rules", "      extra-rules: true\n", []string{"b1.go:7", "b2.go:10", "c1.go:5", "c2.go:6", "cm.go:4", "g1.go:3", "g2.go:3", "i1.go:4", "lit.go:4", "n1.go:5", "ps.go:5", "r1.go:5"}},
+		{"group-params", "      extra:\n        group-params: true\n", []string{"cm.go:4", "g1.go:3", "g2.go:3", "i1.go:4", "lit.go:4", "ps.go:5", "r1.go:5"}},
+		{"clothe-returns", "      extra:\n        clothe-returns: true\n", []string{"c1.go:5", "c2.go:6", "cm.go:6", "lit.go:4", "n1.go:5", "ps.go:9"}},
+		{"balance-calls", "      extra:\n        balance-calls: true\n", []string{"b1.go:7", "b2.go:10", "cm.go:6"}},
+		{"none", "      module-path: fx\n", []string{"cm.go:6"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := checkModule(t, gofumptExtraConfig(c.settings), maps.Clone(gofumptExtraFiles))
+			var want []string
+			for _, w := range c.want {
+				file, line, _ := strings.Cut(w, ":")
+				want = append(want, file+" gofumpt:"+line)
+			}
+			slices.Sort(want)
+			if got := reported(dir, settled(t, dir)); !slices.Equal(got, want) {
+				t.Fatalf("reported %v, want %v", got, want)
+			}
+		})
 	}
 }

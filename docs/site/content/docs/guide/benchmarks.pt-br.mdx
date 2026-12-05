@@ -26,7 +26,7 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
 | Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
 
-{/* i18n-section:ca0bf22d1450 */}
+{/* i18n-section:6c92dbdf0d2f */}
 
 ## Vereditos
 
@@ -51,7 +51,7 @@ Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado �
 
 **vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore completa de cada arquivo com todo corpo, no armazenamento do próprio vxc, a mesma informação da árvore go/ast do go/parser (I7, dono, 2026-11-22: mesmo trabalho é a mesma informação, não a saída go/ast; aceitação escalonada em 4x, 6x, 10x)); ainda não medido como mesmo trabalho. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para o armazenamento; sem API pública.
 
-**vxlint contra golangci-lint.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Sem carregamento de pacotes e sem cache de build: uma execução a frio custa o que custa uma a quente; migração de configuração de outros linters. Menos: Regras tipadas (go/types); regras de SSA e de fluxo de dados; executa analisadores go/analysis existentes; correção automática; sete linters e formatadores do golangci-lint ainda não cobertos (seis linters tipados, um formatador; docs/linters-coverage.md).
+**vxlint contra golangci-lint.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Sem carregamento de pacotes e sem cache de build: uma execução a frio custa o que custa uma a quente; migração de configuração de outros linters. Menos: Regras tipadas (go/types); regras de SSA e de fluxo de dados; executa analisadores go/analysis existentes; correção automática; seis linters e formatadores do golangci-lint ainda não cobertos (cinco linters tipados, um formatador; docs/linters-coverage.md).
 
 **vxfmt contra gofmt.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; paralelismo limitado por arquivo; agrupamento e ordenação de imports.
 

@@ -179,8 +179,8 @@ func TestStaticcheckChecksWithOnlyNegationsAreNoted(t *testing.T) {
 }
 
 func TestLostListsTheLintersNotRunInFull(t *testing.T) {
-	res, _ := migrated(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, musttag]\n  exclusions:\n    generated: lax\nformatters:\n  enable: [gofmt]\n")
-	if got, want := res.Lost(), []string{"gofmt", "musttag"}; !slices.Equal(got, want) {
+	res, _ := migrated(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, musttag]\n  exclusions:\n    generated: lax\nformatters:\n  enable: [gofmt, swaggo]\n")
+	if got, want := res.Lost(), []string{"gofmt", "swaggo"}; !slices.Equal(got, want) {
 		t.Errorf("Lost() = %v, want %v", got, want)
 	}
 }

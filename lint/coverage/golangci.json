@@ -474,9 +474,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 15,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "typed exhaustruct_v5",
+   "note": "the nine keys (`explicit-mode`, `enforce-patterns`, `ignore-patterns`, `optional-patterns`, `allow-empty`, `allow-empty-patterns`, `allow-empty-returns`, `allow-empty-declarations`, `allow-empty-blank-assignments`) and every `//exhaustruct:` directive read through `typed-options`; an invalid or empty pattern or a value of the wrong type is delegated, so golangci-lint reports its own configuration error"
   },
   {
    "name": "exptostd",
@@ -1329,9 +1329,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 43,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "typed musttag",
+   "note": "`functions` (`name`, `tag`, `arg-pos`) read through `typed-options`, registered under the musttag name; the built-in encoding/json, encoding/xml, yaml, toml, mapstructure and sqlx functions are checked; upstream is MPL-2.0, so reimplemented clean-room from the documented behaviour and recorded golangci-lint 2.15.0 output, not hosted"
   },
   {
    "name": "nakedret",
@@ -1823,9 +1823,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 18,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "typed tagliatelle",
+   "note": "`rules`, `extended-rules`, `use-field-name`, `ignored-fields` and `overrides` (`pkg`, `ignore` and the same keys) read through `typed-options`; the json and yaml camel and header rules are the defaults, as in golangci-lint 2.15.0"
   },
   {
    "name": "testableexamples",
@@ -2108,8 +2108,8 @@
    "fast": false,
    "deprecated": false,
    "uses": 20,
-   "status": "missing",
-   "vxlint": "",
+   "status": "native",
+   "vxlint": "typed wrapcheck",
    "note": ""
   },
   {
@@ -2146,9 +2146,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 20,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "native",
+   "vxlint": "typed wsl_v5",
+   "note": "`default`, `enable`, `disable`, `allow-first-in-block`, `allow-whole-block`, `branch-max-lines`, `case-max-lines` and `cuddle-max-statements` read through `typed-options`, with golangci-lint 2.15.0's defaults; an unknown check or preset, a wrong-typed setting or `issues.fix` keeps it on golangci-lint"
   },
   {
    "name": "zerologlint",
@@ -2165,9 +2165,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 46,
-   "status": "missing",
-   "vxlint": "",
-   "note": "not hosted: the module graph reaches github.com/hashicorp/go-version (MPL-2.0, on the copyleft deny list)"
+   "status": "native",
+   "vxlint": "typed zerologlint",
+   "note": "no settings; ported from github.com/ykadowak/zerologlint v0.1.5 (MIT) without its module graph, which reaches github.com/hashicorp/go-version (MPL-2.0); SSA is built only for a package with an expression of type github.com/rs/zerolog.Event; findings are sorted by position, so under the default max-same-issues cap vxlint keeps the first ones where golangci-lint keeps those its map order emits first (#849)"
   },
   {
    "name": "nolintlint",
@@ -2205,7 +2205,7 @@
    "uses": 111,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7); `vxc lint` reports it itself, and delegates every formatter when one setting is not read, the module has no `go.mod` or `issues.fix` is on"
+   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when `sections` lack `default` or name an unknown section, the module has no `go.mod` or `issues.fix` is on"
   },
   {
    "name": "gofmt",
@@ -2243,7 +2243,7 @@
    "uses": 153,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "`vxc lint` reports it itself as golangci-lint's go/format prints it, and delegates every formatter with `extra-rules` or `extra` options, when a setting is not read, when the folder has no `go.mod` or no Go version is found, or when `issues.fix` is on"
+   "note": "`vxc lint` reports it itself as golangci-lint's go/format prints it, and runs `extra-rules` and the `extra` options too, and delegates every formatter when a setting is not read, when the folder has no `go.mod` or no Go version is found, or when `issues.fix` is on"
   },
   {
    "name": "golines",

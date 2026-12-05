@@ -1,0 +1,5 @@
+package m
+
+type Bare struct{ A int }
+
+func Run() Bare { return Bare{} }

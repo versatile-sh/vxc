@@ -59,7 +59,7 @@ func TestADelegatedV1ConfigTranslatesRenamedLintersAndDropsRemovedOnes(t *testin
 	dir := t.TempDir()
 	write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
-		".golangci.yml": "linters:\n  disable-all: true\n  enable:\n    - exportloopref\n    - gomnd\n    - gofumpt\n    - wsl_v5\n",
+		".golangci.yml": "linters:\n  disable-all: true\n  enable:\n    - exportloopref\n    - gomnd\n    - gofumpt\n    - wrapcheck\nlinters-settings:\n  wrapcheck:\n    ignoreSigRegexps: ['(']\n",
 		"a.go":          "package m\n",
 	})
 	bin := t.TempDir()
@@ -67,12 +67,12 @@ func TestADelegatedV1ConfigTranslatesRenamedLintersAndDropsRemovedOnes(t *testin
 all() { c=; while IFS= read -r l; do c="$c $l"; done < "$1"; }
 case "$1" in
 --version) echo 'golangci-lint has version 2.15.0 built with go1.27 from x'; exit 0;;
-linters) echo '{"Enabled":[],"Disabled":[{"name":"wsl_v5"},{"name":"mnd"}]}'; exit 0;;
+linters) echo '{"Enabled":[],"Disabled":[{"name":"wrapcheck"},{"name":"mnd"}]}'; exit 0;;
 formatters) echo '{"Enabled":null,"Disabled":[{"name":"gofumpt"}]}'; exit 0;;
 migrate)
   all "$3"
   case "$c" in
-  *wsl_v5*) printf 'version: "2"\nlinters:\n  default: none\n  enable: [wsl_v5]\nformatters:\n  enable: [gofumpt]\n' > "$3";;
+  *wrapcheck*) printf 'version: "2"\nlinters:\n  default: none\n  enable: [wrapcheck]\n  settings:\n    wrapcheck:\n      ignore-sig-regexps: ["("]\nformatters:\n  enable: [gofumpt]\n' > "$3";;
   *gomnd*) printf 'version: "2"\nlinters:\n  default: none\n  enable: [mnd]\n' > "$3";;
   *) printf 'version: "2"\nlinters:\n  default: none\n' > "$3";;
   esac
@@ -80,7 +80,7 @@ migrate)
 esac
 all "$3"
 case "$c" in *exportloopref*|*gomnd*) echo "Error: unknown linters" >&2; exit 3;; esac
-case "$c" in *mnd*wsl_v5*|*wsl_v5*mnd*) ;; *) echo "Error: mnd lost" >&2; exit 3;; esac
+case "$c" in *mnd*wrapcheck*|*wrapcheck*mnd*) ;; *) echo "Error: mnd lost" >&2; exit 3;; esac
 case "$c" in *formatters*gofumpt*) ;; *) echo "Error: gofumpt lost" >&2; exit 3;; esac
 echo '{"Issues":[{"FromLinter":"mnd","Text":"delegated finding","Pos":{"Filename":"a.go","Line":1,"Column":1}}]}'
 exit 1

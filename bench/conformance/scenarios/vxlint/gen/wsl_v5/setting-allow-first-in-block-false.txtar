@@ -1,0 +1,28 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wsl_v5 native read-through
+summary: a variable used first in the next block, allow-first-in-block off
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      allow-first-in-block: false
+-- a.go --
+package m
+
+func F(c bool) int {
+	x := 1
+	if c {
+		x++
+	}
+
+	return x
+}

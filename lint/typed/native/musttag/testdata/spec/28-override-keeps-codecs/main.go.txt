@@ -1,0 +1,27 @@
+package m
+
+import (
+	"encoding/json"
+	"encoding/xml"
+)
+
+type JM struct{ A int }
+
+func (JM) MarshalJSON() ([]byte, error) { return nil, nil }
+
+type TM struct{ A int }
+
+func (TM) MarshalText() ([]byte, error) { return nil, nil }
+
+type XM struct{ A int }
+
+func (XM) MarshalXML(*xml.Encoder, xml.StartElement) error { return nil }
+
+func Run() {
+	_, _ = json.Marshal(JM{})
+	_, _ = json.Marshal(TM{})
+	_, _ = json.MarshalIndent(JM{}, "", "")
+	_, _ = xml.Marshal(XM{})
+	_, _ = xml.Marshal(TM{})
+	_, _ = xml.Marshal(JM{})
+}

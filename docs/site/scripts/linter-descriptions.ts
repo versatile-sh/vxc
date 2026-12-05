@@ -24,6 +24,7 @@ export const linters: Record<string, [string, string]> = {
   errorlint: ["Flags error comparisons, type assertions and `fmt.Errorf` verbs that break on wrapped errors.", "Aponta comparações de erro, asserções de tipo e verbos de `fmt.Errorf` que quebram com erros encapsulados."],
   exhaustive: ["Flags `switch` statements over an enum that miss a member.", "Aponta `switch` sobre um enum que deixa um membro de fora."],
   exhaustruct: ["Flags struct literals that leave fields unset.", "Aponta literais de struct que deixam campos sem valor."],
+  exhaustruct_v5: ["Flags struct literals that leave required fields unset, with `//exhaustruct:` directives to opt types, literals and fields in or out.", "Aponta literais de struct que deixam campos obrigatórios sem valor, com diretivas `//exhaustruct:` para incluir ou excluir tipos, literais e campos."],
   exptostd: ["Flags `golang.org/x/exp` functions that the standard library now provides.", "Aponta funções de `golang.org/x/exp` que a biblioteca padrão já oferece."],
   fatcontext: ["Flags contexts that are nested again on every loop pass or in function literals.", "Aponta contextos aninhados de novo a cada volta de laço ou em funções literais."],
   forbidigo: ["Flags uses of identifiers that a pattern list forbids.", "Aponta usos de identificadores que uma lista de padrões proíbe."],
@@ -66,6 +67,7 @@ export const linters: Record<string, [string, string]> = {
   mirror: ["Flags `bytes` and `strings` calls that allocate where a mirror function would not.", "Aponta chamadas de `bytes` e `strings` que alocam onde a função espelho não alocaria."],
   misspell: ["Flags common English misspellings in comments and strings.", "Aponta erros comuns de grafia em inglês em comentários e strings."],
   mnd: ["Flags magic numbers.", "Aponta números mágicos."],
+  musttag: ["Flags structs passed to encoding functions whose exported fields lack the struct tag of that format.", "Aponta structs passados a funções de codificação cujos campos exportados não têm a tag de struct desse formato."],
   modernize: ["Suggests newer Go constructs and standard library calls in place of older code.", "Sugere construções e chamadas da biblioteca padrão mais novas no lugar de código antigo."],
   nakedret: ["Flags naked returns in functions longer than a limit.", "Aponta retornos nus em funções mais longas que um limite."],
   nestif: ["Flags deeply nested `if` statements.", "Aponta instruções `if` muito aninhadas."],
@@ -93,6 +95,7 @@ export const linters: Record<string, [string, string]> = {
   sqlclosecheck: ["Flags `sql.Rows` and prepared statements that are never closed.", "Aponta `sql.Rows` e prepared statements que nunca são fechados."],
   staticcheck: ["Runs the Staticcheck suite of bug, simplification, style and quick-fix checks.", "Executa o conjunto Staticcheck de verificações de bugs, simplificações, estilo e correções rápidas."],
   tagalign: ["Checks that struct tags are aligned and sorted.", "Verifica se as tags de struct estão alinhadas e ordenadas."],
+  tagliatelle: ["Checks that struct tag names follow a naming convention, such as camelCase for `json`.", "Verifica se os nomes nas tags de struct seguem uma convenção, como camelCase em `json`."],
   testableexamples: ["Flags example functions that have no expected output.", "Aponta funções de exemplo sem saída esperada."],
   testifylint: ["Flags misuse of the `testify` assertion library.", "Aponta mau uso da biblioteca de asserções `testify`."],
   testpackage: ["Requires tests to live in a separate `_test` package.", "Exige que os testes fiquem em um pacote `_test` separado."],
@@ -107,7 +110,10 @@ export const linters: Record<string, [string, string]> = {
   varnamelen: ["Flags variable names too short for the size of their scope.", "Aponta nomes de variável curtos demais para o tamanho do escopo."],
   wastedassign: ["Flags assignments whose value is overwritten before it is read.", "Aponta atribuições cujo valor é sobrescrito antes de ser lido."],
   whitespace: ["Flags needless blank lines at the start and end of blocks.", "Aponta linhas em branco desnecessárias no início e no fim de blocos."],
+  wrapcheck: ["Flags errors returned from another package or an interface without being wrapped.", "Aponta erros retornados de outro pacote ou de uma interface sem serem encapsulados."],
   wsl: ["Enforces blank lines between statements of different kinds.", "Impõe linhas em branco entre instruções de tipos diferentes."],
+  wsl_v5: ["Enforces blank lines between statements of different kinds, in the rewritten v5 ruleset.", "Impõe linhas em branco entre instruções de tipos diferentes, no conjunto de regras reescrito da v5."],
+  zerologlint: ["Flags `zerolog` events that are never sent with `Msg`, `Msgf`, `MsgFunc` or `Send`.", "Aponta eventos do `zerolog` que nunca são enviados com `Msg`, `Msgf`, `MsgFunc` ou `Send`."],
 };
 
 export const reviveRules: Record<string, [string, string]> = {
