@@ -166,6 +166,24 @@ func TestReuseSkipsFailedAndChangedRuns(t *testing.T) {
 	}
 }
 
+func TestReuseKeepsAMigrateSideThatSetGOFLAGSFromTheConfig(t *testing.T) {
+	r := Repo{Commit: "c", Config: ".golangci.yml"}
+	s := newSide(SideMigrate, r)
+	s.GoVersion = "go1.27.3"
+	s.Overrides = []string{"vxc.yml max-same-issues 0 (kept)", "env GOFLAGS=-mod=readonly (run.modules-download-mode of .golangci.yml; a vxc.yml cannot carry it)"}
+	if !reusable(s, r, "go1.27.3", false) {
+		t.Fatal("a vxc-migrate side whose GOFLAGS came from run.modules-download-mode was not reused")
+	}
+	withEnv := Repo{Commit: "c", Config: ".golangci.yml", Env: map[string]string{"GOFLAGS": "-mod=mod"}}
+	if reusable(s, withEnv, "go1.27.3", false) {
+		t.Fatal("a side run without the env of accept/repos.jsonl was reused")
+	}
+	s.Overrides = append(s.Overrides, envOverrides(withEnv)...)
+	if !reusable(s, withEnv, "go1.27.3", false) {
+		t.Fatal("a side with both the config and the accept/repos.jsonl env was not reused")
+	}
+}
+
 func TestIsGeneratedFollowsTheLaxRule(t *testing.T) {
 	dir := t.TempDir()
 	cases := map[string]bool{

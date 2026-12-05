@@ -217,17 +217,19 @@ func reusable(s Side, r Repo, goVersion string, failed bool) bool {
 	}
 	var env []string
 	for _, o := range s.Overrides {
-		if strings.HasPrefix(o, "env ") {
+		if strings.HasPrefix(o, "env ") && strings.HasSuffix(o, reposEnvSource) {
 			env = append(env, o)
 		}
 	}
 	return slices.Equal(env, envOverrides(r))
 }
 
+const reposEnvSource = " (accept/repos.jsonl)"
+
 func envOverrides(r Repo) []string {
 	var out []string
 	for _, k := range slices.Sorted(maps.Keys(r.Env)) {
-		out = append(out, "env "+k+"="+r.Env[k]+" (accept/repos.jsonl)")
+		out = append(out, "env "+k+"="+r.Env[k]+reposEnvSource)
 	}
 	return out
 }
