@@ -174,11 +174,6 @@ When two revive rules report on one line, golangci-lint's `uniq-by-line` keeps t
 
 Status: golangci-lint's own non-determinism; no code change. Two `SA4005` findings on one line (`i.start, i.stop = start, stop` in a value receiver) print as `start` or `stop` by run: golangci-lint 2.15.0 printed `start` in 9 of 10 runs and `stop` in 1 of 10 on the same fixture, and vxc does the same split, because both range over a map of written fields (`sa4005`) and `uniq-by-line` keeps the first finding of a line. Seaweedfs's `weed/filer/interval_list_test.go:303` shows the pair, one tool printing each. Compare the sets of lines, not the one kept per line.
 
-## wrapcheck-result-names
-
-Status: known divergence, shipped with the wrapcheck port; the project decides whether to chase it.
-
-golangci-lint 2.15.0 reads from compiler export data every package it does not type-check from source: the standard library (`net/http.ParseCookie` prints `(#rv1 []*net/http.Cookie, #rv2 error)`), a package of another module, and a linted package that has its own test files, which it analyzes through the test variant only (a linted package without test files is read from source and shows no difference). For a function of another package whose body returns a value inside a range-over-func loop, cmd/compile renames every unnamed result to `#rv<n>` (`types2.Signature.RenameResult`, called by the rangefunc rewrite), so golangci-lint's wrapcheck prints the signature as `(#rv1 error)`. vxlint's loader gives those results no names, so the port prints `error`. The locations and the other messages are identical. Scenario `wrapcheck-result-names` pins it. The corpus rows: prometheus `promql/engine.go:5334` (parser.Walk) and hugo `hugolib/content_map_page_assembler.go` lines 141, 1053 and 1140 (WalkContext.HandleEventsAndHooks, the same cause).
 
 ## tagliatelle-wsl-v5-same-line-ties
 
