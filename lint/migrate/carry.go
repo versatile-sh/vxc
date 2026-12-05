@@ -150,3 +150,37 @@ func v1Generated(d *doc, issues map[string]any) string {
 	}
 	return "lax"
 }
+
+var v1SettingsKeys = []string{
+	"asasalint", "bidichk", "copyloopvar", "cyclop", "decorder", "depguard", "dogsled", "dupl", "dupword", "errcheck",
+	"errchkjson", "errorlint", "exhaustive", "exhaustruct", "fatcontext", "forbidigo", "funlen", "ginkgolinter", "gocognit",
+	"gochecksumtype", "goconst", "gocritic", "gocyclo", "godot", "godox", "goheader", "gomoddirectives", "gomodguard", "gosec",
+	"gosimple", "gosmopolitan", "govet", "grouper", "iface", "importas", "inamedparam", "interfacebloat", "ireturn", "lll",
+	"loggercheck", "maintidx", "makezero", "misspell", "mnd", "musttag", "nakedret", "nestif", "nilnil", "nlreturn",
+	"nolintlint", "nonamedreturns", "paralleltest", "perfsprint", "prealloc", "predeclared", "promlinter", "protogetter",
+	"reassign", "recvcheck", "revive", "rowserrcheck", "sloglint", "spancheck", "staticcheck", "stylecheck", "tagalign",
+	"tagliatelle", "tenv", "testifylint", "testpackage", "thelper", "unconvert", "unparam", "unused", "usestdlibvars",
+	"usetesting", "varnamelen", "whitespace", "wrapcheck", "wsl", "custom", "gci", "gofmt", "gofumpt", "goimports",
+}
+
+func (p *plan) v1KnownSettings(s map[string]any, source string) map[string]any {
+	var dropped []string
+	for k := range s {
+		if !slices.Contains(v1SettingsKeys, k) {
+			dropped = append(dropped, k)
+		}
+	}
+	if len(dropped) == 0 {
+		return s
+	}
+	slices.Sort(dropped)
+	out := maps.Clone(s)
+	for _, k := range dropped {
+		delete(out, k)
+		if k == "gomnd" {
+			continue
+		}
+		p.add(source, "linters-settings."+k, "", Migrated, "golangci-lint migrate drops it: golangci-lint 1.64 has no settings for "+k+", so "+k+" runs with its defaults; so does vxlint")
+	}
+	return out
+}

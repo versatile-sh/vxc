@@ -1977,7 +1977,7 @@
    "uses": 31,
    "status": "native",
    "vxlint": "typed unqueryvet",
-   "note": "`check-aliased-wildcard`, `check-string-concat`, `check-format-strings`, `check-subqueries`, `check-n1`, `check-sql-injection`, `check-tx-leaks`, `allowed-patterns` and `ignored-functions` read through `typed-options`; `check-sql-builders`, `check-string-builder`, `sql-builders`, `allow` and `custom-rules` are accepted and change nothing, as in golangci-lint 2.15.0"
+   "note": "`check-aliased-wildcard`, `check-string-concat`, `check-format-strings`, `check-subqueries`, `check-n1`, `check-sql-injection`, `check-tx-leaks`, `check-sql-builders`, `sql-builders`, `allowed-patterns` and `ignored-functions` read through `typed-options`; the SQL builder checks need type information, which golangci-lint 2.15.0 gives unqueryvet only when another enabled linter loads types, and vxlint decides it from the linters of each run; `check-string-builder`, `allow` and `custom-rules` are accepted and change nothing, as in golangci-lint 2.15.0"
   },
   {
    "name": "unused",

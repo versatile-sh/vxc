@@ -255,7 +255,7 @@ linters:
       - path: '(^|/)(conformance/gen_hosted_test|typed/native/misspell/misspell_test)\.go$'
         linters: [misspell]
       # importas is the name of a linter, not a misspelling of imports.
-      - path: '(^|/)(host/(host|importas(_test)?)|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
+      - path: '(^|/)(host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
         linters: [misspell]
         text: '`importas` is a misspelling'
       # golangci-lint's code-climate fingerprint is the MD5 of file, text and source; byte parity needs the same hash, never used for security.

@@ -309,3 +309,14 @@ func TestFirstPerFileKeepsTheFirstFindingOfEachNamedRuleInEachFile(t *testing.T)
 		t.Fatalf("no rules named: got %v, want all", got)
 	}
 }
+
+func TestUniqByLineKeepsTheUnqueryvetFindingEmittedFirst(t *testing.T) {
+	sql := Finding{Pos: token.Position{Filename: "a.go", Line: 8, Column: 26}, Rule: "unqueryvet", Message: "avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability", Seq: 1}
+	builder := Finding{Pos: token.Position{Filename: "a.go", Line: 8, Column: 10}, Rule: "unqueryvet", Message: "Squirrel Select(\"*\") - explicitly specify columns", Seq: 2}
+	for _, in := range [][]Finding{{builder, sql}, {sql, builder}} {
+		got := UniqByLine(slices.Clone(in))
+		if len(got) != 1 || got[0] != sql {
+			t.Errorf("kept %v, want the first emitted %v", got, sql)
+		}
+	}
+}

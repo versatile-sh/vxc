@@ -103,7 +103,7 @@ func CapSameText(fs []Finding, n int, variant PackageVariant) []Finding {
 func UniqByLine(fs []Finding) []Finding { return UniqByLineAs(fs, nil) }
 
 // UniqByLineAs is UniqByLine ranking each finding by the linter name that linter returns for its rule; a nil linter uses the rule.
-// A diagnostic precedes its related entries, findings of one govet or staticcheck analyzer keep their emission order, goconst orders by its string, and nolintlint (sorted last by golangci-lint's nolint filter) loses to every linter.
+// A diagnostic precedes its related entries, findings of one govet or staticcheck analyzer or of unqueryvet keep their emission order, goconst orders by its string, and nolintlint (sorted last by golangci-lint's nolint filter) loses to every linter.
 func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 	before := func(a, b *Finding) bool {
 		ra, rb := a.Rule, b.Rule
@@ -126,7 +126,7 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 		if ra == "goconst" {
 			return goconstString(a) < goconstString(b)
 		}
-		return na != "" && na == nb && a.Seq > 0 && b.Seq > 0 && a.Seq < b.Seq
+		return (na != "" && na == nb || emissionOrdered[ra]) && a.Seq > 0 && b.Seq > 0 && a.Seq < b.Seq
 	}
 	if lines, ok := sortedLines(fs); ok {
 		if lines == len(fs) {
@@ -164,6 +164,8 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 	}
 	return out
 }
+
+var emissionOrdered = map[string]bool{"unqueryvet": true}
 
 var issueReporters = map[string]bool{"dupl": true, "errcheck": true, "goconst": true, "gocognit": true, "gocyclo": true, "gomoddirectives": true, "gomodguard": true, "gosec": true, "promlinter": true, "revive": true, "unconvert": true, "unused": true}
 

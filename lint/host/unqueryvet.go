@@ -21,9 +21,28 @@ func unqueryvetLinter(s typedapi.UnqueryvetSettings) *analysis.Analyzer {
 		c.AllowedPatterns = s.AllowedPatterns
 	}
 	c.IgnoredFunctions = s.IgnoredFunctions
-	c.CheckSQLBuilders = false
-	c.SQLBuilders = config.SQLBuildersConfig{}
-	return unqueryvet.NewWithConfig(&c)
+	c.CheckSQLBuilders = boolOr(s.CheckSQLBuilders, true)
+	b := s.SQLBuilders
+	c.SQLBuilders = config.SQLBuildersConfig{
+		Squirrel:  boolOr(b.Squirrel, true),
+		GORM:      boolOr(b.GORM, true),
+		SQLx:      boolOr(b.SQLx, true),
+		Ent:       boolOr(b.Ent, true),
+		PGX:       boolOr(b.PGX, true),
+		Bun:       boolOr(b.Bun, true),
+		SQLBoiler: boolOr(b.SQLBoiler, true),
+		Jet:       boolOr(b.Jet, true),
+	}
+	a := unqueryvet.NewWithConfig(&c)
+	if !boolOr(s.TypesInfo, true) {
+		run := a.Run
+		a.Run = func(pass *analysis.Pass) (any, error) {
+			syntax := *pass
+			syntax.TypesInfo = nil
+			return run(&syntax)
+		}
+	}
+	return a
 }
 
 func boolOr(b *bool, def bool) bool {

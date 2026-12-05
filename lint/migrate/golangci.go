@@ -70,7 +70,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	var sel selection
 	named := d.strs(linters, "enable")
 	sel.enable, sel.disable = named, d.strs(linters, "disable")
-	var settings map[string]any
+	var settings, written map[string]any
 	var v1 config.V1Migration
 	if v2 {
 		switch d.str(linters, "default") {
@@ -83,6 +83,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			sel.base = v2Default
 		}
 		settings = d.obj(linters, "settings")
+		written = settings
+		p.fastOnly(d, linters, m, &sel, source)
 	} else {
 		v1 = config.MigrateV1Linters(config.V1Linters{
 			EnableAll: d.flagStrict(linters, "enable-all"), DisableAll: d.flagStrict(linters, "disable-all"), Fast: d.flagStrict(linters, "fast"),
@@ -96,7 +98,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		default:
 			sel.base = v2Default
 		}
-		settings = d.obj(m, "linters-settings")
+		written = d.obj(m, "linters-settings")
+		settings = p.v1KnownSettings(written, source)
 	}
 	sev := d.obj(m, "severity")
 	def := d.str(sev, "default")
@@ -189,7 +192,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	for _, name := range typedapi.Hosted() {
 		if sel.on(name) && !handled[name] {
-			if why := keptOnGolangci(name, d.obj(settings, name), d.obj(m, "issues")); why != "" {
+			if why := hostedKept(name, d.obj(settings, name), d.obj(m, "issues"), m, sel); why != "" {
 				p.add(source, name, "", Unsupported, why)
 				p.delegate = append(p.delegate, name)
 				handled[name] = true
@@ -198,7 +201,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			st, note := Migrated, ""
 			s := d.obj(settings, name)
 			if name == "exhaustruct_v5" {
-				why, delegated := exhaustructV5Kept(v2, slices.Contains(named, name) || settings[name] != nil, d.flagStrict(linters, "enable-all"), s)
+				why, delegated := exhaustructV5Kept(v2, slices.Contains(named, name) || written[name] != nil, d.flagStrict(linters, "enable-all"), s)
 				if delegated {
 					p.add(source, name, "", Unsupported, why)
 					p.delegate = append(p.delegate, name)
