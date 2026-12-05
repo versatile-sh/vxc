@@ -2,9 +2,8 @@ tool: vxlint
 peers: golangci-lint
 category: finding
 tags: wrapcheck read-through
-diverge: golangci-lint=wrapcheck-result-names
 class: vxlint=findings golangci-lint=findings
-summary: an unwrapped error from another module whose body returns inside a range-over-func loop: golangci-lint names the unnamed result #rv1 from export data, vxlint prints error
+summary: unwrapped errors from another module and from the standard library: both print the unnamed results #rv1 where the compiler's export data renames them (a return inside a range-over-func loop), and neither does where it does not
 -- go.mod --
 module example.com/m
 
@@ -37,11 +36,32 @@ func Find(seq func(func(int) bool)) error {
 	}
 	return nil
 }
+
+func Plain(seq func(func(int) bool)) error {
+	for _, x := range []int{1} {
+		if x > 0 {
+			return errBad
+		}
+	}
+	return nil
+}
 -- a.go --
 package m
 
-import "example.com/dep"
+import (
+	"net/http"
+
+	"example.com/dep"
+)
 
 func F(seq func(func(int) bool)) error {
 	return dep.Find(seq)
+}
+
+func G(s string) ([]*http.Cookie, error) {
+	return http.ParseCookie(s)
+}
+
+func H(seq func(func(int) bool)) error {
+	return dep.Plain(seq)
 }

@@ -204,7 +204,7 @@ func reportUnwrapped(
 	if cfg.ReportInternalErrors {
 		fnIdent, ok := call.Fun.(*ast.Ident)
 		if ok {
-			fnSig := pass.TypesInfo.ObjectOf(fnIdent).String()
+			fnSig := objectString(pass.Pkg, pass.Fset, pass.TypesInfo.ObjectOf(fnIdent))
 
 			if checkSignature(cfg, regexpsSig, fnSig) {
 				return
@@ -220,7 +220,7 @@ func reportUnwrapped(
 		return
 	}
 
-	fnSig := pass.TypesInfo.ObjectOf(sel.Sel).String()
+	fnSig := objectString(pass.Pkg, pass.Fset, pass.TypesInfo.ObjectOf(sel.Sel))
 
 	if checkSignature(cfg, regexpsSig, fnSig) {
 		return

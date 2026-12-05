@@ -69,6 +69,7 @@ type node struct {
 	indexed    sync.Map
 	exportOnce sync.Once
 	decodeOnce sync.Once
+	rv         resultNameMemo
 	decodeErr  error
 	hasFacts   bool
 	types      *types.Package
@@ -627,6 +628,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		n.g.cut.Store(true)
 		return nil
 	}
+	defer n.installResultNames(pkg, fset)()
 	facts := newFactStore(n, imports)
 	if n.skipsIR() {
 		irSkips.Store(pkg, factless)
