@@ -55,7 +55,7 @@ func TestACustomPluginLinterRunsThroughGolangciLintThatLoadsIt(t *testing.T) {
 	}
 }
 
-func TestADelegatedV1ConfigTranslatesRenamedLintersAndDropsRemovedOnes(t *testing.T) {
+func TestADelegatedV1ConfigCarriesNeitherRenamedNorRemovedLinters(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
@@ -80,9 +80,10 @@ migrate)
 esac
 all "$3"
 case "$c" in *exportloopref*|*gomnd*) echo "Error: unknown linters" >&2; exit 3;; esac
-case "$c" in *mnd*wrapcheck*|*wrapcheck*mnd*) ;; *) echo "Error: mnd lost" >&2; exit 3;; esac
+case "$c" in *mnd*) echo "Error: mnd delegated" >&2; exit 3;; esac
+case "$c" in *wrapcheck*) ;; *) echo "Error: wrapcheck lost" >&2; exit 3;; esac
 case "$c" in *formatters*gofumpt*) ;; *) echo "Error: gofumpt lost" >&2; exit 3;; esac
-echo '{"Issues":[{"FromLinter":"mnd","Text":"delegated finding","Pos":{"Filename":"a.go","Line":1,"Column":1}}]}'
+echo '{"Issues":[{"FromLinter":"wrapcheck","Text":"delegated finding","Pos":{"Filename":"a.go","Line":1,"Column":1}}]}'
 exit 1
 `
 	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(script), 0o755); err != nil {

@@ -63,6 +63,8 @@ func (p *plan) v1KeyNotes(d *doc, m map[string]any, source string) {
 		{"linters-settings.gosimple.go", "vxlint does not read this golangci-lint 1.64 setting", d.obj(settings, "gosimple")["go"] != nil},
 		{"linters-settings.staticcheck.go", "vxlint does not read this golangci-lint 1.64 setting", d.obj(settings, "staticcheck")["go"] != nil},
 		{"linters-settings.stylecheck.go", "vxlint does not read this golangci-lint 1.64 setting", d.obj(settings, "stylecheck")["go"] != nil},
+		{"linters-settings.gomnd", "golangci-lint migrate drops the settings written under the old name gomnd, so mnd runs with its defaults; write them under mnd", settings["gomnd"] != nil},
+		{"linters-settings.tenv", "tenv is deprecated: golangci-lint migrate drops it and its settings; usetesting replaces it", settings["tenv"] != nil},
 		{"linters-settings.gosmopolitan.ignore-tests", "vxlint does not read it; golangci-lint 2.15.0 ignores it too and lints test files either way", d.obj(settings, "gosmopolitan")["ignore-tests"] != nil},
 	} {
 		if k.set {

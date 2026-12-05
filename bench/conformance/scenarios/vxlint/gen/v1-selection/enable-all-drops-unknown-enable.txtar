@@ -1,0 +1,24 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: v1-selection native read-through v1-config
+summary: names match exactly: under enable-all golangci-lint migrate drops an enable entry it does not know (GODOT), and godot runs through default: all
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  enable-all: true
+  fast: true
+  enable: [GODOT]
+  disable: [wsl, wsl_v5, exhaustruct_v5, nlreturn, depguard, varnamelen, mnd, paralleltest, testpackage, nonamedreturns]
+-- a.go --
+package m
+
+// F returns n
+func F(n int) int {
+	return n
+}

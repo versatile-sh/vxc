@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: v1-selection native read-through v1-config
+summary: a v1 config with fast: true runs no staticcheck, as golangci-lint migrate writes disable: [errcheck, govet, staticcheck, unused], so a self-assignment goes unreported
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  fast: true
+-- a.go --
+package m
+
+// F returns x.
+func F(x int) int {
+	x = x
+
+	return x
+}

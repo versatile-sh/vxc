@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: v1-selection native read-through v1-config
+summary: under disable-all golangci-lint migrate ignores the disable list, so the comment preset keeps godot: a comment with no period is reported
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  disable-all: true
+  presets: [comment]
+  disable: [godot]
+-- a.go --
+package m
+
+// F returns n
+func F(n int) int {
+	return n
+}

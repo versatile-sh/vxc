@@ -57,10 +57,12 @@ type v2File struct {
 		Exclusions map[string]any `yaml:"exclusions"`
 	} `yaml:"formatters"`
 	Linters struct {
-		Enable    []string `yaml:"enable"`
-		Disable   []string `yaml:"disable"`
-		Presets   []string `yaml:"presets"`
-		EnableAll bool     `yaml:"enable-all"`
+		Enable     []string `yaml:"enable"`
+		Disable    []string `yaml:"disable"`
+		Presets    []string `yaml:"presets"`
+		EnableAll  bool     `yaml:"enable-all"`
+		DisableAll bool     `yaml:"disable-all"`
+		Fast       bool     `yaml:"fast"`
 	} `yaml:"linters"`
 	LintersSettings map[string]any `yaml:"linters-settings"`
 	Issues          map[string]any `yaml:"issues"`
@@ -116,7 +118,7 @@ func migrate(path string, fallback bool) (*Result, error) {
 	} else {
 		settings = f.LintersSettings
 		l := f.Linters
-		enabled := kitconfig.V1EffectiveFormatters(l.EnableAll, l.Enable, l.Disable, l.Presets)
+		enabled := kitconfig.MigrateV1Linters(kitconfig.V1Linters{EnableAll: l.EnableAll, DisableAll: l.DisableAll, Fast: l.Fast, Enable: l.Enable, Disable: l.Disable, Presets: l.Presets}).Formatters
 		for _, name := range enabled {
 			r.enable(cfg, name)
 		}

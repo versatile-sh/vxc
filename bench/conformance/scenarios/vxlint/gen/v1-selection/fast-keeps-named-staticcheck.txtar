@@ -1,0 +1,24 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: v1-selection native read-through v1-config
+summary: a v1 config with fast: true that names staticcheck keeps it, as golangci-lint migrate leaves it out of disable: SA4018 on a self-assignment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  fast: true
+  enable: [staticcheck]
+-- a.go --
+package m
+
+// F returns x.
+func F(x int) int {
+	x = x
+
+	return x
+}

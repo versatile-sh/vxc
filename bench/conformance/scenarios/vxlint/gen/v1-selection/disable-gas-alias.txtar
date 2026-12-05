@@ -1,0 +1,24 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: v1-selection native read-through v1-config
+summary: gas is the old name of gosec: a v1 config with the bugs preset that disables gas runs no gosec, as golangci-lint migrate writes disable: [gosec]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  presets: [bugs]
+  disable: [gas]
+-- a.go --
+package m
+
+import "crypto/md5"
+
+// Sum hashes b.
+func Sum(b []byte) [16]byte {
+	return md5.Sum(b)
+}
