@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -82,7 +83,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		default:
 			sel.base = v2Default
 		}
-		settings = d.obj(linters, "settings")
+		settings = decodeSettings(d, golangcisettings.Linters, "settings", d.obj(linters, "settings"))
 		written = settings
 		p.fastOnly(d, linters, m, &sel, source)
 	} else {
@@ -98,7 +99,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		default:
 			sel.base = v2Default
 		}
-		written = d.obj(m, "linters-settings")
+		written = decodeSettings(d, golangcisettings.V1, "linters-settings", d.obj(m, "linters-settings"))
 		settings = p.v1KnownSettings(written, source)
 	}
 	sev := d.obj(m, "severity")
@@ -275,6 +276,25 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 	}
 	return kind
+}
+
+func decodeSettings(d *doc, section golangcisettings.Section, key string, m map[string]any) map[string]any {
+	out, err := golangcisettings.Decode(section, m)
+	if de := (*golangcisettings.Error)(nil); errors.As(err, &de) {
+		for _, name := range de.Names() {
+			for k, v := range m {
+				if strings.EqualFold(k, name) {
+					out[name] = v
+				}
+			}
+		}
+		return out
+	}
+	if err != nil {
+		d.failf(key, "%s", err)
+		return m
+	}
+	return out
 }
 
 func (p *plan) maxSameIssues(issues map[string]any, source string) {

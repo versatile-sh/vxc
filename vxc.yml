@@ -46,6 +46,7 @@ lint:
     - fmt/internal/goprinter/comment.go
     - fmt/internal/goprinter/nodes.go
     - fmt/internal/goprinter/printer.go
+    - kit/golangcisettings/internal/upstream/**
     - lint/host/internal/upstream/**
     - lint/host/revive/internal/revive/**
     - lint/typed/native/internal/xtools/analysis/**

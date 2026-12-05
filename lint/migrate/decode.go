@@ -32,6 +32,10 @@ func decode(path string, data []byte) (map[string]any, error) {
 		if errors.As(err, &se) {
 			return nil, fmt.Errorf("%s:%d: %s", path, 1+bytes.Count(data[:se.Offset], []byte("\n")), se.Error())
 		}
+		if v, _ := out["version"].(string); err == nil && !strings.HasPrefix(v, "2") {
+			out = nil
+			err = yaml.Unmarshal(data, &out)
+		}
 	default:
 		err = yaml.Unmarshal(data, &out)
 		if err != nil {

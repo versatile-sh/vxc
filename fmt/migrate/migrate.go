@@ -22,6 +22,7 @@ import (
 
 	"github.com/versatile-sh/vxc/fmt/config"
 	kitconfig "github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 )
 
 // ErrNothing is returned when no golangci-lint configuration with formatters is found.
@@ -66,8 +67,9 @@ type v2File struct {
 		DisableAll bool     `yaml:"disable-all"`
 		Fast       bool     `yaml:"fast"`
 	} `yaml:"linters"`
-	LintersSettings map[string]any `yaml:"linters-settings"`
-	Issues          map[string]any `yaml:"issues"`
+	LintersSettings   map[string]any `yaml:"linters-settings"`
+	LintersV2Settings map[string]any `yaml:"-"`
+	Issues            map[string]any `yaml:"issues"`
 }
 
 type runSection struct {
@@ -114,6 +116,9 @@ func migrate(path string, fallback bool) (*Result, error) {
 	if !v2 {
 		settings = f.LintersSettings
 	}
+	if settings, err = golangciSettings(f, settings, v2); err != nil {
+		return nil, err
+	}
 	if _, err := gciSections(gciSectionsOf(settings), !v2); err != nil {
 		return nil, err
 	}
@@ -156,6 +161,32 @@ func migrate(path string, fallback bool) (*Result, error) {
 	return r, nil
 }
 
+func golangciSettings(f *v2File, settings map[string]any, v2 bool) (map[string]any, error) {
+	section := golangcisettings.V1
+	if v2 {
+		section = golangcisettings.Formatters
+		if _, err := golangcisettings.Decode(golangcisettings.Linters, f.LintersV2Settings); err != nil {
+			return nil, loadError(err, false)
+		}
+	}
+	out, err := golangcisettings.Decode(section, settings)
+	if err != nil {
+		return nil, loadError(err, !v2)
+	}
+	raw, _ := settings["gci"].(map[string]any)
+	if gci, ok := out["gci"].(map[string]any); ok {
+		gci["sections"] = raw["sections"]
+	}
+	return out, nil
+}
+
+func loadError(err error, v1 bool) error {
+	if de := (*golangcisettings.Error)(nil); errors.As(err, &de) {
+		return &LoadError{Text: de.Error(), Migrate: v1}
+	}
+	return err
+}
+
 func decode(path string, data []byte) (*v2File, error) {
 	var m map[string]any
 	var err error
@@ -187,6 +218,9 @@ func decode(path string, data []byte) (*v2File, error) {
 		f.Formatters.Settings, _ = formatters["settings"].(map[string]any)
 	}
 	f.LintersSettings, _ = m["linters-settings"].(map[string]any)
+	if linters, ok := m["linters"].(map[string]any); ok {
+		f.LintersV2Settings, _ = linters["settings"].(map[string]any)
+	}
 	return f, nil
 }
 
@@ -498,13 +532,6 @@ func (r *Result) settings(cfg *config.Config, s map[string]any, dir, goVersion s
 		v := s[name]
 		if !cfg.Enabled(name) {
 			continue
-		}
-		if v1 && name == config.GoImports {
-			if m, ok := v.(map[string]any); ok {
-				if lp, ok := m["local-prefixes"].(string); ok {
-					m["local-prefixes"] = strings.Split(lp, ",")
-				}
-			}
 		}
 		var err error
 		switch name {
