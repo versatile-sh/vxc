@@ -1,0 +1,17 @@
+Fixtures of wrapcheck that golangci-lint's testdata lacks: an interface method and a package-internal error.
+-- iface/iface.go --
+package iface
+
+type I interface{ Do() error }
+
+func F(i I) error {
+	return i.Do()
+}
+-- internal/internal.go --
+package internal
+
+func g() error { return nil }
+
+func F() error {
+	return g()
+}

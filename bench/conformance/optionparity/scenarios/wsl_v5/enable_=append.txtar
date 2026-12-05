@@ -1,0 +1,41 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[]=append is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - append
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-with_config-append_only/append_only.go --
+package testpkg
+
+func fn1(s []string) {
+	a := "a"
+	s = append(s, a)
+
+	x := 1
+	s = append(s, "s") // want `missing whitespace above this line \(no shared variables above append\)`
+
+	_ = x
+}
+-- @recorded --
+class: findings
+repo-with_config-append_only/append_only.go:8:2: missing whitespace above this line (no shared variables above append) (wsl_v5)
+	s = append(s, "s") // want `missing whitespace above this line \(no shared variables above append\)`
+	^
+1 issues:
+* wsl_v5: 1

@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gci
+summary: gci custom-order is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      custom-order: true
+      sections:
+          - standard
+          - prefix(example.com/m/x-orders/b)
+          - default
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-orders/a/a.go --
+package a
+
+// V is a value.
+const V = 1
+-- x-orders/b/b.go --
+package b
+
+// V is a value.
+const V = 2
+-- x-orders/orders.go --
+package orders
+
+import (
+	"fmt"
+
+	"example.com/m/x-orders/a"
+
+	"example.com/m/x-orders/b"
+)
+
+var _ = fmt.Sprint(a.V + b.V)
+-- @recorded --
+class: findings
+x-orders/orders.go:6:1: File is not properly formatted (gci)
+	"example.com/m/x-orders/a"
+^
+1 issues:
+* gci: 1

@@ -1,0 +1,36 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gofumpt
+summary: gofumpt extra.clothe-returns is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      extra:
+          clothe-returns: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-returns/returns.go --
+package returns
+
+func F() (n int, err error) {
+	n = 1
+	return
+}
+-- @recorded --
+class: findings
+x-returns/returns.go:5:1: File is not properly formatted (gofumpt)
+	return
+^
+1 issues:
+* gofumpt: 1

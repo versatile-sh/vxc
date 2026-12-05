@@ -1,0 +1,64 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=switch is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - switch
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go --
+package testpkg
+
+import "fmt"
+
+func ifVarsUsedInBody() {
+	a := 1
+	b := 2
+	if true {
+		fmt.Println(a, b)
+	}
+}
+
+func ifOneVarNotUsedAnywhere() {
+	notUsed := 1
+	b := 2 // want `missing whitespace above this line \(variable not shared with if\)`
+	if true {
+		fmt.Println(b)
+	}
+
+	_ = notUsed
+}
+
+func switchVarsUsedInBody() {
+	a := 1
+	b := 2
+	c := 3
+	switch {
+	case true:
+		fmt.Println(a, b, c)
+	}
+}
+-- @recorded --
+class: findings
+repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go:8:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+	if true {
+	^
+repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go:16:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+	if true {
+	^
+2 issues:
+* wsl_v5: 2

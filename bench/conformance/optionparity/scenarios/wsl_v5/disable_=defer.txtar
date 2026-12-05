@@ -1,0 +1,60 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=defer is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - defer
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-default_config-type_names/type_names.go --
+package testpkg
+
+import "fmt"
+
+func dontMatchTypeNames() {
+	var z string
+	defer func(x string) { // want `missing whitespace above this line \(no shared variables above defer\)`
+		fmt.Printf("%v", x)
+	}("")
+
+	var a any = nil
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+		fmt.Printf("%v", x)
+	}(nil)
+
+	b := true
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+		fmt.Printf("%v", x)
+	}(true)
+
+	c := false
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+		fmt.Printf("%v", x)
+	}(false)
+
+	_, _, _, _ = a, b, c, z
+}
+-- @recorded --
+class: findings
+repo-default_config-type_names/type_names.go:6:14: missing whitespace below this line (after-decl) (wsl_v5)
+	var z string
+	            ^
+repo-default_config-type_names/type_names.go:11:17: missing whitespace below this line (after-decl) (wsl_v5)
+	var a any = nil
+	               ^
+2 issues:
+* wsl_v5: 2

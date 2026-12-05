@@ -1,0 +1,5 @@
+Fixtures of gofmt: code a rewrite rule changes and the default settings leave as is.
+-- rewrite/rewrite.go --
+package rewrite
+
+func F() interface{} { return nil }

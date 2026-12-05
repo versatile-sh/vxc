@@ -1,0 +1,22 @@
+Fixtures of goimports: imports of the module itself, grouped as goimports groups them by default.
+-- local/local.go --
+package local
+
+import (
+	"fmt"
+
+	"example.com/m/x-local/a"
+	"example.com/m/x-local/b"
+)
+
+var _ = fmt.Sprint(a.V + b.V)
+-- local/a/a.go --
+package a
+
+// V is a value.
+const V = 1
+-- local/b/b.go --
+package b
+
+// V is a value.
+const V = 2

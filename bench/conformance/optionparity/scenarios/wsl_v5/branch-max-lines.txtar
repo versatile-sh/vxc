@@ -1,0 +1,83 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 branch-max-lines is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      branch-max-lines: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-default_config-return/return.go --
+package testpkg
+
+func fn1() int {
+	return 1
+}
+
+func fn2() int {
+	_ = 1
+	return 1
+}
+
+func fn3() int {
+	_ = 1
+	_ = 2
+	return 1 // want `missing whitespace above this line \(too many lines above return\)`
+}
+
+func fn4() int {
+	if true {
+		_ = 1
+	}
+	return 1 // want `missing whitespace above this line \(too many lines above return\)`
+}
+
+func fn5() int {
+	if true {
+		_ = 1
+		_ = 2
+		return 1 // want `missing whitespace above this line \(too many lines above return\)`
+	}
+	return 1 // want `missing whitespace above this line \(too many lines above return\)`
+}
+
+func fn6() func() {
+	_ = 1
+	_ = 2
+	return func() { // want `missing whitespace above this line \(too many lines above return\)`
+		_ = 1
+	}
+}
+-- @recorded --
+class: findings
+repo-default_config-return/return.go:9:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return 1
+	^
+repo-default_config-return/return.go:15:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return 1 // want `missing whitespace above this line \(too many lines above return\)`
+	^
+repo-default_config-return/return.go:22:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return 1 // want `missing whitespace above this line \(too many lines above return\)`
+	^
+repo-default_config-return/return.go:29:3: missing whitespace above this line (too many lines above return) (wsl_v5)
+		return 1 // want `missing whitespace above this line \(too many lines above return\)`
+		^
+repo-default_config-return/return.go:31:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return 1 // want `missing whitespace above this line \(too many lines above return\)`
+	^
+repo-default_config-return/return.go:37:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return func() { // want `missing whitespace above this line \(too many lines above return\)`
+	^
+6 issues:
+* wsl_v5: 6

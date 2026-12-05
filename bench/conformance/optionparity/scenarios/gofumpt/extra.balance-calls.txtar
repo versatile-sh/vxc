@@ -1,0 +1,39 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gofumpt
+summary: gofumpt extra.balance-calls is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      extra:
+          balance-calls: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-calls/calls.go --
+package calls
+
+func g(a, b, c, d string) string { return a + b + c + d }
+
+func F() string {
+	return g(
+		"first argument", "second argument",
+		"third argument", "fourth argument")
+}
+-- @recorded --
+class: findings
+x-calls/calls.go:8:1: File is not properly formatted (gofumpt)
+		"third argument", "fourth argument")
+^
+1 issues:
+* gofumpt: 1

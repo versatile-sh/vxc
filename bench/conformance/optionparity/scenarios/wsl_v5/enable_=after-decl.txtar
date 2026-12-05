@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[]=after-decl is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - after-decl
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-with_config-no_check_decl/no_check_decl.go --
+package testpkg
+
+func fn1() {
+	var a = 1
+	var b = 2
+	const c = 3
+	const d = 4
+
+	e := 5
+	var f = 6
+	g := 7
+
+	_, _, _, _, _, _, _ = a, b, c, d, e, f, g
+}
+-- @recorded --
+class: findings
+repo-with_config-no_check_decl/no_check_decl.go:5:11: missing whitespace below this line (after-decl) (wsl_v5)
+	var b = 2
+	         ^
+repo-with_config-no_check_decl/no_check_decl.go:10:11: missing whitespace below this line (after-decl) (wsl_v5)
+	var f = 6
+	         ^
+2 issues:
+* wsl_v5: 2

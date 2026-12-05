@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=send is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - send
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-default_config-send/send.go --
+package testpkg
+
+func someFn(_ int) int {
+	return 1
+}
+
+func fn1(ch chan int) {
+	a := 1
+	ch <- a
+
+	b := 1
+	ch <- someFn(b)
+
+	c := 1
+	ch <- 1 // want `missing whitespace above this line \(no shared variables above send\)`
+
+	d := 2
+	ch <- func() int { // want `missing whitespace above this line \(no shared variables above send\)`
+		return c
+	}()
+
+	e := 2
+	ch <- func() int {
+		return e
+	}()
+
+	_ = d
+}
+-- @recorded --
+class: clean
+0 issues.

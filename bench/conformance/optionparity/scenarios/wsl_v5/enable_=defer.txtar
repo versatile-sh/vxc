@@ -1,0 +1,66 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[]=defer is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - defer
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-default_config-type_names/type_names.go --
+package testpkg
+
+import "fmt"
+
+func dontMatchTypeNames() {
+	var z string
+	defer func(x string) { // want `missing whitespace above this line \(no shared variables above defer\)`
+		fmt.Printf("%v", x)
+	}("")
+
+	var a any = nil
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+		fmt.Printf("%v", x)
+	}(nil)
+
+	b := true
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+		fmt.Printf("%v", x)
+	}(true)
+
+	c := false
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+		fmt.Printf("%v", x)
+	}(false)
+
+	_, _, _, _ = a, b, c, z
+}
+-- @recorded --
+class: findings
+repo-default_config-type_names/type_names.go:7:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(x string) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-type_names/type_names.go:12:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-type_names/type_names.go:17:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-type_names/type_names.go:22:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+4 issues:
+* wsl_v5: 4

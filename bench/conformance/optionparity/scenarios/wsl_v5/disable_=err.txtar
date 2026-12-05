@@ -1,0 +1,37 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=err is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - err
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-with_config-err_only/err_only.go --
+package testpkg
+
+import "errors"
+
+func fn1() {
+	err := errors.New("x") // want +1 `unnecessary whitespace \(err\)`
+
+	if err != nil {
+		_ = 1
+	}
+}
+-- @recorded --
+class: clean
+0 issues.

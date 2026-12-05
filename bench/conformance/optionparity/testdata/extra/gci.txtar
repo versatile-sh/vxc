@@ -1,0 +1,58 @@
+Fixtures of gci: comments in an import block, imports of every section kind, and three groups to reorder; each is
+formatted as gci formats it with the default settings.
+-- comments/comments.go --
+package comments
+
+import (
+	// prefix comment
+	"fmt"
+	"os" // inline comment
+)
+
+var _ = fmt.Sprint(os.Args)
+-- kinds/kinds.go --
+package kinds
+
+import (
+	_ "embed"
+	"fmt"
+	str "strconv"
+	. "strings"
+
+	"example.com/m/x-kinds/a"
+	"example.com/m/x-kinds/b"
+)
+
+var _ = fmt.Sprint(ToUpper(""), str.Itoa(a.V+b.V))
+-- kinds/a/a.go --
+package a
+
+// V is a value.
+const V = 1
+-- kinds/b/b.go --
+package b
+
+// V is a value.
+const V = 2
+-- orders/orders.go --
+package orders
+
+import (
+	"fmt"
+
+	"example.com/m/x-orders/a"
+
+	"example.com/m/x-orders/b"
+)
+
+var _ = fmt.Sprint(a.V + b.V)
+-- orders/a/a.go --
+package a
+
+// V is a value.
+const V = 1
+-- orders/b/b.go --
+package b
+
+// V is a value.
+const V = 2

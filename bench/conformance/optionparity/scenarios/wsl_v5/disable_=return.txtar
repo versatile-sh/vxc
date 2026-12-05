@@ -1,0 +1,44 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=return is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - return
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-with_config-branch_max_lines/branch.go --
+package testpkg
+
+func fn1() int {
+	_ = 1
+	_ = 2
+	_ = 3
+	_ = 4
+	return 1
+}
+
+func fn2() int {
+	_ = 1
+	_ = 2
+	_ = 3
+	_ = 4
+	_ = 5
+	return 1 // want `missing whitespace above this line \(too many lines above return\)`
+}
+-- @recorded --
+class: clean
+0 issues.

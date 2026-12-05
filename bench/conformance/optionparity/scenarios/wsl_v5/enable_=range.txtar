@@ -1,0 +1,66 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[]=range is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - range
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-default_config-range/range.go --
+package testpkg
+
+func fn1() {
+	a := []int{}
+	b := []int{} // want `missing whitespace above this line \(too many statements above range\)`
+	for range b {
+		panic(1)
+	}
+
+	_, _ = a, b
+}
+
+func fn2() {
+	b := []int{}
+	a := []int{}
+	for range b { // want `missing whitespace above this line \(no shared variables above range\)`
+		panic(1)
+	}
+
+	_, _ = a, b
+}
+
+func fn3() {
+	for range make([]int, 0) {
+		panic("")
+	}
+	for range make([]int, 0) { // want `missing whitespace above this line \(invalid statement above range\)`
+		panic("")
+	}
+}
+-- @recorded --
+class: findings
+repo-default_config-range/range.go:5:2: missing whitespace above this line (too many statements above range) (wsl_v5)
+	b := []int{} // want `missing whitespace above this line \(too many statements above range\)`
+	^
+repo-default_config-range/range.go:16:2: missing whitespace above this line (no shared variables above range) (wsl_v5)
+	for range b { // want `missing whitespace above this line \(no shared variables above range\)`
+	^
+repo-default_config-range/range.go:27:2: missing whitespace above this line (invalid statement above range) (wsl_v5)
+	for range make([]int, 0) { // want `missing whitespace above this line \(invalid statement above range\)`
+	^
+3 issues:
+* wsl_v5: 3

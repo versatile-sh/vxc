@@ -1,0 +1,22 @@
+Fixtures of gofumpt: one file per extra rule, each clean under the default rules.
+-- params/params.go --
+package params
+
+func F(a int, b int) int { return a + b }
+-- returns/returns.go --
+package returns
+
+func F() (n int, err error) {
+	n = 1
+	return
+}
+-- calls/calls.go --
+package calls
+
+func g(a, b, c, d string) string { return a + b + c + d }
+
+func F() string {
+	return g(
+		"first argument", "second argument",
+		"third argument", "fourth argument")
+}

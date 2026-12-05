@@ -1,0 +1,230 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=go is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+      disable:
+          - go
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-with_config-whole_block/block.go --
+package testpkg
+
+func Fn(_ int) {}
+
+func fn1() {
+	x := 1
+	if true {
+		y, z := 1, 2
+		if false {
+			z++
+			if true { // want `missing whitespace above this line \(no shared variables above if\)`
+				y++
+				x++
+			}
+		}
+	}
+}
+
+func fn2() {
+	a := 1
+	b := 1
+	c := 1
+
+	a = 1
+	if true {
+		a++
+	} else if false {
+		b++
+	} else {
+		c++
+	}
+
+	b = 1
+	if true {
+		a++
+	} else if false {
+		b++
+	} else {
+		c++
+	}
+
+	c = 1
+	if true {
+		a++
+	} else if false {
+		b++
+	} else {
+		c++
+	}
+}
+
+func fn3(a, b, c int) {
+	a = 1
+	for range make([]int, 10) {
+		if true {
+			c++
+
+			Fn(a)
+		}
+	}
+
+	b = 1
+	for range make([]int, 10) { // want `missing whitespace above this line \(no shared variables above range\)`
+		if true {
+			c++
+
+			Fn(a)
+		}
+	}
+
+	a = 1
+	for i := 0; i < 3; i++ {
+		if true {
+			c++
+
+			Fn(a)
+		}
+	}
+
+	b = 1
+	for i := 0; i < 3; i++ { // want `missing whitespace above this line \(no shared variables above for\)`
+		if true {
+			c++
+
+			Fn(a)
+		}
+	}
+}
+
+func fn4(a, b, c int) {
+	a = 1
+	switch {
+	case true:
+		c++
+		a++
+	case false:
+		c++
+		a--
+	}
+
+	b = 1
+	switch { // want `missing whitespace above this line \(no shared variables above switch\)`
+	case true:
+		c++
+		a++
+	case false:
+		c++
+		a--
+	}
+}
+
+func fn5(a, b, c int) {
+	a = 1
+	go func() {
+		c++
+		a++
+	}()
+
+	b = 1
+	go func() { // want `missing whitespace above this line \(no shared variables above go\)`
+		c++
+		a++
+	}()
+}
+
+func fn6(a, b, c int) {
+	a = 1
+	defer func() {
+		if true {
+			c++
+			a++
+		}
+	}()
+
+	b = 1
+	defer func() { // want `missing whitespace above this line \(no shared variables above defer\)`
+		c++
+		a++
+	}()
+}
+-- @recorded --
+class: findings
+repo-with_config-whole_block/block.go:7:2: missing whitespace above this line (no shared variables above if) (wsl_v5)
+	if true {
+	^
+repo-with_config-whole_block/block.go:11:4: missing whitespace above this line (no shared variables above if) (wsl_v5)
+			if true { // want `missing whitespace above this line \(no shared variables above if\)`
+			^
+repo-with_config-whole_block/block.go:13:5: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+				x++
+				^
+repo-with_config-whole_block/block.go:34:2: missing whitespace above this line (no shared variables above if) (wsl_v5)
+	if true {
+	^
+repo-with_config-whole_block/block.go:43:2: missing whitespace above this line (no shared variables above if) (wsl_v5)
+	if true {
+	^
+repo-with_config-whole_block/block.go:54:2: missing whitespace above this line (no shared variables above range) (wsl_v5)
+	for range make([]int, 10) {
+	^
+repo-with_config-whole_block/block.go:63:2: missing whitespace above this line (no shared variables above range) (wsl_v5)
+	for range make([]int, 10) { // want `missing whitespace above this line \(no shared variables above range\)`
+	^
+repo-with_config-whole_block/block.go:72:2: missing whitespace above this line (no shared variables above for) (wsl_v5)
+	for i := 0; i < 3; i++ {
+	^
+repo-with_config-whole_block/block.go:81:2: missing whitespace above this line (no shared variables above for) (wsl_v5)
+	for i := 0; i < 3; i++ { // want `missing whitespace above this line \(no shared variables above for\)`
+	^
+repo-with_config-whole_block/block.go:92:2: missing whitespace above this line (no shared variables above switch) (wsl_v5)
+	switch {
+	^
+repo-with_config-whole_block/block.go:95:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+repo-with_config-whole_block/block.go:98:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a--
+		^
+repo-with_config-whole_block/block.go:102:2: missing whitespace above this line (no shared variables above switch) (wsl_v5)
+	switch { // want `missing whitespace above this line \(no shared variables above switch\)`
+	^
+repo-with_config-whole_block/block.go:105:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+repo-with_config-whole_block/block.go:108:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a--
+		^
+repo-with_config-whole_block/block.go:116:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+repo-with_config-whole_block/block.go:122:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+repo-with_config-whole_block/block.go:128:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func() {
+	^
+repo-with_config-whole_block/block.go:131:4: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+			a++
+			^
+repo-with_config-whole_block/block.go:136:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func() { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-with_config-whole_block/block.go:138:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+21 issues:
+* wsl_v5: 21

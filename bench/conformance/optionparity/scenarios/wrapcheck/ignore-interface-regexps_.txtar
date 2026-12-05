@@ -1,0 +1,32 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wrapcheck
+summary: wrapcheck ignore-interface-regexps[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+  settings:
+    wrapcheck:
+      ignore-interface-regexps:
+          - .*
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-iface/iface.go --
+package iface
+
+type I interface{ Do() error }
+
+func F(i I) error {
+	return i.Do()
+}
+-- @recorded --
+class: clean
+0 issues.

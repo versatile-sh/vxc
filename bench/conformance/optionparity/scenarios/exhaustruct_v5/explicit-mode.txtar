@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity exhaustruct_v5
+summary: exhaustruct_v5 explicit-mode is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustruct_v5]
+  settings:
+    exhaustruct_v5:
+      explicit-mode: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-empty/empty.go --
+package empty
+
+type T struct{ A int }
+
+type U struct{ B int }
+
+func R() T { return T{} }
+
+func D() int {
+	var t = T{}
+	return t.A
+}
+
+func S() int {
+	t := T{}
+	return t.A
+}
+
+func B() { _ = T{} }
+
+func P() U { return U{} }
+
+func L() []T { return []T{{}} }
+-- @recorded --
+class: clean
+0 issues.

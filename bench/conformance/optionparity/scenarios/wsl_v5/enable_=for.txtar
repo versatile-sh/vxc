@@ -1,0 +1,66 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[]=for is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - for
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-default_config-for/for.go --
+package testpkg
+
+func keepCuddledVar() {
+	a := 1
+	b := 2 // want `missing whitespace above this line \(too many statements above for\)`
+	for i := 0; i < b; i++ {
+		panic(1)
+	}
+
+	_, _ = a, b
+}
+
+func keepNone() {
+	b := 2
+	a := 1
+	for i := 0; i < b; i++ { // want `missing whitespace above this line \(no shared variables above for\)`
+		panic(1)
+	}
+
+	_, _ = a, b
+}
+
+func separateBlocks() {
+	for i := 0; i < 1; i++ {
+		panic("")
+	}
+	for i := 0; i < 1; i++ { // want `missing whitespace above this line \(invalid statement above for\)`
+		panic("")
+	}
+}
+-- @recorded --
+class: findings
+repo-default_config-for/for.go:5:2: missing whitespace above this line (too many statements above for) (wsl_v5)
+	b := 2 // want `missing whitespace above this line \(too many statements above for\)`
+	^
+repo-default_config-for/for.go:16:2: missing whitespace above this line (no shared variables above for) (wsl_v5)
+	for i := 0; i < b; i++ { // want `missing whitespace above this line \(no shared variables above for\)`
+	^
+repo-default_config-for/for.go:27:2: missing whitespace above this line (invalid statement above for) (wsl_v5)
+	for i := 0; i < 1; i++ { // want `missing whitespace above this line \(invalid statement above for\)`
+	^
+3 issues:
+* wsl_v5: 3
