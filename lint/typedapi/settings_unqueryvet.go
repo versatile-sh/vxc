@@ -23,12 +23,12 @@ type UnqueryvetCustomRule struct {
 	Action   string   `json:"action"`
 }
 
-// UnqueryvetTypesInfo is the key the migration writes when golangci-lint would run unqueryvet without type information:
-// golangci-lint loads unqueryvet in syntax mode and gives it types only when another enabled linter loads them.
+// UnqueryvetTypesInfo is the key vxlint sets at run time, replacing any value a config writes: true when another linter of
+// the run loads types, as golangci-lint gives unqueryvet type information only then.
 const UnqueryvetTypesInfo = "vxc-types-info"
 
 // UnqueryvetSettings are the linters.settings.unqueryvet keys; the check-* keys that golangci-lint turns on default to
-// true, and TypesInfo, absent or true, gives the analyzer the type information its SQL builder checks need.
+// true, and TypesInfo, absent or true, gives the analyzer the type information its SQL builder checks need; only vxlint sets it.
 type UnqueryvetSettings struct {
 	CheckSQLBuilders     *bool                  `json:"check-sql-builders"`
 	AllowedPatterns      []string               `json:"allowed-patterns"`

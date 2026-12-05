@@ -150,13 +150,6 @@ func display(root, cwd, file string) string {
 	return file
 }
 
-func typedSettings(cfg *rules.Config) map[string]map[string]any {
-	if cfg == nil {
-		return nil
-	}
-	return cfg.TypedOpts
-}
-
 type listError struct {
 	Pos, Err    string
 	ImportStack []string

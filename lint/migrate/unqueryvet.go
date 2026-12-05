@@ -1,47 +1,99 @@
 package migrate
 
 import (
-	"maps"
 	"slices"
+	"strings"
 
-	"github.com/versatile-sh/vxc/lint/typedapi"
+	"github.com/versatile-sh/vxc/lint/coverage"
 )
 
-func (p *plan) unqueryvetTypes(d *doc, sel selection) {
-	if !slices.Contains(p.typed, "unqueryvet") || unqueryvetHasTypes(d, sel) {
-		return
+func customPluginType(m map[string]any, name string) (string, bool) {
+	var custom map[string]any
+	if l, ok := m["linters"].(map[string]any); ok {
+		if s, ok := l["settings"].(map[string]any); ok {
+			custom, _ = s["custom"].(map[string]any)
+		}
 	}
-	if p.typedOpts == nil {
-		p.typedOpts = map[string]map[string]any{}
+	if custom == nil {
+		if s, ok := m["linters-settings"].(map[string]any); ok {
+			custom, _ = s["custom"].(map[string]any)
+		}
 	}
-	opts := maps.Clone(p.typedOpts["unqueryvet"])
-	if opts == nil {
-		opts = map[string]any{}
+	c, ok := custom[name].(map[string]any)
+	if !ok {
+		if _, declared := custom[name]; !declared {
+			return "", false
+		}
+		return "goplugin", true
 	}
-	opts[typedapi.UnqueryvetTypesInfo] = false
-	p.typedOpts["unqueryvet"] = opts
+	t, _ := c["type"].(string)
+	if t == "" {
+		t = "goplugin"
+	}
+	return t, true
 }
 
-func unqueryvetHasTypes(d *doc, sel selection) bool {
-	names := sel.names()
-	if sel.all {
-		names = append(names, d.allLinters()...)
-	}
+func inventoryByName() map[string]coverage.Linter {
 	inv, err := loadInventory()
 	if err != nil {
-		return true
+		return nil
 	}
-	load := map[string]string{}
+	out := map[string]coverage.Linter{}
 	for _, l := range inv.Linters {
-		load[l.Name] = l.Load
+		out[l.Name] = l
 	}
-	for _, n := range names {
-		if n == "unqueryvet" || slices.Contains(sel.disable, n) {
+	return out
+}
+
+func (p *plan) fastOnly(d *doc, linters, m map[string]any, sel *selection, source string) {
+	if linters["fast-only"] == nil || !d.flagStrict(linters, "fast-only") {
+		return
+	}
+	inv := inventoryByName()
+	var dropped []string
+	for _, n := range sel.names() {
+		l, known := inv[n]
+		t, custom := customPluginType(m, n)
+		if known && l.Kind == "linter" && !l.Fast || !known && custom && t == "goplugin" {
+			dropped = append(dropped, n)
+		}
+	}
+	if len(dropped) == 0 {
+		return
+	}
+	sel.disable = append(sel.disable, dropped...)
+	p.add(source, "linters.fast-only", "", Migrated, "golangci-lint runs only the fast linters, so "+strings.Join(dropped, ", ")+" stay off; so does vxlint")
+}
+
+func hostedKept(name string, s, issues, m map[string]any, sel selection) string {
+	if why := keptOnGolangci(name, s, issues); why != "" || name != "unqueryvet" {
+		return why
+	}
+	return unqueryvetKept(m, sel)
+}
+
+func unqueryvetKept(m map[string]any, sel selection) string {
+	inv := inventoryByName()
+	var module []string
+	for _, n := range sel.names() {
+		if n == "unqueryvet" {
 			continue
 		}
-		if l, ok := load[n]; !ok || l == "TypesInfo" {
-			return true
+		if l, ok := inv[n]; ok {
+			if l.Load != "Syntax" {
+				return ""
+			}
+			continue
 		}
+		t, custom := customPluginType(m, n)
+		if !custom || t == "goplugin" {
+			return ""
+		}
+		module = append(module, n)
 	}
-	return false
+	if len(module) == 0 {
+		return ""
+	}
+	slices.Sort(module)
+	return "golangci-lint gives unqueryvet type information only when another enabled linter loads it, and the module plugin " + strings.Join(module, ", ") + " declares its load mode in code vxlint cannot read: keep running golangci-lint for unqueryvet"
 }
