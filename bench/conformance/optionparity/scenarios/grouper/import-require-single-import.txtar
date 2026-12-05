@@ -1,0 +1,50 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity grouper
+summary: grouper import-require-single-import is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+  settings:
+    grouper:
+      import-require-single-import: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-importsingle/a.go --
+package importsingle
+
+import (
+	"fmt"
+)
+
+import (
+	"os"
+)
+
+var _ = fmt.Sprint(os.Args)
+-- @recorded --
+exit: 1
+x-importsingle/a.go:7:1: should only use a single 'import' declaration, 2 found (grouper)
+import (
+^
+1 issues:
+* grouper: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

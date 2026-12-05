@@ -1,0 +1,42 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity misspell
+summary: misspell ignore-rules[] decoded as golangci-lint does: "langauge,Dialogue"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+  settings:
+    misspell:
+      ignore-rules: langauge,Dialogue
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-str/str.go --
+package str
+
+var S = "the langauge"
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-str/str.go:3:14: `langauge` is a misspelling of `language` (misspell)
+var S = "the langauge"
+             ^
+1 issues:
+* misspell: 1

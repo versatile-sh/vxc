@@ -1,0 +1,52 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity varnamelen
+summary: varnamelen check-type-param is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+  settings:
+    varnamelen:
+      check-type-param: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-typeparam/typeparam.go --
+package typeparam
+
+import "fmt"
+
+func F[T any](value T) {
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	var zero T
+	fmt.Println(value, zero)
+}
+-- @recorded --
+exit: 1
+x-typeparam/typeparam.go:5:8: type parameter name 'T' is too short for the scope of its usage (varnamelen)
+func F[T any](value T) {
+       ^
+1 issues:
+* varnamelen: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

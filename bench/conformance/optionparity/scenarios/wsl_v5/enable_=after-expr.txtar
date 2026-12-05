@@ -20,26 +20,33 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-assign_expr/assign_expr.go --
-package testpkg
+-- x-incdec/a.go --
+package incdec
 
-type SomeT int
-
-func (SomeT) Fn() int {
-	return 1
-}
-
-func assignAndCall(t1 SomeT) {
-	t1.Fn()
-	x := t1.Fn() // want `missing whitespace above this line \(invalid statement above assign\)`
-	t1.Fn()
-
-	_ = x
+func F() int {
+	x := 0
+	println()
+	x++
+	return x
 }
 -- @recorded --
-class: findings
-repo-with_config-assign_expr/assign_expr.go:10:9: missing whitespace below this line (after-expr) (wsl_v5)
-	t1.Fn()
-	       ^
+exit: 1
+x-incdec/a.go:5:11: missing whitespace below this line (after-expr) (wsl_v5)
+	println()
+	         ^
 1 issues:
 * wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

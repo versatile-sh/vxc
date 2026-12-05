@@ -1,0 +1,52 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity varnamelen
+summary: varnamelen check-return is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+  settings:
+    varnamelen:
+      check-return: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-result/result.go --
+package result
+
+import "fmt"
+
+func F() (n int) {
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	n = 1
+	return n
+}
+-- @recorded --
+exit: 1
+x-result/result.go:5:11: return value name 'n' is too short for the scope of its usage (varnamelen)
+func F() (n int) {
+          ^
+1 issues:
+* varnamelen: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -1,0 +1,50 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=embedlit is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - embedlit
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-embedlit/embedlit.go --
+package embedlit
+
+type B struct{ b int }
+
+type A struct {
+	a int
+	B
+}
+
+var X = A{B: B{b: 1}}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-embedlit/embedlit.go:10:11: embedlit: embedded field type can be removed from struct literal (modernize)
+var X = A{B: B{b: 1}}
+          ^
+1 issues:
+* modernize: 1

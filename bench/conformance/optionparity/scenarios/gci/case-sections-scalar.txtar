@@ -31,9 +31,27 @@ import (
 
 var _ = fmt.Sprint(os.Args, y.A)
 -- @recorded --
-class: findings
+exit: 1
 x-sorted/sorted.go:3:1: File is not properly formatted (gci)
 import (
 ^
 1 issues:
 * gci: 1
+-- @recorded/fmt/x-sorted/sorted.go --
+package sorted
+
+import ()
+
+var _ = fmt.Sprint(os.Args, y.A)
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

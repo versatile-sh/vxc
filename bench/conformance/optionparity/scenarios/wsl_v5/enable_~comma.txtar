@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[] decoded as golangci-lint does: "after-block,after-decl"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable: after-block,after-decl
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-cuddlegroup/a.go --
+package cuddlegroup
+
+func F() bool {
+	a := 1
+	b := 2
+	if a > b {
+		return true
+	}
+	return false
+}
+-- @recorded --
+exit: 1
+x-cuddlegroup/a.go:8:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+1 issues:
+* wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-cuddlegroup/a.go:5:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+	b := 2
+	^
+x-cuddlegroup/a.go:9:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return false
+	^
+2 issues:
+* wsl_v5: 2

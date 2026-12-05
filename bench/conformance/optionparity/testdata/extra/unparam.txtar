@@ -1,0 +1,7 @@
+An exported function with a parameter it never uses.
+-- exported/exported.go --
+package exported
+
+func Exported(a, b int) int {
+	return a + 1
+}

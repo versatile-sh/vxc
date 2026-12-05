@@ -18,25 +18,37 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-append_only/append_only.go --
-package testpkg
+-- x-exclusive/a.go --
+package exclusive
 
-func fn1(s []string) {
-	a := "a"
-	s = append(s, a)
-
-	x := 1
-	s = append(s, "s") // want `missing whitespace above this line \(no shared variables above append\)`
-
-	_ = x
+func F() (int, int) {
+	a := 1
+	b := 2
+	a = 3
+	return a, b
 }
 -- @recorded --
-class: findings
-repo-with_config-append_only/append_only.go:5:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
-	s = append(s, a)
+exit: 1
+x-exclusive/a.go:6:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	a = 3
 	^
-repo-with_config-append_only/append_only.go:8:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
-	s = append(s, "s") // want `missing whitespace above this line \(no shared variables above append\)`
+x-exclusive/a.go:7:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return a, b
 	^
 2 issues:
 * wsl_v5: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-exclusive/a.go:7:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return a, b
+	^
+1 issues:
+* wsl_v5: 1

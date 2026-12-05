@@ -1,0 +1,53 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=errorsastype is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - errorsastype
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-errorsastype-dotimport/a.go --
+package errorsastype
+
+import (
+	. "errors"
+	"os"
+)
+
+func _(err error) {
+	var patherr *os.PathError
+	if As(err, &patherr) {  //@ diag(re`errorsastype: errors.As can be simplified using AsType\[\*os.PathError\]`)
+		print(patherr)
+	}
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-errorsastype-dotimport/a.go:10:5: errorsastype: errors.As can be simplified using AsType[*os.PathError] (modernize)
+	if As(err, &patherr) {  //@ diag(re`errorsastype: errors.As can be simplified using AsType\[\*os.PathError\]`)
+	   ^
+1 issues:
+* modernize: 1

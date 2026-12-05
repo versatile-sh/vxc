@@ -122,9 +122,23 @@ func fn6() {
 	defer a.Close() // want `missing whitespace above this line \(no shared variables above defer\)`
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-defer/defer.go:31:17: missing whitespace below this line (after-defer) (wsl_v5)
 	defer a.Close()
 	               ^
 1 issues:
 * wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

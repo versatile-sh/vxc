@@ -370,7 +370,7 @@ func sameKindCuddlesOK() {
 	fmt.Println(a, b, c, d)
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-with_config-after_stmts/after_stmts.go:76:24: missing whitespace below this line (after-go) (wsl_v5)
 	go fmt.Println("work") // want `missing whitespace below this line \(after-go\)`
 	                      ^
@@ -388,3 +388,17 @@ repo-with_config-after_stmts/after_stmts.go:249:24: missing whitespace below thi
 	                      ^
 5 issues:
 * wsl_v5: 5
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

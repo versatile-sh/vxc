@@ -20,32 +20,33 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-branch_max_lines/branch.go --
-package testpkg
+-- x-incdec/a.go --
+package incdec
 
-func fn1() int {
-	_ = 1
-	_ = 2
-	_ = 3
-	_ = 4
-	return 1
-}
-
-func fn2() int {
-	_ = 1
-	_ = 2
-	_ = 3
-	_ = 4
-	_ = 5
-	return 1 // want `missing whitespace above this line \(too many lines above return\)`
+func F() int {
+	x := 0
+	println()
+	x++
+	return x
 }
 -- @recorded --
-class: findings
-repo-with_config-branch_max_lines/branch.go:8:2: missing whitespace above this line (too many lines above return) (wsl_v5)
-	return 1
+exit: 1
+x-incdec/a.go:7:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return x
 	^
-repo-with_config-branch_max_lines/branch.go:17:2: missing whitespace above this line (too many lines above return) (wsl_v5)
-	return 1 // want `missing whitespace above this line \(too many lines above return\)`
-	^
-2 issues:
-* wsl_v5: 2
+1 issues:
+* wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

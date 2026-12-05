@@ -1,0 +1,49 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity nolintlint
+summary: nolintlint allow-no-explanation[]=dupword is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      allow-no-explanation:
+          - dupword
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-ndupword/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:dupword
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-ndupword/n.go:4:11: directive `//nolint:dupword` should provide explanation such as `//nolint:dupword // this is why` (nolintlint)
+	return 1 //nolint:dupword
+	         ^
+1 issues:
+* nolintlint: 1

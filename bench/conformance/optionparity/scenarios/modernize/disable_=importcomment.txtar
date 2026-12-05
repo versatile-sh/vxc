@@ -1,0 +1,41 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=importcomment is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - importcomment
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-importcomment/importcomment.go --
+package importcomment // import "example.com/m/x-importcomment"
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-importcomment/importcomment.go:1:23: importcomment: canonical import path comment is ignored in module mode (modernize)
+package importcomment // import "example.com/m/x-importcomment"
+                      ^
+1 issues:
+* modernize: 1

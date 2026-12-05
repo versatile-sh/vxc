@@ -24,7 +24,8 @@ import (
 	"github.com/versatile-sh/vxc/bench/conformance"
 )
 
-// RecordedFile is the archive member holding golangci-lint's observation; the gate strips it before it runs vxlint.
+// RecordedFile is the archive member holding golangci-lint's result with the settings; the gate strips the members
+// whose name starts with @ before it runs vxlint.
 const RecordedFile = "@recorded"
 
 // Module is the module path of every fixture.
@@ -60,36 +61,13 @@ type Recorder struct {
 	Env      []string
 
 	mu    sync.Mutex
-	cache map[string]conformance.Observation
+	cache map[string]Result
 }
 
 type fixture struct {
-	units map[string]map[string]string
-}
-
-func (f fixture) add(unit, rel, content string) {
-	if f.units[unit] == nil {
-		f.units[unit] = map[string]string{}
-	}
-	f.units[unit][unit+"/"+rel] = content
-}
-
-func (f fixture) addArchive(path string) error {
-	a, err := txtar.ParseFile(path)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	for _, file := range a.Files {
-		unit, rel, ok := strings.Cut(file.Name, "/")
-		if !ok {
-			return fmt.Errorf("%s: %s is not in a package folder", path, file.Name)
-		}
-		f.add("x-"+unit, rel, string(file.Data))
-	}
-	return nil
+	units  map[string]map[string]string
+	gomod  string
+	shared []txtar.File
 }
 
 func (f fixture) names() []string {
@@ -112,7 +90,7 @@ func (f fixture) size(unit string) int {
 // Record records every point of the linters named, replaces their scenarios under Dir/scenarios and returns their
 // coverage and the points left uncovered.
 func (r *Recorder) Record(ctx context.Context, inv Inventory, names []string) (Coverage, []Uncovered, error) {
-	r.cache = map[string]conformance.Observation{}
+	r.cache = map[string]Result{}
 	cov := Coverage{}
 	var uncovered []Uncovered
 	for _, name := range names {
@@ -147,45 +125,16 @@ func (r *Recorder) Record(ctx context.Context, inv Inventory, names []string) (C
 		}
 		cov[name] = got
 		uncovered = append(uncovered, miss...)
-		if err := r.cases(ctx, l, t); err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", name, err)
-		}
 	}
 	return cov, uncovered, nil
-}
-
-func (r *Recorder) cases(ctx context.Context, l Linter, t Table) error {
-	fx := fixture{units: map[string]map[string]string{}}
-	if err := fx.addArchive(filepath.Join(r.Dir, "testdata", "cases", l.Name+".txtar")); err != nil {
-		return err
-	}
-	for _, name := range slices.Sorted(maps.Keys(t.Cases)) {
-		c := t.Cases[name]
-		units := []string{"x-" + c.Unit}
-		if _, ok := fx.units[units[0]]; !ok {
-			return fmt.Errorf("case %s: no package %s in testdata/cases/%s.txtar", name, c.Unit, l.Name)
-		}
-		o, err := r.observe(ctx, l, c.Settings, fx, units)
-		if err != nil {
-			return err
-		}
-		a := archive(l, fmt.Sprintf("%s case %s", l.Name, name), c.Settings, fx, units, o)
-		if c.Native {
-			a.Comment = append(a.Comment, "args: -delegate=false\n"...)
-		}
-		scenario := l.Name + "/case-" + name
-		if err := os.WriteFile(filepath.Join(r.Dir, "scenarios", filepath.FromSlash(scenario)+".txtar"), txtar.Format(a), 0o600); err != nil {
-			return err
-		}
-		fmt.Fprintf(r.Log, "  case %s (%s) -> %s\n", name, o.Class, scenario)
-	}
-	return nil
 }
 
 type outcome struct {
 	point   Point
 	status  string
 	reason  string
+	units   []string
+	variant map[string]any
 	archive *txtar.Archive
 }
 
@@ -210,26 +159,54 @@ func (r *Recorder) linter(ctx context.Context, l Linter, t Table, fx fixture) (m
 	}
 	got := map[string]Status{}
 	var miss []Uncovered
-	written := map[string]string{}
+	w := writer{dir: filepath.Join(r.Dir, "scenarios"), written: map[string]string{}}
 	for _, o := range results {
 		if o.status == "" {
 			miss = append(miss, Uncovered{Linter: l.Name, Point: o.point.ID, Reason: o.reason})
 			fmt.Fprintf(r.Log, "  uncovered %s: %s\n", o.point.ID, o.reason)
 			continue
 		}
-		key := fingerprint(o.archive)
-		name, dup := written[key]
-		if !dup {
-			name = l.Name + "/" + Slug(o.point.ID)
-			if err := os.WriteFile(filepath.Join(r.Dir, "scenarios", filepath.FromSlash(name)+".txtar"), txtar.Format(o.archive), 0o600); err != nil {
-				return nil, nil, err
-			}
-			written[key] = name
+		name, err := w.write(l.Name+"/"+Slug(o.point.ID), o.archive)
+		if err != nil {
+			return nil, nil, err
 		}
 		got[o.point.ID] = Status{Status: o.status, Scenario: name}
 		fmt.Fprintf(r.Log, "  %s %s -> %s\n", o.status, o.point.ID, name)
 	}
+	cases, err := r.decoderCases(ctx, l, t, fx, results)
+	if err != nil {
+		return nil, nil, err
+	}
+	explicit, err := r.cases(ctx, l, t, fx)
+	if err != nil {
+		return nil, nil, err
+	}
+	cases = append(cases, explicit...)
+	for _, c := range cases {
+		name, err := w.write(c.name, c.archive)
+		if err != nil {
+			return nil, nil, err
+		}
+		fmt.Fprintf(r.Log, "  case %s -> %s\n", c.name, name)
+	}
 	return got, miss, nil
+}
+
+type writer struct {
+	dir     string
+	written map[string]string
+}
+
+func (w writer) write(name string, a *txtar.Archive) (string, error) {
+	key := fingerprint(a)
+	if prev, dup := w.written[key]; dup {
+		return prev, nil
+	}
+	if err := os.WriteFile(filepath.Join(w.dir, filepath.FromSlash(name)+".txtar"), txtar.Format(a), 0o600); err != nil {
+		return "", err
+	}
+	w.written[key] = name
+	return name, nil
 }
 
 // Slug is the file name of a point's scenario: "[]" becomes "_", "*" becomes "~".
@@ -240,7 +217,7 @@ func Slug(id string) string {
 func fingerprint(a *txtar.Archive) string {
 	h := sha256.New()
 	for _, f := range a.Files {
-		if f.Name == RecordedFile {
+		if member(f.Name) {
 			continue
 		}
 		fmt.Fprintf(h, "%s\n%d\n", f.Name, len(f.Data))
@@ -249,7 +226,10 @@ func fingerprint(a *txtar.Archive) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-func isDefault(p Point) bool {
+func (t Table) isDefault(p Point) bool {
+	if _, ok := t.Equivalent[p.ID]; ok {
+		return true
+	}
 	if p.Value == nil {
 		return false
 	}
@@ -263,64 +243,85 @@ func isDefault(p Point) bool {
 func (r *Recorder) point(ctx context.Context, l Linter, t Table, fx fixture, pkgs []string, p Point) (outcome, error) {
 	probes := t.Probes(p, pkgs)
 	all := fx.names()
-	ambiguous := false
+	extra := t.extra(p.Path)
+	ambiguous, weak := false, false
 	for _, pr := range probes {
-		base, err := r.loose(ctx, l, pr.Base, fx, all)
+		base, err := r.loose(ctx, l, extra, pr.Base, fx, all)
 		if err != nil {
 			return outcome{}, err
 		}
-		variant, err := r.loose(ctx, l, pr.Variant, fx, all)
+		variant, err := r.loose(ctx, l, extra, pr.Variant, fx, all)
 		if err != nil {
 			return outcome{}, err
 		}
-		if same(base, variant) {
-			continue
+		units := r.candidates(fx, base, variant)
+		if Same(base, variant) {
+			if base.Class() != conformance.Errored {
+				continue
+			}
+			units = singly(fx)
 		}
-		for _, units := range r.candidates(fx, base, variant) {
-			b, v, amb, err := r.pair(ctx, l, pr, fx, units)
+		for _, units := range units {
+			b, v, amb, err := r.pair(ctx, l, extra, pr, fx, units)
 			if err != nil {
 				return outcome{}, err
 			}
 			ambiguous = ambiguous || amb
-			if !amb && !same(b, v) {
-				return outcome{point: p, status: Live, archive: archive(l, pointSummary(l, p, Live), pr.Variant, fx, units, v)}, nil
+			if amb || Same(b, v) {
+				continue
 			}
+			without := Without(pr.Variant, p.Path)
+			omitted, err := r.observe(ctx, l, extra, without, fx, units)
+			if err != nil {
+				return outcome{}, err
+			}
+			if Same(v, omitted) {
+				weak = true
+				continue
+			}
+			a, err := archive(l, extra, p, Live, pr.Variant, without, fx, units, v, omitted)
+			return outcome{point: p, status: Live, units: units, variant: pr.Variant, archive: a}, err
 		}
 	}
-	if isDefault(p) && len(probes) > 0 {
-		base, err := r.loose(ctx, l, nil, fx, all)
+	if t.isDefault(p) && len(probes) > 0 {
+		base, err := r.loose(ctx, l, extra, nil, fx, all)
 		if err != nil {
 			return outcome{}, err
 		}
 		for _, units := range withFindings(fx, base) {
-			_, v, amb, err := r.pair(ctx, l, Probe{Variant: probes[0].Variant}, fx, units)
+			_, v, amb, err := r.pair(ctx, l, extra, Probe{Variant: probes[0].Variant}, fx, units)
 			if err != nil {
 				return outcome{}, err
 			}
-			if !amb {
-				return outcome{point: p, status: Default, archive: archive(l, pointSummary(l, p, Default), probes[0].Variant, fx, units, v)}, nil
+			if amb {
+				continue
 			}
+			without := Without(probes[0].Variant, p.Path)
+			omitted, err := r.observe(ctx, l, extra, without, fx, units)
+			if err != nil {
+				return outcome{}, err
+			}
+			a, err := archive(l, extra, p, Default, probes[0].Variant, without, fx, units, v, omitted)
+			return outcome{point: p, status: Default, units: units, variant: probes[0].Variant, archive: a}, err
 		}
 	}
-	if ambiguous {
+	switch {
+	case ambiguous:
 		return outcome{point: p, reason: "golangci-lint's output is not deterministic on every fixture that shows it: two issues on one line, of which uniq-by-line keeps either"}, nil
-	}
-	if len(probes) == 0 {
+	case weak:
+		return outcome{point: p, reason: "every fixture that shows it prints what golangci-lint prints with the key omitted"}, nil
+	case len(probes) == 0:
 		return outcome{point: p, reason: "no probe value: add one to Probes"}, nil
 	}
 	return outcome{point: p, reason: "no fixture changes golangci-lint's output"}, nil
 }
 
-func same(a, b conformance.Observation) bool {
-	return a.Class == b.Class && slices.Equal(a.Lines, b.Lines)
-}
-
 var issueHead = regexp.MustCompile(`^([^\s:]+\.go):\d+(:\d+)?: `)
 
-func byUnit(o conformance.Observation) map[string][]string {
+func byUnit(o Result) map[string][]string {
 	out := map[string][]string{}
 	unit := ""
-	for _, l := range o.Lines {
+	for _, l := range o.Lines() {
 		if m := issueHead.FindStringSubmatch(l); m != nil {
 			unit, _, _ = strings.Cut(m[1], "/")
 		} else if summaryLine.MatchString(l) {
@@ -331,12 +332,16 @@ func byUnit(o conformance.Observation) map[string][]string {
 			out[unit] = append(out[unit], l)
 		}
 	}
+	for f, c := range o.Fmt {
+		unit, _, _ := strings.Cut(f, "/")
+		out[unit] = append(out[unit], f+"\n"+c)
+	}
 	return out
 }
 
 var summaryLine = regexp.MustCompile(`^(\d+ issues?:|\* \S+: \d+)$`)
 
-func (r *Recorder) candidates(fx fixture, base, variant conformance.Observation) [][]string {
+func (r *Recorder) candidates(fx fixture, base, variant Result) [][]string {
 	bu, vu := byUnit(base), byUnit(variant)
 	var diff []string
 	for _, u := range fx.names() {
@@ -358,7 +363,15 @@ func (r *Recorder) candidates(fx fixture, base, variant conformance.Observation)
 	return append(out, fx.names())
 }
 
-func withFindings(fx fixture, base conformance.Observation) [][]string {
+func singly(fx fixture) [][]string {
+	var out [][]string
+	for _, u := range fx.names() {
+		out = append(out, []string{u})
+	}
+	return out
+}
+
+func withFindings(fx fixture, base Result) [][]string {
 	bu := byUnit(base)
 	var units []string
 	for _, u := range fx.names() {
@@ -374,9 +387,9 @@ func withFindings(fx fixture, base conformance.Observation) [][]string {
 	return out
 }
 
-func (r *Recorder) pair(ctx context.Context, l Linter, pr Probe, fx fixture, units []string) (base, variant conformance.Observation, ambiguous bool, err error) {
+func (r *Recorder) pair(ctx context.Context, l Linter, extra Extra, pr Probe, fx fixture, units []string) (base, variant Result, ambiguous bool, err error) {
 	for _, settings := range []map[string]any{pr.Base, pr.Variant} {
-		o, err := r.loose(ctx, l, settings, fx, units)
+		o, err := r.loose(ctx, l, extra, settings, fx, units)
 		if err != nil {
 			return base, variant, false, err
 		}
@@ -384,22 +397,22 @@ func (r *Recorder) pair(ctx context.Context, l Linter, pr Probe, fx fixture, uni
 			return base, variant, true, nil
 		}
 	}
-	if base, err = r.observe(ctx, l, pr.Base, fx, units); err != nil {
+	if base, err = r.observe(ctx, l, extra, pr.Base, fx, units); err != nil {
 		return base, variant, false, err
 	}
-	variant, err = r.observe(ctx, l, pr.Variant, fx, units)
+	variant, err = r.observe(ctx, l, extra, pr.Variant, fx, units)
 	return base, variant, false, err
 }
 
-func (r *Recorder) loose(ctx context.Context, l Linter, settings map[string]any, fx fixture, units []string) (conformance.Observation, error) {
-	fs := files(l, settings, fx, units)
+func (r *Recorder) loose(ctx context.Context, l Linter, extra Extra, settings map[string]any, fx fixture, units []string) (Result, error) {
+	fs := files(l, extra, settings, fx, units)
 	fs[1].Data = append(fs[1].Data, []byte("  uniq-by-line: false\n")...)
-	return r.run(ctx, fs)
+	return r.run(ctx, l, fs)
 }
 
-func twoOnALine(o conformance.Observation) bool {
+func twoOnALine(o Result) bool {
 	seen := map[string]bool{}
-	for _, line := range o.Lines {
+	for _, line := range o.Lines() {
 		if m := lineHead.FindStringSubmatch(line); m != nil {
 			if seen[m[1]] {
 				return true
@@ -412,32 +425,37 @@ func twoOnALine(o conformance.Observation) bool {
 
 var lineHead = regexp.MustCompile(`^([^\s:]+\.go:\d+)(:\d+)?: `)
 
-func pointSummary(l Linter, p Point, status string) string {
-	return fmt.Sprintf("%s %s is %s", l.Name, p.ID, status)
+func archive(l Linter, extra Extra, p Point, status string, settings, without map[string]any, fx fixture, units []string, o, omitted Result) (*txtar.Archive, error) {
+	return caseArchive(l, extra, fmt.Sprintf("%s %s is %s", l.Name, p.ID, status), settings, without, fx, units, o, omitted)
 }
 
-func archive(l Linter, summary string, settings map[string]any, fx fixture, units []string, o conformance.Observation) *txtar.Archive {
-	category := map[string]string{conformance.Clean: conformance.Success, conformance.Findings: conformance.Finding}[o.Class]
+func caseArchive(l Linter, extra Extra, summary string, settings, without map[string]any, fx fixture, units []string, o, omitted Result) (*txtar.Archive, error) {
+	if err := errors.Join(exact(o), exact(omitted)); err != nil {
+		return nil, fmt.Errorf("%s: %w", summary, err)
+	}
+	category := map[string]string{conformance.Clean: conformance.Success, conformance.Findings: conformance.Finding}[o.Class()]
 	if category == "" {
 		category = conformance.Edge
 	}
 	header := fmt.Sprintf("tool: vxlint\npeers: golangci-lint\ncategory: %s\ntags: read-through option-parity %s\nsummary: %s\n", category, l.Name, summary)
 	a := &txtar.Archive{Comment: []byte(header)}
-	a.Files = append(a.Files, files(l, settings, fx, units)...)
-	var rec strings.Builder
-	fmt.Fprintf(&rec, "class: %s\n", o.Class)
-	for _, line := range o.Lines {
-		rec.WriteString(line + "\n")
-	}
-	a.Files = append(a.Files, txtar.File{Name: RecordedFile, Data: []byte(rec.String())})
-	return a
+	a.Files = append(a.Files, files(l, extra, settings, fx, units)...)
+	a.Files = append(a.Files, encode(RecordedFile, o)...)
+	a.Files = append(a.Files, txtar.File{Name: BaseConfig, Data: []byte(Config(l, extra, without))})
+	a.Files = append(a.Files, encode(BaseFile, omitted)...)
+	return a, nil
 }
 
-func files(l Linter, settings map[string]any, fx fixture, units []string) []txtar.File {
-	out := []txtar.File{
-		{Name: "go.mod", Data: []byte("module " + Module + "\n\ngo 1.24\n")},
-		{Name: ".golangci.yml", Data: []byte(Config(l, settings))},
+func files(l Linter, extra Extra, settings map[string]any, fx fixture, units []string) []txtar.File {
+	gomod := fx.gomod
+	if gomod == "" {
+		gomod = "module " + Module + "\n\ngo 1.24\n"
 	}
+	out := []txtar.File{
+		{Name: "go.mod", Data: []byte(gomod)},
+		{Name: ".golangci.yml", Data: []byte(Config(l, extra, settings))},
+	}
+	out = append(out, fx.shared...)
 	for _, u := range units {
 		paths := make([]string, 0, len(fx.units[u]))
 		for p := range fx.units[u] {
@@ -451,11 +469,11 @@ func files(l Linter, settings map[string]any, fx fixture, units []string) []txta
 	return out
 }
 
-func (r *Recorder) observe(ctx context.Context, l Linter, settings map[string]any, fx fixture, units []string) (conformance.Observation, error) {
-	return r.run(ctx, files(l, settings, fx, units))
+func (r *Recorder) observe(ctx context.Context, l Linter, extra Extra, settings map[string]any, fx fixture, units []string) (Result, error) {
+	return r.run(ctx, l, files(l, extra, settings, fx, units))
 }
 
-func (r *Recorder) run(ctx context.Context, fs []txtar.File) (conformance.Observation, error) {
+func (r *Recorder) run(ctx context.Context, l Linter, fs []txtar.File) (Result, error) {
 	key := fingerprint(&txtar.Archive{Files: fs})
 	r.mu.Lock()
 	o, ok := r.cache[key]
@@ -463,7 +481,7 @@ func (r *Recorder) run(ctx context.Context, fs []txtar.File) (conformance.Observ
 	if ok {
 		return o, nil
 	}
-	o, err := Golangci(ctx, r.Env, fs)
+	o, err := Golangci(ctx, r.Env, fs, l.Section == "formatters")
 	if err != nil {
 		return o, err
 	}
@@ -474,52 +492,85 @@ func (r *Recorder) run(ctx context.Context, fs []txtar.File) (conformance.Observ
 }
 
 // Golangci runs golangci-lint as the read-through scenarios of bench/conformance do, on files written to a fresh
-// folder, with a fresh cache.
-func Golangci(ctx context.Context, base []string, fs []txtar.File) (conformance.Observation, error) {
+// folder, with a fresh cache; with format set it then runs golangci-lint fmt there and keeps the files it rewrote.
+func Golangci(ctx context.Context, base []string, fs []txtar.File, format bool) (Result, error) {
 	dir, err := os.MkdirTemp("", "vxc-optionparity-")
 	if err != nil {
-		return conformance.Observation{}, err
+		return Result{}, err
 	}
 	defer os.RemoveAll(dir)
 	work := filepath.Join(dir, "m")
 	if err := Materialise(work, fs); err != nil {
-		return conformance.Observation{}, err
+		return Result{}, err
 	}
 	env := append(conformance.Env(base, &conformance.Scenario{}), "GOLANGCI_LINT_CACHE="+filepath.Join(dir, "cache"))
-	cmd := exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout", "./...")
-	cmd.Dir, cmd.Env = work, env
+	run := exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout", "./...")
+	run.Dir, run.Env = work, env
+	o, err := capture(run)
+	if err != nil || !format || o.Class() == conformance.Errored {
+		return o, err
+	}
+	fmtCmd := exec.CommandContext(ctx, "golangci-lint", "fmt", "-c", ".golangci.yml")
+	fmtCmd.Dir, fmtCmd.Env = work, env
+	f, err := capture(fmtCmd)
+	if err != nil {
+		return o, err
+	}
+	if f.Exit != 0 {
+		return o, fmt.Errorf("golangci-lint fmt exited %d: %s", f.Exit, f.Stderr)
+	}
+	o.Fmt, err = rewritten(work, fs)
+	return o, err
+}
+
+func capture(cmd *exec.Cmd) (Result, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err = cmd.Run()
-	exit := 0
+	err := cmd.Run()
+	o := Result{Stdout: stdout.String(), Stderr: strings.TrimSpace(stderr.String())}
 	var ee *exec.ExitError
 	switch {
 	case errors.As(err, &ee):
-		exit = ee.ExitCode()
+		o.Exit = ee.ExitCode()
 	case err != nil:
-		return conformance.Observation{}, err
-	}
-	o := conformance.Observation{Reason: strings.TrimSpace(stderr.String())}
-	for l := range strings.SplitSeq(stdout.String(), "\n") {
-		if l = strings.TrimRight(l, "\r"); l != "" {
-			o.Lines = append(o.Lines, l)
-		}
-	}
-	switch {
-	case exit == 0 && !strings.Contains(o.Reason, "level=error"):
-		o.Class = conformance.Clean
-	case exit == 1 && !strings.Contains(o.Reason, "level=error"):
-		o.Class = conformance.Findings
-	default:
-		o.Class = conformance.Errored
+		return o, err
 	}
 	return o, nil
 }
 
-// Materialise writes the archive files under dir, leaving out the recording.
+// Formatted lists the Go files of fs outside the shared _ folders, the ones golangci-lint fmt and vxfmt format.
+func Formatted(fs []txtar.File) []txtar.File {
+	var out []txtar.File
+	for _, f := range fs {
+		if member(f.Name) || filepath.Ext(f.Name) != ".go" || strings.HasPrefix(f.Name, "_") {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+func rewritten(dir string, fs []txtar.File) (map[string]string, error) {
+	var out map[string]string
+	for _, f := range Formatted(fs) {
+		b, err := os.ReadFile(filepath.Clean(filepath.Join(dir, filepath.FromSlash(f.Name))))
+		if err != nil {
+			return nil, err
+		}
+		if !bytes.Equal(b, f.Data) {
+			if out == nil {
+				out = map[string]string{}
+			}
+			out[f.Name] = string(b)
+		}
+	}
+	return out, nil
+}
+
+// Materialise writes the archive files under dir, leaving out the members whose name starts with @.
 func Materialise(dir string, fs []txtar.File) error {
 	for _, f := range fs {
-		if f.Name == RecordedFile {
+		if member(f.Name) {
 			continue
 		}
 		path := filepath.Join(dir, filepath.FromSlash(f.Name))
@@ -535,17 +586,18 @@ func Materialise(dir string, fs []txtar.File) error {
 
 func (r *Recorder) dropBroken(ctx context.Context, l Linter, fx fixture) (fixture, error) {
 	for {
-		o, err := r.observe(ctx, l, nil, fx, fx.names())
+		o, err := r.observe(ctx, l, Extra{}, nil, fx, fx.names())
 		if err != nil {
 			return fx, err
 		}
-		if o.Class == conformance.Errored {
-			return fx, fmt.Errorf("golangci-lint failed on the fixtures: %s", o.Reason)
+		if o.Class() == conformance.Errored {
+			return fx, fmt.Errorf("golangci-lint failed on the fixtures: %s", o.Stderr)
 		}
-		if !slices.ContainsFunc(o.Lines, func(line string) bool { return strings.HasSuffix(line, "(typecheck)") }) {
+		lines := o.Lines()
+		if !slices.ContainsFunc(lines, func(line string) bool { return strings.HasSuffix(line, "(typecheck)") }) {
 			return fx, nil
 		}
-		for _, line := range o.Lines {
+		for _, line := range lines {
 			if m := issueHead.FindStringSubmatch(line); m != nil {
 				unit, _, _ := strings.Cut(m[1], "/")
 				if _, ok := fx.units[unit]; ok {
@@ -557,9 +609,31 @@ func (r *Recorder) dropBroken(ctx context.Context, l Linter, fx fixture) (fixtur
 	}
 }
 
+func (f fixture) with(path string) fixture {
+	out := fixture{units: maps.Clone(f.units), gomod: f.gomod, shared: f.shared}
+	a, err := txtar.ParseFile(path)
+	if err != nil {
+		return out
+	}
+	for _, file := range a.Files {
+		if unit, rel, ok := strings.Cut(file.Name, "/"); ok {
+			if out.units["x-"+unit] == nil {
+				out.units["x-"+unit] = map[string]string{}
+			}
+			out.units["x-"+unit]["x-"+unit+"/"+rel] = string(file.Data)
+		}
+	}
+	return out
+}
+
 func (r *Recorder) fixture(name string, t Table) (fixture, error) {
 	fx := fixture{units: map[string]map[string]string{}}
-	add := fx.add
+	add := func(unit, rel, content string) {
+		if fx.units[unit] == nil {
+			fx.units[unit] = map[string]string{}
+		}
+		fx.units[unit][unit+"/"+rel] = content
+	}
 	if t.Upstream != "" {
 		dir := filepath.Join(r.ModCache, filepath.FromSlash(SchemaModule), "pkg", "golinters", t.Upstream, "testdata")
 		ents, err := os.ReadDir(dir)
@@ -598,5 +672,25 @@ func (r *Recorder) fixture(name string, t Table) (fixture, error) {
 			return fx, err
 		}
 	}
-	return fx, fx.addArchive(filepath.Join(r.Dir, "testdata", "extra", name+".txtar"))
+	extra := filepath.Join(r.Dir, "testdata", "extra", name+".txtar")
+	if a, err := txtar.ParseFile(extra); err == nil {
+		for _, f := range a.Files {
+			switch {
+			case f.Name == "go.mod":
+				fx.gomod = string(f.Data)
+				continue
+			case strings.HasPrefix(f.Name, "_"):
+				fx.shared = append(fx.shared, f)
+				continue
+			}
+			unit, rel, ok := strings.Cut(f.Name, "/")
+			if !ok {
+				return fx, fmt.Errorf("%s: %s is not in a package folder", extra, f.Name)
+			}
+			add("x-"+unit, rel, string(f.Data))
+		}
+	} else if !os.IsNotExist(err) {
+		return fx, err
+	}
+	return fx, nil
 }

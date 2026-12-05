@@ -1,0 +1,1 @@
+protogetter anygen/a.go:8:9..128: "avoid direct access to proto field m.S, use m.GetS() instead" category="" url="" fix "avoid direct access to proto field m.S, use m.GetS() instead" [anygen/a.go:8:9..128 -> "m.GetS()"]

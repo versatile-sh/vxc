@@ -1,0 +1,50 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint context=scope is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      context: scope
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-scope/scope.go --
+package scope
+
+import (
+	"context"
+	"log/slog"
+)
+
+func F(ctx context.Context) {
+	slog.Info("msg")
+	_ = ctx
+}
+-- @recorded --
+exit: 1
+x-scope/scope.go:9:7: InfoContext should be used instead (sloglint)
+	slog.Info("msg")
+	     ^
+1 issues:
+* sloglint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

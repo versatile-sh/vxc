@@ -1,0 +1,65 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity golines
+summary: golines chain-split-dots is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [golines]
+  settings:
+    golines:
+      chain-split-dots: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-chain/chain.go --
+package chain
+
+type B struct{}
+
+func (b B) Aaaaaaaaaaaaa() B { return b }
+
+func G(b B) B {
+	return b.Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa()
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [golines]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-chain/chain.go:8:1: File is not properly formatted (golines)
+	return b.Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa()
+^
+1 issues:
+* golines: 1
+-- @base/fmt/x-chain/chain.go --
+package chain
+
+type B struct{}
+
+func (b B) Aaaaaaaaaaaaa() B { return b }
+
+func G(b B) B {
+	return b.Aaaaaaaaaaaaa().
+		Aaaaaaaaaaaaa().
+		Aaaaaaaaaaaaa().
+		Aaaaaaaaaaaaa().
+		Aaaaaaaaaaaaa().
+		Aaaaaaaaaaaaa()
+}

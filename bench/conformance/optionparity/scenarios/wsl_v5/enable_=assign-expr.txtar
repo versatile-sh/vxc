@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[]=assign-expr is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - assign
+          - assign-expr
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-assignexpr/a.go --
+package assignexpr
+
+type T struct{}
+
+func (T) Fn1() {}
+
+func (T) Fn2() int { return 0 }
+
+func F(t1 T) int {
+	t1.Fn1()
+	x := t1.Fn2()
+	return x
+}
+-- @recorded --
+exit: 1
+x-assignexpr/a.go:11:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x := t1.Fn2()
+	^
+1 issues:
+* wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

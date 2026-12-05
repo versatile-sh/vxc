@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity unused
+summary: unused exported-fields-are-used is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+  settings:
+    unused:
+      exported-fields-are-used: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-exportedfield/exportedfield.go --
+package exportedfield
+
+type inner struct{ F int }
+
+type T struct{ inner }
+-- @recorded --
+exit: 1
+x-exportedfield/exportedfield.go:3:6: type inner is unused (unused)
+type inner struct{ F int }
+     ^
+x-exportedfield/exportedfield.go:5:16: field inner is unused (unused)
+type T struct{ inner }
+               ^
+2 issues:
+* unused: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

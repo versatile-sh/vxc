@@ -1,0 +1,119 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity loggercheck
+summary: loggercheck rules[] decoded as golangci-lint does: [null, (*example.com/m/x-custom.Logger).Debugw]
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require (
+	github.com/go-kit/log v0.2.1
+	github.com/go-logr/logr v1.4.2
+	go.uber.org/zap v1.27.0
+	k8s.io/klog/v2 v2.130.1
+)
+
+replace (
+	github.com/go-kit/log => ./_stub/kitlog
+	github.com/go-logr/logr => ./_stub/logr
+	go.uber.org/zap => ./_stub/zap
+	k8s.io/klog/v2 => ./_stub/klog
+)
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [loggercheck]
+  settings:
+    loggercheck:
+      rules:
+          - null
+          - (*example.com/m/x-custom.Logger).Debugw
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/kitlog/go.mod --
+module github.com/go-kit/log
+
+go 1.24
+-- _stub/kitlog/log.go --
+// Package log is a type-checking stub of go-kit/log for the loggercheck fixture.
+package log
+
+type Logger interface {
+	Log(keyvals ...interface{}) error
+}
+
+func With(logger Logger, keyvals ...interface{}) Logger { return logger }
+-- _stub/logr/go.mod --
+module github.com/go-logr/logr
+
+go 1.24
+-- _stub/logr/logr.go --
+// Package logr is a type-checking stub of go-logr/logr for the loggercheck fixture.
+package logr
+
+type Logger struct{}
+
+func (l Logger) Info(msg string, keysAndValues ...any) {}
+
+func (l Logger) Error(err error, msg string, keysAndValues ...any) {}
+
+func (l Logger) WithValues(keysAndValues ...any) Logger { return l }
+-- _stub/zap/go.mod --
+module go.uber.org/zap
+
+go 1.24
+-- _stub/zap/zap.go --
+// Package zap is a type-checking stub of go.uber.org/zap for the loggercheck fixture.
+package zap
+
+type SugaredLogger struct{}
+
+func (s *SugaredLogger) Infow(msg string, keysAndValues ...interface{}) {}
+
+func (s *SugaredLogger) With(args ...interface{}) *SugaredLogger { return s }
+-- _stub/klog/go.mod --
+module k8s.io/klog/v2
+
+go 1.24
+-- _stub/klog/klog.go --
+// Package klog is a type-checking stub of k8s.io/klog/v2 for the loggercheck fixture.
+package klog
+
+func InfoS(msg string, keysAndValues ...interface{}) {}
+
+func ErrorS(err error, msg string, keysAndValues ...interface{}) {}
+-- x-custom/a.go --
+package custom
+
+type Logger struct{}
+
+func (*Logger) Debugw(msg string, keysAndValues ...any) {}
+
+func Printw(msg string, keysAndValues ...any) {}
+
+func F(l *Logger) {
+	l.Debugw("msg", "key")
+	Printw("msg", "key")
+}
+-- @recorded --
+exit: 1
+x-custom/a.go:10:18: odd number of arguments passed as key-value pairs for logging (loggercheck)
+	l.Debugw("msg", "key")
+	                ^
+1 issues:
+* loggercheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [loggercheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

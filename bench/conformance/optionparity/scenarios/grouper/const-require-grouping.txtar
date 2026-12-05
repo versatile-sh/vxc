@@ -1,0 +1,42 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity grouper
+summary: grouper const-require-grouping is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+  settings:
+    grouper:
+      const-require-grouping: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-constgroup/a.go --
+package constgroup
+
+const a = 1
+-- @recorded --
+exit: 1
+x-constgroup/a.go:3:1: should only use grouped global 'const' declarations (grouper)
+const a = 1
+^
+1 issues:
+* grouper: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -1,0 +1,48 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity grouper
+summary: grouper type-require-single-type is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+  settings:
+    grouper:
+      type-require-single-type: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-typesingle/a.go --
+package typesingle
+
+type (
+	a int
+)
+
+type (
+	b int
+)
+-- @recorded --
+exit: 1
+x-typesingle/a.go:7:1: should only use a single global 'type' declaration, 2 found (grouper)
+type (
+^
+1 issues:
+* grouper: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

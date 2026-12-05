@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity varnamelen
+summary: varnamelen ignore-decls[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+  settings:
+    varnamelen:
+      ignore-decls:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-typeassert/typeassert.go --
+package typeassert
+
+import "fmt"
+
+func F(x any) {
+	value, ok := x.(int)
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(value, ok)
+}
+-- @recorded --
+exit: 1
+x-typeassert/typeassert.go:6:2: variable name 'ok' is too short for the scope of its usage (varnamelen)
+	value, ok := x.(int)
+	^
+1 issues:
+* varnamelen: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-typeassert/typeassert.go:6:2: variable name 'ok' is too short for the scope of its usage (varnamelen)
+	value, ok := x.(int)
+	^
+1 issues:
+* varnamelen: 1

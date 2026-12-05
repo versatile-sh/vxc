@@ -1,4 +1,138 @@
 {
+ "bodyclose": {
+  "check-consumption": {
+   "status": "live",
+   "scenario": "bodyclose/check-consumption"
+  }
+ },
+ "canonicalheader": {
+  "exclusions[]": {
+   "status": "live",
+   "scenario": "canonicalheader/exclusions_"
+  },
+  "use-default-exclusions": {
+   "status": "live",
+   "scenario": "canonicalheader/use-default-exclusions"
+  }
+ },
+ "cyclop": {
+  "max-complexity": {
+   "status": "live",
+   "scenario": "cyclop/max-complexity"
+  },
+  "package-average": {
+   "status": "live",
+   "scenario": "cyclop/package-average"
+  }
+ },
+ "depguard": {
+  "rules.*.allow[]": {
+   "status": "live",
+   "scenario": "depguard/rules.~.allow_"
+  },
+  "rules.*.deny[].desc": {
+   "status": "live",
+   "scenario": "depguard/rules.~.deny_.desc"
+  },
+  "rules.*.deny[].pkg": {
+   "status": "live",
+   "scenario": "depguard/rules.~.deny_.desc"
+  },
+  "rules.*.files[]": {
+   "status": "live",
+   "scenario": "depguard/rules.~.files_"
+  },
+  "rules.*.list-mode=lax": {
+   "status": "live",
+   "scenario": "depguard/rules.~.list-mode=lax"
+  },
+  "rules.*.list-mode=original": {
+   "status": "default",
+   "scenario": "depguard/rules.~.list-mode=original"
+  },
+  "rules.*.list-mode=strict": {
+   "status": "live",
+   "scenario": "depguard/rules.~.list-mode=strict"
+  }
+ },
+ "dogsled": {
+  "max-blank-identifiers": {
+   "status": "live",
+   "scenario": "dogsled/max-blank-identifiers"
+  }
+ },
+ "errcheck": {
+  "check-blank": {
+   "status": "live",
+   "scenario": "errcheck/check-blank"
+  },
+  "check-type-assertions": {
+   "status": "live",
+   "scenario": "errcheck/check-type-assertions"
+  },
+  "disable-default-exclusions": {
+   "status": "live",
+   "scenario": "errcheck/disable-default-exclusions"
+  },
+  "exclude-functions[]": {
+   "status": "live",
+   "scenario": "errcheck/exclude-functions_"
+  },
+  "verbose": {
+   "status": "live",
+   "scenario": "errcheck/verbose"
+  }
+ },
+ "exhaustive": {
+  "check[]": {
+   "status": "live",
+   "scenario": "exhaustive/check_"
+  },
+  "default-case-required": {
+   "status": "live",
+   "scenario": "exhaustive/default-case-required"
+  },
+  "default-signifies-exhaustive": {
+   "status": "live",
+   "scenario": "exhaustive/default-signifies-exhaustive"
+  },
+  "explicit-exhaustive": {
+   "status": "live",
+   "scenario": "exhaustive/explicit-exhaustive"
+  },
+  "explicit-exhaustive-map": {
+   "status": "live",
+   "scenario": "exhaustive/explicit-exhaustive-map"
+  },
+  "explicit-exhaustive-switch": {
+   "status": "live",
+   "scenario": "exhaustive/explicit-exhaustive-switch"
+  },
+  "ignore-constants[]": {
+   "status": "live",
+   "scenario": "exhaustive/ignore-constants_"
+  },
+  "ignore-enum-members": {
+   "status": "live",
+   "scenario": "exhaustive/ignore-enum-members"
+  },
+  "ignore-enum-types": {
+   "status": "live",
+   "scenario": "exhaustive/ignore-enum-types"
+  },
+  "ignore-types[]": {
+   "status": "live",
+   "scenario": "exhaustive/ignore-types_"
+  },
+  "only-types[]": {
+   "status": "live",
+   "scenario": "exhaustive/only-types_"
+  },
+  "package-scope-only": {
+   "status": "live",
+   "scenario": "exhaustive/package-scope-only"
+  }
+ },
  "exhaustruct_v5": {
   "allow-empty": {
    "status": "live",
@@ -20,6 +154,10 @@
    "status": "live",
    "scenario": "exhaustruct_v5/allow-empty-returns"
   },
+  "enforce-patterns[]": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/enforce-patterns_"
+  },
   "explicit-mode": {
    "status": "live",
    "scenario": "exhaustruct_v5/explicit-mode"
@@ -33,10 +171,28 @@
    "scenario": "exhaustruct_v5/optional-patterns_"
   }
  },
+ "funlen": {
+  "ignore-comments": {
+   "status": "live",
+   "scenario": "funlen/ignore-comments"
+  },
+  "lines": {
+   "status": "live",
+   "scenario": "funlen/lines"
+  },
+  "statements": {
+   "status": "live",
+   "scenario": "funlen/statements"
+  }
+ },
  "gci": {
   "custom-order": {
    "status": "live",
    "scenario": "gci/custom-order"
+  },
+  "no-lex-order": {
+   "status": "live",
+   "scenario": "gci/no-lex-order"
   },
   "sections[]": {
    "status": "live",
@@ -57,6 +213,16 @@
   "sections[]=dot": {
    "status": "live",
    "scenario": "gci/sections_=dot"
+  },
+  "sections[]=localmodule": {
+   "status": "live",
+   "scenario": "gci/sections_=localmodule"
+  }
+ },
+ "gocognit": {
+  "min-complexity": {
+   "status": "live",
+   "scenario": "gocognit/min-complexity"
   }
  },
  "gofmt": {
@@ -89,12 +255,300 @@
   "extra.group-params": {
    "status": "live",
    "scenario": "gofumpt/extra.group-params"
+  },
+  "module-path": {
+   "status": "live",
+   "scenario": "gofumpt/module-path"
+  }
+ },
+ "goheader": {
+  "template": {
+   "status": "live",
+   "scenario": "goheader/template"
+  },
+  "template-path": {
+   "status": "live",
+   "scenario": "goheader/template-path"
+  },
+  "values.const.*": {
+   "status": "live",
+   "scenario": "goheader/values.const.~"
+  },
+  "values.regexp.*": {
+   "status": "live",
+   "scenario": "goheader/values.regexp.~"
   }
  },
  "goimports": {
   "local-prefixes[]": {
    "status": "live",
    "scenario": "goimports/local-prefixes_"
+  }
+ },
+ "golines": {
+  "chain-split-dots": {
+   "status": "live",
+   "scenario": "golines/chain-split-dots"
+  },
+  "max-len": {
+   "status": "live",
+   "scenario": "golines/max-len"
+  },
+  "reformat-tags": {
+   "status": "live",
+   "scenario": "golines/reformat-tags"
+  },
+  "shorten-comments": {
+   "status": "live",
+   "scenario": "golines/shorten-comments"
+  },
+  "tab-len": {
+   "status": "live",
+   "scenario": "golines/tab-len"
+  }
+ },
+ "gosmopolitan": {
+  "allow-time-local": {
+   "status": "live",
+   "scenario": "gosmopolitan/allow-time-local"
+  },
+  "escape-hatches[]": {
+   "status": "live",
+   "scenario": "gosmopolitan/escape-hatches_"
+  },
+  "watch-for-scripts[]": {
+   "status": "live",
+   "scenario": "gosmopolitan/watch-for-scripts_"
+  }
+ },
+ "grouper": {
+  "const-require-grouping": {
+   "status": "live",
+   "scenario": "grouper/const-require-grouping"
+  },
+  "const-require-single-const": {
+   "status": "live",
+   "scenario": "grouper/const-require-single-const"
+  },
+  "import-require-grouping": {
+   "status": "live",
+   "scenario": "grouper/import-require-grouping"
+  },
+  "import-require-single-import": {
+   "status": "live",
+   "scenario": "grouper/import-require-single-import"
+  },
+  "type-require-grouping": {
+   "status": "live",
+   "scenario": "grouper/type-require-grouping"
+  },
+  "type-require-single-type": {
+   "status": "live",
+   "scenario": "grouper/type-require-single-type"
+  },
+  "var-require-grouping": {
+   "status": "live",
+   "scenario": "grouper/var-require-grouping"
+  },
+  "var-require-single-var": {
+   "status": "live",
+   "scenario": "grouper/var-require-single-var"
+  }
+ },
+ "lll": {
+  "line-length": {
+   "status": "live",
+   "scenario": "lll/line-length"
+  },
+  "tab-width": {
+   "status": "live",
+   "scenario": "lll/tab-width"
+  }
+ },
+ "loggercheck": {
+  "kitlog": {
+   "status": "live",
+   "scenario": "loggercheck/kitlog"
+  },
+  "klog": {
+   "status": "live",
+   "scenario": "loggercheck/klog"
+  },
+  "logr": {
+   "status": "live",
+   "scenario": "loggercheck/logr"
+  },
+  "no-printf-like": {
+   "status": "live",
+   "scenario": "loggercheck/no-printf-like"
+  },
+  "require-string-key": {
+   "status": "live",
+   "scenario": "loggercheck/require-string-key"
+  },
+  "rules[]": {
+   "status": "live",
+   "scenario": "loggercheck/rules_"
+  },
+  "slog": {
+   "status": "live",
+   "scenario": "loggercheck/slog"
+  },
+  "zap": {
+   "status": "live",
+   "scenario": "loggercheck/zap"
+  }
+ },
+ "maintidx": {
+  "under": {
+   "status": "live",
+   "scenario": "maintidx/under"
+  }
+ },
+ "makezero": {
+  "always": {
+   "status": "live",
+   "scenario": "makezero/always"
+  }
+ },
+ "misspell": {
+  "extra-words[].correction": {
+   "status": "live",
+   "scenario": "misspell/extra-words_.correction"
+  },
+  "extra-words[].typo": {
+   "status": "live",
+   "scenario": "misspell/extra-words_.correction"
+  },
+  "ignore-rules[]": {
+   "status": "live",
+   "scenario": "misspell/ignore-rules_"
+  },
+  "locale=UK": {
+   "status": "live",
+   "scenario": "misspell/locale=UK"
+  },
+  "locale=US": {
+   "status": "live",
+   "scenario": "misspell/locale=US"
+  },
+  "mode=": {
+   "status": "default",
+   "scenario": "misspell/mode="
+  },
+  "mode=default": {
+   "status": "default",
+   "scenario": "misspell/mode=default"
+  },
+  "mode=restricted": {
+   "status": "live",
+   "scenario": "misspell/mode=restricted"
+  }
+ },
+ "modernize": {
+  "disable[]=any": {
+   "status": "live",
+   "scenario": "modernize/disable_=any"
+  },
+  "disable[]=atomictypes": {
+   "status": "live",
+   "scenario": "modernize/disable_=atomictypes"
+  },
+  "disable[]=embedlit": {
+   "status": "live",
+   "scenario": "modernize/disable_=embedlit"
+  },
+  "disable[]=errorsastype": {
+   "status": "live",
+   "scenario": "modernize/disable_=errorsastype"
+  },
+  "disable[]=forvar": {
+   "status": "live",
+   "scenario": "modernize/disable_=forvar"
+  },
+  "disable[]=importcomment": {
+   "status": "live",
+   "scenario": "modernize/disable_=importcomment"
+  },
+  "disable[]=mapsloop": {
+   "status": "live",
+   "scenario": "modernize/disable_=mapsloop"
+  },
+  "disable[]=minmax": {
+   "status": "live",
+   "scenario": "modernize/disable_=minmax"
+  },
+  "disable[]=newexpr": {
+   "status": "live",
+   "scenario": "modernize/disable_=newexpr"
+  },
+  "disable[]=omitzero": {
+   "status": "live",
+   "scenario": "modernize/disable_=omitzero"
+  },
+  "disable[]=plusbuild": {
+   "status": "live",
+   "scenario": "modernize/disable_=plusbuild"
+  },
+  "disable[]=rangeint": {
+   "status": "live",
+   "scenario": "modernize/disable_=rangeint"
+  },
+  "disable[]=reflecttypeassert": {
+   "status": "live",
+   "scenario": "modernize/disable_=reflecttypeassert"
+  },
+  "disable[]=reflecttypefor": {
+   "status": "live",
+   "scenario": "modernize/disable_=reflecttypefor"
+  },
+  "disable[]=slicesbackward": {
+   "status": "live",
+   "scenario": "modernize/disable_=slicesbackward"
+  },
+  "disable[]=slicesclip": {
+   "status": "live",
+   "scenario": "modernize/disable_=slicesclip"
+  },
+  "disable[]=slicescontains": {
+   "status": "live",
+   "scenario": "modernize/disable_=slicescontains"
+  },
+  "disable[]=slicessort": {
+   "status": "live",
+   "scenario": "modernize/disable_=slicessort"
+  },
+  "disable[]=stditerators": {
+   "status": "live",
+   "scenario": "modernize/disable_=stditerators"
+  },
+  "disable[]=stringsbuilder": {
+   "status": "live",
+   "scenario": "modernize/disable_=stringsbuilder"
+  },
+  "disable[]=stringscut": {
+   "status": "live",
+   "scenario": "modernize/disable_=stringscut"
+  },
+  "disable[]=stringscutprefix": {
+   "status": "live",
+   "scenario": "modernize/disable_=stringscutprefix"
+  },
+  "disable[]=stringsseq": {
+   "status": "live",
+   "scenario": "modernize/disable_=stringsseq"
+  },
+  "disable[]=testingcontext": {
+   "status": "live",
+   "scenario": "modernize/disable_=testingcontext"
+  },
+  "disable[]=unsafefuncs": {
+   "status": "live",
+   "scenario": "modernize/disable_=unsafefuncs"
+  },
+  "disable[]=waitgroupgo": {
+   "status": "live",
+   "scenario": "modernize/disable_=waitgroupgo"
   }
  },
  "musttag": {
@@ -104,11 +558,679 @@
   },
   "functions[].name": {
    "status": "live",
-   "scenario": "musttag/functions_.name"
+   "scenario": "musttag/functions_.arg-pos"
   },
   "functions[].tag": {
    "status": "live",
    "scenario": "musttag/functions_.tag"
+  }
+ },
+ "nlreturn": {
+  "block-size": {
+   "status": "live",
+   "scenario": "nlreturn/block-size"
+  }
+ },
+ "nolintlint": {
+  "allow-no-explanation[]": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=lll"
+  },
+  "allow-no-explanation[]=arangolint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=arangolint"
+  },
+  "allow-no-explanation[]=asasalint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=asasalint"
+  },
+  "allow-no-explanation[]=asciicheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=asciicheck"
+  },
+  "allow-no-explanation[]=bidichk": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=bidichk"
+  },
+  "allow-no-explanation[]=bodyclose": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=bodyclose"
+  },
+  "allow-no-explanation[]=canonicalheader": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=canonicalheader"
+  },
+  "allow-no-explanation[]=clickhouselint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=clickhouselint"
+  },
+  "allow-no-explanation[]=containedctx": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=containedctx"
+  },
+  "allow-no-explanation[]=contextcheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=contextcheck"
+  },
+  "allow-no-explanation[]=copyloopvar": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=copyloopvar"
+  },
+  "allow-no-explanation[]=cyclop": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=cyclop"
+  },
+  "allow-no-explanation[]=decorder": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=decorder"
+  },
+  "allow-no-explanation[]=depguard": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=depguard"
+  },
+  "allow-no-explanation[]=dogsled": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=dogsled"
+  },
+  "allow-no-explanation[]=dupl": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=dupl"
+  },
+  "allow-no-explanation[]=dupword": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=dupword"
+  },
+  "allow-no-explanation[]=durationcheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=durationcheck"
+  },
+  "allow-no-explanation[]=embeddedstructfieldcheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=embeddedstructfieldcheck"
+  },
+  "allow-no-explanation[]=err113": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=err113"
+  },
+  "allow-no-explanation[]=errcheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=errcheck"
+  },
+  "allow-no-explanation[]=errchkjson": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=errchkjson"
+  },
+  "allow-no-explanation[]=errname": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=errname"
+  },
+  "allow-no-explanation[]=errorlint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=errorlint"
+  },
+  "allow-no-explanation[]=exhaustive": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=exhaustive"
+  },
+  "allow-no-explanation[]=exhaustruct": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=exhaustruct"
+  },
+  "allow-no-explanation[]=exhaustruct_v5": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=exhaustruct_v5"
+  },
+  "allow-no-explanation[]=exptostd": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=exptostd"
+  },
+  "allow-no-explanation[]=fatcontext": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=fatcontext"
+  },
+  "allow-no-explanation[]=forbidigo": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=forbidigo"
+  },
+  "allow-no-explanation[]=forcetypeassert": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=forcetypeassert"
+  },
+  "allow-no-explanation[]=funcorder": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=funcorder"
+  },
+  "allow-no-explanation[]=funlen": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=funlen"
+  },
+  "allow-no-explanation[]=ginkgolinter": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=ginkgolinter"
+  },
+  "allow-no-explanation[]=gocheckcompilerdirectives": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gocheckcompilerdirectives"
+  },
+  "allow-no-explanation[]=gochecknoglobals": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gochecknoglobals"
+  },
+  "allow-no-explanation[]=gochecknoinits": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gochecknoinits"
+  },
+  "allow-no-explanation[]=gochecksumtype": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gochecksumtype"
+  },
+  "allow-no-explanation[]=gocognit": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gocognit"
+  },
+  "allow-no-explanation[]=goconst": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=goconst"
+  },
+  "allow-no-explanation[]=gocritic": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gocritic"
+  },
+  "allow-no-explanation[]=gocyclo": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gocyclo"
+  },
+  "allow-no-explanation[]=godoclint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=godoclint"
+  },
+  "allow-no-explanation[]=godot": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=godot"
+  },
+  "allow-no-explanation[]=godox": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=godox"
+  },
+  "allow-no-explanation[]=goheader": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=goheader"
+  },
+  "allow-no-explanation[]=gomoddirectives": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gomoddirectives"
+  },
+  "allow-no-explanation[]=gomodguard": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gomodguard"
+  },
+  "allow-no-explanation[]=gomodguard_v2": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gomodguard_v2"
+  },
+  "allow-no-explanation[]=goprintffuncname": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=goprintffuncname"
+  },
+  "allow-no-explanation[]=gosec": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gosec"
+  },
+  "allow-no-explanation[]=gosimple": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gosimple"
+  },
+  "allow-no-explanation[]=gosmopolitan": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=gosmopolitan"
+  },
+  "allow-no-explanation[]=govet": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=govet"
+  },
+  "allow-no-explanation[]=grouper": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=grouper"
+  },
+  "allow-no-explanation[]=iface": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=iface"
+  },
+  "allow-no-explanation[]=importas": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=importas"
+  },
+  "allow-no-explanation[]=inamedparam": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=inamedparam"
+  },
+  "allow-no-explanation[]=ineffassign": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=ineffassign"
+  },
+  "allow-no-explanation[]=interfacebloat": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=interfacebloat"
+  },
+  "allow-no-explanation[]=intrange": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=intrange"
+  },
+  "allow-no-explanation[]=iotamixing": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=iotamixing"
+  },
+  "allow-no-explanation[]=ireturn": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=ireturn"
+  },
+  "allow-no-explanation[]=lll": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=lll"
+  },
+  "allow-no-explanation[]=loggercheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=loggercheck"
+  },
+  "allow-no-explanation[]=maintidx": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=maintidx"
+  },
+  "allow-no-explanation[]=makezero": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=makezero"
+  },
+  "allow-no-explanation[]=mirror": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=mirror"
+  },
+  "allow-no-explanation[]=misspell": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=misspell"
+  },
+  "allow-no-explanation[]=mnd": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=mnd"
+  },
+  "allow-no-explanation[]=modernize": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=modernize"
+  },
+  "allow-no-explanation[]=musttag": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=musttag"
+  },
+  "allow-no-explanation[]=nakedret": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=nakedret"
+  },
+  "allow-no-explanation[]=nestif": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=nestif"
+  },
+  "allow-no-explanation[]=nilerr": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=nilerr"
+  },
+  "allow-no-explanation[]=nilnesserr": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=nilnesserr"
+  },
+  "allow-no-explanation[]=nilnil": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=nilnil"
+  },
+  "allow-no-explanation[]=nlreturn": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=nlreturn"
+  },
+  "allow-no-explanation[]=noctx": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=noctx"
+  },
+  "allow-no-explanation[]=noinlineerr": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=noinlineerr"
+  },
+  "allow-no-explanation[]=nonamedreturns": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=nonamedreturns"
+  },
+  "allow-no-explanation[]=nosprintfhostport": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=nosprintfhostport"
+  },
+  "allow-no-explanation[]=paralleltest": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=paralleltest"
+  },
+  "allow-no-explanation[]=perfsprint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=perfsprint"
+  },
+  "allow-no-explanation[]=prealloc": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=prealloc"
+  },
+  "allow-no-explanation[]=predeclared": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=predeclared"
+  },
+  "allow-no-explanation[]=promlinter": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=promlinter"
+  },
+  "allow-no-explanation[]=protogetter": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=protogetter"
+  },
+  "allow-no-explanation[]=reassign": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=reassign"
+  },
+  "allow-no-explanation[]=recvcheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=recvcheck"
+  },
+  "allow-no-explanation[]=revive": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=revive"
+  },
+  "allow-no-explanation[]=rowserrcheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=rowserrcheck"
+  },
+  "allow-no-explanation[]=sloglint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=sloglint"
+  },
+  "allow-no-explanation[]=sqlclosecheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=sqlclosecheck"
+  },
+  "allow-no-explanation[]=staticcheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=staticcheck"
+  },
+  "allow-no-explanation[]=stylecheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=stylecheck"
+  },
+  "allow-no-explanation[]=tagalign": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=tagalign"
+  },
+  "allow-no-explanation[]=tagliatelle": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=tagliatelle"
+  },
+  "allow-no-explanation[]=testableexamples": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=testableexamples"
+  },
+  "allow-no-explanation[]=testifylint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=testifylint"
+  },
+  "allow-no-explanation[]=testpackage": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=testpackage"
+  },
+  "allow-no-explanation[]=thelper": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=thelper"
+  },
+  "allow-no-explanation[]=tparallel": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=tparallel"
+  },
+  "allow-no-explanation[]=unconvert": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=unconvert"
+  },
+  "allow-no-explanation[]=unparam": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=unparam"
+  },
+  "allow-no-explanation[]=unused": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=unused"
+  },
+  "allow-no-explanation[]=usestdlibvars": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=usestdlibvars"
+  },
+  "allow-no-explanation[]=usetesting": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=usetesting"
+  },
+  "allow-no-explanation[]=varnamelen": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=varnamelen"
+  },
+  "allow-no-explanation[]=wastedassign": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=wastedassign"
+  },
+  "allow-no-explanation[]=whitespace": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=whitespace"
+  },
+  "allow-no-explanation[]=wrapcheck": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=wrapcheck"
+  },
+  "allow-no-explanation[]=wsl": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=wsl"
+  },
+  "allow-no-explanation[]=wsl_v5": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=wsl_v5"
+  },
+  "allow-no-explanation[]=zerologlint": {
+   "status": "live",
+   "scenario": "nolintlint/allow-no-explanation_=zerologlint"
+  },
+  "allow-unused": {
+   "status": "live",
+   "scenario": "nolintlint/allow-unused"
+  },
+  "require-explanation": {
+   "status": "live",
+   "scenario": "nolintlint/require-explanation"
+  },
+  "require-specific": {
+   "status": "live",
+   "scenario": "nolintlint/require-specific"
+  }
+ },
+ "nonamedreturns": {
+  "allow-unused-named-returns": {
+   "status": "live",
+   "scenario": "nonamedreturns/allow-unused-named-returns"
+  },
+  "report-error-in-defer": {
+   "status": "live",
+   "scenario": "nonamedreturns/report-error-in-defer"
+  }
+ },
+ "promlinter": {
+  "disabled-linters[]=CamelCase": {
+   "status": "live",
+   "scenario": "promlinter/disabled-linters_=CamelCase"
+  },
+  "disabled-linters[]=Counter": {
+   "status": "live",
+   "scenario": "promlinter/disabled-linters_=Counter"
+  },
+  "disabled-linters[]=Help": {
+   "status": "live",
+   "scenario": "promlinter/disabled-linters_=Help"
+  },
+  "disabled-linters[]=HistogramSummaryReserved": {
+   "status": "live",
+   "scenario": "promlinter/disabled-linters_=HistogramSummaryReserved"
+  },
+  "disabled-linters[]=MetricTypeInName": {
+   "status": "live",
+   "scenario": "promlinter/disabled-linters_=MetricTypeInName"
+  },
+  "disabled-linters[]=MetricUnits": {
+   "status": "live",
+   "scenario": "promlinter/disabled-linters_=MetricUnits"
+  },
+  "disabled-linters[]=ReservedChars": {
+   "status": "live",
+   "scenario": "promlinter/disabled-linters_=ReservedChars"
+  },
+  "disabled-linters[]=lintUnitAbbreviations": {
+   "status": "live",
+   "scenario": "promlinter/disabled-linters_=lintUnitAbbreviations"
+  },
+  "strict": {
+   "status": "live",
+   "scenario": "promlinter/strict"
+  }
+ },
+ "protogetter": {
+  "replace-first-arg-in-append": {
+   "status": "live",
+   "scenario": "protogetter/replace-first-arg-in-append"
+  },
+  "skip-files[]": {
+   "status": "live",
+   "scenario": "protogetter/skip-files_"
+  },
+  "skip-generated-by[]": {
+   "status": "live",
+   "scenario": "protogetter/skip-generated-by_"
+  }
+ },
+ "rowserrcheck": {
+  "packages[]": {
+   "status": "live",
+   "scenario": "rowserrcheck/packages_"
+  }
+ },
+ "sloglint": {
+  "allowed-keys[]": {
+   "status": "live",
+   "scenario": "sloglint/allowed-keys_"
+  },
+  "args-on-sep-lines": {
+   "status": "live",
+   "scenario": "sloglint/args-on-sep-lines"
+  },
+  "attr-only": {
+   "status": "live",
+   "scenario": "sloglint/attr-only"
+  },
+  "context=": {
+   "status": "default",
+   "scenario": "sloglint/context="
+  },
+  "context=all": {
+   "status": "live",
+   "scenario": "sloglint/context=all"
+  },
+  "context=scope": {
+   "status": "live",
+   "scenario": "sloglint/context=scope"
+  },
+  "custom-funcs[].args-pos": {
+   "status": "live",
+   "scenario": "sloglint/custom-funcs_.args-pos"
+  },
+  "custom-funcs[].msg-pos": {
+   "status": "live",
+   "scenario": "sloglint/custom-funcs_.msg-pos"
+  },
+  "custom-funcs[].name": {
+   "status": "live",
+   "scenario": "sloglint/custom-funcs_.name"
+  },
+  "forbidden-keys[]": {
+   "status": "live",
+   "scenario": "sloglint/forbidden-keys_"
+  },
+  "key-naming-case=camel": {
+   "status": "live",
+   "scenario": "sloglint/key-naming-case=camel"
+  },
+  "key-naming-case=kebab": {
+   "status": "live",
+   "scenario": "sloglint/key-naming-case=kebab"
+  },
+  "key-naming-case=pascal": {
+   "status": "live",
+   "scenario": "sloglint/key-naming-case=pascal"
+  },
+  "key-naming-case=snake": {
+   "status": "live",
+   "scenario": "sloglint/key-naming-case=snake"
+  },
+  "kv-only": {
+   "status": "live",
+   "scenario": "sloglint/kv-only"
+  },
+  "msg-style=": {
+   "status": "default",
+   "scenario": "sloglint/msg-style="
+  },
+  "msg-style=capitalized": {
+   "status": "live",
+   "scenario": "sloglint/msg-style=capitalized"
+  },
+  "msg-style=lowercased": {
+   "status": "live",
+   "scenario": "sloglint/msg-style=lowercased"
+  },
+  "no-global=": {
+   "status": "default",
+   "scenario": "sloglint/no-global="
+  },
+  "no-global=all": {
+   "status": "live",
+   "scenario": "sloglint/no-global=all"
+  },
+  "no-global=default": {
+   "status": "live",
+   "scenario": "sloglint/no-global=default"
+  },
+  "no-mixed-args": {
+   "status": "live",
+   "scenario": "sloglint/no-mixed-args"
+  },
+  "no-raw-keys": {
+   "status": "live",
+   "scenario": "sloglint/no-raw-keys"
+  },
+  "static-msg": {
+   "status": "live",
+   "scenario": "sloglint/static-msg"
+  }
+ },
+ "spancheck": {
+  "checks[]=end": {
+   "status": "live",
+   "scenario": "spancheck/checks_=end"
+  },
+  "checks[]=record-error": {
+   "status": "live",
+   "scenario": "spancheck/checks_=record-error"
+  },
+  "checks[]=set-status": {
+   "status": "live",
+   "scenario": "spancheck/checks_=set-status"
+  },
+  "extra-start-span-signatures[]": {
+   "status": "live",
+   "scenario": "spancheck/extra-start-span-signatures_"
+  },
+  "ignore-check-signatures[]": {
+   "status": "live",
+   "scenario": "spancheck/ignore-check-signatures_"
   }
  },
  "tagliatelle": {
@@ -177,7 +1299,7 @@
    "scenario": "tagliatelle/case.ignored-fields_"
   },
   "case.overrides[].extended-rules.*.case=": {
-   "status": "live",
+   "status": "default",
    "scenario": "tagliatelle/case.overrides_.extended-rules.~.case="
   },
   "case.overrides[].extended-rules.*.case=camel": {
@@ -246,7 +1368,7 @@
   },
   "case.overrides[].pkg": {
    "status": "live",
-   "scenario": "tagliatelle/case.overrides_.ignore"
+   "scenario": "tagliatelle/case.overrides_.pkg"
   },
   "case.overrides[].rules.*=": {
    "status": "live",
@@ -359,6 +1481,264 @@
   "case.use-field-name": {
    "status": "live",
    "scenario": "tagliatelle/case.use-field-name"
+  }
+ },
+ "testpackage": {
+  "allow-packages[]": {
+   "status": "live",
+   "scenario": "testpackage/allow-packages_"
+  },
+  "skip-regexp": {
+   "status": "live",
+   "scenario": "testpackage/skip-regexp"
+  }
+ },
+ "thelper": {
+  "benchmark.begin": {
+   "status": "live",
+   "scenario": "thelper/benchmark.begin"
+  },
+  "benchmark.first": {
+   "status": "live",
+   "scenario": "thelper/benchmark.first"
+  },
+  "benchmark.name": {
+   "status": "live",
+   "scenario": "thelper/benchmark.name"
+  },
+  "fuzz.begin": {
+   "status": "live",
+   "scenario": "thelper/fuzz.begin"
+  },
+  "fuzz.first": {
+   "status": "live",
+   "scenario": "thelper/fuzz.first"
+  },
+  "fuzz.name": {
+   "status": "live",
+   "scenario": "thelper/fuzz.name"
+  },
+  "tb.begin": {
+   "status": "live",
+   "scenario": "thelper/tb.begin"
+  },
+  "tb.first": {
+   "status": "live",
+   "scenario": "thelper/tb.first"
+  },
+  "tb.name": {
+   "status": "live",
+   "scenario": "thelper/tb.name"
+  },
+  "test.begin": {
+   "status": "live",
+   "scenario": "thelper/test.begin"
+  },
+  "test.first": {
+   "status": "live",
+   "scenario": "thelper/test.first"
+  },
+  "test.name": {
+   "status": "live",
+   "scenario": "thelper/test.name"
+  }
+ },
+ "unconvert": {
+  "fast-math": {
+   "status": "live",
+   "scenario": "unconvert/fast-math"
+  },
+  "safe": {
+   "status": "live",
+   "scenario": "unconvert/safe"
+  }
+ },
+ "unparam": {
+  "check-exported": {
+   "status": "live",
+   "scenario": "unparam/check-exported"
+  }
+ },
+ "unqueryvet": {
+  "allowed-patterns[]": {
+   "status": "live",
+   "scenario": "unqueryvet/allowed-patterns_"
+  },
+  "check-aliased-wildcard": {
+   "status": "live",
+   "scenario": "unqueryvet/check-aliased-wildcard"
+  },
+  "check-format-strings": {
+   "status": "live",
+   "scenario": "unqueryvet/check-format-strings"
+  },
+  "check-n1": {
+   "status": "live",
+   "scenario": "unqueryvet/check-n1"
+  },
+  "check-sql-builders": {
+   "status": "live",
+   "scenario": "unqueryvet/check-sql-builders"
+  },
+  "check-sql-injection": {
+   "status": "live",
+   "scenario": "unqueryvet/check-sql-injection"
+  },
+  "check-string-concat": {
+   "status": "live",
+   "scenario": "unqueryvet/check-string-concat"
+  },
+  "check-subqueries": {
+   "status": "live",
+   "scenario": "unqueryvet/check-subqueries"
+  },
+  "check-tx-leaks": {
+   "status": "live",
+   "scenario": "unqueryvet/check-tx-leaks"
+  },
+  "ignored-functions[]": {
+   "status": "live",
+   "scenario": "unqueryvet/ignored-functions_"
+  },
+  "sql-builders.bun": {
+   "status": "live",
+   "scenario": "unqueryvet/sql-builders.bun"
+  },
+  "sql-builders.ent": {
+   "status": "live",
+   "scenario": "unqueryvet/sql-builders.ent"
+  },
+  "sql-builders.gorm": {
+   "status": "live",
+   "scenario": "unqueryvet/sql-builders.gorm"
+  },
+  "sql-builders.jet": {
+   "status": "live",
+   "scenario": "unqueryvet/sql-builders.jet"
+  },
+  "sql-builders.pgx": {
+   "status": "live",
+   "scenario": "unqueryvet/sql-builders.pgx"
+  },
+  "sql-builders.sqlboiler": {
+   "status": "live",
+   "scenario": "unqueryvet/sql-builders.sqlboiler"
+  },
+  "sql-builders.sqlx": {
+   "status": "live",
+   "scenario": "unqueryvet/sql-builders.sqlx"
+  },
+  "sql-builders.squirrel": {
+   "status": "live",
+   "scenario": "unqueryvet/sql-builders.squirrel"
+  }
+ },
+ "unused": {
+  "exported-fields-are-used": {
+   "status": "live",
+   "scenario": "unused/exported-fields-are-used"
+  },
+  "field-writes-are-uses": {
+   "status": "live",
+   "scenario": "unused/field-writes-are-uses"
+  },
+  "generated-is-used": {
+   "status": "live",
+   "scenario": "unused/generated-is-used"
+  },
+  "local-variables-are-used": {
+   "status": "live",
+   "scenario": "unused/local-variables-are-used"
+  },
+  "parameters-are-used": {
+   "status": "live",
+   "scenario": "unused/parameters-are-used"
+  },
+  "post-statements-are-reads": {
+   "status": "live",
+   "scenario": "unused/post-statements-are-reads"
+  }
+ },
+ "usetesting": {
+  "context-background": {
+   "status": "live",
+   "scenario": "usetesting/context-background"
+  },
+  "context-todo": {
+   "status": "live",
+   "scenario": "usetesting/context-todo"
+  },
+  "os-chdir": {
+   "status": "live",
+   "scenario": "usetesting/os-chdir"
+  },
+  "os-create-temp": {
+   "status": "live",
+   "scenario": "usetesting/os-create-temp"
+  },
+  "os-mkdir-temp": {
+   "status": "live",
+   "scenario": "usetesting/os-mkdir-temp"
+  },
+  "os-setenv": {
+   "status": "live",
+   "scenario": "usetesting/os-setenv"
+  },
+  "os-temp-dir": {
+   "status": "live",
+   "scenario": "usetesting/os-temp-dir"
+  }
+ },
+ "varnamelen": {
+  "check-receiver": {
+   "status": "live",
+   "scenario": "varnamelen/check-receiver"
+  },
+  "check-return": {
+   "status": "live",
+   "scenario": "varnamelen/check-return"
+  },
+  "check-type-param": {
+   "status": "live",
+   "scenario": "varnamelen/check-type-param"
+  },
+  "ignore-chan-recv-ok": {
+   "status": "live",
+   "scenario": "varnamelen/ignore-chan-recv-ok"
+  },
+  "ignore-decls[]": {
+   "status": "live",
+   "scenario": "varnamelen/ignore-decls_"
+  },
+  "ignore-map-index-ok": {
+   "status": "live",
+   "scenario": "varnamelen/ignore-map-index-ok"
+  },
+  "ignore-names[]": {
+   "status": "live",
+   "scenario": "varnamelen/ignore-names_"
+  },
+  "ignore-type-assert-ok": {
+   "status": "live",
+   "scenario": "varnamelen/ignore-type-assert-ok"
+  },
+  "max-distance": {
+   "status": "live",
+   "scenario": "varnamelen/max-distance"
+  },
+  "min-name-length": {
+   "status": "live",
+   "scenario": "varnamelen/min-name-length"
+  }
+ },
+ "whitespace": {
+  "multi-func": {
+   "status": "live",
+   "scenario": "whitespace/multi-func"
+  },
+  "multi-if": {
+   "status": "live",
+   "scenario": "whitespace/multi-if"
   }
  },
  "wrapcheck": {
@@ -548,9 +1928,21 @@
    "status": "live",
    "scenario": "wsl_v5/enable_=assign"
   },
+  "enable[]=assign-exclusive": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=assign-exclusive"
+  },
+  "enable[]=assign-expr": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=assign-expr"
+  },
   "enable[]=branch": {
    "status": "live",
    "scenario": "wsl_v5/enable_=branch"
+  },
+  "enable[]=cuddle-group": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=cuddle-group"
   },
   "enable[]=decl": {
    "status": "live",
@@ -579,6 +1971,10 @@
   "enable[]=if": {
    "status": "live",
    "scenario": "wsl_v5/enable_=if"
+  },
+  "enable[]=inc-dec": {
+   "status": "live",
+   "scenario": "wsl_v5/enable_=inc-dec"
   },
   "enable[]=label": {
    "status": "live",

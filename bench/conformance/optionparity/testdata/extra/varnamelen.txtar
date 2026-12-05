@@ -1,0 +1,87 @@
+Short names used across more than five lines: a receiver, a named result, a type parameter and the ok of a channel
+receive, a map index and a type assertion.
+-- receiver/receiver.go --
+package receiver
+
+import "fmt"
+
+type R struct{}
+
+func (r R) M() {
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(r)
+}
+-- result/result.go --
+package result
+
+import "fmt"
+
+func F() (n int) {
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	n = 1
+	return n
+}
+-- typeparam/typeparam.go --
+package typeparam
+
+import "fmt"
+
+func F[T any](value T) {
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	var zero T
+	fmt.Println(value, zero)
+}
+-- chanrecv/chanrecv.go --
+package chanrecv
+
+import "fmt"
+
+func F(ch chan int) {
+	value, ok := <-ch
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(value, ok)
+}
+-- mapindex/mapindex.go --
+package mapindex
+
+import "fmt"
+
+func F(m map[int]int) {
+	value, ok := m[1]
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(value, ok)
+}
+-- typeassert/typeassert.go --
+package typeassert
+
+import "fmt"
+
+func F(x any) {
+	value, ok := x.(int)
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(value, ok)
+}

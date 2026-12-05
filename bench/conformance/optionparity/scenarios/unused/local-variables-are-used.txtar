@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity unused
+summary: unused local-variables-are-used is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+  settings:
+    unused:
+      local-variables-are-used: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-counters/counters.go --
+package counters
+
+func F() {
+	i := 0
+	i++
+}
+
+func G() {
+	for i := 0; ; i++ {
+		break
+	}
+}
+-- @recorded --
+exit: 1
+x-counters/counters.go:4:2: var i is unused (unused)
+	i := 0
+	^
+x-counters/counters.go:9:6: var i is unused (unused)
+	for i := 0; ; i++ {
+	    ^
+2 issues:
+* unused: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

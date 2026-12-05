@@ -33,4 +33,16 @@ import (
 
 var _ = fmt.Sprint(os.Args, y.A)
 -- @recorded --
-class: error
+exit: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

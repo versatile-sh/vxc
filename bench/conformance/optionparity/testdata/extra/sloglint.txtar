@@ -1,0 +1,46 @@
+A log call without the context in scope, a capitalised message, a custom logging function given mixed
+arguments, and one given a capitalised message.
+-- scope/scope.go --
+package scope
+
+import (
+	"context"
+	"log/slog"
+)
+
+func F(ctx context.Context) {
+	slog.Info("msg")
+	_ = ctx
+}
+-- capital/capital.go --
+package capital
+
+import "log/slog"
+
+func F() {
+	slog.Info("Msg")
+}
+-- log/log.go --
+package log
+
+func Info(msg string, args ...any) {}
+-- custom/custom.go --
+package custom
+
+import (
+	"log/slog"
+
+	"example.com/m/x-log"
+)
+
+func F() {
+	log.Info("msg", "k", 1, slog.Int("j", 2))
+}
+-- custommsg/custommsg.go --
+package custommsg
+
+import "example.com/m/x-log"
+
+func F() {
+	log.Info("Msg", "k", 1)
+}

@@ -1,0 +1,44 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity unused
+summary: unused parameters-are-used is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+  settings:
+    unused:
+      parameters-are-used: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-param/param.go --
+package param
+
+func f(a int) {}
+
+func G() { f(1) }
+-- @recorded --
+exit: 1
+x-param/param.go:3:8: var a is unused (unused)
+func f(a int) {}
+       ^
+1 issues:
+* unused: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

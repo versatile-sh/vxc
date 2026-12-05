@@ -1,0 +1,48 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity grouper
+summary: grouper const-require-single-const is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+  settings:
+    grouper:
+      const-require-single-const: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-constsingle/a.go --
+package constsingle
+
+const (
+	a = 1
+)
+
+const (
+	b = 2
+)
+-- @recorded --
+exit: 1
+x-constsingle/a.go:7:1: should only use a single global 'const' declaration, 2 found (grouper)
+const (
+^
+1 issues:
+* grouper: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

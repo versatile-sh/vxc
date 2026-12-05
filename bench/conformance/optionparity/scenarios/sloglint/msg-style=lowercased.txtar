@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint msg-style=lowercased is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      msg-style: lowercased
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-capital/capital.go --
+package capital
+
+import "log/slog"
+
+func F() {
+	slog.Info("Msg")
+}
+-- @recorded --
+exit: 1
+x-capital/capital.go:6:12: message should be lowercased (sloglint)
+	slog.Info("Msg")
+	          ^
+1 issues:
+* sloglint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

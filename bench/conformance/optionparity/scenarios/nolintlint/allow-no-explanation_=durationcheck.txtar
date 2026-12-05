@@ -1,0 +1,49 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity nolintlint
+summary: nolintlint allow-no-explanation[]=durationcheck is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      allow-no-explanation:
+          - durationcheck
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-ndurationcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:durationcheck
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-ndurationcheck/n.go:4:11: directive `//nolint:durationcheck` should provide explanation such as `//nolint:durationcheck // this is why` (nolintlint)
+	return 1 //nolint:durationcheck
+	         ^
+1 issues:
+* nolintlint: 1

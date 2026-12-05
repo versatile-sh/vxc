@@ -20,48 +20,51 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go --
-package testpkg
+-- x-cuddlegroup/a.go --
+package cuddlegroup
 
-import "fmt"
-
-func ifVarsUsedInBody() {
+func F() bool {
 	a := 1
 	b := 2
-	if true {
-		fmt.Println(a, b)
+	if a > b {
+		return true
 	}
-}
-
-func ifOneVarNotUsedAnywhere() {
-	notUsed := 1
-	b := 2 // want `missing whitespace above this line \(variable not shared with if\)`
-	if true {
-		fmt.Println(b)
-	}
-
-	_ = notUsed
-}
-
-func switchVarsUsedInBody() {
-	a := 1
-	b := 2
-	c := 3
-	switch {
-	case true:
-		fmt.Println(a, b, c)
-	}
+	return false
 }
 -- @recorded --
-class: findings
-repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go:7:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+exit: 1
+x-cuddlegroup/a.go:5:2: missing whitespace above this line (too many statements above if) (wsl_v5)
 	b := 2
 	^
-repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go:15:2: missing whitespace above this line (too many statements above if) (wsl_v5)
-	b := 2 // want `missing whitespace above this line \(variable not shared with if\)`
+x-cuddlegroup/a.go:8:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
 	^
-repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go:27:2: missing whitespace above this line (no shared variables above switch) (wsl_v5)
-	switch {
+x-cuddlegroup/a.go:9:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return false
+	^
+3 issues:
+* wsl_v5: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-cuddlegroup/a.go:6:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+	if a > b {
+	^
+x-cuddlegroup/a.go:8:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+x-cuddlegroup/a.go:9:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return false
 	^
 3 issues:
 * wsl_v5: 3

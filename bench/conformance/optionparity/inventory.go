@@ -32,6 +32,7 @@ type Point struct {
 	Type    string          `json:"type"`
 	Value   *string         `json:"value,omitempty"`
 	Default json.RawMessage `json:"default,omitempty"`
+	Origin  string          `json:"origin,omitempty"`
 }
 
 // Linter is a linter or formatter vxlint covers itself, with every point golangci-lint's schema accepts for it.
@@ -70,14 +71,18 @@ func (inv Inventory) Find(name string) (Linter, bool) {
 	return inv.Linters[i], true
 }
 
-// Build derives the inventory from golangci-lint's schema and the coverage table: every linter marked native and
-// every formatter vxfmt reproduces.
-func Build(schema []byte, cov coverage.Inventory) (Inventory, error) {
+// Build derives the inventory from golangci-lint's schema, settings structs and runtime value lists, for every linter
+// the coverage table marks native and every formatter vxfmt reproduces.
+func Build(src Sources, cov coverage.Inventory) (Inventory, error) {
 	var doc map[string]any
-	if err := json.Unmarshal(schema, &doc); err != nil {
+	if err := json.Unmarshal(src.Schema, &doc); err != nil {
 		return Inventory{}, err
 	}
-	sum := sha256.Sum256(schema)
+	structs, err := parseStructs(src.Structs)
+	if err != nil {
+		return Inventory{}, err
+	}
+	sum := sha256.Sum256(src.Schema)
 	inv := Inventory{Peer: Peer, Schema: SchemaModule + "/" + SchemaFile, SHA256: hex.EncodeToString(sum[:])}
 	for _, l := range cov.Linters {
 		section := "linters"
@@ -100,6 +105,12 @@ func Build(schema []byte, cov coverage.Inventory) (Inventory, error) {
 			}
 			entry.Points = w.points
 		}
+		entry.Points = append(entry.Points, structs.missing(l.Name, entry.Points)...)
+		extra, err := runtimeValues(l.Name, src.Values, entry.Points)
+		if err != nil {
+			return Inventory{}, err
+		}
+		entry.Points = append(entry.Points, extra...)
 		inv.Linters = append(inv.Linters, entry)
 	}
 	slices.SortFunc(inv.Linters, func(a, b Linter) int { return strings.Compare(a.Name, b.Name) })
@@ -179,8 +190,10 @@ func (w *walker) walk(v any, path string) error {
 		}
 		return nil
 	}
+	props, _ := n["properties"].(map[string]any)
+	pattern, _ := n["patternProperties"].(map[string]any)
 	for _, key := range []string{"anyOf", "oneOf"} {
-		if alts, ok := n[key].([]any); ok {
+		if alts, ok := n[key].([]any); ok && len(props) == 0 && len(pattern) == 0 {
 			for _, a := range alts {
 				if err := w.walk(a, path); err != nil {
 					return err
@@ -190,8 +203,6 @@ func (w *walker) walk(v any, path string) error {
 		}
 	}
 	typ, _ := n["type"].(string)
-	props, _ := n["properties"].(map[string]any)
-	pattern, _ := n["patternProperties"].(map[string]any)
 	switch {
 	case len(props) > 0 || len(pattern) > 0:
 		for _, k := range sortedKeys(props) {

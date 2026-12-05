@@ -28,5 +28,20 @@ func F(i I) error {
 	return i.Do()
 }
 -- @recorded --
-class: clean
+exit: 0
 0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-iface/iface.go:6:9: error returned from interface method should be wrapped: sig: func (example.com/m/x-iface.I).Do() error (wrapcheck)
+	return i.Do()
+	       ^
+1 issues:
+* wrapcheck: 1

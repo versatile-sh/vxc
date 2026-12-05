@@ -1,0 +1,48 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity unused
+summary: unused field-writes-are-uses is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+  settings:
+    unused:
+      field-writes-are-uses: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-fieldwrite/fieldwrite.go --
+package fieldwrite
+
+type t struct{ f int }
+
+func F() any {
+	var x t
+	x.f = 1
+	return x
+}
+-- @recorded --
+exit: 1
+x-fieldwrite/fieldwrite.go:3:16: field f is unused (unused)
+type t struct{ f int }
+               ^
+1 issues:
+* unused: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -1,0 +1,52 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity varnamelen
+summary: varnamelen ignore-map-index-ok is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+  settings:
+    varnamelen:
+      ignore-map-index-ok: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-mapindex/mapindex.go --
+package mapindex
+
+import "fmt"
+
+func F(m map[int]int) {
+	value, ok := m[1]
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(value, ok)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-mapindex/mapindex.go:6:2: variable name 'ok' is too short for the scope of its usage (varnamelen)
+	value, ok := m[1]
+	^
+1 issues:
+* varnamelen: 1

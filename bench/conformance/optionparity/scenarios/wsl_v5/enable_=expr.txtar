@@ -20,95 +20,33 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-default_config-expr/expr.go --
-package testpkg
+-- x-incdec/a.go --
+package incdec
 
-import "fmt"
-
-func fn() {
-	a := 1
-	b := 2
-	c := 3
-	a = 4
-	b = 3
-
-	_, _, _ = a, b, c
-}
-
-func fn2() {
-	a := 1
-	b := 2
-	fmt.Println("") // want `missing whitespace above this line \(no shared variables above expr\)`
-	c := 3          // want `missing whitespace above this line \(invalid statement above assign\)`
-	d := 4
-
-	_, _, _, _ = a, b, c, d
-}
-
-func fn3() {
-	a := 1
-	b := 2
-	fmt.Println(b)
-	c := 3 // want `missing whitespace above this line \(invalid statement above assign\)`
-	d := 4
-
-	_, _, _, _ = a, b, c, d
-}
-
-func fn4(ch chan struct{}) {
-	b := 2
-	<-ch // want `missing whitespace above this line \(no shared variables above expr\)`
-
-	_, _ = b, ch
-}
-
-func fn5() {
-	s := []string{
-		func() string { // want +1 `unnecessary whitespace \(leading-whitespace\)`
-
-			return "a"
-		}(),
-		"b",
-	}
-
-	_ = s
-}
-
-func Up(_ bool)  {}
-func Down(_ int) {}
-
-func issue153(autoheight int, b bool) {
-	for i := 0; i < 4; i++ {
-		fmt.Println()
-	}
-	Up(true) // want `missing whitespace above this line \(invalid statement above expr\)`
-
-	if autoheight != 3 {
-		fmt.Printf("height should be 3 but is %d", autoheight)
-	}
-	Down(3) // want `missing whitespace above this line \(invalid statement above expr\)`
-
-	if b {
-		fmt.Println()
-	}
-	Up(b) // want `missing whitespace above this line \(invalid statement above expr\)`
+func F() int {
+	x := 0
+	println()
+	x++
+	return x
 }
 -- @recorded --
-class: findings
-repo-default_config-expr/expr.go:18:2: missing whitespace above this line (no shared variables above expr) (wsl_v5)
-	fmt.Println("") // want `missing whitespace above this line \(no shared variables above expr\)`
+exit: 1
+x-incdec/a.go:5:2: missing whitespace above this line (no shared variables above expr) (wsl_v5)
+	println()
 	^
-repo-default_config-expr/expr.go:37:2: missing whitespace above this line (no shared variables above expr) (wsl_v5)
-	<-ch // want `missing whitespace above this line \(no shared variables above expr\)`
-	^
-repo-default_config-expr/expr.go:61:2: missing whitespace above this line (invalid statement above expr) (wsl_v5)
-	Up(true) // want `missing whitespace above this line \(invalid statement above expr\)`
-	^
-repo-default_config-expr/expr.go:66:2: missing whitespace above this line (invalid statement above expr) (wsl_v5)
-	Down(3) // want `missing whitespace above this line \(invalid statement above expr\)`
-	^
-repo-default_config-expr/expr.go:71:2: missing whitespace above this line (invalid statement above expr) (wsl_v5)
-	Up(b) // want `missing whitespace above this line \(invalid statement above expr\)`
-	^
-5 issues:
-* wsl_v5: 5
+1 issues:
+* wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -1,2 +1,51 @@
 # Recordings vxlint does not match yet, one per line: linter, scenario file name without .txtar, then the issue
 # and what differs. The gate fails on a recording that differs and is not listed, and on a listed one that matches.
+errcheck exclude-functions_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+exhaustive check_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
+exhaustive check_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
+exhaustive check_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
+exhaustive ignore-constants_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded stdout
+exhaustive ignore-types_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+exhaustruct_v5 allow-empty-patterns_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+gci no-lex-order #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
+gofmt rewrite-rules_.pattern #1382: with the key removed the settings are incomplete and vxc prints other output; @base vxfmt exited 2 on x-rewrite/rewrite.go: settings.gofmt.rewrite-rules: parsing pattern  at 1:1: expected operand, found 'EOF'
+goheader values.const.~ #1382: with the key removed the settings are incomplete and vxc prints other output; @base exit: golangci-lint 1, vxlint 0
+goheader values.regexp.~ #1382: with the key removed the settings are incomplete and vxc prints other output; @base exit: golangci-lint 1, vxlint 0
+goimports local-prefixes_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+goimports local-prefixes_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+golines chain-split-dots #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
+golines max-len #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
+golines reformat-tags #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
+golines shorten-comments #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
+golines tab-len #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
+gosmopolitan escape-hatches_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+gosmopolitan watch-for-scripts_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
+gosmopolitan watch-for-scripts_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
+gosmopolitan watch-for-scripts_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
+loggercheck rules_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
+misspell ignore-rules_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+modernize disable_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+nolintlint allow-no-explanation_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+promlinter disabled-linters_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded stdout
+protogetter skip-files_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded stdout
+spancheck checks_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 0
+tagliatelle case.extended-rules.~.case= #1382: with the key removed the settings are incomplete and vxc prints other output; @base stdout
+unqueryvet allowed-patterns_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+unqueryvet ignored-functions_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+wrapcheck extra-ignore-sigs_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+wrapcheck extra-ignore-sigs_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck extra-ignore-sigs_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck ignore-interface-regexps_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+wrapcheck ignore-interface-regexps_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck ignore-interface-regexps_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck ignore-package-globs_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+wrapcheck ignore-package-globs_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck ignore-package-globs_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck ignore-sig-regexps_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+wrapcheck ignore-sig-regexps_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck ignore-sig-regexps_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck ignore-sigs_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
+wrapcheck ignore-sigs_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wrapcheck ignore-sigs_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wsl_v5 disable_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+wsl_v5 enable_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint

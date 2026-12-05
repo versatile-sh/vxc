@@ -1,0 +1,239 @@
+Metrics that break each promlinter rule, and a call with too few arguments for strict, with type-checking stubs of
+client_golang so both tools load the package.
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require github.com/prometheus/client_golang v1.0.0
+
+replace github.com/prometheus/client_golang => ./_stub/client_golang
+-- _stub/client_golang/go.mod --
+module github.com/prometheus/client_golang
+
+go 1.24
+-- _stub/client_golang/prometheus/prometheus.go --
+// Package prometheus is a type-checking stub of client_golang/prometheus for the promlinter fixture.
+package prometheus
+
+type ValueType int
+
+const (
+	CounterValue ValueType = iota
+	GaugeValue
+)
+
+type Desc struct{}
+
+type Metric interface{}
+
+type Counter interface{}
+
+type CounterVec struct{}
+
+type Gauge interface{}
+
+type Histogram interface{}
+
+type Registry struct{}
+
+type CounterOpts struct {
+	Namespace, Subsystem, Name, Help string
+	ConstLabels                      map[string]string
+}
+
+type GaugeOpts struct {
+	Namespace, Subsystem, Name, Help string
+	ConstLabels                      map[string]string
+}
+
+type HistogramOpts struct {
+	Namespace, Subsystem, Name, Help string
+	ConstLabels                      map[string]string
+	Buckets                          []float64
+}
+
+func NewDesc(fqName, help string, variableLabels []string, constLabels map[string]string) *Desc {
+	return &Desc{}
+}
+
+func BuildFQName(namespace, subsystem, name string) string { return name }
+
+func MustNewConstMetric(desc *Desc, valueType ValueType, value float64, labelValues ...string) Metric {
+	return nil
+}
+
+func NewCounterVec(opts CounterOpts, labelNames []string) *CounterVec { return &CounterVec{} }
+
+func NewCounter(opts CounterOpts) Counter { return nil }
+
+func NewGauge(opts GaugeOpts) Gauge { return nil }
+
+func NewHistogram(opts HistogramOpts) Histogram { return nil }
+
+func NewRegistry() *Registry { return &Registry{} }
+-- _stub/client_golang/prometheus/promauto/promauto.go --
+// Package promauto is a type-checking stub of client_golang/prometheus/promauto for the promlinter fixture.
+package promauto
+
+import "github.com/prometheus/client_golang/prometheus"
+
+type Factory struct{}
+
+func With(reg *prometheus.Registry) *Factory { return &Factory{} }
+
+func (f *Factory) NewCounter(opts prometheus.CounterOpts) prometheus.Counter { return nil }
+
+func (f *Factory) NewCounterVec(opts prometheus.CounterOpts, labelNames []string) *prometheus.CounterVec {
+	return &prometheus.CounterVec{}
+}
+
+func NewCounterVec(opts prometheus.CounterOpts, labelNames []string) *prometheus.CounterVec {
+	return &prometheus.CounterVec{}
+}
+
+func NewCounterFunc(opts prometheus.CounterOpts, function func() float64) prometheus.Counter {
+	return nil
+}
+
+func NewGauge(opts prometheus.GaugeOpts) prometheus.Gauge { return nil }
+
+func NewHistogram(opts prometheus.HistogramOpts) prometheus.Histogram { return nil }
+-- rules/rules.go --
+package rules
+
+import "github.com/prometheus/client_golang/prometheus"
+
+var (
+	a = prometheus.NewCounter(prometheus.CounterOpts{Name: "requests", Help: "h"})
+	b = prometheus.NewCounter(prometheus.CounterOpts{Name: "nohelp_total"})
+	c = prometheus.NewCounter(prometheus.CounterOpts{Name: "wait_milliseconds_total", Help: "h"})
+	d = prometheus.NewGauge(prometheus.GaugeOpts{Name: "app:size", Help: "h"})
+	e = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queueSize", Help: "h"})
+	f = prometheus.NewGauge(prometheus.GaugeOpts{Name: "latency_histogram_seconds", Help: "h"})
+	g = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queue_count", Help: "h"})
+	h = prometheus.NewGauge(prometheus.GaugeOpts{Name: "wait_ms", Help: "h"})
+)
+-- tests/a.go --
+// examples for testing
+
+package testdata
+
+import (
+	"github.com/prometheus/client_golang/prometheus/promauto"
+	"github.com/prometheus/client_golang/prometheus"
+)
+
+var (
+	descDaemonSetLabelsName = "kube_daemonset_labels"
+	descDaemonSetLabelsHelp = "Kubernetes labels converted to Prometheus labels."
+)
+
+func main() {
+
+	// counter metric should have _total suffix
+	_ = promauto.NewCounterVec(
+		prometheus.CounterOpts{ //@ diag(re`counter metrics should have`)
+			Name: "test_metric_name",
+			Help: "test help text",
+		},
+		[]string{},
+	)
+
+	// no help text
+	_ = promauto.NewCounterVec(
+		prometheus.CounterOpts{ //@ diag(re`no help text`)
+			Name: "test_metric_total",
+		},
+		[]string{},
+	)
+
+	// NewCounterFunc, should have _total suffix
+	_ = promauto.NewCounterFunc(prometheus.CounterOpts{ //@ diag(re`counter metrics should have`)
+		Name: "foo",
+		Help: "bar",
+	}, func() float64 {
+		return 1
+	})
+
+	// good
+	f := promauto.With(prometheus.NewRegistry())
+	_ = f.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "test_metric_total",
+			Help: "",
+		},
+		[]string{},
+	)
+
+	// good
+	_ = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "test_metric_total",
+			Help: "",
+		},
+		[]string{},
+	)
+
+	// good
+	desc := prometheus.NewDesc(
+		"prometheus_operator_spec_replicas",
+		"Number of expected replicas for the object.",
+		[]string{
+			"namespace",
+			"name",
+		}, nil,
+	)
+
+	ch := make(chan<- prometheus.Metric)
+	ch <- prometheus.MustNewConstMetric(desc, prometheus.GaugeValue, 1)
+
+	// good: const labels
+	var (
+		constLabelVal2 = "value2"
+	)
+	descConstLabel := prometheus.NewDesc(
+		"prometheus_operator_spec_replicas",
+		"Number of expected replicas for the object.",
+		[]string{
+			"namespace",
+			"name",
+		},
+		map[string]string{
+			"const-label1": "value1",
+			"const-label2": constLabelVal2,
+		},
+	)
+	ch <- prometheus.MustNewConstMetric(descConstLabel, prometheus.GaugeValue, 1)
+
+	// support using BuildFQName to generate fqName here.
+	// bad metric, gauge shouldn't have _total
+	ch <- prometheus.MustNewConstMetric(prometheus.NewDesc( //@ diag(re`non-counter metrics should not have`)
+		prometheus.BuildFQName("foo", "bar", "total"),
+		"Number of expected replicas for the object.",
+		[]string{
+			"namespace",
+			"name",
+		}, nil), prometheus.GaugeValue, 1)
+
+	// We skip linting these case when metric name is not set.
+	promauto.With(nil).NewCounter(prometheus.CounterOpts{})
+	promauto.With(nil).NewCounterVec(prometheus.CounterOpts{}, nil)
+}
+
+func newDesc(subsystem, name, help string) *prometheus.Desc {
+	return prometheus.NewDesc(
+		prometheus.BuildFQName("foo", subsystem, name),
+		help, nil, nil,
+	)
+}
+-- strict/strict.go --
+package strict
+
+import "github.com/prometheus/client_golang/prometheus"
+
+func descOf() *prometheus.Desc { return nil }
+
+func Collect(ch chan<- prometheus.Metric) {
+	ch <- prometheus.MustNewConstMetric(descOf(), prometheus.GaugeValue, 1)
+}

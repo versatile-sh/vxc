@@ -1,0 +1,52 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity varnamelen
+summary: varnamelen ignore-chan-recv-ok is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+  settings:
+    varnamelen:
+      ignore-chan-recv-ok: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-chanrecv/chanrecv.go --
+package chanrecv
+
+import "fmt"
+
+func F(ch chan int) {
+	value, ok := <-ch
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(value, ok)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-chanrecv/chanrecv.go:6:2: variable name 'ok' is too short for the scope of its usage (varnamelen)
+	value, ok := <-ch
+	^
+1 issues:
+* varnamelen: 1

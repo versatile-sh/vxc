@@ -43,9 +43,46 @@ import (
 
 var _ = fmt.Sprint(a.V + b.V)
 -- @recorded --
-class: findings
+exit: 1
 x-orders/orders.go:4:1: File is not properly formatted (gci)
 	"fmt"
 ^
 1 issues:
 * gci: 1
+-- @recorded/fmt/x-orders/orders.go --
+package orders
+
+import (
+	"example.com/m/x-orders/a"
+	"example.com/m/x-orders/b"
+	"fmt"
+)
+
+var _ = fmt.Sprint(a.V + b.V)
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-orders/orders.go:7:1: File is not properly formatted (gci)
+
+^
+1 issues:
+* gci: 1
+-- @base/fmt/x-orders/orders.go --
+package orders
+
+import (
+	"fmt"
+
+	"example.com/m/x-orders/a"
+	"example.com/m/x-orders/b"
+)
+
+var _ = fmt.Sprint(a.V + b.V)

@@ -1,0 +1,49 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity nolintlint
+summary: nolintlint allow-no-explanation[]=usestdlibvars is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      allow-no-explanation:
+          - usestdlibvars
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-nusestdlibvars/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:usestdlibvars
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-nusestdlibvars/n.go:4:11: directive `//nolint:usestdlibvars` should provide explanation such as `//nolint:usestdlibvars // this is why` (nolintlint)
+	return 1 //nolint:usestdlibvars
+	         ^
+1 issues:
+* nolintlint: 1

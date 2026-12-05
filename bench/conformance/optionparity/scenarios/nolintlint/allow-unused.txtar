@@ -1,0 +1,51 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity nolintlint
+summary: nolintlint allow-unused is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      allow-unused: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-general/general.go --
+package general
+
+import "fmt"
+
+func A() {
+	fmt.Println("1") //nolint:lll
+	fmt.Println("2") //nolint // because
+	fmt.Println("3") //nolint:all // because
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-general/general.go:7:19: directive `//nolint // because` is unused (nolintlint)
+	fmt.Println("2") //nolint // because
+	                 ^
+x-general/general.go:8:19: directive `//nolint:all // because` is unused (nolintlint)
+	fmt.Println("3") //nolint:all // because
+	                 ^
+2 issues:
+* nolintlint: 2

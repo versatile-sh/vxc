@@ -52,7 +52,7 @@ func fn3() {
 	}
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-range/range.go:5:2: missing whitespace above this line (too many statements above range) (wsl_v5)
 	b := []int{} // want `missing whitespace above this line \(too many statements above range\)`
 	^
@@ -64,3 +64,17 @@ repo-default_config-range/range.go:27:2: missing whitespace above this line (inv
 	^
 3 issues:
 * wsl_v5: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

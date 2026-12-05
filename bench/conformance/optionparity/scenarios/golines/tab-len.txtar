@@ -1,0 +1,69 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity golines
+summary: golines tab-len is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [golines]
+  settings:
+    golines:
+      tab-len: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-tablen/tablen.go --
+package tablen
+
+import "fmt"
+
+func F(a, b bool) {
+	if a {
+		if b {
+			fmt.Println("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccc", "dd")
+		}
+	}
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [golines]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-tablen/tablen.go:8:1: File is not properly formatted (golines)
+			fmt.Println("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccc", "dd")
+^
+1 issues:
+* golines: 1
+-- @base/fmt/x-tablen/tablen.go --
+package tablen
+
+import "fmt"
+
+func F(a, b bool) {
+	if a {
+		if b {
+			fmt.Println(
+				"aaaaaaaaaaaaaaaaaaaa",
+				"bbbbbbbbbbbbbbbbbbbb",
+				"cccccccccccccccccccc",
+				"dd",
+			)
+		}
+	}
+}

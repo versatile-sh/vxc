@@ -83,5 +83,26 @@ func cuddledUsed(ch1 chan struct{}) {
 	}
 }
 -- @recorded --
-class: clean
+exit: 0
 0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-select/select.go:22:2: missing whitespace above this line (no shared variables above select) (wsl_v5)
+	select { // want `missing whitespace above this line \(no shared variables above select\)`
+	^
+repo-default_config-select/select.go:53:2: missing whitespace above this line (too many statements above select) (wsl_v5)
+	select {
+	^
+2 issues:
+* wsl_v5: 2

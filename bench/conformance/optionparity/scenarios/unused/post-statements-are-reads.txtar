@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity unused
+summary: unused post-statements-are-reads is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+  settings:
+    unused:
+      field-writes-are-uses: false
+      post-statements-are-reads: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-poststmt/poststmt.go --
+package poststmt
+
+type t struct{ n int }
+
+func (p *t) inc() { p.n++ }
+
+func F() any {
+	var x t
+	x.inc()
+	return x
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unused]
+  settings:
+    unused:
+      field-writes-are-uses: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-poststmt/poststmt.go:3:16: field n is unused (unused)
+type t struct{ n int }
+               ^
+1 issues:
+* unused: 1

@@ -1,0 +1,188 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity promlinter
+summary: promlinter disabled-linters[] decoded as golangci-lint does: "Help,MetricUnits"
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require github.com/prometheus/client_golang v1.0.0
+
+replace github.com/prometheus/client_golang => ./_stub/client_golang
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [promlinter]
+  settings:
+    promlinter:
+      disabled-linters: Help,MetricUnits
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/client_golang/go.mod --
+module github.com/prometheus/client_golang
+
+go 1.24
+-- _stub/client_golang/prometheus/prometheus.go --
+// Package prometheus is a type-checking stub of client_golang/prometheus for the promlinter fixture.
+package prometheus
+
+type ValueType int
+
+const (
+	CounterValue ValueType = iota
+	GaugeValue
+)
+
+type Desc struct{}
+
+type Metric interface{}
+
+type Counter interface{}
+
+type CounterVec struct{}
+
+type Gauge interface{}
+
+type Histogram interface{}
+
+type Registry struct{}
+
+type CounterOpts struct {
+	Namespace, Subsystem, Name, Help string
+	ConstLabels                      map[string]string
+}
+
+type GaugeOpts struct {
+	Namespace, Subsystem, Name, Help string
+	ConstLabels                      map[string]string
+}
+
+type HistogramOpts struct {
+	Namespace, Subsystem, Name, Help string
+	ConstLabels                      map[string]string
+	Buckets                          []float64
+}
+
+func NewDesc(fqName, help string, variableLabels []string, constLabels map[string]string) *Desc {
+	return &Desc{}
+}
+
+func BuildFQName(namespace, subsystem, name string) string { return name }
+
+func MustNewConstMetric(desc *Desc, valueType ValueType, value float64, labelValues ...string) Metric {
+	return nil
+}
+
+func NewCounterVec(opts CounterOpts, labelNames []string) *CounterVec { return &CounterVec{} }
+
+func NewCounter(opts CounterOpts) Counter { return nil }
+
+func NewGauge(opts GaugeOpts) Gauge { return nil }
+
+func NewHistogram(opts HistogramOpts) Histogram { return nil }
+
+func NewRegistry() *Registry { return &Registry{} }
+-- _stub/client_golang/prometheus/promauto/promauto.go --
+// Package promauto is a type-checking stub of client_golang/prometheus/promauto for the promlinter fixture.
+package promauto
+
+import "github.com/prometheus/client_golang/prometheus"
+
+type Factory struct{}
+
+func With(reg *prometheus.Registry) *Factory { return &Factory{} }
+
+func (f *Factory) NewCounter(opts prometheus.CounterOpts) prometheus.Counter { return nil }
+
+func (f *Factory) NewCounterVec(opts prometheus.CounterOpts, labelNames []string) *prometheus.CounterVec {
+	return &prometheus.CounterVec{}
+}
+
+func NewCounterVec(opts prometheus.CounterOpts, labelNames []string) *prometheus.CounterVec {
+	return &prometheus.CounterVec{}
+}
+
+func NewCounterFunc(opts prometheus.CounterOpts, function func() float64) prometheus.Counter {
+	return nil
+}
+
+func NewGauge(opts prometheus.GaugeOpts) prometheus.Gauge { return nil }
+
+func NewHistogram(opts prometheus.HistogramOpts) prometheus.Histogram { return nil }
+-- x-rules/rules.go --
+package rules
+
+import "github.com/prometheus/client_golang/prometheus"
+
+var (
+	a = prometheus.NewCounter(prometheus.CounterOpts{Name: "requests", Help: "h"})
+	b = prometheus.NewCounter(prometheus.CounterOpts{Name: "nohelp_total"})
+	c = prometheus.NewCounter(prometheus.CounterOpts{Name: "wait_milliseconds_total", Help: "h"})
+	d = prometheus.NewGauge(prometheus.GaugeOpts{Name: "app:size", Help: "h"})
+	e = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queueSize", Help: "h"})
+	f = prometheus.NewGauge(prometheus.GaugeOpts{Name: "latency_histogram_seconds", Help: "h"})
+	g = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queue_count", Help: "h"})
+	h = prometheus.NewGauge(prometheus.GaugeOpts{Name: "wait_ms", Help: "h"})
+)
+-- @recorded --
+exit: 1
+x-rules/rules.go:6:28: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+	a = prometheus.NewCounter(prometheus.CounterOpts{Name: "requests", Help: "h"})
+	                          ^
+x-rules/rules.go:9:26: Metric: app:size Error: metric names should not contain ':' (promlinter)
+	d = prometheus.NewGauge(prometheus.GaugeOpts{Name: "app:size", Help: "h"})
+	                        ^
+x-rules/rules.go:10:26: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+	e = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queueSize", Help: "h"})
+	                        ^
+x-rules/rules.go:11:26: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+	f = prometheus.NewGauge(prometheus.GaugeOpts{Name: "latency_histogram_seconds", Help: "h"})
+	                        ^
+x-rules/rules.go:12:26: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+	g = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queue_count", Help: "h"})
+	                        ^
+x-rules/rules.go:13:26: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+	h = prometheus.NewGauge(prometheus.GaugeOpts{Name: "wait_ms", Help: "h"})
+	                        ^
+6 issues:
+* promlinter: 6
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [promlinter]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-rules/rules.go:6:28: Metric: requests Error: counter metrics should have "_total" suffix (promlinter)
+	a = prometheus.NewCounter(prometheus.CounterOpts{Name: "requests", Help: "h"})
+	                          ^
+x-rules/rules.go:7:28: Metric: nohelp_total Error: no help text (promlinter)
+	b = prometheus.NewCounter(prometheus.CounterOpts{Name: "nohelp_total"})
+	                          ^
+x-rules/rules.go:8:28: Metric: wait_milliseconds_total Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+	c = prometheus.NewCounter(prometheus.CounterOpts{Name: "wait_milliseconds_total", Help: "h"})
+	                          ^
+x-rules/rules.go:9:26: Metric: app:size Error: metric names should not contain ':' (promlinter)
+	d = prometheus.NewGauge(prometheus.GaugeOpts{Name: "app:size", Help: "h"})
+	                        ^
+x-rules/rules.go:10:26: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+	e = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queueSize", Help: "h"})
+	                        ^
+x-rules/rules.go:11:26: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+	f = prometheus.NewGauge(prometheus.GaugeOpts{Name: "latency_histogram_seconds", Help: "h"})
+	                        ^
+x-rules/rules.go:12:26: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+	g = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queue_count", Help: "h"})
+	                        ^
+x-rules/rules.go:13:26: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+	h = prometheus.NewGauge(prometheus.GaugeOpts{Name: "wait_ms", Help: "h"})
+	                        ^
+8 issues:
+* promlinter: 8

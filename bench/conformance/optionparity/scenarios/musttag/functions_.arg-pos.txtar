@@ -1,6 +1,6 @@
 tool: vxlint
 peers: golangci-lint
-category: success
+category: finding
 tags: read-through option-parity musttag
 summary: musttag functions[].arg-pos is live
 -- go.mod --
@@ -15,7 +15,7 @@ linters:
   settings:
     musttag:
       functions:
-          - arg-pos: 0
+          - arg-pos: 1
             name: example.com/m/x-enc.Encode
             tag: enc
 issues:
@@ -35,5 +35,25 @@ func F() {
 	Encode("x", user)
 }
 -- @recorded --
-class: clean
+exit: 1
+x-enc/enc.go:11:14: the given struct should be annotated with the `enc` tag (musttag)
+	Encode("x", user)
+	            ^
+1 issues:
+* musttag: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [musttag]
+  settings:
+    musttag:
+      functions:
+          - name: example.com/m/x-enc.Encode
+            tag: enc
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
 0 issues.

@@ -1,0 +1,54 @@
+One package per wsl_v5 check that only refines another or needs a statement the upstream fixtures lack: a define
+cuddled with an assignment, an assignment cuddled with a call that shares a variable, an if cuddled with two
+statements, an increment after a call, and an append after an unrelated assignment.
+-- exclusive/a.go --
+package exclusive
+
+func F() (int, int) {
+	a := 1
+	b := 2
+	a = 3
+	return a, b
+}
+-- assignexpr/a.go --
+package assignexpr
+
+type T struct{}
+
+func (T) Fn1() {}
+
+func (T) Fn2() int { return 0 }
+
+func F(t1 T) int {
+	t1.Fn1()
+	x := t1.Fn2()
+	return x
+}
+-- cuddlegroup/a.go --
+package cuddlegroup
+
+func F() bool {
+	a := 1
+	b := 2
+	if a > b {
+		return true
+	}
+	return false
+}
+-- incdec/a.go --
+package incdec
+
+func F() int {
+	x := 0
+	println()
+	x++
+	return x
+}
+-- appends/a.go --
+package appends
+
+func F(s []int) []int {
+	y := 1
+	s = append(s, 2)
+	return append(s, y)
+}

@@ -215,10 +215,26 @@ func whitespace() {
 
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-with_config-disable_all/disable.go:190:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
 ^
 repo-with_config-disable_all/disable.go:192:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
 ^
 2 issues:
 * wsl_v5: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

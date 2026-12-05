@@ -1,0 +1,48 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity grouper
+summary: grouper var-require-single-var is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+  settings:
+    grouper:
+      var-require-single-var: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-varsingle/a.go --
+package varsingle
+
+var (
+	a = 1
+)
+
+var (
+	b = 2
+)
+-- @recorded --
+exit: 1
+x-varsingle/a.go:7:1: should only use a single global 'var' declaration, 2 found (grouper)
+var (
+^
+1 issues:
+* grouper: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -20,26 +20,51 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-assign_expr/assign_expr.go --
-package testpkg
+-- x-assignexpr/a.go --
+package assignexpr
 
-type SomeT int
+type T struct{}
 
-func (SomeT) Fn() int {
-	return 1
-}
+func (T) Fn1() {}
 
-func assignAndCall(t1 SomeT) {
-	t1.Fn()
-	x := t1.Fn() // want `missing whitespace above this line \(invalid statement above assign\)`
-	t1.Fn()
+func (T) Fn2() int { return 0 }
 
-	_ = x
+func F(t1 T) int {
+	t1.Fn1()
+	x := t1.Fn2()
+	return x
 }
 -- @recorded --
-class: findings
-repo-with_config-assign_expr/assign_expr.go:10:9: missing whitespace below this line (after-expr) (wsl_v5)
-	t1.Fn()
-	       ^
-1 issues:
-* wsl_v5: 1
+exit: 1
+x-assignexpr/a.go:10:10: missing whitespace below this line (after-expr) (wsl_v5)
+	t1.Fn1()
+	        ^
+x-assignexpr/a.go:12:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return x
+	^
+2 issues:
+* wsl_v5: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-assignexpr/a.go:10:10: missing whitespace below this line (after-expr) (wsl_v5)
+	t1.Fn1()
+	        ^
+x-assignexpr/a.go:11:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x := t1.Fn2()
+	^
+x-assignexpr/a.go:12:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return x
+	^
+3 issues:
+* wsl_v5: 3

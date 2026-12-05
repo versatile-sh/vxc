@@ -28,9 +28,31 @@ func F() (n int, err error) {
 	return
 }
 -- @recorded --
-class: findings
+exit: 1
 x-returns/returns.go:5:1: File is not properly formatted (gofumpt)
 	return
 ^
 1 issues:
 * gofumpt: 1
+-- @recorded/fmt/x-returns/returns.go --
+package returns
+
+func F() (n int, err error) {
+	n = 1
+	return n, err
+}
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      extra: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

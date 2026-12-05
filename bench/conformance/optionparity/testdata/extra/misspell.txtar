@@ -1,0 +1,37 @@
+One misspelling per package: British and American spellings for locale, the extra-words typos, a word of
+ignore-rules, and a misspelling in a string and in an identifier for mode.
+-- british/british.go --
+package british
+
+// Colour is a British spelling.
+var Colour = 1
+-- american/american.go --
+package american
+
+// Color is an American spelling.
+var Color = 1
+-- iff/iff.go --
+package iff
+
+// F returns true iff x is set.
+func F(x bool) bool { return x }
+-- cancelation/cancelation.go --
+package cancelation
+
+// F handles a cancelation.
+func F() {}
+-- comment/comment.go --
+package comment
+
+// F checks the langauge.
+func F() {}
+-- str/str.go --
+package str
+
+var S = "the langauge"
+-- ident/ident.go --
+package ident
+
+var langauge = 1
+
+var _ = langauge

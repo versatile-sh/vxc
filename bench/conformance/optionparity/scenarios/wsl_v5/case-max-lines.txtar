@@ -71,7 +71,7 @@ func fn4(in any) {
 	}
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-type_switch/type_switch.go:21:2: missing whitespace above this line (no shared variables above type-switch) (wsl_v5)
 	switch a.(type) { // want `missing whitespace above this line \(no shared variables above type-switch\)`
 	^
@@ -86,3 +86,21 @@ repo-default_config-type_switch/type_switch.go:47:9: missing whitespace below th
 		      ^
 4 issues:
 * wsl_v5: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-type_switch/type_switch.go:21:2: missing whitespace above this line (no shared variables above type-switch) (wsl_v5)
+	switch a.(type) { // want `missing whitespace above this line \(no shared variables above type-switch\)`
+	^
+repo-default_config-type_switch/type_switch.go:44:2: missing whitespace above this line (too many statements above type-switch) (wsl_v5)
+	b := Fn() // want `missing whitespace above this line \(too many statements above type-switch\)`
+	^
+2 issues:
+* wsl_v5: 2

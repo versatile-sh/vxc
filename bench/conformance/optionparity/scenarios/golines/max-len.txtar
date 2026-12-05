@@ -1,0 +1,56 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity golines
+summary: golines max-len is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [golines]
+  settings:
+    golines:
+      max-len: 40
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-maxlen/maxlen.go --
+package maxlen
+
+import "fmt"
+
+var X = fmt.Sprintf("%s %s", "aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb")
+-- @recorded --
+exit: 1
+x-maxlen/maxlen.go:5:1: File is not properly formatted (golines)
+var X = fmt.Sprintf("%s %s", "aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb")
+^
+1 issues:
+* golines: 1
+-- @recorded/fmt/x-maxlen/maxlen.go --
+package maxlen
+
+import "fmt"
+
+var X = fmt.Sprintf(
+	"%s %s",
+	"aaaaaaaaaaaaaaaaaaaa",
+	"bbbbbbbbbbbbbbbbbbbb",
+)
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [golines]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

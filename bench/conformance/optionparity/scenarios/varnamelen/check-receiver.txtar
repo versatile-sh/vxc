@@ -1,0 +1,53 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity varnamelen
+summary: varnamelen check-receiver is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+  settings:
+    varnamelen:
+      check-receiver: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-receiver/receiver.go --
+package receiver
+
+import "fmt"
+
+type R struct{}
+
+func (r R) M() {
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(r)
+}
+-- @recorded --
+exit: 1
+x-receiver/receiver.go:7:7: parameter name 'r' is too short for the scope of its usage (varnamelen)
+func (r R) M() {
+      ^
+1 issues:
+* varnamelen: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

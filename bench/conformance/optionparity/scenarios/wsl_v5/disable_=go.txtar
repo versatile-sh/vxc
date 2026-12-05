@@ -162,7 +162,7 @@ func fn6(a, b, c int) {
 	}()
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-with_config-whole_block/block.go:7:2: missing whitespace above this line (no shared variables above if) (wsl_v5)
 	if true {
 	^
@@ -228,3 +228,87 @@ repo-with_config-whole_block/block.go:138:3: missing whitespace above this line 
 		^
 21 issues:
 * wsl_v5: 21
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-with_config-whole_block/block.go:7:2: missing whitespace above this line (no shared variables above if) (wsl_v5)
+	if true {
+	^
+repo-with_config-whole_block/block.go:11:4: missing whitespace above this line (no shared variables above if) (wsl_v5)
+			if true { // want `missing whitespace above this line \(no shared variables above if\)`
+			^
+repo-with_config-whole_block/block.go:13:5: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+				x++
+				^
+repo-with_config-whole_block/block.go:34:2: missing whitespace above this line (no shared variables above if) (wsl_v5)
+	if true {
+	^
+repo-with_config-whole_block/block.go:43:2: missing whitespace above this line (no shared variables above if) (wsl_v5)
+	if true {
+	^
+repo-with_config-whole_block/block.go:54:2: missing whitespace above this line (no shared variables above range) (wsl_v5)
+	for range make([]int, 10) {
+	^
+repo-with_config-whole_block/block.go:63:2: missing whitespace above this line (no shared variables above range) (wsl_v5)
+	for range make([]int, 10) { // want `missing whitespace above this line \(no shared variables above range\)`
+	^
+repo-with_config-whole_block/block.go:72:2: missing whitespace above this line (no shared variables above for) (wsl_v5)
+	for i := 0; i < 3; i++ {
+	^
+repo-with_config-whole_block/block.go:81:2: missing whitespace above this line (no shared variables above for) (wsl_v5)
+	for i := 0; i < 3; i++ { // want `missing whitespace above this line \(no shared variables above for\)`
+	^
+repo-with_config-whole_block/block.go:92:2: missing whitespace above this line (no shared variables above switch) (wsl_v5)
+	switch {
+	^
+repo-with_config-whole_block/block.go:95:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+repo-with_config-whole_block/block.go:98:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a--
+		^
+repo-with_config-whole_block/block.go:102:2: missing whitespace above this line (no shared variables above switch) (wsl_v5)
+	switch { // want `missing whitespace above this line \(no shared variables above switch\)`
+	^
+repo-with_config-whole_block/block.go:105:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+repo-with_config-whole_block/block.go:108:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a--
+		^
+repo-with_config-whole_block/block.go:114:2: missing whitespace above this line (no shared variables above go) (wsl_v5)
+	go func() {
+	^
+repo-with_config-whole_block/block.go:116:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+repo-with_config-whole_block/block.go:120:2: missing whitespace above this line (no shared variables above go) (wsl_v5)
+	go func() { // want `missing whitespace above this line \(no shared variables above go\)`
+	^
+repo-with_config-whole_block/block.go:122:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+repo-with_config-whole_block/block.go:128:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func() {
+	^
+repo-with_config-whole_block/block.go:131:4: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+			a++
+			^
+repo-with_config-whole_block/block.go:136:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func() { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-with_config-whole_block/block.go:138:3: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+		a++
+		^
+23 issues:
+* wsl_v5: 23

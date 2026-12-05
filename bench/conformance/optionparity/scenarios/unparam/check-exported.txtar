@@ -1,0 +1,44 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity unparam
+summary: unparam check-exported is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unparam]
+  settings:
+    unparam:
+      check-exported: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-exported/exported.go --
+package exported
+
+func Exported(a, b int) int {
+	return a + 1
+}
+-- @recorded --
+exit: 1
+x-exported/exported.go:3:18: Exported - b is unused (unparam)
+func Exported(a, b int) int {
+                 ^
+1 issues:
+* unparam: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unparam]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
