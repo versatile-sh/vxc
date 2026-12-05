@@ -1,0 +1,32 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: tagliatelle native read-through
+summary: setting extended-goSnake
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+        extended-rules:
+          json:
+            case: goSnake
+            extra-initialisms: true
+  exclusions:
+    generated: disable
+-- a.go --
+package m
+
+// T is a struct.
+type T struct {
+	APIKey string `json:"api_key"`
+	HTTPURL string `json:"HttpUrl"`
+	Other  string `json:"other_thing"`
+}

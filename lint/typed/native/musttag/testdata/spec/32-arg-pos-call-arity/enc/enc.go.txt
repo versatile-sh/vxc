@@ -1,0 +1,7 @@
+package enc
+
+func Variadic(a any, rest ...any) {}
+
+func Two(a, b any) {}
+
+func Pair() (any, any) { return nil, nil }

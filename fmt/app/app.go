@@ -343,7 +343,10 @@ func golangciFormatters(cwd, top string) (*config.Config, string, error) {
 		return nil, "", err
 	}
 	c, err := config.Parse([]byte(res.Config))
-	return c, "golangci-lint config, formatters read natively: " + path, err
+	if err != nil {
+		return nil, "", err
+	}
+	return c, "golangci-lint config, formatters read natively: " + path, golangciLocalModule(c, cwd)
 }
 
 func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn bool) (*format.Pipeline, error) {
@@ -374,6 +377,7 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn b
 			Cfg: gciconfig.BoolConfig{NoInlineComments: s.Gci.NoInlineComments, NoPrefixComments: s.Gci.NoPrefixComments,
 				CustomOrder: s.Gci.CustomOrder, NoLexOrder: s.Gci.NoLexOrder},
 			SectionStrings: sections,
+			ModPath:        s.Gci.LocalModule,
 		}
 		parsed, err := yc.Parse()
 		if err != nil {

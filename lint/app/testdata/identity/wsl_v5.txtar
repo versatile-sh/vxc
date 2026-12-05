@@ -1,0 +1,18 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func F(x int) int {
+	y := x
+	z := y + 1
+	if z > 0 {
+		return z
+	}
+
+	return 0
+}
+-- expected --
+a.go:5:2: missing whitespace above this line (too many statements above if) (wsl_v5)

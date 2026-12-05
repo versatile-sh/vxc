@@ -117,6 +117,10 @@ linters:
       - path: '(^|/)(typed/(node|listcache|load|demandscan|lazyparse)|app/typed|typedapi/typedapi)\.go$'
         linters: [gosec]
         text: 'G(204|304)'
+      # The exhaustruct_v5 port reads the Go file a dependency's struct or field was declared in, for its directives.
+      - path: '(^|/)exhaustructv5/internal/astutil/fileparser\.go$'
+        linters: [gosec]
+        text: 'G304'
       # The goimports resolver reads the Go files of the package directories it resolves an import against.
       - path: '(^|/)goimports/source_vx\.go$'
         linters: [gosec]

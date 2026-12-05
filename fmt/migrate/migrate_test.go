@@ -293,3 +293,37 @@ func TestMigrateV1PlainGofmtKeepsOnlyTheDefaultDirs(t *testing.T) {
 		t.Errorf("paths %v: golangci-lint migrate writes exclude-dirs only when a formatter is enabled, the default dirs always", cfg.Exclusions.Paths)
 	}
 }
+
+func TestMigrateDropsTheGciKeysGolangciLintV2DoesNotRead(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", "version: \"2\"\nformatters:\n  enable: [gci]\n  settings:\n    gci:\n      skip-generated: false\n      sections: [standard, default]\n      custom-order: true\n")
+	res, err := migrate.Migrate(migrate.Find(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Parse([]byte(res.Config))
+	if err != nil || !cfg.Settings.Gci.CustomOrder || len(cfg.Settings.Gci.Sections) != 2 {
+		t.Fatalf("gci settings lost: %+v %v", cfg, err)
+	}
+	var notes []string
+	for _, n := range res.Notes {
+		if strings.HasPrefix(n.Setting, "settings.gci") {
+			notes = append(notes, n.Status+" "+n.Setting)
+		}
+	}
+	if want := []string{"migrated settings.gci.skip-generated", "migrated settings.gci"}; !slices.Equal(notes, want) {
+		t.Errorf("notes = %v, want %v", notes, want)
+	}
+}
+
+func TestMigrateV1KeepsAnUnreadGciKeyPartial(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", "linters:\n  enable: [gci]\nlinters-settings:\n  gci:\n    skip-generated: false\n")
+	res, err := migrate.Migrate(migrate.Find(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(res.Notes, func(n migrate.Note) bool { return n.Status == "partial" && n.Setting == "settings.gci" }) {
+		t.Errorf("notes = %+v, want settings.gci partial", res.Notes)
+	}
+}

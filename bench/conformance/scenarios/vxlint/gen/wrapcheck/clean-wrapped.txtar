@@ -1,0 +1,27 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: wrapcheck hosted
+args: -rules none -typed wrapcheck
+summary: an error wrapped with fmt.Errorf
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+-- a.go --
+package m
+
+import (
+	"fmt"
+	"os"
+)
+
+func F() error {
+	_, err := os.Open("x")
+	return fmt.Errorf("open: %w", err)
+}

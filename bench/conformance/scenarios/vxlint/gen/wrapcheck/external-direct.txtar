@@ -1,0 +1,23 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wrapcheck hosted
+args: -rules none -typed wrapcheck
+summary: a call into another package returned directly
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+-- a.go --
+package m
+
+import "os"
+
+func F() error {
+	return os.Remove("x")
+}

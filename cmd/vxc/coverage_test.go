@@ -26,7 +26,7 @@ func TestMigratePrintsTheReport(t *testing.T) {
 	if code := run([]string{"migrate", golangciDir(t, lossy)}, strings.NewReader(""), &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
-	for _, want := range []string{"Migrated (1)\n  gochecknoinits -> no-init", "Unsupported: keep running the original linter for these", "  musttag: keep running golangci-lint for it", "migrated  gofmt", "unsupported  swaggo"} {
+	for _, want := range []string{"Migrated (2)\n  gochecknoinits -> no-init\n  musttag -> typed: musttag", "Unsupported: keep running the original linter for these", "  swaggo: formatter: delegated to golangci-lint", "migrated  gofmt", "unsupported  swaggo"} {
 		if !strings.Contains(errOut.String(), want) {
 			t.Errorf("stderr lacks %q:\n%s", want, errOut.String())
 		}
@@ -42,7 +42,7 @@ func TestMigrateNeverSaysToDeleteAGolangciConfigItDoesNotCover(t *testing.T) {
 	if code := run([]string{"migrate", "-write", dir}, strings.NewReader(""), &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
-	if strings.Contains(errOut.String(), "can be deleted") || !strings.Contains(errOut.String(), "keep "+filepath.Join(dir, ".golangci.yml")+" and run golangci-lint for what vxc.yml does not carry: swaggo, musttag") {
+	if strings.Contains(errOut.String(), "can be deleted") || !strings.Contains(errOut.String(), "keep "+filepath.Join(dir, ".golangci.yml")+" and run golangci-lint for what vxc.yml does not carry: swaggo") {
 		t.Fatalf("stderr:\n%s", errOut.String())
 	}
 	clean := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [gofmt]\n")
@@ -55,15 +55,15 @@ func TestMigrateNeverSaysToDeleteAGolangciConfigItDoesNotCover(t *testing.T) {
 func TestMigrateStrictFailsWhenCoverageWouldBeLost(t *testing.T) {
 	dir := golangciDir(t, lossy)
 	var out, errOut bytes.Buffer
-	if code := run([]string{"migrate", "-strict", "-write", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "-strict: vxc.yml would not carry swaggo, musttag; nothing written") {
+	if code := run([]string{"migrate", "-strict", "-write", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "-strict: vxc.yml would not carry swaggo; nothing written") {
 		t.Fatalf("exit %d\n%s", code, errOut.String())
 	}
 	if _, err := os.Stat(filepath.Join(dir, "vxc.yml")); err == nil {
 		t.Fatal("-strict must write nothing when coverage would be lost")
 	}
-	only := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [musttag]\n")
+	only := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [swaggo]\n")
 	errOut.Reset()
-	if code := run([]string{"migrate", only}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "musttag: keep running golangci-lint for it") || !strings.Contains(errOut.String(), "does not carry: musttag") {
+	if code := run([]string{"migrate", only}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "swaggo: formatter: delegated to golangci-lint") || !strings.Contains(errOut.String(), "does not carry: swaggo") {
 		t.Fatalf("a config whose only linter vxc lacks still reports it: exit %d\n%s", code, errOut.String())
 	}
 	errOut.Reset()
@@ -138,9 +138,9 @@ func TestMigrateCountsAnUnsupportedSettingAsNotCarried(t *testing.T) {
 }
 
 func TestMigrateStrictFailsWhenNothingIsSupported(t *testing.T) {
-	dir := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [musttag]\nformatters:\n  enable: [swaggo]\n")
+	dir := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [swaggo]\n")
 	var out, errOut bytes.Buffer
-	if code := run([]string{"migrate", "-strict", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "would not carry swaggo, musttag") {
+	if code := run([]string{"migrate", "-strict", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "would not carry swaggo") {
 		t.Fatalf("-strict: exit %d, want 3\n%s", code, errOut.String())
 	}
 	errOut.Reset()

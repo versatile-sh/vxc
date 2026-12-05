@@ -1,0 +1,27 @@
+package m
+
+import (
+	"encoding/json"
+	"net/url"
+	"sync"
+	"time"
+)
+
+type Event struct {
+	At   time.Time `json:"at"`
+	Wait time.Duration
+	URL  *url.URL
+}
+
+type Locked struct {
+	mu sync.Mutex
+	M  sync.Mutex `json:"m"`
+}
+
+func Run(u url.URL, t time.Time, l Locked, e Event) {
+	_, _ = json.Marshal(u)
+	_, _ = json.Marshal(t)
+	_, _ = json.Marshal(l)
+	_, _ = json.Marshal(e)
+	_, _ = json.Marshal(&u)
+}

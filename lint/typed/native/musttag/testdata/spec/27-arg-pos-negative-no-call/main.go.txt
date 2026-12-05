@@ -1,0 +1,9 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+func Run() {
+	_ = json.Unmarshal(nil, &Bare{})
+}

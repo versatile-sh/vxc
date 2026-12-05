@@ -4,7 +4,7 @@ description: "Every golangci-lint linter vxlint runs, native or hosted, with its
 source: "lint/coverage"
 ---
 
-vxlint runs 109 of the linters of golangci-lint 2.15.0: 49 native, written for vxlint, and 60 hosted, whose upstream analyzers run unmodified. Each linter keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working. A linter with several checks lists them on its own page.
+vxlint runs 115 of the linters of golangci-lint 2.15.0: 55 native, written for vxlint, and 60 hosted, whose upstream analyzers run unmodified. Each linter keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working. A linter with several checks lists them on its own page.
 
 ## All linters
 
@@ -35,6 +35,7 @@ vxlint runs 109 of the linters of golangci-lint 2.15.0: 49 native, written for v
 | `errorlint` | Flags error comparisons, type assertions and `fmt.Errorf` verbs that break on wrapped errors. | Hosted |  | [codeberg.org/polyfloyd/go-errorlint](https://pkg.go.dev/codeberg.org/polyfloyd/go-errorlint) | MIT |
 | `exhaustive` | Flags `switch` statements over an enum that miss a member. | Native |  | [github.com/nishanths/exhaustive](https://pkg.go.dev/github.com/nishanths/exhaustive) | BSD-3-Clause |
 | `exhaustruct` (deprecated) | Flags struct literals that leave fields unset. | Hosted |  | [dev.gaijin.team/go/exhaustruct/v4](https://pkg.go.dev/dev.gaijin.team/go/exhaustruct/v4) | MIT |
+| `exhaustruct_v5` | Flags struct literals that leave required fields unset, with `//exhaustruct:` directives to opt types, literals and fields in or out. | Native |  | [dev.gaijin.team/go/exhaustruct/v5](https://pkg.go.dev/dev.gaijin.team/go/exhaustruct/v5) | MIT |
 | `exptostd` | Flags `golang.org/x/exp` functions that the standard library now provides. | Hosted |  | [github.com/ldez/exptostd](https://pkg.go.dev/github.com/ldez/exptostd) | Apache-2.0 |
 | `fatcontext` | Flags contexts that are nested again on every loop pass or in function literals. | Hosted |  | [go.augendre.info/fatcontext](https://pkg.go.dev/go.augendre.info/fatcontext) | MIT |
 | `forbidigo` | Flags uses of identifiers that a pattern list forbids. | Hosted |  | [github.com/ashanbrown/forbidigo/v2](https://pkg.go.dev/github.com/ashanbrown/forbidigo/v2) | Apache-2.0 |
@@ -78,6 +79,7 @@ vxlint runs 109 of the linters of golangci-lint 2.15.0: 49 native, written for v
 | `misspell` | Flags common English misspellings in comments and strings. | Native |  | [github.com/golangci/misspell](https://pkg.go.dev/github.com/golangci/misspell) | MIT |
 | `mnd` | Flags magic numbers. | Hosted |  | [github.com/tommy-muehle/go-mnd/v2](https://pkg.go.dev/github.com/tommy-muehle/go-mnd/v2) | MIT |
 | `modernize` | Suggests newer Go constructs and standard library calls in place of older code. | Native |  | [golang.org/x/tools](https://pkg.go.dev/golang.org/x/tools) | BSD-3-Clause |
+| `musttag` | Flags structs passed to encoding functions whose exported fields lack the struct tag of that format. | Native |  | [go-simpler.org/musttag](https://pkg.go.dev/go-simpler.org/musttag) | MPL-2.0 |
 | `nakedret` | Flags naked returns in functions longer than a limit. | Hosted |  | [github.com/alexkohler/nakedret/v2](https://pkg.go.dev/github.com/alexkohler/nakedret/v2) | MIT |
 | `nestif` | Flags deeply nested `if` statements. | Hosted |  | [github.com/nakabonne/nestif](https://pkg.go.dev/github.com/nakabonne/nestif) | BSD-2-Clause |
 | `nilerr` | Flags functions that return `nil` when an error was just checked as non-nil. | Native |  | [github.com/gostaticanalysis/nilerr](https://pkg.go.dev/github.com/gostaticanalysis/nilerr) | MIT |
@@ -104,6 +106,7 @@ vxlint runs 109 of the linters of golangci-lint 2.15.0: 49 native, written for v
 | `sqlclosecheck` | Flags `sql.Rows` and prepared statements that are never closed. | Native |  | [github.com/ryanrolds/sqlclosecheck](https://pkg.go.dev/github.com/ryanrolds/sqlclosecheck) | MIT |
 | [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Runs the Staticcheck suite of bug, simplification, style and quick-fix checks. | Hosted | [160](/docs/guide/linter/linters/staticcheck) | [honnef.co/go/tools](https://pkg.go.dev/honnef.co/go/tools) | MIT |
 | `tagalign` | Checks that struct tags are aligned and sorted. | Hosted |  | [github.com/4meepo/tagalign](https://pkg.go.dev/github.com/4meepo/tagalign) | MIT |
+| `tagliatelle` | Checks that struct tag names follow a naming convention, such as camelCase for `json`. | Native |  | [github.com/ldez/tagliatelle](https://pkg.go.dev/github.com/ldez/tagliatelle) | Apache-2.0 |
 | `testableexamples` | Flags example functions that have no expected output. | Hosted |  | [github.com/maratori/testableexamples](https://pkg.go.dev/github.com/maratori/testableexamples) | MIT |
 | `testifylint` | Flags misuse of the `testify` assertion library. | Hosted |  | [github.com/Antonboom/testifylint](https://pkg.go.dev/github.com/Antonboom/testifylint) | MIT |
 | `testpackage` | Requires tests to live in a separate `_test` package. | Native |  | [github.com/maratori/testpackage](https://pkg.go.dev/github.com/maratori/testpackage) | MIT |
@@ -118,7 +121,10 @@ vxlint runs 109 of the linters of golangci-lint 2.15.0: 49 native, written for v
 | `varnamelen` | Flags variable names too short for the size of their scope. | Native |  | [github.com/blizzy78/varnamelen](https://pkg.go.dev/github.com/blizzy78/varnamelen) | MIT |
 | `wastedassign` | Flags assignments whose value is overwritten before it is read. | Native |  | [github.com/sanposhiho/wastedassign/v2](https://pkg.go.dev/github.com/sanposhiho/wastedassign/v2) | MIT |
 | `whitespace` | Flags needless blank lines at the start and end of blocks. | Native |  | [github.com/ultraware/whitespace](https://pkg.go.dev/github.com/ultraware/whitespace) | MIT |
+| `wrapcheck` | Flags errors returned from another package or an interface without being wrapped. | Native |  | [github.com/tomarrell/wrapcheck/v2](https://pkg.go.dev/github.com/tomarrell/wrapcheck/v2) | MIT |
 | `wsl` (deprecated) | Enforces blank lines between statements of different kinds. | Hosted |  | [github.com/bombsimon/wsl/v4](https://pkg.go.dev/github.com/bombsimon/wsl/v4) | MIT |
+| `wsl_v5` | Enforces blank lines between statements of different kinds, in the rewritten v5 ruleset. | Native |  | [github.com/bombsimon/wsl/v5](https://pkg.go.dev/github.com/bombsimon/wsl/v5) | MIT |
+| `zerologlint` | Flags `zerolog` events that are never sent with `Msg`, `Msgf`, `MsgFunc` or `Send`. | Native |  | [github.com/ykadowak/zerologlint](https://pkg.go.dev/github.com/ykadowak/zerologlint) | MIT |
 
 ## Sources of the descriptions
 

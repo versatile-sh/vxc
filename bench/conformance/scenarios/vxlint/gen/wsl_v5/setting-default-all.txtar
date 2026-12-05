@@ -1,0 +1,31 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wsl_v5 native read-through
+summary: an error check one blank line below its assignment, default all
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+-- a.go --
+package m
+
+import "os"
+
+func F() error {
+	_, err := os.Getwd()
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}

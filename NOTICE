@@ -430,6 +430,25 @@ warnings, which go through log/slog, the print failure of makezero, which panics
 names, and the removal of comments. The licence texts are in lint/typed/native/makezero/LICENSE (the
 upstream notice followed by the Apache License 2.0) and lint/typed/native/spancheck/LICENSE.
 
+lint/typed/native/zerologlint/ is the zerologlint linter of github.com/ykadowak/zerologlint v0.1.5, MIT License, Copyright
+(c) 2023 Yusuke Kadowaki. The checks, the message and the positions are unchanged; vxc changed how it gets the SSA, which
+it builds with buildssa only for a package that has an expression of type github.com/rs/zerolog.Event, the commentmap
+pass it required and never read, which is dropped, the order of the findings, which are reported sorted by position, and
+the removal of comments. Its testdata/src was written by vxc, with a minimal stub of github.com/rs/zerolog. The licence
+text is in lint/typed/native/zerologlint/LICENSE.
+
+lint/typed/native/exhaustructv5/ is the exhaustruct analyzer of dev.gaijin.team/go/exhaustruct/v5 v5.2.0
+(https://github.com/GaijinEntertainment/go-exhaustruct), MIT License, Copyright (c) 2022 Gaijin Entertainment: its
+analyzer package and its internal astutil, cache, directive, pattern and structure packages.
+lint/typed/native/testdata/upstream/exhaustruct_v5/ and lint/typed/native/testdata/extra/exhaustruct_v5/ are its
+analyzer/testdata, with the packages imported under the module path example.com and without the golden files of its
+fixes. The checks, messages and positions are unchanged; changed are the settings, which are the exhaustruct_v5 keys of
+golangci-lint instead of a flag set or a config struct, the processor, which is built on the first run instead of when
+the analyzer is built, the errors of dev.gaijin.team/go/golib/e, which are plain Go errors with the same text, the
+struct tag lookup, which follows reflect.StructTag.Lookup of the Go standard library without importing reflect, and the
+removal of the cache statistics, of the report-full-type-path option golangci-lint does not expose, and of the comments.
+The licence text is in lint/typed/native/exhaustructv5/LICENSE.
+
 github.com/mitchellh/mapstructure v1.5.0 (https://github.com/mitchellh/mapstructure), MIT License, Copyright (c) 2013 Mitchell
 Hashimoto, is linked unmodified into lint/typedapi, which reads the linters.settings of a hosted linter with it, as
 golangci-lint reads them.
@@ -564,6 +583,11 @@ of a package variable, that a node keeps its object and builds its name, kind an
 that no object path is computed, that a file without a //lint: comment builds no comment map, that the comments
 are removed, that sameId, clause_ and node_ are renamed sameID, item and nd (Go naming), and that the test helper
 checkResult calls t.Helper and drops one redundant conversion. The licence text is in lint/typed/native/unused/LICENSE.
+lint/typed/native/wrapcheck/ is the wrapcheck linter of github.com/tomarrell/wrapcheck/v2 v2.13.0
+(https://github.com/tomarrell/wrapcheck), MIT License, Copyright (c) 2020 Tom Arrell. Its module depends on a licence
+the denied-graph gate refuses, so only the analyzer is copied, with its comments removed; it uses github.com/gobwas/glob
+(MIT). The reports, messages and positions are unchanged, and the settings are read as golangci-lint 2.15.0 reads them.
+The licence text is in lint/typed/native/wrapcheck/LICENSE.
 
 MIT License: github.com/Djarvur/go-err113 v0.1.1 (Copyright (c) 2020 Djarvur); github.com/gostaticanalysis/forcetypeassert v0.2.0 (Copyright (c) 2019 GoStaticAnalysis); 4d63.com/gochecknoglobals v0.2.2 (Copyright (c) 2018 Leigh McCulloch); github.com/AlwxSin/noinlineerr v1.0.6 (Copyright (c) 2025 Alwx).
 lint/typed/native/testifylint/LICENSE is the licence of github.com/Antonboom/testifylint v1.6.4 (MIT, Copyright 2022 Anton Telyshev, see the file). The checker registry, its priority order and the enabled-set rules in lint/typed/native/testifylint/testifylint.go follow the upstream analyzer/checkers_factory.go and internal/checkers/checkers_registry.go; the checkers themselves are ported in the follow-up pull requests of a separate change to a separate change.
@@ -573,6 +597,18 @@ lint/typed/native/testdata/upstream/forcetypeassert/ is its testdata/src with th
 diag form and the imports of its own test packages moved under example.com. The comments are stripped and the imports
 point at the copies vxc owns; the reports, messages and positions are unchanged. The licence text is in
 lint/typed/native/forcetypeassert/LICENSE.
+lint/typed/native/tagliatelle/ is the tagliatelle linter of github.com/ldez/tagliatelle v0.8.0
+(https://github.com/ldez/tagliatelle), Apache License 2.0, Copyright 2021 Fernandez Ludovic. The case converters and the rule and override
+lookup are its code, with the radix tree of its overrides replaced by a longest-prefix match over the same keys, the
+reflect struct-tag lookup replaced by a hand-written one with the same grammar, and the comments removed: the
+reports, messages and positions are unchanged. The licence text is in lint/typed/native/tagliatelle/LICENSE.
+lint/typed/native/wslv5/ is the wsl linter of github.com/bombsimon/wsl/v5 v5.9.0 (https://github.com/bombsimon/wsl),
+MIT License, Copyright (c) 2018 - 2025 Simon Sawert, and lint/typed/native/wslv5/testdata/ is its testdata/, unchanged;
+wslv5_test.go follows its analyzer_test.go. The checks, messages, positions and fixes are unchanged; changed are that the
+settings come from the wsl_v5 keys of golangci-lint instead of flags (no flag set, no version flag, generated files always
+checked, as golangci-lint configures it), that the findings of a file are reported in position order instead of map
+order, that one issue map is reused across the files of a package, that the comments are removed, and that the
+identifiers are unexported. The licence text is in lint/typed/native/wslv5/LICENSE.
 
 docs/site/content/docs/guide/linter/linters/ is generated from lint/coverage/checks.json, which holds one-line check descriptions taken from the upstreams that vxlint hosts: the titles of staticcheck, honnef.co/go/tools v0.8.2 (MIT License, Copyright (c) 2016 Dominik Honnef), the summaries of go-critic (MIT License), the descriptions of gosec (Apache License 2.0) and the summaries of the go/analysis passes of golang.org/x/tools (BSD 3-Clause, Copyright 2009 The Go Authors). The descriptions of the revive rules and of every linter in the index are written for vxc; no text of golangci-lint (GPL-3.0) is copied.
 

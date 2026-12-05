@@ -62,6 +62,7 @@ var objectReaders = map[string]bool{
 	"unreachable":      true,
 	"unused":           true,
 	"varnamelen":       true,
+	"wrapcheck":        true,
 }
 
 func readsObjects(a *analysis.Analyzer) bool { return objectReaders[a.Name] }

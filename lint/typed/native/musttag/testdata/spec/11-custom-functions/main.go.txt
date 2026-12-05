@@ -1,0 +1,31 @@
+package m
+
+import "example.com/m/enc"
+
+type Bare struct{ A int }
+
+type Tagged struct {
+	A int `yaml:"a" toml:"a" json:"a"`
+}
+
+type OnlyYAML struct {
+	A int `yaml:"a"`
+}
+
+func Run() {
+	var c enc.Codec
+	_ = enc.Encode(Bare{})
+	_ = enc.Encode(Tagged{})
+	_ = enc.Encode(OnlyYAML{})
+	_ = enc.Decode(nil, &Bare{})
+	_ = enc.Decode([]byte("x"), &OnlyYAML{})
+	_ = c.Do(Bare{}, Bare{})
+	_ = c.Do(Bare{}, OnlyYAML{})
+	_ = (&c).Do(nil, OnlyYAML{})
+	c.Val(OnlyYAML{})
+	c.Val(Tagged{})
+	enc.Gen(Bare{})
+	enc.Gen(Tagged{})
+	enc.Gen[Bare](Bare{})
+	enc.Other(Bare{})
+}

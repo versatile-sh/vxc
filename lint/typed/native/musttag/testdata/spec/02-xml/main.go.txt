@@ -1,0 +1,39 @@
+package m
+
+import (
+	"bytes"
+	"encoding/xml"
+	"strings"
+)
+
+type Bare struct {
+	Name string
+}
+
+type Tagged struct {
+	Name string `xml:"name"`
+}
+
+type JSONOnly struct {
+	Name string `json:"name"`
+}
+
+func Encode(b Bare, t Tagged, j JSONOnly) {
+	_, _ = xml.Marshal(b)
+	_, _ = xml.Marshal(t)
+	_, _ = xml.Marshal(j)
+	_, _ = xml.MarshalIndent(b, "", " ")
+	_ = xml.Unmarshal(nil, &b)
+	_ = xml.Unmarshal(nil, &t)
+	_ = xml.Unmarshal(nil, &j)
+	e := xml.NewEncoder(&bytes.Buffer{})
+	_ = e.Encode(b)
+	_ = e.Encode(t)
+	_ = e.EncodeElement(b, xml.StartElement{})
+	_ = e.EncodeElement(t, xml.StartElement{})
+	d := xml.NewDecoder(strings.NewReader(""))
+	_ = d.Decode(&b)
+	_ = d.Decode(&t)
+	_ = d.DecodeElement(&b, nil)
+	_ = d.DecodeElement(&t, nil)
+}

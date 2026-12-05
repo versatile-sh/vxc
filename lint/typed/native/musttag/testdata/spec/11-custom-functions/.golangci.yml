@@ -1,0 +1,29 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - musttag
+  settings:
+    musttag:
+      functions:
+        - name: example.com/m/enc.Encode
+          tag: yaml
+          arg-pos: 0
+        - name: example.com/m/enc.Decode
+          tag: yaml
+          arg-pos: 1
+        - name: (*example.com/m/enc.Codec).Do
+          tag: toml
+          arg-pos: 1
+        - name: (example.com/m/enc.Codec).Val
+          tag: toml
+          arg-pos: 0
+        - name: example.com/m/enc.Gen
+          tag: json
+          arg-pos: 0
+        - name: (*example.com/m/enc.Codec).Missing
+          tag: json
+          arg-pos: 0
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

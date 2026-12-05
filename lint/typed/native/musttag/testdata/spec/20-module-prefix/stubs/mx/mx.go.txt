@@ -1,0 +1,3 @@
+package mx
+
+type Bare struct{ A int }

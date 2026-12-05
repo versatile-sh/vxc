@@ -81,13 +81,15 @@ type GoImportsSettings struct {
 	LocalPrefixes []string `yaml:"local-prefixes,omitempty"`
 }
 
-// GciSettings holds the gci settings.
+// GciSettings holds the gci settings; LocalModule, set when they come from a golangci-lint config, is the one module
+// path the localmodule section matches, as golangci-lint passes it, instead of standalone gci's go.work or ./go.mod.
 type GciSettings struct {
 	Sections         []string `yaml:"sections,omitempty"`
 	NoInlineComments bool     `yaml:"no-inline-comments,omitempty"`
 	NoPrefixComments bool     `yaml:"no-prefix-comments,omitempty"`
 	CustomOrder      bool     `yaml:"custom-order,omitempty"`
 	NoLexOrder       bool     `yaml:"no-lex-order,omitempty"`
+	LocalModule      string   `yaml:"-" json:",omitempty"`
 }
 
 // GolinesSettings holds the golines settings; unset values take golines' defaults (100, 4, tags aligned, chains split).

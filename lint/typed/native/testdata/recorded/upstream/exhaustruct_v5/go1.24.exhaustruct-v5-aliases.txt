@@ -1,0 +1,8 @@
+exhaustruct_v5 types/aliases/aliases.go:114:6..0: "aliases.AnonAliasChecked is missing field Y" category="" url=""
+exhaustruct_v5 types/aliases/aliases.go:24:6..0: "aliases.Alias is missing fields A, B, C, D" category="" url=""
+exhaustruct_v5 types/aliases/aliases.go:25:6..0: "aliases.AliasAlias is missing fields A, B, C, D" category="" url=""
+exhaustruct_v5 types/aliases/aliases.go:26:6..0: "aliases.AliasDerived is missing fields A, B, C, D" category="" url=""
+exhaustruct_v5 types/aliases/aliases.go:36:6..0: "aliases.ExternalAlias is missing fields A, B" category="" url=""
+exhaustruct_v5 types/aliases/aliases.go:37:6..0: "aliases.ExternalAliasAlias is missing fields A, B" category="" url=""
+exhaustruct_v5 types/aliases/aliases.go:64:6..0: "aliases.IgnoredBaseAlias is missing fields X, Y" category="" url=""
+exhaustruct_v5 types/aliases/aliases.go:80:6..0: "aliases.AliasTarget is missing fields X, Y" category="" url=""

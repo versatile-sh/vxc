@@ -1,0 +1,14 @@
+package m
+
+import "example.com/m/enc"
+
+type Bare struct{ A int }
+
+type Five struct {
+	A int `5:"a"`
+}
+
+func Run() {
+	enc.Put(nil, Bare{})
+	enc.Put(nil, Five{})
+}

@@ -1,0 +1,6 @@
+exhaustruct_v5 types/derived/derived.go:25:6..0: "derived.Derived is missing fields A, B, c" category="" url=""
+exhaustruct_v5 types/derived/derived.go:26:6..0: "derived.DerivedDerived is missing fields A, B, c" category="" url=""
+exhaustruct_v5 types/derived/derived.go:58:6..0: "derived.DerivedFromIgnored is missing fields X, Y" category="" url=""
+exhaustruct_v5 types/derived/derived.go:77:6..0: "derived.DerivedTarget is missing fields X, Y" category="" url=""
+exhaustruct_v5 types/derived/issue_139.go:23:6..0: "derived.ExternalDerived is missing fields A, B" category="" url=""
+exhaustruct_v5 types/derived/issue_139.go:24:6..0: "derived.ExternalDerivedDerived is missing fields A, B" category="" url=""

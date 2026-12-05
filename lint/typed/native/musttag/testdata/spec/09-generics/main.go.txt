@@ -1,0 +1,47 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+type Box[T any] struct {
+	Val T `json:"val"`
+}
+
+type BoxBare[T any] struct {
+	Val T
+}
+
+type Pair[K comparable, V any] struct {
+	Key K `json:"k"`
+	Val V `json:"v"`
+}
+
+func Generic[T any](v T) {
+	_, _ = json.Marshal(v)
+	_, _ = json.Marshal(Box[T]{})
+}
+
+func Concrete() {
+	_, _ = json.Marshal(Box[Bare]{})
+	_, _ = json.Marshal(Box[int]{})
+	_, _ = json.Marshal(BoxBare[int]{})
+	_, _ = json.Marshal(Pair[string, Bare]{})
+	_, _ = json.Marshal(Pair[Bare, int]{})
+	Generic(Bare{})
+}
+
+type Alias = Bare
+
+type Defined Bare
+
+type Slice []Bare
+
+type Mapped map[string]Bare
+
+func Named(a Alias, d Defined, s Slice, m Mapped) {
+	_, _ = json.Marshal(a)
+	_, _ = json.Marshal(d)
+	_, _ = json.Marshal(s)
+	_, _ = json.Marshal(m)
+}

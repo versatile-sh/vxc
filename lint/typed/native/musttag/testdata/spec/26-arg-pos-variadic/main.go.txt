@@ -1,0 +1,12 @@
+package m
+
+import "example.com/m/enc"
+
+type Bare struct{ A int }
+
+func Run() {
+	enc.Variadic(Bare{})
+	enc.Variadic(Bare{}, Bare{})
+	enc.Variadic(Bare{}, 1, Bare{})
+	enc.Variadic(Bare{}, []any{Bare{}}...)
+}

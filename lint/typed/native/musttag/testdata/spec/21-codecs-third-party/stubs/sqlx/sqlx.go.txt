@@ -1,0 +1,81 @@
+package sqlx
+
+import "context"
+
+type Queryer interface{}
+
+type Rows struct{}
+
+type Row struct{}
+
+type DB struct{}
+
+type Tx struct{}
+
+type Stmt struct{}
+
+type NamedStmt struct{}
+
+type Conn struct{}
+
+func Get(q Queryer, dest any, query string, args ...any) error { return nil }
+
+func GetContext(ctx context.Context, q Queryer, dest any, query string, args ...any) error {
+	return nil
+}
+
+func Select(q Queryer, dest any, query string, args ...any) error { return nil }
+
+func SelectContext(ctx context.Context, q Queryer, dest any, query string, args ...any) error {
+	return nil
+}
+
+func StructScan(rows *Rows, dest any) error { return nil }
+
+func (*Rows) StructScan(dest any) error { return nil }
+
+func (*Row) StructScan(dest any) error { return nil }
+
+func (*DB) Get(dest any, query string, args ...any) error { return nil }
+
+func (*DB) GetContext(ctx context.Context, dest any, query string, args ...any) error { return nil }
+
+func (*DB) Select(dest any, query string, args ...any) error { return nil }
+
+func (*DB) SelectContext(ctx context.Context, dest any, query string, args ...any) error {
+	return nil
+}
+
+func (*Tx) Get(dest any, query string, args ...any) error { return nil }
+
+func (*Tx) Select(dest any, query string, args ...any) error { return nil }
+
+func (*Tx) GetContext(ctx context.Context, dest any, query string, args ...any) error { return nil }
+
+func (*Tx) SelectContext(ctx context.Context, dest any, query string, args ...any) error {
+	return nil
+}
+
+func (*Stmt) Get(dest any, args ...any) error { return nil }
+
+func (*Stmt) Select(dest any, args ...any) error { return nil }
+
+func (*Stmt) GetContext(ctx context.Context, dest any, args ...any) error { return nil }
+
+func (*Stmt) SelectContext(ctx context.Context, dest any, args ...any) error { return nil }
+
+func (*NamedStmt) Get(dest any, arg any) error { return nil }
+
+func (*NamedStmt) Select(dest any, arg any) error { return nil }
+
+func (*NamedStmt) GetContext(ctx context.Context, dest any, arg any) error { return nil }
+
+func (*NamedStmt) SelectContext(ctx context.Context, dest any, arg any) error { return nil }
+
+func (*Conn) GetContext(ctx context.Context, dest any, query string, args ...any) error {
+	return nil
+}
+
+func (*Conn) SelectContext(ctx context.Context, dest any, query string, args ...any) error {
+	return nil
+}

@@ -173,3 +173,25 @@ When two revive rules report on one line, golangci-lint's `uniq-by-line` keeps t
 ## staticcheck-same-line-ties
 
 Status: golangci-lint's own non-determinism; no code change. Two `SA4005` findings on one line (`i.start, i.stop = start, stop` in a value receiver) print as `start` or `stop` by run: golangci-lint 2.15.0 printed `start` in 9 of 10 runs and `stop` in 1 of 10 on the same fixture, and vxc does the same split, because both range over a map of written fields (`sa4005`) and `uniq-by-line` keeps the first finding of a line. Seaweedfs's `weed/filer/interval_list_test.go:303` shows the pair, one tool printing each. Compare the sets of lines, not the one kept per line.
+
+## wrapcheck-result-names
+
+Status: known divergence, shipped with the wrapcheck port; the project decides whether to chase it.
+
+golangci-lint 2.15.0 reads from compiler export data every package it does not type-check from source: the standard library (`net/http.ParseCookie` prints `(#rv1 []*net/http.Cookie, #rv2 error)`), a package of another module, and a linted package that has its own test files, which it analyzes through the test variant only (a linted package without test files is read from source and shows no difference). For a function of another package whose body returns a value inside a range-over-func loop, cmd/compile renames every unnamed result to `#rv<n>` (`types2.Signature.RenameResult`, called by the rangefunc rewrite), so golangci-lint's wrapcheck prints the signature as `(#rv1 error)`. vxlint's loader gives those results no names, so the port prints `error`. The locations and the other messages are identical. Scenario `wrapcheck-result-names` pins it. The corpus rows: prometheus `promql/engine.go:5334` (parser.Walk) and hugo `hugolib/content_map_page_assembler.go` lines 141, 1053 and 1140 (WalkContext.HandleEventsAndHooks, the same cause).
+
+## tagliatelle-wsl-v5-same-line-ties
+
+Status: golangci-lint's own non-determinism; no code change. When two findings of one linter share a line, `uniq-by-line` keeps the first one, and that order changes from run to run in golangci-lint 2.15.0. tagliatelle v0.8.0 ranges over its rules map, so a field tagged `json:"a_b" yaml:"a_b"` reports `json(camel)` or `yaml(camel)` by run; wsl v5.9.0 collects its issues in a `map[token.Pos]issue`, so two findings on one line print in either order. On k6 `api/v1/status.go:24:15`, golangci-lint kept `yaml(camel)` once and `json(camel)` nine times in twelve runs. vxlint reports tagliatelle's extended rules first and then the simple ones, each in key order, and keeps one of the possible outputs every time. vxlint's wsl_v5 port (`lint/typed/native/wslv5`, a separate change) reports a file's issues in position order, so it always keeps the finding with the lowest column; on the upstream test data of wsl with `default: all`, three golangci-lint runs gave three outputs with the same set of lines, and vxlint matched each line's kept finding to one of them. With `uniq-by-line: false` the output is byte-identical. Compare the set of lines, not the finding kept per line.
+
+## zerologlint-same-text-cap
+
+Status: golangci-lint's own non-determinism; no code change.
+
+Every zerologlint finding has the same text, `must be dispatched by Msg or Send method`, so the default `issues.max-same-issues: 3` keeps three of them. github.com/ykadowak/zerologlint v0.1.5 reports a package's undispatched events by ranging over a Go map, and golangci-lint 2.15.0 applies `max-same-issues` before it sorts, so when one package holds more than three, which three survive changes from run to run: on a package with six events at lines 6 to 11, ten golangci-lint runs with fresh caches kept lines 6, 7, 8 six times, 6, 7, 11 twice and 8, 9, 10 twice. The vxc port reports a package's events sorted by position, so vxlint keeps 6, 7, 8 in every run, golangci-lint's most frequent answer. With `max-same-issues: 0` both report every event and agree byte for byte (`lint/app/testdata/identity/zerologlint.txtar`). Compare the uncapped sets.
+
+## analyzer-failure-format
+
+Status: no difference in findings or exit code; the stderr text of a failed analyzer differs.
+
+When a native analyzer fails on a package (it returns an error or panics), `vxlint` and golangci-lint 2.15.0 both print no findings and exit 3. `vxlint` writes `<package>: <analyzer>: <error>` and `1 analyzers failed`; golangci-lint writes its runner log lines (`level=warning msg="[runner] Can't run linter goanalysis_metalinter: ..."` and `level=error msg="Running error: ..."`, with a `[runner] Panic:` line for a panic). The error text itself is the same. Seen with `musttag` when a `functions` entry has an `arg-pos` at or past the arguments of a call (`Func.ArgPos cannot be N: <func> accepts only M argument(s)`) or a negative one (`runtime error: index out of range [-1]`): cases 13, 14, 25, 26 and 32 of `lint/typed/native/musttag/testdata/spec`.

@@ -1,0 +1,17 @@
+package model
+
+import "encoding/json"
+
+type User struct{ Name string }
+
+type Tagged struct {
+	Name string `json:"name"`
+}
+
+type Wrapper struct {
+	U User `json:"u"`
+}
+
+func Dump(u User) {
+	_, _ = json.Marshal(u)
+}

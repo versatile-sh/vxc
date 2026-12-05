@@ -1,0 +1,17 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+func Run(b Bare) {
+	_, _ = json.Marshal(
+		b,
+	)
+	_, _ = json.Marshal(struct {
+		X Bare `json:"x"`
+	}{})
+	_, _ = json.Marshal(map[string]struct{ Y int }{})
+	_ = json.Unmarshal([]byte(`{}`),
+		&b)
+}

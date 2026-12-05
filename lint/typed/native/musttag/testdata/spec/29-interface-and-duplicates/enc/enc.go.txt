@@ -1,0 +1,9 @@
+package enc
+
+type Coder interface{ Put(v any) }
+
+type Impl struct{}
+
+func (*Impl) Put(v any) {}
+
+func Dup(v any) {}

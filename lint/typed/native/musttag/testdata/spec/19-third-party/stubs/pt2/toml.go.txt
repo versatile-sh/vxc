@@ -1,0 +1,32 @@
+package toml
+
+import (
+	"io"
+	"io/fs"
+)
+
+type MetaData struct{}
+
+func Unmarshal(data []byte, v any) error { return nil }
+
+func Decode(data string, v any) (MetaData, error) { return MetaData{}, nil }
+
+func DecodeFile(path string, v any) (MetaData, error) { return MetaData{}, nil }
+
+func DecodeFS(fsys fs.FS, path string, v any) (MetaData, error) { return MetaData{}, nil }
+
+func DecodeReader(r io.Reader, v any) (MetaData, error) { return MetaData{}, nil }
+
+func Marshal(v any) ([]byte, error) { return nil, nil }
+
+type Encoder struct{}
+
+func NewEncoder(w io.Writer) *Encoder { return &Encoder{} }
+
+func (*Encoder) Encode(v any) error { return nil }
+
+type Decoder struct{}
+
+func NewDecoder(r io.Reader) *Decoder { return &Decoder{} }
+
+func (*Decoder) Decode(v any) (MetaData, error) { return MetaData{}, nil }

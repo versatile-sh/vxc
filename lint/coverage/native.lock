@@ -10,6 +10,7 @@ durationcheck
 errcheck
 errname
 exhaustive
+exhaustruct_v5
 forcetypeassert
 funlen
 gochecknoinits
@@ -23,6 +24,7 @@ maintidx
 makezero
 misspell
 modernize
+musttag
 nilerr
 nilnesserr
 nlreturn
@@ -36,6 +38,7 @@ rowserrcheck
 sloglint
 spancheck
 sqlclosecheck
+tagliatelle
 testpackage
 thelper
 tparallel
@@ -47,3 +50,6 @@ usetesting
 varnamelen
 wastedassign
 whitespace
+wrapcheck
+wsl_v5
+zerologlint

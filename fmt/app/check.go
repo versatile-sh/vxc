@@ -13,9 +13,11 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	gofumpt "mvdan.cc/gofumpt/format"
 
+	"github.com/versatile-sh/vxc/fmt/cache"
 	"github.com/versatile-sh/vxc/fmt/config"
 	"github.com/versatile-sh/vxc/fmt/format"
 	"github.com/versatile-sh/vxc/fmt/gomod"
@@ -64,6 +66,9 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
 	cfg.Enable = []string{name}
+	if err := golangciLocalModule(cfg, absRoot); err != nil {
+		return nil, err
+	}
 	if name == config.GoFumpt {
 		if cfg.Settings.GoFumpt.LangVersion, _ = langVersion(absRoot, res.RunGo); cfg.Settings.GoFumpt.LangVersion != "" {
 			cfg.Settings.GoFumpt.LangVersion = "go" + strings.TrimPrefix(cfg.Settings.GoFumpt.LangVersion, "go")
@@ -75,8 +80,15 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	}
 	var fumpt *gofumpt.Options
 	if name == config.GoFumpt {
-		fumpt = &gofumpt.Options{LangVersion: cfg.Settings.GoFumpt.LangVersion, ModulePath: cfg.Settings.GoFumpt.ModulePath}
+		g := cfg.Settings.GoFumpt
+		fumpt = &gofumpt.Options{LangVersion: g.LangVersion, ModulePath: g.ModulePath,
+			Extra: gofumpt.Extra{GroupParams: g.Extra.GroupParams, ClotheReturns: g.Extra.ClotheReturns, BalanceCalls: g.Extra.BalanceCalls}}
 	}
+	var clean *cache.Cache
+	if cacheDir != "" {
+		clean = cache.Open(cacheDir, strings.Join([]string{"check", Version, Pins, runtime.Version(), name, generated, cfg.Hash(), proj.Hash, proj.Env.GOOS, proj.Env.GOARCH}, "\x00"), time.Now)
+	}
+	walked := map[string]bool{}
 	var mu sync.Mutex
 	var found []port.Finding
 	var failures []error
@@ -90,9 +102,12 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 			}
 			rel, err := filepath.Rel(base, filepath.FromSlash(p))
 			return err == nil && cfg.Excluded(filepath.ToSlash(rel))
-		}, func(f walk.File) { emit(f.Path) })
+		}, func(f walk.File) {
+			walked[f.Path] = true
+			emit(f.Path)
+		})
 	}, runtime.GOMAXPROCS(0), func() *format.Checker { return &format.Checker{} }, func(c *format.Checker, path string) {
-		fs, err := checkFile(pipe, fumpt, c, generated, path, name)
+		fs, err := checkFile(pipe, fumpt, clean, c, generated, path, name)
 		mu.Lock()
 		defer mu.Unlock()
 		switch {
@@ -109,6 +124,9 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	}
 	if len(failures) > 0 {
 		return nil, failures[0]
+	}
+	if clean != nil {
+		_ = clean.Save(func(p string) bool { return walked[p] || !strings.HasPrefix(p, absRoot+string(filepath.Separator)) })
 	}
 	found = slices.DeleteFunc(found, func(f port.Finding) bool { return broken[filepath.Dir(f.Pos.Filename)] })
 	slices.SortStableFunc(found, func(a, b port.Finding) int {
@@ -190,24 +208,43 @@ func isSyntaxError(path string, err error) bool {
 	return perr != nil
 }
 
-func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, c *format.Checker, generated, path, name string) ([]port.Finding, error) {
+func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache, c *format.Checker, generated, path, name string) ([]port.Finding, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
+	}
+	if clean != nil && clean.Stat(path, info, false) == cache.Clean {
+		return nil, nil
 	}
 	src, err := c.ReadFile(path, info.Size())
 	if err != nil {
 		return nil, err
 	}
+	var key cache.Key
+	if clean != nil {
+		key = clean.ContentKey(modHash(pipe, path), src)
+		if clean.Content(path, info, key, false) == cache.Clean {
+			return nil, nil
+		}
+	}
 	if walk.Generated(generated, path, src) {
+		if clean != nil {
+			clean.Put(path, info, key, true, cache.Any)
+		}
 		return nil, nil
 	}
-	after, err := formatted(pipe, fumpt, c, path, src)
+	after, local, err := formatFile(pipe, fumpt, c, path, src)
 	if err != nil {
 		return nil, err
 	}
 	if bytes.Equal(src, after) {
+		if clean != nil {
+			clean.Put(path, info, key, local, cache.Any)
+		}
 		return nil, nil
+	}
+	if clean != nil {
+		clean.Forget(path)
 	}
 	var out []port.Finding
 	for _, line := range startLines(diff.Diff("a", src, "b", after)) {
@@ -216,15 +253,25 @@ func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, c *format.Checker,
 	return out, nil
 }
 
-func formatted(pipe *format.Pipeline, fumpt *gofumpt.Options, c *format.Checker, path string, src []byte) ([]byte, error) {
+var formatFile = formatted
+
+func formatted(pipe *format.Pipeline, fumpt *gofumpt.Options, c *format.Checker, path string, src []byte) ([]byte, bool, error) {
 	if fumpt != nil {
-		return gofumpt.Source(src, *fumpt)
+		out, err := gofumpt.Source(src, *fumpt)
+		return out, true, err
 	}
 	res, err := pipe.FileWith(context.Background(), c, path, src, false, false)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return outputOf(res, src), nil
+	return outputOf(res, src), res.Local, nil
+}
+
+func modHash(pipe *format.Pipeline, path string) string {
+	if gm := pipe.Project.ModFor(filepath.Dir(path)); gm != nil {
+		return gm.Hash
+	}
+	return ""
 }
 
 type chunk struct{ old, deleted, new, added int }

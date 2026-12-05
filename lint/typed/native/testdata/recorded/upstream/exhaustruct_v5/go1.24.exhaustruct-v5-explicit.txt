@@ -1,0 +1,2 @@
+exhaustruct_v5 types/explicit/explicit.go:37:6..0: "explicit.Enforced is missing fields A, B" category="" url=""
+exhaustruct_v5 types/explicit/explicit.go:49:6..0: "explicit.EnforcedViaDirective is missing fields A, B" category="" url=""

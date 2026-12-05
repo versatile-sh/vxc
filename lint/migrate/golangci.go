@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/config"
@@ -185,8 +186,25 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	for _, name := range typedapi.Hosted() {
 		if sel.on(name) && !handled[name] {
+			if why := keptOnGolangci(name, d.obj(settings, name), d.obj(m, "issues")); why != "" {
+				p.add(source, name, "", Unsupported, why)
+				p.delegate = append(p.delegate, name)
+				handled[name] = true
+				continue
+			}
 			st, note := Migrated, ""
-			if s := d.obj(settings, name); name == "gosmopolitan" {
+			s := d.obj(settings, name)
+			if name == "exhaustruct_v5" {
+				if why := exhaustructV5Delegated(v2, s); why != "" {
+					if v2 || slices.Contains(sel.enable, name) || settings[name] != nil {
+						p.add(source, name, "", Unsupported, why)
+						p.delegate = append(p.delegate, name)
+					}
+					handled[name] = true
+					continue
+				}
+			}
+			if name == "gosmopolitan" {
 				p.gosmopolitan(d, s)
 			} else if len(s) > 0 {
 				if v2 && name == "forbidigo" {
@@ -547,4 +565,30 @@ func gitRoot(dir string) string {
 			return dir
 		}
 	}
+}
+
+func exhaustructV5Delegated(v2 bool, s map[string]any) string {
+	if !v2 {
+		return "a golangci-lint v2 linter: keep running golangci-lint for a v1 configuration that names it"
+	}
+	kept, _, err := typedapi.WithoutUnknownKeys("exhaustruct_v5", s)
+	if err != nil {
+		return "golangci-lint refuses these settings: " + err.Error()
+	}
+	for _, key := range []string{"enforce-patterns", "ignore-patterns", "optional-patterns", "allow-empty-patterns"} {
+		v, ok := kept[key]
+		if !ok {
+			continue
+		}
+		patterns, err := typedapi.DecodeSettings[typedapi.ExhaustructV5Settings]("exhaustruct_v5", map[string]any{key: v})
+		if err != nil {
+			return "golangci-lint refuses these settings: " + err.Error()
+		}
+		for _, p := range slices.Concat(patterns.EnforcePatterns, patterns.IgnorePatterns, patterns.OptionalPatterns, patterns.AllowEmptyPatterns) {
+			if _, err := regexp.Compile(p); p == "" || err != nil {
+				return "golangci-lint refuses the pattern " + strconv.Quote(p) + " of " + key + " with its own configuration error"
+			}
+		}
+	}
+	return ""
 }

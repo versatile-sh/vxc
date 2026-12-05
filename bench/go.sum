@@ -8,8 +8,8 @@ github.com/versatile-sh/bench-engine v0.0.0-20261122065002-914bc71d0596 h1:0YwJE
 github.com/versatile-sh/bench-engine v0.0.0-20261122065002-914bc71d0596/go.mod h1:0kW1FOa9LQK8gNyjds1dHGk0H9csfqYjdbwFBQDvd30=
 github.com/versatile-sh/vxc/kit v0.4.0 h1:RTP4NjuAiVa9Zl5KMF2xgOIda2hDUs0RgWlvgo4xNf8=
 github.com/versatile-sh/vxc/kit v0.4.0/go.mod h1:Vgi3RvyH58SE6gJ2vbkUErelHKhXXgkVyVlsph4Lmws=
-github.com/versatile-sh/vxc/lint v0.4.0 h1:lmHer86k492iO5lgsBC/L/kwAXiW6D3J+u7S27v28MA=
-github.com/versatile-sh/vxc/lint v0.4.0/go.mod h1:5+NcKK9DlRLZ2bMUl8jI+47AiP8sRxUZGk/5Qslqir4=
+github.com/versatile-sh/vxc/lint v0.4.0 h1:iMYZKeQn7/pdbEF0FkvyDjzsdEZvryBJUq0qAQM+9kY=
+github.com/versatile-sh/vxc/lint v0.4.0/go.mod h1:ZklvRWdL8mpx4NIyVXMi1Qm8dhHjO2h3xw8w2H0/t5M=
 github.com/versatile-sh/vxc/parser v0.4.0 h1:YFRqOHWzY4eF3gCTDeeUZSRDxoagSMocFfM2dCN8yjs=
 github.com/versatile-sh/vxc/parser v0.4.0/go.mod h1:XgtWARdqUzu8Ir4/Ivfz9T6UI+XwATMRQ6UQ4G6u1Rc=
 github.com/zeebo/assert v1.3.0 h1:g7C04CbJuIDKNPFHmsk4hwZDO5O+kntRxzaUoNXj+IQ=

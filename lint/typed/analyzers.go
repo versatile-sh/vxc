@@ -19,6 +19,8 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native"
 	nativeconfig "github.com/versatile-sh/vxc/lint/typed/native/config"
 	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
+	"github.com/versatile-sh/vxc/lint/typed/native/wrapcheck"
+	"github.com/versatile-sh/vxc/lint/typed/native/zerologlint"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -51,10 +53,12 @@ var vetImports = map[string][]string{"errorsas": {"errors"}, "lostcancel": {"con
 
 func registry() map[string]Analyzer {
 	r := map[string]Analyzer{
-		errstring.Analyzer.Name: {Analyzer: errstring.Analyzer},
-		noskipenv.Analyzer.Name: {Analyzer: noskipenv.Analyzer, Imports: []string{"testing"}},
-		nonlatinliteral.Name:    {Analyzer: nonlatinliteral.Analyzer, Linter: nonlatinliteral.Name, Configure: nonlatinliteral.Configure},
-		slogstyle.Analyzer.Name: {Analyzer: slogstyle.Analyzer, Imports: slogImports, ImportsFor: slogstyle.Imports, Linter: slogstyle.Analyzer.Name, Configure: slogstyle.Configure},
+		errstring.Analyzer.Name:   {Analyzer: errstring.Analyzer},
+		noskipenv.Analyzer.Name:   {Analyzer: noskipenv.Analyzer, Imports: []string{"testing"}},
+		nonlatinliteral.Name:      {Analyzer: nonlatinliteral.Analyzer, Linter: nonlatinliteral.Name, Configure: nonlatinliteral.Configure},
+		wrapcheck.Analyzer.Name:   {Analyzer: wrapcheck.Analyzer, Linter: wrapcheck.Analyzer.Name, Configure: wrapcheck.Configure},
+		slogstyle.Analyzer.Name:   {Analyzer: slogstyle.Analyzer, Imports: slogImports, ImportsFor: slogstyle.Imports, Linter: slogstyle.Analyzer.Name, Configure: slogstyle.Configure},
+		zerologlint.Analyzer.Name: {Analyzer: zerologlint.Analyzer, Linter: zerologlint.Analyzer.Name},
 	}
 	for _, a := range host.GovetPasses {
 		r[a.Name] = Analyzer{Analyzer: a, Imports: vetImports[a.Name], Linter: "govet", Configure: func(m map[string]any) (*analysis.Analyzer, error) { return host.ConfigureGovet(a, m) }}
@@ -69,6 +73,9 @@ func registry() map[string]Analyzer {
 		hosted := r[a.Name]
 		hosted.Native = a
 		r[a.Name] = hosted
+	}
+	for _, l := range native.Owned {
+		r[l.Analyzer.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Analyzer.Name, Configure: l.Configure}
 	}
 	for _, l := range native.Linters {
 		hosted := r[l.Analyzer.Name]

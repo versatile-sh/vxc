@@ -1,0 +1,7 @@
+exhaustruct_v5 types/embedded/embedded.go:31:13..0: "embedded.Embedded is missing field g" category="" url=""
+exhaustruct_v5 types/embedded/embedded.go:37:6..0: "embedded.TestEmbedded is missing field Embedded" category="" url=""
+exhaustruct_v5 types/embedded/embedded.go:45:13..0: "external.Simple is missing field B" category="" url=""
+exhaustruct_v5 types/embedded/embedded.go:72:6..0: "embedded.OptionalDirect is missing field Strict" category="" url=""
+exhaustruct_v5 types/embedded/embedded.go:73:6..0: "embedded.OptionalDirect is missing field Strict" category="" url=""
+exhaustruct_v5 types/embedded/embedded.go:80:6..0: "embedded.OptionalHolder is missing field EnforcedInside" category="" url=""
+exhaustruct_v5 types/embedded/embedded.go:81:6..0: "embedded.OptionalHolder is missing field EnforcedInside" category="" url=""

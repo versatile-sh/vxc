@@ -1,0 +1,119 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+type Wrap struct {
+	Inner Bare `json:"inner"`
+}
+
+type WrapPtr struct {
+	Inner *Bare `json:"inner"`
+}
+
+type WrapSlice struct {
+	Items []Bare `json:"items"`
+}
+
+type WrapMap struct {
+	ByName map[string]Bare `json:"by_name"`
+}
+
+type WrapMapKey struct {
+	ByKey map[Bare]string `json:"by_key"`
+}
+
+type WrapChan struct {
+	C chan Bare `json:"c"`
+}
+
+type WrapFunc struct {
+	F func(Bare) `json:"f"`
+}
+
+type WrapIface struct {
+	V any `json:"v"`
+}
+
+type Skipped struct {
+	Inner Bare `json:"-"`
+	Name  string `json:"name"`
+}
+
+type SkippedOpt struct {
+	Inner Bare `json:"-,"`
+}
+
+type Unexp struct {
+	name string
+	Name string `json:"name"`
+}
+
+type OnlyUnexp struct {
+	name string
+}
+
+type Empty struct{}
+
+type Deep struct {
+	L1 struct {
+		L2 []*Bare `json:"l2"`
+	} `json:"l1"`
+}
+
+type Embeds struct {
+	Bare
+	Name string `json:"name"`
+}
+
+type EmbedsPtr struct {
+	*Bare
+	Name string `json:"name"`
+}
+
+type EmbedsTagged struct {
+	Bare `json:"bare"`
+}
+
+type EmbedsUnexported struct {
+	bare
+}
+
+type bare struct{ A int }
+
+func Shapes(b Bare, w Wrap, wp WrapPtr, ws WrapSlice, wm WrapMap, wk WrapMapKey, wc WrapChan, wf WrapFunc, wi WrapIface, s Skipped, so SkippedOpt) {
+	_, _ = json.Marshal(&b)
+	_, _ = json.Marshal([]Bare{b})
+	_, _ = json.Marshal([3]Bare{})
+	_, _ = json.Marshal(map[string]Bare{})
+	_, _ = json.Marshal(map[Bare]string{})
+	_, _ = json.Marshal([]*Bare{})
+	_, _ = json.Marshal([][]Bare{})
+	_, _ = json.Marshal(w)
+	_, _ = json.Marshal(wp)
+	_, _ = json.Marshal(ws)
+	_, _ = json.Marshal(wm)
+	_, _ = json.Marshal(wk)
+	_, _ = json.Marshal(wc)
+	_, _ = json.Marshal(wf)
+	_, _ = json.Marshal(wi)
+	_, _ = json.Marshal(s)
+	_, _ = json.Marshal(so)
+	_, _ = json.Marshal(Unexp{})
+	_, _ = json.Marshal(OnlyUnexp{})
+	_, _ = json.Marshal(Empty{})
+	_, _ = json.Marshal(Deep{})
+	_, _ = json.Marshal(Embeds{})
+	_, _ = json.Marshal(EmbedsPtr{})
+	_, _ = json.Marshal(EmbedsTagged{})
+	_, _ = json.Marshal(EmbedsUnexported{})
+	_, _ = json.Marshal(struct{ X int }{})
+	_, _ = json.Marshal(struct {
+		X int `json:"x"`
+	}{})
+	_, _ = json.Marshal(&struct{ X int }{})
+	_, _ = json.Marshal(nil)
+	_, _ = json.Marshal(1)
+	_, _ = json.Marshal("s")
+}

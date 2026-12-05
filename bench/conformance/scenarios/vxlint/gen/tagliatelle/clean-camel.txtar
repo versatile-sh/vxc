@@ -1,0 +1,26 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: tagliatelle native read-through
+summary: setting clean-camel
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle: {}
+  exclusions:
+    generated: disable
+-- a.go --
+package m
+
+// T is a struct.
+type T struct {
+	UserName string `json:"userName"`
+	OK string `json:"ok,omitempty"`
+}

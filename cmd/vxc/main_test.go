@@ -69,6 +69,47 @@ func TestLintRunsEveryFormatterVxfmtReproducesWithoutGolangciLint(t *testing.T) 
 	}
 }
 
+func gciModule(t *testing.T, settings string) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.22\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci]\n  settings:\n    gci:\n" + settings,
+		"pkg/a.go":      "package pkg\n\nimport (\n\t\"example.com/m/b\"\n\t\"fmt\"\n)\n\nvar _, _ = fmt.Sprint, b.B\n",
+	}
+	for name, body := range files {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func TestLintRunsEveryGciSettingWithoutGolangciLint(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	dir := gciModule(t, "      sections: [localmodule, alias, dot, blank, prefix(github.com/x), default, standard]\n      custom-order: true\n      no-lex-order: true\n      no-inline-comments: true\n      no-prefix-comments: true\n      skip-generated: true\n")
+	t.Chdir(filepath.Join(dir, "pkg"))
+	var out, errOut bytes.Buffer
+	code := run([]string{"lint", "."}, strings.NewReader(""), &out, &errOut)
+	if code != 1 || !strings.Contains(out.String(), "a.go:4:1: File is not properly formatted (gci)") || strings.Contains(errOut.String(), "golangci-lint is not installed") {
+		t.Fatalf("code %d stdout %q stderr %q", code, out.String(), errOut.String())
+	}
+}
+
+func TestLintKeepsGciSectionsWithoutDefaultDelegated(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	dir := gciModule(t, "      sections: [standard, localmodule]\n      custom-order: true\n")
+	var out, errOut bytes.Buffer
+	code := run([]string{"lint", dir}, strings.NewReader(""), &out, &errOut)
+	if code == 0 || !strings.Contains(errOut.String(), "golangci-lint is not installed") {
+		t.Fatalf("code %d stdout %q stderr %q", code, out.String(), errOut.String())
+	}
+}
+
 func TestWorkspaceUsesOnlyPublicModules(t *testing.T) {
 	root := filepath.Join("..", "..")
 	data, err := os.ReadFile(filepath.Join(root, "go.work"))
@@ -108,5 +149,33 @@ func TestWorkspaceUsesOnlyPublicModules(t *testing.T) {
 				t.Errorf("%s/go.mod requires private dependency %s", clean, forbidden)
 			}
 		}
+	}
+}
+
+func TestLintRunsGofumptExtraRulesWithoutGolangciLint(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.22\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofumpt]\n  settings:\n    gofumpt:\n      extra-rules: true\n",
+		"g.go":          "package m\n\nfunc g(a int, b int) {}\n",
+		"c.go":          "package m\n\nfunc c() (n int) {\n\tn = 1\n\treturn\n}\n",
+		"b.go":          "package m\n\nimport \"fmt\"\n\nfunc b() {\n\tfmt.Println(\n\t\t\"a\", \"b\")\n}\n",
+		"n.go":          "package m\n\nfunc n(a, b int) (x, y string) { return x, y }\n",
+	}
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out, errOut bytes.Buffer
+	code := run([]string{"lint", dir}, strings.NewReader(""), &out, &errOut)
+	for _, w := range []string{"b.go:7:1: File is not properly formatted (gofumpt)", "c.go:5:1: File is not properly formatted (gofumpt)", "g.go:3:1: File is not properly formatted (gofumpt)"} {
+		if !strings.Contains(out.String(), w) {
+			t.Fatalf("stdout %q lacks %q (stderr %q)", out.String(), w, errOut.String())
+		}
+	}
+	if code != 1 || strings.Contains(out.String(), "n.go") || strings.Contains(errOut.String(), "golangci-lint is not installed") {
+		t.Fatalf("code %d stdout %q stderr %q", code, out.String(), errOut.String())
 	}
 }

@@ -1,0 +1,2 @@
+exhaustruct_v5 types/paren_tags/paren_tags.go:11:15..0: "struct tag \"exhaustruct\" is not supported anymore, use comment directives" category="" url="" fix "fix" [types/paren_tags/paren_tags.go:11:14..428 -> ""] [types/paren_tags/paren_tags.go:11:2..391 -> "//exhaustruct:optional\n"]
+exhaustruct_v5 types/paren_tags/paren_tags.go:7:15..0: "struct tag \"exhaustruct\" is not supported anymore, use comment directives" category="" url="" fix "fix" [types/paren_tags/paren_tags.go:7:14..296 -> ""] [types/paren_tags/paren_tags.go:7:2..259 -> "//exhaustruct:optional\n"]

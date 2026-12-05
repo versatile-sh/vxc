@@ -14,8 +14,8 @@ func TestGolangciReadThrough(t *testing.T) {
 		name, config, want, warn string
 	}{
 		{"only its linters run", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go:3:1:", ""},
-		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\n  enable: [musttag]\n", "", "vxlint: -delegate=false: not run: musttag"},
-		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [musttag, gochecknoinits]\n", "init.go:3:1:", "vxlint: -delegate=false: not run: musttag"},
+		{"nothing mapped runs no rule", "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [swaggo]\n", "", "vxlint: -delegate=false: not run: swaggo"},
+		{"a missing linter is named", "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [swaggo]\n", "init.go:3:1:", "vxlint: -delegate=false: not run: swaggo"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -44,15 +44,15 @@ func TestGolangciDelegation(t *testing.T) {
 	}
 	dir := module(t)
 	write(t, dir, map[string]string{
-		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, musttag]\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [swaggo]\n",
 		"init.go":       "package m\n\nfunc init() {}\n",
-		"dot.go":        "package m\n\nimport \"encoding/json\"\n\ntype S struct{ A int }\n\nfunc f() ([]byte, error) {\n\treturn json.Marshal(S{A: 1})\n}\n",
+		"api.go":        "package m\n\n// Get godoc\n// @Summary   Get one\n// @Param  id   path  int  true  \"ID\"\n// @Router /x [get]\nfunc Get() {}\n",
 	})
 	out, errOut, err := lintIn(dir)
 	if failed(err) {
 		t.Fatalf("%v: %s", err, errOut)
 	}
-	for _, want := range []string{"init.go:3:1:", "should be annotated with the `json` tag"} {
+	for _, want := range []string{"init.go:3:1:", "api.go:3:1: File is not properly formatted"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("stdout %q, want %q", out, want)
 		}
@@ -62,7 +62,7 @@ func TestGolangciDelegation(t *testing.T) {
 func TestGolangciNotReadWithExplicitRules(t *testing.T) {
 	dir := module(t)
 	write(t, dir, map[string]string{
-		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [musttag]\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [swaggo]\n",
 		"init.go":       "package m\n\nfunc init() {}\n",
 	})
 	out, errOut, err := lintIn(dir, "-rules", "no-init")
@@ -80,12 +80,12 @@ func TestGolangciFormattersAndV1Delegated(t *testing.T) {
 	}
 	cases := []struct{ name, config, want string }{
 		{"v2 formatters", "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\n", "File is not properly formatted"},
-		{"v1 config", "linters:\n  disable-all: true\n  enable: [musttag]\n", "should be annotated with the `json` tag"},
+		{"v1 config", "linters:\n  disable-all: true\n  enable: [gochecknoinits]\n", "don't use `init` function"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, map[string]string{".golangci.yml": c.config, "dot.go": "package m\n\nimport \"encoding/json\"\n\ntype S struct{ A int }\n\nfunc f()  ([]byte, error) {\n\treturn json.Marshal(S{A: 1})\n}\n"})
+			write(t, dir, map[string]string{".golangci.yml": c.config, "dot.go": "package m\n\nimport \"encoding/json\"\n\ntype S struct{ A int }\n\nfunc f()  ([]byte, error) {\n\treturn json.Marshal(S{A: 1})\n}\n\nfunc init() {}\n"})
 			out, errOut, err := lintIn(dir)
 			if failed(err) {
 				t.Fatalf("%v: %s", err, errOut)

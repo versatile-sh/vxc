@@ -1,0 +1,9 @@
+package enc
+
+func Encode(v any) error { return nil }
+
+func Decode(data []byte, v any) error { return nil }
+
+func Yaml(v any) error { return nil }
+
+func Text(v any) error { return nil }

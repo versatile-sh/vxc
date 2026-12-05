@@ -1,0 +1,17 @@
+package viper
+
+type Viper struct{}
+
+func New() *Viper { return &Viper{} }
+
+func Unmarshal(rawVal any) error { return nil }
+
+func UnmarshalExact(rawVal any) error { return nil }
+
+func UnmarshalKey(key string, rawVal any) error { return nil }
+
+func (*Viper) Unmarshal(rawVal any) error { return nil }
+
+func (*Viper) UnmarshalExact(rawVal any) error { return nil }
+
+func (*Viper) UnmarshalKey(key string, rawVal any) error { return nil }

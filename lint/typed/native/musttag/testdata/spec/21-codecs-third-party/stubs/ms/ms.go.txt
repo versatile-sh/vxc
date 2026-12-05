@@ -1,0 +1,13 @@
+package mapstructure
+
+type Metadata struct{}
+
+func Decode(input any, output any) error { return nil }
+
+func DecodeMetadata(input any, output any, metadata *Metadata) error { return nil }
+
+func WeakDecode(input, output any) error { return nil }
+
+func WeakDecodeMetadata(input any, output any, metadata *Metadata) error { return nil }
+
+func DecodeHookExec(raw any, from any, to any) (any, error) { return nil, nil }

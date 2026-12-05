@@ -1,0 +1,15 @@
+package enc
+
+type Codec struct{}
+
+func Encode(v any) error { return nil }
+
+func Decode(data []byte, v any) error { return nil }
+
+func Other(v any) {}
+
+func Gen[T any](v T) {}
+
+func (*Codec) Do(ctx any, v any) error { return nil }
+
+func (Codec) Val(v any) {}

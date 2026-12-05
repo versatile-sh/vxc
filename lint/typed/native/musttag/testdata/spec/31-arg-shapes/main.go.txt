@@ -1,0 +1,43 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+type Alias = Bare
+
+type Named Bare
+
+type BareList []Bare
+
+type BareMap map[string]Bare
+
+var global Bare
+
+func get() Bare { return Bare{} }
+
+func Run(v any, p *Bare, pp **Bare, arr [2]Bare) {
+	_, _ = json.Marshal(v)
+	_, _ = json.Marshal(p)
+	_, _ = json.Marshal(pp)
+	_, _ = json.Marshal(arr)
+	_, _ = json.Marshal(Alias{})
+	_, _ = json.Marshal(Named{})
+	_, _ = json.Marshal(BareList{})
+	_, _ = json.Marshal(BareMap{})
+	_, _ = json.Marshal(global)
+	_, _ = json.Marshal(get())
+	_, _ = json.Marshal(any(Bare{}))
+	_, _ = json.Marshal((Bare{}))
+	local := Bare{}
+	_, _ = json.Marshal(local)
+	f := json.Marshal
+	_, _ = f(Bare{})
+	_, _ = json.Marshal(&global)
+	_, _ = json.Marshal([]*Bare{})
+}
+
+func Other() {
+	_, _ = json.Marshal(other)
+	_, _ = json.Marshal(&other)
+}

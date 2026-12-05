@@ -29,6 +29,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/errname"
 	"github.com/versatile-sh/vxc/lint/typed/native/errorsas"
 	"github.com/versatile-sh/vxc/lint/typed/native/exhaustive"
+	"github.com/versatile-sh/vxc/lint/typed/native/exhaustructv5"
 	"github.com/versatile-sh/vxc/lint/typed/native/fieldalignment"
 	"github.com/versatile-sh/vxc/lint/typed/native/forcetypeassert"
 	"github.com/versatile-sh/vxc/lint/typed/native/framepointer"
@@ -47,6 +48,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/makezero"
 	"github.com/versatile-sh/vxc/lint/typed/native/misspell"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize"
+	"github.com/versatile-sh/vxc/lint/typed/native/musttag"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilerr"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilfunc"
 	"github.com/versatile-sh/vxc/lint/typed/native/nilness"
@@ -229,6 +231,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/stdversion"
 	"github.com/versatile-sh/vxc/lint/typed/native/stringintconv"
 	"github.com/versatile-sh/vxc/lint/typed/native/structtag"
+	"github.com/versatile-sh/vxc/lint/typed/native/tagliatelle"
 	"github.com/versatile-sh/vxc/lint/typed/native/testifylint"
 	"github.com/versatile-sh/vxc/lint/typed/native/testinggoroutine"
 	"github.com/versatile-sh/vxc/lint/typed/native/testpackage"
@@ -248,6 +251,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/waitgroup"
 	"github.com/versatile-sh/vxc/lint/typed/native/wastedassign"
 	"github.com/versatile-sh/vxc/lint/typed/native/whitespace"
+	"github.com/versatile-sh/vxc/lint/typed/native/wslv5"
 )
 
 // Checks holds the ported checks, each under the name of the hosted analyzer it replaces.
@@ -473,6 +477,13 @@ type Linter struct {
 	Configure func(settings map[string]any) (*analysis.Analyzer, error)
 }
 
+// Owned holds the linters vxc implements with no hosted twin, each under its own name, with its settings read by Configure.
+var Owned = []Linter{
+	{Analyzer: tagliatelle.Analyzer, Configure: tagliatelle.Configure},
+	{Analyzer: wslv5.Analyzer, Configure: wslv5.Configure},
+	{Analyzer: musttag.Analyzer, Configure: musttag.Configure},
+}
+
 // Linters holds the ported hosted linters and go vet passes that take settings, each under the name it replaces.
 var Linters = []Linter{
 	{Analyzer: canonicalheader.Analyzer, Configure: canonicalheader.Configure},
@@ -486,6 +497,7 @@ var Linters = []Linter{
 	{Analyzer: maintidx.Analyzer, Configure: maintidx.Configure},
 	{Analyzer: loggercheck.Analyzer, Configure: loggercheck.Configure},
 	{Analyzer: funlen.Analyzer, Configure: funlen.Configure},
+	{Analyzer: exhaustructv5.Analyzer, Configure: exhaustructv5.Configure},
 	{Analyzer: interfacebloat.Analyzer, Configure: interfacebloat.Configure},
 	{Analyzer: makezero.Analyzer, Configure: makezero.Configure},
 	{Analyzer: rowserrcheck.Analyzer, Configure: rowserrcheck.Configure},

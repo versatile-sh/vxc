@@ -1,0 +1,10 @@
+package m
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+func TestRun(t *testing.T) {
+	_, _ = json.Marshal(Bare{})
+}

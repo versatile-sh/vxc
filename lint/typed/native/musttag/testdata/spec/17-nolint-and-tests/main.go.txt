@@ -1,0 +1,11 @@
+package m
+
+import "encoding/json"
+
+type Bare struct{ A int }
+
+func Run() {
+	_, _ = json.Marshal(Bare{}) //nolint:musttag
+	_, _ = json.Marshal(Bare{}) //nolint:all
+	_, _ = json.Marshal(Bare{})
+}

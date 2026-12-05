@@ -1,0 +1,4 @@
+main.go:9:3: the given struct should be annotated with the `json` tag (musttag)
+main.go:11:22: the given struct should be annotated with the `json` tag (musttag)
+main.go:14:22: the given struct should be annotated with the `json` tag (musttag)
+main.go:16:3: the given struct should be annotated with the `json` tag (musttag)

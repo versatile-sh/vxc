@@ -1,0 +1,27 @@
+package yaml
+
+import "io"
+
+type Node struct{}
+
+func (*Node) Decode(v any) error { return nil }
+
+func (*Node) Encode(v any) error { return nil }
+
+type Encoder struct{}
+
+func NewEncoder(w io.Writer) *Encoder { return &Encoder{} }
+
+func (*Encoder) Encode(v any) error { return nil }
+
+type Decoder struct{}
+
+func NewDecoder(r io.Reader) *Decoder { return &Decoder{} }
+
+func (*Decoder) Decode(v any) error { return nil }
+
+func Marshal(in any) ([]byte, error) { return nil, nil }
+
+func Unmarshal(in []byte, out any) error { return nil }
+
+func UnmarshalStrict(in []byte, out any) error { return nil }

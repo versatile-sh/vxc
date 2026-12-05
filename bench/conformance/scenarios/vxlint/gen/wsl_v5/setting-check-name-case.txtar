@@ -1,0 +1,31 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: wsl_v5 native read-through
+summary: a preset and a check named in another case
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: NONE
+      enable: [Err]
+-- a.go --
+package m
+
+func F(x int) int {
+	a := x
+	b := a
+	c := b
+	if c > 0 {
+		return c
+	}
+
+	return 0
+}

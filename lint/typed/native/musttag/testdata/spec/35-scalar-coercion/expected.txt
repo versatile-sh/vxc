@@ -1,0 +1,1 @@
+main.go:12:15: the given struct should be annotated with the `5` tag (musttag)
