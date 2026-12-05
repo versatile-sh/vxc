@@ -1,0 +1,101 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=stringscutprefix is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - stringscutprefix
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-stringscutprefix-bytescutprefix/bytescutprefix.go --
+package bytescutprefix
+
+import (
+	"bytes"
+)
+
+func _() {
+	if bytes.HasPrefix(bss, bspre) {  //@ diag(re"stringscutprefix: HasPrefix \\+ TrimPrefix can be simplified to CutPrefix")
+		a := bytes.TrimPrefix(bss, bspre)
+		_ = a
+	}
+	if bytes.HasPrefix([]byte(""), []byte("")) {  //@ diag(re"stringscutprefix: HasPrefix \\+ TrimPrefix can be simplified to CutPrefix")
+		a := bytes.TrimPrefix([]byte(""), []byte(""))
+		_ = a
+	}
+
+	if bytes.HasSuffix(bss, bssuf) {  //@ diag(re"stringscutprefix: HasSuffix \\+ TrimSuffix can be simplified to CutSuffix")
+		a := bytes.TrimSuffix(bss, bssuf)
+		_ = a
+	}
+	if bytes.HasSuffix([]byte(""), []byte("")) {  //@ diag(re"stringscutprefix: HasSuffix \\+ TrimSuffix can be simplified to CutSuffix")
+		a := bytes.TrimSuffix([]byte(""), []byte(""))
+		_ = a
+	}
+}
+-- repo-stringscutprefix-bytescutprefix/bytescutprefix_dot.go --
+package bytescutprefix
+
+import (
+	. "bytes"
+)
+
+var bss, bspre, bssuf []byte
+
+// test supported cases of pattern 1
+func _() {
+	if HasPrefix(bss, bspre) {  //@ diag(re"stringscutprefix: HasPrefix \\+ TrimPrefix can be simplified to CutPrefix")
+		a := TrimPrefix(bss, bspre)
+		_ = a
+	}
+
+	if HasSuffix(bss, bssuf) {  //@ diag(re"stringscutprefix: HasSuffix \\+ TrimSuffix can be simplified to CutSuffix")
+		b := TrimSuffix(bss, bssuf)
+		_ = b
+	}
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-stringscutprefix-bytescutprefix/bytescutprefix.go:8:5: stringscutprefix: HasPrefix + TrimPrefix can be simplified to CutPrefix (modernize)
+	if bytes.HasPrefix(bss, bspre) {  //@ diag(re"stringscutprefix: HasPrefix \\+ TrimPrefix can be simplified to CutPrefix")
+	   ^
+repo-stringscutprefix-bytescutprefix/bytescutprefix.go:12:5: stringscutprefix: HasPrefix + TrimPrefix can be simplified to CutPrefix (modernize)
+	if bytes.HasPrefix([]byte(""), []byte("")) {  //@ diag(re"stringscutprefix: HasPrefix \\+ TrimPrefix can be simplified to CutPrefix")
+	   ^
+repo-stringscutprefix-bytescutprefix/bytescutprefix.go:17:5: stringscutprefix: HasSuffix + TrimSuffix can be simplified to CutSuffix (modernize)
+	if bytes.HasSuffix(bss, bssuf) {  //@ diag(re"stringscutprefix: HasSuffix \\+ TrimSuffix can be simplified to CutSuffix")
+	   ^
+repo-stringscutprefix-bytescutprefix/bytescutprefix.go:21:5: stringscutprefix: HasSuffix + TrimSuffix can be simplified to CutSuffix (modernize)
+	if bytes.HasSuffix([]byte(""), []byte("")) {  //@ diag(re"stringscutprefix: HasSuffix \\+ TrimSuffix can be simplified to CutSuffix")
+	   ^
+repo-stringscutprefix-bytescutprefix/bytescutprefix_dot.go:11:5: stringscutprefix: HasPrefix + TrimPrefix can be simplified to CutPrefix (modernize)
+	if HasPrefix(bss, bspre) {  //@ diag(re"stringscutprefix: HasPrefix \\+ TrimPrefix can be simplified to CutPrefix")
+	   ^
+repo-stringscutprefix-bytescutprefix/bytescutprefix_dot.go:16:5: stringscutprefix: HasSuffix + TrimSuffix can be simplified to CutSuffix (modernize)
+	if HasSuffix(bss, bssuf) {  //@ diag(re"stringscutprefix: HasSuffix \\+ TrimSuffix can be simplified to CutSuffix")
+	   ^
+6 issues:
+* modernize: 6

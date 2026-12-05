@@ -52,9 +52,36 @@ func separateBlocks() {
 	}
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-for/for.go:26:2: missing whitespace below this line (after-block) (wsl_v5)
 	}
 	^
 1 issues:
 * wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-for/for.go:6:2: missing whitespace above this line (too many statements above for) (wsl_v5)
+	for i := 0; i < b; i++ {
+	^
+repo-default_config-for/for.go:16:2: missing whitespace above this line (no shared variables above for) (wsl_v5)
+	for i := 0; i < b; i++ { // want `missing whitespace above this line \(no shared variables above for\)`
+	^
+repo-default_config-for/for.go:26:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+repo-default_config-for/for.go:27:2: missing whitespace above this line (invalid statement above for) (wsl_v5)
+	for i := 0; i < 1; i++ { // want `missing whitespace above this line \(invalid statement above for\)`
+	^
+4 issues:
+* wsl_v5: 4

@@ -53,9 +53,23 @@ func switchVarsUsedInBody() {
 	}
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go:27:2: missing whitespace above this line (no shared variables above switch) (wsl_v5)
 	switch {
 	^
 1 issues:
 * wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

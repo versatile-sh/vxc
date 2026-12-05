@@ -241,6 +241,30 @@
      "path": "package-scope-only",
      "type": "boolean",
      "default": false
+    },
+    {
+     "id": "explicit-exhaustive",
+     "path": "explicit-exhaustive",
+     "type": "boolean",
+     "origin": "settings struct"
+    },
+    {
+     "id": "only-types[]",
+     "path": "only-types[]",
+     "type": "string",
+     "origin": "settings struct"
+    },
+    {
+     "id": "ignore-types[]",
+     "path": "ignore-types[]",
+     "type": "string",
+     "origin": "settings struct"
+    },
+    {
+     "id": "ignore-constants[]",
+     "path": "ignore-constants[]",
+     "type": "string",
+     "origin": "settings struct"
     }
    ]
   },
@@ -497,9 +521,24 @@
    "section": "linters",
    "points": [
     {
-     "id": "",
-     "path": "",
-     "type": "any"
+     "id": "template",
+     "path": "template",
+     "type": "string"
+    },
+    {
+     "id": "template-path",
+     "path": "template-path",
+     "type": "string"
+    },
+    {
+     "id": "values.const.*",
+     "path": "values.const.*",
+     "type": "string"
+    },
+    {
+     "id": "values.regexp.*",
+     "path": "values.regexp.*",
+     "type": "string"
     }
    ]
   },
@@ -1821,6 +1860,13 @@
      "id": "strict",
      "path": "strict",
      "type": "any"
+    },
+    {
+     "id": "disabled-linters[]=lintUnitAbbreviations",
+     "path": "disabled-linters[]",
+     "type": "enum",
+     "value": "lintUnitAbbreviations",
+     "origin": "runtime values"
     }
    ]
   },

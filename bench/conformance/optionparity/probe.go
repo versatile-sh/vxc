@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -28,135 +29,57 @@ type Table struct {
 	Context map[string]map[string]any
 	// Values are the values to try for a leaf the schema gives no enum for, by its path.
 	Values map[string][]any
+	// Pairs are the settings to compare for a point no single value shows, by its ID: without the point, then with it.
+	Pairs map[string][2]map[string]any
+	// Equivalent are the points whose value golangci-lint treats as its default, by ID, with where the source says so:
+	// they are recorded as default, never as live.
+	Equivalent map[string]string
+	// Enable lists linters to enable next to this one for the points under a path prefix, by the prefix: golangci-lint
+	// runs the go/analysis linters it enables together, at the strongest load mode any of them asks for.
+	Enable map[string][]string
+	// Generated sets linters.exclusions.generated for the points under a path prefix, by the prefix.
+	Generated map[string]string
 	// Cases are recordings of settings no point of the schema reaches, by name: a value of another YAML type, a null
-	// item, a value the default hides, an import only the peer's own tables tell apart.
+	// item, a value the default hides, an import only the peer's own tables tell apart, a setting the peer drops.
 	Cases map[string]Case
 }
 
-// Case is one recording outside the inventory: the settings and the package of testdata/cases/<linter>.txtar they run on.
-// A Native case replays with -delegate=false, so it passes only when vxlint matches golangci-lint without running it.
+// Case is one recording outside the inventory: its settings and config, the package it runs on (from the linter's
+// fixtures or testdata/cases/<linter>.txtar) with those it imports; a Native one replays with -delegate=false.
 type Case struct {
 	Unit     string
+	Needs    []string
 	Settings map[string]any
+	Extra    Extra
 	Native   bool
 }
 
-// Probes are the probe tables of the linters the recorder covers; every other native linter is allowlisted.
-var Probes = map[string]Table{
-	"wrapcheck": {
-		Upstream: "wrapcheck",
-		Values: map[string][]any{
-			"extra-ignore-sigs[]":        {".Marshal(", ".Open("},
-			"ignore-sigs[]":              {".Marshal(", ".Open("},
-			"ignore-sig-regexps[]":       {`\.Marshal\(`, `\.Open\(`},
-			"ignore-package-globs[]":     {"encoding/*", "os"},
-			"ignore-interface-regexps[]": {"^I$", ".*"},
-		},
-	},
-	"tagliatelle": {
-		Upstream: "tagliatelle",
-		Keys: map[string][]string{
-			"case.rules.*":          tagNames,
-			"case.extended-rules.*": tagNames,
-			"case.extended-rules.*.initialism-overrides.*":             {"LHS", "RHS", "AWS", "ID", "URL"},
-			"case.overrides[].rules.*":                                 tagNames,
-			"case.overrides[].extended-rules.*":                        tagNames,
-			"case.overrides[].extended-rules.*.initialism-overrides.*": {"LHS", "RHS", "AWS", "ID", "URL"},
-		},
-		Required: map[string]map[string]any{
-			"case.extended-rules.*":             {"case": "camel"},
-			"case.overrides[]":                  {"pkg": "$pkg"},
-			"case.overrides[].extended-rules.*": {"case": "camel"},
-		},
-		With: map[string]map[string]any{
-			"case.extended-rules.*.initialism-overrides.*":             {"extra-initialisms": true},
-			"case.overrides[].extended-rules.*.initialism-overrides.*": {"extra-initialisms": true},
-			"case.overrides[].pkg":                                     {"ignore": true},
-		},
-		Values: map[string][]any{
-			"case.ignored-fields[]":             {"CommonServiceFooItem", "Name", "ID"},
-			"case.overrides[].ignored-fields[]": {"CommonServiceFooItem", "Name", "ID"},
-			"case.overrides[].pkg":              {"$pkg"},
-		},
-	},
-	"wsl_v5": {
-		Upstream: "wsl",
-		Match:    "v5",
-		Repo:     []string{"lint/typed/native/wslv5/testdata/src"},
-		Context: map[string]map[string]any{
-			"enable":  {"default": "none"},
-			"disable": {"default": "all"},
-		},
-		Values: map[string][]any{
-			"branch-max-lines":      {1, 3, 5, 10},
-			"case-max-lines":        {1, 2, 3, 5},
-			"cuddle-max-statements": {0, 2, 3, 5},
-		},
-	},
-	"exhaustruct_v5": {
-		Upstream: "exhaustruct",
-		Match:    "v5",
-		Values: map[string][]any{
-			"enforce-patterns[]":     {`.*\.ExhaustructCustom`, `.*\.ExhaustructCustom[\d]{1,2}`, ".*"},
-			"ignore-patterns[]":      {`.*\.ExhaustructCustom`, `.*\.ExhaustructCustom[\d]{1,2}`, ".*"},
-			"optional-patterns[]":    {`.*\.ExhaustructCustom`, `.*\.ExhaustructCustom[\d]{1,2}`, ".*"},
-			"allow-empty-patterns[]": {`.*\.ExhaustructCustom`, `.*\.ExhaustructCustom[\d]{1,2}`, ".*"},
-		},
-	},
-	"musttag": {
-		Upstream: "musttag",
-		Required: map[string]map[string]any{
-			"functions[]": {"name": "example.com/m/x-enc.Encode", "tag": "enc", "arg-pos": 1},
-		},
-		Values: map[string][]any{
-			"functions[].name":    {"example.com/m/x-enc.Encode"},
-			"functions[].tag":     {"json", "xml"},
-			"functions[].arg-pos": {0},
-		},
-	},
-	"gofumpt": {
-		Upstream: "gofumpt",
-		Values: map[string][]any{
-			"module-path": {"example.com/m", "github.com/golangci/golangci-lint"},
-		},
-	},
-	"gci": {
-		Upstream: "gci",
-		With: map[string]map[string]any{
-			"custom-order": {"sections": []any{"standard", "prefix(example.com/m/x-orders/b)", "default"}},
-			"no-lex-order": {"sections": []any{"standard", "prefix(example.com/m/x-orders/b)", "prefix(example.com/m/x-orders/a)"}},
-		},
-		Values: map[string][]any{
-			"sections[]": {"prefix(example.com/m)", "prefix(github.com)", "prefix(golang.org)"},
-		},
-		Cases: map[string]Case{
-			"sections-one-standard":   {Unit: "tail", Settings: map[string]any{"sections": []any{"standard"}}, Native: true},
-			"sections-one-prefix":     {Unit: "tail", Settings: map[string]any{"sections": []any{"prefix(example.com)"}}, Native: true},
-			"sections-null-item":      {Unit: "sorted", Settings: map[string]any{"sections": []any{"default", nil}}},
-			"sections-null-first":     {Unit: "sorted", Settings: map[string]any{"sections": []any{nil, "default"}}},
-			"sections-scalar":         {Unit: "sorted", Settings: map[string]any{"sections": "default"}},
-			"sections-scalar-list":    {Unit: "tail", Settings: map[string]any{"sections": "prefix(example.com),default"}},
-			"sections-bool":           {Unit: "sorted", Settings: map[string]any{"sections": []any{true}}, Native: true},
-			"standard-table":          {Unit: "simd", Settings: map[string]any{"sections": []any{"standard"}}},
-			"standard-table-defaults": {Unit: "simd"},
-		},
-	},
-	"gofmt": {
-		Upstream: "gofmt",
-		Required: map[string]map[string]any{
-			"rewrite-rules[]": {"pattern": "interface{}", "replacement": "any"},
-		},
-		Values: map[string][]any{
-			"rewrite-rules[].pattern":     {"interface{}", "a[b:len(a)]"},
-			"rewrite-rules[].replacement": {"any"},
-		},
-	},
-	"goimports": {
-		Upstream: "goimports",
-		Values: map[string][]any{
-			"local-prefixes[]": {"example.com/m", "github.com/golangci/golangci-lint", "golang.org"},
-		},
-	},
+// Extra is what the configuration holds besides the linter and its settings: the linters enabled next to it and the
+// linters.exclusions.generated mode.
+type Extra struct {
+	Also      []string
+	Generated string
+}
+
+func under(path, prefix string) bool {
+	return path == prefix || strings.HasPrefix(path, prefix+".") || strings.HasPrefix(path, prefix+"[]")
+}
+
+func (t Table) extra(path string) Extra {
+	var e Extra
+	for prefix, names := range t.Enable {
+		if under(path, prefix) {
+			e.Also = append(e.Also, names...)
+		}
+	}
+	slices.Sort(e.Also)
+	e.Also = slices.Compact(e.Also)
+	for prefix, mode := range t.Generated {
+		if under(path, prefix) {
+			e.Generated = mode
+		}
+	}
+	return e
 }
 
 var tagNames = []string{"json", "yaml", "xml", "toml", "bson", "avro", "mapstructure", "header", "envconfig", "env", "db"}
@@ -169,9 +92,20 @@ type Probe struct {
 
 // Probes lists the probes of p in the order the recorder tries them; pkgs are the fixture packages "$pkg" expands to.
 func (t Table) Probes(p Point, pkgs []string) []Probe {
+	if pair, ok := t.Pairs[p.ID]; ok {
+		return []Probe{{Base: pair[0], Variant: pair[1]}}
+	}
 	values := t.leafValues(p)
-	segs := strings.Split(p.Path, ".")
 	var out []Probe
+	if p.Path == "" {
+		for _, v := range values {
+			if m, ok := v.(map[string]any); ok {
+				out = append(out, Probe{Base: map[string]any{}, Variant: maps.Clone(m)})
+			}
+		}
+		return out
+	}
+	segs := strings.Split(p.Path, ".")
 	for _, v := range values {
 		for _, keys := range t.keyChoices(segs) {
 			for _, pkg := range orOne(pkgs) {
@@ -218,7 +152,7 @@ func (t Table) leafValues(p Point) []any {
 	switch {
 	case p.Value != nil:
 		return []any{*p.Value}
-	case p.Type == "boolean":
+	case p.Type == "boolean" && t.Values[p.Path] == nil:
 		var def bool
 		_ = json.Unmarshal(p.Default, &def)
 		return []any{!def}
@@ -372,12 +306,22 @@ func settingsYAML(m map[string]any) string {
 	return string(b)
 }
 
-// Config is the .golangci.yml that enables only the linter, with the settings and no cap on the issues printed.
-func Config(l Linter, settings map[string]any) string {
+// Config is the .golangci.yml that enables the linter and the linters extra, with the settings and no cap on the
+// issues printed.
+func Config(l Linter, extra Extra, settings map[string]any) string {
 	var b strings.Builder
 	b.WriteString("version: \"2\"\nlinters:\n  default: none\n")
+	enable := extra.Also
 	if l.Section == "linters" {
-		fmt.Fprintf(&b, "  enable: [%s]\n", l.Name)
+		enable = append([]string{l.Name}, enable...)
+	}
+	if len(enable) > 0 {
+		fmt.Fprintf(&b, "  enable: [%s]\n", strings.Join(enable, ", "))
+	}
+	if extra.Generated != "" {
+		fmt.Fprintf(&b, "  exclusions:\n    generated: %s\n", extra.Generated)
+	}
+	if l.Section == "linters" {
 		writeSettings(&b, l.Name, settings)
 	} else {
 		fmt.Fprintf(&b, "formatters:\n  enable: [%s]\n", l.Name)

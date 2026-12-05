@@ -1,0 +1,44 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=plusbuild is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - plusbuild
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-plusbuild/plusbuild.go --
+//go:build linux
+// +build linux
+
+package plusbuild
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-plusbuild/plusbuild.go:2:1: plusbuild: +build line is no longer needed (modernize)
+// +build linux
+^
+1 issues:
+* modernize: 1

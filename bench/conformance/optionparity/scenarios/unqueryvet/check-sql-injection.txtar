@@ -1,0 +1,190 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity unqueryvet
+summary: unqueryvet check-sql-injection is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require (
+	entgo.io/ent v0.14.1
+	github.com/Masterminds/squirrel v1.5.4
+	github.com/go-jet/jet/v2 v2.12.0
+	github.com/jackc/pgx/v5 v5.7.1
+	github.com/jmoiron/sqlx v1.4.0
+	github.com/uptrace/bun v1.2.5
+	github.com/volatiletech/sqlboiler/v4 v4.16.2
+	gorm.io/gorm v1.25.12
+)
+
+replace (
+	entgo.io/ent => ./_stub/ent
+	github.com/Masterminds/squirrel => ./_stub/squirrel
+	github.com/go-jet/jet/v2 => ./_stub/jet
+	github.com/jackc/pgx/v5 => ./_stub/pgx
+	github.com/jmoiron/sqlx => ./_stub/sqlx
+	github.com/uptrace/bun => ./_stub/bun
+	github.com/volatiletech/sqlboiler/v4 => ./_stub/sqlboiler
+	gorm.io/gorm => ./_stub/gorm
+)
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unqueryvet]
+  settings:
+    unqueryvet:
+      check-sql-injection: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/ent/go.mod --
+module entgo.io/ent
+
+go 1.24
+-- _stub/ent/ent.go --
+// Package ent is a type-checking stub of entgo.io/ent for the unqueryvet fixture.
+package ent
+
+import "context"
+
+type Client struct{}
+
+type Query struct{}
+
+func (c *Client) Query() *Query { return &Query{} }
+
+func (q *Query) Select(columns ...string) *Query { return q }
+
+func (q *Query) All(ctx context.Context) ([]int, error) { return nil, nil }
+
+func (c *Client) All(ctx context.Context) *Client { return c }
+-- _stub/squirrel/go.mod --
+module github.com/Masterminds/squirrel
+
+go 1.24
+-- _stub/squirrel/squirrel.go --
+// Package squirrel is a type-checking stub of Masterminds/squirrel for the unqueryvet fixture.
+package squirrel
+
+type SelectBuilder struct{}
+
+func Select(columns ...string) SelectBuilder { return SelectBuilder{} }
+
+func (b SelectBuilder) From(from string) SelectBuilder { return b }
+-- _stub/jet/go.mod --
+module github.com/go-jet/jet/v2
+
+go 1.24
+-- _stub/jet/postgres/postgres.go --
+// Package postgres is a type-checking stub of go-jet/jet/v2/postgres for the unqueryvet fixture.
+package postgres
+
+type Projection interface{}
+
+type SelectStatement struct{}
+
+func (s SelectStatement) FROM(table any) SelectStatement { return s }
+
+var STAR Projection
+
+func SELECT(projections ...Projection) SelectStatement { return SelectStatement{} }
+
+type Table struct{}
+
+func (t Table) AllColumns() Projection { return nil }
+-- _stub/pgx/go.mod --
+module github.com/jackc/pgx/v5
+
+go 1.24
+-- _stub/pgx/pgx.go --
+// Package pgx is a type-checking stub of jackc/pgx/v5 for the unqueryvet fixture.
+package pgx
+
+import "context"
+
+type Conn struct{}
+
+type Rows interface{}
+
+func (c *Conn) Query(ctx context.Context, sql string, args ...any) (Rows, error) { return nil, nil }
+-- _stub/sqlx/go.mod --
+module github.com/jmoiron/sqlx
+
+go 1.24
+-- _stub/sqlx/sqlx.go --
+// Package sqlx is a type-checking stub of jmoiron/sqlx for the unqueryvet fixture.
+package sqlx
+
+type DB struct{}
+
+func (db *DB) Select(dest any, query string, args ...any) error { return nil }
+-- _stub/bun/go.mod --
+module github.com/uptrace/bun
+
+go 1.24
+-- _stub/bun/bun.go --
+// Package bun is a type-checking stub of uptrace/bun for the unqueryvet fixture.
+package bun
+
+type DB struct{}
+
+type SelectQuery struct{}
+
+func (db *DB) NewSelect() *SelectQuery { return &SelectQuery{} }
+
+func (q *SelectQuery) ColumnExpr(query string, args ...any) *SelectQuery { return q }
+
+func (db *DB) NewRaw(query string, args ...any) *SelectQuery { return &SelectQuery{} }
+-- _stub/sqlboiler/go.mod --
+module github.com/volatiletech/sqlboiler/v4
+
+go 1.24
+-- _stub/sqlboiler/queries/qm/qm.go --
+// Package qm is a type-checking stub of volatiletech/sqlboiler/v4/queries/qm for the unqueryvet fixture.
+package qm
+
+type QueryMod interface{}
+
+func Select(columns ...string) QueryMod { return nil }
+-- _stub/gorm/go.mod --
+module gorm.io/gorm
+
+go 1.24
+-- _stub/gorm/gorm.go --
+// Package gorm is a type-checking stub of gorm.io/gorm for the unqueryvet fixture.
+package gorm
+
+type DB struct{}
+
+func (db *DB) Select(query any, args ...any) *DB { return db }
+
+func (db *DB) Find(dest any, conds ...any) *DB { return db }
+
+func (db *DB) Raw(sql string, values ...any) *DB { return db }
+-- x-sqli/a.go --
+package sqli
+
+func F(id string) string {
+	return "DELETE FROM users WHERE id = '" + id + "'"
+}
+-- @recorded --
+exit: 1
+x-sqli/a.go:4:9: [medium] potential SQL injection: string concatenation with SQL keywords - use parameterized queries (unqueryvet)
+	return "DELETE FROM users WHERE id = '" + id + "'"
+	       ^
+1 issues:
+* unqueryvet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unqueryvet]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

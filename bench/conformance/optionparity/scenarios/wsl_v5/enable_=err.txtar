@@ -33,8 +33,23 @@ func fn1() {
 	}
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-with_config-err_only/err_only.go:7:1: unnecessary whitespace (err) (wsl_v5)
+
 ^
 1 issues:
 * wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

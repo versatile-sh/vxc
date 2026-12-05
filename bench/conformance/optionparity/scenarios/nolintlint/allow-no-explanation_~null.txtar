@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity nolintlint
+summary: nolintlint allow-no-explanation[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      allow-no-explanation:
+          - null
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-narangolint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:arangolint
+}
+-- @recorded --
+exit: 1
+x-narangolint/n.go:4:11: directive `//nolint:arangolint` should provide explanation such as `//nolint:arangolint // this is why` (nolintlint)
+	return 1 //nolint:arangolint
+	         ^
+1 issues:
+* nolintlint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

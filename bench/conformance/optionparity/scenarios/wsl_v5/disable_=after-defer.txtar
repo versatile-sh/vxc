@@ -122,7 +122,7 @@ func fn6() {
 	defer a.Close() // want `missing whitespace above this line \(no shared variables above defer\)`
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-defer/defer.go:32:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
 	b = Fn() // want `missing whitespace above this line \(invalid statement above assign\)`
 	^
@@ -149,3 +149,45 @@ repo-default_config-defer/defer.go:99:2: missing whitespace above this line (no 
 	^
 8 issues:
 * wsl_v5: 8
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-defer/defer.go:31:17: missing whitespace below this line (after-defer) (wsl_v5)
+	defer a.Close()
+	               ^
+repo-default_config-defer/defer.go:32:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	b = Fn() // want `missing whitespace above this line \(invalid statement above assign\)`
+	^
+repo-default_config-defer/defer.go:33:2: missing whitespace above this line (too many statements above defer) (wsl_v5)
+	defer b.Close()
+	^
+repo-default_config-defer/defer.go:37:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer a.Close() // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-defer/defer.go:46:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(b bool) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-defer/defer.go:56:2: missing whitespace above this line (too many statements above defer) (wsl_v5)
+	defer b.Close()
+	^
+repo-default_config-defer/defer.go:78:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func() { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-defer/defer.go:98:26: missing whitespace below this line (after-expr) (wsl_v5)
+	fmt.Println("unrelated")
+	                        ^
+repo-default_config-defer/defer.go:99:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer a.Close() // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+9 issues:
+* wsl_v5: 9

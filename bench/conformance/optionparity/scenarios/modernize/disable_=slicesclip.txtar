@@ -1,0 +1,95 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=slicesclip is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - slicesclip
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-slicesclip/slicesclip.go --
+package slicesclip
+
+var g struct{ f []int }
+
+func h() []int { return []int{} }
+
+var ch chan []int
+
+func _(test, other []byte, i int) {
+	_ = test[:len(test):len(test)]  //@ diag(re`slicesclip: x\[:len\(x\):len\(x\)\] can be simplified using slices\.Clip`)
+
+	_ = test[1:len(test):len(test)] // non-zero low index: no match
+
+	_ = test[:len(test)] // ordinary two-index slice: no match
+
+	_ = test[:len(other):len(other)] // different slice variable: no match
+
+	_ = test[:len(test):len(other)] // mismatched high/max: no match
+
+	_ = g.f[:len(g.f):len(g.f)]  //@ diag(re`slicesclip: x\[:len\(x\):len\(x\)\] can be simplified using slices\.Clip`)
+
+	_ = h()[:len(h()):len(h())] // potentially has side effects: no match
+
+	_ = (<-ch)[:len(<-ch):len(<-ch)] // has side effects: no match
+
+	if len(test) > 0 {
+		test = test[:len(test):len(test)]  //@ diag(re`slicesclip: x\[:len\(x\):len\(x\)\] can be simplified using slices\.Clip`)
+	}
+
+	_ = append(other, test[:len(test):len(test)]...)  //@ diag(re`slicesclip: x\[:len\(x\):len\(x\)\] can be simplified using slices\.Clip`)
+
+	_ = i
+}
+
+func shadowed(test []byte) {
+	len := func(_ []byte) int { return 0 }
+	_ = test[:len(test):len(test)] // len is shadowed: no match
+}
+
+func arrayCase() {
+	var a [3]int
+	_ = a[:len(a):len(a)] // array, not slice: no match
+
+	pa := &a
+	_ = pa[:len(pa):len(pa)] // pointer to array, not slice: no match
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-slicesclip/slicesclip.go:10:6: slicesclip: x[:len(x):len(x)] can be simplified using slices.Clip (modernize)
+	_ = test[:len(test):len(test)]  //@ diag(re`slicesclip: x\[:len\(x\):len\(x\)\] can be simplified using slices\.Clip`)
+	    ^
+repo-slicesclip/slicesclip.go:20:6: slicesclip: x[:len(x):len(x)] can be simplified using slices.Clip (modernize)
+	_ = g.f[:len(g.f):len(g.f)]  //@ diag(re`slicesclip: x\[:len\(x\):len\(x\)\] can be simplified using slices\.Clip`)
+	    ^
+repo-slicesclip/slicesclip.go:27:10: slicesclip: x[:len(x):len(x)] can be simplified using slices.Clip (modernize)
+		test = test[:len(test):len(test)]  //@ diag(re`slicesclip: x\[:len\(x\):len\(x\)\] can be simplified using slices\.Clip`)
+		       ^
+repo-slicesclip/slicesclip.go:30:20: slicesclip: x[:len(x):len(x)] can be simplified using slices.Clip (modernize)
+	_ = append(other, test[:len(test):len(test)]...)  //@ diag(re`slicesclip: x\[:len\(x\):len\(x\)\] can be simplified using slices\.Clip`)
+	                  ^
+4 issues:
+* modernize: 4

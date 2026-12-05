@@ -1,0 +1,48 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=reflecttypeassert is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - reflecttypeassert
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-reflecttypeassert/reflecttypeassert.go --
+package reflecttypeassert
+
+import "reflect"
+
+func F(v reflect.Value) (string, bool) {
+	x, ok := v.Interface().(string)
+	return x, ok
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-reflecttypeassert/reflecttypeassert.go:6:11: reflecttypeassert: Interface().(string) can be simplified using reflect.TypeAssert (modernize)
+	x, ok := v.Interface().(string)
+	         ^
+1 issues:
+* modernize: 1

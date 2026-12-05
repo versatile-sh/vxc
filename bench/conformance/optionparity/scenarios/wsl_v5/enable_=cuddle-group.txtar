@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[]=cuddle-group is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - if
+          - cuddle-group
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-cuddlegroup/a.go --
+package cuddlegroup
+
+func F() bool {
+	a := 1
+	b := 2
+	if a > b {
+		return true
+	}
+	return false
+}
+-- @recorded --
+exit: 1
+x-cuddlegroup/a.go:6:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+	if a > b {
+	^
+1 issues:
+* wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

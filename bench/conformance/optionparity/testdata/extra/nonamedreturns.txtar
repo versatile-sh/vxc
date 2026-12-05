@@ -1,0 +1,16 @@
+A named error result assigned only in a deferred function, and a named result never used.
+-- deferred/deferred.go --
+package deferred
+
+func F() (err error) {
+	defer func() {
+		err = nil
+	}()
+	return nil
+}
+-- unusedname/unusedname.go --
+package unusedname
+
+func F() (n int) {
+	return 1
+}

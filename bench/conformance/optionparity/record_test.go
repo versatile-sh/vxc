@@ -70,7 +70,7 @@ func TestRecord(t *testing.T) {
 			continue
 		}
 		for _, p := range l.Points {
-			entries = append(entries, Entry{Linter: l.Name, Key: p.ID, Reason: "not probed yet: add a Probes table (follow-up of #1349)"})
+			entries = append(entries, Entry{Linter: l.Name, Key: p.ID, Reason: "not probed yet: add a Probes table in tables.go"})
 		}
 	}
 	if err := WriteList("allowlist.txt", allowlistHeader, entries); err != nil {

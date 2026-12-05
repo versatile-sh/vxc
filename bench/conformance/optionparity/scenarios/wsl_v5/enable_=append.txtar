@@ -20,22 +20,32 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-append_only/append_only.go --
-package testpkg
+-- x-appends/a.go --
+package appends
 
-func fn1(s []string) {
-	a := "a"
-	s = append(s, a)
-
-	x := 1
-	s = append(s, "s") // want `missing whitespace above this line \(no shared variables above append\)`
-
-	_ = x
+func F(s []int) []int {
+	y := 1
+	s = append(s, 2)
+	return append(s, y)
 }
 -- @recorded --
-class: findings
-repo-with_config-append_only/append_only.go:8:2: missing whitespace above this line (no shared variables above append) (wsl_v5)
-	s = append(s, "s") // want `missing whitespace above this line \(no shared variables above append\)`
+exit: 1
+x-appends/a.go:5:2: missing whitespace above this line (no shared variables above append) (wsl_v5)
+	s = append(s, 2)
 	^
 1 issues:
 * wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

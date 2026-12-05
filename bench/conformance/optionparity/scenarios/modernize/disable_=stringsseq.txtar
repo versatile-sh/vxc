@@ -1,0 +1,96 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=stringsseq is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - stringsseq
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-fieldsseq/fieldsseq.go --
+//go:build go1.24
+
+package fieldsseq
+
+import (
+	"bytes"
+	"strings"
+)
+
+func _() {
+	for _, line := range strings.Fields("") {  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+		println(line)
+	}
+	for i, line := range strings.Fields("") { // nope: uses index var
+		println(i, line)
+	}
+	for i, _ := range strings.Fields("") { // nope: uses index var
+		println(i)
+	}
+	for i := range strings.Fields("") { // nope: uses index var
+		println(i)
+	}
+	for _ = range strings.Fields("") {  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+	}
+	for range strings.Fields("") {  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+	}
+	for range bytes.Fields(nil) {  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+	}
+	{
+		lines := strings.Fields("")  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+		for _, line := range lines {
+			println(line)
+		}
+	}
+	{
+		lines := strings.Fields("") // nope: lines is used not just by range
+		for _, line := range lines {
+			println(line)
+		}
+		println(lines)
+	}
+}
+-- repo-fieldsseq/fieldsseq_go123.go --
+package fieldsseq
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-fieldsseq/fieldsseq.go:11:23: stringsseq: Ranging over FieldsSeq is more efficient (modernize)
+	for _, line := range strings.Fields("") {  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+	                     ^
+repo-fieldsseq/fieldsseq.go:23:16: stringsseq: Ranging over FieldsSeq is more efficient (modernize)
+	for _ = range strings.Fields("") {  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+	              ^
+repo-fieldsseq/fieldsseq.go:25:12: stringsseq: Ranging over FieldsSeq is more efficient (modernize)
+	for range strings.Fields("") {  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+	          ^
+repo-fieldsseq/fieldsseq.go:27:12: stringsseq: Ranging over FieldsSeq is more efficient (modernize)
+	for range bytes.Fields(nil) {  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+	          ^
+repo-fieldsseq/fieldsseq.go:30:12: stringsseq: Ranging over FieldsSeq is more efficient (modernize)
+		lines := strings.Fields("")  //@ diag(re"stringsseq: Ranging over FieldsSeq is more efficient")
+		         ^
+5 issues:
+* modernize: 5

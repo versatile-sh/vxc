@@ -532,6 +532,7 @@ var variants = []variant{
 	{"rowserrcheck-packages", map[string]map[string]any{"rowserrcheck": {"packages": []any{"example.com/rowserrcheckpkg/db", "github.com/jmoiron/sqlx"}}}},
 	{"goconst-low", map[string]map[string]any{"goconst": {"min-len": 2, "min-occurrences": 2, "numbers": true, "min": 1, "max": 1000, "match-constant": true, "find-duplicates": true, "eval-const-expressions": true, "ignore-calls": false}}},
 	{"cyclop-options", map[string]map[string]any{"cyclop": {"max-complexity": 3, "package-average": 5}}},
+	{"protogetter-skip-any-generated", map[string]map[string]any{"protogetter": {"skip-any-generated": true}}},
 	{"unqueryvet-options", map[string]map[string]any{"unqueryvet": {"check-n1": true, "check-sql-injection": true, "check-tx-leaks": true, "allowed-patterns": []any{`(?i)SELECT \* FROM audit\..*`}, "ignored-functions": []any{"Query"}}}},
 	{"unqueryvet-no-sql-builders", map[string]map[string]any{"unqueryvet": {"check-sql-builders": false}}},
 	{"unqueryvet-some-sql-builders", map[string]map[string]any{"unqueryvet": {"sql-builders": map[string]any{"squirrel": false, "gorm": false, "sqlx": false, "ent": false}}}},

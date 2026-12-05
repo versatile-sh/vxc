@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity exhaustive
+summary: exhaustive check[] decoded as golangci-lint does: "map,switch"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+  settings:
+    exhaustive:
+      check: map,switch
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-local/local.go --
+package local
+
+func F() int {
+	type E int
+	const (
+		A E = iota
+		B
+	)
+	var e E
+	switch e {
+	case A:
+		return 1
+	}
+	return 0
+}
+-- @recorded --
+exit: 1
+x-local/local.go:10:2: missing cases in expression switch: B (exhaustive)
+	switch e {
+	^
+1 issues:
+* exhaustive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-local/local.go:10:2: missing cases in expression switch: B (exhaustive)
+	switch e {
+	^
+1 issues:
+* exhaustive: 1

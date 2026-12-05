@@ -1,0 +1,702 @@
+One package per linter name with a nolint directive for it and no explanation, for allow-no-explanation, and
+directives that are unused or name no linter.
+-- general/general.go --
+package general
+
+import "fmt"
+
+func A() {
+	fmt.Println("1") //nolint:lll
+	fmt.Println("2") //nolint // because
+	fmt.Println("3") //nolint:all // because
+}
+-- narangolint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:arangolint
+}
+-- nasasalint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:asasalint
+}
+-- nasciicheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:asciicheck
+}
+-- nbidichk/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:bidichk
+}
+-- nbodyclose/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:bodyclose
+}
+-- ncanonicalheader/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:canonicalheader
+}
+-- nclickhouselint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:clickhouselint
+}
+-- ncontainedctx/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:containedctx
+}
+-- ncontextcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:contextcheck
+}
+-- ncopyloopvar/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:copyloopvar
+}
+-- ncyclop/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:cyclop
+}
+-- ndecorder/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:decorder
+}
+-- ndepguard/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:depguard
+}
+-- ndogsled/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:dogsled
+}
+-- ndupl/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:dupl
+}
+-- ndupword/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:dupword
+}
+-- ndurationcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:durationcheck
+}
+-- nembeddedstructfieldcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:embeddedstructfieldcheck
+}
+-- nerrcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:errcheck
+}
+-- nerrchkjson/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:errchkjson
+}
+-- nerrname/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:errname
+}
+-- nerrorlint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:errorlint
+}
+-- nexhaustive/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:exhaustive
+}
+-- nexhaustruct/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:exhaustruct
+}
+-- nexhaustructuv5/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:exhaustruct_v5
+}
+-- nexptostd/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:exptostd
+}
+-- nfatcontext/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:fatcontext
+}
+-- nforbidigo/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:forbidigo
+}
+-- nforcetypeassert/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:forcetypeassert
+}
+-- nfuncorder/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:funcorder
+}
+-- nfunlen/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:funlen
+}
+-- nginkgolinter/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:ginkgolinter
+}
+-- ngocheckcompilerdirectives/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gocheckcompilerdirectives
+}
+-- ngochecknoglobals/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gochecknoglobals
+}
+-- ngochecknoinits/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gochecknoinits
+}
+-- ngochecksumtype/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gochecksumtype
+}
+-- ngocognit/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gocognit
+}
+-- ngoconst/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:goconst
+}
+-- ngocritic/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gocritic
+}
+-- ngocyclo/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gocyclo
+}
+-- ngodoclint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:godoclint
+}
+-- ngodot/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:godot
+}
+-- ngodox/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:godox
+}
+-- nerr113/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:err113
+}
+-- ngoheader/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:goheader
+}
+-- ngomoddirectives/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gomoddirectives
+}
+-- ngomodguard/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gomodguard
+}
+-- ngomodguarduv2/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gomodguard_v2
+}
+-- ngoprintffuncname/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:goprintffuncname
+}
+-- ngosec/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gosec
+}
+-- ngosimple/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gosimple
+}
+-- ngosmopolitan/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:gosmopolitan
+}
+-- ngovet/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:govet
+}
+-- ngrouper/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:grouper
+}
+-- niface/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:iface
+}
+-- nimportas/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:importas
+}
+-- ninamedparam/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:inamedparam
+}
+-- nineffassign/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:ineffassign
+}
+-- ninterfacebloat/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:interfacebloat
+}
+-- nintrange/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:intrange
+}
+-- niotamixing/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:iotamixing
+}
+-- nireturn/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:ireturn
+}
+-- nlll/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:lll
+}
+-- nloggercheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:loggercheck
+}
+-- nmaintidx/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:maintidx
+}
+-- nmakezero/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:makezero
+}
+-- nmirror/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:mirror
+}
+-- nmisspell/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:misspell
+}
+-- nmnd/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:mnd
+}
+-- nmodernize/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:modernize
+}
+-- nmusttag/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:musttag
+}
+-- nnakedret/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nakedret
+}
+-- nnestif/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nestif
+}
+-- nnilerr/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nilerr
+}
+-- nnilnesserr/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nilnesserr
+}
+-- nnilnil/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nilnil
+}
+-- nnlreturn/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nlreturn
+}
+-- nnoctx/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:noctx
+}
+-- nnoinlineerr/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:noinlineerr
+}
+-- nnolintlint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nolintlint
+}
+-- nnonamedreturns/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nonamedreturns
+}
+-- nnosprintfhostport/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:nosprintfhostport
+}
+-- nparalleltest/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:paralleltest
+}
+-- nperfsprint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:perfsprint
+}
+-- nprealloc/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:prealloc
+}
+-- npredeclared/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:predeclared
+}
+-- npromlinter/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:promlinter
+}
+-- nprotogetter/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:protogetter
+}
+-- nreassign/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:reassign
+}
+-- nrecvcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:recvcheck
+}
+-- nrevive/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:revive
+}
+-- nrowserrcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:rowserrcheck
+}
+-- nsloglint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:sloglint
+}
+-- nsqlclosecheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:sqlclosecheck
+}
+-- nstaticcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:staticcheck
+}
+-- nstylecheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:stylecheck
+}
+-- ntagalign/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:tagalign
+}
+-- ntagliatelle/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:tagliatelle
+}
+-- ntestableexamples/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:testableexamples
+}
+-- ntestifylint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:testifylint
+}
+-- ntestpackage/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:testpackage
+}
+-- nthelper/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:thelper
+}
+-- ntparallel/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:tparallel
+}
+-- nunconvert/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:unconvert
+}
+-- nunparam/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:unparam
+}
+-- nunused/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:unused
+}
+-- nusestdlibvars/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:usestdlibvars
+}
+-- nusetesting/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:usetesting
+}
+-- nvarnamelen/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:varnamelen
+}
+-- nwastedassign/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:wastedassign
+}
+-- nwhitespace/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:whitespace
+}
+-- nwrapcheck/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:wrapcheck
+}
+-- nwsl/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:wsl
+}
+-- nwsluv5/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:wsl_v5
+}
+-- nzerologlint/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:zerologlint
+}

@@ -52,9 +52,36 @@ func fn3() {
 	}
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-range/range.go:26:2: missing whitespace below this line (after-block) (wsl_v5)
 	}
 	^
 1 issues:
 * wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-range/range.go:6:2: missing whitespace above this line (too many statements above range) (wsl_v5)
+	for range b {
+	^
+repo-default_config-range/range.go:16:2: missing whitespace above this line (no shared variables above range) (wsl_v5)
+	for range b { // want `missing whitespace above this line \(no shared variables above range\)`
+	^
+repo-default_config-range/range.go:26:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+repo-default_config-range/range.go:27:2: missing whitespace above this line (invalid statement above range) (wsl_v5)
+	for range make([]int, 0) { // want `missing whitespace above this line \(invalid statement above range\)`
+	^
+4 issues:
+* wsl_v5: 4

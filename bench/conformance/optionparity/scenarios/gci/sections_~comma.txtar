@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gci
+summary: gci sections[] decoded as golangci-lint does: "default,standard"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      sections: default,standard
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-comments/comments.go --
+package comments
+
+import (
+	// prefix comment
+	"fmt"
+	"os" // inline comment
+)
+
+var _ = fmt.Sprint(os.Args)
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

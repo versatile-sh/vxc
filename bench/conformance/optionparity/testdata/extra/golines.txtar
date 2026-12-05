@@ -1,0 +1,42 @@
+One package per golines setting: a line between 40 and 100 columns, a line that only tabs of width 8 push past
+100, misaligned struct tags, a long comment and a long method chain with no arguments.
+-- maxlen/maxlen.go --
+package maxlen
+
+import "fmt"
+
+var X = fmt.Sprintf("%s %s", "aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb")
+-- tablen/tablen.go --
+package tablen
+
+import "fmt"
+
+func F(a, b bool) {
+	if a {
+		if b {
+			fmt.Println("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccc", "dd")
+		}
+	}
+}
+-- tags/tags.go --
+package tags
+
+type T struct {
+	A    int    `json:"a" yaml:"a"`
+	Bbbb string `json:"bbbb" yaml:"bbbb"`
+}
+-- comments/comments.go --
+package comments
+
+// F does nothing at all, and this comment is long enough to pass one hundred columns with ease, twice over.
+func F() {}
+-- chain/chain.go --
+package chain
+
+type B struct{}
+
+func (b B) Aaaaaaaaaaaaa() B { return b }
+
+func G(b B) B {
+	return b.Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa().Aaaaaaaaaaaaa()
+}

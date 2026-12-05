@@ -116,7 +116,7 @@ SUB: // want `missing whitespace above this line \(never cuddle label\)`
 	goto SUB
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-label/label.go:12:19: missing whitespace below this line (after-expr) (wsl_v5)
 			fmt.Println("")
 			               ^
@@ -130,6 +130,7 @@ repo-default_config-label/label.go:52:1: missing whitespace above this line (nev
 L3: // want `missing whitespace above this line \(never cuddle label\)`
 ^
 repo-default_config-label/label.go:64:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-label/label.go:74:1: missing whitespace above this line (never cuddle label) (wsl_v5)
 LABEL: // want `missing whitespace above this line \(never cuddle label\)`
@@ -142,3 +143,45 @@ SUB: // want `missing whitespace above this line \(never cuddle label\)`
 ^
 8 issues:
 * wsl_v5: 8
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-label/label.go:12:19: missing whitespace below this line (after-expr) (wsl_v5)
+			fmt.Println("")
+			               ^
+repo-default_config-label/label.go:13:4: missing whitespace above this line (too many lines above branch) (wsl_v5)
+			break // want `missing whitespace above this line \(too many lines above branch\)`
+			^
+repo-default_config-label/label.go:45:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+repo-default_config-label/label.go:46:1: missing whitespace above this line (never cuddle label) (wsl_v5)
+L2: // want `missing whitespace above this line \(never cuddle label\)`
+^
+repo-default_config-label/label.go:52:1: missing whitespace above this line (never cuddle label) (wsl_v5)
+L3: // want `missing whitespace above this line \(never cuddle label\)`
+^
+repo-default_config-label/label.go:64:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-label/label.go:74:1: missing whitespace above this line (never cuddle label) (wsl_v5)
+LABEL: // want `missing whitespace above this line \(never cuddle label\)`
+^
+repo-default_config-label/label.go:86:1: missing whitespace above this line (never cuddle label) (wsl_v5)
+ADD: // want `missing whitespace above this line \(never cuddle label\)`
+^
+repo-default_config-label/label.go:88:1: missing whitespace above this line (never cuddle label) (wsl_v5)
+SUB: // want `missing whitespace above this line \(never cuddle label\)`
+^
+9 issues:
+* wsl_v5: 9

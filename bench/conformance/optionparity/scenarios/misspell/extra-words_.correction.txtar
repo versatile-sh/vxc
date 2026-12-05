@@ -1,0 +1,51 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity misspell
+summary: misspell extra-words[].correction is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+  settings:
+    misspell:
+      extra-words:
+          - correction: if
+            typo: iff
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-iff/iff.go --
+package iff
+
+// F returns true iff x is set.
+func F(x bool) bool { return x }
+-- @recorded --
+exit: 1
+x-iff/iff.go:1:9: `iff` is a misspelling of `if` (misspell)
+package iff
+        ^
+x-iff/iff.go:3:19: `iff` is a misspelling of `if` (misspell)
+// F returns true iff x is set.
+                  ^
+2 issues:
+* misspell: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+  settings:
+    misspell:
+      extra-words:
+          - typo: iff
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 3

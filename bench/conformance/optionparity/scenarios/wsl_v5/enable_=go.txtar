@@ -162,7 +162,7 @@ func fn6(a, b, c int) {
 	}()
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-with_config-whole_block/block.go:114:2: missing whitespace above this line (no shared variables above go) (wsl_v5)
 	go func() {
 	^
@@ -171,3 +171,17 @@ repo-with_config-whole_block/block.go:120:2: missing whitespace above this line 
 	^
 2 issues:
 * wsl_v5: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

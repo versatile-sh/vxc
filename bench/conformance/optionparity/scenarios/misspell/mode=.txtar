@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity misspell
+summary: misspell mode= is default
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+  settings:
+    misspell:
+      mode: ""
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-str/str.go --
+package str
+
+var S = "the langauge"
+-- @recorded --
+exit: 1
+x-str/str.go:3:14: `langauge` is a misspelling of `language` (misspell)
+var S = "the langauge"
+             ^
+1 issues:
+* misspell: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-str/str.go:3:14: `langauge` is a misspelling of `language` (misspell)
+var S = "the langauge"
+             ^
+1 issues:
+* misspell: 1

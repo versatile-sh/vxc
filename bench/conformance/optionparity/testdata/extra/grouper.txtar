@@ -1,0 +1,55 @@
+For each declaration kind, a package with one ungrouped declaration (grouping) and one with two grouped blocks (single).
+-- constgroup/a.go --
+package constgroup
+
+const a = 1
+-- constsingle/a.go --
+package constsingle
+
+const (
+	a = 1
+)
+
+const (
+	b = 2
+)
+-- vargroup/a.go --
+package vargroup
+
+var a = 1
+-- varsingle/a.go --
+package varsingle
+
+var (
+	a = 1
+)
+
+var (
+	b = 2
+)
+-- typegroup/a.go --
+package typegroup
+
+type a int
+-- typesingle/a.go --
+package typesingle
+
+type (
+	a int
+)
+
+type (
+	b int
+)
+-- importsingle/a.go --
+package importsingle
+
+import (
+	"fmt"
+)
+
+import (
+	"os"
+)
+
+var _ = fmt.Sprint(os.Args)

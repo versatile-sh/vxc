@@ -31,9 +31,35 @@ func F() string {
 		"third argument", "fourth argument")
 }
 -- @recorded --
-class: findings
+exit: 1
 x-calls/calls.go:8:1: File is not properly formatted (gofumpt)
 		"third argument", "fourth argument")
 ^
 1 issues:
 * gofumpt: 1
+-- @recorded/fmt/x-calls/calls.go --
+package calls
+
+func g(a, b, c, d string) string { return a + b + c + d }
+
+func F() string {
+	return g(
+		"first argument", "second argument",
+		"third argument", "fourth argument",
+	)
+}
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      extra: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

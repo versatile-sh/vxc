@@ -2,11 +2,13 @@ package optionparity
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -70,9 +72,38 @@ func TestEveryPointIsCoveredOrAllowlisted(t *testing.T) {
 	}
 }
 
+func TestLiveRecordingsDifferWithoutTheirKey(t *testing.T) {
+	cov, err := ReadCoverage("coverage.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for linter, points := range cov {
+		for id, st := range points {
+			a, err := txtar.ParseFile(filepath.Join("scenarios", filepath.FromSlash(st.Scenario)+".txtar"))
+			if err != nil {
+				t.Errorf("%s %s: %v", linter, id, err)
+				continue
+			}
+			want, _, err1 := decode(RecordedFile, a.Files)
+			omitted, found, err2 := decode(BaseFile, a.Files)
+			if err := errors.Join(err1, err2); err != nil || !found {
+				t.Errorf("%s %s: %s has no %s member or a malformed one: %v", linter, id, st.Scenario, BaseFile, err)
+				continue
+			}
+			if st.Status == Live && Same(want, omitted) {
+				t.Errorf("%s %s: %s prints what golangci-lint prints with the key omitted, so vxlint ignoring the key passes it", linter, id, st.Scenario)
+			}
+		}
+	}
+}
+
 func TestRecordingsMatchVxlint(t *testing.T) {
 	if testing.Short() {
-		t.Skip("builds and runs vxlint on every recording")
+		t.Skip("builds and runs vxlint and vxfmt on every recording")
+	}
+	inv, err := Load()
+	if err != nil {
+		t.Fatal(err)
 	}
 	scenarios, err := conformance.Load("scenarios")
 	if err != nil {
@@ -86,19 +117,23 @@ func TestRecordingsMatchVxlint(t *testing.T) {
 	for _, e := range failing {
 		expected[e.Linter+"/"+e.Key] = e.Reason
 	}
-	bin := buildVxlint(t)
-	env := append(os.Environ(), "XDG_CACHE_HOME="+t.TempDir())
-	side := conformance.Vxlint(env, bin)
+	g := gate{vxlint: build(t, "./lint/cmd/vxlint"), vxfmt: build(t, "./fmt/cmd/vxfmt"), shim: shim(t), env: os.Environ()}
 	results := make([]string, len(scenarios))
 	sem := make(chan struct{}, 4)
 	var wg sync.WaitGroup
 	for i, s := range scenarios {
+		linter, _, _ := strings.Cut(s.Name, "/")
+		l, ok := inv.Find(linter)
+		if !ok {
+			results[i] = linter + " is not in inventory.json"
+			continue
+		}
 		wg.Add(1)
 		sem <- struct{}{}
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			results[i] = replay(side, s)
+			results[i] = g.replay(t, l, s)
 		}()
 	}
 	wg.Wait()
@@ -117,55 +152,109 @@ func TestRecordingsMatchVxlint(t *testing.T) {
 	}
 }
 
-func replay(side conformance.Side, s *conformance.Scenario) string {
-	i := slices.IndexFunc(s.Files, func(f txtar.File) bool { return f.Name == RecordedFile })
-	if i < 0 {
-		return "no " + RecordedFile + " member"
-	}
-	want, err := parseRecorded(string(s.Files[i].Data))
-	if err != nil {
-		return err.Error()
-	}
-	dir, err := os.MkdirTemp("", "vxc-optionparity-")
-	if err != nil {
-		return err.Error()
-	}
-	defer os.RemoveAll(dir)
-	if err := Materialise(dir, s.Files); err != nil {
-		return err.Error()
-	}
-	got, err := side.Run(context.Background(), dir, s)
-	if err != nil {
-		return err.Error()
-	}
-	if got.Class == want.Class && slices.Equal(got.Lines, want.Lines) {
-		return ""
-	}
-	return fmt.Sprintf("golangci-lint (%s):\n\t%s\nvxlint (%s):\n\t%s\n%s", want.Class, strings.Join(want.Lines, "\n\t"), got.Class, strings.Join(got.Lines, "\n\t"), got.Reason)
+type gate struct {
+	vxlint, vxfmt, shim string
+	env                 []string
 }
 
-func parseRecorded(s string) (conformance.Observation, error) {
-	head, rest, _ := strings.Cut(s, "\n")
-	class, ok := strings.CutPrefix(head, "class: ")
-	if !ok {
-		return conformance.Observation{}, fmt.Errorf("%s does not start with a class line", RecordedFile)
-	}
-	o := conformance.Observation{Class: class}
-	for l := range strings.SplitSeq(rest, "\n") {
-		if l != "" {
-			o.Lines = append(o.Lines, l)
+func (g gate) replay(t *testing.T, l Linter, s *conformance.Scenario) string {
+	t.Helper()
+	var out []string
+	for _, side := range []struct{ result, config string }{{RecordedFile, ""}, {BaseFile, BaseConfig}} {
+		want, found, err := decode(side.result, s.Files)
+		switch {
+		case err != nil:
+			return err.Error()
+		case !found:
+			return "no " + side.result + " member"
+		}
+		got, delegated, err := g.run(t, l, s, side.config, want.Class() != conformance.Errored)
+		if err != nil {
+			return side.result + ": " + err.Error()
+		}
+		if delegated != "" {
+			out = append(out, side.result+": vxlint started golangci-lint, so it did not run natively:\n"+delegated)
+		}
+		if !Same(want, got) {
+			out = append(out, side.result+": "+Diff(want, got))
 		}
 	}
-	return o, nil
+	return strings.Join(out, "\n")
 }
 
-func buildVxlint(t *testing.T) string {
+func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, config string, format bool) (Result, string, error) {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "vxlint")
-	cmd := exec.Command("go", "build", "-o", bin, "./lint/cmd/vxlint")
+	dir := t.TempDir()
+	if err := Materialise(dir, s.Files); err != nil {
+		return Result{}, "", err
+	}
+	if config != "" {
+		i := slices.IndexFunc(s.Files, func(f txtar.File) bool { return f.Name == config })
+		if i < 0 {
+			return Result{}, "", fmt.Errorf("no %s member", config)
+		}
+		if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), s.Files[i].Data, 0o600); err != nil {
+			return Result{}, "", err
+		}
+	}
+	log := filepath.Join(t.TempDir(), "golangci-lint.log")
+	env := append(conformance.Env(g.env, s), "XDG_CACHE_HOME="+t.TempDir(), "PATH="+filepath.Dir(g.shim)+string(os.PathListSeparator)+os.Getenv("PATH"), "VXC_GATE_GOLANGCI_LOG="+log)
+	o, err := runBin(dir, env, g.vxlint, append(slices.Clone(s.Args), ".")...)
+	if err != nil {
+		return o, "", err
+	}
+	if l.Section == "formatters" && format {
+		for _, f := range Formatted(s.Files) {
+			r, err := runBin(dir, env, g.vxfmt, "-no-cache", f.Name)
+			if err != nil {
+				return o, "", err
+			}
+			if r.Exit != 0 {
+				return o, "", fmt.Errorf("vxfmt exited %d on %s: %s", r.Exit, f.Name, r.Stderr)
+			}
+			if r.Stdout != string(f.Data) {
+				if o.Fmt == nil {
+					o.Fmt = map[string]string{}
+				}
+				o.Fmt[f.Name] = r.Stdout
+			}
+		}
+	}
+	started, err := os.ReadFile(log)
+	if err != nil && !os.IsNotExist(err) {
+		return o, "", err
+	}
+	return o, string(started), nil
+}
+
+func runBin(dir string, env []string, bin string, args ...string) (Result, error) {
+	cmd := exec.CommandContext(context.Background(), bin, args...)
+	cmd.Dir, cmd.Env = dir, env
+	return capture(cmd)
+}
+
+func build(t *testing.T, pkg string) string {
+	t.Helper()
+	bin := filepath.Join(t.TempDir(), filepath.Base(pkg))
+	cmd := exec.Command("go", "build", "-o", bin, pkg)
 	cmd.Dir = filepath.Join("..", "..", "..")
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build vxlint: %v: %s", err, out)
+		t.Fatalf("build %s: %v: %s", pkg, err, out)
 	}
 	return bin
+}
+
+func shim(t *testing.T) string {
+	t.Helper()
+	real, err := exec.LookPath("golangci-lint")
+	if err != nil {
+		real = "/nonexistent/golangci-lint"
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "golangci-lint")
+	script := "#!/bin/sh\nprintf 'golangci-lint %s\\n' \"$*\" >> \"$VXC_GATE_GOLANGCI_LOG\"\nexec " + strconv.Quote(real) + " \"$@\"\n"
+	if err := os.WriteFile(path, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return path
 }

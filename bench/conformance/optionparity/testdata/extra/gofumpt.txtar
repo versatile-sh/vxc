@@ -1,4 +1,5 @@
-Fixtures of gofumpt: one file per extra rule, each clean under the default rules.
+Fixtures of gofumpt: one file per extra rule, each clean under the default rules, and a block of standard imports
+that a module path without a dot, such as encoding, splits.
 -- params/params.go --
 package params
 
@@ -20,3 +21,12 @@ func F() string {
 		"first argument", "second argument",
 		"third argument", "fourth argument")
 }
+-- std/std.go --
+package std
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+var _ = fmt.Sprint(json.Valid(nil))

@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity misspell
+summary: misspell locale=US is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+  settings:
+    misspell:
+      locale: US
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-british/british.go --
+package british
+
+// Colour is a British spelling.
+var Colour = 1
+-- @recorded --
+exit: 1
+x-british/british.go:3:4: `Colour` is a misspelling of `Color` (misspell)
+// Colour is a British spelling.
+   ^
+x-british/british.go:4:5: `Colour` is a misspelling of `Color` (misspell)
+var Colour = 1
+    ^
+2 issues:
+* misspell: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [misspell]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

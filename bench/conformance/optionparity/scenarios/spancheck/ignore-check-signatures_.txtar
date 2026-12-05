@@ -1,0 +1,166 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity spancheck
+summary: spancheck ignore-check-signatures[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require (
+	go.opencensus.io v0.24.0
+	go.opentelemetry.io/otel v1.30.0
+)
+
+replace (
+	go.opencensus.io => ./_stub/opencensus
+	go.opentelemetry.io/otel => ./_stub/otel
+)
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [spancheck]
+  settings:
+    spancheck:
+      checks:
+          - set-status
+      ignore-check-signatures:
+          - recordErr
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/opencensus/go.mod --
+module go.opencensus.io
+
+go 1.24
+-- _stub/opencensus/trace/trace.go --
+// Package trace is a type-checking stub of go.opencensus.io/trace for the spancheck fixture.
+package trace
+
+import "context"
+
+type StartOption func(*StartOptions)
+
+type StartOptions struct{}
+
+type Status struct {
+	Code    int32
+	Message string
+}
+
+type Span struct{}
+
+func (s *Span) End() {}
+
+func (s *Span) IsRecordingEvents() bool { return false }
+
+func (s *Span) SetStatus(status Status) {}
+
+func StartSpan(ctx context.Context, name string, o ...StartOption) (context.Context, *Span) {
+	return ctx, &Span{}
+}
+-- _stub/otel/go.mod --
+module go.opentelemetry.io/otel
+
+go 1.24
+-- _stub/otel/otel.go --
+// Package otel is a type-checking stub of go.opentelemetry.io/otel for the spancheck fixture.
+package otel
+
+import "go.opentelemetry.io/otel/trace"
+
+func Tracer(name string, opts ...trace.TracerOption) trace.Tracer {
+	return nil
+}
+-- _stub/otel/codes/codes.go --
+// Package codes is a type-checking stub of go.opentelemetry.io/otel/codes for the spancheck fixture.
+package codes
+
+type Code uint32
+
+const (
+	Unset Code = 0
+	Error Code = 1
+	Ok    Code = 2
+)
+-- _stub/otel/trace/trace.go --
+// Package trace is a type-checking stub of go.opentelemetry.io/otel/trace for the spancheck fixture.
+package trace
+
+import (
+	"context"
+
+	"go.opentelemetry.io/otel/codes"
+)
+
+type TracerOption interface{}
+
+type SpanStartOption interface{}
+
+type SpanEndOption interface{}
+
+type EventOption interface{}
+
+type Tracer interface {
+	Start(ctx context.Context, spanName string, opts ...SpanStartOption) (context.Context, Span)
+}
+
+type Span interface {
+	End(options ...SpanEndOption)
+	IsRecording() bool
+	RecordError(err error, options ...EventOption)
+	SetStatus(code codes.Code, description string)
+}
+-- x-helper/a.go --
+package helper
+
+import (
+	"context"
+	"errors"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+)
+
+func recordErr(span trace.Span, err error) error {
+	span.SetStatus(codes.Error, err.Error())
+	span.RecordError(err)
+	return err
+}
+
+func F() error {
+	_, span := otel.Tracer("t").Start(context.Background(), "s")
+	defer span.End()
+	if span.IsRecording() {
+		return recordErr(span, errors.New("failed"))
+	}
+	return nil
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [spancheck]
+  settings:
+    spancheck:
+      checks:
+          - set-status
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-helper/a.go:19:2: span.SetStatus is not called on all paths (spancheck)
+	_, span := otel.Tracer("t").Start(context.Background(), "s")
+	^
+x-helper/a.go:22:3: return can be reached without calling span.SetStatus (spancheck)
+		return recordErr(span, errors.New("failed"))
+		^
+2 issues:
+* spancheck: 2

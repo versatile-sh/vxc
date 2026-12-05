@@ -20,42 +20,35 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-first_in_block_n1/block.go --
-package testpkg
+-- x-cuddlegroup/a.go --
+package cuddlegroup
 
-func Fn(_ int) {}
-
-func fn1() {
-	one := 1
-	two := 2
-	three := 3
-
+func F() bool {
 	a := 1
-	if true {
-		Fn(a)
+	b := 2
+	if a > b {
+		return true
 	}
-
-	b := 1
-	if true { // want `missing whitespace above this line \(no shared variables above if\)`
-		Fn(one)
-
-		if false {
-			Fn(two)
-
-			if true {
-				Fn(three)
-
-				if true {
-					Fn(b)
-				}
-			}
-		}
-	}
+	return false
 }
 -- @recorded --
-class: findings
-repo-with_config-first_in_block_n1/block.go:16:2: missing whitespace above this line (no shared variables above if) (wsl_v5)
-	if true { // want `missing whitespace above this line \(no shared variables above if\)`
+exit: 1
+x-cuddlegroup/a.go:5:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+	b := 2
 	^
 1 issues:
 * wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

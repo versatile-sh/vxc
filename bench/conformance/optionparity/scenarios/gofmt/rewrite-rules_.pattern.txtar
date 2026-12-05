@@ -26,9 +26,28 @@ package rewrite
 
 func F() interface{} { return nil }
 -- @recorded --
-class: findings
+exit: 1
 x-rewrite/rewrite.go:3:1: File is not properly formatted (gofmt)
 func F() interface{} { return nil }
 ^
 1 issues:
 * gofmt: 1
+-- @recorded/fmt/x-rewrite/rewrite.go --
+package rewrite
+
+func F() any { return nil }
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofmt]
+  settings:
+    gofmt:
+      rewrite-rules:
+          - replacement: any
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 3

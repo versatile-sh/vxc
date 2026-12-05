@@ -1,0 +1,49 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity nolintlint
+summary: nolintlint allow-no-explanation[]=canonicalheader is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      allow-no-explanation:
+          - canonicalheader
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-ncanonicalheader/n.go --
+package n
+
+func A() int {
+	return 1 //nolint:canonicalheader
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nolintlint]
+  settings:
+    nolintlint:
+      require-explanation: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-ncanonicalheader/n.go:4:11: directive `//nolint:canonicalheader` should provide explanation such as `//nolint:canonicalheader // this is why` (nolintlint)
+	return 1 //nolint:canonicalheader
+	         ^
+1 issues:
+* nolintlint: 1

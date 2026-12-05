@@ -49,7 +49,7 @@ func dontMatchTypeNames() {
 	_, _, _, _ = a, b, c, z
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-type_names/type_names.go:7:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
 	defer func(x string) { // want `missing whitespace above this line \(no shared variables above defer\)`
 	^
@@ -64,3 +64,36 @@ repo-default_config-type_names/type_names.go:22:2: missing whitespace above this
 	^
 4 issues:
 * wsl_v5: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-type_names/type_names.go:6:14: missing whitespace below this line (after-decl) (wsl_v5)
+	var z string
+	            ^
+repo-default_config-type_names/type_names.go:7:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(x string) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-type_names/type_names.go:11:17: missing whitespace below this line (after-decl) (wsl_v5)
+	var a any = nil
+	               ^
+repo-default_config-type_names/type_names.go:12:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-type_names/type_names.go:17:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+repo-default_config-type_names/type_names.go:22:2: missing whitespace above this line (no shared variables above defer) (wsl_v5)
+	defer func(x any) { // want `missing whitespace above this line \(no shared variables above defer\)`
+	^
+6 issues:
+* wsl_v5: 6

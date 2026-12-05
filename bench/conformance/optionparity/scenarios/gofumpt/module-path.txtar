@@ -1,0 +1,59 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gofumpt
+summary: gofumpt module-path is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt:
+      module-path: encoding
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-std/std.go --
+package std
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+var _ = fmt.Sprint(json.Valid(nil))
+-- @recorded --
+exit: 1
+x-std/std.go:4:1: File is not properly formatted (gofumpt)
+	"encoding/json"
+^
+1 issues:
+* gofumpt: 1
+-- @recorded/fmt/x-std/std.go --
+package std
+
+import (
+	"fmt"
+
+	"encoding/json"
+)
+
+var _ = fmt.Sprint(json.Valid(nil))
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofumpt]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

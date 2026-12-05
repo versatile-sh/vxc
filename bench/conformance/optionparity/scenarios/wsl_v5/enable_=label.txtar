@@ -116,7 +116,7 @@ SUB: // want `missing whitespace above this line \(never cuddle label\)`
 	goto SUB
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-label/label.go:46:1: missing whitespace above this line (never cuddle label) (wsl_v5)
 L2: // want `missing whitespace above this line \(never cuddle label\)`
 ^
@@ -134,3 +134,17 @@ SUB: // want `missing whitespace above this line \(never cuddle label\)`
 ^
 5 issues:
 * wsl_v5: 5
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

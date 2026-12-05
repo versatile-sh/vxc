@@ -1,0 +1,51 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=atomictypes is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - atomictypes
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-atomictypes-spansfiles/a.go --
+package spansfiles
+
+var v int32  //@ diag(re`atomictypes: var v int32 may be simplified using atomic.Int32`)
+-- repo-atomictypes-spansfiles/b.go --
+package spansfiles
+
+import "sync/atomic"
+
+func f() {
+	_ = atomic.LoadInt32(&v)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-atomictypes-spansfiles/a.go:3:5: atomictypes: var v int32 may be simplified using atomic.Int32 (modernize)
+var v int32  //@ diag(re`atomictypes: var v int32 may be simplified using atomic.Int32`)
+    ^
+1 issues:
+* modernize: 1

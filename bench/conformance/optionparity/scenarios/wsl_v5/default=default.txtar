@@ -18,21 +18,46 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-err_only/err_only.go --
-package testpkg
+-- x-incdec/a.go --
+package incdec
 
-import "errors"
-
-func fn1() {
-	err := errors.New("x") // want +1 `unnecessary whitespace \(err\)`
-
-	if err != nil {
-		_ = 1
-	}
+func F() int {
+	x := 0
+	println()
+	x++
+	return x
 }
 -- @recorded --
-class: findings
-repo-with_config-err_only/err_only.go:7:1: unnecessary whitespace (err) (wsl_v5)
-^
-1 issues:
-* wsl_v5: 1
+exit: 1
+x-incdec/a.go:5:2: missing whitespace above this line (no shared variables above expr) (wsl_v5)
+	println()
+	^
+x-incdec/a.go:6:2: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+	x++
+	^
+x-incdec/a.go:7:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return x
+	^
+3 issues:
+* wsl_v5: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-incdec/a.go:5:2: missing whitespace above this line (no shared variables above expr) (wsl_v5)
+	println()
+	^
+x-incdec/a.go:6:2: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+	x++
+	^
+x-incdec/a.go:7:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return x
+	^
+3 issues:
+* wsl_v5: 3

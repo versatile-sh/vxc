@@ -1,0 +1,72 @@
+One finding per package for the modernize analyzers the vendored fixtures do not show alone, in a Go 1.27 module
+(embedlit needs it).
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- embedlit/embedlit.go --
+package embedlit
+
+type B struct{ b int }
+
+type A struct {
+	a int
+	B
+}
+
+var X = A{B: B{b: 1}}
+-- importcomment/importcomment.go --
+package importcomment // import "example.com/m/x-importcomment"
+-- plusbuild/plusbuild.go --
+//go:build linux
+// +build linux
+
+package plusbuild
+-- rangeint/rangeint.go --
+package rangeint
+
+func F() int {
+	n := 0
+	for i := 0; i < 10; i++ {
+		n += i
+	}
+	return n
+}
+-- reflecttypeassert/reflecttypeassert.go --
+package reflecttypeassert
+
+import "reflect"
+
+func F(v reflect.Value) (string, bool) {
+	x, ok := v.Interface().(string)
+	return x, ok
+}
+-- slicesbackward/slicesbackward.go --
+package slicesbackward
+
+import "fmt"
+
+func F(s []int) {
+	for i := len(s) - 1; i >= 0; i-- {
+		fmt.Println(s[i])
+	}
+}
+-- slicescontains/slicescontains.go --
+package slicescontains
+
+func F(s []int, x int) bool {
+	for _, e := range s {
+		if e == x {
+			return true
+		}
+	}
+	return false
+}
+-- unsafefuncs/unsafefuncs.go --
+package unsafefuncs
+
+import "unsafe"
+
+func F(p unsafe.Pointer) unsafe.Pointer {
+	return unsafe.Pointer(uintptr(p) + 1)
+}

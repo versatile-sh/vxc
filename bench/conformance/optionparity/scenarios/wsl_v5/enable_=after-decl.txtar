@@ -36,7 +36,7 @@ func fn1() {
 	_, _, _, _, _, _, _ = a, b, c, d, e, f, g
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-with_config-no_check_decl/no_check_decl.go:5:11: missing whitespace below this line (after-decl) (wsl_v5)
 	var b = 2
 	         ^
@@ -45,3 +45,17 @@ repo-with_config-no_check_decl/no_check_decl.go:10:11: missing whitespace below 
 	         ^
 2 issues:
 * wsl_v5: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

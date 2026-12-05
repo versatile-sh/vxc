@@ -35,8 +35,28 @@ func F() {
 	Encode("x", user)
 }
 -- @recorded --
-class: findings
+exit: 1
 x-enc/enc.go:11:14: the given struct should be annotated with the `json` tag (musttag)
+	Encode("x", user)
+	            ^
+1 issues:
+* musttag: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [musttag]
+  settings:
+    musttag:
+      functions:
+          - arg-pos: 1
+            name: example.com/m/x-enc.Encode
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-enc/enc.go:11:14: the given struct should be annotated with the `` tag (musttag)
 	Encode("x", user)
 	            ^
 1 issues:

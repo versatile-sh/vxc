@@ -1,0 +1,44 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity nonamedreturns
+summary: nonamedreturns allow-unused-named-returns is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nonamedreturns]
+  settings:
+    nonamedreturns:
+      allow-unused-named-returns: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-unusedname/unusedname.go --
+package unusedname
+
+func F() (n int) {
+	return 1
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nonamedreturns]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-unusedname/unusedname.go:3:11: named return "n" with type "int" found (nonamedreturns)
+func F() (n int) {
+          ^
+1 issues:
+* nonamedreturns: 1

@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity nonamedreturns
+summary: nonamedreturns report-error-in-defer is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nonamedreturns]
+  settings:
+    nonamedreturns:
+      report-error-in-defer: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-deferred/deferred.go --
+package deferred
+
+func F() (err error) {
+	defer func() {
+		err = nil
+	}()
+	return nil
+}
+-- @recorded --
+exit: 1
+x-deferred/deferred.go:3:11: named return "err" with type "error" found (nonamedreturns)
+func F() (err error) {
+          ^
+1 issues:
+* nonamedreturns: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nonamedreturns]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

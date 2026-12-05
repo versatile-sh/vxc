@@ -1,0 +1,61 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=minmax is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - minmax
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-minmax-nonstrict/nonstrict.go --
+package nonstrict
+
+// min with <= operator - should be detected and removed
+func min(a, b int) int {  //@ diag(re"minmax: user-defined min function is equivalent to built-in min and can be removed")
+	if a <= b {
+		return a
+	} else {
+		return b
+	}
+}
+
+// max with >= operator - should be detected and removed
+func max(a, b int) int {  //@ diag(re"minmax: user-defined max function is equivalent to built-in max and can be removed")
+	if a >= b {
+		return a
+	}
+	return b
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-minmax-nonstrict/nonstrict.go:4:1: minmax: user-defined min function is equivalent to built-in min and can be removed (modernize)
+func min(a, b int) int {  //@ diag(re"minmax: user-defined min function is equivalent to built-in min and can be removed")
+^
+repo-minmax-nonstrict/nonstrict.go:13:1: minmax: user-defined max function is equivalent to built-in max and can be removed (modernize)
+func max(a, b int) int {  //@ diag(re"minmax: user-defined max function is equivalent to built-in max and can be removed")
+^
+2 issues:
+* modernize: 2

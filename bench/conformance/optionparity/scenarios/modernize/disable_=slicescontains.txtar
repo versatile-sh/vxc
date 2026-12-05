@@ -1,0 +1,50 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=slicescontains is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - slicescontains
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-slicescontains/slicescontains.go --
+package slicescontains
+
+func F(s []int, x int) bool {
+	for _, e := range s {
+		if e == x {
+			return true
+		}
+	}
+	return false
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-slicescontains/slicescontains.go:4:2: slicescontains: Loop can be simplified using slices.Contains (modernize)
+	for _, e := range s {
+	^
+1 issues:
+* modernize: 1

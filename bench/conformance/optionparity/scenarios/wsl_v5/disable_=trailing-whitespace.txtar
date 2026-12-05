@@ -361,70 +361,102 @@ func variousTrailingBlocks(a string, b any, s []string) {
 	_ = f2
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-whitespace/leading_whitespace.go:12:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:17:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:24:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:31:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:33:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:40:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:44:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:66:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:75:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:78:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:84:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:86:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:89:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:94:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:99:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:104:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:109:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:114:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:119:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:124:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:135:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:140:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:144:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:160:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:164:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:191:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:195:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:209:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:215:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:221:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:227:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/leading_whitespace.go:237:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
 ^
 repo-default_config-whitespace/trailing_whitespace.go:15:29: missing whitespace below this line (after-expr) (wsl_v5)
 	fmt.Println("Hello, World") // want +2 `unnecessary whitespace \(trailing-whitespace\)`
@@ -434,3 +466,159 @@ repo-default_config-whitespace/trailing_whitespace.go:21:29: missing whitespace 
 	                           ^
 34 issues:
 * wsl_v5: 34
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-whitespace/leading_whitespace.go:12:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:17:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:24:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:31:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:33:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:40:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:44:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:66:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:75:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:78:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:84:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:86:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:89:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:94:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:99:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:104:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:109:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:114:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:119:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:124:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:135:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:140:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:144:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:160:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:164:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:191:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:195:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:209:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:215:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:221:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:227:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/leading_whitespace.go:237:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:11:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:15:29: missing whitespace below this line (after-expr) (wsl_v5)
+	fmt.Println("Hello, World") // want +2 `unnecessary whitespace \(trailing-whitespace\)`
+	                           ^
+repo-default_config-whitespace/trailing_whitespace.go:17:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:21:29: missing whitespace below this line (after-expr) (wsl_v5)
+	fmt.Println("Hello, World")
+	                           ^
+repo-default_config-whitespace/trailing_whitespace.go:35:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:42:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:45:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:48:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:55:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:58:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:63:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:68:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:73:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:88:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-default_config-whitespace/trailing_whitespace.go:93:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+47 issues:
+* wsl_v5: 47

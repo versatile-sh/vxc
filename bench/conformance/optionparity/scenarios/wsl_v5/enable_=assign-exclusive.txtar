@@ -1,0 +1,53 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 enable[]=assign-exclusive is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - assign
+          - assign-exclusive
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-exclusive/a.go --
+package exclusive
+
+func F() (int, int) {
+	a := 1
+	b := 2
+	a = 3
+	return a, b
+}
+-- @recorded --
+exit: 1
+x-exclusive/a.go:6:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	a = 3
+	^
+1 issues:
+* wsl_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

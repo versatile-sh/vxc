@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity modernize
+summary: modernize disable[]=unsafefuncs is live
+-- go.mod --
+module example.com/m
+
+go 1.27
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+  settings:
+    modernize:
+      disable:
+          - unsafefuncs
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-unsafefuncs/unsafefuncs.go --
+package unsafefuncs
+
+import "unsafe"
+
+func F(p unsafe.Pointer) unsafe.Pointer {
+	return unsafe.Pointer(uintptr(p) + 1)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [modernize]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-unsafefuncs/unsafefuncs.go:6:24: unsafefuncs: pointer + integer can be simplified using unsafe.Add (modernize)
+	return unsafe.Pointer(uintptr(p) + 1)
+	                      ^
+1 issues:
+* modernize: 1

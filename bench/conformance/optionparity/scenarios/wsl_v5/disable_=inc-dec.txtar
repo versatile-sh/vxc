@@ -100,7 +100,7 @@ func decl() {
 	_, _ = x, y
 }
 -- @recorded --
-class: findings
+exit: 1
 repo-default_config-assign/assign.go:21:6: missing whitespace below this line (after-expr) (wsl_v5)
 	fn()
 	    ^
@@ -142,3 +142,60 @@ repo-default_config-assign/assign.go:75:2: missing whitespace above this line (i
 	^
 13 issues:
 * wsl_v5: 13
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-default_config-assign/assign.go:21:6: missing whitespace below this line (after-expr) (wsl_v5)
+	fn()
+	    ^
+repo-default_config-assign/assign.go:27:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	s = append(s, "a")
+	^
+repo-default_config-assign/assign.go:29:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x := "c"
+	^
+repo-default_config-assign/assign.go:30:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	s = append(s, x)
+	^
+repo-default_config-assign/assign.go:31:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	y := "e"
+	^
+repo-default_config-assign/assign.go:32:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	s = append(s, "d") // want `missing whitespace above this line \(no shared variables above append\)`
+	^
+repo-default_config-assign/assign.go:39:2: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+	x--
+	^
+repo-default_config-assign/assign.go:40:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	y := x
+	^
+repo-default_config-assign/assign.go:49:9: missing whitespace below this line (after-expr) (wsl_v5)
+	t1.Fn()
+	       ^
+repo-default_config-assign/assign.go:50:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x := t1.Fn()
+	^
+repo-default_config-assign/assign.go:69:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+repo-default_config-assign/assign.go:70:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x = 2 // want `missing whitespace above this line \(invalid statement above assign\)`
+	^
+repo-default_config-assign/assign.go:74:14: missing whitespace below this line (after-decl) (wsl_v5)
+	var x string
+	            ^
+repo-default_config-assign/assign.go:75:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	y := "" // want `missing whitespace above this line \(invalid statement above assign\)`
+	^
+14 issues:
+* wsl_v5: 14

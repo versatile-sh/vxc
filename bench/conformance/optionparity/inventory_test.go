@@ -54,7 +54,23 @@ func TestInventoryIsCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v: go mod download %s, or set VX_SKIP_GOLANGCI_SCHEMA=1", err, SchemaModule)
 	}
-	inv, err := Build(schema, cov)
+	src := Sources{Schema: schema, Structs: map[string][]byte{}}
+	for _, f := range StructFiles {
+		b, err := os.ReadFile(filepath.Join(modCache(t), filepath.FromSlash(SchemaModule), filepath.FromSlash(f)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		src.Structs[f] = b
+	}
+	for _, v := range RuntimeValues {
+		b, err := os.ReadFile(filepath.Join(modCache(t), filepath.FromSlash(v.Module), filepath.FromSlash(v.File)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		v.Data = b
+		src.Values = append(src.Values, v)
+	}
+	inv, err := Build(src, cov)
 	if err != nil {
 		t.Fatal(err)
 	}
