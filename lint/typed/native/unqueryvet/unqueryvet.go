@@ -1,5 +1,5 @@
 // Package unqueryvet is the unqueryvet analyzer of github.com/MirrexOne/unqueryvet v1.5.4, owned by vxc: it reports SELECT *,
-// concatenated and formatted SQL, N+1 queries, SQL injection and transactions that leak, with golangci-lint's unqueryvet settings.
+// concatenated and formatted SQL, SELECT * through the SQL builders, N+1 queries, SQL injection and transactions that leak, with golangci-lint's unqueryvet settings.
 package unqueryvet
 
 import (
@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet/internal/sqlbuilders"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -31,13 +32,33 @@ func New(s typedapi.UnqueryvetSettings) *analysis.Analyzer {
 		}
 		c.ignoredFunctions = s.IgnoredFunctions
 		c.compiledAllowed = compileAllowed(c.allowedPatterns)
+		c.typesInfo = boolOr(s.TypesInfo, true)
+		if boolOr(s.CheckSQLBuilders, true) {
+			b := s.SQLBuilders
+			c.builders = sqlbuilders.NewRegistry(&sqlbuilders.Config{
+				Squirrel:  boolOr(b.Squirrel, true),
+				GORM:      boolOr(b.GORM, true),
+				SQLx:      boolOr(b.SQLx, true),
+				Ent:       boolOr(b.Ent, true),
+				PGX:       boolOr(b.PGX, true),
+				Bun:       boolOr(b.Bun, true),
+				SQLBoiler: boolOr(b.SQLBoiler, true),
+				Jet:       boolOr(b.Jet, true),
+			})
+		}
 		return &c
 	})
 	return &analysis.Analyzer{
 		Name: "unqueryvet",
 		Doc:  "detects SELECT * in SQL queries and SQL builders, preventing performance issues and encouraging explicit column selection",
 		Run: func(pass *analysis.Pass) (any, error) {
-			return runWithConfig(pass, config())
+			c := config()
+			if !c.typesInfo {
+				syntax := *pass
+				syntax.TypesInfo = nil
+				pass = &syntax
+			}
+			return runWithConfig(pass, c)
 		},
 		Requires: []*analysis.Analyzer{inspect.Analyzer},
 	}

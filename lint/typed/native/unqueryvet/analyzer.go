@@ -117,6 +117,20 @@ func (ctx *analysisContext) handleCallExpr(node *ast.CallExpr) {
 		return
 	}
 
+	if ctx.cfg.builders != nil && ctx.cfg.builders.HasCheckers() {
+		violations := ctx.cfg.builders.Check(ctx.pass.TypesInfo, node)
+		for _, v := range violations {
+			ctx.pass.Report(analysis.Diagnostic{
+				Pos:     v.Pos,
+				End:     v.End,
+				Message: v.Message,
+			})
+		}
+		if len(violations) > 0 {
+			return
+		}
+	}
+
 	checkCallExpr(ctx.pass, node, ctx.cfg)
 }
 

@@ -1,6 +1,10 @@
 package unqueryvet
 
-import "regexp"
+import (
+	"regexp"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet/internal/sqlbuilders"
+)
 
 type ruleSeverity map[string]string
 
@@ -17,6 +21,8 @@ type unqueryvetSettings struct {
 	n1DetectionEnabled           bool
 	sqlInjectionDetectionEnabled bool
 	txLeakDetectionEnabled       bool
+	builders                     *sqlbuilders.Registry
+	typesInfo                    bool
 }
 
 func defaultSettings() unqueryvetSettings {

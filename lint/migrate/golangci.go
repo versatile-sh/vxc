@@ -239,6 +239,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			p.delegate = append(p.delegate, n)
 		}
 	}
+	p.unqueryvetTypes(d, sel)
 	if sel.all {
 		p.add(source, "(every other linter)", "", Unsupported, "enable-all or default all turns on linters vxlint does not have")
 	}
