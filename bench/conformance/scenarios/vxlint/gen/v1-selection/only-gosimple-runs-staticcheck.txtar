@@ -1,0 +1,33 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: v1-selection native read-through v1-config
+summary: a v1 config that enables only gosimple runs the SA checks too, as golangci-lint migrate writes enable: [staticcheck]: SA4018 and S1002
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  disable-all: true
+  enable: [gosimple]
+-- a.go --
+package m
+
+// F returns x.
+func F(x int) int {
+	x = x
+
+	return x
+}
+
+// G reports b.
+func G(b bool) bool {
+	if b == true {
+		return true
+	}
+
+	return false
+}

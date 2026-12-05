@@ -175,7 +175,7 @@ func enabled(linter string) string {
 func baseConfig(v2 bool, linter, formatter, path string) map[string]any {
 	if !v2 {
 		l := map[string]any{"disable-all": true}
-		if slices.Contains([]string{"linters.enable-all", "linters.presets", "linters.fast"}, path) {
+		if slices.Contains([]string{"linters.enable-all", "linters.presets", "linters.fast", "linters.disable"}, path) {
 			l = map[string]any{}
 		}
 		l["enable"] = []any{enabled(linter)}

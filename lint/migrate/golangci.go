@@ -14,8 +14,6 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-var v1Default = []string{"errcheck", "gosimple", "govet", "ineffassign", "staticcheck", "unused"}
-
 var v2Default = []string{"errcheck", "govet", "ineffassign", "staticcheck", "unused"}
 
 type selection struct {
@@ -70,8 +68,10 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	p.v1 = !v2
 	linters := d.obj(m, "linters")
 	var sel selection
-	sel.enable, sel.disable = d.strs(linters, "enable"), d.strs(linters, "disable")
+	named := d.strs(linters, "enable")
+	sel.enable, sel.disable = named, d.strs(linters, "disable")
 	var settings map[string]any
+	var v1 config.V1Migration
 	if v2 {
 		switch d.str(linters, "default") {
 		case "none":
@@ -84,20 +84,17 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 		settings = d.obj(linters, "settings")
 	} else {
-		for _, name := range sel.disable {
-			switch name {
-			case "goerr113":
-				sel.disable = append(sel.disable, "err113")
-			case "gomnd":
-				sel.disable = append(sel.disable, "mnd")
-			}
-		}
-		switch {
-		case d.flagStrict(linters, "disable-all"):
-		case d.flagStrict(linters, "enable-all"), len(d.strs(linters, "presets")) > 0, d.flagStrict(linters, "fast"):
+		v1 = config.MigrateV1Linters(config.V1Linters{
+			EnableAll: d.flagStrict(linters, "enable-all"), DisableAll: d.flagStrict(linters, "disable-all"), Fast: d.flagStrict(linters, "fast"),
+			Enable: named, Disable: sel.disable, Presets: d.strs(linters, "presets"),
+		})
+		sel.enable, sel.disable = v1.Enable, v1.Disable
+		switch v1.Default {
+		case "none":
+		case "all":
 			sel.all = true
 		default:
-			sel.base = v1Default
+			sel.base = v2Default
 		}
 		settings = d.obj(m, "linters-settings")
 	}
@@ -168,12 +165,18 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source) {
 		handled["govet"] = true
 	}
-	families := map[string]string{"staticcheck": "SA", "gosimple": "S", "stylecheck": "ST"}
-	if v2 {
-		families = map[string]string{"staticcheck": ""}
+	families := map[string]string{"staticcheck": ""}
+	if !v2 {
+		families["staticcheck"] = "SA"
+		if v1.Gosimple {
+			families["gosimple"] = "S"
+		}
+		if v1.Stylecheck {
+			families["stylecheck"] = "ST"
+		}
 	}
 	for _, linter := range []string{"staticcheck", "gosimple", "stylecheck"} {
-		if family, ok := families[linter]; ok && sel.on(linter) {
+		if family, ok := families[linter]; ok && sel.on("staticcheck") {
 			s := d.obj(settings, linter)
 			p.staticcheckSettings(s)
 			p.useTyped(source, linter, staticcheckChecks(staticcheckListed(d, s), family), Migrated, "")
@@ -195,7 +198,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 			st, note := Migrated, ""
 			s := d.obj(settings, name)
 			if name == "exhaustruct_v5" {
-				why, delegated := exhaustructV5Kept(v2, slices.Contains(sel.enable, name) || settings[name] != nil, d.flagStrict(linters, "enable-all"), s)
+				why, delegated := exhaustructV5Kept(v2, slices.Contains(named, name) || settings[name] != nil, d.flagStrict(linters, "enable-all"), s)
 				if delegated {
 					p.add(source, name, "", Unsupported, why)
 					p.delegate = append(p.delegate, name)
@@ -219,7 +222,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	formatters := d.strs(d.obj(m, "formatters"), "enable")
 	if !v2 {
-		formatters = config.V1EffectiveFormatters(d.flagStrict(linters, "enable-all"), sel.enable, sel.disable, d.strs(linters, "presets"))
+		formatters = v1.Formatters
 	}
 	for _, n := range formatters {
 		note := "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it"

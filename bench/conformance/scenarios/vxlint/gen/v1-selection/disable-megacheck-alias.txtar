@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: v1-selection native read-through v1-config
+summary: megacheck is the old name of staticcheck, gosimple and unused: a v1 config that disables it runs none of them, as golangci-lint migrate writes disable: [staticcheck, unused]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  disable: [megacheck]
+-- a.go --
+package m
+
+// G reports b.
+func G(b bool) bool {
+	if b == true {
+		return true
+	}
+
+	return false
+}

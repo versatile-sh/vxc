@@ -1,0 +1,30 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: wsl_v5 native read-through v1-config
+summary: a v1 config with fast: true turns on neither exhaustruct_v5, wsl_v5 nor godot, as golangci-lint migrate writes it, so a comment with no period goes unreported
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  fast: true
+-- a.go --
+package m
+
+// T is a pair.
+type T struct {
+	A int
+	B int
+}
+
+// F returns a T with one field set
+func F(n int) T {
+	if n > 0 {
+		n++
+	}
+	return T{A: n}
+}

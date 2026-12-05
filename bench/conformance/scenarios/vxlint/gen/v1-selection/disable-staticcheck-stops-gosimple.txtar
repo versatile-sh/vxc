@@ -1,0 +1,25 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: v1-selection native read-through v1-config
+summary: a v1 config that disables staticcheck runs no gosimple check either, as golangci-lint migrate folds gosimple into the staticcheck it disables
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+output:
+  show-stats: true
+linters:
+  disable: [staticcheck]
+-- a.go --
+package m
+
+// G reports b.
+func G(b bool) bool {
+	if b == true {
+		return true
+	}
+
+	return false
+}
