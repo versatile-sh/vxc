@@ -13,17 +13,22 @@ import (
 )
 
 // Sums is what a manifest keeps of one file: the hash of its bytes, of the header go list reads without compiling
-// (every byte when it embeds files), and whether it imports embed.
+// (every byte when it embeds files), whether it imports embed, and its #cgo directives.
 type Sums struct {
 	Sum, Head cache.Key
 	Embeds    bool
+	// Cgo holds the #cgo lines of a Go file and, last, its //go:build line.
+	Cgo []string
 }
 
-// ManifestSalt is the index salt of the sums of the files go list reads, shared by every manifest over a root.
-var ManifestSalt = cache.SumOf([]byte("gocmd manifest v1"))
+// ManifestSalt is the index salt of the sums of the Go files and module files of a typed listing. The memo keeps its
+// own indexes: it walks other roots and files, and two walks that share an index drop each other's records.
+var ManifestSalt = cache.SumOf([]byte("gocmd manifest v2"))
+
+var listingSalt = cache.SumOf([]byte("gocmd listing v1"))
 
 // ContentSalt is the index salt of the sums of every file under a root, for the commands that compile.
-var ContentSalt = cache.SumOf([]byte("gocmd content v1"))
+var ContentSalt = cache.SumOf([]byte("gocmd content v2"))
 
 const sumsSize = 2*sha256.Size + 1
 
@@ -34,8 +39,8 @@ func FileSums(r *cache.Run, fset *token.FileSet, file string) (Sums, cache.Probe
 	if r != nil {
 		p = r.Probe(file)
 		if p.Known {
-			if v, ok := r.Get(&p); ok && len(v) == sumsSize {
-				return Sums{cache.Key(v[:sha256.Size]), cache.Key(v[sha256.Size : 2*sha256.Size]), v[2*sha256.Size] == 1}, p, nil
+			if v, ok := r.Get(&p); ok && len(v) >= sumsSize {
+				return decodeSums(v), p, nil
 			}
 		}
 	}
@@ -49,36 +54,59 @@ func FileSums(r *cache.Run, fset *token.FileSet, file string) (Sums, cache.Probe
 	if err != nil {
 		return Sums{}, p, err
 	}
-	head, embeds := header(fset, file, data)
+	head, embeds, cgo := header(fset, file, data)
 	s := Sums{Sum: sha256.Sum256(data), Head: sha256.Sum256(head), Embeds: embeds}
+	if cgo {
+		s.Cgo = cgoLines(data)
+	}
 	if r != nil {
 		r.Read(&p, data)
 		r.Get(&p)
-		v := append(append(s.Sum[:], s.Head[:]...), 0)
-		if embeds {
-			v[2*sha256.Size] = 1
-		}
-		r.Put(&p, v)
+		r.Put(&p, encodeSums(s))
 	}
 	return s, p, nil
 }
 
-func header(fset *token.FileSet, name string, src []byte) ([]byte, bool) {
+func encodeSums(s Sums) []byte {
+	v := append(append(make([]byte, 0, sumsSize), s.Sum[:]...), s.Head[:]...)
+	if s.Embeds {
+		v = append(v, 1)
+	} else {
+		v = append(v, 0)
+	}
+	return append(v, strings.Join(s.Cgo, "\x00")...)
+}
+
+func decodeSums(v []byte) Sums {
+	s := Sums{Sum: cache.Key(v[:sha256.Size]), Head: cache.Key(v[sha256.Size : 2*sha256.Size]), Embeds: v[2*sha256.Size] == 1}
+	if rest := v[sumsSize:]; len(rest) > 0 {
+		s.Cgo = strings.Split(string(rest), "\x00")
+	}
+	return s
+}
+
+func header(fset *token.FileSet, name string, src []byte) (head []byte, embeds, cgo bool) {
 	if !strings.HasSuffix(name, ".go") {
-		return src, false
+		return src, false, false
 	}
 	f, err := parser.ParseFile(fset, name, src, parser.ImportsOnly)
 	if err != nil {
-		return src, false
+		return src, false, true
 	}
 	for _, imp := range f.Imports {
-		if path, _ := strconv.Unquote(imp.Path.Value); path == "embed" {
-			return src, true
+		switch path, _ := strconv.Unquote(imp.Path.Value); path {
+		case "embed":
+			embeds = true
+		case "C":
+			cgo = true
 		}
+	}
+	if embeds {
+		return src, true, cgo
 	}
 	end := f.Name.End()
 	if n := len(f.Decls); n > 0 {
 		end = f.Decls[n-1].End()
 	}
-	return src[:end-f.FileStart], false
+	return src[:end-f.FileStart], false, cgo
 }

@@ -56,10 +56,10 @@ var leverSwitches = map[string]func(*tuning){
 
 var loaders = map[string]func(r typedapi.Request, cacheDir string, memo *gocmd.Memo) typed.Lister{
 	"kit": func(r typedapi.Request, cacheDir string, memo *gocmd.Memo) typed.Lister {
-		return typed.KitLoad{Tags: r.Tags, Environ: environOr(r.Environ), CacheDir: cacheDir, Memo: memo}
+		return typed.KitLoad{Tags: r.Tags, Environ: environOr(r.Environ), CacheDir: cacheDir, Memo: memo, Now: time.Now}
 	},
-	"go-list": func(r typedapi.Request, _ string, memo *gocmd.Memo) typed.Lister {
-		return typed.GoList{Tags: r.Tags, Environ: environOr(r.Environ), Memo: memo}
+	"go-list": func(r typedapi.Request, cacheDir string, memo *gocmd.Memo) typed.Lister {
+		return typed.GoList{Tags: r.Tags, Environ: environOr(r.Environ), Memo: memo, CacheDir: cacheDir, Now: time.Now}
 	},
 }
 

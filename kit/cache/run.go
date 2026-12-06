@@ -344,3 +344,17 @@ func Settled(path string, t time.Time) bool {
 
 // RacyWindow is how long after a change a timestamp can still miss a write in the same tick.
 const RacyWindow = racyWindow
+
+// StatKey returns the device, inode, size and modification and change times of path, and whether they identify its
+// bytes: an exact stat on a file system with reliable change times, of a file that last changed before t.
+func StatKey(path string, t time.Time) ([]byte, bool) {
+	st, exact, err := statOf(path)
+	if err != nil || !exact || st.mtime >= t.UnixNano() || st.ctime >= t.UnixNano() {
+		return nil, false
+	}
+	b := binary.AppendVarint(nil, st.size)
+	b = binary.AppendVarint(b, st.mtime)
+	b = binary.AppendVarint(b, st.ctime)
+	b = binary.AppendUvarint(b, st.ino)
+	return binary.AppendUvarint(b, st.dev), true
+}

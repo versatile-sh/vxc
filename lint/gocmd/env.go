@@ -15,6 +15,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
+
+	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/port"
 )
 
 // Env is the build environment a load ran under; every field is part of every cache key.
@@ -53,21 +57,33 @@ func RunEnv(ctx context.Context, dir string, environ []string) (Env, error) {
 }
 
 // MemoEnv returns the go env answer kept in cacheDir while nothing go env reads changed, or calls run and keeps its answer.
-func MemoEnv(ctx context.Context, cacheDir, dir string, environ []string, run func(context.Context, string) (Env, error)) (Env, error) {
-	key, ok := envKey(dir, environ)
-	if !ok || cacheDir == "" {
+// It keeps one only when now is set and the go on PATH is the go of the GOROOT it reports, not a wrapper, shim or switch.
+func MemoEnv(ctx context.Context, cacheDir string, now port.Clock, dir string, environ []string, run func(context.Context, string) (Env, error)) (Env, error) {
+	if now == nil || cacheDir == "" {
 		return run(ctx, dir)
 	}
-	file := filepath.Join(cacheDir, "env", key)
+	settled := now().Add(-cache.RacyWindow)
+	sum, ok := envSum(dir, environ, settled)
+	if !ok {
+		return run(ctx, dir)
+	}
+	return memoEnv(ctx, cacheDir, dir, environ, sum, settled, run)
+}
+
+func memoEnv(ctx context.Context, cacheDir, dir string, environ []string, sum [sha256.Size]byte, settled time.Time, run func(context.Context, string) (Env, error)) (Env, error) {
+	file := filepath.Join(cacheDir, "env", hex.EncodeToString(sum[:]))
 	if raw, err := os.ReadFile(filepath.Clean(file)); err == nil {
 		var env Env
-		if json.Unmarshal(raw, &env) == nil {
+		if json.Unmarshal(raw, &env) == nil && sameToolchain(env, environ) {
 			return env, nil
 		}
 	}
 	env, err := run(ctx, dir)
 	if err != nil {
 		return env, err
+	}
+	if again, ok := envSum(dir, environ, settled); !ok || again != sum || !sameToolchain(env, environ) {
+		return env, nil
 	}
 	if raw, err := json.Marshal(env); err == nil && os.MkdirAll(filepath.Dir(file), 0o750) == nil {
 		if tmp, err := os.CreateTemp(filepath.Dir(file), "tmp-"); err == nil {
@@ -80,15 +96,7 @@ func MemoEnv(ctx context.Context, cacheDir, dir string, environ []string, run fu
 	return env, nil
 }
 
-func envKey(dir string, environ []string) (string, bool) {
-	sum, ok := envSum(dir, environ)
-	if !ok {
-		return "", false
-	}
-	return hex.EncodeToString(sum[:]), true
-}
-
-func envSum(dir string, environ []string) ([sha256.Size]byte, bool) {
+func envSum(dir string, environ []string, settled time.Time) ([sha256.Size]byte, bool) {
 	vars := map[string]string{}
 	var kept []string
 	for _, kv := range environ {
@@ -105,19 +113,30 @@ func envSum(dir string, environ []string) ([sha256.Size]byte, bool) {
 	if err != nil {
 		return [sha256.Size]byte{}, false
 	}
-	fi, err := os.Stat(goBin)
-	if err != nil {
+	stat, ok := cache.StatKey(goBin, settled)
+	if !ok {
 		return [sha256.Size]byte{}, false
 	}
-	write(&b, goBin, fmt.Sprint(fi.Size(), fi.ModTime().UnixNano()))
-	goenv := vars["GOENV"]
-	if goenv == "" {
-		if cfg, err := os.UserConfigDir(); err == nil {
-			goenv = filepath.Join(cfg, "go", "env")
+	write(&b, goBin, string(stat))
+	if vars["CC"] == "" {
+		for _, name := range defaultCCs {
+			found, _ := lookName(vars["PATH"], name)
+			real, _ := filepath.EvalSymlinks(found)
+			key, _ := cache.StatKey(real, settled)
+			write(&b, name, found, real, string(key))
 		}
 	}
-	data, _ := os.ReadFile(filepath.Clean(goenv))
-	write(&b, goenv, string(data))
+	goenv := goenvFile(vars["GOENV"])
+	user, _ := os.ReadFile(filepath.Clean(goenv))
+	root := toolRoot(vars, string(user), goBin)
+	if root == "" {
+		return [sha256.Size]byte{}, false
+	}
+	write(&b, goenv, string(user), root)
+	for _, name := range rootFiles {
+		data, _ := os.ReadFile(filepath.Clean(filepath.Join(root, name)))
+		write(&b, name, string(data))
+	}
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return [sha256.Size]byte{}, false
@@ -140,15 +159,54 @@ func envSum(dir string, environ []string) ([sha256.Size]byte, bool) {
 	return sha256.Sum256(b.Bytes()), true
 }
 
+var rootFiles = []string{"go.env", "VERSION"}
+
+func toolRoot(vars map[string]string, user, goBin string) string {
+	if root := vars["GOROOT"]; root != "" {
+		return filepath.Clean(root)
+	}
+	for line := range strings.Lines(user) {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(line), "GOROOT="); ok && v != "" {
+			return filepath.Clean(v)
+		}
+	}
+	real, err := filepath.EvalSymlinks(goBin)
+	if err != nil {
+		return ""
+	}
+	return filepath.Dir(filepath.Dir(real))
+}
+
+func goEnvLines(environ []string, goroot string) []string {
+	user, _ := os.ReadFile(filepath.Clean(goenvFile(value(environ, "GOENV"))))
+	shipped, _ := os.ReadFile(filepath.Clean(filepath.Join(goroot, "go.env")))
+	return slices.Concat(environ, strings.Split(string(user), "\n"), strings.Split(string(shipped), "\n"))
+}
+
+func goenvFile(named string) string {
+	if named != "" {
+		return named
+	}
+	cfg, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(cfg, "go", "env")
+}
+
 var (
 	envPrefixes = []string{"GO", "CGO_", "MISE_", "ASDF_", "PKG_CONFIG"}
-	envNames    = []string{"PATH", "HOME", "XDG_CONFIG_HOME", "CC", "CXX", "FC", "AR", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH"}
-	envFiles    = []string{"go.mod", "go.work", "mise.toml", ".mise.toml", "mise.local.toml", ".tool-versions", ".go-version", ".config/mise.toml"}
+	envNames    = []string{"PATH", "HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "CC", "CXX", "FC", "AR", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH"}
+	envFiles    = []string{"go.mod", "go.work", "mise.toml", ".mise.toml", "mise.local.toml", "mise.lock", "mise.local.lock", ".tool-versions", ".go-version", ".config/mise.toml", ".config/mise.lock"}
 )
 
-func lookIn(path string) (string, error) {
+var defaultCCs = []string{"gcc", "clang"}
+
+func lookIn(path string) (string, error) { return lookName(path, "go") }
+
+func lookName(path, name string) (string, error) {
 	for _, d := range filepath.SplitList(path) {
-		p := filepath.Join(d, "go")
+		p := filepath.Join(d, name)
 		if fi, err := os.Stat(p); err == nil && !fi.IsDir() && fi.Mode()&0o111 != 0 {
 			return p, nil
 		}
