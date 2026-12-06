@@ -48,7 +48,8 @@ func renamedResults(sig *types.Signature) *types.Signature {
 func typeParams(l *types.TypeParamList) []*types.TypeParam {
 	out := make([]*types.TypeParam, l.Len())
 	for i := range out {
-		out[i] = l.At(i)
+		tp := l.At(i)
+		out[i] = types.NewTypeParam(types.NewTypeName(tp.Obj().Pos(), tp.Obj().Pkg(), tp.Obj().Name(), nil), tp.Constraint())
 	}
 	return out
 }

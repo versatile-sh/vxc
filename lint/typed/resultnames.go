@@ -6,6 +6,8 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 
@@ -15,9 +17,17 @@ import (
 )
 
 type resultNameMemo struct {
+	init    sync.Once
+	fset    *token.FileSet
+	files   map[string]*resultNameFile
 	once    sync.Once
 	renamed map[string]bool
-	single  sync.Map
+}
+
+type resultNameFile struct {
+	once  sync.Once
+	ast   *ast.File
+	cands map[string]bool
 }
 
 func (n *node) installResultNames(pkg *types.Package, fset *token.FileSet) func() {
@@ -36,55 +46,77 @@ func (n *node) compilerNamesResults(fset *token.FileSet, fn *types.Func) bool {
 		id = m
 	}
 	d := n.g.byID[id]
-	if d == nil || d == n || d.root || len(d.pkg.CgoFiles) > 0 {
+	if d == nil || d == n || d.root {
 		return false
 	}
-	pos := fset.Position(fn.Pos())
-	key := fmt.Sprintf("%s:%d:%d", pos.Filename, pos.Line, pos.Column)
-	if v, ok := d.rv.single.Load(key); ok {
-		return v.(bool) && d.renamedResults()[key]
-	}
-	cand := declaresRangeReturn(pos)
-	d.rv.single.Store(key, cand)
-	return cand && d.renamedResults()[key]
-}
-
-func declaresRangeReturn(pos token.Position) bool {
-	fs := token.NewFileSet()
-	f, _ := parser.ParseFile(fs, pos.Filename, nil, parser.SkipObjectResolution)
+	pos := fset.PositionFor(fn.Pos(), false)
+	f := d.resultNameFile(pos.Filename)
 	if f == nil {
 		return false
 	}
-	for _, decl := range f.Decls {
-		if fd, ok := decl.(*ast.FuncDecl); ok && fs.Position(fd.Name.Pos()).Line == pos.Line && fs.Position(fd.Name.Pos()).Column == pos.Column {
-			return returnsInRange(fd.Type, fd.Body, func(ast.Expr) bool { return true })
+	key := positionKey(pos)
+	return f.cands[key] && d.renamedResults()[key]
+}
+
+func positionKey(p token.Position) string {
+	return fmt.Sprintf("%s:%d:%d", p.Filename, p.Line, p.Column)
+}
+
+func (n *node) resultNameFile(name string) *resultNameFile {
+	n.rv.init.Do(func() {
+		n.rv.fset = token.NewFileSet()
+		n.rv.files = map[string]*resultNameFile{}
+		for _, f := range n.files() {
+			n.rv.files[f] = &resultNameFile{}
 		}
+	})
+	f := n.rv.files[name]
+	if f == nil {
+		return nil
 	}
-	return false
+	f.once.Do(func() {
+		src, err := os.ReadFile(filepath.Clean(name))
+		if err != nil {
+			return
+		}
+		f.ast, _ = parser.ParseFile(n.rv.fset, name, cgoLines(n.pkg.Dir, name, src, n.pkg.CgoFiles), parser.SkipObjectResolution)
+		if f.ast == nil {
+			return
+		}
+		f.cands = map[string]bool{}
+		for _, decl := range f.ast.Decls {
+			if fd, ok := decl.(*ast.FuncDecl); ok && returnsInRange(fd.Type, fd.Body, mayBeFunc) {
+				f.cands[positionKey(n.rv.fset.PositionFor(fd.Name.Pos(), false))] = true
+			}
+		}
+	})
+	return f
+}
+
+func mayBeFunc(x ast.Expr) bool {
+	switch x.(type) {
+	case *ast.BasicLit, *ast.CompositeLit, *ast.SliceExpr:
+		return false
+	}
+	return true
 }
 
 func (n *node) renamedResults() map[string]bool {
 	n.rv.once.Do(func() {
 		n.rv.renamed = map[string]bool{}
-		fset := token.NewFileSet()
 		var syntax []*ast.File
 		for _, name := range n.files() {
-			f, _ := parser.ParseFile(fset, name, nil, parser.SkipObjectResolution)
-			if f != nil {
-				syntax = append(syntax, f)
+			if f := n.resultNameFile(name); f != nil && f.ast != nil {
+				syntax = append(syntax, f.ast)
 			}
 		}
 		info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}}
-		imp := &importer{n: n, fset: fset, imports: map[string]*types.Package{"unsafe": types.Unsafe}}
-		conf := types.Config{Importer: imp, Error: func(error) {}, Sizes: types.SizesFor("gc", n.g.env.GOARCH), GoVersion: n.goVersion()}
-		_, _ = conf.Check(n.pkg.Path(), fset, syntax, info)
+		imp := &importer{n: n, fset: n.rv.fset, imports: map[string]*types.Package{"unsafe": types.Unsafe}}
+		conf := types.Config{Importer: imp, Error: func(error) {}, FakeImportC: len(n.pkg.Compiled) == 0, Sizes: types.SizesFor("gc", n.g.env.GOARCH), GoVersion: n.goVersion()}
+		_, _ = conf.Check(n.pkg.Path(), n.rv.fset, syntax, info)
 		isFunc := func(x ast.Expr) bool {
 			t := info.TypeOf(x)
-			if t == nil {
-				return false
-			}
-			_, ok := t.Underlying().(*types.Signature)
-			return ok
+			return t != nil && rangesOverFunc(t)
 		}
 		for _, f := range syntax {
 			for _, decl := range f.Decls {
@@ -92,12 +124,38 @@ func (n *node) renamedResults() map[string]bool {
 				if !ok || fd.Body == nil || !returnsInRange(fd.Type, fd.Body, isFunc) {
 					continue
 				}
-				p := fset.Position(fd.Name.Pos())
-				n.rv.renamed[fmt.Sprintf("%s:%d:%d", p.Filename, p.Line, p.Column)] = true
+				n.rv.renamed[positionKey(n.rv.fset.PositionFor(fd.Name.Pos(), false))] = true
 			}
 		}
 	})
 	return n.rv.renamed
+}
+
+func rangesOverFunc(t types.Type) bool {
+	tp, ok := t.(*types.TypeParam)
+	if !ok {
+		_, ok := t.Underlying().(*types.Signature)
+		return ok
+	}
+	iface, _ := tp.Constraint().Underlying().(*types.Interface)
+	if iface == nil {
+		return false
+	}
+	for i := range iface.NumEmbeddeds() {
+		e := iface.EmbeddedType(i)
+		if u, ok := e.(*types.Union); ok {
+			for j := range u.Len() {
+				if _, ok := u.Term(j).Type().Underlying().(*types.Signature); ok {
+					return true
+				}
+			}
+			continue
+		}
+		if _, ok := e.Underlying().(*types.Signature); ok {
+			return true
+		}
+	}
+	return false
 }
 
 func returnsInRange(ft *ast.FuncType, body *ast.BlockStmt, isFunc func(ast.Expr) bool) bool {
