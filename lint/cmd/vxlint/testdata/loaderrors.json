@@ -1,0 +1,739 @@
+[
+ {
+  "name": "disabled-linters",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  settings:\n    dupl:\n      threshold: nope\n    gosec:\n      concurrency: [1]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.gosec.concurrency' expected type 'int', got unconvertible type '[]interface {}', value: '[1]'\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.gosec.concurrency' expected type 'int', got unconvertible type '[]interface {}', value: '[1]'\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "enabled-linter",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl:\n      threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "delegated-linter",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [wrapcheck]\n  settings:\n    wrapcheck:\n      report-internal-errors: sometimes\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.wrapcheck.report-internal-errors' as bool: strconv.ParseBool: parsing \"sometimes\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.wrapcheck.report-internal-errors' as bool: strconv.ParseBool: parsing \"sometimes\": invalid syntax\n"
+ },
+ {
+  "name": "linters-and-formatters",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl:\n      threshold: nope\nformatters:\n  enable: [gofmt]\n  settings:\n    gofmt:\n      rewrite-rules: [x]\n    golines:\n      max-len: wide\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 3 error(s) decoding:\n\n* 'formatters.settings.gofmt.rewrite-rules[0]' expected a map, got 'string'\n* cannot parse 'formatters.settings.golines.max-len' as int: strconv.ParseInt: parsing \"wide\": invalid syntax\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 3 error(s) decoding:\n\n* 'formatters.settings.gofmt.rewrite-rules[0]' expected a map, got 'string'\n* cannot parse 'formatters.settings.golines.max-len' as int: strconv.ParseInt: parsing \"wide\": invalid syntax\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "dotted-root-key",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\nlinters.settings.dupl.threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "dotted-settings-key",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl.threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "dotted-key-over-nested",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl:\n      threshold: 5\nlinters.settings.dupl.threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "nested-under-dotted-key",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl:\n      threshold: nope\nlinters.settings.dupl.threshold: 5\n",
+  "exit": 0,
+  "stdout": "0 issues.\n",
+  "stderr": ""
+ },
+ {
+  "name": "upper-case-keys",
+  "file": ".golangci.yml",
+  "config": "VERSION: \"2\"\nLINTERS:\n  DEFAULT: none\n  ENABLE: [errcheck]\n  SETTINGS:\n    DUPL:\n      THRESHOLD: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "upper-case-twin-wins",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl:\n      threshold: 5\n    DUPL:\n      threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "lower-case-twin-loses",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl:\n      threshold: nope\n    DUPL:\n      threshold: 5\n",
+  "exit": 0,
+  "stdout": "0 issues.\n",
+  "stderr": ""
+ },
+ {
+  "name": "nested-list-item",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    errcheck:\n      exclude-functions: [[a]]\n    exhaustive:\n      check: [{a: b}]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.errcheck.exclude-functions[0]' expected type 'string', got unconvertible type '[]interface {}', value: '[a]'\n* 'linters.settings.exhaustive.check[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[a:b]'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.errcheck.exclude-functions[0]' expected type 'string', got unconvertible type '[]interface {}', value: '[a]'\n* 'linters.settings.exhaustive.check[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[a:b]'\n"
+ },
+ {
+  "name": "settings-not-a-mapping",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings: 5\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings' expected a map, got 'int'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings' expected a map, got 'int'\n"
+ },
+ {
+  "name": "linter-not-a-mapping",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl: 5\n    lll: [a]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.dupl' expected a map, got 'int'\n* 'linters.settings.lll' expected a map, got 'slice'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.dupl' expected a map, got 'int'\n* 'linters.settings.lll' expected a map, got 'slice'\n"
+ },
+ {
+  "name": "linters-not-a-mapping",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters: 7\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters' expected a map, got 'int'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters' expected a map, got 'int'\n"
+ },
+ {
+  "name": "formatters-not-a-mapping",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\nformatters: 5\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'formatters' expected a map, got 'int'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'formatters' expected a map, got 'int'\n"
+ },
+ {
+  "name": "formatter-settings-not-a-mapping",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\nformatters:\n  settings: x\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'formatters.settings' expected a map, got 'string'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'formatters.settings' expected a map, got 'string'\n"
+ },
+ {
+  "name": "forbidigo-string-pattern",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [forbidigo]\n  settings:\n    forbidigo:\n      forbid:\n        - pattern: a\n        - ^x$\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.forbidigo.forbid[1]' expected a map, got 'string'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.forbidigo.forbid[1]' expected a map, got 'string'\n"
+ },
+ {
+  "name": "depguard-deny-strings",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [depguard]\n  settings:\n    depguard:\n      rules:\n        r: {deny: [x]}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.depguard.rules[r].deny[0]' expected a map, got 'string'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.depguard.rules[r].deny[0]' expected a map, got 'string'\n"
+ },
+ {
+  "name": "depguard-rules-list",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [depguard]\n  settings:\n    depguard:\n      rules: [a]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.depguard.rules[0]' expected a map, got 'string'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.depguard.rules[0]' expected a map, got 'string'\n"
+ },
+ {
+  "name": "depguard-rule-string",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [depguard]\n  settings:\n    depguard:\n      rules:\n        r: text\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.depguard.rules[r]' expected a map, got 'string'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.depguard.rules[r]' expected a map, got 'string'\n"
+ },
+ {
+  "name": "grouper-word-for-bool",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [grouper]\n  settings:\n    grouper:\n      var-require-single-var: yes\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.grouper.var-require-single-var' as bool: strconv.ParseBool: parsing \"yes\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.grouper.var-require-single-var' as bool: strconv.ParseBool: parsing \"yes\": invalid syntax\n"
+ },
+ {
+  "name": "dogsled-word-for-int",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [dogsled]\n  settings:\n    dogsled:\n      max-blank-identifiers: abc\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dogsled.max-blank-identifiers' as int: strconv.ParseInt: parsing \"abc\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dogsled.max-blank-identifiers' as int: strconv.ParseInt: parsing \"abc\": invalid syntax\n"
+ },
+ {
+  "name": "nonamedreturns-word-for-bool",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [nonamedreturns]\n  settings:\n    nonamedreturns:\n      report-error-in-defer: yes\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.nonamedreturns.report-error-in-defer' as bool: strconv.ParseBool: parsing \"yes\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.nonamedreturns.report-error-in-defer' as bool: strconv.ParseBool: parsing \"yes\": invalid syntax\n"
+ },
+ {
+  "name": "wsl_v5-word-for-int",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [wsl_v5]\n  settings:\n    wsl_v5:\n      branch-max-lines: \"x\"\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.wsl_v5.branch-max-lines' as int: strconv.ParseInt: parsing \"x\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.wsl_v5.branch-max-lines' as int: strconv.ParseInt: parsing \"x\": invalid syntax\n"
+ },
+ {
+  "name": "tagliatelle-rules-list",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [tagliatelle]\n  settings:\n    tagliatelle:\n      case:\n        rules: [json]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.tagliatelle.case.rules[0]' expected a map, got 'string'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.tagliatelle.case.rules[0]' expected a map, got 'string'\n"
+ },
+ {
+  "name": "exhaustruct_v5-word-for-bool",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [exhaustruct_v5]\n  settings:\n    exhaustruct_v5:\n      explicit-mode: 'yes'\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.exhaustruct_v5.explicit-mode' as bool: strconv.ParseBool: parsing \"yes\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.exhaustruct_v5.explicit-mode' as bool: strconv.ParseBool: parsing \"yes\": invalid syntax\n"
+ },
+ {
+  "name": "exhaustruct_v5-mapping-for-list",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [exhaustruct_v5]\n  settings:\n    exhaustruct_v5:\n      ignore-patterns: {a: b}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.exhaustruct_v5.ignore-patterns[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[a:b]'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.exhaustruct_v5.ignore-patterns[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[a:b]'\n"
+ },
+ {
+  "name": "toml",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n\n[linters]\ndefault = \"none\"\nenable = [\"errcheck\"]\n\n[linters.settings.dupl]\nthreshold = \"nope\"\n\n[linters.settings.lll]\nline-length = 2020-01-02\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.lll.line-length' expected type 'int', got unconvertible type 'toml.LocalDate', value: '2020-01-02'\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.lll.line-length' expected type 'int', got unconvertible type 'toml.LocalDate', value: '2020-01-02'\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "json",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"linters\": {\"default\": \"none\", \"enable\": [\"errcheck\"], \"settings\": {\"dupl\": {\"threshold\": \"nope\"}, \"godot\": {\"period\": [true]}}}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.godot.period' expected type 'bool', got unconvertible type '[]interface {}', value: '[true]'\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 2 error(s) decoding:\n\n* 'linters.settings.godot.period' expected type 'bool', got unconvertible type '[]interface {}', value: '[true]'\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "v1-values",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings:\n  dupl:\n    threshold: nope\n  lll:\n    line-length: [1]\n  gofmt:\n    simplify: maybe\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n'linters-settings.lll.line-length' expected type 'int', got unconvertible type '[]interface {}'\n'linters-settings.gofmt.simplify' cannot parse value as 'bool': strconv.ParseBool: invalid syntax\n"
+ },
+ {
+  "name": "v1-settings-not-a-mapping",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings: 5\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'linters-settings' expected a map or struct, got \"int\"\n"
+ },
+ {
+  "name": "v1-linter-not-a-mapping",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings:\n  dupl: 5\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'linters-settings.dupl' expected a map or struct, got \"int\"\n"
+ },
+ {
+  "name": "v1-stylecheck-merged-into-staticcheck",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings:\n  stylecheck:\n    checks: [ST1000, {a: b}]\n    initialisms: 7\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'linters-settings.stylecheck.checks[1]' expected type 'string', got unconvertible type 'map[string]interface {}'\n"
+ },
+ {
+  "name": "v1-upper-case-keys",
+  "file": ".golangci.yml",
+  "config": "LINTERS:\n  DISABLE-ALL: true\n  ENABLE: [errcheck]\nLINTERS-SETTINGS:\n  DUPL:\n    THRESHOLD: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "v1-toml",
+  "file": ".golangci.toml",
+  "config": "[linters]\ndisable-all = true\nenable = [\"errcheck\"]\n\n[linters-settings.dupl]\nthreshold = \"nope\"\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "v1-forbidigo-string-patterns-load",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings:\n  forbidigo:\n    forbid:\n      - ^x$\n      - p: a\n        msg: b\n",
+  "exit": 0,
+  "stdout": "0 issues.\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-tagliatelle-override-rules-list",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings:\n  tagliatelle:\n    case:\n      overrides:\n        - pkg: a\n          rules: [json]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'linters-settings.tagliatelle.case.overrides[0].rules[0]' expected type 'map[string]string', got unconvertible type 'string'\n"
+ },
+ {
+  "name": "json-numeric-version",
+  "file": ".golangci.json",
+  "config": "{\"version\":2,\"linters\":{\"default\":\"none\",\"enable\":[\"errcheck\"],\"settings\":{\"dupl\":{\"threshold\":\"nope\",\"threshold\":5}}}}\n",
+  "exit": 0,
+  "stdout": "0 issues.\n",
+  "stderr": ""
+ },
+ {
+  "name": "json-upper-case-version",
+  "file": ".golangci.json",
+  "config": "{\"VERSION\":\"2\",\"linters\":{\"default\":\"none\",\"enable\":[\"errcheck\"],\"settings\":{\"dupl\":{\"threshold\":\"nope\",\"threshold\":5}}}}\n",
+  "exit": 0,
+  "stdout": "0 issues.\n",
+  "stderr": ""
+ },
+ {
+  "name": "version-twin-in-another-case-wins",
+  "file": ".golangci.yml",
+  "config": "version: \"1\"\nVersion: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl:\n      threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "whole-document",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nrun:\n  tests: nope\n  timeout: {}\n  concurrency: x\nissues:\n  max-same-issues: q\noutput:\n  sort-order: 5\nlinters:\n  default: none\n  enable: [errcheck]\n  exclusions:\n    rules: [{linters: 3, path: [1]}]\n  settings:\n    dupl:\n      threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 6 error(s) decoding:\n\n* 'linters.exclusions.rules[0].path' expected type 'string', got unconvertible type '[]interface {}', value: '[1]'\n* 'run.timeout' expected type 'time.Duration', got unconvertible type 'map[string]interface {}', value: 'map[]'\n* cannot parse 'issues.max-same-issues' as int: strconv.ParseInt: parsing \"q\": invalid syntax\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n* cannot parse 'run.concurrency' as int: strconv.ParseInt: parsing \"x\": invalid syntax\n* cannot parse 'run.tests' as bool: strconv.ParseBool: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 6 error(s) decoding:\n\n* 'linters.exclusions.rules[0].path' expected type 'string', got unconvertible type '[]interface {}', value: '[1]'\n* 'run.timeout' expected type 'time.Duration', got unconvertible type 'map[string]interface {}', value: 'map[]'\n* cannot parse 'issues.max-same-issues' as int: strconv.ParseInt: parsing \"q\": invalid syntax\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n* cannot parse 'run.concurrency' as int: strconv.ParseInt: parsing \"x\": invalid syntax\n* cannot parse 'run.tests' as bool: strconv.ParseBool: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "flag-bound-empty-mapping",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nrun:\n  tests: {}\n  build-tags: {}\nlinters:\n  default: none\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}', value: 'map[]'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}', value: 'map[]'\n"
+ },
+ {
+  "name": "gci-nested-sections-with-gofmt",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\nformatters:\n  enable: [gofmt]\n  settings:\n    gci:\n      sections: [[nested]]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'formatters.settings.gci.sections[0]' expected type 'string', got unconvertible type '[]interface {}', value: '[nested]'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'formatters.settings.gci.sections[0]' expected type 'string', got unconvertible type '[]interface {}', value: '[nested]'\n"
+ },
+ {
+  "name": "v1-whole-document",
+  "file": ".golangci.yml",
+  "config": "run:\n  tests: nope\nissues:\n  max-same-issues: q\nlinters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings:\n  gofmt:\n    simplify: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.tests' cannot parse value as 'bool': strconv.ParseBool: invalid syntax\n'linters-settings.gofmt.simplify' cannot parse value as 'bool': strconv.ParseBool: invalid syntax\n'issues.max-same-issues' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "v1-whole-document-without-settings",
+  "file": ".golangci.yml",
+  "config": "run:\n  tests: nope\nlinters:\n  disable-all: true\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.tests' cannot parse value as 'bool': strconv.ParseBool: invalid syntax\n"
+ },
+ {
+  "name": "v1-rewritten-settings-load",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings:\n  stylecheck:\n    checks: [ST1003]\n    initialisms: [ACL]\n  gosimple:\n    checks: [\"*\"]\n  staticcheck:\n    checks: [SA1000]\n  misspell:\n    ignore-words: [someword]\n  goconst:\n    ignore-tests: true\n  tagliatelle:\n    case:\n      overrides:\n        - pkg: a\n          rules: {json: snake}\n  gocritic:\n    settings:\n      ruleguard:\n        rules: \"${configDir}/r.go\"\n        debug: emptyStringTest\n",
+  "exit": 0,
+  "stdout": "0 issues.\n",
+  "stderr": ""
+ },
+ {
+  "name": "version-twins-with-a-refused-setting",
+  "file": ".golangci.yml",
+  "config": "Version: \"1\"\nVERSION: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  settings:\n    dupl:\n      threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "formatters-enable-comma-list",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: \"gofmt,goimports\"\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:1: File is not properly formatted (gofmt)\nvar a=[][]int{[]int{1}}\n^\n1 issues:\n* gofmt: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "formatters-enable-comma-list-toml",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[linters]\ndefault = \"none\"\n[formatters]\nenable = \"gofmt,goimports\"\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:1: File is not properly formatted (gofmt)\nvar a=[][]int{[]int{1}}\n^\n1 issues:\n* gofmt: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "formatters-enable-comma-list-json",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"linters\": {\"default\": \"none\"}, \"formatters\": {\"enable\": \"gofmt,goimports\"}}\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:1: File is not properly formatted (gofmt)\nvar a=[][]int{[]int{1}}\n^\n1 issues:\n* gofmt: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "formatters-enable-space-after-comma",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: \"gofmt, goimports\"\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config:  goimports is not a formatter\nThe command is terminated due to an error: can't load config:  goimports is not a formatter\n"
+ },
+ {
+  "name": "formatters-enable-number",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: 9\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: 9 is not a formatter\nThe command is terminated due to an error: can't load config: 9 is not a formatter\n"
+ },
+ {
+  "name": "v2-empty-root-mappings",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nrun: {}\noutput: {}\nlinters: {}\nformatters: {}\nissues: {}\n",
+  "exit": 0,
+  "stdout": "0 issues.\n",
+  "stderr": ""
+ },
+ {
+  "name": "toml-local-date-time-in-a-message",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[linters]\ndefault = \"none\"\nenable = [\"errcheck\"]\n[linters.settings.dupl]\nthreshold = 2020-01-01T03:00:00.050\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.dupl.threshold' expected type 'int', got unconvertible type 'toml.LocalDateTime', value: '2020-01-01T03:00:00.050'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'linters.settings.dupl.threshold' expected type 'int', got unconvertible type 'toml.LocalDateTime', value: '2020-01-01T03:00:00.050'\n"
+ },
+ {
+  "name": "toml-offset-date-times-in-a-message",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[linters]\ndefault = \"none\"\nenable = [\"errcheck\"]\n[linters.settings.dupl]\nthreshold = 2020-01-01T03:00:00.050+00:00\n[linters.settings.lll]\nline-length = 2020-01-01T03:00:00.5-03:00\n[linters.settings.funlen]\nlines = 03:00:00.1000\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 3 error(s) decoding:\n\n* 'linters.settings.dupl.threshold' expected type 'int', got unconvertible type 'time.Time', value: '2020-01-01 03:00:00.05 +0000 UTC'\n* 'linters.settings.funlen.lines' expected type 'int', got unconvertible type 'toml.LocalTime', value: '03:00:00.1000'\n* 'linters.settings.lll.line-length' expected type 'int', got unconvertible type 'time.Time', value: '2020-01-01 03:00:00.5 -0300 -0300'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 3 error(s) decoding:\n\n* 'linters.settings.dupl.threshold' expected type 'int', got unconvertible type 'time.Time', value: '2020-01-01 03:00:00.05 +0000 UTC'\n* 'linters.settings.funlen.lines' expected type 'int', got unconvertible type 'toml.LocalTime', value: '03:00:00.1000'\n* 'linters.settings.lll.line-length' expected type 'int', got unconvertible type 'time.Time', value: '2020-01-01 03:00:00.5 -0300 -0300'\n"
+ },
+ {
+  "name": "json-duplicate-version-last-one",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"version\": \"1\", \"linters\": {\"default\": \"none\", \"enable\": [\"errcheck\"]}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "version-1-declared",
+  "file": ".golangci.yml",
+  "config": "version: \"1\"\nlinters:\n  default: none\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "version-1-with-a-refused-setting",
+  "file": ".golangci.yml",
+  "config": "version: \"1\"\nlinters:\n  settings:\n    dupl:\n      threshold: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "version-2-point-0",
+  "file": ".golangci.yml",
+  "config": "version: \"2.0\"\nlinters:\n  default: none\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"2.0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"2.0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "dotted-root-key-without-version",
+  "file": ".golangci.yml",
+  "config": "run.tests: nope\nlinters:\n  disable-all: true\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'run.tests' as bool: strconv.ParseBool: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'run.tests' as bool: strconv.ParseBool: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "v1-staticcheck-without-checks",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [staticcheck]\nlinters-settings:\n  staticcheck:\n    checks: []\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:5:30: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)\nfunc F(b bool) bool { return b == true }\n                             ^\n1 issues:\n* staticcheck: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-stylecheck-initialisms-without-checks",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [staticcheck]\nlinters-settings:\n  stylecheck:\n    initialisms: [ACL]\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:5:30: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)\nfunc F(b bool) bool { return b == true }\n                             ^\n1 issues:\n* staticcheck: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-output-defaults",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [staticcheck, unused]\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:5:30: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)\nfunc F(b bool) bool { return b == true }\n                             ^\na.go:3:5: var a is unused (unused)\nvar a=[][]int{[]int{1}}\n    ^\n2 issues:\n* staticcheck: 1\n* unused: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-output-text-format",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [staticcheck, unused]\noutput:\n  formats:\n    - format: line-number\n  print-issued-lines: false\n  sort-order: [file]\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:5: var a is unused (unused)\na.go:5:30: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)\n2 issues:\n* staticcheck: 1\n* unused: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-whole-document-empty-mapping",
+  "file": ".golangci.yml",
+  "config": "run:\n  tests: {}\n  timeout: []\nlinters-settings:\n  dupl:\n    threshold: x\nissues:\n  max-issues-per-linter: z\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.timeout' expected type 'time.Duration', got unconvertible type '[]interface {}'\n'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}'\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n'issues.max-issues-per-linter' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "v1-whole-document-empty-mapping-toml",
+  "file": ".golangci.toml",
+  "config": "[run]\ntests = {}\ntimeout = []\n[linters-settings.dupl]\nthreshold = \"x\"\n[issues]\nmax-issues-per-linter = \"z\"\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.timeout' expected type 'time.Duration', got unconvertible type '[]interface {}'\n'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}'\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n'issues.max-issues-per-linter' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "v1-whole-document-empty-mapping-json",
+  "file": ".golangci.json",
+  "config": "{\"run\": {\"tests\": {}, \"timeout\": []}, \"linters-settings\": {\"dupl\": {\"threshold\": \"x\"}}, \"issues\": {\"max-issues-per-linter\": \"z\"}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.timeout' expected type 'time.Duration', got unconvertible type '[]interface {}'\n'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}'\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n'issues.max-issues-per-linter' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "v2-modules-download-mode",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nrun:\n  modules-download-mode: nope\nlinters:\n  default: none\n  enable: [errcheck]\nformatters:\n  enable: [bogus]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: invalid modules download path nope, only (mod|readonly|vendor) allowed\nThe command is terminated due to an error: can't load config: invalid modules download path nope, only (mod|readonly|vendor) allowed\n"
+ },
+ {
+  "name": "v2-sort-order-repeated",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\noutput:\n  sort-order: [file, file]\nlinters:\n  default: none\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: the sort-order name \"file\" is repeated several times\nThe command is terminated due to an error: can't load config: the sort-order name \"file\" is repeated several times\n"
+ },
+ {
+  "name": "v2-relative-path-mode",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nrun:\n  relative-path-mode: zz\nlinters:\n  default: none\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: get base path: unknown relative path mode: zz\nThe command is terminated due to an error: can't load config: get base path: unknown relative path mode: zz\n"
+ },
+ {
+  "name": "v2-exclusion-rule-regex",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  exclusions:\n    rules: [{path: \"(\", linters: [errcheck]}]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: error in exclude rule #0: invalid path regex: error parsing regexp: missing closing ): `(`\nThe command is terminated due to an error: can't load config: error in exclude rule #0: invalid path regex: error parsing regexp: missing closing ): `(`\n"
+ },
+ {
+  "name": "v2-exclusion-rule-one-condition",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  exclusions:\n    rules: [{linters: [errcheck]}]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: error in exclude rule #0: at least 2 of (text, source, path[-except], linters) should be set\nThe command is terminated due to an error: can't load config: error in exclude rule #0: at least 2 of (text, source, path[-except], linters) should be set\n"
+ },
+ {
+  "name": "v2-exclusion-preset",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  exclusions:\n    presets: [x]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: invalid preset: x\nThe command is terminated due to an error: can't load config: invalid preset: x\n"
+ },
+ {
+  "name": "v2-severity-rule-without-default",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\nseverity:\n  rules: [{linters: [errcheck], severity: low}]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't set severity rule option: no default severity defined\nThe command is terminated due to an error: can't load config: can't set severity rule option: no default severity defined\n"
+ },
+ {
+  "name": "v2-severity-rule-without-severity",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\nseverity:\n  default: low\n  rules: [{linters: [errcheck]}]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: error in severity rule #0: severity should be set\nThe command is terminated due to an error: can't load config: error in severity rule #0: severity should be set\n"
+ },
+ {
+  "name": "v2-disable-comma-list-with-a-space",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  disable: \"errcheck, govet\"\n",
+  "go": "package m\n\nimport \"os\"\n\nfunc F() { os.Open(\"x\") }\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: unknown linters: ' govet', run 'golangci-lint help linters' to see the list of supported linters\nThe command is terminated due to an error: unknown linters: ' govet', run 'golangci-lint help linters' to see the list of supported linters\n"
+ },
+ {
+  "name": "v2-disable-comma-list-with-a-space-toml",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[linters]\ndefault = \"none\"\nenable = [\"errcheck\"]\ndisable = \"errcheck, govet\"\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: unknown linters: ' govet', run 'golangci-lint help linters' to see the list of supported linters\nThe command is terminated due to an error: unknown linters: ' govet', run 'golangci-lint help linters' to see the list of supported linters\n"
+ },
+ {
+  "name": "v2-unknown-linters",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"linters\": {\"enable\": [\"nosuch\", \"errcheck\"], \"disable\": [\"bogus\"]}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: unknown linters: 'nosuch,bogus', run 'golangci-lint help linters' to see the list of supported linters\nThe command is terminated due to an error: unknown linters: 'nosuch,bogus', run 'golangci-lint help linters' to see the list of supported linters\n"
+ },
+ {
+  "name": "version-true",
+  "file": ".golangci.yml",
+  "config": "version: true\nlinters:\n  default: none\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "version-false-json",
+  "file": ".golangci.json",
+  "config": "{\"version\": false, \"linters\": {\"default\": \"none\", \"enable\": [\"errcheck\"]}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "version-true-toml",
+  "file": ".golangci.toml",
+  "config": "version = true\n[linters]\ndefault = \"none\"\nenable = [\"errcheck\"]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "v1-output-severity-sort",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [staticcheck, unused]\nseverity:\n  default-severity: low\n  rules:\n    - linters: [unused]\n      severity: medium\n    - linters: [staticcheck]\n      severity: high\noutput:\n  sort-results: true\n  sort-order: [severity]\n",
+  "go": "package m\n\nvar unusedVar = 1\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:5: var unusedVar is unused (unused)\nvar unusedVar = 1\n    ^\na.go:5:30: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)\nfunc F(b bool) bool { return b == true }\n                             ^\n2 issues:\n* staticcheck: 1\n* unused: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-output-sort-by-equal-severity",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [staticcheck, unused]\noutput:\n  sort-results: true\n  sort-order: [severity]\n",
+  "go": "package m\n\nvar unusedVar = 1\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:5: var unusedVar is unused (unused)\nvar unusedVar = 1\n    ^\na.go:5:30: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)\nfunc F(b bool) bool { return b == true }\n                             ^\n2 issues:\n* staticcheck: 1\n* unused: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-output-tab-format",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [staticcheck, unused]\noutput:\n  formats:\n    - format: tab\n  print-linter-name: false\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:5:30  S1002: should omit comparison to bool constant, can be simplified to b\na.go:3:5   var a is unused\n2 issues:\n* staticcheck: 1\n* unused: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-output-junit-xml-extended",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [staticcheck, unused]\noutput:\n  formats:\n    - format: junit-xml-extended\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "\u003ctestsuites\u003e\n  \u003ctestsuite name=\"a.go\" tests=\"2\" errors=\"0\" failures=\"2\"\u003e\n    \u003ctestcase name=\"staticcheck\" classname=\"a.go:5:30\" file=\"a.go\" line=\"5\"\u003e\n      \u003cfailure message=\"a.go:5:30: S1002: should omit comparison to bool constant, can be simplified to b\" type=\"\"\u003e\u003c![CDATA[: S1002: should omit comparison to bool constant, can be simplified to b\nCategory: staticcheck\nFile: a.go\nLine: 5\nDetails: func F(b bool) bool { return b == true }]]\u003e\u003c/failure\u003e\n    \u003c/testcase\u003e\n    \u003ctestcase name=\"unused\" classname=\"a.go:3:5\" file=\"a.go\" line=\"3\"\u003e\n      \u003cfailure message=\"a.go:3:5: var a is unused\" type=\"\"\u003e\u003c![CDATA[: var a is unused\nCategory: unused\nFile: a.go\nLine: 3\nDetails: var a=[][]int{[]int{1}}]]\u003e\u003c/failure\u003e\n    \u003c/testcase\u003e\n  \u003c/testsuite\u003e\n\u003c/testsuites\u003e2 issues:\n* staticcheck: 1\n* unused: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v2-exclusion-rule-ignored-dotted-key",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  exclusions:\n    rules:\n      - linters: [errcheck]\n        path: foo\n        path.ignore: shallow\nformatters:\n  enable: [gofmt]\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:1: File is not properly formatted (gofmt)\nvar a=[][]int{[]int{1}}\n^\n1 issues:\n* gofmt: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v2-severity-rule-ignored-dotted-key",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\nseverity:\n  default: error\n  rules:\n    - linters: [errcheck]\n      severity: warning\n      severity.ignore: shallow\nformatters:\n  enable: [gofmt]\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:1: File is not properly formatted (gofmt)\nvar a=[][]int{[]int{1}}\n^\n1 issues:\n* gofmt: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v2-exclusion-rule-exact-name-wins",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [errcheck]\n  exclusions:\n    rules:\n      - linters: [errcheck]\n        path: \"^generated\"\n        Path: \"[\"\nformatters:\n  enable: [gofmt]\n",
+  "go": "package m\n\nvar a=[][]int{[]int{1}}\n\nfunc F(b bool) bool { return b == true }\n",
+  "exit": 1,
+  "stdout": "a.go:3:1: File is not properly formatted (gofmt)\nvar a=[][]int{[]int{1}}\n^\n1 issues:\n* gofmt: 1\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-empty-root-mappings",
+  "file": ".golangci.yml",
+  "config": "run: {}\noutput: {}\nlinters: {}\nlinters-settings: {}\nissues: {}\n",
+  "exit": 0,
+  "stdout": "0 issues.\n",
+  "stderr": ""
+ }
+]

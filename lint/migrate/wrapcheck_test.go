@@ -32,7 +32,6 @@ func TestWrapcheckWithSettingsItDoesNotReproduceStaysDelegated(t *testing.T) {
 		"ignore-sig-regexps":       "ignore-sig-regexps: [\"(unclosed\"]",
 		"ignore-interface-regexps": "ignore-interface-regexps: [\"[a-\"]",
 		"ignore-package-globs":     "ignore-package-globs: [\"[a-\"]",
-		"word for a bool":          "report-internal-errors: \"sometimes\"",
 	}
 	for name, setting := range cases {
 		t.Run(name, func(t *testing.T) {

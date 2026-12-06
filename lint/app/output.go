@@ -16,7 +16,29 @@ import (
 	"github.com/versatile-sh/vxc/lint/migrate"
 )
 
-var severityRank = []string{"info", "warning", "error"}
+var severityRank = []string{"low", "medium", "high", "warning", "error"}
+
+var issueReporters = []string{"dupl", "errcheck", "gocognit", "goconst", "gocyclo", "gomoddirectives", "gomodguard", "gosec", "nolintlint", "promlinter", "revive", "unconvert", "unused"}
+
+func runnerGroup(linter string) int {
+	if slices.Contains(issueReporters, linter) {
+		return 0
+	}
+	return 1
+}
+
+func severityCompare(a, b string) int {
+	ia, ib := slices.Index(severityRank, a), slices.Index(severityRank, b)
+	switch {
+	case ia >= 0 && ib >= 0:
+		return stdcmp.Compare(ia, ib)
+	case ia >= 0:
+		return 1
+	case ib >= 0:
+		return -1
+	}
+	return strings.Compare(a, b)
+}
 
 func golangciOrder(found []port.Finding, d *delegation, fs *flag.FlagSet) []port.Finding {
 	if d == nil || formatGiven(fs) {
@@ -24,16 +46,16 @@ func golangciOrder(found []port.Finding, d *delegation, fs *flag.FlagSet) []port
 	}
 	o := d.output
 	linter := func(f *port.Finding) string { return linterOf(o, *f) }
-	severity := func(f *port.Finding) int {
+	severity := func(f *port.Finding) string {
 		s, ok := o.Severity[linter(f)]
 		if !ok {
 			s = o.Severity[""]
 		}
-		return slices.Index(severityRank, s)
+		return s
 	}
 	if o.Sorted {
 		slices.SortStableFunc(found, func(a, b port.Finding) int {
-			for _, key := range append(slices.Clone(o.SortOrder), "linter", "file") {
+			for _, key := range append(slices.Clone(o.SortOrder), "runner") {
 				var c int
 				switch key {
 				case "file":
@@ -41,7 +63,10 @@ func golangciOrder(found []port.Finding, d *delegation, fs *flag.FlagSet) []port
 				case "linter":
 					c = strings.Compare(linter(&a), linter(&b))
 				case "severity":
-					c = stdcmp.Compare(severity(&a), severity(&b))
+					c = severityCompare(severity(&a), severity(&b))
+				case "runner":
+					la, lb := linter(&a), linter(&b)
+					c = stdcmp.Or(stdcmp.Compare(runnerGroup(la), runnerGroup(lb)), strings.Compare(la, lb), strings.Compare(a.Pos.Filename, b.Pos.Filename), stdcmp.Compare(a.Pos.Line, b.Pos.Line), stdcmp.Compare(a.Pos.Column, b.Pos.Column))
 				}
 				if c != 0 {
 					return c
@@ -139,7 +164,7 @@ func writeConfigFormats(w io.Writer, found []port.Finding, d *delegation) error 
 	}
 	var active []migrate.Format
 	for _, f := range o.Formats {
-		if f.Path != "" {
+		if f.Path != "" && (f.Name == "text" || slices.Contains(output.GolangciFormats, f.Name)) {
 			active = append(active, f)
 		}
 	}
@@ -161,7 +186,7 @@ func writeConfigFormats(w io.Writer, found []port.Finding, d *delegation) error 
 		if f.Name == "text" {
 			err = writeGolangci(dst, found, lines, cfgDir)
 		} else {
-			err = output.WriteGolangciFormat(dst, f.Name, issues, enabled)
+			err = output.WriteGolangciFormat(dst, f.Name, issues, output.GolangciFormatOptions{Enabled: enabled, HideLinterName: f.HideLinterName, Extended: f.Extended})
 		}
 		if closer != nil {
 			err = errors.Join(err, closer())

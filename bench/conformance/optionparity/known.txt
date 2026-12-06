@@ -8,6 +8,8 @@ exhaustive explicit-exhaustive-map @recorded/stderr=sha256:6dd83529aa25 #1407: v
 exhaustive explicit-exhaustive-switch @recorded/stderr=sha256:55f61a2e9fe2 #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
 exhaustive ignore-enum-members @recorded/stderr=sha256:d74306f8c540 #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
 exhaustive ignore-enum-types @recorded/stderr=sha256:d088486745c8 #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
+exhaustive check_~comma @recorded/stderr=sha256:2f8ea17a5d6b #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
+exhaustive check_~null-first @recorded/stderr=sha256:2f8ea17a5d6b #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
 gci no-lex-order @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
 gofmt rewrite-rules_.pattern @base/exit=2,@base/stderr=sha256:a3bf03dcbc21 #1382: with the key removed the settings are incomplete and vxc prints other output
 gofumpt extra-rules @recorded/fmt-stderr=sha256:e3b0c44298fc,@recorded/stderr=sha256:e3b0c44298fc #1407: golangci-lint prints its deprecation warning twice, vxlint prints none
@@ -23,7 +25,6 @@ nolintlint allow-no-explanation_=gosimple @base/stderr=sha256:e3b0c44298fc #1407
 nolintlint allow-no-explanation_=stylecheck @base/stderr=sha256:e3b0c44298fc #1407: vxlint does not warn about unknown linters in //nolint directives
 spancheck extra-start-span-signatures_~null @recorded/stderr=sha256:456077655923 #1407: vxlint prints the std log warning and adds a line of its own
 spancheck extra-start-span-signatures_~null-first @recorded/stderr=sha256:456077655923 #1407: vxlint prints the std log warning and adds a line of its own
-tagliatelle case.extended-rules.~.case= @base/stdout=sha256:d69faf19eb91 #1382: with the key removed the settings are incomplete and vxc prints other output
 testifylint disable-all @recorded/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
 testifylint enable_=blank-import @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
 testifylint enable_=bool-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines

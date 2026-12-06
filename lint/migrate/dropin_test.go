@@ -46,7 +46,7 @@ func TestACategoryGlobMatchesOnlyItsOwnCategory(t *testing.T) {
 			t.Errorf("matchCheck(%q, %q) = %v", tc.c, tc.n, got)
 		}
 	}
-	if slices.Contains(staticcheckChecks([]string{"all", "-S*"}, ""), "S1000") {
+	if slices.Contains(staticcheckChecks([]string{"all", "-S*"}), "S1000") {
 		t.Error("S1000 survived -S*")
 	}
 }

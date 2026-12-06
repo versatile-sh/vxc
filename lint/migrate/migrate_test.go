@@ -38,11 +38,11 @@ func TestGolden(t *testing.T) {
 		{name: "golint", dir: "golint"},
 		{name: "all-defaults", dir: "all-defaults"},
 		{name: "grouper", dir: "grouper"},
-		{name: "grouper-bad", dir: "grouper-bad", wantErr: ".golangci.yml:8: cannot parse 'linters.settings.grouper.var-require-single-var' as bool"},
+		{name: "grouper-bad", dir: "grouper-bad", wantErr: "1 error(s) decoding:\n\n* cannot parse 'linters.settings.grouper.var-require-single-var' as bool: strconv.ParseBool: parsing \"yes\": invalid syntax"},
 		{name: "dogsled", dir: "dogsled"},
-		{name: "dogsled-bad", dir: "dogsled-bad", wantErr: ".golangci.yml:8: cannot parse 'linters.settings.dogsled.max-blank-identifiers' as int"},
+		{name: "dogsled-bad", dir: "dogsled-bad", wantErr: "1 error(s) decoding:\n\n* cannot parse 'linters.settings.dogsled.max-blank-identifiers' as int: strconv.ParseInt: parsing \"abc\": invalid syntax"},
 		{name: "nonamedreturns", dir: "nonamedreturns"},
-		{name: "nonamedreturns-bad", dir: "nonamedreturns-bad", wantErr: ".golangci.yml:8: cannot parse 'linters.settings.nonamedreturns.report-error-in-defer' as bool"},
+		{name: "nonamedreturns-bad", dir: "nonamedreturns-bad", wantErr: "1 error(s) decoding:\n\n* cannot parse 'linters.settings.nonamedreturns.report-error-in-defer' as bool: strconv.ParseBool: parsing \"yes\": invalid syntax"},
 		{name: "goheader", dir: "goheader"},
 		{name: "goheader-bad", dir: "goheader-bad", wantErr: ".golangci.yml:8: goheader: unknown value type vars"},
 		{name: "goheader-missing", dir: "goheader-missing", wantErr: ".golangci.yml:8: goheader: open nope.txt: no such file or directory"},
@@ -51,8 +51,8 @@ func TestGolden(t *testing.T) {
 		{name: "broken-yaml", dir: "broken-yaml", wantErr: ".golangci.yml:2: did not find"},
 		{name: "broken-toml", dir: "broken-toml", wantErr: ".golangci.toml:3: expected"},
 		{name: "broken-json", dir: "broken-json", wantErr: ".golangci.json:3: "},
-		{name: "wrong-type", dir: "wrong-type", wantErr: ".golangci.yml:4: enable must be a list"},
-		{name: "bad-version", dir: "bad-version", wantErr: ".golangci.yml:1: version must be"},
+		{name: "wrong-type", dir: "wrong-type", wantErr: "1 error(s) decoding:\n\n* 'linters.enable[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[a:b]'"},
+		{name: "bad-version", dir: "bad-version", wantErr: "can't load config: unsupported version of the configuration: \"3\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -47,8 +47,6 @@ func TestExhaustructV5SettingsGolangciLintRefusesStayDelegated(t *testing.T) {
 		{"invalid regexp", exhaustructV5Config("      enforce-patterns: ['(']\n")},
 		{"empty regexp", exhaustructV5Config("      allow-empty-patterns: ['']\n")},
 		{"invalid optional regexp", exhaustructV5Config("      explicit-mode: true\n      optional-patterns: ['.*', '[']\n")},
-		{"wrong bool", exhaustructV5Config("      explicit-mode: 'yes'\n")},
-		{"wrong list", exhaustructV5Config("      ignore-patterns: {a: b}\n")},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			res, err := migrateConfigFile(t, tt.config)

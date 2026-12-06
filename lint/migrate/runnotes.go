@@ -43,9 +43,7 @@ func (p *plan) keyNotes(d *doc, m map[string]any, source string) {
 		return
 	}
 	p.v1KeyNotes(d, m, source)
-	if len(d.list(d.obj(m, "output"), "formats")) > 0 {
-		p.add(source, "output.formats", "", Unsupported, "vxlint prints one format to stdout, chosen with -format")
-	}
+	p.formatNotes(d, d.obj(v1Output(d, d.obj(m, "output")), "formats"), source)
 }
 
 func (p *plan) v1KeyNotes(d *doc, m map[string]any, source string) {
@@ -85,8 +83,8 @@ func (p *plan) formatNotes(d *doc, formats map[string]any, source string) {
 			p.add(source, "output.formats."+n, "", Unsupported, "vxlint has no "+n+" format")
 			continue
 		}
-		if n == "junit-xml" && f["extended"] != nil && d.strictBool(f, "output.formats.junit-xml.extended", "extended") {
-			p.add(source, "output.formats.junit-xml.extended", "", Unsupported, "vxlint has no junit-xml format")
+		if n == "junit-xml" && f["extended"] != nil {
+			d.strictBool(f, "output.formats.junit-xml.extended", "extended")
 		}
 	}
 }

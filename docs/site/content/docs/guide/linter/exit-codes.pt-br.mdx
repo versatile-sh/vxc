@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:28885939874a */}
+{/* i18n-section:e6526e1ff2c8 */}
 
 | Código de saída | Significado |
 |---|---|
@@ -19,7 +19,7 @@ source: "docs/configuration.md"
 
 Uma configuração do golangci-lint lida diretamente define o código de uma execução com achados por `run.issues-exit-code`, como o golangci-lint faz: `0` sai com 0 com os achados impressos, qualquer outro valor sai com ele (o sistema guarda os 8 bits baixos, então `-1` dá 255), e o valor é decodificado como o golangci-lint 2.15.0 o decodifica (`2.5` é 2, `true` é 1, `false` e `""` são 0, `"0x10"` é 16). Um valor que o golangci-lint recusa (`abc`, `"2.5"`, uma lista) é um erro de configuração, saída 3. Os linters delegados rodam com `--issues-exit-code=1`, então seus achados se juntam sob o mesmo código. O `vxlint migrate` lista um valor diferente de 1 como não suportado: o `vxc.yml` não tem essa configuração.
 
-Uma configuração do golangci-lint lida diretamente faz a execução falhar com 3, como o golangci-lint 2.15.0 faz, e imprime a mensagem do golangci-lint com o arquivo e a linha: YAML, TOML ou JSON que não faz parse, um valor do tipo errado (`run.concurrency: abc`, `run.timeout: abc`, `linters: 5`), um valor que o golangci-lint recusa (`run.modules-download-mode`, `run.relative-path-mode`, `output.sort-order`, `output.path-mode`, um `output.sort-order` da v1 sem `sort-results: true`, um `linters.default` desconhecido, um formatter em `linters.enable` ou um linter em `formatters.enable`), um linter desconhecido em `linters.enable` (reportado pelo golangci-lint delegado) e um arquivo de configuração que não pode ser lido. Um valor único onde o golangci-lint espera uma lista (`enable: gochecknoinits`) é lido como uma lista de um item, como o golangci-lint o lê. Um erro no `.vxlint.yml` ou no `vxc.yml` continua saindo com 2.
+Uma configuração do golangci-lint lida diretamente faz a execução falhar com 3, como o golangci-lint 2.15.0 faz, e imprime a mensagem do golangci-lint com o arquivo e a linha: YAML, TOML ou JSON que não faz parse, um valor do tipo errado (`run.concurrency: abc`, `run.timeout: abc`, `linters: 5`), uma `version` diferente de `2` (uma configuração sem `version` é lida como versão 1, como o `golangci-lint migrate` a escreve), um valor que o golangci-lint recusa (`run.modules-download-mode`, `run.relative-path-mode`, `output.sort-order`, `output.path-mode`, um `linters.default` desconhecido, um formatter em `linters.enable` ou um linter em `formatters.enable`), um linter desconhecido em `linters.enable` (reportado pelo golangci-lint delegado) e um arquivo de configuração que não pode ser lido. Um valor único onde o golangci-lint espera uma lista (`enable: gochecknoinits`) é lido como uma lista de um item, como o golangci-lint o lê. Um erro no `.vxlint.yml` ou no `vxc.yml` continua saindo com 2.
 
 Uma falha é reportada na saída de erro com o arquivo e a linha, quando há, e vence os achados: os achados dos arquivos que carregaram ainda são impressos.
 

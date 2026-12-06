@@ -689,6 +689,774 @@
   }
  },
  "v1": {
+  "config": {
+   "kind": "struct",
+   "name": "versionone.Config",
+   "fields": [
+    {
+     "key": "version",
+     "go": "Version",
+     "tag": "mapstructure:\"version\"",
+     "type": {
+      "kind": "string"
+     }
+    },
+    {
+     "key": "run",
+     "go": "Run",
+     "tag": "mapstructure:\"run\"",
+     "type": {
+      "kind": "struct",
+      "name": "versionone.Run",
+      "fields": [
+       {
+        "key": "timeout",
+        "go": "Timeout",
+        "tag": "mapstructure:\"timeout\"",
+        "type": {
+         "kind": "duration"
+        }
+       },
+       {
+        "key": "concurrency",
+        "go": "Concurrency",
+        "tag": "mapstructure:\"concurrency\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*int",
+         "elem": {
+          "kind": "int"
+         }
+        }
+       },
+       {
+        "key": "go",
+        "go": "Go",
+        "tag": "mapstructure:\"go\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "relative-path-mode",
+        "go": "RelativePathMode",
+        "tag": "mapstructure:\"relative-path-mode\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "build-tags",
+        "go": "BuildTags",
+        "tag": "mapstructure:\"build-tags\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "modules-download-mode",
+        "go": "ModulesDownloadMode",
+        "tag": "mapstructure:\"modules-download-mode\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "issues-exit-code",
+        "go": "ExitCodeIfIssuesFound",
+        "tag": "mapstructure:\"issues-exit-code\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*int",
+         "elem": {
+          "kind": "int"
+         }
+        }
+       },
+       {
+        "key": "tests",
+        "go": "AnalyzeTests",
+        "tag": "mapstructure:\"tests\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "allow-parallel-runners",
+        "go": "AllowParallelRunners",
+        "tag": "mapstructure:\"allow-parallel-runners\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "allow-serial-runners",
+        "go": "AllowSerialRunners",
+        "tag": "mapstructure:\"allow-serial-runners\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "output",
+     "go": "Output",
+     "tag": "mapstructure:\"output\"",
+     "type": {
+      "kind": "struct",
+      "name": "versionone.Output",
+      "fields": [
+       {
+        "key": "formats",
+        "go": "Formats",
+        "tag": "mapstructure:\"formats\"",
+        "type": {
+         "kind": "slice",
+         "name": "versionone.OutputFormats",
+         "text": true,
+         "elem": {
+          "kind": "struct",
+          "name": "versionone.OutputFormat",
+          "fields": [
+           {
+            "key": "format",
+            "go": "Format",
+            "tag": "mapstructure:\"format\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "path",
+            "go": "Path",
+            "tag": "mapstructure:\"path\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "key": "print-issued-lines",
+        "go": "PrintIssuedLine",
+        "tag": "mapstructure:\"print-issued-lines\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "print-linter-name",
+        "go": "PrintLinterName",
+        "tag": "mapstructure:\"print-linter-name\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "sort-results",
+        "go": "SortResults",
+        "tag": "mapstructure:\"sort-results\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "sort-order",
+        "go": "SortOrder",
+        "tag": "mapstructure:\"sort-order\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "path-prefix",
+        "go": "PathPrefix",
+        "tag": "mapstructure:\"path-prefix\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "show-stats",
+        "go": "ShowStats",
+        "tag": "mapstructure:\"show-stats\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "linters-settings",
+     "go": "LintersSettings",
+     "tag": "mapstructure:\"linters-settings\"",
+     "type": {
+      "kind": "section",
+      "name": "linters-settings"
+     }
+    },
+    {
+     "key": "linters",
+     "go": "Linters",
+     "tag": "mapstructure:\"linters\"",
+     "type": {
+      "kind": "struct",
+      "name": "versionone.Linters",
+      "fields": [
+       {
+        "key": "enable",
+        "go": "Enable",
+        "tag": "mapstructure:\"enable\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "disable",
+        "go": "Disable",
+        "tag": "mapstructure:\"disable\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "enable-all",
+        "go": "EnableAll",
+        "tag": "mapstructure:\"enable-all\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "disable-all",
+        "go": "DisableAll",
+        "tag": "mapstructure:\"disable-all\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "fast",
+        "go": "Fast",
+        "tag": "mapstructure:\"fast\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "presets",
+        "go": "Presets",
+        "tag": "mapstructure:\"presets\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "issues",
+     "go": "Issues",
+     "tag": "mapstructure:\"issues\"",
+     "type": {
+      "kind": "struct",
+      "name": "versionone.Issues",
+      "fields": [
+       {
+        "key": "include",
+        "go": "IncludeDefaultExcludes",
+        "tag": "mapstructure:\"include\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "exclude-case-sensitive",
+        "go": "ExcludeCaseSensitive",
+        "tag": "mapstructure:\"exclude-case-sensitive\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "exclude",
+        "go": "ExcludePatterns",
+        "tag": "mapstructure:\"exclude\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "exclude-rules",
+        "go": "ExcludeRules",
+        "tag": "mapstructure:\"exclude-rules\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]versionone.ExcludeRule",
+         "elem": {
+          "kind": "struct",
+          "name": "versionone.ExcludeRule",
+          "fields": [
+           {
+            "key": "linters",
+            "go": "Linters",
+            "tag": "mapstructure:\"linters\"",
+            "type": {
+             "kind": "slice",
+             "name": "[]string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "path",
+            "go": "Path",
+            "tag": "mapstructure:\"path\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "path-except",
+            "go": "PathExcept",
+            "tag": "mapstructure:\"path-except\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "text",
+            "go": "Text",
+            "tag": "mapstructure:\"text\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "source",
+            "go": "Source",
+            "tag": "mapstructure:\"source\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "key": "exclude-use-default",
+        "go": "UseDefaultExcludes",
+        "tag": "mapstructure:\"exclude-use-default\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "exclude-generated",
+        "go": "ExcludeGenerated",
+        "tag": "mapstructure:\"exclude-generated\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "exclude-files",
+        "go": "ExcludeFiles",
+        "tag": "mapstructure:\"exclude-files\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "exclude-dirs",
+        "go": "ExcludeDirs",
+        "tag": "mapstructure:\"exclude-dirs\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "exclude-dirs-use-default",
+        "go": "UseDefaultExcludeDirs",
+        "tag": "mapstructure:\"exclude-dirs-use-default\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "max-issues-per-linter",
+        "go": "MaxIssuesPerLinter",
+        "tag": "mapstructure:\"max-issues-per-linter\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*int",
+         "elem": {
+          "kind": "int"
+         }
+        }
+       },
+       {
+        "key": "max-same-issues",
+        "go": "MaxSameIssues",
+        "tag": "mapstructure:\"max-same-issues\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*int",
+         "elem": {
+          "kind": "int"
+         }
+        }
+       },
+       {
+        "key": "uniq-by-line",
+        "go": "UniqByLine",
+        "tag": "mapstructure:\"uniq-by-line\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "new-from-rev",
+        "go": "DiffFromRevision",
+        "tag": "mapstructure:\"new-from-rev\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "new-from-merge-base",
+        "go": "DiffFromMergeBase",
+        "tag": "mapstructure:\"new-from-merge-base\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "new-from-patch",
+        "go": "DiffPatchFilePath",
+        "tag": "mapstructure:\"new-from-patch\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "whole-files",
+        "go": "WholeFiles",
+        "tag": "mapstructure:\"whole-files\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "new",
+        "go": "Diff",
+        "tag": "mapstructure:\"new\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "fix",
+        "go": "NeedFix",
+        "tag": "mapstructure:\"fix\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "severity",
+     "go": "Severity",
+     "tag": "mapstructure:\"severity\"",
+     "type": {
+      "kind": "struct",
+      "name": "versionone.Severity",
+      "fields": [
+       {
+        "key": "default-severity",
+        "go": "Default",
+        "tag": "mapstructure:\"default-severity\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "case-sensitive",
+        "go": "CaseSensitive",
+        "tag": "mapstructure:\"case-sensitive\"",
+        "type": {
+         "kind": "ptr",
+         "name": "*bool",
+         "elem": {
+          "kind": "bool"
+         }
+        }
+       },
+       {
+        "key": "rules",
+        "go": "Rules",
+        "tag": "mapstructure:\"rules\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]versionone.SeverityRule",
+         "elem": {
+          "kind": "struct",
+          "name": "versionone.SeverityRule",
+          "fields": [
+           {
+            "key": "severity",
+            "go": "Severity",
+            "tag": "mapstructure:\"severity\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "linters",
+            "go": "Linters",
+            "tag": "mapstructure:\"linters\"",
+            "type": {
+             "kind": "slice",
+             "name": "[]string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "path",
+            "go": "Path",
+            "tag": "mapstructure:\"path\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "path-except",
+            "go": "PathExcept",
+            "tag": "mapstructure:\"path-except\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "text",
+            "go": "Text",
+            "tag": "mapstructure:\"text\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "source",
+            "go": "Source",
+            "tag": "mapstructure:\"source\"",
+            "type": {
+             "kind": "ptr",
+             "name": "*string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
   "linters": {
    "kind": "struct",
    "name": "versionone.LintersSettings",
@@ -4864,93 +5632,6 @@
          "name": "versionone.TagliatelleCase",
          "fields": [
           {
-           "key": "rules",
-           "go": "Rules",
-           "tag": "mapstructure:\"rules\"",
-           "type": {
-            "kind": "map",
-            "name": "map[string]string",
-            "elem": {
-             "kind": "string"
-            }
-           }
-          },
-          {
-           "key": "extended-rules",
-           "go": "ExtendedRules",
-           "tag": "mapstructure:\"extended-rules\"",
-           "type": {
-            "kind": "map",
-            "name": "map[string]versionone.TagliatelleExtendedRule",
-            "elem": {
-             "kind": "struct",
-             "name": "versionone.TagliatelleExtendedRule",
-             "fields": [
-              {
-               "key": "case",
-               "go": "Case",
-               "tag": "mapstructure:\"case\"",
-               "type": {
-                "kind": "ptr",
-                "name": "*string",
-                "elem": {
-                 "kind": "string"
-                }
-               }
-              },
-              {
-               "key": "extra-initialisms",
-               "go": "ExtraInitialisms",
-               "tag": "mapstructure:\"extra-initialisms\"",
-               "type": {
-                "kind": "ptr",
-                "name": "*bool",
-                "elem": {
-                 "kind": "bool"
-                }
-               }
-              },
-              {
-               "key": "initialism-overrides",
-               "go": "InitialismOverrides",
-               "tag": "mapstructure:\"initialism-overrides\"",
-               "type": {
-                "kind": "map",
-                "name": "map[string]bool",
-                "elem": {
-                 "kind": "bool"
-                }
-               }
-              }
-             ]
-            }
-           }
-          },
-          {
-           "key": "use-field-name",
-           "go": "UseFieldName",
-           "tag": "mapstructure:\"use-field-name\"",
-           "type": {
-            "kind": "ptr",
-            "name": "*bool",
-            "elem": {
-             "kind": "bool"
-            }
-           }
-          },
-          {
-           "key": "ignored-fields",
-           "go": "IgnoredFields",
-           "tag": "mapstructure:\"ignored-fields\"",
-           "type": {
-            "kind": "slice",
-            "name": "[]string",
-            "elem": {
-             "kind": "string"
-            }
-           }
-          },
-          {
            "key": "overrides",
            "go": "Overrides",
            "tag": "mapstructure:\"overrides\"",
@@ -4961,6 +5642,30 @@
              "kind": "struct",
              "name": "versionone.TagliatelleOverrides",
              "fields": [
+              {
+               "key": "pkg",
+               "go": "Package",
+               "tag": "mapstructure:\"pkg\"",
+               "type": {
+                "kind": "ptr",
+                "name": "*string",
+                "elem": {
+                 "kind": "string"
+                }
+               }
+              },
+              {
+               "key": "ignore",
+               "go": "Ignore",
+               "tag": "mapstructure:\"ignore\"",
+               "type": {
+                "kind": "ptr",
+                "name": "*bool",
+                "elem": {
+                 "kind": "bool"
+                }
+               }
+              },
               {
                "key": "rules",
                "go": "Rules",
@@ -5047,11 +5752,38 @@
                  "kind": "string"
                 }
                }
-              },
+              }
+             ]
+            }
+           }
+          },
+          {
+           "key": "rules",
+           "go": "Rules",
+           "tag": "mapstructure:\"rules\"",
+           "type": {
+            "kind": "map",
+            "name": "map[string]string",
+            "elem": {
+             "kind": "string"
+            }
+           }
+          },
+          {
+           "key": "extended-rules",
+           "go": "ExtendedRules",
+           "tag": "mapstructure:\"extended-rules\"",
+           "type": {
+            "kind": "map",
+            "name": "map[string]versionone.TagliatelleExtendedRule",
+            "elem": {
+             "kind": "struct",
+             "name": "versionone.TagliatelleExtendedRule",
+             "fields": [
               {
-               "key": "pkg",
-               "go": "Package",
-               "tag": "mapstructure:\"pkg\"",
+               "key": "case",
+               "go": "Case",
+               "tag": "mapstructure:\"case\"",
                "type": {
                 "kind": "ptr",
                 "name": "*string",
@@ -5061,9 +5793,9 @@
                }
               },
               {
-               "key": "ignore",
-               "go": "Ignore",
-               "tag": "mapstructure:\"ignore\"",
+               "key": "extra-initialisms",
+               "go": "ExtraInitialisms",
+               "tag": "mapstructure:\"extra-initialisms\"",
                "type": {
                 "kind": "ptr",
                 "name": "*bool",
@@ -5071,8 +5803,44 @@
                  "kind": "bool"
                 }
                }
+              },
+              {
+               "key": "initialism-overrides",
+               "go": "InitialismOverrides",
+               "tag": "mapstructure:\"initialism-overrides\"",
+               "type": {
+                "kind": "map",
+                "name": "map[string]bool",
+                "elem": {
+                 "kind": "bool"
+                }
+               }
               }
              ]
+            }
+           }
+          },
+          {
+           "key": "use-field-name",
+           "go": "UseFieldName",
+           "tag": "mapstructure:\"use-field-name\"",
+           "type": {
+            "kind": "ptr",
+            "name": "*bool",
+            "elem": {
+             "kind": "bool"
+            }
+           }
+          },
+          {
+           "key": "ignored-fields",
+           "go": "IgnoredFields",
+           "tag": "mapstructure:\"ignored-fields\"",
+           "type": {
+            "kind": "slice",
+            "name": "[]string",
+            "elem": {
+             "kind": "string"
             }
            }
           }
@@ -6670,6 +7438,838 @@
   }
  },
  "v2": {
+  "config": {
+   "kind": "struct",
+   "name": "config.Config",
+   "fields": [
+    {
+     "key": "version",
+     "go": "Version",
+     "tag": "mapstructure:\"version\"",
+     "type": {
+      "kind": "string"
+     }
+    },
+    {
+     "key": "run",
+     "go": "Run",
+     "tag": "mapstructure:\"run\"",
+     "type": {
+      "kind": "struct",
+      "name": "config.Run",
+      "fields": [
+       {
+        "key": "timeout",
+        "go": "Timeout",
+        "tag": "mapstructure:\"timeout\"",
+        "type": {
+         "kind": "duration"
+        }
+       },
+       {
+        "key": "concurrency",
+        "go": "Concurrency",
+        "tag": "mapstructure:\"concurrency\"",
+        "type": {
+         "kind": "int"
+        }
+       },
+       {
+        "key": "go",
+        "go": "Go",
+        "tag": "mapstructure:\"go\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "relative-path-mode",
+        "go": "RelativePathMode",
+        "tag": "mapstructure:\"relative-path-mode\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "build-tags",
+        "go": "BuildTags",
+        "tag": "mapstructure:\"build-tags\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "modules-download-mode",
+        "go": "ModulesDownloadMode",
+        "tag": "mapstructure:\"modules-download-mode\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "enable-build-vcs",
+        "go": "EnableBuildVCS",
+        "tag": "mapstructure:\"enable-build-vcs\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "issues-exit-code",
+        "go": "ExitCodeIfIssuesFound",
+        "tag": "mapstructure:\"issues-exit-code\"",
+        "type": {
+         "kind": "int"
+        }
+       },
+       {
+        "key": "tests",
+        "go": "AnalyzeTests",
+        "tag": "mapstructure:\"tests\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "allow-parallel-runners",
+        "go": "AllowParallelRunners",
+        "tag": "mapstructure:\"allow-parallel-runners\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "allow-serial-runners",
+        "go": "AllowSerialRunners",
+        "tag": "mapstructure:\"allow-serial-runners\"",
+        "type": {
+         "kind": "bool"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "output",
+     "go": "Output",
+     "tag": "mapstructure:\"output\"",
+     "type": {
+      "kind": "struct",
+      "name": "config.Output",
+      "fields": [
+       {
+        "key": "formats",
+        "go": "Formats",
+        "tag": "mapstructure:\"formats\"",
+        "type": {
+         "kind": "struct",
+         "name": "config.Formats",
+         "fields": [
+          {
+           "key": "text",
+           "go": "Text",
+           "tag": "mapstructure:\"text\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.Text",
+            "fields": [
+             {
+              "key": "print-linter-name",
+              "go": "PrintLinterName",
+              "tag": "mapstructure:\"print-linter-name\"",
+              "type": {
+               "kind": "bool"
+              }
+             },
+             {
+              "key": "print-issued-lines",
+              "go": "PrintIssuedLine",
+              "tag": "mapstructure:\"print-issued-lines\"",
+              "type": {
+               "kind": "bool"
+              }
+             },
+             {
+              "key": "colors",
+              "go": "Colors",
+              "tag": "mapstructure:\"colors\"",
+              "type": {
+               "kind": "bool"
+              }
+             },
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "key": "json",
+           "go": "JSON",
+           "tag": "mapstructure:\"json\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.SimpleFormat",
+            "fields": [
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "key": "tab",
+           "go": "Tab",
+           "tag": "mapstructure:\"tab\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.Tab",
+            "fields": [
+             {
+              "key": "print-linter-name",
+              "go": "PrintLinterName",
+              "tag": "mapstructure:\"print-linter-name\"",
+              "type": {
+               "kind": "bool"
+              }
+             },
+             {
+              "key": "colors",
+              "go": "Colors",
+              "tag": "mapstructure:\"colors\"",
+              "type": {
+               "kind": "bool"
+              }
+             },
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "key": "html",
+           "go": "HTML",
+           "tag": "mapstructure:\"html\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.SimpleFormat",
+            "fields": [
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "key": "checkstyle",
+           "go": "Checkstyle",
+           "tag": "mapstructure:\"checkstyle\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.SimpleFormat",
+            "fields": [
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "key": "code-climate",
+           "go": "CodeClimate",
+           "tag": "mapstructure:\"code-climate\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.SimpleFormat",
+            "fields": [
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "key": "junit-xml",
+           "go": "JUnitXML",
+           "tag": "mapstructure:\"junit-xml\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.JUnitXML",
+            "fields": [
+             {
+              "key": "extended",
+              "go": "Extended",
+              "tag": "mapstructure:\"extended\"",
+              "type": {
+               "kind": "bool"
+              }
+             },
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "key": "teamcity",
+           "go": "TeamCity",
+           "tag": "mapstructure:\"teamcity\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.SimpleFormat",
+            "fields": [
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "key": "sarif",
+           "go": "Sarif",
+           "tag": "mapstructure:\"sarif\"",
+           "type": {
+            "kind": "struct",
+            "name": "config.SimpleFormat",
+            "fields": [
+             {
+              "key": "path",
+              "go": "Path",
+              "tag": "mapstructure:\"path\"",
+              "type": {
+               "kind": "string"
+              }
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       {
+        "key": "sort-order",
+        "go": "SortOrder",
+        "tag": "mapstructure:\"sort-order\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "show-stats",
+        "go": "ShowStats",
+        "tag": "mapstructure:\"show-stats\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "path-prefix",
+        "go": "PathPrefix",
+        "tag": "mapstructure:\"path-prefix\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "path-mode",
+        "go": "PathMode",
+        "tag": "mapstructure:\"path-mode\"",
+        "type": {
+         "kind": "string"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "linters",
+     "go": "Linters",
+     "tag": "mapstructure:\"linters\"",
+     "type": {
+      "kind": "struct",
+      "name": "config.Linters",
+      "fields": [
+       {
+        "key": "default",
+        "go": "Default",
+        "tag": "mapstructure:\"default\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "enable",
+        "go": "Enable",
+        "tag": "mapstructure:\"enable\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "disable",
+        "go": "Disable",
+        "tag": "mapstructure:\"disable\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "fast-only",
+        "go": "FastOnly",
+        "tag": "mapstructure:\"fast-only\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "settings",
+        "go": "Settings",
+        "tag": "mapstructure:\"settings\"",
+        "type": {
+         "kind": "section",
+         "name": "linters.settings"
+        }
+       },
+       {
+        "key": "exclusions",
+        "go": "Exclusions",
+        "tag": "mapstructure:\"exclusions\"",
+        "type": {
+         "kind": "struct",
+         "name": "config.LinterExclusions",
+         "fields": [
+          {
+           "key": "generated",
+           "go": "Generated",
+           "tag": "mapstructure:\"generated\"",
+           "type": {
+            "kind": "string"
+           }
+          },
+          {
+           "key": "warn-unused",
+           "go": "WarnUnused",
+           "tag": "mapstructure:\"warn-unused\"",
+           "type": {
+            "kind": "bool"
+           }
+          },
+          {
+           "key": "presets",
+           "go": "Presets",
+           "tag": "mapstructure:\"presets\"",
+           "type": {
+            "kind": "slice",
+            "name": "[]string",
+            "elem": {
+             "kind": "string"
+            }
+           }
+          },
+          {
+           "key": "rules",
+           "go": "Rules",
+           "tag": "mapstructure:\"rules\"",
+           "type": {
+            "kind": "slice",
+            "name": "[]config.ExcludeRule",
+            "elem": {
+             "kind": "struct",
+             "name": "config.ExcludeRule",
+             "fields": [
+              {
+               "key": "linters",
+               "go": "Linters",
+               "tag": "mapstructure:\"linters\"",
+               "type": {
+                "kind": "slice",
+                "name": "[]string",
+                "elem": {
+                 "kind": "string"
+                }
+               }
+              },
+              {
+               "key": "path",
+               "go": "Path",
+               "tag": "mapstructure:\"path\"",
+               "type": {
+                "kind": "string"
+               }
+              },
+              {
+               "key": "path-except",
+               "go": "PathExcept",
+               "tag": "mapstructure:\"path-except\"",
+               "type": {
+                "kind": "string"
+               }
+              },
+              {
+               "key": "text",
+               "go": "Text",
+               "tag": "mapstructure:\"text\"",
+               "type": {
+                "kind": "string"
+               }
+              },
+              {
+               "key": "source",
+               "go": "Source",
+               "tag": "mapstructure:\"source\"",
+               "type": {
+                "kind": "string"
+               }
+              }
+             ]
+            }
+           }
+          },
+          {
+           "key": "paths",
+           "go": "Paths",
+           "tag": "mapstructure:\"paths\"",
+           "type": {
+            "kind": "slice",
+            "name": "[]string",
+            "elem": {
+             "kind": "string"
+            }
+           }
+          },
+          {
+           "key": "paths-except",
+           "go": "PathsExcept",
+           "tag": "mapstructure:\"paths-except\"",
+           "type": {
+            "kind": "slice",
+            "name": "[]string",
+            "elem": {
+             "kind": "string"
+            }
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "issues",
+     "go": "Issues",
+     "tag": "mapstructure:\"issues\"",
+     "type": {
+      "kind": "struct",
+      "name": "config.Issues",
+      "fields": [
+       {
+        "key": "max-issues-per-linter",
+        "go": "MaxIssuesPerLinter",
+        "tag": "mapstructure:\"max-issues-per-linter\"",
+        "type": {
+         "kind": "int"
+        }
+       },
+       {
+        "key": "max-same-issues",
+        "go": "MaxSameIssues",
+        "tag": "mapstructure:\"max-same-issues\"",
+        "type": {
+         "kind": "int"
+        }
+       },
+       {
+        "key": "uniq-by-line",
+        "go": "UniqByLine",
+        "tag": "mapstructure:\"uniq-by-line\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "new-from-rev",
+        "go": "DiffFromRevision",
+        "tag": "mapstructure:\"new-from-rev\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "new-from-merge-base",
+        "go": "DiffFromMergeBase",
+        "tag": "mapstructure:\"new-from-merge-base\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "new-from-patch",
+        "go": "DiffPatchFilePath",
+        "tag": "mapstructure:\"new-from-patch\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "whole-files",
+        "go": "WholeFiles",
+        "tag": "mapstructure:\"whole-files\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "new",
+        "go": "Diff",
+        "tag": "mapstructure:\"new\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "fix",
+        "go": "NeedFix",
+        "tag": "mapstructure:\"fix\"",
+        "type": {
+         "kind": "bool"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "severity",
+     "go": "Severity",
+     "tag": "mapstructure:\"severity\"",
+     "type": {
+      "kind": "struct",
+      "name": "config.Severity",
+      "fields": [
+       {
+        "key": "default",
+        "go": "Default",
+        "tag": "mapstructure:\"default\"",
+        "type": {
+         "kind": "string"
+        }
+       },
+       {
+        "key": "rules",
+        "go": "Rules",
+        "tag": "mapstructure:\"rules\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]config.SeverityRule",
+         "elem": {
+          "kind": "struct",
+          "name": "config.SeverityRule",
+          "fields": [
+           {
+            "key": "severity",
+            "go": "Severity",
+            "tag": "mapstructure:\"severity\"",
+            "type": {
+             "kind": "string"
+            }
+           },
+           {
+            "key": "linters",
+            "go": "Linters",
+            "tag": "mapstructure:\"linters\"",
+            "type": {
+             "kind": "slice",
+             "name": "[]string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "path",
+            "go": "Path",
+            "tag": "mapstructure:\"path\"",
+            "type": {
+             "kind": "string"
+            }
+           },
+           {
+            "key": "path-except",
+            "go": "PathExcept",
+            "tag": "mapstructure:\"path-except\"",
+            "type": {
+             "kind": "string"
+            }
+           },
+           {
+            "key": "text",
+            "go": "Text",
+            "tag": "mapstructure:\"text\"",
+            "type": {
+             "kind": "string"
+            }
+           },
+           {
+            "key": "source",
+            "go": "Source",
+            "tag": "mapstructure:\"source\"",
+            "type": {
+             "kind": "string"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "formatters",
+     "go": "Formatters",
+     "tag": "mapstructure:\"formatters\"",
+     "type": {
+      "kind": "struct",
+      "name": "config.Formatters",
+      "fields": [
+       {
+        "key": "enable",
+        "go": "Enable",
+        "tag": "mapstructure:\"enable\"",
+        "type": {
+         "kind": "slice",
+         "name": "[]string",
+         "elem": {
+          "kind": "string"
+         }
+        }
+       },
+       {
+        "key": "settings",
+        "go": "Settings",
+        "tag": "mapstructure:\"settings\"",
+        "type": {
+         "kind": "section",
+         "name": "formatters.settings"
+        }
+       },
+       {
+        "key": "exclusions",
+        "go": "Exclusions",
+        "tag": "mapstructure:\"exclusions\"",
+        "type": {
+         "kind": "struct",
+         "name": "config.FormatterExclusions",
+         "fields": [
+          {
+           "key": "generated",
+           "go": "Generated",
+           "tag": "mapstructure:\"generated\"",
+           "type": {
+            "kind": "string"
+           }
+          },
+          {
+           "key": "paths",
+           "go": "Paths",
+           "tag": "mapstructure:\"paths\"",
+           "type": {
+            "kind": "slice",
+            "name": "[]string",
+            "elem": {
+             "kind": "string"
+            }
+           }
+          },
+          {
+           "key": "warn-unused",
+           "go": "WarnUnused",
+           "tag": "mapstructure:\"warn-unused\"",
+           "type": {
+            "kind": "bool"
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "InternalCmdTest",
+     "go": "InternalCmdTest",
+     "tag": "",
+     "type": {
+      "kind": "bool"
+     }
+    },
+    {
+     "key": "InternalTest",
+     "go": "InternalTest",
+     "tag": "",
+     "type": {
+      "kind": "bool"
+     }
+    }
+   ]
+  },
   "formatters": {
    "kind": "struct",
    "name": "config.FormatterSettings",
@@ -9062,6 +10662,26 @@
           "name": "config.GoModGuardv2Blocked",
           "fields": [
            {
+            "key": "recommendations",
+            "go": "Recommendations",
+            "tag": "mapstructure:\"recommendations\"",
+            "type": {
+             "kind": "slice",
+             "name": "[]string",
+             "elem": {
+              "kind": "string"
+             }
+            }
+           },
+           {
+            "key": "reason",
+            "go": "Reason",
+            "tag": "mapstructure:\"reason\"",
+            "type": {
+             "kind": "string"
+            }
+           },
+           {
             "key": "module",
             "go": "Module",
             "tag": "mapstructure:\"module\"",
@@ -9081,26 +10701,6 @@
             "key": "match-type",
             "go": "MatchType",
             "tag": "mapstructure:\"match-type\"",
-            "type": {
-             "kind": "string"
-            }
-           },
-           {
-            "key": "recommendations",
-            "go": "Recommendations",
-            "tag": "mapstructure:\"recommendations\"",
-            "type": {
-             "kind": "slice",
-             "name": "[]string",
-             "elem": {
-              "kind": "string"
-             }
-            }
-           },
-           {
-            "key": "reason",
-            "go": "Reason",
-            "tag": "mapstructure:\"reason\"",
             "type": {
              "kind": "string"
             }
@@ -11233,81 +12833,6 @@
          "name": "config.TagliatelleCase",
          "fields": [
           {
-           "key": "rules",
-           "go": "Rules",
-           "tag": "mapstructure:\"rules\"",
-           "type": {
-            "kind": "map",
-            "name": "map[string]string",
-            "elem": {
-             "kind": "string"
-            }
-           }
-          },
-          {
-           "key": "extended-rules",
-           "go": "ExtendedRules",
-           "tag": "mapstructure:\"extended-rules\"",
-           "type": {
-            "kind": "map",
-            "name": "map[string]config.TagliatelleExtendedRule",
-            "elem": {
-             "kind": "struct",
-             "name": "config.TagliatelleExtendedRule",
-             "fields": [
-              {
-               "key": "case",
-               "go": "Case",
-               "tag": "mapstructure:\"case\"",
-               "type": {
-                "kind": "string"
-               }
-              },
-              {
-               "key": "extra-initialisms",
-               "go": "ExtraInitialisms",
-               "tag": "mapstructure:\"extra-initialisms\"",
-               "type": {
-                "kind": "bool"
-               }
-              },
-              {
-               "key": "initialism-overrides",
-               "go": "InitialismOverrides",
-               "tag": "mapstructure:\"initialism-overrides\"",
-               "type": {
-                "kind": "map",
-                "name": "map[string]bool",
-                "elem": {
-                 "kind": "bool"
-                }
-               }
-              }
-             ]
-            }
-           }
-          },
-          {
-           "key": "use-field-name",
-           "go": "UseFieldName",
-           "tag": "mapstructure:\"use-field-name\"",
-           "type": {
-            "kind": "bool"
-           }
-          },
-          {
-           "key": "ignored-fields",
-           "go": "IgnoredFields",
-           "tag": "mapstructure:\"ignored-fields\"",
-           "type": {
-            "kind": "slice",
-            "name": "[]string",
-            "elem": {
-             "kind": "string"
-            }
-           }
-          },
-          {
            "key": "overrides",
            "go": "Overrides",
            "tag": "mapstructure:\"overrides\"",
@@ -11318,6 +12843,22 @@
              "kind": "struct",
              "name": "config.TagliatelleOverrides",
              "fields": [
+              {
+               "key": "pkg",
+               "go": "Package",
+               "tag": "mapstructure:\"pkg\"",
+               "type": {
+                "kind": "string"
+               }
+              },
+              {
+               "key": "ignore",
+               "go": "Ignore",
+               "tag": "mapstructure:\"ignore\"",
+               "type": {
+                "kind": "bool"
+               }
+              },
               {
                "key": "rules",
                "go": "Rules",
@@ -11392,24 +12933,83 @@
                  "kind": "string"
                 }
                }
-              },
+              }
+             ]
+            }
+           }
+          },
+          {
+           "key": "rules",
+           "go": "Rules",
+           "tag": "mapstructure:\"rules\"",
+           "type": {
+            "kind": "map",
+            "name": "map[string]string",
+            "elem": {
+             "kind": "string"
+            }
+           }
+          },
+          {
+           "key": "extended-rules",
+           "go": "ExtendedRules",
+           "tag": "mapstructure:\"extended-rules\"",
+           "type": {
+            "kind": "map",
+            "name": "map[string]config.TagliatelleExtendedRule",
+            "elem": {
+             "kind": "struct",
+             "name": "config.TagliatelleExtendedRule",
+             "fields": [
               {
-               "key": "pkg",
-               "go": "Package",
-               "tag": "mapstructure:\"pkg\"",
+               "key": "case",
+               "go": "Case",
+               "tag": "mapstructure:\"case\"",
                "type": {
                 "kind": "string"
                }
               },
               {
-               "key": "ignore",
-               "go": "Ignore",
-               "tag": "mapstructure:\"ignore\"",
+               "key": "extra-initialisms",
+               "go": "ExtraInitialisms",
+               "tag": "mapstructure:\"extra-initialisms\"",
                "type": {
                 "kind": "bool"
                }
+              },
+              {
+               "key": "initialism-overrides",
+               "go": "InitialismOverrides",
+               "tag": "mapstructure:\"initialism-overrides\"",
+               "type": {
+                "kind": "map",
+                "name": "map[string]bool",
+                "elem": {
+                 "kind": "bool"
+                }
+               }
               }
              ]
+            }
+           }
+          },
+          {
+           "key": "use-field-name",
+           "go": "UseFieldName",
+           "tag": "mapstructure:\"use-field-name\"",
+           "type": {
+            "kind": "bool"
+           }
+          },
+          {
+           "key": "ignored-fields",
+           "go": "IgnoredFields",
+           "tag": "mapstructure:\"ignored-fields\"",
+           "type": {
+            "kind": "slice",
+            "name": "[]string",
+            "elem": {
+             "kind": "string"
             }
            }
           }

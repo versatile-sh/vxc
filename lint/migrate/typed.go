@@ -127,13 +127,8 @@ func matchCheck(c, n string) bool {
 	return strings.HasPrefix(n, prefix)
 }
 
-func staticcheckChecks(checks []string, family string) []string {
-	var all []string
-	for _, n := range typedapi.Members()["staticcheck"] {
-		if family == "" || strings.TrimRight(n, "0123456789") == family {
-			all = append(all, n)
-		}
-	}
+func staticcheckChecks(checks []string) []string {
+	all := typedapi.Members()["staticcheck"]
 	if checks == nil {
 		checks = []string{"all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022"}
 	}
@@ -153,7 +148,7 @@ func staticcheckChecks(checks []string, family string) []string {
 			out = append(out, n)
 		}
 	}
-	if family == "" && slices.Equal(out, typedapi.Groups()["staticcheck"]) {
+	if slices.Equal(out, typedapi.Groups()["staticcheck"]) {
 		return []string{"staticcheck"}
 	}
 	return out

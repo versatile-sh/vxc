@@ -1,1 +1,3 @@
 # version<TAB>key<TAB>issue<TAB>reason; a key listed here is accepted by vxlint and changes nothing; the guard fails when one starts being read, noted, rejected or delegated
+v1	output.show-stats	#1365	golangci-lint 2.15.0 migrate drops it, so the migrated file runs with the v2 default
+v1	output.sort-results	#1365	golangci-lint 2.15.0 migrate drops it, so the migrated file runs with the v2 default

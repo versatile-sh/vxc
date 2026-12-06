@@ -93,16 +93,33 @@ func (l leaf) path() string {
 	return string(l.section) + "." + l.linter + "." + strings.Join(l.keys, ".")
 }
 
+var migratedPaths = map[string]string{
+	"misspell.ignore-words":                 "misspell.ignore-rules",
+	"stylecheck.checks":                     "staticcheck.checks",
+	"gosimple.checks":                       "staticcheck.checks",
+	"stylecheck.initialisms":                "staticcheck.initialisms",
+	"stylecheck.dot-import-whitelist":       "staticcheck.dot-import-whitelist",
+	"stylecheck.http-status-code-whitelist": "staticcheck.http-status-code-whitelist",
+}
+
 func (l leaf) v2Path() string {
 	if l.section != golangcisettings.V1 {
 		return l.path()
+	}
+	rest := l.linter + "." + strings.Join(l.keys, ".")
+	if to, ok := migratedPaths[rest]; ok {
+		rest = to
 	}
 	s := golangcisettings.Linters
 	if golangcisettings.Formatter(l.linter) {
 		s = golangcisettings.Formatters
 	}
-	return string(s) + "." + l.linter + "." + strings.Join(l.keys, ".")
+	return string(s) + "." + rest
 }
+
+const dropped = "dropped by golangci-lint migrate"
+
+const gosecConcurrency = "linters.settings.gosec.concurrency"
 
 func leaves(t *testing.T, s golangcisettings.Schema) map[string][]leaf {
 	t.Helper()
@@ -173,9 +190,14 @@ func classify(s golangcisettings.Schema, all map[string][]leaf, v2 map[string]*g
 	for version, ls := range all {
 		for i, l := range ls {
 			def, _ := json.Marshal(defaultAt(s, l.v2Path()))
+			if l.v2Path() == gosecConcurrency {
+				def = []byte("0")
+			}
 			sig := signature(l.node)
 			if n, ok := v2[l.v2Path()]; ok && version == "1" {
 				sig += "→" + signature(n)
+			} else if version == "1" {
+				sig += " " + dropped
 			}
 			all[version][i].class = "v" + version + " " + sig + " default " + string(def)
 		}
@@ -305,6 +327,65 @@ func render(format, version string, ls []leaf, value func(leaf) string, upper bo
 	return b.String()
 }
 
+type keyLayout struct {
+	name  string
+	paths func(section []string, l leaf) [][]string
+}
+
+func dotted(keys ...string) string { return strings.Join(keys, ".") }
+
+func within(base []string, keys ...string) []string { return append(slices.Clone(base), keys...) }
+
+func upperLast(keys []string) []string {
+	out := slices.Clone(keys)
+	out[len(out)-1] = strings.ToUpper(out[len(out)-1])
+	return out
+}
+
+var keyLayouts = []keyLayout{
+	{"dotted-root", func(sec []string, l leaf) [][]string {
+		return [][]string{{dotted(within(within(sec, l.linter), l.keys...)...)}}
+	}},
+	{"dotted-settings", func(sec []string, l leaf) [][]string {
+		return [][]string{within(sec, dotted(within([]string{l.linter}, l.keys...)...))}
+	}},
+	{"dotted-linter", func(sec []string, l leaf) [][]string {
+		return [][]string{within(sec, l.linter, dotted(l.keys...))}
+	}},
+	{"nested-and-dotted-root", func(sec []string, l leaf) [][]string {
+		return [][]string{within(within(sec, l.linter), l.keys...), {dotted(within(within(sec, l.linter), l.keys...)...)}}
+	}},
+	{"nested-and-dotted-settings", func(sec []string, l leaf) [][]string {
+		return [][]string{within(within(sec, l.linter), l.keys...), within(sec, dotted(within([]string{l.linter}, l.keys...)...))}
+	}},
+	{"nested-and-upper-linter", func(sec []string, l leaf) [][]string {
+		return [][]string{within(within(sec, l.linter), l.keys...), within(within(sec, strings.ToUpper(l.linter)), l.keys...)}
+	}},
+	{"nested-and-upper-key", func(sec []string, l leaf) [][]string {
+		return [][]string{within(within(sec, l.linter), l.keys...), within(within(sec, l.linter), upperLast(l.keys)...)}
+	}},
+}
+
+var keyLayoutValues = []string{"1", `"7"`}
+
+func renderLayout(format string, ls []leaf, layout keyLayout) string {
+	root := &tree{}
+	root.set([]string{"version"}, `"2"`)
+	for _, l := range ls {
+		for i, path := range layout.paths(strings.Split(string(l.section), "."), l) {
+			root.set(path, keyLayoutValues[i])
+		}
+	}
+	var b strings.Builder
+	if format == "yml" {
+		root.yaml(&b, "")
+		return b.String()
+	}
+	root.json(&b)
+	b.WriteByte('\n')
+	return b.String()
+}
+
 func settingsFixtures(all map[string][]leaf) []fixture {
 	kinds := append(slices.Clone(valueKinds), valueKind{"alias", "*str", "", ""}, valueKind{"merge", "{<<: *map}", "", ""})
 	var out []fixture
@@ -333,6 +414,12 @@ func settingsFixtures(all map[string][]leaf) []fixture {
 			}
 			upper := func(l leaf) string { return "[" + filler(l.node, format, 0) + "]" }
 			out = append(out, fixture{name: prefix + "keys-upper", version: version, file: ".golangci." + format, config: render(format, version, all[version], upper, true)})
+			if version != "2" || format == "toml" {
+				continue
+			}
+			for _, layout := range keyLayouts {
+				out = append(out, fixture{name: prefix + "keys-" + layout.name, version: version, file: ".golangci." + format, config: renderLayout(format, all[version], layout)})
+			}
 		}
 	}
 	return out
@@ -472,7 +559,9 @@ func complete(v any, n *golangcisettings.Node) any {
 	return v
 }
 
-func vxlintOutcomes(s golangcisettings.Schema, f fixture, ls []leaf, v2 map[string]*golangcisettings.Node) (map[string]outcome, error) {
+const loadPrefix = "can't load config: "
+
+func vxlintOutcomes(s golangcisettings.Schema, f fixture, ls []leaf, v2 map[string]*golangcisettings.Node) (map[string]outcome, string, error) {
 	out := map[string]outcome{}
 	var failed error
 	m, err := decode(f.file, []byte(f.config))
@@ -480,55 +569,55 @@ func vxlintOutcomes(s golangcisettings.Schema, f fixture, ls []leaf, v2 map[stri
 		for _, l := range ls {
 			out[l.path()] = outcome{value: "parse error"}
 		}
-		return out, nil
+		return out, "", nil
 	}
-	var decoded map[string]any
-	var messages []string
-	collect := func(got map[string]any, err error) {
-		if de := (*golangcisettings.Error)(nil); errors.As(err, &de) {
-			messages = append(messages, de.Messages...)
-		} else if err != nil {
-			failed = fmt.Errorf("%s: %w", f.name, err)
-		}
-		maps.Copy(decoded, got)
-	}
-	decoded = map[string]any{}
+	settings := map[string]map[string]any{}
 	if f.version == "1" {
-		section, _ := m["linters-settings"].(map[string]any)
-		collect(golangcisettings.Decode(golangcisettings.V1, section))
+		settings["linters"], settings["formatters"], err = golangcisettings.Migrated(m)
 	} else {
-		for _, sec := range []golangcisettings.Section{golangcisettings.Linters, golangcisettings.Formatters} {
-			top, _ := m[strings.Split(string(sec), ".")[0]].(map[string]any)
-			section, _ := top["settings"].(map[string]any)
-			got, err := golangcisettings.Decode(sec, section)
-			collect(map[string]any{string(sec): got}, err)
+		var doc map[string]any
+		doc, err = golangcisettings.DecodeConfig(m, golangcisettings.Run)
+		for _, name := range []string{"linters", "formatters"} {
+			v, _ := lookup(doc, []string{name, "settings"})
+			settings[name], _ = v.(map[string]any)
 		}
+	}
+	var messages []string
+	text := ""
+	if de := (*golangcisettings.Error)(nil); errors.As(err, &de) {
+		messages, text = de.Messages, strings.TrimPrefix(de.Error(), loadPrefix)
+	} else if err != nil {
+		failed = fmt.Errorf("%s: %w", f.name, err)
 	}
 	for _, l := range ls {
-		var v any
-		var ok bool
-		if f.version == "1" {
-			v, ok = lookup(decoded, append([]string{l.linter}, l.keys...))
-		} else {
-			v, ok = lookup(decoded, append([]string{string(l.section), l.linter}, l.keys...))
+		errs := attribute(messages, l)
+		parts := strings.Split(l.v2Path(), ".")
+		v, ok := lookup(settings[parts[0]], parts[2:])
+		if v2[l.v2Path()] == nil && !ok {
+			out[l.path()] = outcome{value: dropped, errors: errs}
+			continue
 		}
 		if !ok {
 			v = defaultAt(s, l.v2Path())
 		}
-		out[l.path()] = outcome{value: canonical(complete(v, v2[l.v2Path()])), errors: attribute(messages, l)}
+		if l.v2Path() == gosecConcurrency && (!ok || len(errs) > 0) && v == runtime.GOMAXPROCS(0) {
+			v = 0
+		}
+		out[l.path()] = outcome{value: canonical(complete(v, v2[l.v2Path()])), errors: errs}
 	}
-	return out, failed
+	return out, text, failed
 }
 
 type probeResult struct {
 	File       string         `json:"file"`
 	Error      string         `json:"error"`
+	Migrate    string         `json:"migrate"`
 	Panics     []string       `json:"panics"`
 	Linters    map[string]any `json:"linters"`
 	Formatters map[string]any `json:"formatters"`
 }
 
-func peerOutcomes(r probeResult, ls []leaf) map[string]outcome {
+func peerOutcomes(r probeResult, ls []leaf, v2 map[string]*golangcisettings.Node) map[string]outcome {
 	out := map[string]outcome{}
 	var messages []string
 	if r.Linters == nil && r.Formatters == nil {
@@ -543,6 +632,10 @@ func peerOutcomes(r probeResult, ls []leaf) map[string]outcome {
 	for _, l := range ls {
 		if slices.Contains(r.Panics, l.linter) {
 			out[l.path()] = outcome{value: migratePanics}
+			continue
+		}
+		if v2[l.v2Path()] == nil {
+			out[l.path()] = outcome{value: dropped, errors: attribute(messages, l)}
 			continue
 		}
 		parts := strings.Split(l.v2Path(), ".")
@@ -561,7 +654,54 @@ type settingsGolden struct {
 	Texts    []string                  `json:"texts"`
 	Classes  []string                  `json:"classes"`
 	Fixtures map[string]string         `json:"fixtures"`
+	Messages map[string]string         `json:"messages"`
 	Cases    map[string]map[string]int `json:"cases"`
+}
+
+const settingsDecodePins = "testdata/settingsdecode-divergences.json"
+
+var updatePins = flag.Bool("update-divergences", false, "rewrite testdata/settingsdecode-divergences.json with the differences divergenceReason explains")
+
+type pin struct {
+	Fixture string `json:"fixture"`
+	Path    string `json:"path"`
+	Reason  string `json:"reason"`
+	Vxlint  string `json:"vxlint"`
+}
+
+func readPins() (map[string]pin, error) {
+	data, err := os.ReadFile(settingsDecodePins)
+	if err != nil {
+		return nil, err
+	}
+	var list []pin
+	if err := json.Unmarshal(data, &list); err != nil {
+		return nil, err
+	}
+	out := map[string]pin{}
+	for _, p := range list {
+		out[p.Fixture+" "+p.Path] = p
+	}
+	return out, nil
+}
+
+func writePins(list []pin) error {
+	slices.SortFunc(list, func(a, b pin) int { return strings.Compare(a.Fixture+" "+a.Path, b.Fixture+" "+b.Path) })
+	data, err := json.MarshalIndent(list, "", " ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(settingsDecodePins, append(data, '\n'), 0o600)
+}
+
+func divergenceReason(f fixture, l leaf, want string) string {
+	switch {
+	case strings.HasPrefix(want, migratePanics):
+		return "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare"
+	case unsignedOverflow(f, l):
+		return "golangci-lint migrate writes this version 1 unsigned value, above the int64 range, to a JSON or TOML file: its TOML encoder refuses it and its JSON round trip turns it into a float, while vxlint keeps the number"
+	}
+	return ""
 }
 
 func unsignedOverflow(f fixture, l leaf) bool {
@@ -569,6 +709,13 @@ func unsignedOverflow(f fixture, l leaf) bool {
 		return false
 	}
 	return strings.Contains(f.name, ".int-negative.") || strings.Contains(f.name, ".float-inf.")
+}
+
+func messageHash(s string) string {
+	if s == "" {
+		return "none"
+	}
+	return shortHash(s)
 }
 
 func shortHash(s string) string {
@@ -586,11 +733,10 @@ func TestSettingsDecodeMatchesGolangciLint(t *testing.T) {
 	for _, l := range all["2"] {
 		v2[l.path()] = l.node
 	}
-	all["1"] = slices.DeleteFunc(all["1"], func(l leaf) bool { return v2[l.v2Path()] == nil })
 	classify(s, all, v2)
 	fixtures := settingsFixtures(all)
 	if *recordSettingsDecode {
-		recordSettingsPeer(t, fixtures, all)
+		recordSettingsPeer(t, fixtures, all, v2)
 	}
 	data, err := os.ReadFile(settingsDecodeGolden)
 	if err != nil {
@@ -614,31 +760,8 @@ func TestSettingsDecodeMatchesGolangciLint(t *testing.T) {
 		}
 		return golden.Texts[id], true
 	}
-	rewritten := map[string]bool{}
-	byPath := map[string]leaf{}
-	for _, l := range all["2"] {
-		byPath[l.path()] = l
-	}
-	for _, l := range all["1"] {
-		for _, f := range fixtures {
-			name, ok := strings.CutPrefix(f.name, "v1.yml.")
-			if !ok || strings.Contains(name, "null") || strings.Contains(name, "empty") {
-				continue
-			}
-			v1Text, _ := recorded(f.name, l)
-			v2Text, _ := recorded("v2.yml."+name, byPath[l.v2Path()])
-			same := bare(l.node) == bare(byPath[l.v2Path()].node)
-			v1Value, v1Errors, _ := strings.Cut(v1Text, "\n")
-			v2Value, v2Errors, _ := strings.Cut(v2Text, "\n")
-			if same && v1Errors == "" && v2Errors == "" && v1Value != v2Value {
-				rewritten[l.path()] = true
-			}
-		}
-	}
-	if len(rewritten) > 0 {
-		t.Logf("golangci-lint migrate rewrites these version 1 settings beyond decoding them, so lint/migrate carries them on its own: %s", strings.Join(slices.Sorted(maps.Keys(rewritten)), ", "))
-	}
 	outcomes := make([]map[string]outcome, len(fixtures))
+	messages := make([]string, len(fixtures))
 	errs := make([]error, len(fixtures))
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, runtime.GOMAXPROCS(0))
@@ -646,32 +769,54 @@ func TestSettingsDecodeMatchesGolangciLint(t *testing.T) {
 		wg.Go(func() {
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			outcomes[i], errs[i] = vxlintOutcomes(s, f, all[f.version], v2)
+			outcomes[i], messages[i], errs[i] = vxlintOutcomes(s, f, all[f.version], v2)
 		})
 	}
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {
 		t.Fatal(err)
 	}
+	pins, err := readPins()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kept []pin
 	failures, compared := 0, 0
 	for i, f := range fixtures {
 		if golden.Fixtures[f.name] != shortHash(f.config) {
 			t.Fatalf("%s: the recording is stale; rerun with -record", f.name)
 		}
+		want, ok := golden.Messages[f.name]
+		refused := f.version == "2" || ok || strings.HasPrefix(messages[i], "decoding configuration file: ")
+		if refused && (!ok || want != messageHash(messages[i])) {
+			failures++
+			t.Errorf("%s: the whole decoding message is not golangci-lint 2.15.0's, with its count and its order; vxlint's starts\n%.600s", f.name, messages[i])
+		}
 		got := outcomes[i]
 		for _, l := range all[f.version] {
-			if rewritten[l.path()] {
-				continue
-			}
 			want, ok := recorded(f.name, l)
 			if !ok {
 				t.Fatalf("%s: no recording for %s; rerun with -record", f.name, l.path())
 			}
-			if strings.HasPrefix(want, migratePanics) || unsignedOverflow(f, l) {
+			compared++
+			g := got[l.path()].String()
+			key := f.name + " " + l.path()
+			if p, ok := pins[key]; ok {
+				delete(pins, key)
+				kept = append(kept, pin{Fixture: f.name, Path: l.path(), Reason: p.Reason, Vxlint: g})
+				switch {
+				case g == want:
+					t.Errorf("%s %s now matches golangci-lint 2.15.0: delete it from %s", f.name, l.path(), settingsDecodePins)
+				case g != p.Vxlint && !*updatePins:
+					t.Errorf("%s %s is a listed divergence (%s), but vxlint now gives\n%s\ninstead of\n%s", f.name, l.path(), p.Reason, g, p.Vxlint)
+				}
 				continue
 			}
-			compared++
-			if g := got[l.path()].String(); g != want {
+			if reason := divergenceReason(f, l, want); g != want && reason != "" && *updatePins {
+				kept = append(kept, pin{Fixture: f.name, Path: l.path(), Reason: reason, Vxlint: g})
+				continue
+			}
+			if g != want {
 				failures++
 				if failures <= 40 {
 					t.Errorf("%s %s:\ngolangci-lint 2.15.0:\n%s\nvxlint:\n%s", f.name, l.path(), want, g)
@@ -679,24 +824,24 @@ func TestSettingsDecodeMatchesGolangciLint(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("%d fixtures, %d settings compared with golangci-lint 2.15.0, %d differ", len(fixtures), compared, failures)
+	for key := range pins {
+		t.Errorf("%s lists %s, which is not a generated setting", settingsDecodePins, key)
+	}
+	if *updatePins {
+		if err := writePins(kept); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Logf("%d fixtures, %d settings compared with golangci-lint 2.15.0, %d listed divergences, %d differ", len(fixtures), compared, len(kept), failures)
 	if failures > 40 {
 		t.Errorf("%d differences in all", failures)
 	}
 }
 
-func recordSettingsPeer(t *testing.T, fixtures []fixture, all map[string][]leaf) {
+func recordSettingsPeer(t *testing.T, fixtures []fixture, all map[string][]leaf, v2 map[string]*golangcisettings.Node) {
 	t.Helper()
 	probe := buildProbe(t)
-	schema, err := exec.Command(probe, "schema").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var indented bytes.Buffer
-	if err := json.Indent(&indented, schema, "", " "); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join("..", "..", "kit", "golangcisettings", "schema.json"), indented.Bytes(), 0o600); err != nil {
+	if err := os.WriteFile(schemaFile, probeSchema(t, probe), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
@@ -731,8 +876,9 @@ func recordSettingsPeer(t *testing.T, fixtures []fixture, all map[string][]leaf)
 		results[filepath.Dir(rel)] = r
 	}
 	golden := settingsGolden{
-		Peer:     "golangci-lint 2.15.0's own loader (viper 1.12, mapstructure 1.5.0 onto config.NewDefault) for a version 2 config; its migrate (fakeloader, migrate.ToConfig, parser.Encode) then that loader for a version 1 config",
+		Peer:     "golangci-lint 2.15.0's own loader (viper 1.12, mapstructure 1.5.0 onto config.NewDefault) for a version 2 config; its migrate (fakeloader, migrate.ToConfig, parser.Encode) then that loader for a version 1 config; messages holds a hash of the whole decoding message of each version 2 config, and of each version 1 config golangci-lint migrate refuses; the default of gosec.concurrency, GOMAXPROCS, is recorded as 0",
 		Fixtures: map[string]string{},
+		Messages: map[string]string{},
 		Cases:    map[string]map[string]int{},
 	}
 	texts := map[string]int{}
@@ -751,7 +897,13 @@ func recordSettingsPeer(t *testing.T, fixtures []fixture, all map[string][]leaf)
 			t.Fatalf("the probe printed nothing for %s", f.name)
 		}
 		golden.Fixtures[f.name] = shortHash(f.config)
-		got := peerOutcomes(r, all[f.version])
+		switch {
+		case f.version == "2":
+			golden.Messages[f.name] = messageHash(r.Error)
+		case r.Migrate != "":
+			golden.Messages[f.name] = messageHash(r.Migrate)
+		}
+		got := peerOutcomes(r, all[f.version], v2)
 		count := map[string]map[int]int{}
 		for _, l := range all[f.version] {
 			id := intern(texts, &golden.Texts, got[l.path()].String())
@@ -782,7 +934,8 @@ func recordSettingsPeer(t *testing.T, fixtures []fixture, all map[string][]leaf)
 		Texts    []string          `json:"texts"`
 		Classes  []string          `json:"classes"`
 		Fixtures map[string]string `json:"fixtures"`
-	}{golden.Peer, golden.Texts, golden.Classes, golden.Fixtures}, "", " ")
+		Messages map[string]string `json:"messages"`
+	}{golden.Peer, golden.Texts, golden.Classes, golden.Fixtures, golden.Messages}, "", " ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -806,6 +959,35 @@ func recordSettingsPeer(t *testing.T, fixtures []fixture, all map[string][]leaf)
 	}
 }
 
+var schemaFile = filepath.Join("..", "..", "kit", "golangcisettings", "schema.json")
+
+func probeSchema(t *testing.T, probe string) []byte {
+	t.Helper()
+	schema, err := exec.Command(probe, "schema").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var indented bytes.Buffer
+	if err := json.Indent(&indented, schema, "", " "); err != nil {
+		t.Fatal(err)
+	}
+	return indented.Bytes()
+}
+
+func TestSchemaIsGolangciLints(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a probe against golangci-lint 2.15.0 in the module cache")
+	}
+	want := probeSchema(t, buildProbe(t))
+	got, err := os.ReadFile(schemaFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatalf("%s is not the settings structs and defaults of golangci-lint 2.15.0 in the module cache: rerun go test ./migrate -run TestSettingsDecodeMatchesGolangciLint -record", schemaFile)
+	}
+}
+
 func buildProbe(t *testing.T) string {
 	t.Helper()
 	out, err := exec.Command("go", "env", "GOMODCACHE").Output()
@@ -813,6 +995,12 @@ func buildProbe(t *testing.T) string {
 		t.Fatal(err)
 	}
 	src := filepath.Join(strings.TrimSpace(string(out)), "github.com/golangci/golangci-lint/v2@v2.15.0")
+	if _, err := os.Stat(src); err != nil {
+		if os.Getenv("VX_SKIP_GOLANGCI_SCHEMA") != "" {
+			t.Skipf("golangci-lint 2.15.0 is not in the module cache and VX_SKIP_GOLANGCI_SCHEMA is set")
+		}
+		t.Fatalf("%v: go mod download github.com/golangci/golangci-lint/v2@v2.15.0, or set VX_SKIP_GOLANGCI_SCHEMA=1", err)
+	}
 	mod := filepath.Join(t.TempDir(), "golangci-lint")
 	err = filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -847,7 +1035,7 @@ func buildProbe(t *testing.T) string {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	build := exec.Command("go", "build", "-o", bin, "./pkg/commands/vxcprobe")
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", bin, "./pkg/commands/vxcprobe")
 	build.Dir = mod
 	build.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod")
 	if b, err := build.CombinedOutput(); err != nil {

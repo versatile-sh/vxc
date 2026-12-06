@@ -1,0 +1,92 @@
+[
+ {
+  "fixture": "v1.json.int-negative.scalar",
+  "path": "linters-settings.nakedret.max-func-lines",
+  "reason": "golangci-lint migrate writes this version 1 unsigned value, above the int64 range, to a JSON or TOML file: its TOML encoder refuses it and its JSON round trip turns it into a float, while vxlint keeps the number",
+  "vxlint": "18446744073709552000\n"
+ },
+ {
+  "fixture": "v1.json.map-null.list1-at0",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.json.map-null.list2-at0",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.json.map-null.list2-at1",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.json.map-null.list3-at0",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.json.map-null.list3-at2",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.json.map-null.scalar",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.toml.float-inf.scalar",
+  "path": "linters-settings.nakedret.max-func-lines",
+  "reason": "golangci-lint migrate writes this version 1 unsigned value, above the int64 range, to a JSON or TOML file: its TOML encoder refuses it and its JSON round trip turns it into a float, while vxlint keeps the number",
+  "vxlint": "9223372036854776000\n"
+ },
+ {
+  "fixture": "v1.toml.int-negative.scalar",
+  "path": "linters-settings.nakedret.max-func-lines",
+  "reason": "golangci-lint migrate writes this version 1 unsigned value, above the int64 range, to a JSON or TOML file: its TOML encoder refuses it and its JSON round trip turns it into a float, while vxlint keeps the number",
+  "vxlint": "18446744073709552000\n"
+ },
+ {
+  "fixture": "v1.yml.map-null.list1-at0",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.yml.map-null.list2-at0",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.yml.map-null.list2-at1",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.yml.map-null.list3-at0",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.yml.map-null.list3-at2",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ },
+ {
+  "fixture": "v1.yml.map-null.scalar",
+  "path": "linters-settings.depguard.rules",
+  "reason": "golangci-lint migrate panics on this value, so golangci-lint leaves no settings to compare",
+  "vxlint": "null\n"
+ }
+]

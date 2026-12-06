@@ -12,6 +12,8 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"go.yaml.in/yaml/v3"
+
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 )
 
 var yamlLine = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`line (\d+): `) })
@@ -26,13 +28,14 @@ func decode(path string, data []byte) (map[string]any, error) {
 		if errors.As(err, &pe) {
 			return nil, fmt.Errorf("%s:%d: %s", path, pe.Position.Line, pe.Message)
 		}
+		out = golangcisettings.TOML(out, data)
 	case strings.HasSuffix(path, ".json"):
 		err = json.Unmarshal(data, &out)
 		var se *json.SyntaxError
 		if errors.As(err, &se) {
 			return nil, fmt.Errorf("%s:%d: %s", path, 1+bytes.Count(data[:se.Offset], []byte("\n")), se.Error())
 		}
-		if v, _ := out["version"].(string); err == nil && !strings.HasPrefix(v, "2") {
+		if err == nil && !golangcisettings.HasVersion(out) {
 			out = nil
 			err = yaml.Unmarshal(data, &out)
 		}
@@ -53,6 +56,20 @@ func decode(path string, data []byte) (map[string]any, error) {
 		out = map[string]any{}
 	}
 	return out, nil
+}
+
+func (d *doc) load(m map[string]any) map[string]any {
+	out, err := golangcisettings.DecodeConfig(m, golangcisettings.Run)
+	if err != nil && d.err == nil {
+		d.err = err
+		if _, ok := errors.AsType[*golangcisettings.Error](err); !ok {
+			d.err = fmt.Errorf("%s:1: %w", d.path, err)
+		}
+	}
+	if out == nil {
+		return m
+	}
+	return out
 }
 
 type doc struct {

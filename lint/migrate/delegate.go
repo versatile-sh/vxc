@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 )
 
 // Formatters are golangci-lint v2's formatters, which it runs from the formatters section instead of the linters list.
@@ -26,8 +28,7 @@ func Read(path string) (map[string]any, error) {
 
 // V2 reports whether a decoded golangci-lint config is of version 2.
 func V2(cfg map[string]any) bool {
-	v, _ := cfg["version"].(string)
-	return v == "2"
+	return golangcisettings.Version(cfg) == "2"
 }
 
 // CustomPlugins returns the linters, among names, that the config declares as golangci-lint custom plugins

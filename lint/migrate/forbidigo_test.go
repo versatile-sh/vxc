@@ -38,8 +38,24 @@ func TestForbidigoMapIsAcceptedInV2(t *testing.T) {
 	}
 }
 
+func TestForbidigoV2ShapeUnderVersion1IsRefusedAsGolangciLintRunRefusesIt(t *testing.T) {
+	err := migrateForbidigo(t, "1", "        - '^print.*$'\n")
+	want := "'linters.settings.forbidigo.forbid[0]' expected a map, got 'string'"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+}
+
 func TestForbidigoBareStringIsAcceptedInV1(t *testing.T) {
-	if err := migrateForbidigo(t, "1", "        - '^print.*$'\n"); err != nil {
+	dir := t.TempDir()
+	cfg := "linters:\n  disable-all: true\n  enable: [forbidigo]\nlinters-settings:\n  forbidigo:\n    forbid:\n      - '^print.*$'\n"
+	if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module m\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Golangci(dir, dir); err != nil {
 		t.Fatal(err)
 	}
 }

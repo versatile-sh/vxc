@@ -66,10 +66,10 @@ func TestDepguardErrors(t *testing.T) {
 	for name, tc := range map[string]struct{ settings, want string }{
 		"list mode":     {"      rules:\n        r: {list-mode: bogus, deny: [{pkg: x}]}\n", "bogus is not a known list mode"},
 		"no list":       {"      rules:\n        r: {files: [$all]}\n", "must have an Allow and/or Deny package list"},
-		"deny strings":  {"      rules:\n        r: {deny: [x]}\n", "deny[0] expected a map"},
+		"deny strings":  {"      rules:\n        r: {deny: [x]}\n", "'linters.settings.depguard.rules[r].deny[0]' expected a map, got 'string'"},
 		"allow objects": {"      rules:\n        r: {allow: [{a: b}]}\n", "allow"},
-		"rules a list":  {"      rules: [a]\n", "rules must be a mapping"},
-		"rule a string": {"      rules:\n        r: text\n", "rules.r must be a mapping"},
+		"rules a list":  {"      rules: [a]\n", "'linters.settings.depguard.rules[0]' expected a map, got 'string'"},
+		"rule a string": {"      rules:\n        r: text\n", "'linters.settings.depguard.rules[r]' expected a map, got 'string'"},
 		"empty entry":   {"      rules:\n        r: {allow: [\"\"]}\n", "is empty"},
 		"deny no pkg":   {"      rules:\n        r: {deny: [{desc: d}]}\n", "no pkg"},
 	} {

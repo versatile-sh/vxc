@@ -138,26 +138,26 @@ func TestV1FastTurnsOffTheSlowDefaultLinters(t *testing.T) {
 
 func TestV1StaticcheckRunsWhenGolangciLintMigrateLeavesItOn(t *testing.T) {
 	cases := []struct {
-		name, linters     string
-		sa, simple, style bool
+		name, linters string
+		on            bool
 	}{
-		{"default", "{}", true, true, false},
-		{"fast", "{fast: true}", false, false, false},
-		{"fast with staticcheck named", "{fast: true, enable: [staticcheck]}", true, false, false},
-		{"fast with megacheck named", "{fast: true, enable: [megacheck]}", true, true, false},
-		{"staticcheck disabled", "{disable: [staticcheck]}", false, false, false},
-		{"gosimple disabled", "{disable: [gosimple]}", true, false, false},
-		{"megacheck disabled", "{disable: [megacheck]}", false, false, false},
-		{"only gosimple", "{disable-all: true, enable: [gosimple]}", true, true, false},
-		{"only stylecheck", "{disable-all: true, enable: [stylecheck]}", true, false, true},
-		{"stylecheck on, staticcheck off", "{enable: [stylecheck], disable: [staticcheck]}", false, false, false},
-		{"preset metalinter alone", "{disable-all: true, presets: [metalinter]}", true, false, false},
-		{"preset style alone", "{disable-all: true, presets: [style]}", true, true, true},
-		{"preset style alone, fast", "{disable-all: true, presets: [style], fast: true}", false, false, false},
-		{"enable-all", "{enable-all: true}", true, true, true},
-		{"enable-all, fast", "{enable-all: true, fast: true}", false, false, false},
-		{"enable-all, fast, gosimple named", "{enable-all: true, fast: true, enable: [gosimple]}", false, false, false},
-		{"enable-all, fast, the three named", "{enable-all: true, fast: true, enable: [staticcheck, gosimple, stylecheck]}", true, true, true},
+		{"default", "{}", true},
+		{"fast", "{fast: true}", false},
+		{"fast with staticcheck named", "{fast: true, enable: [staticcheck]}", true},
+		{"fast with megacheck named", "{fast: true, enable: [megacheck]}", true},
+		{"staticcheck disabled", "{disable: [staticcheck]}", false},
+		{"gosimple disabled", "{disable: [gosimple]}", true},
+		{"megacheck disabled", "{disable: [megacheck]}", false},
+		{"only gosimple", "{disable-all: true, enable: [gosimple]}", true},
+		{"only stylecheck", "{disable-all: true, enable: [stylecheck]}", true},
+		{"stylecheck on, staticcheck off", "{enable: [stylecheck], disable: [staticcheck]}", false},
+		{"preset metalinter alone", "{disable-all: true, presets: [metalinter]}", true},
+		{"preset style alone", "{disable-all: true, presets: [style]}", true},
+		{"preset style alone, fast", "{disable-all: true, presets: [style], fast: true}", false},
+		{"enable-all", "{enable-all: true}", true},
+		{"enable-all, fast", "{enable-all: true, fast: true}", false},
+		{"enable-all, fast, gosimple named", "{enable-all: true, fast: true, enable: [gosimple]}", false},
+		{"enable-all, fast, the three named", "{enable-all: true, fast: true, enable: [staticcheck, gosimple, stylecheck]}", true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -171,9 +171,40 @@ func TestV1StaticcheckRunsWhenGolangciLintMigrateLeavesItOn(t *testing.T) {
 			if err := yaml.Unmarshal([]byte(res.Config), &cfg); err != nil {
 				t.Fatal(err)
 			}
-			for check, want := range map[string]bool{"SA4018": c.sa, "S1002": c.simple, "ST1005": c.style} {
+			group := slices.Contains(cfg.Typed, "staticcheck")
+			for _, check := range []string{"SA4018", "S1002", "ST1005"} {
+				if got := group || slices.Contains(cfg.Typed, check); got != c.on {
+					t.Errorf("%s: enabled %v, golangci-lint 2.15.0 runs the migrated file with it %v\n%s", check, got, c.on, res.Config)
+				}
+			}
+		})
+	}
+}
+
+func TestV1ChecksRunAsGolangciLintMigrateWritesThem(t *testing.T) {
+	cases := []struct {
+		name, config string
+		on           map[string]bool
+	}{
+		{"staticcheck and gosimple lists merged", "linters: {disable-all: true, enable: [staticcheck]}\nlinters-settings: {staticcheck: {checks: [SA1000]}, gosimple: {checks: [\"*\"]}}\n", map[string]bool{"S1002": true, "SA4018": true, "ST1005": true}},
+		{"a stylecheck list alone", "linters: {disable-all: true, enable: [staticcheck]}\nlinters-settings: {stylecheck: {checks: [ST1005]}}\n", map[string]bool{"S1002": false, "SA4018": false, "ST1005": true}},
+		{"a negation migrate sorts before its glob", "linters: {disable-all: true, enable: [staticcheck, gosimple]}\nlinters-settings: {staticcheck: {checks: [\"SA*\", \"-SA1000\"]}}\n", map[string]bool{"S1002": false, "SA4018": true, "SA1000": true}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			res, err := migrateConfigFile(t, c.config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var cfg struct {
+				Typed []string `yaml:"typed"`
+			}
+			if err := yaml.Unmarshal([]byte(res.Config), &cfg); err != nil {
+				t.Fatal(err)
+			}
+			for check, want := range c.on {
 				if got := slices.Contains(cfg.Typed, check); got != want {
-					t.Errorf("%s: enabled %v, want %v\n%s", check, got, want, res.Config)
+					t.Errorf("%s: enabled %v, golangci-lint 2.15.0 runs the migrated file with it %v\n%s", check, got, want, res.Config)
 				}
 			}
 		})

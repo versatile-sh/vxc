@@ -5,16 +5,16 @@ package golangcisettings
 import (
 	_ "embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/versatile-sh/vxc/kit/golangcisettings/internal/toml"
 	viperhooks "github.com/versatile-sh/vxc/kit/golangcisettings/internal/upstream/go-viper/mapstructure"
 	"github.com/versatile-sh/vxc/kit/golangcisettings/internal/upstream/mitchellh/mapstructure"
 )
@@ -55,14 +55,17 @@ type Field struct {
 	Type *Node  `json:"type"`
 }
 
-// Schema is golangci-lint 2.15.0's settings structs and their defaults, as the golangci-lint probe of lint/migrate prints them.
+// Schema is golangci-lint 2.15.0's settings structs and their defaults, as the golangci-lint probe of lint/migrate prints
+// them; Load sets the one default that depends on the machine, gosec's concurrency, to GOMAXPROCS as golangci-lint does.
 type Schema struct {
 	V2 struct {
 		Linters    *Node `json:"linters"`
 		Formatters *Node `json:"formatters"`
+		Config     *Node `json:"config"`
 	} `json:"v2"`
 	V1 struct {
 		Linters *Node `json:"linters"`
+		Config  *Node `json:"config"`
 	} `json:"v1"`
 	Defaults struct {
 		Linters    map[string]any `json:"linters"`
@@ -73,31 +76,61 @@ type Schema struct {
 type compiled struct {
 	schema   Schema
 	types    map[Section]reflect.Type
+	inner    map[Section]reflect.Type
+	roots    map[bool]reflect.Type
 	text     map[reflect.Type]bool
 	typ      map[*Node]reflect.Type
 	nodes    map[Section]*Node
 	defaults map[Section]map[string]any
+	elems    map[string][]string
+	v1       bool
 }
 
-var load = sync.OnceValues(func() (*compiled, error) {
-	c := &compiled{types: map[Section]reflect.Type{}, text: map[reflect.Type]bool{}, typ: map[*Node]reflect.Type{}, nodes: map[Section]*Node{}, defaults: map[Section]map[string]any{}}
+var (
+	compiledOnce  sync.Once
+	compiledValue *compiled
+	errCompile    error
+)
+
+func load() (*compiled, error) {
+	compiledOnce.Do(func() { compiledValue, errCompile = compile() })
+	return compiledValue, errCompile
+}
+
+func compile() (*compiled, error) {
+	c := &compiled{types: map[Section]reflect.Type{}, inner: map[Section]reflect.Type{}, roots: map[bool]reflect.Type{}, text: map[reflect.Type]bool{}, typ: map[*Node]reflect.Type{}, nodes: map[Section]*Node{}, defaults: map[Section]map[string]any{}, elems: map[string][]string{}}
 	if err := json.Unmarshal(schemaJSON, &c.schema); err != nil {
 		return nil, err
 	}
 	c.nodes[Linters], c.nodes[Formatters], c.nodes[V1] = c.schema.V2.Linters, c.schema.V2.Formatters, c.schema.V1.Linters
+	if gosec, ok := c.schema.Defaults.Linters["gosec"].(map[string]any); ok {
+		gosec["concurrency"] = runtime.GOMAXPROCS(0)
+	}
 	c.defaults[Linters], c.defaults[Formatters] = c.schema.Defaults.Linters, c.schema.Defaults.Formatters
 	for s, n := range c.nodes {
 		if n == nil {
 			return nil, fmt.Errorf("golangci-lint settings schema: no %s", s)
 		}
+		c.v1 = s == V1
 		t, err := c.typeOf(n)
 		if err != nil {
 			return nil, err
 		}
-		c.types[s] = rooted(s, t)
+		c.inner[s], c.types[s] = t, rooted(s, t)
+	}
+	for v1, n := range map[bool]*Node{false: c.schema.V2.Config, true: c.schema.V1.Config} {
+		if n == nil {
+			return nil, fmt.Errorf("golangci-lint settings schema: no configuration of version %d", map[bool]int{false: 2, true: 1}[v1])
+		}
+		c.v1 = v1
+		t, err := c.typeOf(n)
+		if err != nil {
+			return nil, err
+		}
+		c.roots[v1] = t
 	}
 	return c, nil
-})
+}
 
 // Load returns golangci-lint 2.15.0's settings schema.
 func Load() (Schema, error) {
@@ -116,23 +149,42 @@ func rooted(s Section, t reflect.Type) reflect.Type {
 	return t
 }
 
-var scalars = map[string]reflect.Type{
-	"string":   reflect.TypeFor[string](),
-	"bool":     reflect.TypeFor[bool](),
-	"int":      reflect.TypeFor[int](),
-	"int8":     reflect.TypeFor[int8](),
-	"int16":    reflect.TypeFor[int16](),
-	"int32":    reflect.TypeFor[int32](),
-	"int64":    reflect.TypeFor[int64](),
-	"uint":     reflect.TypeFor[uint](),
-	"uint8":    reflect.TypeFor[uint8](),
-	"uint16":   reflect.TypeFor[uint16](),
-	"uint32":   reflect.TypeFor[uint32](),
-	"uint64":   reflect.TypeFor[uint64](),
-	"float32":  reflect.TypeFor[float32](),
-	"float64":  reflect.TypeFor[float64](),
-	"duration": reflect.TypeFor[time.Duration](),
-	"any":      reflect.TypeFor[any](),
+func scalarType(kind string) (reflect.Type, bool) {
+	switch kind {
+	case "string":
+		return reflect.TypeFor[string](), true
+	case "bool":
+		return reflect.TypeFor[bool](), true
+	case "int":
+		return reflect.TypeFor[int](), true
+	case "int8":
+		return reflect.TypeFor[int8](), true
+	case "int16":
+		return reflect.TypeFor[int16](), true
+	case "int32":
+		return reflect.TypeFor[int32](), true
+	case "int64":
+		return reflect.TypeFor[int64](), true
+	case "uint":
+		return reflect.TypeFor[uint](), true
+	case "uint8":
+		return reflect.TypeFor[uint8](), true
+	case "uint16":
+		return reflect.TypeFor[uint16](), true
+	case "uint32":
+		return reflect.TypeFor[uint32](), true
+	case "uint64":
+		return reflect.TypeFor[uint64](), true
+	case "float32":
+		return reflect.TypeFor[float32](), true
+	case "float64":
+		return reflect.TypeFor[float64](), true
+	case "duration":
+		return reflect.TypeFor[time.Duration](), true
+	case "any":
+		return reflect.TypeFor[any](), true
+	}
+	return nil, false
 }
 
 func (c *compiled) typeOf(n *Node) (reflect.Type, error) {
@@ -144,12 +196,27 @@ func (c *compiled) typeOf(n *Node) (reflect.Type, error) {
 		c.text[t] = true
 	}
 	c.typ[n] = t
+	if n.Kind == "map" && !c.v1 {
+		elem, name := c.typ[n.Elem].String(), n.Elem.Name
+		if name == "" {
+			name = elem
+		}
+		if !slices.Contains(c.elems[elem], name) {
+			c.elems[elem] = append(c.elems[elem], name)
+		}
+	}
 	return t, nil
 }
 
 func (c *compiled) structural(n *Node) (reflect.Type, error) {
-	if t, ok := scalars[n.Kind]; ok {
+	if t, ok := scalarType(n.Kind); ok {
 		return t, nil
+	}
+	if n.Kind == "section" {
+		if t, ok := c.inner[Section(n.Name)]; ok {
+			return t, nil
+		}
+		return nil, fmt.Errorf("golangci-lint settings schema: unknown section %q", n.Name)
 	}
 	var elem reflect.Type
 	if n.Elem != nil {
@@ -183,10 +250,14 @@ func (c *compiled) structural(n *Node) (reflect.Type, error) {
 type Error struct {
 	Section  Section
 	Messages []string
+	Text     string
 }
 
 // Error words it as golangci-lint 2.15.0 run and golangci-lint migrate do.
 func (e *Error) Error() string {
+	if e.Text != "" {
+		return e.Text
+	}
 	if e.Section == V1 {
 		return "decoding configuration file: decoding failed due to the following error(s):\n\n" + strings.Join(e.Messages, "\n")
 	}
@@ -196,6 +267,44 @@ func (e *Error) Error() string {
 	}
 	slices.Sort(points)
 	return fmt.Sprintf("can't load config: can't unmarshal config by viper (flags, file): %d error(s) decoding:\n\n%s", len(points), strings.Join(points, "\n"))
+}
+
+// Declared splits m, the settings of name in section, into the keys golangci-lint 2.15.0 declares and the others,
+// which it ignores.
+func Declared(section Section, name string, m map[string]any) (map[string]any, []string) {
+	c, err := load()
+	if err != nil {
+		return m, nil
+	}
+	i, ok := fieldFor(c.nodes[section], name)
+	if !ok {
+		return m, nil
+	}
+	n := c.nodes[section].Fields[i].Type
+	for n.Kind == "ptr" {
+		n = n.Elem
+	}
+	kept := map[string]any{}
+	var dropped []string
+	for _, k := range sortedKeys(m) {
+		if _, ok := fieldFor(n, k); ok || n.Kind != "struct" {
+			kept[k] = m[k]
+		} else {
+			dropped = append(dropped, k)
+		}
+	}
+	return kept, dropped
+}
+
+// Terminated is what golangci-lint 2.15.0 prints on standard error when it stops on e, run for version 2 and migrate
+// for version 1.
+func (e *Error) Terminated() string {
+	msg := e.Error()
+	out := "The command is terminated due to an error: " + msg + "\n"
+	if e.Section != V1 {
+		out = "Error: " + msg + "\n" + out
+	}
+	return out
 }
 
 // Names returns the settings entries, linters or formatters, that hold a value golangci-lint cannot decode.
@@ -236,23 +345,55 @@ func (c *compiled) hook() viperhooks.DecodeHookFunc {
 	)
 }
 
-var typedMessages = sync.OnceValue(func() []*regexp.Regexp {
-	return []*regexp.Regexp{
-		regexp.MustCompile(`^'([^']*)' expected type '(.*)', got`),
-		regexp.MustCompile(`^'([^']*)' cannot assign type "[^"]*" to map value field of type "(.*)"$`),
-	}
-})
+var (
+	messagesOnce   sync.Once
+	typedPatterns  []*regexp.Regexp
+	unnamedPattern *regexp.Regexp
+)
 
-func (c *compiled) rename(section Section, msg string) string {
+func compileMessages() {
+	messagesOnce.Do(func() {
+		typedPatterns = []*regexp.Regexp{
+			regexp.MustCompile(`^'([^']*)' expected type '(.*)', got`),
+			regexp.MustCompile(`^'([^']*)' cannot assign type "[^"]*" to map value field of type ("(?:[^"\\]|\\.)*")$`),
+		}
+		unnamedPattern = regexp.MustCompile(`^cannot assign type '[^']*' to map value field of type '(.*)'$`)
+	})
+}
+
+func typedMessages() []*regexp.Regexp {
+	compileMessages()
+	return typedPatterns
+}
+
+func unnamedMessage() *regexp.Regexp {
+	compileMessages()
+	return unnamedPattern
+}
+
+func (c *compiled) rename(msg string) string {
+	if m := unnamedMessage().FindStringSubmatchIndex(msg); m != nil {
+		if names := c.elems[msg[m[2]:m[3]]]; len(names) == 1 {
+			return msg[:m[2]] + names[0] + msg[m[3]:]
+		}
+		return msg
+	}
 	for _, re := range typedMessages() {
 		m := re.FindStringSubmatchIndex(msg)
 		if m == nil {
 			continue
 		}
 		name, want := msg[m[2]:m[3]], msg[m[4]:m[5]]
+		quoted := strings.HasPrefix(want, `"`)
+		if quoted {
+			want, _ = strconv.Unquote(want)
+		}
 		for {
-			for _, n := range c.candidates(section, name) {
+			for _, n := range c.candidates(name) {
 				if n.Name != "" && c.typ[n].String() == want {
+					if quoted {
+						return msg[:m[4]] + strconv.Quote(n.Name) + msg[m[5]:]
+					}
 					return msg[:m[4]] + n.Name + msg[m[5]:]
 				}
 			}
@@ -266,8 +407,13 @@ func (c *compiled) rename(section Section, msg string) string {
 	return msg
 }
 
-func (c *compiled) candidates(section Section, name string) []*Node {
-	n := c.at(section, name)
+func (c *compiled) candidates(name string) []*Node {
+	var n *Node
+	for _, s := range []Section{Linters, Formatters, V1} {
+		if n = c.at(s, name); n != nil {
+			break
+		}
+	}
 	if n == nil {
 		return nil
 	}
@@ -318,131 +464,6 @@ func (c *compiled) at(section Section, name string) *Node {
 	return n
 }
 
-// Decode returns the settings mapping m of section as golangci-lint 2.15.0 reads it: a key it declares holds the value it
-// decodes, in its spelling, and another key is kept as written; a version 1 mapping goes through migrate first.
-func Decode(section Section, m map[string]any) (map[string]any, error) {
-	if len(m) == 0 {
-		return m, nil
-	}
-	m = localTimes(m).(map[string]any)
-	if section == V1 {
-		return decodeV1(m)
-	}
-	return decodeV2(section, Viper(m))
-}
-
-func localTimes(v any) any {
-	switch x := v.(type) {
-	case map[string]any:
-		out := make(map[string]any, len(x))
-		for k, e := range x {
-			out[k] = localTimes(e)
-		}
-		return out
-	case []any:
-		out := make([]any, len(x))
-		for i, e := range x {
-			out[i] = localTimes(e)
-		}
-		return out
-	}
-	if t, ok := toml.From(v); ok {
-		return t
-	}
-	return v
-}
-
-func decodeV2(section Section, m map[string]any) (map[string]any, error) {
-	c, err := load()
-	if err != nil {
-		return nil, err
-	}
-	root := reflect.New(c.types[section])
-	defaults := map[string]any{}
-	for k := range m {
-		if i, ok := fieldFor(c.nodes[section], k); ok {
-			key := c.nodes[section].Fields[i].Key
-			defaults[key] = c.defaults[section][key]
-		}
-	}
-	if err := seed(root.Interface(), wrap(section, defaults)); err != nil {
-		return nil, err
-	}
-	dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{WeaklyTypedInput: true, DecodeHook: c.hook(), Result: root.Interface()})
-	if err != nil {
-		return nil, err
-	}
-	var errs []string
-	if err := dec.Decode(wrap(section, m)); err != nil {
-		var me *mapstructure.Error
-		if !errors.As(err, &me) {
-			return nil, err
-		}
-		for _, m := range me.Errors {
-			errs = append(errs, c.rename(section, m))
-		}
-	}
-	out := export(unwrap(root.Elem()), c.nodes[section], m, false)
-	if len(errs) > 0 {
-		return out, &Error{Section: section, Messages: errs}
-	}
-	return out, nil
-}
-
-func decodeV1(m map[string]any) (map[string]any, error) {
-	c, err := load()
-	if err != nil {
-		return nil, err
-	}
-	root := reflect.New(c.types[V1])
-	dec, err := viperhooks.NewDecoder(&viperhooks.DecoderConfig{WeaklyTypedInput: true, DecodeHook: c.hook(), Result: root.Interface()})
-	if err != nil {
-		return nil, err
-	}
-	var v1Err error
-	if err := dec.Decode(wrap(V1, m)); err != nil {
-		v1Err = &Error{Section: V1, Messages: v1Messages(c, err.Error())}
-	}
-	migrated := migrated(export(unwrap(root.Elem()), c.nodes[V1], m, true), c.nodes[V1])
-	linters, formatters := map[string]any{}, map[string]any{}
-	for k, v := range migrated {
-		target, section := linters, Linters
-		if Formatter(strings.ToLower(k)) {
-			target, section = formatters, Formatters
-		}
-		if i, ok := fieldFor(c.nodes[V1], k); ok {
-			if j, ok := fieldFor(c.nodes[section], k); ok {
-				v = splitLists(v, c.nodes[V1].Fields[i].Type, c.nodes[section].Fields[j].Type)
-			}
-		}
-		target[k] = v
-	}
-	out := map[string]any{}
-	var errs []string
-	for _, part := range []struct {
-		s Section
-		m map[string]any
-	}{{Linters, linters}, {Formatters, formatters}} {
-		got, err := decodeV2(part.s, Viper(part.m))
-		var de *Error
-		if errors.As(err, &de) {
-			errs = append(errs, de.Messages...)
-		} else if err != nil {
-			return nil, err
-		}
-		for k, v := range got {
-			out[k] = v
-		}
-	}
-	if v1Err != nil {
-		return out, v1Err
-	}
-	if len(errs) > 0 {
-		return out, &Error{Section: Linters, Messages: errs}
-	}
-	return out, nil
-}
-
 func splitLists(v any, from, to *Node) any {
 	for from.Kind == "ptr" {
 		from = from.Elem
@@ -479,7 +500,7 @@ func v1Messages(c *compiled, text string) []string {
 	}
 	out := strings.Split(text, "\n")
 	for i, m := range out {
-		out[i] = c.rename(V1, m)
+		out[i] = c.rename(m)
 	}
 	return out
 }
@@ -565,7 +586,9 @@ func seed(out any, defaults map[string]any) error {
 
 // Viper returns m as viper 1.12 hands it to mapstructure: keys lowercased (a mixed-case key wins over its lowercase
 // twin), a dotted key nested, null values and empty mappings dropped, lists kept as written.
-func Viper(m map[string]any) map[string]any {
+func Viper(m map[string]any) map[string]any { return keyed(m, false) }
+
+func keyed(m map[string]any, unset bool) map[string]any {
 	out := map[string]any{}
 	var walk func(prefix []string, m map[string]any)
 	walk = func(prefix []string, m map[string]any) {
@@ -573,8 +596,14 @@ func Viper(m map[string]any) map[string]any {
 			path := append(slices.Clone(prefix), strings.Split(k, ".")...)
 			switch x := m[k].(type) {
 			case map[string]any:
+				if len(x) == 0 && unset {
+					setAbsent(out, path, map[string]any{})
+				}
 				walk(path, x)
 			case nil:
+				if unset {
+					setAbsent(out, path, nil)
+				}
 			default:
 				deepSet(out, path, x)
 			}
@@ -584,8 +613,42 @@ func Viper(m map[string]any) map[string]any {
 	return out
 }
 
-func insensitive(m map[string]any) map[string]any {
-	out := make(map[string]any, len(m))
+func setAbsent(m map[string]any, path []string, v any) {
+	cur := m
+	for _, k := range path[:len(path)-1] {
+		sub, ok := cur[k].(map[string]any)
+		if !ok {
+			if cur[k] != nil {
+				return
+			}
+			sub = map[string]any{}
+			cur[k] = sub
+		}
+		cur = sub
+	}
+	if _, ok := cur[path[len(path)-1]]; !ok {
+		cur[path[len(path)-1]] = v
+	}
+}
+
+func set(v any) any {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return v
+	}
+	out := map[string]any{}
+	for k, e := range m {
+		if e = set(e); e != nil {
+			out[k] = e
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func insensitiveOrder(m map[string]any) []string {
 	keys := sortedKeys(m)
 	slices.SortStableFunc(keys, func(a, b string) int {
 		la, lb := a == strings.ToLower(a), b == strings.ToLower(b)
@@ -597,7 +660,12 @@ func insensitive(m map[string]any) map[string]any {
 		}
 		return 1
 	})
-	for _, k := range keys {
+	return keys
+}
+
+func insensitive(m map[string]any) map[string]any {
+	out := make(map[string]any, len(m))
+	for _, k := range insensitiveOrder(m) {
 		v := m[k]
 		if sub, ok := v.(map[string]any); ok {
 			v = insensitive(sub)
@@ -642,23 +710,33 @@ func fieldFor(n *Node, key string) (int, bool) {
 	return 0, false
 }
 
-func export(v reflect.Value, n *Node, user map[string]any, mig bool) map[string]any {
+type exportMode int
+
+const (
+	asWritten exportMode = iota
+	knownOnly
+	migrating
+)
+
+func export(v reflect.Value, n *Node, user map[string]any, mode exportMode) map[string]any {
 	out := map[string]any{}
 	for _, k := range sortedKeys(user) {
 		i, ok := fieldFor(n, k)
 		if !ok {
-			out[k] = user[k]
+			if mode == asWritten {
+				out[k] = user[k]
+			}
 			continue
 		}
 		f := n.Fields[i]
-		if e, keep := value(v.Field(i), f.Type, user[k], mig); keep {
+		if e, keep := value(v.Field(i), f.Type, user[k], mode); keep {
 			out[f.Key] = e
 		}
 	}
 	return out
 }
 
-func value(v reflect.Value, n *Node, user any, mig bool) (any, bool) {
+func value(v reflect.Value, n *Node, user any, mode exportMode) (any, bool) {
 	if _, ok := user.(string); ok && n.Text {
 		return user, true
 	}
@@ -667,25 +745,28 @@ func value(v reflect.Value, n *Node, user any, mig bool) (any, bool) {
 		if v.IsNil() {
 			return nil, false
 		}
-		return value(v.Elem(), n.Elem, user, mig)
+		return value(v.Elem(), n.Elem, user, mode)
 	case "struct":
 		if m, ok := user.(map[string]any); ok {
-			return export(v, n, m, mig), true
+			return export(v, n, m, mode), true
 		}
-		return full(v, n, mig), true
+		return full(v, n, mode), true
 	case "slice":
 		if v.IsNil() {
 			return nil, true
 		}
-		items, _ := user.([]any)
+		items, ok := user.([]any)
+		if !ok && user != nil {
+			items = []any{user}
+		}
 		out := make([]any, v.Len())
 		for i := range v.Len() {
 			var u any
 			if i < len(items) {
 				u = items[i]
 			}
-			out[i], _ = value(v.Index(i), n.Elem, u, mig)
-			if mig && out[i] == nil && (n.Elem.Kind == "map" || n.Elem.Kind == "slice") {
+			out[i], _ = value(v.Index(i), n.Elem, u, mode)
+			if mode == migrating && out[i] == nil && (n.Elem.Kind == "map" || n.Elem.Kind == "slice") {
 				out[i] = map[string]any{}
 				if n.Elem.Kind == "slice" {
 					out[i] = []any{}
@@ -700,7 +781,7 @@ func value(v reflect.Value, n *Node, user any, mig bool) (any, bool) {
 		um, _ := user.(map[string]any)
 		out := map[string]any{}
 		for _, k := range v.MapKeys() {
-			out[k.String()], _ = value(v.MapIndex(k), n.Elem, um[k.String()], mig)
+			out[k.String()], _ = value(v.MapIndex(k), n.Elem, um[k.String()], mode)
 		}
 		return out, true
 	case "any":
@@ -712,10 +793,10 @@ func value(v reflect.Value, n *Node, user any, mig bool) (any, bool) {
 	return scalar(v), true
 }
 
-func full(v reflect.Value, n *Node, mig bool) map[string]any {
+func full(v reflect.Value, n *Node, mode exportMode) map[string]any {
 	out := map[string]any{}
 	for i, f := range n.Fields {
-		if e, keep := value(v.Field(i), f.Type, nil, mig); keep {
+		if e, keep := value(v.Field(i), f.Type, nil, mode); keep {
 			out[f.Key] = e
 		}
 	}

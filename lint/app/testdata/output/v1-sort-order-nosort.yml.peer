@@ -1,3 +1,0 @@
-# golangci-lint 1.64.8: golangci-lint run ./... with this file as .golangci.yml; exit 3
-Error: can't load config: sort-results should be 'true' to use sort-order
-Failed executing command with error: can't load config: sort-results should be 'true' to use sort-order

@@ -115,3 +115,16 @@ func TestLintMigrateWritesTheLintSectionOfVxcYml(t *testing.T) {
 		t.Fatal("-vxc must not write .vxlint.yml")
 	}
 }
+
+func TestMigrateReadsACommaListOfFormattersAsGolangciLintRunDoes(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{"go.mod": "module m\n\ngo 1.22\n", ".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: \"gofmt,goimports\"\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out, errOut bytes.Buffer
+	if code := run([]string{"migrate", dir}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(out.String(), "    - gofmt\n    - goimports\n") {
+		t.Fatalf("exit %d out %q err %q", code, out.String(), errOut.String())
+	}
+}

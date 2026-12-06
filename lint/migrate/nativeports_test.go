@@ -34,8 +34,6 @@ func TestWslV5AndTagliatelleStayDelegatedWhereGolangciLintWordsOrFixes(t *testin
 		{"wsl_v5 with issues.fix on", "wsl_v5", head + "[wsl_v5]\nissues:\n  fix: true\n", true},
 		{"wsl_v5 with issues.fix off", "wsl_v5", head + "[wsl_v5]\nissues:\n  fix: false\n", false},
 		{"tagliatelle with issues.fix on", "tagliatelle", head + "[tagliatelle]\nissues:\n  fix: true\n", false},
-		{"wsl_v5 wrong-typed limit", "wsl_v5", head + "[wsl_v5]\n  settings:\n    wsl_v5:\n      branch-max-lines: \"x\"\n", true},
-		{"tagliatelle wrong-typed rules", "tagliatelle", head + "[tagliatelle]\n  settings:\n    tagliatelle:\n      case:\n        rules: [json]\n", true},
 		{"tagliatelle unknown key", "tagliatelle", head + "[tagliatelle]\n  settings:\n    tagliatelle:\n      case:\n        rulez:\n          json: snake\n", false},
 	}
 	for _, c := range cases {

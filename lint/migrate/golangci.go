@@ -83,8 +83,9 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		default:
 			sel.base = v2Default
 		}
-		settings = decodeSettings(d, golangcisettings.Linters, "settings", d.obj(linters, "settings"))
+		settings = d.obj(linters, "settings")
 		written = settings
+		unknownLinters(d, sel, d.obj(settings, "custom"))
 		p.fastOnly(d, linters, m, &sel, source)
 	} else {
 		v1 = config.MigrateV1Linters(config.V1Linters{
@@ -99,7 +100,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		default:
 			sel.base = v2Default
 		}
-		written = decodeSettings(d, golangcisettings.V1, "linters-settings", d.obj(m, "linters-settings"))
+		written = d.obj(m, "linters-settings")
 		settings = p.v1KnownSettings(written, source)
 	}
 	sev := d.obj(m, "severity")
@@ -169,24 +170,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source) {
 		handled["govet"] = true
 	}
-	families := map[string]string{"staticcheck": ""}
-	if !v2 {
-		families["staticcheck"] = "SA"
-		if v1.Gosimple {
-			families["gosimple"] = "S"
-		}
-		if v1.Stylecheck {
-			families["stylecheck"] = "ST"
-		}
-	}
-	for _, linter := range []string{"staticcheck", "gosimple", "stylecheck"} {
-		if family, ok := families[linter]; ok && sel.on("staticcheck") {
-			s := d.obj(settings, linter)
-			p.staticcheckSettings(s)
-			p.useTyped(source, linter, staticcheckChecks(staticcheckListed(d, s), family), Migrated, "")
-			p.onlyNegations(source, linter, d.strs(s, "checks"))
-			handled[linter] = true
-		}
+	if sel.on("staticcheck") {
+		p.staticcheckFamilies(d, settings, source, v2, handled)
 	}
 	if sel.on("nolintlint") {
 		p.nolintlint(d, d.obj(settings, "nolintlint"), use)
@@ -276,25 +261,6 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 	}
 	return kind
-}
-
-func decodeSettings(d *doc, section golangcisettings.Section, key string, m map[string]any) map[string]any {
-	out, err := golangcisettings.Decode(section, m)
-	if de := (*golangcisettings.Error)(nil); errors.As(err, &de) {
-		for _, name := range de.Names() {
-			for k, v := range m {
-				if strings.EqualFold(k, name) {
-					out[name] = v
-				}
-			}
-		}
-		return out
-	}
-	if err != nil {
-		d.failf(key, "%s", err)
-		return m
-	}
-	return out
 }
 
 func (p *plan) maxSameIssues(issues map[string]any, source string) {
@@ -623,4 +589,16 @@ func exhaustructV5Delegated(v2 bool, s map[string]any) string {
 		}
 	}
 	return ""
+}
+
+func (p *plan) staticcheckFamilies(d *doc, settings map[string]any, source string, v2 bool, handled map[string]bool) {
+	s := d.obj(settings, "staticcheck")
+	if !v2 {
+		s = golangcisettings.MigratedStaticcheck(settings)
+		handled["gosimple"], handled["stylecheck"] = true, true
+	}
+	handled["staticcheck"] = true
+	p.staticcheckSettings(s)
+	p.useTyped(source, "staticcheck", staticcheckChecks(staticcheckListed(d, s)), Migrated, "")
+	p.onlyNegations(source, "staticcheck", d.strs(s, "checks"))
 }

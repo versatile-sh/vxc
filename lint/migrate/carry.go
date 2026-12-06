@@ -1,9 +1,12 @@
 package migrate
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 )
 
 func rejectTypecheck(d *doc, linters map[string]any) {
@@ -12,6 +15,19 @@ func rejectTypecheck(d *doc, linters map[string]any) {
 			d.failf(k, "can't load config: typecheck is not a linter, it cannot be enabled or disabled")
 			return
 		}
+	}
+}
+
+func unknownLinters(d *doc, sel selection, custom map[string]any) {
+	known := d.allLinters()
+	var unknown []string
+	for _, n := range slices.Concat(sel.enable, sel.disable) {
+		if _, ok := custom[n]; !ok && !slices.Contains(known, n) {
+			unknown = append(unknown, n)
+		}
+	}
+	if len(unknown) > 0 && d.err == nil && len(known) > 0 {
+		d.err = &golangcisettings.Error{Section: golangcisettings.Linters, Text: fmt.Sprintf("unknown linters: '%v', run 'golangci-lint help linters' to see the list of supported linters", strings.Join(unknown, ","))}
 	}
 }
 
