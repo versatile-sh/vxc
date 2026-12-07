@@ -53,8 +53,6 @@ func quoteGoconstCode(v string) string {
 	}
 }
 
-const goconstIgnoreStringsWarning = `level=warning msg="[config_reader] The configuration option ` + "`linters.settings.goconst.ignore-strings`" + ` is deprecated, please use ` + "`linters.settings.goconst.ignore-string-values`" + `."`
-
 func goconstPatternsCompile(patterns []string) bool {
 	joined := strings.Join(patterns, "")
 	if len(patterns) > 1 {
@@ -93,9 +91,6 @@ func goconstLinter(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 
 	patterns := slices.Clone(s.IgnoreStringValues)
 	if s.IgnoreStrings != "" {
-		if shared.Warnings != nil {
-			fmt.Fprintln(shared.Warnings, goconstIgnoreStringsWarning)
-		}
 		patterns = append(patterns, s.IgnoreStrings)
 	}
 	if !goconstPatternsCompile(patterns) {

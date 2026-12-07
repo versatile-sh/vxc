@@ -238,6 +238,10 @@
    "status": "live",
    "scenario": "goconst/exclude-types_=Binary"
   },
+  "exclude-types[]=Call": {
+   "status": "live",
+   "scenario": "goconst/exclude-types_=Call"
+  },
   "exclude-types[]=Case": {
    "status": "live",
    "scenario": "goconst/exclude-types_=Case"
@@ -286,6 +290,10 @@
    "status": "live",
    "scenario": "goconst/max"
   },
+  "min": {
+   "status": "live",
+   "scenario": "goconst/min"
+  },
   "min-len": {
    "status": "live",
    "scenario": "goconst/min-len"
@@ -293,6 +301,10 @@
   "min-occurrences": {
    "status": "live",
    "scenario": "goconst/min-occurrences"
+  },
+  "numbers": {
+   "status": "live",
+   "scenario": "goconst/numbers"
   }
  },
  "gofmt": {
@@ -1596,6 +1608,10 @@
    "status": "live",
    "scenario": "testifylint/disable_=equal-values"
   },
+  "disable[]=error-is-as": {
+   "status": "live",
+   "scenario": "testifylint/disable_=error-is-as"
+  },
   "disable[]=error-nil": {
    "status": "live",
    "scenario": "testifylint/disable_=error-nil"
@@ -1779,6 +1795,10 @@
   "formatter.require-f-funcs": {
    "status": "live",
    "scenario": "testifylint/formatter.require-f-funcs"
+  },
+  "formatter.require-string-msg": {
+   "status": "live",
+   "scenario": "testifylint/formatter.require-string-msg"
   },
   "go-require.ignore-http-handlers": {
    "status": "live",

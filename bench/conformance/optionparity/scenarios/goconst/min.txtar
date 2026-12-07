@@ -1,0 +1,65 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity goconst
+summary: goconst min is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      max: 10
+      min: 1
+      min-len: 1
+      numbers: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-small/a.go --
+package small
+
+func A() (int, int, int, int, int, int) {
+	a := 3
+	b := 3
+	c := 3
+	d := 1
+	e := 1
+	f := 1
+	return a, b, c, d, e, f
+}
+-- @recorded --
+exit: 1
+x-small/a.go:4:7: string `3` has 3 occurrences, make it a constant (goconst)
+	a := 3
+	     ^
+x-small/a.go:7:7: string `1` has 3 occurrences, make it a constant (goconst)
+	d := 1
+	     ^
+2 issues:
+* goconst: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      max: 10
+      min-len: 1
+      numbers: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-small/a.go:4:7: string `3` has 3 occurrences, make it a constant (goconst)
+	a := 3
+	     ^
+1 issues:
+* goconst: 1

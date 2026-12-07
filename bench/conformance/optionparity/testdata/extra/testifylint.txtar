@@ -607,6 +607,20 @@ func TestErrorIsAs(t *testing.T) {
 	assert.Error(t, err, io.EOF)
 	assert.NoError(t, err, io.EOF)
 }
+-- erroris/a.go --
+package erroris
+
+import (
+	"io"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func TestErrorIs(t *testing.T) {
+	var err error
+	assert.Error(t, err, io.EOF)
+}
 -- errornil/a.go --
 package errornil
 

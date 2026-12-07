@@ -18,7 +18,7 @@ var (
 	only    = flag.String("linters", "", "comma-separated linters to record (default: every linter of Probes)")
 	seed    = flag.Bool("seed-allowlist", false, "with -record, rewrite allowlist.txt with every point left uncovered")
 	workers = flag.Int("workers", 4, "probes run in parallel by -record")
-	refresh = flag.Bool("refresh", false, "run golangci-lint again on every recording and rewrite it with what it prints now, failing on any change of exit code, standard output or rewritten files")
+	refresh = flag.Bool("refresh", false, "run golangci-lint again on every recording (of -linters, when set) and rewrite them with what it prints now on standard error; nothing is written when a run fails, crashes, times out or prints another exit code, output, rewritten file or a new error line")
 )
 
 const allowlistHeader = `# Points of inventory.json that no scenario covers yet, one per line: linter, point, reason.
@@ -39,7 +39,11 @@ func TestRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	rec := &Recorder{Dir: ".", Workers: *workers, Log: testWriter{t}, Env: os.Environ()}
-	if err := rec.Refresh(ctx, inv); err != nil {
+	var names []string
+	if *only != "" {
+		names = strings.Split(*only, ",")
+	}
+	if err := rec.Refresh(ctx, inv, names); err != nil {
 		t.Fatal(err)
 	}
 }

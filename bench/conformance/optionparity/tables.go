@@ -197,6 +197,11 @@ var Probes = map[string]Table{
 			"min":                {"numbers": true},
 			"max":                {"numbers": true},
 		},
+		Pairs: map[string][2]map[string]any{
+			"exclude-types[]=Call": {{"ignore-calls": false, "exclude-types": []any{"Binary"}}, {"ignore-calls": false, "exclude-types": []any{"Binary", "Call"}}},
+			"numbers":              {{"min-len": 1}, {"min-len": 1, "numbers": true}},
+			"min":                  {{"min-len": 1, "numbers": true, "max": 10}, {"min-len": 1, "numbers": true, "max": 10, "min": 1}},
+		},
 		Cases: map[string]Case{
 			"ignore-string-values-invalid-regex": {Unit: "calls", Settings: map[string]any{"ignore-calls": false, "ignore-string-values": []any{"[unclosed", "callvalue"}}, Native: true},
 			"ignore-strings-invalid-regex":       {Unit: "calls", Settings: map[string]any{"ignore-calls": false, "ignore-strings": "[unclosed"}, Native: true},
@@ -358,6 +363,12 @@ var Probes = map[string]Table{
 		Context: map[string]map[string]any{
 			"enable":  {"disable-all": true},
 			"disable": {"enable-all": true},
+		},
+		Pairs: map[string][2]map[string]any{
+			"formatter.require-string-msg": {
+				{"disable-all": true, "enable": []any{"formatter"}},
+				{"disable-all": true, "enable": []any{"formatter"}, "formatter": map[string]any{"require-string-msg": true}},
+			},
 		},
 		Values: map[string][]any{
 			"expected-actual.pattern":  {"^result$", "^(res|want)$", "^want"},

@@ -504,8 +504,8 @@ func (s *Suite) Assert() *assert.Assertions { return s.Assertions }
 func (s *Suite) Run(name string, subtest func()) bool { return true }
 
 func Run(t *testing.T, suite TestingSuite) {}
--- x-errorisas/a.go --
-package errorisas
+-- x-erroris/a.go --
+package erroris
 
 import (
 	"io"
@@ -514,21 +514,17 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestErrorIsAs(t *testing.T) {
+func TestErrorIs(t *testing.T) {
 	var err error
 	assert.Error(t, err, io.EOF)
-	assert.NoError(t, err, io.EOF)
 }
 -- @recorded --
 exit: 1
-x-errorisas/a.go:12:2: error-is-as: invalid usage of assert.Error, use assert.ErrorIs instead (testifylint)
+x-erroris/a.go:12:2: error-is-as: invalid usage of assert.Error, use assert.ErrorIs instead (testifylint)
 	assert.Error(t, err, io.EOF)
 	^
-x-errorisas/a.go:13:2: error-is-as: invalid usage of assert.NoError, use assert.NotErrorIs instead (testifylint)
-	assert.NoError(t, err, io.EOF)
-	^
-2 issues:
-* testifylint: 2
+1 issues:
+* testifylint: 1
 -- @base.golangci.yml --
 version: "2"
 linters:
