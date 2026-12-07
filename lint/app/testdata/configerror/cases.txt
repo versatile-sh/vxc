@@ -11,12 +11,12 @@ control-ok.yml	1	-	-
 default-all-disabled.yml	3	no linters enabled	-
 default-bogus.yml	3	unknown group: bogus	-
 default-case.yml	3	unknown group: Standard	-
-disable-unknown.yml	1	-	divergence: unknown linter names in linters.disable are not checked yet
+disable-unknown.yml	3	unknown linters: 'nosuchlinter'	-
 enable-and-disable.yml	3	no linters enabled	-
 enable-formatter.yml	3	gofmt is a formatter	-
 enable-map.yml	3	-	-
 enable-string.yml	1	-	-
-enable-unknown.yml	3	unknown linters: 'nosuchlinter'	delegate
+enable-unknown.yml	3	unknown linters: 'nosuchlinter'	-
 exclusions-generated-bogus.yml	1	-	-
 exclusions-path-regex.yml	3	error in exclude rule #0: invalid path regex	-
 exclusions-paths-except-regex.yml	3	can't compile regexp	-
@@ -31,9 +31,9 @@ formatters-unknown.yml	3	nosuchfmt is not a formatter	-
 govet-unknown-analyzer.yml	1	-	-
 govet-unknown-setting.yml	1	-	divergence: #471
 issues-exit-code-abc.yml	3	cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "abc": invalid syntax	-
-json-enable-unknown.json	3	unknown linters: 'nosuchlinter'	delegate
+json-enable-unknown.json	3	unknown linters: 'nosuchlinter'	-
 linters-scalar.yml	3	-	-
-max-issues-abc.yml	1	-	divergence: #444
+max-issues-abc.yml	3	cannot parse 'issues.max-issues-per-linter' as int: strconv.ParseInt: parsing "abc": invalid syntax	-
 modules-download-mode-bogus.yml	3	invalid modules download path bogus, only (mod|readonly|vendor) allowed	-
 output-format-unknown.yml	1	-	-
 path-mode-bogus.yml	3	unsupported output path mode "bogus"	-
@@ -45,7 +45,7 @@ setting-bool-yes.yml	3	cannot parse 'linters.settings.errcheck.check-blank' as b
 setting-int-abc.yml	3	cannot parse 'linters.settings.funlen.lines' as int	delegate
 severity-path-and-except.yml	3	error in severity rule #0: path and path-except should not be set at the same time	-
 severity-path-except-regex.yml	3	error in severity rule #0: invalid path-except regex	-
-severity-rule-empty.yml	1	-	divergence: severity rules are not migrated
+severity-rule-empty.yml	3	no default severity defined	-
 severity-rule-regex.yml	3	error in severity rule #0: invalid text regex	-
 show-stats-abc.yml	3	-	-
 sort-order-bogus.yml	3	unsupported sort-order name "bogus"	-
@@ -58,9 +58,9 @@ text-print-issued-lines-abc.yml	3	-	-
 text-print-linter-name-abc.yml	3	-	-
 timeout-abc.yml	3	error decoding 'run.timeout': time: invalid duration	-
 timeout-missing-unit.yml	3	error decoding 'run.timeout': time: missing unit in duration	-
-toml-enable-unknown.toml	3	unknown linters: 'nosuchlinter'	delegate
+toml-enable-unknown.toml	3	unknown linters: 'nosuchlinter'	-
 unreadable.yml	3	permission denied	-
-version-1.yml	1	-	divergence: vxlint reads golangci-lint v1 configs, which golangci-lint 2 refuses
+version-1.yml	3	unsupported version of the configuration: "1"	-
 version-3.yml	3	-	-
 version-list.yml	3	-	-
 version-missing.yml	0	-	divergence: vxlint reads golangci-lint v1 configs, which golangci-lint 2 refuses

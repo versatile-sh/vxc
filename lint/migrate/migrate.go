@@ -270,6 +270,7 @@ func migrateAt(dir, modRoot string, always bool, file string, builtin bool) (*Re
 			rootDir = filepath.Dir(filepath.Dir(rootDir))
 		}
 		err := read(g, "golangci-lint", func(d *doc, m map[string]any, s string) (string, error) {
+			m = d.load(m)
 			kind := p.golangci(d, m, s)
 			res.Generated = p.generatedMode(d, m, s)
 			res.ExitCode = p.run(d, m, s)

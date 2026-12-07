@@ -11,10 +11,9 @@ Migrated (6)
 
 Partial (0)
 
-Unsupported: keep running the original linter for these (1)
-  nosuchlinter: keep running golangci-lint for it
+Unsupported: keep running the original linter for these (0)
 
-Totals: migrated=6 partial=0 unsupported=1
+Totals: migrated=6 partial=0 unsupported=0
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.
 
 Proposed .vxlint.yml (dry run, add -write to create it):

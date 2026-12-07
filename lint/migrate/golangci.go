@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -84,6 +85,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		}
 		settings = d.obj(linters, "settings")
 		written = settings
+		unknownLinters(d, sel, d.obj(settings, "custom"))
 		p.fastOnly(d, linters, m, &sel, source)
 	} else {
 		v1 = config.MigrateV1Linters(config.V1Linters{
@@ -168,24 +170,8 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source) {
 		handled["govet"] = true
 	}
-	families := map[string]string{"staticcheck": ""}
-	if !v2 {
-		families["staticcheck"] = "SA"
-		if v1.Gosimple {
-			families["gosimple"] = "S"
-		}
-		if v1.Stylecheck {
-			families["stylecheck"] = "ST"
-		}
-	}
-	for _, linter := range []string{"staticcheck", "gosimple", "stylecheck"} {
-		if family, ok := families[linter]; ok && sel.on("staticcheck") {
-			s := d.obj(settings, linter)
-			p.staticcheckSettings(s)
-			p.useTyped(source, linter, staticcheckChecks(staticcheckListed(d, s), family), Migrated, "")
-			p.onlyNegations(source, linter, d.strs(s, "checks"))
-			handled[linter] = true
-		}
+	if sel.on("staticcheck") {
+		p.staticcheckFamilies(d, settings, source, v2, handled)
 	}
 	if sel.on("nolintlint") {
 		p.nolintlint(d, d.obj(settings, "nolintlint"), use)
@@ -603,4 +589,16 @@ func exhaustructV5Delegated(v2 bool, s map[string]any) string {
 		}
 	}
 	return ""
+}
+
+func (p *plan) staticcheckFamilies(d *doc, settings map[string]any, source string, v2 bool, handled map[string]bool) {
+	s := d.obj(settings, "staticcheck")
+	if !v2 {
+		s = golangcisettings.MigratedStaticcheck(settings)
+		handled["gosimple"], handled["stylecheck"] = true, true
+	}
+	handled["staticcheck"] = true
+	p.staticcheckSettings(s)
+	p.useTyped(source, "staticcheck", staticcheckChecks(staticcheckListed(d, s)), Migrated, "")
+	p.onlyNegations(source, "staticcheck", d.strs(s, "checks"))
 }

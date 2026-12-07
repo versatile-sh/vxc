@@ -8,7 +8,6 @@ linters:
     - revive
     - errcheck
     - govet
-    - nosuchlinter
   settings:
     forbidigo:
       forbid:

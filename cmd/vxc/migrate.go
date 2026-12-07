@@ -13,6 +13,7 @@ import (
 	fmtconfig "github.com/versatile-sh/vxc/fmt/config"
 	fmtmigrate "github.com/versatile-sh/vxc/fmt/migrate"
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 	"github.com/versatile-sh/vxc/lint/golang"
 	lintmigrate "github.com/versatile-sh/vxc/lint/migrate"
 	"github.com/versatile-sh/vxc/lint/rules"
@@ -46,6 +47,17 @@ func migrateSuite(args []string, stdout, stderr io.Writer) int {
 		dir = fs.Arg(0)
 	}
 	parts, err := gather(dir)
+	if ge, ok := errors.AsType[*golangcisettings.Error](err); ok {
+		fmt.Fprint(stderr, ge.Terminated())
+		return 3
+	}
+	if le, ok := errors.AsType[*fmtmigrate.LoadError](err); ok {
+		if !le.Migrate {
+			fmt.Fprintf(stderr, "Error: %s\n", le.Text)
+		}
+		fmt.Fprintf(stderr, "The command is terminated due to an error: %s\n", le.Text)
+		return 3
+	}
 	if err != nil {
 		fmt.Fprintln(stderr, "vxc migrate:", err)
 		return 2

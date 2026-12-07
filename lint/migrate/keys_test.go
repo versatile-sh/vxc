@@ -225,9 +225,23 @@ const (
 	ignored   = "ignored"
 )
 
+func classifyCustom(t *testing.T, v2 bool, k schemaKey) string {
+	t.Helper()
+	cfg := merge(baseConfig(v2, "", "", k.path), nest(k.path, "probe").(map[string]any))
+	l := cfg["linters"].(map[string]any)
+	l["enable"] = append(l["enable"].([]any), "probe-key")
+	if got := probe(t, cfg); got.err == nil && slices.Contains(got.delegate, "probe-key") {
+		return delegated
+	}
+	return ignored
+}
+
 func classify(t *testing.T, v2 bool, k schemaKey) string {
 	t.Helper()
 	linter, formatter := owner(k.path)
+	if linter == "custom" {
+		return classifyCustom(t, v2, k)
+	}
 	base := baseConfig(v2, linter, formatter, k.path)
 	baseline := probe(t, base)
 	if baseline.err != nil {
@@ -316,11 +330,14 @@ var companions = []companion{
 	{"issues.exclude-rules[]", "linters", map[string]any{"path": "probe"}},
 	{"severity.rules[]", "", map[string]any{"linters": []any{"gochecknoinits"}}},
 	{"severity.rules[]", "linters", map[string]any{"severity": "warning"}},
+	{"output.formats[]", "path", map[string]any{"format": "line-number"}},
 }
 
 var siblings = map[string]map[string]any{
 	"linters.settings.nolintlint.allow-no-explanation": {"require-explanation": true},
 	"linters-settings.nolintlint.allow-no-explanation": {"require-explanation": true},
+	"output.print-issued-lines":                        {"formats": []any{map[string]any{"format": "line-number"}}},
+	"output.print-linter-name":                         {"formats": []any{map[string]any{"format": "line-number"}}},
 }
 
 func applySiblings(cfg map[string]any, path string) {

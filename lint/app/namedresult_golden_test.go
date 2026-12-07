@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,14 +20,7 @@ const namedresultSpecRoot = "../rules/namedresult/testdata/spec"
 
 var namedresultDivergences = map[string]string{}
 
-var namedresultFailures = map[string]string{
-	"17-report-error-in-defer-quoted-hex-string": "as bool",
-	"18-report-error-in-defer-yaml-word-yes":     "as bool",
-	"19-report-error-in-defer-a-list":            "as bool",
-	"22-allow-unused-yaml-word-yes":              "as bool",
-	"40-allow-unused-quoted-hex-string":          "as bool",
-	"41-allow-unused-a-list":                     "as bool",
-}
+var namedresultFailures = []string{"17-report-error-in-defer-quoted-hex-string", "18-report-error-in-defer-yaml-word-yes", "19-report-error-in-defer-a-list", "22-allow-unused-yaml-word-yes", "40-allow-unused-quoted-hex-string", "41-allow-unused-a-list"}
 
 type namedresultFinding struct {
 	File    string `json:"file"`
@@ -133,8 +127,8 @@ func TestNamedResultGoldens(t *testing.T) {
 			wantExit, _ := strconv.Atoi(strings.TrimSpace(read("exit")))
 			got, exit, stderr := namedresultRun(t, namedresultMaterialise(t, filepath.Join(abs, name)))
 			same := got == want && exit == wantExit
-			if cause, ok := namedresultFailures[name]; ok && !strings.Contains(stderr, cause) {
-				t.Fatalf("stderr %q does not name the cause %q", stderr, cause)
+			if slices.Contains(namedresultFailures, name) && stderr != read("expected.stderr") {
+				t.Fatalf("stderr %q is not golangci-lint 2.15.0's %q", stderr, read("expected.stderr"))
 			}
 			why, divergent := namedresultDivergences[name]
 			switch {

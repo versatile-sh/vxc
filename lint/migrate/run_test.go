@@ -84,9 +84,9 @@ func TestIssuesExitCodeDecodesAsGolangciLint(t *testing.T) {
 		}
 	}
 	for value, want := range map[string]string{
-		"abc":   `.golangci.yml:6: cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "abc": invalid syntax`,
-		`"2.5"`: `.golangci.yml:6: cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "2.5": invalid syntax`,
-		"[1]":   `.golangci.yml:6: 'run.issues-exit-code' expected type 'int', got unconvertible type '[]interface {}', value: '[1]'`,
+		"abc":   "can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* " + `cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "abc": invalid syntax`,
+		`"2.5"`: "can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* " + `cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "2.5": invalid syntax`,
+		"[1]":   "can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* " + `'run.issues-exit-code' expected type 'int', got unconvertible type '[]interface {}', value: '[1]'`,
 	} {
 		_, err := golangciIn(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: "+value+"\n")
 		if err == nil || err.Error() != want {

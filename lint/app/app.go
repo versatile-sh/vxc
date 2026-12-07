@@ -18,6 +18,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/output"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -485,6 +486,10 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 		return exitCode(err)
 	case errors.Is(err, migrate.ErrNothing):
 		return 1
+	}
+	if ge, ok := errors.AsType[*golangcisettings.Error](err); ok {
+		fmt.Fprint(errOut, ge.Terminated())
+		return configErrorStatus
 	}
 	if ce, ok := errors.AsType[configError](err); ok {
 		fmt.Fprintln(errOut, ce)

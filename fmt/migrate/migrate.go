@@ -12,9 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/BurntSushi/toml"
 	"go.yaml.in/yaml/v3"
@@ -22,6 +20,7 @@ import (
 
 	"github.com/versatile-sh/vxc/fmt/config"
 	kitconfig "github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 )
 
 // ErrNothing is returned when no golangci-lint configuration with formatters is found.
@@ -114,9 +113,7 @@ func migrate(path string, fallback bool) (*Result, error) {
 	if !v2 {
 		settings = f.LintersSettings
 	}
-	if _, err := gciSections(gciSectionsOf(settings), !v2); err != nil {
-		return nil, err
-	}
+	settings = r.golangciSettings(settings, !v2)
 	if v2 {
 		r.Version = "2"
 		for _, name := range f.Formatters.Enable {
@@ -142,9 +139,7 @@ func migrate(path string, fallback bool) (*Result, error) {
 	if len(cfg.Enable) == 0 {
 		return r, nil
 	}
-	if err := r.settings(cfg, settings, filepath.Dir(path), f.Run.Go, r.Version == "1"); err != nil {
-		return nil, err
-	}
+	r.settings(cfg, settings, filepath.Dir(path), f.Run.Go)
 	out, err := render(cfg)
 	if err != nil {
 		return nil, err
@@ -156,15 +151,59 @@ func migrate(path string, fallback bool) (*Result, error) {
 	return r, nil
 }
 
+const ignored = "golangci-lint 2.15.0 ignores it; so does vxfmt"
+
+func (r *Result) golangciSettings(settings map[string]any, v1 bool) map[string]any {
+	out := map[string]any{}
+	for _, name := range sortedKeys(settings) {
+		m, ok := settings[name].(map[string]any)
+		if !ok || !golangcisettings.Formatter(name) {
+			out[name] = settings[name]
+			continue
+		}
+		var unknown []string
+		old := map[string]any{}
+		if v1 {
+			m, unknown = golangcisettings.Declared(golangcisettings.V1, name, m)
+			old = m
+		}
+		kept, dropped := golangcisettings.Declared(golangcisettings.Formatters, name, m)
+		for _, k := range dropped {
+			switch {
+			case !v1:
+				unknown = append(unknown, k)
+			case name == config.GoFumpt && k == "lang-version":
+				r.note("migrated", "settings."+name+"."+k, "golangci-lint migrate drops it and golangci-lint 2.15.0 formats for run.go; so does vxfmt")
+			default:
+				kept[k] = old[k]
+			}
+		}
+		slices.Sort(unknown)
+		for _, k := range unknown {
+			r.note("migrated", "settings."+name+"."+k, ignored)
+		}
+		out[name] = kept
+	}
+	return out
+}
+
+func loadError(err error) error {
+	if de := (*golangcisettings.Error)(nil); errors.As(err, &de) {
+		return &LoadError{Text: de.Error(), Migrate: de.Section == golangcisettings.V1}
+	}
+	return err
+}
+
 func decode(path string, data []byte) (*v2File, error) {
 	var m map[string]any
 	var err error
 	switch {
 	case strings.HasSuffix(path, ".toml"):
 		_, err = toml.NewDecoder(bytes.NewReader(data)).Decode(&m)
+		m = golangcisettings.TOML(m, data)
 	case strings.HasSuffix(path, ".json"):
 		err = json.Unmarshal(data, &m)
-		if v, _ := foldKeys(m)["version"].(string); err == nil && !strings.HasPrefix(v, "2") {
+		if err == nil && !golangcisettings.HasVersion(m) {
 			m = nil
 			err = yaml.Unmarshal(data, &m)
 		}
@@ -174,7 +213,12 @@ func decode(path string, data []byte) (*v2File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	m = foldKeys(m)
+	doc, err := golangcisettings.DecodeConfig(m, golangcisettings.Fmt)
+	if err != nil {
+		return nil, loadError(err)
+	}
+	m = foldKeys(doc)
+	m["version"] = golangcisettings.Version(doc)
 	norm, err := yaml.Marshal(m)
 	if err != nil {
 		return nil, err
@@ -307,8 +351,6 @@ func asStrings(v any) []string {
 	return out
 }
 
-var gciKeys = []string{"sections", "no-inline-comments", "no-prefix-comments", "custom-order", "no-lex-order"}
-
 // LoadError is a configuration golangci-lint 2.15.0 refuses to load. Text is its message; Migrate says golangci-lint
 // migrate reports it, for a version 1 configuration, rather than golangci-lint fmt or run.
 type LoadError struct {
@@ -319,165 +361,33 @@ type LoadError struct {
 // Error returns Text.
 func (e *LoadError) Error() string { return e.Text }
 
-func (r *Result) golangciGci(v any, v1 bool) (any, error) {
+func gciSettings(v any) any {
 	m, ok := v.(map[string]any)
 	if !ok {
-		return v, nil
+		return v
 	}
 	kept := map[string]any{}
-	for _, k := range sortedKeys(m) {
-		switch {
-		case k == "sections":
-			sections, err := gciSections(m[k], v1)
-			if err != nil {
-				return nil, err
-			}
-			if sections != nil {
-				kept[k] = sections
-			}
-		case v1 || slices.Contains(gciKeys, k):
-			kept[k] = m[k]
-		default:
-			r.note("migrated", "settings.gci."+k, "golangci-lint 2.15.0 ignores it; so does vxfmt")
+	for k, e := range m {
+		if k != "sections" {
+			kept[k] = e
+		} else if sections := gciSections(e); sections != nil {
+			kept[k] = sections
 		}
 	}
-	return kept, nil
+	return kept
 }
 
-var gciDefaultSections = []string{"standard", "default"}
-
-func gciSectionsOf(settings map[string]any) any {
-	gci, _ := settings["gci"].(map[string]any)
-	return gci["sections"]
-}
-
-func gciSections(v any, v1 bool) ([]string, error) {
-	var items []any
-	switch x := v.(type) {
-	case nil:
-	case []any:
-		items = x
-	case string:
-		if x != "" {
-			for _, s := range strings.Split(x, ",") {
-				items = append(items, s)
-			}
-		}
-	case map[string]any:
-		if !v1 {
-			x = dropNullLeaves(x)
-		}
-		if len(x) > 0 {
-			items = []any{x}
-		}
-	default:
-		items = []any{x}
+func gciSections(v any) []string {
+	items, _ := v.([]any)
+	out := make([]string, 0, len(items))
+	for _, e := range items {
+		s, _ := e.(string)
+		out = append(out, s)
 	}
-	if len(items) == 0 {
-		return nil, nil
-	}
-	out := slices.Clone(gciDefaultSections)
-	var bad []string
-	for i, e := range items {
-		if i == len(out) {
-			out = append(out, "")
-		}
-		s, ok := weakString(e)
-		if !ok {
-			bad = append(bad, unconvertible(i, e, v1))
-			continue
-		}
-		if e != nil || v1 {
-			out[i] = s
-		}
-	}
-	if len(bad) > 0 {
-		return nil, gciLoadError(bad, v1)
-	}
-	if slices.Contains(out, "") {
-		return nil, nil
-	}
-	return out, nil
-}
-
-func dropNullLeaves(m map[string]any) map[string]any {
-	out := map[string]any{}
-	for k, v := range m {
-		if sub, ok := v.(map[string]any); ok {
-			v = dropNullLeaves(sub)
-			if len(v.(map[string]any)) == 0 {
-				continue
-			}
-		}
-		if v != nil {
-			out[k] = v
-		}
+	if len(out) == 0 || slices.Contains(out, "") {
+		return nil
 	}
 	return out
-}
-
-func unconvertible(i int, v any, v1 bool) string {
-	if v1 {
-		return fmt.Sprintf("'linters-settings.gci.sections[%d]' expected type 'string', got unconvertible type '%s'", i, goType(v))
-	}
-	return fmt.Sprintf("* 'formatters.settings.gci.sections[%d]' expected type 'string', got unconvertible type '%s', value: '%s'", i, goType(v), goValue(v))
-}
-
-func gciLoadError(bad []string, v1 bool) *LoadError {
-	if v1 {
-		return &LoadError{Text: "decoding configuration file: decoding failed due to the following error(s):\n\n" + strings.Join(bad, "\n"), Migrate: true}
-	}
-	slices.Sort(bad)
-	return &LoadError{Text: fmt.Sprintf("can't load config: can't unmarshal config by viper (flags, file): %d error(s) decoding:\n\n%s", len(bad), strings.Join(bad, "\n"))}
-}
-
-var tomlLocal = map[string]struct{ name, layout string }{
-	"date-local":     {"toml.LocalDate", "2006-01-02"},
-	"datetime-local": {"toml.LocalDateTime", "2006-01-02T15:04:05.999999999"},
-	"time-local":     {"toml.LocalTime", "15:04:05.999999999"},
-}
-
-func goType(v any) string {
-	if t, ok := v.(time.Time); ok {
-		if l, ok := tomlLocal[t.Location().String()]; ok {
-			return l.name
-		}
-	}
-	return fmt.Sprintf("%T", v)
-}
-
-func goValue(v any) string {
-	if t, ok := v.(time.Time); ok {
-		if l, ok := tomlLocal[t.Location().String()]; ok {
-			return t.Format(l.layout)
-		}
-	}
-	return fmt.Sprintf("%v", v)
-}
-
-func weakString(v any) (string, bool) {
-	switch x := v.(type) {
-	case nil:
-		return "", true
-	case string:
-		return x, true
-	case []byte:
-		return string(x), true
-	case bool:
-		if x {
-			return "1", true
-		}
-		return "0", true
-	case int:
-		return strconv.Itoa(x), true
-	case int64:
-		return strconv.FormatInt(x, 10), true
-	case uint64:
-		return strconv.FormatUint(x, 10), true
-	case float64:
-		return strconv.FormatFloat(x, 'f', -1, 64), true
-	}
-	return "", false
 }
 
 func remarshal(in, out any) error {
@@ -493,18 +403,11 @@ func remarshal(in, out any) error {
 	return nil
 }
 
-func (r *Result) settings(cfg *config.Config, s map[string]any, dir, goVersion string, v1 bool) error {
+func (r *Result) settings(cfg *config.Config, s map[string]any, dir, goVersion string) {
 	for _, name := range sortedKeys(s) {
 		v := s[name]
 		if !cfg.Enabled(name) {
 			continue
-		}
-		if v1 && name == config.GoImports {
-			if m, ok := v.(map[string]any); ok {
-				if lp, ok := m["local-prefixes"].(string); ok {
-					m["local-prefixes"] = strings.Split(lp, ",")
-				}
-			}
 		}
 		var err error
 		switch name {
@@ -515,14 +418,9 @@ func (r *Result) settings(cfg *config.Config, s map[string]any, dir, goVersion s
 		case config.GoImports:
 			err = remarshal(v, &cfg.Settings.GoImports)
 		case config.Gci:
-			if v, err = r.golangciGci(v, v1); err == nil {
-				err = remarshal(v, &cfg.Settings.Gci)
-			}
+			err = remarshal(gciSettings(v), &cfg.Settings.Gci)
 		case config.Golines:
 			err = remarshal(v, &cfg.Settings.Golines)
-		}
-		if le := (*LoadError)(nil); errors.As(err, &le) {
-			return err
 		}
 		if err != nil {
 			r.note("partial", "settings."+name, err.Error())
@@ -545,7 +443,6 @@ func (r *Result) settings(cfg *config.Config, s map[string]any, dir, goVersion s
 			r.note("migrated", "run.go", "as settings.gofumpt.lang-version")
 		}
 	}
-	return nil
 }
 
 func rootGoVersion(dir string) string {

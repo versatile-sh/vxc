@@ -5,7 +5,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -83,39 +82,7 @@ func TestReadThroughPathModeAbsMatchesGolangciLint(t *testing.T) {
 
 func TestReadThroughSortOrderMatchesGolangciLint(t *testing.T) {
 	comparePositions(t, "default", "sort-order-file", "sort-order-linter", "sort-order-severity", "sort-order-severity-linter-file", "sort-order-severity-rules", "sort-order-file-linter", "sort-order-scalar",
-		"v1-sort-order-file", "v1-sort-order-linter", "v1-sort-results-true")
-}
-
-func TestReadThroughV1PathPrefixMatchesGolangciLintUnsorted(t *testing.T) {
-	peer, err := os.ReadFile(filepath.Join("testdata", "output", "v1-path-prefix.peer"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, errOut, status := runOutputCase(t, "v1-path-prefix")
-	if status != 1 {
-		t.Fatalf("exit status %d, want 1: %s", status, errOut)
-	}
-	want, have := outputPositions(string(peer)), outputPositions(got)
-	slices.Sort(want)
-	slices.Sort(have)
-	if !slices.Equal(have, want) {
-		t.Errorf("positions %v, want golangci-lint 1.64.8's %v (v1 without sort-results keeps the run order, which differs)", have, want)
-	}
-}
-
-func TestReadThroughV1SortOrderWithoutSortResultsExits3(t *testing.T) {
-	peer, err := os.ReadFile(filepath.Join("testdata", "output", "v1-sort-order-nosort.yml.peer"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	const want = "sort-results should be 'true' to use sort-order"
-	if peerStatus(t, string(peer)) != 3 || !strings.Contains(string(peer), want) {
-		t.Fatalf("golangci-lint 1.64.8 did not exit 3 with %q", want)
-	}
-	_, errOut, status := runOutputCase(t, "v1-sort-order-nosort")
-	if status != 3 || !strings.Contains(errOut, want) {
-		t.Fatalf("exit status %d, stderr %q; want 3 and %q", status, errOut, want)
-	}
+		"v1-sort-order-file", "v1-sort-order-linter", "v1-sort-results-true", "v1-sort-order-nosort", "v1-path-prefix")
 }
 
 func TestReadThroughExplicitFormatKeepsVxlintOrder(t *testing.T) {

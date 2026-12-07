@@ -10,3 +10,6 @@ func init() {}
 sub/c/c.go:3:1: don't use `init` function (gochecknoinits)
 func init() {}
 ^
+4 issues:
+* gochecknoinits: 3
+* revive: 1

@@ -115,12 +115,6 @@ Status: no difference in findings; the warning line differs in format.
 
 The `makezero` and `spancheck` ports warn about an unusable option or an unresolved object on stderr through a package writer (`warnings`, `os.Stderr` by default, as in `exhaustive`) instead of slog's default logger. The text is unchanged and each line now starts with the linter name: `makezero: <text>` and `spancheck: <text>`, with no date and no `WARN` level. The `spancheck` regex-flag warning prints its former slog attributes as `regex=<value> err=<value>` at the end of the line.
 
-## v1-staticcheck-scope
-
-Status: a difference of the baseline, not of vxlint; seen by the acceptance harness (`accept/`) on every v1 config.
-
-With a v1 config (no `version: "2"`), vxlint selects linters as `golangci-lint migrate` 2.15.0 writes them, so `staticcheck` runs exactly when the migrated file leaves it on: `disable: [staticcheck]` stops the three families, and a config that enables only `gosimple` or `stylecheck` runs the SA checks too. Inside it, vxlint keeps the meaning that golangci-lint 1.x gave the checks: the SA checks always run, and the S and ST checks run only when the v1 config has `gosimple` or `stylecheck` on. The acceptance baseline cannot run a v1 config on golangci-lint 2.15.0 as it is: it runs `golangci-lint migrate` first. That migration folds `gosimple` and `stylecheck` into v2's `staticcheck`, whose default `checks` (`all` minus ST1000, ST1003, ST1016, ST1020, ST1021 and ST1022) also turn on the other ST checks and the QF quick fixes. On such a config, golangci-lint 2.15.0 reports ST and QF findings that the v1 config never asked for, and vxlint does not report them. `accept/known-differences.jsonl` lists this for each v1 repository it pins, limited to `staticcheck` findings that golangci-lint alone reports and whose message starts with an ST or QF check. A v1 config that enables `stylecheck` (directly or through `enable-all`) keeps the ST checks on in vxlint too, so its entry covers only QF.
-
 ## typecheck-package-race
 
 Status: accepted on 2026-11-28. A nondeterminism of the baseline: golangci-lint 2.15.0 gives different outputs for the same input, and vxlint gives one of them, always.
@@ -190,3 +184,57 @@ Every zerologlint finding has the same text, `must be dispatched by Msg or Send 
 Status: no difference in findings or exit code; the stderr text of a failed analyzer differs.
 
 When a native analyzer fails on a package (it returns an error or panics), `vxlint` and golangci-lint 2.15.0 both print no findings and exit 3. `vxlint` writes `<package>: <analyzer>: <error>` and `1 analyzers failed`; golangci-lint writes its runner log lines (`level=warning msg="[runner] Can't run linter goanalysis_metalinter: ..."` and `level=error msg="Running error: ..."`, with a `[runner] Panic:` line for a panic). The error text itself is the same. Seen with `musttag` when a `functions` entry has an `arg-pos` at or past the arguments of a call (`Func.ArgPos cannot be N: <func> accepts only M argument(s)`) or a negative one (`runtime error: index out of range [-1]`): cases 13, 14, 25, 26 and 32 of `lint/typed/native/musttag/testdata/spec`.
+
+## golangci-version-twins
+
+Status: random in golangci-lint; pinned.
+
+viper 1.12 folds the keys of a golangci-lint config to lower case in map-iteration order. With one lowercase `version` and one other spelling (`Version`, `VERSION`), the other spelling always wins, and vxlint and vxfmt read the version the same way. With two spellings and no lowercase one that disagree (`Version: "1"` and `VERSION: "2"`), golangci-lint 2.15.0 takes either value from run to run. It decodes the whole file as version 2 before it checks the version, so a value it refuses stops it every time, and vxlint and vxfmt refuse it with the same message. When every value decodes, golangci-lint loads the file as version 2 in most runs and refuses `unsupported version of the configuration: "1"` in the others; vxlint and vxfmt read it as version 2 every time. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-empty-literal-collision
+
+Status: deterministic on both sides, an exotic case; pinned.
+
+When a literal empty mapping collides with a nested leaf, such as `linters.settings.dupl.threshold: 5` next to `dupl.threshold: {}` under `settings`, viper 1.12 takes the key path from the nested leaf and its value from the longest literal prefix, the empty mapping, so golangci-lint 2.15.0 refuses the config every time (`expected type 'int', got unconvertible type 'map[string]interface {}', value: 'map[]'`, exit 3). vxlint drops the empty mapping and loads `threshold: 5`. The same holds through a YAML merge key and through a TOML quoted dotted key next to a table. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-mixed-key-mapping
+
+Status: deterministic on both sides, an exotic case already on the main branch before a separate change; pinned.
+
+viper 1.12 casts a YAML mapping with a key that is not a string, such as `settings: {17: ignored, dupl.threshold: 5}`, to a mapping of string keys, so golangci-lint 2.15.0 loads it and names the setting when its value is wrong. vxlint refuses it with `settings must be a mapping`, exit 3. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-case-twins-without-lowercase
+
+Status: random in golangci-lint; pinned.
+
+Two spellings of one settings key in other cases and no lowercase one, such as `Dupl: {threshold: 5}` and `DUPL: {threshold: nope}`, are folded by viper 1.12 in random order: golangci-lint 2.15.0 refused `nope` in 36 of 40 runs and loaded `threshold: 5` in 4. vxlint keeps the spelling last in byte order, `Dupl`, every time. With a lowercase twin, the other spelling wins on both sides. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-scalar-and-dotted-key
+
+Status: random in golangci-lint; pinned.
+
+A scalar and a dotted key under it, such as `dupl: 5` and `dupl.threshold: 9` under `linters.settings`, are merged by viper 1.12 in random order: golangci-lint 2.15.0 loaded the nested value in 19 of 30 runs and refused the scalar (`'linters.settings.dupl' expected a map, got 'int'`) in 11. vxlint lets the longer key win every time, the common outcome. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-toml-dotted-key-table
+
+Status: deterministic on both sides, an exotic case; pinned.
+
+golangci-lint 2.15.0 parses TOML with pelletier/go-toml v2, which refuses a table header over a table that a dotted key already created (`dupl.threshold = 80` under `[linters.settings]`, then `[linters.settings.dupl]`): `toml: table dupl already exists as defined by a dotted key`, exit 3. vxlint and vxfmt parse TOML with BurntSushi/toml, which merges the two, and load the file. A header for another table, such as `[linters.settings.lll]`, loads on both sides. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-v1-schema
+
+Status: deterministic on both sides; pinned.
+
+`golangci-lint migrate` 2.15.0 checks a version 1 config against golangci-lint's v1 JSON Schema after decoding it. The schema refuses any root key it does not list, and its names are case-sensitive, so `LINTERS-SETTINGS`, alone or next to `linters-settings`, stops it with `jsonschema: "" does not validate with "/additionalProperties": additional properties 'LINTERS-SETTINGS' not allowed` and `the configuration contains invalid elements`, exit 3. vxlint does not run that schema: it folds the spelling as viper does and loads the file. The same holds for `version: null` (or an empty `version:`): the schema refuses the `version` key and any v2 key next to it, `golangci-lint migrate --skip-validation` reads the file as version 1, and so does vxlint; golangci-lint run, on the file as it is, refuses `unsupported version of the configuration: ""`. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-toml-time-precision
+
+Status: deterministic on both sides, an exotic case; pinned.
+
+golangci-lint 2.15.0 prints a TOML local date-time in a decoding message with its fraction as each literal spells it: `dupl.threshold = 2020-01-01T03:00:00.050` and `lll.line-length = 2020-01-02T03:00:00.05` print `.050` and `.05`. vxlint and vxfmt keep one precision per clock value, read from the raw text, so both print `.050`; a comment that spells the clock, or a `.0` literal, also changes it. The refusal, the exit code and the order of the messages are the same. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-v1-dotted-root-key
+
+Status: deterministic on both sides, an exotic case; pinned.
+
+A version 1 config with a literal dotted root key, such as `run.tests: nope`, is refused by `golangci-lint migrate` 2.15.0 through its v1 JSON Schema; `golangci-lint migrate --skip-validation` accepts it and the migrated file runs clean. vxlint, vxfmt and `vxc migrate` decode the dotted key as viper does for version 2 and refuse it with the boolean decode error, exit 3. The guard pins the `--skip-validation` path. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.

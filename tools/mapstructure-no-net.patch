@@ -1,0 +1,147 @@
+diff -ruN a/decode_hooks.go b/decode_hooks.go
+--- a/decode_hooks.go
++++ b/decode_hooks.go
+@@ -5,8 +5,6 @@
+ import (
+ 	"encoding"
+ 	"errors"
+-	"fmt"
+-	"net"
+ 	"reflect"
+ 	"strconv"
+ 	"strings"
+@@ -140,50 +138,6 @@
+ 	}
+ }
+ 
+-// StringToIPHookFunc returns a DecodeHookFunc that converts
+-// strings to net.IP
+-func StringToIPHookFunc() DecodeHookFunc {
+-	return func(
+-		f reflect.Type,
+-		t reflect.Type,
+-		data interface{}) (interface{}, error) {
+-		if f.Kind() != reflect.String {
+-			return data, nil
+-		}
+-		if t != reflect.TypeOf(net.IP{}) {
+-			return data, nil
+-		}
+-
+-		// Convert it by parsing
+-		ip := net.ParseIP(data.(string))
+-		if ip == nil {
+-			return net.IP{}, fmt.Errorf("failed parsing ip %v", data)
+-		}
+-
+-		return ip, nil
+-	}
+-}
+-
+-// StringToIPNetHookFunc returns a DecodeHookFunc that converts
+-// strings to net.IPNet
+-func StringToIPNetHookFunc() DecodeHookFunc {
+-	return func(
+-		f reflect.Type,
+-		t reflect.Type,
+-		data interface{}) (interface{}, error) {
+-		if f.Kind() != reflect.String {
+-			return data, nil
+-		}
+-		if t != reflect.TypeOf(net.IPNet{}) {
+-			return data, nil
+-		}
+-
+-		// Convert it by parsing
+-		_, net, err := net.ParseCIDR(data.(string))
+-		return net, err
+-	}
+-}
+-
+ // StringToTimeHookFunc returns a DecodeHookFunc that converts
+ // strings to time.Time.
+ func StringToTimeHookFunc(layout string) DecodeHookFunc {
+diff -ruN a/mapstructure.go b/mapstructure.go
+--- a/mapstructure.go
++++ b/mapstructure.go
+@@ -375,7 +375,7 @@
+ // again.
+ func NewDecoder(config *DecoderConfig) (*Decoder, error) {
+ 	val := reflect.ValueOf(config.Result)
+-	if val.Kind() != reflect.Ptr {
++	if val.Kind() != reflect.Pointer {
+ 		return nil, errors.New("result must be a pointer")
+ 	}
+ 
+@@ -427,7 +427,7 @@
+ 
+ 		// We need to check here if input is a typed nil. Typed nils won't
+ 		// match the "input == nil" below so we check that here.
+-		if inputVal.Kind() == reflect.Ptr && inputVal.IsNil() {
++		if inputVal.Kind() == reflect.Pointer && inputVal.IsNil() {
+ 			input = nil
+ 		}
+ 	}
+@@ -484,7 +484,7 @@
+ 		err = d.decodeStruct(name, input, outVal)
+ 	case reflect.Map:
+ 		err = d.decodeMap(name, input, outVal)
+-	case reflect.Ptr:
++	case reflect.Pointer:
+ 		addMetaKey, err = d.decodePtr(name, input, outVal)
+ 	case reflect.Slice:
+ 		err = d.decodeSlice(name, input, outVal)
+@@ -545,7 +545,7 @@
+ 	// If the input data is a pointer, and the assigned type is the dereference
+ 	// of that exact pointer, then indirect it so that we can assign it.
+ 	// Example: *string to string
+-	if dataVal.Kind() == reflect.Ptr && dataVal.Type().Elem() == val.Type() {
++	if dataVal.Kind() == reflect.Pointer && dataVal.Type().Elem() == val.Type() {
+ 		dataVal = reflect.Indirect(dataVal)
+ 	}
+ 
+@@ -950,7 +950,7 @@
+ 			squash = squash || strings.Index(tagValue[index+1:], "squash") != -1
+ 			if squash {
+ 				// When squashing, the embedded type can be a pointer to a struct.
+-				if v.Kind() == reflect.Ptr && v.Elem().Kind() == reflect.Struct {
++				if v.Kind() == reflect.Pointer && v.Elem().Kind() == reflect.Struct {
+ 					v = v.Elem()
+ 				}
+ 
+@@ -1027,7 +1027,7 @@
+ 			reflect.Func,
+ 			reflect.Interface,
+ 			reflect.Map,
+-			reflect.Ptr,
++			reflect.Pointer,
+ 			reflect.Slice:
+ 			isNil = v.IsNil()
+ 		}
+@@ -1309,7 +1309,7 @@
+ 		for i := 0; i < structType.NumField(); i++ {
+ 			fieldType := structType.Field(i)
+ 			fieldVal := structVal.Field(i)
+-			if fieldVal.Kind() == reflect.Ptr && fieldVal.Elem().Kind() == reflect.Struct {
++			if fieldVal.Kind() == reflect.Pointer && fieldVal.Elem().Kind() == reflect.Struct {
+ 				// Handle embedded struct pointers as embedded structs.
+ 				fieldVal = fieldVal.Elem()
+ 			}
+@@ -1495,7 +1495,7 @@
+ 		return v.Uint() == 0
+ 	case reflect.Float32, reflect.Float64:
+ 		return v.Float() == 0
+-	case reflect.Interface, reflect.Ptr:
++	case reflect.Interface, reflect.Pointer:
+ 		return v.IsNil()
+ 	}
+ 	return false
+@@ -1530,7 +1530,7 @@
+ }
+ 
+ func dereferencePtrToStructIfNeeded(v reflect.Value, tagName string) reflect.Value {
+-	if v.Kind() != reflect.Ptr || v.Elem().Kind() != reflect.Struct {
++	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
+ 		return v
+ 	}
+ 	deref := v.Elem()

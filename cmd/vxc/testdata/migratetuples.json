@@ -1,0 +1,95 @@
+[
+ {
+  "name": "values",
+  "file": ".golangci.yml",
+  "config": "run:\n  tests: nope\nlinters:\n  disable-all: true\n  enable: [gofmt]\nlinters-settings:\n  gofmt:\n    simplify: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.tests' cannot parse value as 'bool': strconv.ParseBool: invalid syntax\n'linters-settings.gofmt.simplify' cannot parse value as 'bool': strconv.ParseBool: invalid syntax\n"
+ },
+ {
+  "name": "empty-mapping",
+  "file": ".golangci.yml",
+  "config": "run:\n  tests: {}\n  timeout: []\nlinters-settings:\n  dupl:\n    threshold: x\nissues:\n  max-issues-per-linter: z\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.timeout' expected type 'time.Duration', got unconvertible type '[]interface {}'\n'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}'\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n'issues.max-issues-per-linter' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "empty-mapping-toml",
+  "file": ".golangci.toml",
+  "config": "[run]\ntests = {}\ntimeout = []\n[linters-settings.dupl]\nthreshold = \"x\"\n[issues]\nmax-issues-per-linter = \"z\"\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.timeout' expected type 'time.Duration', got unconvertible type '[]interface {}'\n'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}'\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n'issues.max-issues-per-linter' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "empty-mapping-json",
+  "file": ".golangci.json",
+  "config": "{\"run\": {\"tests\": {}, \"timeout\": []}, \"linters-settings\": {\"dupl\": {\"threshold\": \"x\"}}, \"issues\": {\"max-issues-per-linter\": \"z\"}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.timeout' expected type 'time.Duration', got unconvertible type '[]interface {}'\n'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}'\n'linters-settings.dupl.threshold' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n'issues.max-issues-per-linter' cannot parse value as 'int': strconv.ParseInt: invalid syntax\n"
+ },
+ {
+  "name": "settings-not-a-mapping",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [errcheck]\nlinters-settings: 5\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'linters-settings' expected a map or struct, got \"int\"\n"
+ },
+ {
+  "name": "root-only",
+  "file": ".golangci.yml",
+  "config": "run:\n  tests: nope\nlinters:\n  disable-all: true\n  enable: [errcheck]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.tests' cannot parse value as 'bool': strconv.ParseBool: invalid syntax\n"
+ },
+ {
+  "name": "v2-formatters-enable-space-after-comma",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: \"gofmt, goimports\"\n",
+  "peer": "run",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config:  goimports is not a formatter\nThe command is terminated due to an error: can't load config:  goimports is not a formatter\n"
+ },
+ {
+  "name": "v2-formatters-enable-number",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[linters]\ndefault = \"none\"\n[formatters]\nenable = 9\n",
+  "peer": "run",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: 9 is not a formatter\nThe command is terminated due to an error: can't load config: 9 is not a formatter\n"
+ },
+ {
+  "name": "v2-modules-download-mode",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"run\": {\"modules-download-mode\": \"nope\"}, \"linters\": {\"default\": \"none\", \"enable\": [\"errcheck\"]}}\n",
+  "peer": "run",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: invalid modules download path nope, only (mod|readonly|vendor) allowed\nThe command is terminated due to an error: can't load config: invalid modules download path nope, only (mod|readonly|vendor) allowed\n"
+ },
+ {
+  "name": "v2-unknown-disabled-linter",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  disable: \"errcheck, govet\"\n",
+  "peer": "run",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: unknown linters: ' govet', run 'golangci-lint help linters' to see the list of supported linters\nThe command is terminated due to an error: unknown linters: ' govet', run 'golangci-lint help linters' to see the list of supported linters\n"
+ },
+ {
+  "name": "v2-version-false",
+  "file": ".golangci.yml",
+  "config": "version: false\nlinters:\n  default: none\n  enable: [errcheck]\n",
+  "peer": "run",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ }
+]

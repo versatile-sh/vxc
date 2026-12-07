@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -25,11 +26,7 @@ var declgroupsDivergences = map[string]string{
 
 var declgroupsRenderLimit = "the golden compares findings (file, line, column, message, order) and the exit code, rendered from vxlint's JSON output by declgroupsRender into the peer's text shape (no column when it is 0, a ' (grouper)' suffix); vxlint's own text format differs from the peer's there (a ':0' column and no linter suffix), tracked by #534 and #533, so no case here compares the real text bytes; a //line directive that names no column shows it"
 
-var declgroupsFailures = map[string]string{
-	"32-config-yes":            "as bool",
-	"33-config-list":           "as bool",
-	"34-config-scalar-section": "must be a mapping",
-}
+var declgroupsFailures = []string{"32-config-yes", "33-config-list", "34-config-scalar-section"}
 
 var declgroupsSameIssues = map[string]bool{"12-all-on": true, "14-tie-large": true, "22-line-directive": true}
 
@@ -147,8 +144,8 @@ func TestDeclGroupsGoldens(t *testing.T) {
 			wantExit, _ := strconv.Atoi(strings.TrimSpace(read("exit")))
 			got, exit, stderr := declgroupsRun(t, declgroupsMaterialise(t, filepath.Join(abs, name)))
 			same := got == want && exit == wantExit
-			if cause, ok := declgroupsFailures[name]; ok && !strings.Contains(stderr, cause) {
-				t.Fatalf("stderr %q does not name the cause %q", stderr, cause)
+			if slices.Contains(declgroupsFailures, name) && stderr != read("expected.stderr") {
+				t.Fatalf("stderr %q is not golangci-lint 2.15.0's %q", stderr, read("expected.stderr"))
 			}
 			why, divergent := declgroupsDivergences[name]
 			switch {

@@ -362,10 +362,10 @@ func TestMigrateDecodesGciSectionsOntoTheDefaultListAsGolangciLintDoes(t *testin
 		"[default, standard, null]":         nil,
 		`[""]`:                              nil,
 		`[bogus, ""]`:                       nil,
-		"[]":                                nil,
+		"[]":                                {"standard", "default"},
 		"~":                                 nil,
 		"{}":                                nil,
-		`""`:                                nil,
+		`""`:                                {"standard", "default"},
 		"default":                           {"default", "default"},
 		`"default,standard"`:                {"default", "standard"},
 		`"prefix(example.com),default,dot"`: {"prefix(example.com)", "default", "dot"},
@@ -421,6 +421,13 @@ func TestMigrateRefusesGciSectionsGolangciLintCannotLoad(t *testing.T) {
 		v1GciSections + "{a: null}":    v1 + "'linters-settings.gci.sections[0]' expected type 'string', got unconvertible type 'map[string]interface {}'",
 		v1GciSections + "[2020-01-02]": v1 + "'linters-settings.gci.sections[0]' expected type 'string', got unconvertible type 'time.Time'",
 		"version: \"2\"\nformatters:\n  enable: [gofmt]\n  settings:\n    gci:\n      sections: [2020-01-02]": viper + "1 error(s) decoding:\n\n* 'formatters.settings.gci.sections[0]' expected type 'string', got unconvertible type 'time.Time', value: '2020-01-02 00:00:00 +0000 UTC'",
+		"version: \"2\"\nformatters:\n  enable: [gofmt]\n  settings: 5":                                       viper + "1 error(s) decoding:\n\n* 'formatters.settings' expected a map, got 'int'",
+		"version: \"2\"\nformatters: 5":                                                         viper + "1 error(s) decoding:\n\n* 'formatters' expected a map, got 'int'",
+		"version: \"2\"\nlinters: [a]\nformatters:\n  enable: [gofmt]":                          viper + "1 error(s) decoding:\n\n* 'linters' expected a map, got 'slice'",
+		"version: \"2\"\nformatters.enable: [gofmt]\nformatters.settings.gofmt.simplify: maybe": viper + "1 error(s) decoding:\n\n* cannot parse 'formatters.settings.gofmt.simplify' as bool: strconv.ParseBool: parsing \"maybe\": invalid syntax",
+		"version: \"2\"\nlinters:\n  settings:\n    dupl:\n      threshold: nope\nformatters:\n  enable: [gofmt]\n  settings:\n    golines:\n      max-len: wide": viper + "2 error(s) decoding:\n\n" +
+			"* cannot parse 'formatters.settings.golines.max-len' as int: strconv.ParseInt: parsing \"wide\": invalid syntax\n" +
+			"* cannot parse 'linters.settings.dupl.threshold' as int: strconv.ParseInt: parsing \"nope\": invalid syntax",
 	} {
 		dir := t.TempDir()
 		write(t, dir, ".golangci.yml", in+"\n")
@@ -462,6 +469,50 @@ func TestMigrateCarriesGolangciLintsStandardTable(t *testing.T) {
 		cfg, err := config.Parse([]byte(res.Config))
 		if err != nil || !cfg.Settings.Gci.GolangciStandard {
 			t.Errorf("%s: the migrated config must keep golangci-lint's standard table:\n%s%v", in, res.Config, err)
+		}
+	}
+}
+
+func TestMigrateV1LoadsTheSettingsGolangciLintMigrateRewrites(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".golangci.yml", "linters:\n  disable-all: true\n  enable: [gofmt, forbidigo]\nlinters-settings:\n  forbidigo:\n    forbid:\n      - ^x$\n      - p: a\n        msg: b\n"+
+		"  stylecheck:\n    checks: [ST1003]\n    initialisms: [ACL]\n  gosimple:\n    checks: [\"*\"]\n  staticcheck:\n    checks: [SA1000]\n  misspell:\n    ignore-words: [someword]\n"+
+		"  goconst:\n    ignore-tests: true\n  tagliatelle:\n    case:\n      overrides:\n        - pkg: a\n          rules: {json: snake}\n")
+	res, err := migrate.Migrate(migrate.Find(dir))
+	if err != nil {
+		t.Fatalf("golangci-lint migrate rewrites these version 1 settings and golangci-lint 2.15.0 loads the result: %v", err)
+	}
+	if !slices.Equal(res.Migrated(), []string{"gofmt"}) {
+		t.Errorf("migrated %v, want gofmt", res.Migrated())
+	}
+}
+
+func TestMigrateReadsFormattersEnableAsTheBoundFlagOfGolangciLintFmt(t *testing.T) {
+	migrated := func(in string) (*migrate.Result, error) {
+		dir, name := t.TempDir(), ".golangci.yml"
+		if strings.HasPrefix(in, "{") {
+			name = ".golangci.json"
+		}
+		write(t, dir, name, in)
+		return migrate.MigrateFmt(migrate.Find(dir))
+	}
+	for in, same := range map[string]string{
+		"version: \"2\"\nformatters:\n  enable: {}\n":                "version: \"2\"\nformatters:\n  enable: []\n",
+		"version: \"2\"\nformatters:\n  enable: gofmt\n":             "version: \"2\"\nformatters:\n  enable: [gofmt]\n",
+		"version: \"2\"\nformatters:\n  enable: \"gofmt,gofumpt\"\n": "version: \"2\"\nformatters:\n  enable: [gofmt, gofumpt]\n",
+		"{\"version\": 2, \"formatters\": {\"enable\": [\"gofumpt\"], \"settings\": {\"gofumpt\": {\"extra-rules\": \"no\", \"extra-rules\": true}}}}\n": "version: \"2\"\nformatters:\n  enable: [gofumpt]\n  settings:\n    gofumpt:\n      extra-rules: true\n",
+		"version: \"2\"\nformatters:\n  enable: [gofmt]\n  settings:\n    gofmt:\n      rewrite-rules: [{Pattern: \"interface{}\", Replacement: any}]\n": "version: \"2\"\nformatters:\n  enable: [gofmt]\n  settings:\n    gofmt:\n      rewrite-rules: [{pattern: \"interface{}\", replacement: any}]\n",
+	} {
+		got, err := migrated(in)
+		if err != nil {
+			t.Fatalf("%s: golangci-lint 2.15.0 fmt loads it, vxfmt refuses it: %v", in, err)
+		}
+		want, err := migrated(same)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Config != want.Config {
+			t.Errorf("%s: golangci-lint 2.15.0 fmt reads it as\n%s\nvxfmt migrated\n%s\nwant\n%s", in, same, got.Config, want.Config)
 		}
 	}
 }

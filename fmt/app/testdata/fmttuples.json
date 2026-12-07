@@ -1,0 +1,282 @@
+[
+ {
+  "name": "enable-comma-list",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nformatters:\n  enable: \"gofmt,goimports\"\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "enable-comma-list-toml",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[formatters]\nenable = \"gofmt,goimports\"\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "enable-comma-list-json",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"formatters\": {\"enable\": \"gofmt,goimports\"}}\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "enable-space-after-comma",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nformatters:\n  enable: \"gofmt, goimports\"\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config:  goimports is not a formatter\nThe command is terminated due to an error: can't load config:  goimports is not a formatter\n"
+ },
+ {
+  "name": "enable-space-after-comma-toml",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[formatters]\nenable = \"gofmt, goimports\"\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config:  goimports is not a formatter\nThe command is terminated due to an error: can't load config:  goimports is not a formatter\n"
+ },
+ {
+  "name": "enable-space-after-comma-json",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"formatters\": {\"enable\": \"gofmt, goimports\"}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config:  goimports is not a formatter\nThe command is terminated due to an error: can't load config:  goimports is not a formatter\n"
+ },
+ {
+  "name": "enable-dotted-mixed-case-key",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nFormatters.Enable: \"gofmt, goimports\"\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config:  goimports is not a formatter\nThe command is terminated due to an error: can't load config:  goimports is not a formatter\n"
+ },
+ {
+  "name": "enable-unknown-name",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nformatters:\n  enable: bogus\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: bogus is not a formatter\nThe command is terminated due to an error: can't load config: bogus is not a formatter\n"
+ },
+ {
+  "name": "enable-unknown-name-in-a-list",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nformatters:\n  enable: [gofmt, bogus]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: bogus is not a formatter\nThe command is terminated due to an error: can't load config: bogus is not a formatter\n"
+ },
+ {
+  "name": "enable-number",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nformatters:\n  enable: 9\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: 9 is not a formatter\nThe command is terminated due to an error: can't load config: 9 is not a formatter\n"
+ },
+ {
+  "name": "enable-empty-mapping",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nformatters:\n  enable: {}\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{[]int{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "formatter-in-linters-enable",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  enable: [gofmt]\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: gofmt is a formatter\nThe command is terminated due to an error: can't load config: gofmt is a formatter\n"
+ },
+ {
+  "name": "typecheck-in-linters-disable",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  disable: [typecheck]\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: typecheck is not a linter, it cannot be enabled or disabled\nThe command is terminated due to an error: can't load config: typecheck is not a linter, it cannot be enabled or disabled\n"
+ },
+ {
+  "name": "empty-root-mappings",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nrun: {}\noutput: {}\nlinters: {}\nformatters: {}\nissues: {}\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{[]int{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "version-twins-with-a-refused-setting",
+  "file": ".golangci.yml",
+  "config": "Version: \"1\"\nVERSION: \"2\"\nformatters:\n  enable: [gofmt]\n  settings:\n    gofmt:\n      simplify: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'formatters.settings.gofmt.simplify' as bool: strconv.ParseBool: parsing \"nope\": invalid syntax\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* cannot parse 'formatters.settings.gofmt.simplify' as bool: strconv.ParseBool: parsing \"nope\": invalid syntax\n"
+ },
+ {
+  "name": "version-1-declared",
+  "file": ".golangci.yml",
+  "config": "version: \"1\"\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "version-2-point-0",
+  "file": ".golangci.yml",
+  "config": "version: \"2.0\"\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"2.0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"2.0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "json-duplicate-version-last-one",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"version\": \"1\", \"formatters\": {\"enable\": [\"gofmt\"]}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "toml-offset-date-time-in-a-message",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[formatters]\nenable = [\"golines\"]\n[formatters.settings.golines]\nmax-len = 2020-01-01T03:00:00.050+00:00\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'formatters.settings.golines.max-len' expected type 'int', got unconvertible type 'time.Time', value: '2020-01-01 03:00:00.05 +0000 UTC'\nThe command is terminated due to an error: can't load config: can't unmarshal config by viper (flags, file): 1 error(s) decoding:\n\n* 'formatters.settings.golines.max-len' expected type 'int', got unconvertible type 'time.Time', value: '2020-01-01 03:00:00.05 +0000 UTC'\n"
+ },
+ {
+  "name": "v1-whole-document-empty-mapping",
+  "file": ".golangci.yml",
+  "config": "run:\n  tests: {}\n  timeout: []\nlinters:\n  disable-all: true\n  enable: [gofmt]\nlinters-settings:\n  gofmt:\n    simplify: nope\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "The command is terminated due to an error: decoding configuration file: decoding failed due to the following error(s):\n\n'run.timeout' expected type 'time.Duration', got unconvertible type '[]interface {}'\n'run.tests' expected type 'bool', got unconvertible type 'map[string]interface {}'\n'linters-settings.gofmt.simplify' cannot parse value as 'bool': strconv.ParseBool: invalid syntax\n"
+ },
+ {
+  "name": "v1-empty-root-mappings",
+  "file": ".golangci.yml",
+  "config": "run: {}\noutput: {}\nlinters: {}\nlinters-settings: {}\nissues: {}\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{[]int{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "modules-download-mode-before-a-bad-formatter",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nrun:\n  modules-download-mode: nope\nformatters:\n  enable: [gofmt, bogus]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: invalid modules download path nope, only (mod|readonly|vendor) allowed\nThe command is terminated due to an error: can't load config: invalid modules download path nope, only (mod|readonly|vendor) allowed\n"
+ },
+ {
+  "name": "sort-order-repeated",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\noutput:\n  sort-order: [file, file]\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: the sort-order name \"file\" is repeated several times\nThe command is terminated due to an error: can't load config: the sort-order name \"file\" is repeated several times\n"
+ },
+ {
+  "name": "sort-order-unknown",
+  "file": ".golangci.toml",
+  "config": "version = \"2\"\n[output]\nsort-order = [\"size\"]\n[formatters]\nenable = [\"gofmt\"]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported sort-order name \"size\"\nThe command is terminated due to an error: can't load config: unsupported sort-order name \"size\"\n"
+ },
+ {
+  "name": "path-mode-unknown",
+  "file": ".golangci.json",
+  "config": "{\"version\": \"2\", \"output\": {\"path-mode\": \"rel\"}, \"formatters\": {\"enable\": [\"gofmt\"]}}\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported output path mode \"rel\"\nThe command is terminated due to an error: can't load config: unsupported output path mode \"rel\"\n"
+ },
+ {
+  "name": "relative-path-mode-unknown",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nrun:\n  relative-path-mode: zz\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: get base path: unknown relative path mode: zz\nThe command is terminated due to an error: can't load config: get base path: unknown relative path mode: zz\n"
+ },
+ {
+  "name": "exclusion-rule-regex",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  exclusions:\n    rules: [{path: \"(\", linters: [errcheck]}]\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: error in exclude rule #0: invalid path regex: error parsing regexp: missing closing ): `(`\nThe command is terminated due to an error: can't load config: error in exclude rule #0: invalid path regex: error parsing regexp: missing closing ): `(`\n"
+ },
+ {
+  "name": "exclusion-preset",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  exclusions:\n    presets: [x]\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: invalid preset: x\nThe command is terminated due to an error: can't load config: invalid preset: x\n"
+ },
+ {
+  "name": "severity-rule-without-default",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nseverity:\n  rules: [{linters: [errcheck], severity: low}]\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: can't set severity rule option: no default severity defined\nThe command is terminated due to an error: can't load config: can't set severity rule option: no default severity defined\n"
+ },
+ {
+  "name": "severity-rule-path-and-path-except",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nseverity:\n  default: low\n  rules: [{path: a, path-except: b, severity: high}]\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: error in severity rule #0: path and path-except should not be set at the same time\nThe command is terminated due to an error: can't load config: error in severity rule #0: path and path-except should not be set at the same time\n"
+ },
+ {
+  "name": "version-true",
+  "file": ".golangci.yml",
+  "config": "version: true\nformatters:\n  enable: [gofmt]\n",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "Error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"1\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "exclusion-rule-ignored-dotted-key",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  exclusions:\n    rules:\n      - linters: [errcheck]\n        path: foo\n        path.ignore: shallow\nformatters:\n  enable: [gofmt]\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "severity-rule-ignored-dotted-key",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nseverity:\n  default: error\n  rules:\n    - linters: [errcheck]\n      severity: warning\n      severity.ignore: shallow\nformatters:\n  enable: [gofmt]\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "exclusion-rule-exact-name-wins",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  exclusions:\n    rules:\n      - linters: [errcheck]\n        path: \"^generated\"\n        Path: \"[\"\nformatters:\n  enable: [gofmt]\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{{1}}\n",
+  "stderr": ""
+ },
+ {
+  "name": "v1-gofmt",
+  "file": ".golangci.yml",
+  "config": "linters:\n  disable-all: true\n  enable: [gofmt]\n",
+  "exit": 1,
+  "stdout": "diff a.go.orig a.go\n--- a.go.orig\n+++ a.go\n@@ -1,3 +1,3 @@\n package m\n \n-var a=[][]int{[]int{1}}\n+var a = [][]int{{1}}\n",
+  "stderr": ""
+ }
+]

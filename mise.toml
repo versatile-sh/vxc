@@ -96,7 +96,7 @@ run = "go test -count=1 -run 'TestDebugCallsCostNothingOff|TestOffCostCheck|Test
 
 [tasks.directives]
 description = "Fail on any nolint or nosemgrep directive comment outside testdata and the upstream code tools/vendor-revive.sh and tools/vendor-analyzers.sh generate"
-run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdata/*' ':!*_test.go' ':!lint/host/revive/internal/revive/*' ':!lint/host/internal/upstream/*' '''
+run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdata/*' ':!*_test.go' ':!lint/host/revive/internal/revive/*' ':!lint/host/internal/upstream/*' ':!kit/golangcisettings/internal/upstream/*' '''
 
 [tasks.test]
 description = "Race tests of every module through vxtest --all, the full suite without selection (the parser's include the check that its generated code is current), then the committed fuzz corpus of the doccomment rule, the scanner, the vxfmt pipeline and the parser against go/parser (seeds and testdata/fuzz only, no random exploration: that is mise run fuzz)"
@@ -250,7 +250,7 @@ dir = "tools/rust/treesitter-probe"
 run = ["cargo fmt --check", "cargo clippy --release -- -D warnings", "cargo build --release"]
 
 [tasks.semgrep]
-description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream; tools/*.patch are excluded because they are diffs of that vendored upstream code (gosec's G101 secret patterns read as secrets); lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report"
+description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream, and kit/golangcisettings/internal/upstream because it is mapstructure's code as golangci-lint runs it; tools/*.patch are excluded because they are diffs of that vendored upstream code (gosec's G101 secret patterns read as secrets); lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report"
 run = """
 semgrep scan --metrics=off --disable-version-check --error --severity WARNING --severity ERROR \
   --config p/default --config p/secrets --config p/golang --config p/rust \
@@ -259,6 +259,7 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
   --exclude-rule go.lang.security.audit.crypto.math_random.math-random-used \
   --exclude lint/host/revive/internal/revive \
   --exclude lint/host/internal/upstream \
+  --exclude kit/golangcisettings/internal/upstream \
   --exclude 'tools/*.patch' \
   --exclude lint/typed/native/testdata \
   --exclude 'lint/typed/native/*/testdata' \

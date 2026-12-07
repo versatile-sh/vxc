@@ -25,20 +25,26 @@ type GolangciIssue struct {
 // GolangciFormats lists the output.formats names WriteGolangciFormat renders.
 var GolangciFormats = []string{"checkstyle", "code-climate", "json", "junit-xml", "sarif", "tab", "teamcity"}
 
-// WriteGolangciFormat renders the issues, already in order, in the named golangci-lint format. enabled names the
-// linters that ran, for the json report.
-func WriteGolangciFormat(w io.Writer, name string, issues []GolangciIssue, enabled []string) error {
+// GolangciFormatOptions are the printer options of one output.formats entry: Enabled names the linters that ran, for
+// the json report; HideLinterName is tab's print-linter-name: false; Extended is junit-xml's extended: true.
+type GolangciFormatOptions struct {
+	Enabled                  []string
+	HideLinterName, Extended bool
+}
+
+// WriteGolangciFormat renders the issues, already in order, in the named golangci-lint format.
+func WriteGolangciFormat(w io.Writer, name string, issues []GolangciIssue, opts GolangciFormatOptions) error {
 	switch name {
 	case "tab":
-		return golangciTab(w, issues)
+		return golangciTab(w, issues, !opts.HideLinterName)
 	case "checkstyle":
 		return golangciCheckstyle(w, issues)
 	case "code-climate":
 		return golangciCodeClimate(w, issues)
 	case "json":
-		return golangciJSON(w, issues, enabled)
+		return golangciJSON(w, issues, opts.Enabled)
 	case "junit-xml":
-		return golangciJUnit(w, issues)
+		return golangciJUnit(w, issues, opts.Extended)
 	case "sarif":
 		return golangciSarif(w, issues)
 	case "teamcity":
@@ -54,11 +60,15 @@ func issuePos(i GolangciIssue) string {
 	return i.File + ":" + strconv.Itoa(i.Line) + ":" + strconv.Itoa(i.Column)
 }
 
-func golangciTab(w io.Writer, issues []GolangciIssue) error {
+func golangciTab(w io.Writer, issues []GolangciIssue, linterName bool) error {
 	var buf bytes.Buffer
 	tw := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
 	for _, i := range issues {
-		fmt.Fprintf(tw, "%s\t%s\t%s\n", issuePos(i), i.Linter, i.Text)
+		if linterName {
+			fmt.Fprintf(tw, "%s\t%s\t%s\n", issuePos(i), i.Linter, i.Text)
+		} else {
+			fmt.Fprintf(tw, "%s\t%s\n", issuePos(i), i.Text)
+		}
 	}
 	if err := tw.Flush(); err != nil {
 		return err
@@ -190,7 +200,7 @@ func golangciJSON(w io.Writer, issues []GolangciIssue, enabled []string) error {
 	return json.NewEncoder(w).Encode(doc)
 }
 
-func golangciJUnit(w io.Writer, issues []GolangciIssue) error {
+func golangciJUnit(w io.Writer, issues []GolangciIssue, extended bool) error {
 	bw := bufio.NewWriter(w)
 	fmt.Fprint(bw, "<testsuites>")
 	files, groups := byFile(issues)
@@ -202,7 +212,7 @@ func golangciJUnit(w io.Writer, issues []GolangciIssue) error {
 		fmt.Fprintf(bw, "  <testsuite name=\"%s\" tests=\"%d\" errors=\"0\" failures=\"%d\">\n", html.EscapeString(f), len(g), len(g))
 		for _, i := range g {
 			pos := issuePos(i)
-			fmt.Fprintf(bw, "    <testcase name=\"%s\" classname=\"%s\">\n", html.EscapeString(i.Linter), html.EscapeString(pos))
+			fmt.Fprintf(bw, "    <testcase name=\"%s\" classname=\"%s\"%s>\n", html.EscapeString(i.Linter), html.EscapeString(pos), junitPlace(i, extended))
 			fmt.Fprintf(bw, "      <failure message=\"%s\" type=\"\"><![CDATA[%s: %s\nCategory: %s\nFile: %s\nLine: %d\nDetails: %s]]></failure>\n",
 				html.EscapeString(pos+": "+i.Text), i.Severity, i.Text, i.Linter, i.File, i.Line, i.Source)
 			fmt.Fprint(bw, "    </testcase>\n")
@@ -211,6 +221,17 @@ func golangciJUnit(w io.Writer, issues []GolangciIssue) error {
 	}
 	fmt.Fprint(bw, "</testsuites>")
 	return bw.Flush()
+}
+
+func junitPlace(i GolangciIssue, extended bool) string {
+	var out string
+	if extended && i.File != "" {
+		out += fmt.Sprintf(" file=\"%s\"", html.EscapeString(i.File))
+	}
+	if extended && i.Line != 0 {
+		out += fmt.Sprintf(" line=\"%d\"", i.Line)
+	}
+	return out
 }
 
 type gcSarifDoc struct {
