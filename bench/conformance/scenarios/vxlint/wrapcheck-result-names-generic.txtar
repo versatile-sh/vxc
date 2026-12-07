@@ -3,7 +3,7 @@ peers: golangci-lint
 category: finding
 tags: wrapcheck read-through
 class: vxlint=findings golangci-lint=findings
-summary: unwrapped errors from generic functions of another module: a free function with one or several type parameters, methods of a generic type and a range over a type parameter whose type set is a func all print the compiler's #rv1 result names, and a non-generic call beside them does not
+summary: unwrapped errors from generic functions of another module: a free function with one or several type parameters, methods of a generic type and a range over a type parameter whose core type is a func, directly or through embedded, aliased, nested, union and intersected constraints, all print the compiler's #rv1 result names; a non-generic call beside them, and a range over a type parameter whose constraint intersects the func term away, directly or through nested aliases, do not
 -- go.mod --
 module example.com/m
 
@@ -80,6 +80,133 @@ func Slice[E any](s []E) error {
 	}
 	return nil
 }
+
+type Yield interface{ ~func(func(int) bool) }
+
+type Outer interface{ Yield }
+
+type OuterAlias = Outer
+
+type Deep interface{ OuterAlias }
+
+type Shape[T any] interface{ ~func(func(T) bool) }
+
+type Embedded[T any] interface{ Shape[T] }
+
+type EmbeddedAlias[T any] = Embedded[T]
+
+type Either interface{ Yield | ~func(func(int) bool) }
+
+func Nested[S Outer](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func NestedAlias[S OuterAlias](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func Deeper[S Deep](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func Generic[S Embedded[T], T any](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func GenericAlias[S EmbeddedAlias[T], T any](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func Unioned[S Either](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func Inline[S interface{ Outer }](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+type WithFunc interface {
+	~func(func(int) bool) | ~[]int
+}
+
+type OnlySlice interface {
+	WithFunc
+	~[]int
+}
+
+type OnlySliceAlias = OnlySlice
+
+type DeepSlice interface{ OnlySliceAlias }
+
+type TwoUnions interface {
+	~func(func(int) bool) | ~[]int
+	~[]int | ~string
+}
+
+type KeepsFunc interface {
+	WithFunc
+	~func(func(int) bool) | ~string
+}
+
+type KeepsFuncAlias = KeepsFunc
+
+type DeepFunc interface{ KeepsFuncAlias }
+
+func Both[S OnlySlice](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func BothDeep[S DeepSlice](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func Unions[S TwoUnions](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func Kept[S KeepsFunc](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
+
+func KeptDeep[S DeepFunc](s S) error {
+	for range s {
+		return errBad
+	}
+	return nil
+}
 -- a.go --
 package m
 
@@ -111,4 +238,52 @@ func F(s func(func(int) bool)) error {
 
 func G() error {
 	return dep.Slice([]int{1})
+}
+
+func H(s func(func(int) bool)) error {
+	return dep.Nested(s)
+}
+
+func I(s func(func(int) bool)) error {
+	return dep.NestedAlias(s)
+}
+
+func J(s func(func(int) bool)) error {
+	return dep.Deeper(s)
+}
+
+func K(s func(func(int) bool)) error {
+	return dep.Generic(s)
+}
+
+func L(s func(func(int) bool)) error {
+	return dep.GenericAlias(s)
+}
+
+func M(s func(func(int) bool)) error {
+	return dep.Unioned(s)
+}
+
+func N(s func(func(int) bool)) error {
+	return dep.Inline(s)
+}
+
+func O() error {
+	return dep.Both([]int{1})
+}
+
+func P() error {
+	return dep.BothDeep([]int{1})
+}
+
+func Q() error {
+	return dep.Unions([]int{1})
+}
+
+func R(s func(func(int) bool)) error {
+	return dep.Kept(s)
+}
+
+func S(s func(func(int) bool)) error {
+	return dep.KeptDeep(s)
 }

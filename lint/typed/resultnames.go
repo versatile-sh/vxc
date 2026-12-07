@@ -1,13 +1,12 @@
 package typed
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"go/types"
-	"os"
-	"path/filepath"
 	"slices"
 	"sync"
 
@@ -26,7 +25,6 @@ type resultNameMemo struct {
 
 type resultNameFile struct {
 	once  sync.Once
-	ast   *ast.File
 	cands map[string]bool
 }
 
@@ -62,7 +60,7 @@ func positionKey(p token.Position) string {
 	return fmt.Sprintf("%s:%d:%d", p.Filename, p.Line, p.Column)
 }
 
-func (n *node) resultNameFile(name string) *resultNameFile {
+func (n *node) resultNameFiles() map[string]*resultNameFile {
 	n.rv.init.Do(func() {
 		n.rv.fset = token.NewFileSet()
 		n.rv.files = map[string]*resultNameFile{}
@@ -70,26 +68,51 @@ func (n *node) resultNameFile(name string) *resultNameFile {
 			n.rv.files[f] = &resultNameFile{}
 		}
 	})
-	f := n.rv.files[name]
+	return n.rv.files
+}
+
+func (n *node) resultNameFile(name string) *resultNameFile {
+	f := n.resultNameFiles()[name]
 	if f == nil {
 		return nil
 	}
 	f.once.Do(func() {
-		src, err := os.ReadFile(filepath.Clean(name))
-		if err != nil {
-			return
-		}
-		f.ast, _ = parser.ParseFile(n.rv.fset, name, cgoLines(n.pkg.Dir, name, src, n.pkg.CgoFiles), parser.SkipObjectResolution)
-		if f.ast == nil {
-			return
-		}
-		f.cands = map[string]bool{}
-		for _, decl := range f.ast.Decls {
-			if fd, ok := decl.(*ast.FuncDecl); ok && returnsInRange(fd.Type, fd.Body, mayBeFunc) {
-				f.cands[positionKey(n.rv.fset.PositionFor(fd.Name.Pos(), false))] = true
-			}
+		if syntax := n.parseResultNameFile(name, true); syntax != nil {
+			f.cands = rangeReturnCandidates(n.rv.fset, syntax)
 		}
 	})
+	return f
+}
+
+func (n *node) parseResultNameFile(name string, prefilter bool) *ast.File {
+	src, err := n.readSource(name)
+	if err != nil || prefilter && !bytes.Contains(src, []byte("range")) {
+		return nil
+	}
+	f, _ := parser.ParseFile(n.rv.fset, name, cgoLines(n.pkg.Dir, name, src, n.pkg.CgoFiles), parser.SkipObjectResolution)
+	return f
+}
+
+func rangeReturnCandidates(fset *token.FileSet, f *ast.File) map[string]bool {
+	var cands map[string]bool
+	for _, decl := range f.Decls {
+		if fd, ok := decl.(*ast.FuncDecl); ok && returnsInRange(fd.Type, fd.Body, mayBeFunc) {
+			if cands == nil {
+				cands = map[string]bool{}
+			}
+			cands[positionKey(fset.PositionFor(fd.Name.Pos(), false))] = true
+		}
+	}
+	return cands
+}
+
+func stripBodies(fset *token.FileSet, f *ast.File, keep map[string]bool) *ast.File {
+	for _, decl := range f.Decls {
+		if fd, ok := decl.(*ast.FuncDecl); ok && !keep[positionKey(fset.PositionFor(fd.Name.Pos(), false))] {
+			fd.Body = nil
+		}
+	}
+	f.Comments = nil
 	return f
 }
 
@@ -105,9 +128,21 @@ func (n *node) renamedResults() map[string]bool {
 	n.rv.once.Do(func() {
 		n.rv.renamed = map[string]bool{}
 		var syntax []*ast.File
+		files := n.resultNameFiles()
 		for _, name := range n.files() {
-			if f := n.resultNameFile(name); f != nil && f.ast != nil {
-				syntax = append(syntax, f.ast)
+			rf := files[name]
+			var fresh *ast.File
+			rf.once.Do(func() {
+				if fresh = n.parseResultNameFile(name, false); fresh != nil {
+					rf.cands = rangeReturnCandidates(n.rv.fset, fresh)
+				}
+			})
+			f := fresh
+			if f == nil {
+				f = n.parseResultNameFile(name, false)
+			}
+			if f != nil {
+				syntax = append(syntax, stripBodies(n.rv.fset, f, rf.cands))
 			}
 		}
 		info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}}
@@ -116,7 +151,7 @@ func (n *node) renamedResults() map[string]bool {
 		_, _ = conf.Check(n.pkg.Path(), n.rv.fset, syntax, info)
 		isFunc := func(x ast.Expr) bool {
 			t := info.TypeOf(x)
-			return t != nil && rangesOverFunc(t)
+			return t != nil && wrapcheck.RangesOverFunc(t)
 		}
 		for _, f := range syntax {
 			for _, decl := range f.Decls {
@@ -129,33 +164,6 @@ func (n *node) renamedResults() map[string]bool {
 		}
 	})
 	return n.rv.renamed
-}
-
-func rangesOverFunc(t types.Type) bool {
-	tp, ok := t.(*types.TypeParam)
-	if !ok {
-		_, ok := t.Underlying().(*types.Signature)
-		return ok
-	}
-	iface, _ := tp.Constraint().Underlying().(*types.Interface)
-	if iface == nil {
-		return false
-	}
-	for i := range iface.NumEmbeddeds() {
-		e := iface.EmbeddedType(i)
-		if u, ok := e.(*types.Union); ok {
-			for j := range u.Len() {
-				if _, ok := u.Term(j).Type().Underlying().(*types.Signature); ok {
-					return true
-				}
-			}
-			continue
-		}
-		if _, ok := e.Underlying().(*types.Signature); ok {
-			return true
-		}
-	}
-	return false
 }
 
 func returnsInRange(ft *ast.FuncType, body *ast.BlockStmt, isFunc func(ast.Expr) bool) bool {

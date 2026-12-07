@@ -270,7 +270,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		}
 		typedErrs = tr.Errors
 		typedOut = tr
-		analyzerErrors = tr.Analyzers
+		analyzerErrors = len(tr.AnalyzerErrors)
 		if tr.RemoteErr != "" {
 			fmt.Fprintf(errOut, "warning: the remote cache is off for this run: %v\n", tr.RemoteErr)
 		}
@@ -305,7 +305,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	}
 	var logged []string
 	var dropped bool
-	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests(), broken: typedOut.Broken, cacheDir: tf.cacheDir, noCache: *noCache}, errOut)
+	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, analyzerErrs: typedOut.AnalyzerErrors, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests(), broken: typedOut.Broken, cacheDir: tf.cacheDir, noCache: *noCache}, errOut)
 	if typedOut.Cut && !dropped {
 		return errRerunFull
 	}

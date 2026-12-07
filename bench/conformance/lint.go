@@ -42,15 +42,15 @@ func command(ctx context.Context, dir string, env []string, name string, args ..
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
 	r := ran{stdout: stdout.Bytes(), stderr: stderr.Bytes()}
-	if crashed.Match(r.stderr) || crashed.Match(r.stdout) {
-		return r, fmt.Errorf("%s crashed: %s", name, bytes.TrimSpace(append(r.stdout, r.stderr...)))
-	}
 	var ee *exec.ExitError
 	switch {
 	case errors.As(err, &ee) && ee.ExitCode() >= 0:
 		r.exit = ee.ExitCode()
 	case err != nil:
 		return r, err
+	}
+	if Crash(string(r.stderr), r.exit) != "" || crashed.Match(r.stdout) {
+		return r, fmt.Errorf("%s crashed: %s", name, bytes.TrimSpace(append(r.stdout, r.stderr...)))
 	}
 	return r, nil
 }

@@ -172,11 +172,17 @@ func (g gate) replay(t *testing.T, l Linter, s *conformance.Scenario) (string, s
 			return "no " + side.result + " member", ""
 		}
 		got, delegated, err := g.run(t, l, s, side.config, want.Class() != conformance.Errored)
-		if err != nil {
-			return side.result + ": " + err.Error(), ""
-		}
 		if c := Crash(got); c != "" {
 			crashed = append(crashed, side.result+": "+c)
+		}
+		var fe *fmtExitError
+		if errors.As(err, &fe) {
+			if c := Crash(fe.r); c != "" {
+				crashed = append(crashed, side.result+": vxfmt: "+c)
+			}
+		}
+		if err != nil {
+			return side.result + ": " + err.Error(), strings.Join(crashed, "\n")
 		}
 		if delegated != "" {
 			out = append(out, side.result+": vxlint started golangci-lint, so it did not run natively:\n"+delegated)
@@ -216,7 +222,7 @@ func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, config string
 				return o, "", err
 			}
 			if r.Exit != 0 {
-				return o, "", fmt.Errorf("vxfmt exited %d on %s: %s", r.Exit, f.Name, r.Stderr)
+				return o, "", &fmtExitError{file: f.Name, r: r}
 			}
 			if r.Stdout != string(f.Data) {
 				if o.Fmt == nil {
@@ -231,6 +237,15 @@ func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, config string
 		return o, "", err
 	}
 	return o, string(started), nil
+}
+
+type fmtExitError struct {
+	file string
+	r    Result
+}
+
+func (e *fmtExitError) Error() string {
+	return fmt.Sprintf("vxfmt exited %d on %s: %s", e.r.Exit, e.file, e.r.Stderr)
 }
 
 func runBin(dir string, env []string, bin string, args ...string) (Result, error) {

@@ -3,7 +3,6 @@ package optionparity
 import (
 	"fmt"
 	"maps"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -41,15 +40,10 @@ func (o Result) Class() string {
 	return conformance.Errored
 }
 
-var crashed = regexp.MustCompile(`(?m)(^|: )(panic: .*|fatal error: .*)$`)
-
-// Crash is the first line of a panic or a fatal error that r printed on its standard error, including an analyzer panic vxlint recovered and
-// reported, or "" when it printed none.
+// Crash is the first line of a panic, a fatal error or an internal error that r printed on its standard error, including an
+// analyzer panic vxlint recovered and reported and one quoted into a Running error, or "" when it printed none.
 func Crash(r Result) string {
-	if m := crashed.FindStringSubmatch(r.Stderr); m != nil {
-		return m[2]
-	}
-	return ""
+	return conformance.Crash(r.Stderr, r.Exit)
 }
 
 // Lines are the non-empty lines of the standard output.

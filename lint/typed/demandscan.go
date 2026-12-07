@@ -2,7 +2,6 @@ package typed
 
 import (
 	"maps"
-	"os"
 	"slices"
 	"sync"
 
@@ -33,7 +32,7 @@ func (n *node) fastScan() (demandScan, bool) {
 		seeds = map[string]bool{}
 	}
 	for _, name := range n.files() {
-		src, err := os.ReadFile(name)
+		src, err := n.readSource(name)
 		if err != nil {
 			return demandScan{}, false
 		}

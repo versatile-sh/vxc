@@ -370,7 +370,7 @@ func (n *node) read() ([][]byte, error) {
 		return srcs, nil
 	}
 	for i, f := range files {
-		b, err := os.ReadFile(f)
+		b, err := n.readSource(f)
 		if err != nil {
 			return nil, err
 		}
@@ -399,7 +399,7 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 		for i, name := range files {
 			src := srcs[i]
 			if src == nil {
-				b, err := os.ReadFile(name)
+				b, err := n.readSource(name)
 				if err != nil {
 					rerr = err
 					return

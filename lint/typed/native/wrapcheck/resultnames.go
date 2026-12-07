@@ -5,7 +5,16 @@ import (
 	"go/token"
 	"go/types"
 	"sync"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typeparams"
 )
+
+// RangesOverFunc tells whether a range over a value of type t is a range-over-func loop, as cmd/compile decides it:
+// the core type of t, which for a type parameter is the intersection of its constraint's terms, is a func.
+func RangesOverFunc(t types.Type) bool {
+	_, ok := typeparams.CoreType(t).(*types.Signature)
+	return ok
+}
 
 // ResultNames tells whether the compiler's export data names the unnamed results of fn #rv1, #rv2 and so on, as
 // cmd/compile does for a function that returns a value inside a range-over-func loop.

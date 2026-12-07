@@ -55,10 +55,11 @@ func AllLevers() Levers {
 	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true}
 }
 
-// Options configures one run: a nil Store runs without a cache, DepStore keeps GOROOT and module packages apart, Version and Settings salt every key.
+// Options configures one run: Cwd is where the go command resolves a relative -overlay (the process's directory when empty), a nil Store runs without a cache, DepStore keeps GOROOT and module packages apart, Version and Settings salt every key.
 // SkipOnIllTyped stops analysing once a root fails to type-check; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted.
 type Options struct {
 	Dir            string
+	Cwd            string
 	Patterns       []string
 	Analyzers      []Analyzer
 	Loader         Loader
@@ -76,7 +77,8 @@ type Options struct {
 	SkipOnIllTyped bool
 	Timed          bool
 
-	goMod string
+	goMod   string
+	overlay map[string]string
 }
 
 // Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
@@ -120,6 +122,11 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	}
 	if opts.NoTests {
 		pkgs = withoutTests(pkgs)
+	}
+	if opts.overlay = readOverlay(env.GoFlags, workdirOr(opts.Cwd)); opts.overlay != nil {
+		for _, p := range pkgs {
+			p.Sums = nil
+		}
 	}
 	opts.goMod = goModSalt(pkgs, opts.Analyzers)
 	memo, memoOK := cache.Key{}, false

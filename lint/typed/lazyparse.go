@@ -3,7 +3,6 @@ package typed
 import (
 	"go/ast"
 	"go/token"
-	"os"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 	"github.com/versatile-sh/vxc/parser/goast"
@@ -17,7 +16,7 @@ func (n *node) parseKept(fset *token.FileSet, files []string, srcs [][]byte) ([]
 	for i, name := range files {
 		src := srcs[i]
 		if src == nil {
-			b, err := os.ReadFile(name)
+			b, err := n.readSource(name)
 			if err != nil {
 				return nil, false
 			}
