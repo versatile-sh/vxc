@@ -124,63 +124,42 @@ func TestKnownExitCodeMatchesTheDetail(t *testing.T) {
 	}
 }
 
-func TestBeginResetsTheRepositoryEnvAndIsolatesTheLintCache(t *testing.T) {
-	h := &harness{cache: "/c", getenv: func(string) string { return "" }}
+func TestBeginResetsTheRepositoryEnv(t *testing.T) {
+	h := &harness{cache: t.TempDir(), getenv: func(string) string { return "" }}
 	h.begin(SideGolangci, Repo{Env: map[string]string{"GOFLAGS": "-mod=mod"}})
 	h.begin("vxc", Repo{})
-	env := h.toolEnv()
-	if slices.Contains(env, "GOFLAGS=-mod=mod") || !slices.Contains(env, "GOLANGCI_LINT_CACHE=/c/golangci-cache/vxc-migrate") || !slices.Contains(env, "GOOS=") {
+	env := h.hostEnv()
+	if slices.Contains(env, "GOFLAGS=-mod=mod") || !slices.Contains(env, "GOOS=") {
 		t.Fatalf("env %q", env)
 	}
 }
 
-func TestLintCacheFollowsTheGolangciBinary(t *testing.T) {
-	h := &harness{cache: "/c", getenv: func(string) string { return "" }}
-	h.golangciKey = "0123456789ab"
-	h.begin(SideGolangci, Repo{})
-	if env := h.toolEnv(); !slices.Contains(env, "GOLANGCI_LINT_CACHE=/c/golangci-cache/0123456789ab/golangci") {
-		t.Fatalf("env %q", env)
+func TestReuseSkipsFailedRunsUnlessReplayed(t *testing.T) {
+	h := &harness{}
+	in := Inputs{Policy: inputsPolicy, Repo: "o/n", Commit: "c", Mode: SideGolangci, Env: map[string][]string{"lint": {"GOWORK=off"}}}
+	in.Digest = h.digest(in)
+	good := newSide(SideGolangci, Repo{Repo: "o/n", Commit: "c"})
+	good.Inputs = in
+	if !reusable(good, in, false) {
+		t.Fatal("a clean run of the same inputs was not reused")
 	}
-}
-
-func TestReuseSkipsFailedAndChangedRuns(t *testing.T) {
-	r := Repo{Commit: "c", Env: map[string]string{"GOFLAGS": "-mod=mod"}}
-	good := newSide(SideGolangci, r)
-	good.GoVersion, good.Overrides = "go1.27.3", envOverrides(r)
-	if !reusable(good, r, "go1.27.3", false) {
-		t.Fatal("a clean matching run was not reused")
-	}
-	if reusable(good, r, "go1.27.4", false) || reusable(good, Repo{Commit: "c"}, "go1.27.3", false) {
-		t.Fatal("a run with another Go or env was reused")
+	other := in
+	other.Commit = "other"
+	other.Digest = h.digest(other)
+	if reusable(good, other, true) {
+		t.Fatal("a run of other inputs was reused")
 	}
 	bad := good
 	bad.Lint.Errors = []string{"timeout"}
-	if reusable(bad, r, "go1.27.3", false) {
+	if reusable(bad, in, false) {
 		t.Fatal("a failed run was reused")
 	}
-	if !reusable(bad, r, "go1.27.3", true) {
-		t.Fatal("-reuse-failed did not reuse a failed run of the same commit and tools")
+	if !reusable(bad, in, true) {
+		t.Fatal("-reuse-failed did not replay a failed run of the same inputs")
 	}
-	if reusable(bad, Repo{Commit: "other", Env: r.Env}, "go1.27.3", true) {
-		t.Fatal("-reuse-failed reused a failed run of another commit")
-	}
-}
-
-func TestReuseKeepsAMigrateSideThatSetGOFLAGSFromTheConfig(t *testing.T) {
-	r := Repo{Commit: "c", Config: ".golangci.yml"}
-	s := newSide(SideMigrate, r)
-	s.GoVersion = "go1.27.3"
-	s.Overrides = []string{"vxc.yml max-same-issues 0 (kept)", "env GOFLAGS=-mod=readonly (run.modules-download-mode of .golangci.yml; a vxc.yml cannot carry it)"}
-	if !reusable(s, r, "go1.27.3", false) {
-		t.Fatal("a vxc-migrate side whose GOFLAGS came from run.modules-download-mode was not reused")
-	}
-	withEnv := Repo{Commit: "c", Config: ".golangci.yml", Env: map[string]string{"GOFLAGS": "-mod=mod"}}
-	if reusable(s, withEnv, "go1.27.3", false) {
-		t.Fatal("a side run without the env of accept/repos.jsonl was reused")
-	}
-	s.Overrides = append(s.Overrides, envOverrides(withEnv)...)
-	if !reusable(s, withEnv, "go1.27.3", false) {
-		t.Fatal("a side with both the config and the accept/repos.jsonl env was not reused")
+	legacy := newSide(SideGolangci, Repo{Repo: "o/n", Commit: "c"})
+	if reusable(legacy, Inputs{}, true) {
+		t.Fatal("a side output with no recorded inputs was reused")
 	}
 }
 
@@ -255,7 +234,7 @@ func TestChangesReadsUnusualFileNames(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, name), []byte("package p\n\nvar x int\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	h := &harness{cache: t.TempDir(), getenv: func(string) string { return "" }, now: time.Now}
+	h := &harness{cache: t.TempDir(), getenv: hostPath, now: time.Now}
 	f, err := h.changes(context.Background(), dir, 0)
 	if err != nil || len(f.Changed) != 1 || f.Changed[0].File != name {
 		t.Fatalf("changes %+v err %v", f, err)
@@ -325,9 +304,9 @@ func TestPrebuiltToolsSkipTheBuild(t *testing.T) {
 	if tools.commit != "abc123" || tools.vxlint.Version != "vxlint 1.0 (commit abc123)" || tools.vxfmt.Path != filepath.Join(bin, "vxfmt") {
 		t.Fatalf("tools %+v", tools)
 	}
-	s := Side{Side: SideMigrate, Tools: []Tool{tools.vxc, tools.vxlint, tools.vxfmt}}
-	if !h.sameTools(context.Background(), s) {
-		t.Fatal("a side run with the prebuilt tools is not reusable with them")
+	got, err := h.sideTools(context.Background(), SideMigrate)
+	if err != nil || len(got) != 3 || got[1].SHA256 != tools.vxlint.SHA256 {
+		t.Fatalf("side tools %+v err %v, want the prebuilt tools", got, err)
 	}
 	if err := os.Remove(filepath.Join(bin, "vxfmt")); err != nil {
 		t.Fatal(err)
@@ -337,12 +316,19 @@ func TestPrebuiltToolsSkipTheBuild(t *testing.T) {
 	}
 }
 
+func hostPath(k string) string {
+	if k == "PATH" {
+		return os.Getenv("PATH")
+	}
+	return ""
+}
+
 func TestToolRecordsTheGoThatBuiltIt(t *testing.T) {
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &harness{root: t.TempDir(), cache: t.TempDir(), now: time.Now, getenv: func(string) string { return "" }}
+	h := &harness{root: t.TempDir(), cache: t.TempDir(), now: time.Now, getenv: hostPath}
 	tl, err := h.tool(context.Background(), "self", self, "-test.run=^$")
 	if err != nil {
 		t.Fatal(err)
@@ -363,14 +349,14 @@ func TestGivenGolangciWarnsOnAToolchainSkew(t *testing.T) {
 		if k == "ACCEPT_GOLANGCI" {
 			return bin
 		}
-		return ""
+		return hostPath(k)
 	}}
 	tl, err := h.golangciTool(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tl.Go != "" || h.golangciDir != filepath.Dir(bin) {
-		t.Fatalf("tool %+v, dir %s", tl, h.golangciDir)
+	if tl.Go != "" || tl.Path != bin {
+		t.Fatalf("tool %+v", tl)
 	}
 	if !strings.Contains(log.String(), "was built with an unknown Go, the run uses go") {
 		t.Fatalf("log %q", log.String())

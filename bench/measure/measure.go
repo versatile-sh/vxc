@@ -33,6 +33,15 @@ func Run(ctx context.Context, now port.Clock, dir string, env []string, out io.W
 
 // RunSplit is Run with stdout and stderr sent to their own writers.
 func RunSplit(ctx context.Context, now port.Clock, dir string, env []string, stdout, stderr io.Writer, argv ...string) (Sample, error) {
+	return run(ctx, now, dir, env, true, stdout, stderr, argv...)
+}
+
+// RunIsolated is RunSplit with env as the whole environment of the process: nothing is inherited.
+func RunIsolated(ctx context.Context, now port.Clock, dir string, env []string, stdout, stderr io.Writer, argv ...string) (Sample, error) {
+	return run(ctx, now, dir, env, false, stdout, stderr, argv...)
+}
+
+func run(ctx context.Context, now port.Clock, dir string, env []string, inherit bool, stdout, stderr io.Writer, argv ...string) (Sample, error) {
 	if len(argv) == 0 {
 		return Sample{}, errors.New("empty command")
 	}
@@ -41,7 +50,11 @@ func RunSplit(ctx context.Context, now port.Clock, dir string, env []string, std
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = killGrace
-	cmd.Env = append(cmd.Environ(), env...)
+	base := []string{}
+	if inherit {
+		base = cmd.Environ()
+	}
+	cmd.Env = append(base, env...)
 	start := now()
 	if err := cmd.Start(); err != nil {
 		return Sample{}, err

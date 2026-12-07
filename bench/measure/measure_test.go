@@ -62,6 +62,9 @@ func child(mode string) {
 	case "fail":
 		fmt.Println("failing")
 		os.Exit(3)
+	case "env":
+		fmt.Println(strings.Join(os.Environ(), "\n"))
+		os.Exit(0)
 	}
 	os.Exit(99)
 }
@@ -90,6 +93,24 @@ func TestRunAddsUpTheMemoryOfTheProcessTree(t *testing.T) {
 	}
 	if s.MaxRSSKiB < 64<<10 || s.TreeRSSKiB < s.MaxRSSKiB+32<<10 {
 		t.Fatalf("largest process %d KiB, tree %d KiB; want the tree near the sum of two 64 MiB children", s.MaxRSSKiB, s.TreeRSSKiB)
+	}
+}
+
+func TestRunIsolatedPassesOnlyTheGivenEnv(t *testing.T) {
+	t.Setenv("VX_MEASURE_INHERITED", "1")
+	var out bytes.Buffer
+	if _, err := measure.RunIsolated(t.Context(), time.Now, t.TempDir(), []string{childEnv + "=env"}, &out, &out, os.Args[0]); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(out.String()); got != childEnv+"=env" {
+		t.Fatalf("child env %q, want only %s=env", got, childEnv)
+	}
+	out.Reset()
+	if _, err := measure.RunSplit(t.Context(), time.Now, t.TempDir(), []string{childEnv + "=env"}, &out, &out, os.Args[0]); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "VX_MEASURE_INHERITED=1") {
+		t.Fatalf("RunSplit did not inherit the environment: %q", out.String())
 	}
 }
 

@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"go/parser"
 	"go/token"
-	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -21,19 +20,27 @@ import (
 )
 
 func newSide(name string, r Repo) Side {
-	return Side{
+	return Side{Inputs: Inputs{Env: map[string][]string{}, Tools: []Tool{}},
 		Schema: sideSchema, Side: name, Repo: r.Repo, Commit: r.Commit, Overrides: []string{}, Steps: []Step{},
 		Lint: Lint{Findings: []Finding{}, FormatterFindings: []Finding{}}, Fmt: Fmt{Changed: []FileHash{}},
 	}
 }
 
 func (h *harness) side(ctx context.Context, name string, r Repo) (Side, error) {
+	if name == "vxc" {
+		name = SideMigrate
+	}
 	h.begin(name, r)
 	switch name {
-	case SideGolangci:
-		return h.golangci(ctx, r)
-	case SideReadthrough, SideMigrate, "vxc":
-		return h.vxcSide(ctx, name, r)
+	case SideGolangci, SideReadthrough, SideMigrate:
+		p, err := h.plan(ctx, name, r)
+		if err != nil {
+			return newSide(name, r), err
+		}
+		if name == SideGolangci {
+			return h.golangci(ctx, r, p)
+		}
+		return h.vxcSide(ctx, name, r, p)
 	}
 	return Side{}, fmt.Errorf("ACCEPT_SIDE is %q, want %s, %s or %s", name, SideGolangci, SideReadthrough, SideMigrate)
 }
@@ -85,7 +92,6 @@ func (h *harness) prepare(ctx context.Context, s *Side, r Repo) (sideDirs, error
 	if err != nil {
 		return sideDirs{}, err
 	}
-	s.GoVersion = h.goVersion(ctx, clone)
 	d := sideDirs{work: filepath.Join(h.cache, "work", slug(r.Repo), s.Side), logs: filepath.Join(h.cache, "logs", slug(r.Repo))}
 	top := filepath.Join(d.work, "tree")
 	if err := h.copyTree(ctx, clone, top); err != nil {
@@ -107,13 +113,10 @@ func (h *harness) failed(s *Side, st Step, log string) {
 	s.Lint.Errors = append(s.Lint.Errors, h.tail(log, st.Error)...)
 }
 
-func (h *harness) golangci(ctx context.Context, r Repo) (Side, error) {
+func (h *harness) golangci(ctx context.Context, r Repo, p sidePlan) (Side, error) {
 	s := newSide(SideGolangci, r)
-	gl, err := h.golangciTool(ctx)
-	if err != nil {
-		return s, err
-	}
-	s.Tools = []Tool{gl}
+	s.Inputs, s.Tools, s.GoVersion = p.in, p.in.Tools, p.in.Go
+	gl := s.Tools[0]
 	d, err := h.prepare(ctx, &s, r)
 	if err != nil {
 		return s, err
@@ -124,7 +127,7 @@ func (h *harness) golangci(ctx context.Context, r Repo) (Side, error) {
 		s.Overrides = append(s.Overrides, "--no-config: no golangci-lint config at the root, golangci-lint runs its default set")
 	}
 	if r.ConfigV == "1" {
-		st := h.run(ctx, d.log(s.Side, "migrate"), "migrate", d.tree, "copy of clone", nil, gl.Path, "migrate", "--skip-validation", "-c", r.Config)
+		st := h.run(ctx, p.base, d.log(s.Side, "migrate"), "migrate", d.tree, "copy of clone", nil, gl.Path, "migrate", "--skip-validation", "-c", r.Config)
 		s.Steps = append(s.Steps, st)
 		s.Overrides = append(s.Overrides, "golangci-lint migrate --skip-validation -c "+r.Config)
 		if st.Exit != 0 {
@@ -138,16 +141,17 @@ func (h *harness) golangci(ctx context.Context, r Repo) (Side, error) {
 	s.Overrides = append(s.Overrides, "--max-issues-per-linter=0", "--max-same-issues=0")
 	jsonOut := filepath.Join(d.work, "golangci.json")
 	_ = os.Remove(jsonOut)
-	lint := h.run(ctx, d.log(s.Side, "lint"), "lint", d.tree, "copy of clone", nil,
+	lint := h.run(ctx, p.lint, d.log(s.Side, "lint"), "lint", d.tree, "copy of clone", nil,
 		append(append([]string{gl.Path, "run"}, cfgArgs...), "--output.json.path="+jsonOut, "--show-stats=false", "--issues-exit-code=1",
 			"--max-issues-per-linter=0", "--max-same-issues=0", "--timeout=0", "./...")...)
 	s.Steps = append(s.Steps, lint)
 	s.Lint.Exit = lint.Exit
 	readGolangciOutput(&s.Lint, jsonOut, d.tree)
+	_ = h.redactFile(jsonOut)
 	if lint.Exit > 1 || lint.Error != "" {
 		h.failed(&s, lint, d.log(s.Side, "lint"))
 	}
-	f := h.run(ctx, d.log(s.Side, "fmt"), "fmt", d.tree, "copy of clone", nil, append([]string{gl.Path, "fmt"}, cfgArgs...)...)
+	f := h.run(ctx, p.base, d.log(s.Side, "fmt"), "fmt", d.tree, "copy of clone", nil, append([]string{gl.Path, "fmt"}, cfgArgs...)...)
 	s.Steps = append(s.Steps, f)
 	s.Fmt, err = h.changes(ctx, d.tree, f.Exit)
 	return s, err
@@ -176,22 +180,12 @@ func noConfigVXCArgs(t vxcTools, migrate bool) (lint, format []string) {
 	return append(lint, "."), []string{t.vxfmt.Path, "-no-config", "-w", "."}
 }
 
-func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error) {
-	if name == "vxc" {
-		name = SideMigrate
-	}
+func (h *harness) vxcSide(ctx context.Context, name string, r Repo, p sidePlan) (Side, error) {
 	s := newSide(name, r)
+	s.Inputs, s.Tools, s.GoVersion = p.in, p.in.Tools, p.in.Go
 	t, err := h.buildVxc(ctx)
 	if err != nil {
 		return s, err
-	}
-	s.Tools = []Tool{t.vxc, t.vxlint, t.vxfmt}
-	if name == SideReadthrough {
-		gl, err := h.golangciTool(ctx)
-		if err != nil {
-			return s, err
-		}
-		s.Tools = append(s.Tools, gl)
 	}
 	d, err := h.prepare(ctx, &s, r)
 	if err != nil {
@@ -207,7 +201,7 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		}
 		var out bytes.Buffer
 		step := n.tool + " migrate"
-		st := h.run(ctx, d.log(s.Side, step), step, d.tree, "copy of clone", &out, n.bin, "migrate", "-format", "json", ".")
+		st := h.run(ctx, p.base, d.log(s.Side, step), step, d.tree, "copy of clone", &out, n.bin, "migrate", "-format", "json", ".")
 		s.Steps = append(s.Steps, st)
 		notes, err := migrateNotes(n.tool, st, out.Bytes())
 		if err != nil {
@@ -215,14 +209,13 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		}
 		s.Notes = append(s.Notes, notes...)
 	}
-	mode := ""
 	lintArgs := []string{t.vxlint.Path, "-format", "json", "."}
 	fmtArgs := []string{t.vxfmt.Path, "-config", "vxc.yml", "-w", "."}
 	switch {
 	case none:
 		lintArgs, fmtArgs = noConfigVXCArgs(t, name == SideMigrate)
 	case name == SideMigrate:
-		mig := h.run(ctx, d.log(s.Side, "migrate"), "migrate", d.tree, "copy of clone", nil, t.vxc.Path, "migrate", "-write", ".")
+		mig := h.run(ctx, p.base, d.log(s.Side, "migrate"), "migrate", d.tree, "copy of clone", nil, t.vxc.Path, "migrate", "-write", ".")
 		s.Steps = append(s.Steps, mig)
 		if mig.Exit != 0 {
 			h.failed(&s, mig, d.log(s.Side, "migrate"))
@@ -234,9 +227,8 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		}
 		s.Overrides = append(s.Overrides, o...)
 		lintArgs = []string{t.vxlint.Path, "-format", "json", "-config", "vxc.yml", "-delegate=false", "."}
-		if m := modulesMode(filepath.Join(d.tree, r.Config)); m != "" {
-			mode = m
-			s.Overrides = append(s.Overrides, "env GOFLAGS=-mod="+m+" (run.modules-download-mode of "+r.Config+"; a vxc.yml cannot carry it)")
+		if p.mode != "" {
+			s.Overrides = append(s.Overrides, "env GOFLAGS="+p.flags+" for lint (run.modules-download-mode: "+p.mode+" of "+r.Config+" on the accept/repos.jsonl GOFLAGS; a vxc.yml cannot carry it)")
 		}
 	default:
 		o, err := uncapGolangci(filepath.Join(d.tree, r.Config))
@@ -250,16 +242,7 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 		s.Overrides = append(s.Overrides, noCapFlags...)
 	}
 	var out bytes.Buffer
-	prevEnv := h.repoEnv
-	if mode != "" {
-		h.repoEnv = maps.Clone(prevEnv)
-		if h.repoEnv == nil {
-			h.repoEnv = map[string]string{}
-		}
-		h.repoEnv["GOFLAGS"] = "-mod=" + mode
-	}
-	lint := h.run(ctx, d.log(s.Side, "lint"), "lint", d.tree, "copy of clone", &out, lintArgs...)
-	h.repoEnv = prevEnv
+	lint := h.run(ctx, p.lint, d.log(s.Side, "lint"), "lint", d.tree, "copy of clone", &out, lintArgs...)
 	s.Steps = append(s.Steps, lint)
 	s.Lint.Exit = lint.Exit
 	if lint.Exit <= 1 {
@@ -273,7 +256,7 @@ func (h *harness) vxcSide(ctx context.Context, name string, r Repo) (Side, error
 	if name == SideReadthrough {
 		return s, nil
 	}
-	f := h.run(ctx, d.log(s.Side, "fmt"), "fmt", d.tree, "copy of clone", nil, fmtArgs...)
+	f := h.run(ctx, p.base, d.log(s.Side, "fmt"), "fmt", d.tree, "copy of clone", nil, fmtArgs...)
 	s.Steps = append(s.Steps, f)
 	s.Fmt, err = h.changes(ctx, d.tree, f.Exit)
 	return s, err

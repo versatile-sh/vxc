@@ -4,7 +4,7 @@
   "title": "The output of one side on one repository (mise run accept:side)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "side", "repo", "commit", "goVersion", "tools", "overrides", "steps", "lint", "fmt"],
+  "required": ["schema", "side", "repo", "commit", "goVersion", "tools", "inputs", "overrides", "steps", "lint", "fmt"],
   "properties": {
     "schema": {"const": "vxc-accept/side/1"},
     "side": {"enum": ["golangci", "vxc-readthrough", "vxc-migrate"]},
@@ -12,6 +12,49 @@
     "commit": {"type": "string"},
     "goVersion": {"type": "string"},
     "tools": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/tool"}},
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the side ran from. A recorded side is reused only when the digest of the current inputs equals this digest; inputs that cannot be identified leave the digest empty, and the side is never reused.",
+      "required": ["policy", "harness", "timeout", "repo", "commit", "dir", "config", "configVersion", "configSha256", "mode", "go", "tools", "env", "goEnv", "executables", "digest"],
+      "properties": {
+        "policy": {"type": "string", "description": "The harness reuse policy version."},
+        "harness": {"type": "string", "description": "sha256 of the vxaccept binary that ran the side, which fixes its arguments and parsing."},
+        "timeout": {"type": "string", "description": "The time limit of each step."},
+        "repo": {"type": "string"},
+        "commit": {"type": "string"},
+        "dir": {"type": "string"},
+        "config": {"type": "string"},
+        "configVersion": {"type": "string"},
+        "configSha256": {"type": "string", "description": "sha256 of the config bytes; empty without a config."},
+        "plugins": {"type": "object", "additionalProperties": {"type": "string"}, "description": "sha256 of each plugin .so the config names; a plugin that resolves outside the pinned tree or cannot be read leaves the digest empty."},
+        "mode": {"enum": ["golangci", "vxc-readthrough", "vxc-migrate"]},
+        "go": {"type": "string"},
+        "tools": {"type": "array", "items": {"$ref": "common.schema.json#/$defs/tool"}},
+        "env": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lint"],
+          "description": "The whole environment of each step, built from an allowlist with nothing inherited, GOFLAGS as actually used; paths under the cache, the checkout and the home directory are shortened, and a value that holds credentials is a salted fingerprint; fmt is absent for vxc-readthrough.",
+          "properties": {
+            "lint": {"type": "array", "items": {"type": "string"}},
+            "fmt": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "goEnv": {
+          "type": "object",
+          "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}},
+          "description": "go env -json of each step, run with the step's env in its module directory, without GOGCCFLAGS and GOTMPDIR; shortened and fingerprinted like env."
+        },
+        "executables": {
+          "type": "object",
+          "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}},
+          "description": "sha256 of the go launcher on each step's PATH, the GOROOT/bin/go, GOROOT/go.env and compile of the toolchain it selects, the CC, CXX, as, ld and git on the step PATH (absent when not found and not required) and, for vxc-readthrough, the pinned golangci-lint vxlint delegates to."
+        },
+        "unidentified": {"type": "array", "items": {"type": "string"}, "description": "The inputs that could not be identified; then the digest is empty."},
+        "digest": {"type": "string", "description": "HMAC-SHA256, keyed with the cache's salt, of the other fields with their raw values; empty when an input is unidentified."}
+      }
+    },
     "overrides": {"type": "array", "items": {"type": "string"}, "description": "What the harness changed against the repository's own setup, on a copy: golangci-lint migrate for a v1 config, the caps set to 0, or a note that vxc.yml has none."},
     "steps": {
       "type": "array",
@@ -28,6 +71,7 @@
           "cpuMs": {"type": "integer"},
           "maxRssKiB": {"type": "integer"},
           "treeRssKiB": {"type": "integer"},
+          "env": {"type": "array", "items": {"type": "string"}, "description": "The step's whole environment, shown as in inputs.env."},
           "error": {"type": "string"}
         }
       }

@@ -29,7 +29,11 @@ const usage = `usage:
                                                   the comparison of two side outputs, on stdout
 
 ACCEPT_CACHE defaults to the user cache directory's vxc-accept; -reuse reads a side output left by an earlier run
-when its repository commit and tool versions are the current ones.`
+when the digest of its inputs (repository, commit, dir, config path and bytes, side, vxaccept binary, tool hashes,
+the whole env of each step, which the harness builds from an allowlist, and the go env, go, go.env, compile and
+delegated golangci-lint each step resolves) equals the digest of the current ones, and never when an input cannot be
+identified or resolves outside the pinned tree; -reuse-failed also replays a failed output of the same inputs instead
+of running it again.`
 
 var errUsage = errors.New("wrong arguments")
 
@@ -39,6 +43,8 @@ type Env struct {
 	Now    port.Clock
 	Out    io.Writer
 	Err    io.Writer
+	// Executable is the running vxaccept, whose sha256 is part of every input digest; empty means os.Executable.
+	Executable string
 }
 
 // Main runs vxaccept with args and returns the exit status: 0 when every compared repository is identical or known, 1 when
@@ -54,7 +60,7 @@ func Main(ctx context.Context, args []string, e Env) int {
 	reuse := fs.Bool("reuse", false, "reuse side outputs of an earlier run that match the current commits")
 	date := fs.String("date", "", "results folder name (default: today, UTC)")
 	only := fs.String("only", "", "comma-separated repositories to run (default: all)")
-	reuseFailed := fs.Bool("reuse-failed", false, "with -reuse, also reuse a side output whose run failed, instead of running it again")
+	reuseFailed := fs.Bool("reuse-failed", false, "with -reuse, replay a failed side output of the same inputs instead of running it again")
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2
 	}
@@ -64,20 +70,21 @@ func Main(ctx context.Context, args []string, e Env) int {
 		return 2
 	}
 	h.reuseFailed = *reuseFailed
+	out := redactor{h, e.Out}
 	var code int
 	switch args[0] {
 	case "side":
 		code, err = h.cmdSide(ctx, fs.Args())
 	case "one":
-		code, err = h.cmdOne(ctx, fs.Args(), *reuse, e.Out)
+		code, err = h.cmdOne(ctx, fs.Args(), *reuse, out)
 	case "all":
 		d := *date
 		if d == "" {
 			d = e.Now().UTC().Format("2006-01-02")
 		}
-		code, err = h.cmdAll(ctx, d, *only, *reuse, e.Out)
+		code, err = h.cmdAll(ctx, d, *only, *reuse, out)
 	case "compare":
-		code, err = h.cmdCompare(fs.Args(), e.Out)
+		code, err = h.cmdCompare(fs.Args(), out)
 	default:
 		err = errUsage
 	}
@@ -86,7 +93,7 @@ func Main(ctx context.Context, args []string, e Env) int {
 		return 2
 	}
 	if err != nil {
-		fmt.Fprintln(e.Err, "vxaccept:", err)
+		fmt.Fprintln(h.log, "vxaccept:", err)
 		return 2
 	}
 	return code
@@ -118,7 +125,18 @@ func newHarness(root string, e Env) (*harness, error) {
 		return nil, err
 	}
 	home, _ := os.UserHomeDir()
-	return &harness{root: abs, cache: cache, home: home, now: e.Now, getenv: e.Getenv, log: e.Err}, nil
+	self := e.Executable
+	if self == "" {
+		self, _ = os.Executable()
+	}
+	sum, _ := fileSHA(self)
+	salt, err := loadSalt(cache)
+	if err != nil {
+		return nil, err
+	}
+	h := &harness{root: abs, cache: cache, home: home, now: e.Now, getenv: e.Getenv, selfSHA: sum, salt: salt}
+	h.log = redactor{h, e.Err}
+	return h, nil
 }
 
 func (h *harness) repos() ([]Repo, error) {
@@ -137,7 +155,7 @@ func (h *harness) outPath(repo, side string) string {
 	return filepath.Join(h.cache, "out", slug(repo), side+".json")
 }
 
-func writeJSON(path string, v any) error {
+func (h *harness) writeJSON(path string, v any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return err
 	}
@@ -145,7 +163,7 @@ func writeJSON(path string, v any) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(b, '\n'), 0o600)
+	return os.WriteFile(path, []byte(h.redact(string(b))+"\n"), 0o600)
 }
 
 func readSide(path string) (Side, error) {
@@ -184,7 +202,7 @@ func (h *harness) cmdSide(ctx context.Context, args []string) (int, error) {
 	if out == "" {
 		out = h.outPath(r.Repo, s.Side)
 	}
-	if err := writeJSON(out, s); err != nil {
+	if err := h.writeJSON(out, s); err != nil {
 		return 2, err
 	}
 	fmt.Fprintf(h.log, "vxaccept: %s %s: lint exit %d, %d findings, %d files to format; wrote %s\n", s.Side, r.Repo, s.Lint.Exit, len(s.Lint.Findings), len(s.Fmt.Changed), out)
@@ -199,7 +217,16 @@ func (h *harness) cachedSide(ctx context.Context, name string, r Repo, reuse boo
 	path := h.outPath(r.Repo, name)
 	h.begin(name, r)
 	if reuse {
-		if s, err := readSide(path); err == nil && reusable(s, r, h.goVersion(ctx, h.root), h.reuseFailed) && h.sameTools(ctx, s) {
+		want, err := h.plan(ctx, name, r)
+		if err != nil {
+			return Side{}, err
+		}
+		if want.in.Digest == "" {
+			fmt.Fprintf(h.log, "vxaccept: %s: %s inputs not identified, not reused: %s\n", r.Repo, name, strings.Join(want.in.Unidentified, "; "))
+		} else if s, err := readSide(path); err == nil && reusable(s, want.in, h.reuseFailed) {
+			if f := Failures(s); len(f) > 0 {
+				fmt.Fprintf(h.log, "vxaccept: %s: replaying the failed %s result of the same inputs (-reuse-failed): %s\n", r.Repo, name, strings.Join(f, "; "))
+			}
 			return s, nil
 		}
 	}
@@ -208,20 +235,14 @@ func (h *harness) cachedSide(ctx context.Context, name string, r Repo, reuse boo
 	if err != nil {
 		return s, err
 	}
-	return s, writeJSON(path, s)
+	return s, h.writeJSON(path, s)
 }
 
-func reusable(s Side, r Repo, goVersion string, failed bool) bool {
-	if s.Commit != r.Commit || s.GoVersion != goVersion || (!failed && len(Failures(s)) > 0) {
+func reusable(s Side, want Inputs, replayFailed bool) bool {
+	if s.Inputs.Digest == "" || s.Inputs.Digest != want.Digest {
 		return false
 	}
-	var env []string
-	for _, o := range s.Overrides {
-		if strings.HasPrefix(o, "env ") && strings.HasSuffix(o, reposEnvSource) {
-			env = append(env, o)
-		}
-	}
-	return slices.Equal(env, envOverrides(r))
+	return replayFailed || len(Failures(s)) == 0
 }
 
 const reposEnvSource = " (accept/repos.jsonl)"
@@ -232,40 +253,6 @@ func envOverrides(r Repo) []string {
 		out = append(out, "env "+k+"="+r.Env[k]+reposEnvSource)
 	}
 	return out
-}
-
-func (h *harness) sameTools(ctx context.Context, s Side) bool {
-	var want []Tool
-	switch s.Side {
-	case SideGolangci:
-		gl, err := h.golangciTool(ctx)
-		if err != nil {
-			return false
-		}
-		want = []Tool{gl}
-	case SideMigrate, SideReadthrough:
-		t, err := h.buildVxc(ctx)
-		if err != nil {
-			return false
-		}
-		want = []Tool{t.vxc, t.vxlint, t.vxfmt}
-		if s.Side == SideReadthrough {
-			gl, err := h.golangciTool(ctx)
-			if err != nil {
-				return false
-			}
-			want = append(want, gl)
-		}
-	}
-	if len(want) != len(s.Tools) {
-		return false
-	}
-	for i := range want {
-		if want[i].SHA256 != s.Tools[i].SHA256 || want[i].Version != s.Tools[i].Version {
-			return false
-		}
-	}
-	return true
 }
 
 type outcome struct {
@@ -293,7 +280,7 @@ func (h *harness) compareRepo(ctx context.Context, r Repo, known []Known, causes
 		if c, err = Accept(c, causes, r.ConfigV); err != nil {
 			return outcome{}, err
 		}
-		if err := writeJSON(filepath.Join(h.cache, "out", slug(r.Repo), "comparison-"+name+".json"), c); err != nil {
+		if err := h.writeJSON(filepath.Join(h.cache, "out", slug(r.Repo), "comparison-"+name+".json"), c); err != nil {
 			return outcome{}, err
 		}
 		o.sides[name] = change
