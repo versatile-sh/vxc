@@ -32,7 +32,7 @@ lint:
       rules: {clock-seam: off, forbid-call: off}
     - files: ["kit/load/cache.go", "fmt/cache/cache.go", "bench/conformance/load.go"]
       rules: {clock-seam: off}
-    - files: ["lint/gocmd/env.go", "fmt/format/fumpt.go"]
+    - files: ["lint/typed/envmemo.go", "fmt/format/fumpt.go"]
       rules: {env-root: off}
     - files: ["test/cost/cost.go"]
       rules: {slice-remove-in-loop: off}

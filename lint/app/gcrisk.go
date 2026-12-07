@@ -53,19 +53,15 @@ func editable(m *listedModule) bool {
 	return m == nil || m.Main || m.Replace != nil && m.Replace.Version == ""
 }
 
-func (p peer) compileFails(risky []string, listed []listedPackage) bool {
+func compileFails(root, modRoot string, risky []string, build buildFlags, noTests bool) bool {
 	if len(risky) == 0 {
 		return false
 	}
-	dirs := make([]string, 0, len(listed))
-	for _, l := range listed {
-		dirs = append(dirs, l.Dir)
-	}
 	args := []string{"list", "-e", "-export", "-json=ImportPath,Error,DepsErrors"}
-	if !p.noTests {
+	if !noTests {
 		args = append(args, "-test")
 	}
-	out, _, err := p.output(args, risky, true, dirs)
+	out, _, err := goOutput(root, modRoot, args, risky, build)
 	if err != nil {
 		return true
 	}
