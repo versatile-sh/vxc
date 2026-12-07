@@ -246,3 +246,5 @@ func fileExt(name string) string {
 var foreignExts = []string{".c", ".cc", ".cpp", ".cxx", ".m", ".f", ".F", ".for", ".f90", ".swig", ".swigcxx"}
 
 func foreignExt(ext string) bool { return slices.Contains(foreignExts, ext) }
+
+func asmExt(ext string) bool { return ext == ".s" || ext == ".S" || ext == ".sx" || ext == ".syso" }

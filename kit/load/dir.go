@@ -69,6 +69,7 @@ func (l *loader) readDir(p *Package) *sourceInfo {
 	p.setErr(err)
 	p.Name = bp.Name
 	p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles = bp.GoFiles, bp.CgoFiles, bp.TestGoFiles, bp.XTestGoFiles
+	p.SFiles, p.SysoFiles = bp.SFiles, bp.SysoFiles
 	p.Cgo = len(bp.CgoFiles) > 0
 	info.imports, info.testImports, info.xtestImports = bp.Imports, bp.TestImports, bp.XTestImports
 	info.embeds, info.testEmbeds, info.xtestEmbeds = bp.EmbedPatterns, bp.TestEmbedPatterns, bp.XTestEmbedPatterns

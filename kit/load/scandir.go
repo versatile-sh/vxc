@@ -34,7 +34,7 @@ func (m *matcher) scanDir(dir string, ents []os.DirEntry) (*dirInfo, bool) {
 		}
 		ext := fileExt(name)
 		if ext != ".go" {
-			if foreignExt(ext) {
+			if foreignExt(ext) || asmExt(ext) {
 				return nil, false
 			}
 			continue

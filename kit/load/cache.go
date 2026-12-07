@@ -17,7 +17,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/wallclock"
 )
 
-const cacheMagic = "vxc-load-2"
+const cacheMagic = "vxc-load-3"
 
 const racyWindow = 2 * time.Second
 
@@ -101,7 +101,7 @@ func fingerprint(h hash.Hash, entries []os.DirEntry, cutoff time.Time) bool {
 }
 
 func cachedLists(p *Package, info *sourceInfo) []*[]string {
-	return []*[]string{&p.GoFiles, &p.CgoFiles, &p.TestGoFiles, &p.XTestGoFiles, &info.imports, &info.testImports, &info.xtestImports,
+	return []*[]string{&p.GoFiles, &p.CgoFiles, &p.SFiles, &p.SysoFiles, &p.TestGoFiles, &p.XTestGoFiles, &info.imports, &info.testImports, &info.xtestImports,
 		&info.embeds, &info.testEmbeds, &info.xtestEmbeds}
 }
 

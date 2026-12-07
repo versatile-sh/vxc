@@ -19,8 +19,8 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-// Request asks for one typed run over the module at Root, without tests if NoTests; Stop asks a daemon to exit instead.
-// SkipOnIllTyped stops analysing once a root fails to type-check; the Outcome then has Cut set.
+// Request asks for one typed run over the module at Root (no tests if NoTests, no wait on speculative builds if Timed,
+// stop at an ill-typed root if SkipOnIllTyped, then Outcome.Cut is set); Stop asks a daemon to exit instead.
 type Request struct {
 	Root           string
 	Cwd            string
@@ -38,6 +38,7 @@ type Request struct {
 	Stop           bool
 	NoTests        bool
 	SkipOnIllTyped bool `json:",omitempty"`
+	Timed          bool `json:",omitempty"`
 }
 
 // Stats counts the packages a typed run listed, checked and replayed from the cache.

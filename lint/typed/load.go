@@ -31,20 +31,24 @@ type Module struct {
 
 // Package is one node of the import graph: ID is unique (a test variant carries " [p.test]"), Imports holds IDs.
 type Package struct {
-	ID        string `json:"ImportPath"`
-	Name      string
-	Dir       string
-	GoFiles   []string
-	CgoFiles  []string
-	Imports   []string
-	ImportMap map[string]string
-	ForTest   string
-	DepOnly   bool
-	Standard  bool
-	Module    *Module
-	Error     *struct{ Err string }
-	Sums      []cache.Key `json:"-"`
-	Compiled  []string    `json:"-"`
+	ID           string `json:"ImportPath"`
+	Name         string
+	Dir          string
+	GoFiles      []string
+	CgoFiles     []string
+	SFiles       []string
+	SysoFiles    []string
+	TestGoFiles  []string
+	XTestGoFiles []string
+	Imports      []string
+	ImportMap    map[string]string
+	ForTest      string
+	DepOnly      bool
+	Standard     bool
+	Module       *Module
+	Error        *struct{ Err string }
+	Sums         []cache.Key `json:"-"`
+	Compiled     []string    `json:"-"`
 }
 
 // Path returns the import path without the test-variant suffix.
@@ -79,7 +83,7 @@ type GoList struct {
 	Environ []string
 }
 
-const listFields = "ImportPath,Name,Dir,GoFiles,CgoFiles,Imports,ImportMap,ForTest,DepOnly,Standard,Module,Error"
+const listFields = "ImportPath,Name,Dir,GoFiles,CgoFiles,SFiles,SysoFiles,TestGoFiles,XTestGoFiles,Imports,ImportMap,ForTest,DepOnly,Standard,Module,Error"
 
 // Load runs go env and go list in dir.
 func (g GoList) Load(ctx context.Context, dir string, patterns []string) (Env, []*Package, error) {
@@ -113,6 +117,10 @@ type Compiler interface {
 
 type compilerWithoutTests interface {
 	CompileWithoutTests(ctx context.Context, dir string, paths []string) (map[string][]string, error)
+}
+
+type importExporter interface {
+	ExportImports(ctx context.Context, dir string, paths []string) error
 }
 
 type standardCgoCompiler interface {
@@ -149,6 +157,17 @@ func (g GoList) Compile(ctx context.Context, dir string, paths []string) (map[st
 // CompileWithoutTests only preprocesses the requested packages, not their tests, and never asks for export data.
 func (g GoList) CompileWithoutTests(ctx context.Context, dir string, paths []string) (map[string][]string, error) {
 	return g.compileMode(ctx, dir, paths, false)
+}
+
+// ExportImports builds the archives of paths, the imports of the cgo packages about to be preprocessed, so the cgo
+// output Go caches is keyed on archives that a later build of the same packages leaves unchanged.
+func (g GoList) ExportImports(ctx context.Context, dir string, paths []string) error {
+	args := []string{"list", "-e", "-export", "-json=ImportPath"}
+	if len(g.Tags) > 0 {
+		args = append(args, "-tags="+strings.Join(g.Tags, ","))
+	}
+	_, err := goCmd(ctx, dir, g.Environ, append(args, paths...)...)
+	return err
 }
 
 // CompileStandard preprocesses standard-library cgo packages without -export.
