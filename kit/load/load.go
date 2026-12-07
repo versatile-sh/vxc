@@ -54,6 +54,8 @@ type Package struct {
 	Cgo            bool
 	GoFiles        []string
 	CgoFiles       []string
+	SFiles         []string
+	SysoFiles      []string
 	TestGoFiles    []string
 	XTestGoFiles   []string
 	EmbedFiles     []string
@@ -90,7 +92,7 @@ func FromGoEnv(env map[string]string, dir string) Config {
 	if c.GOWORK == "" {
 		c.GOWORK = "off"
 	}
-	for _, f := range strings.Fields(env["GOFLAGS"]) {
+	for _, f := range splitQuoted(env["GOFLAGS"]) {
 		f = "-" + strings.TrimLeft(f, "-")
 		if v, ok := strings.CutPrefix(f, "-tags="); ok {
 			c.Tags = strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' })
@@ -247,3 +249,28 @@ func (p *Package) setErr(err error) {
 func (p *Package) String() string { return p.ImportPath }
 
 func errorf(format string, args ...any) error { return fmt.Errorf(format, args...) }
+
+func splitQuoted(s string) []string {
+	var out []string
+	for {
+		s = strings.TrimLeft(s, " \t\n\r")
+		if s == "" {
+			return out
+		}
+		if q := s[0]; q == '\'' || q == '"' {
+			end := strings.IndexByte(s[1:], q)
+			if end < 0 {
+				return append(out, s[1:])
+			}
+			out = append(out, s[1:1+end])
+			s = s[2+end:]
+			continue
+		}
+		end := strings.IndexAny(s, " \t\n\r")
+		if end < 0 {
+			return append(out, s)
+		}
+		out = append(out, s[:end])
+		s = s[end:]
+	}
+}

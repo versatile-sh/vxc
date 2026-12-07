@@ -369,7 +369,7 @@ func (p peer) typecheck(base string, patterns []string, export bool, broken []st
 		return nil, nil, err
 	}
 	listed := decodeListed(out)
-	if p.typed && !export && compileFails(p.root, p.modRoot, gcOnlyRisk(p.memo, listed.all), p.build) {
+	if p.typed && !export && compileFails(p.root, p.modRoot, gcOnlyRisk(p.memo, listed.all, p.noTests), p.build, p.noTests) {
 		if out, dir, err = p.list(patterns, true); err != nil {
 			return nil, nil, err
 		}

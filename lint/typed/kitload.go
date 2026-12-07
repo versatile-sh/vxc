@@ -42,6 +42,11 @@ func (k KitLoad) CompileWithoutTests(ctx context.Context, dir string, paths []st
 	return k.goList().CompileWithoutTests(ctx, dir, paths)
 }
 
+// ExportImports builds the archives of the imports of the cgo packages about to be preprocessed.
+func (k KitLoad) ExportImports(ctx context.Context, dir string, paths []string) error {
+	return k.goList().ExportImports(ctx, dir, paths)
+}
+
 // CompileStandard preprocesses standard-library cgo packages without asking Go for export data.
 func (k KitLoad) CompileStandard(ctx context.Context, dir string, paths []string, tests bool) (map[string][]string, error) {
 	return k.goList().CompileStandard(ctx, dir, paths, tests)
@@ -90,7 +95,8 @@ func (k KitLoad) List(ctx context.Context, dir string, patterns []string) ([]*Pa
 }
 
 func convert(p *load.Package) *Package {
-	q := &Package{ID: p.ImportPath, Name: p.Name, Dir: p.Dir, GoFiles: p.GoFiles, CgoFiles: p.CgoFiles, Imports: p.Imports,
+	q := &Package{ID: p.ImportPath, Name: p.Name, Dir: p.Dir, GoFiles: p.GoFiles, CgoFiles: p.CgoFiles, SFiles: p.SFiles, SysoFiles: p.SysoFiles,
+		TestGoFiles: p.TestGoFiles, XTestGoFiles: p.XTestGoFiles, Imports: p.Imports,
 		ForTest: p.ForTest, DepOnly: p.DepOnly, Standard: p.Standard, Module: module(p.Module)}
 	for _, id := range p.Imports {
 		path, _, _ := strings.Cut(id, " ")

@@ -48,6 +48,10 @@ func encodePackages(pkgs []*Package) ([]byte, error) {
 		str(p.Dir)
 		strs(p.GoFiles)
 		strs(p.CgoFiles)
+		strs(p.SFiles)
+		strs(p.SysoFiles)
+		strs(p.TestGoFiles)
+		strs(p.XTestGoFiles)
 		strs(p.Imports)
 		keys := slices.Sorted(maps.Keys(p.ImportMap))
 		body.num(len(keys))
@@ -126,7 +130,7 @@ func decodePackages(raw []byte) ([]*Package, bool) {
 	}
 	pkgs := make([]*Package, count)
 	for i := range pkgs {
-		p := &Package{ID: str(), Name: str(), Dir: str(), GoFiles: strs(), CgoFiles: strs(), Imports: strs()}
+		p := &Package{ID: str(), Name: str(), Dir: str(), GoFiles: strs(), CgoFiles: strs(), SFiles: strs(), SysoFiles: strs(), TestGoFiles: strs(), XTestGoFiles: strs(), Imports: strs()}
 		if m := d.num(); m > 0 && m <= len(d.b) {
 			p.ImportMap = make(map[string]string, m)
 			for range m {

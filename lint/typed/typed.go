@@ -74,6 +74,7 @@ type Options struct {
 	Staticcheck    *config.Config
 	NoTests        bool
 	SkipOnIllTyped bool
+	Timed          bool
 
 	goMod string
 }
@@ -147,6 +148,7 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 	if g.roots == 0 {
 		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
+	defer g.stopBackgroundExport()
 	if errs := g.compileCgo(ctx); len(errs) > 0 {
 		return Result{Errors: errs, Broken: g.brokenIDs()}, nil
 	}
@@ -176,6 +178,7 @@ const (
 func (m mode) String() string { return [...]string{"sig", "facts", "full"}[m] }
 
 type graph struct {
+	stopExport context.CancelFunc
 	confs      *confDigests
 	env        Env
 	opts       Options
@@ -331,7 +334,13 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 	}
 	nodes := append(need[:len(need):len(need)], deps...)
 	required := len(need) > 0
+	if err := g.exportCgoImports(ctx, nodes); err != nil {
+		return []error{err}
+	}
 	cc, ok := plainCgoCompiler(g.opts.Loader)
+	if ok && g.opts.NoTests {
+		return g.compileCgoBatch(ctx, nodes, required, cc.CompileWithoutTests)
+	}
 	if !ok {
 		return g.compileCgoBatch(ctx, nodes, required, c.Compile)
 	}
@@ -626,7 +635,26 @@ func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) 
 }
 
 func withoutTests(pkgs []*Package) []*Package {
-	return slices.DeleteFunc(slices.Clone(pkgs), func(p *Package) bool {
-		return p.ForTest != ""
-	})
+	byID := make(map[string]*Package, len(pkgs))
+	for _, p := range pkgs {
+		byID[p.ID] = p
+	}
+	keep := map[string]bool{}
+	var visit func(id string)
+	visit = func(id string) {
+		p := byID[id]
+		if p == nil || keep[id] {
+			return
+		}
+		keep[id] = true
+		for _, dep := range slices.Concat(p.Imports, cgoImplicit(p)) {
+			visit(dep)
+		}
+	}
+	for _, p := range pkgs {
+		if p.ForTest == "" && !p.DepOnly && (p.Name != "main" || !strings.HasSuffix(p.ID, ".test")) {
+			visit(p.ID)
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(pkgs), func(p *Package) bool { return !keep[p.ID] })
 }
