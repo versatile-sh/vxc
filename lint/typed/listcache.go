@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/gob"
 	"errors"
-	"go/parser"
 	"go/token"
 	"io/fs"
 	"maps"
@@ -14,11 +13,11 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/lint/gocmd"
 )
 
 // CachedList is a Loader that keeps the go list result in a Store, keyed on the environment, the module files and the
@@ -162,9 +161,8 @@ func (c CachedList) manifest(k1 cache.Key, roots []string) (map[string]fileSums,
 	}
 	runs := make([]*cache.Run, len(roots))
 	if c.Index != nil {
-		salt := cache.SumOf([]byte(schema), []byte("typed manifest"))
 		for i, r := range roots {
-			runs[i] = c.Index.Begin(r, salt)
+			runs[i] = c.Index.Begin(r, gocmd.ManifestSalt)
 		}
 	}
 	got := make([]fileSums, len(files))
@@ -179,7 +177,8 @@ func (c CachedList) manifest(k1 cache.Key, roots []string) (map[string]fileSums,
 		wg.Go(func() {
 			fset := token.NewFileSet()
 			for i := range next {
-				got[i], errs[i] = sumsOf(runs[owner[i]], fset, files[i])
+				s, _, err := gocmd.FileSums(runs[owner[i]], fset, files[i])
+				got[i], errs[i] = fileSums{s.Sum, s.Head}, err
 			}
 		})
 	}
@@ -201,35 +200,6 @@ func (c CachedList) manifest(k1 cache.Key, roots []string) (map[string]fileSums,
 
 type fileSums struct{ sum, head cache.Key }
 
-func sumsOf(r *cache.Run, fset *token.FileSet, file string) (fileSums, error) {
-	var p cache.Probe
-	if r != nil {
-		p = r.Probe(file)
-		if p.Known {
-			if v, ok := r.Get(&p); ok && len(v) == 2*len(cache.Key{}) {
-				return fileSums{cache.Key(v[:32]), cache.Key(v[32:])}, nil
-			}
-		}
-	}
-	var data []byte
-	var err error
-	if r != nil {
-		data, err = r.ReadFile(&p)
-	} else {
-		data, err = os.ReadFile(filepath.Clean(file))
-	}
-	if err != nil {
-		return fileSums{}, err
-	}
-	s := fileSums{sha256.Sum256(data), sha256.Sum256(header(fset, file, data))}
-	if r != nil {
-		r.Read(&p, data)
-		r.Get(&p)
-		r.Put(&p, append(s.sum[:], s.head[:]...))
-	}
-	return s, nil
-}
-
 func manifestKey(k1 cache.Key, sums map[string]fileSums) cache.Key {
 	files := slices.Sorted(maps.Keys(sums))
 	var b bytes.Buffer
@@ -239,26 +209,6 @@ func manifestKey(k1 cache.Key, sums map[string]fileSums) cache.Key {
 		write(&b, f, string(h[:]))
 	}
 	return sha256.Sum256(b.Bytes())
-}
-
-func header(fset *token.FileSet, name string, src []byte) []byte {
-	if !strings.HasSuffix(name, ".go") {
-		return src
-	}
-	f, err := parser.ParseFile(fset, name, src, parser.ImportsOnly)
-	if err != nil {
-		return src
-	}
-	for _, imp := range f.Imports {
-		if path, _ := strconv.Unquote(imp.Path.Value); path == "embed" {
-			return src
-		}
-	}
-	end := f.Name.End()
-	if n := len(f.Decls); n > 0 {
-		end = f.Decls[n-1].End()
-	}
-	return src[:end-f.FileStart]
 }
 
 func attach(pkgs []*Package, sums map[string]fileSums) {

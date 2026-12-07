@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/gocmd"
 )
 
 // KitLoad is the Loader that lists packages with kit/load instead of go list; it runs go env once, and falls back to
@@ -13,6 +15,9 @@ type KitLoad struct {
 	Tags     []string
 	Environ  []string
 	CacheDir string
+	Memo     *gocmd.Memo
+	// Now is the clock of the go env answer kept in CacheDir; without one, go env runs every time.
+	Now port.Clock
 }
 
 // Load lists the packages of patterns in dir.
@@ -27,9 +32,7 @@ func (k KitLoad) Load(ctx context.Context, dir string, patterns []string) (Env, 
 
 // Env runs go env in dir, or reads its answer from the cache when nothing go env depends on changed.
 func (k KitLoad) Env(ctx context.Context, dir string) (Env, error) {
-	env, err := memoEnv(ctx, k.CacheDir, dir, k.Environ, k.goList().Env)
-	env.Tags = k.Tags
-	return env, err
+	return k.goList().Env(ctx, dir)
 }
 
 // Compile runs the cgo preprocessor through go list, which kit/load does not replace.
@@ -52,7 +55,9 @@ func (k KitLoad) CompileStandard(ctx context.Context, dir string, paths []string
 	return k.goList().CompileStandard(ctx, dir, paths, tests)
 }
 
-func (k KitLoad) goList() GoList { return GoList{Tags: k.Tags, Environ: k.Environ} }
+func (k KitLoad) goList() GoList {
+	return GoList{Tags: k.Tags, Environ: k.Environ, Memo: k.Memo, CacheDir: k.CacheDir, Now: k.Now}
+}
 
 // List runs kit/load, or go list when kit/load cannot answer exactly; go version first parses GOFLAGS as the go command does.
 func (k KitLoad) List(ctx context.Context, dir string, patterns []string) ([]*Package, error) {

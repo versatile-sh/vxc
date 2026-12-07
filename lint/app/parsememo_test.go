@@ -24,12 +24,12 @@ func memoModule(t *testing.T) (dir, cacheDir string) {
 	return dir, t.TempDir()
 }
 
-func memoRun(t *testing.T, dir, cacheDir string) (parses int64, code int, out string) {
+func memoRun(t *testing.T, dir, cacheDir string, flags ...string) (parses int64, code int, out string) {
 	t.Helper()
 	t.Chdir(dir)
 	var o, e strings.Builder
 	before := app.FileParses()
-	code = app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-cache-dir", cacheDir, "-typed", "govet", "./..."}, &o, &e)
+	code = app.Tool{Host: typedhost.Host{}}.Main("vxlint", append(append([]string{"-delegate=false", "-cache-dir", cacheDir, "-typed", "govet"}, flags...), "./..."), &o, &e)
 	return app.FileParses() - before, code, o.String() + e.String()
 }
 
