@@ -42,9 +42,9 @@ func TestInventoryIsCurrent(t *testing.T) {
 			break
 		}
 		_, listed := committed.Find(l.Name)
-		covered := (l.Kind == "linter" && l.Status == coverage.Native) || (l.Kind == "formatter" && l.Status == coverage.Vxfmt)
+		covered := Gated(l, Ported())
 		if listed != covered {
-			t.Errorf("%s is %s in lint/coverage but listed=%t in inventory.json: go test ./conformance/optionparity -run Inventory -update", l.Name, l.Status, listed)
+			t.Errorf("%s is %s in lint/coverage (ported: %t) but listed=%t in inventory.json: go test ./conformance/optionparity -run Inventory -update", l.Name, l.Status, Ported()[l.Name], listed)
 		}
 	}
 	schema, err := os.ReadFile(schemaPath(t))
@@ -70,7 +70,7 @@ func TestInventoryIsCurrent(t *testing.T) {
 		v.Data = b
 		src.Values = append(src.Values, v)
 	}
-	inv, err := Build(src, cov)
+	inv, err := Build(src, cov, Ported())
 	if err != nil {
 		t.Fatal(err)
 	}

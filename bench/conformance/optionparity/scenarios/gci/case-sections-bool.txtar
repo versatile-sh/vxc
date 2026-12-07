@@ -34,6 +34,8 @@ import (
 var _ = fmt.Sprint(os.Args, y.A)
 -- @recorded --
 exit: 3
+-- @recorded/stderr --
+level=error msg="[linter] gci: create analyzer: invalid params: 1"
 -- @base.golangci.yml --
 version: "2"
 linters:

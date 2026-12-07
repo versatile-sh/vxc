@@ -18,23 +18,23 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 	nativeconfig "github.com/versatile-sh/vxc/lint/typed/native/config"
-	"github.com/versatile-sh/vxc/lint/typed/native/goconst"
 	"github.com/versatile-sh/vxc/lint/typed/native/wrapcheck"
 	"github.com/versatile-sh/vxc/lint/typed/native/zerologlint"
 	"github.com/versatile-sh/vxc/lint/typed/noskipenv"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-// Analyzer is a go/analysis analyzer the engine can run; a package that is or imports none of Imports (nil: any) gets no
-// finding, and ImportsFor gives Imports for settings. Native is the vxc-owned port; NativeConfigure builds it.
+// Analyzer is an analyzer the engine can run; a package importing none of Imports (nil: any; ImportsFor: by settings)
+// gets no finding. Native is the vxc port, built by NativeConfigure, or by NativeConfigureAt for a run in a workdir.
 type Analyzer struct {
 	*analysis.Analyzer
-	Imports         []string
-	ImportsFor      func(settings map[string]any) []string
-	Linter          string
-	Configure       func(settings map[string]any) (*analysis.Analyzer, error)
-	Native          *analysis.Analyzer
-	NativeConfigure func(settings map[string]any) (*analysis.Analyzer, error)
+	Imports           []string
+	ImportsFor        func(settings map[string]any) []string
+	Linter            string
+	Configure         func(settings map[string]any) (*analysis.Analyzer, error)
+	Native            *analysis.Analyzer
+	NativeConfigure   func(settings map[string]any) (*analysis.Analyzer, error)
+	NativeConfigureAt func(settings map[string]any, workdir string) (*analysis.Analyzer, error)
 }
 
 // Registry lists every analyzer vxlint can run, by name: the go vet passes and staticcheck checks golangci-lint's govet
@@ -79,7 +79,7 @@ func registry() map[string]Analyzer {
 	}
 	for _, l := range native.Linters {
 		hosted := r[l.Analyzer.Name]
-		hosted.Native, hosted.NativeConfigure = l.Analyzer, l.Configure
+		hosted.Native, hosted.NativeConfigure, hosted.NativeConfigureAt = l.Analyzer, l.Configure, l.ConfigureAt
 		r[l.Analyzer.Name] = hosted
 	}
 	return r
@@ -203,14 +203,26 @@ func settingsFailure(name string, err error) error {
 // SetWorkdir sets the directory the hosted dupl and goconst name the other copy of a duplicate relative to.
 func SetWorkdir(dir string) {
 	host.SetWorkdir(dir)
-	goconst.SetWorkdir(dir)
 }
 
-// Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build; the
-// staticcheck entry sets the native checks, and its hosted half travels in Options.Staticcheck from StaticcheckFor.
+// Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build, for
+// a run in the working directory of the process; the hosted staticcheck half travels in Options.Staticcheck.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
+	return ConfigureAt(as, settings, "")
+}
+
+// ConfigureAt is Configure for a run in workdir: the native analyzers that name files relative to the working
+// directory name them relative to workdir.
+func ConfigureAt(as []Analyzer, settings map[string]map[string]any, workdir string) ([]Analyzer, error) {
 	out := slices.Clone(as)
 	for i := range out {
+		if _, named := settings[out[i].Name]; !named && out[i].NativeConfigureAt != nil {
+			a, err := out[i].NativeConfigureAt(nil, workdir)
+			if err != nil {
+				return nil, settingsFailure(out[i].Name, err)
+			}
+			out[i].Native = a
+		}
 		if _, named := settings[out[i].Name]; !named && out[i].Configure != nil {
 			if _, err := out[i].Configure(nil); err != nil {
 				return nil, settingsFailure(out[i].Name, err)
@@ -260,8 +272,13 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 		if out[i].NativeConfigure == nil {
 			return nil, fmt.Errorf("the native typed analyzer %s takes no settings", name)
 		}
-		if out[i].Native, err = out[i].NativeConfigure(s); err != nil {
-			return nil, err
+		if out[i].NativeConfigureAt != nil {
+			out[i].Native, err = out[i].NativeConfigureAt(s, workdir)
+		} else {
+			out[i].Native, err = out[i].NativeConfigure(s)
+		}
+		if err != nil {
+			return nil, settingsFailure(name, err)
 		}
 	}
 	return out, nil

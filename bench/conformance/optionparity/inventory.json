@@ -454,6 +454,131 @@
    ]
   },
   {
+   "name": "goconst",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "eval-const-expressions",
+     "path": "eval-const-expressions",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "exclude-types[]=Assignment",
+     "path": "exclude-types[]",
+     "type": "enum",
+     "value": "Assignment"
+    },
+    {
+     "id": "exclude-types[]=Binary",
+     "path": "exclude-types[]",
+     "type": "enum",
+     "value": "Binary"
+    },
+    {
+     "id": "exclude-types[]=Case",
+     "path": "exclude-types[]",
+     "type": "enum",
+     "value": "Case"
+    },
+    {
+     "id": "exclude-types[]=Return",
+     "path": "exclude-types[]",
+     "type": "enum",
+     "value": "Return"
+    },
+    {
+     "id": "exclude-types[]=Call",
+     "path": "exclude-types[]",
+     "type": "enum",
+     "value": "Call"
+    },
+    {
+     "id": "exclude-types[]=CompositeLit",
+     "path": "exclude-types[]",
+     "type": "enum",
+     "value": "CompositeLit"
+    },
+    {
+     "id": "find-duplicates",
+     "path": "find-duplicates",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-calls",
+     "path": "ignore-calls",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "ignore-functions[]",
+     "path": "ignore-functions[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-map-keys",
+     "path": "ignore-map-keys",
+     "type": "boolean"
+    },
+    {
+     "id": "ignore-string-values[]",
+     "path": "ignore-string-values[]",
+     "type": "string"
+    },
+    {
+     "id": "ignore-tests",
+     "path": "ignore-tests",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "match-constant",
+     "path": "match-constant",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "max",
+     "path": "max",
+     "type": "integer",
+     "default": 3
+    },
+    {
+     "id": "min",
+     "path": "min",
+     "type": "integer",
+     "default": 3
+    },
+    {
+     "id": "min-len",
+     "path": "min-len",
+     "type": "integer",
+     "default": 3
+    },
+    {
+     "id": "min-occurrences",
+     "path": "min-occurrences",
+     "type": "integer",
+     "default": 3
+    },
+    {
+     "id": "numbers",
+     "path": "numbers",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-strings",
+     "path": "ignore-strings",
+     "type": "string",
+     "origin": "settings struct"
+    }
+   ]
+  },
+  {
    "name": "gofmt",
    "kind": "formatter",
    "status": "vxfmt",
@@ -670,6 +795,19 @@
      "path": "var-require-single-var",
      "type": "boolean",
      "default": false
+    }
+   ]
+  },
+  {
+   "name": "interfacebloat",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "max",
+     "path": "max",
+     "type": "integer"
     }
    ]
   },
@@ -2486,6 +2624,457 @@
      "path": "case.use-field-name",
      "type": "boolean",
      "default": false
+    }
+   ]
+  },
+  {
+   "name": "testifylint",
+   "kind": "linter",
+   "status": "partial",
+   "section": "linters",
+   "points": [
+    {
+     "id": "bool-compare.ignore-custom-types",
+     "path": "bool-compare.ignore-custom-types",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "disable[]=blank-import",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "blank-import",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=bool-compare",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "bool-compare",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=compares",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "compares",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=contains",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "contains",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=empty",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "empty",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=encoded-compare",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "encoded-compare",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=equal-values",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "equal-values",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=error-is-as",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "error-is-as",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=error-nil",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "error-nil",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=expected-actual",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "expected-actual",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=float-compare",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "float-compare",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=formatter",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "formatter",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=go-require",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "go-require",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=len",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "len",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=negative-positive",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "negative-positive",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=nil-compare",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "nil-compare",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=regexp",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "regexp",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=require-error",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "require-error",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=suite-broken-parallel",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "suite-broken-parallel",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=suite-dont-use-pkg",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "suite-dont-use-pkg",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=suite-extra-assert-call",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "suite-extra-assert-call",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=suite-method-signature",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "suite-method-signature",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=suite-subtest-run",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "suite-subtest-run",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=suite-thelper",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "suite-thelper",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable[]=useless-assert",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "useless-assert",
+     "default": [
+      "suite-thelper"
+     ]
+    },
+    {
+     "id": "disable-all",
+     "path": "disable-all",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "enable[]=blank-import",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "blank-import"
+    },
+    {
+     "id": "enable[]=bool-compare",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "bool-compare"
+    },
+    {
+     "id": "enable[]=compares",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "compares"
+    },
+    {
+     "id": "enable[]=contains",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "contains"
+    },
+    {
+     "id": "enable[]=empty",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "empty"
+    },
+    {
+     "id": "enable[]=encoded-compare",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "encoded-compare"
+    },
+    {
+     "id": "enable[]=equal-values",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "equal-values"
+    },
+    {
+     "id": "enable[]=error-is-as",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "error-is-as"
+    },
+    {
+     "id": "enable[]=error-nil",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "error-nil"
+    },
+    {
+     "id": "enable[]=expected-actual",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "expected-actual"
+    },
+    {
+     "id": "enable[]=float-compare",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "float-compare"
+    },
+    {
+     "id": "enable[]=formatter",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "formatter"
+    },
+    {
+     "id": "enable[]=go-require",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "go-require"
+    },
+    {
+     "id": "enable[]=len",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "len"
+    },
+    {
+     "id": "enable[]=negative-positive",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "negative-positive"
+    },
+    {
+     "id": "enable[]=nil-compare",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "nil-compare"
+    },
+    {
+     "id": "enable[]=regexp",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "regexp"
+    },
+    {
+     "id": "enable[]=require-error",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "require-error"
+    },
+    {
+     "id": "enable[]=suite-broken-parallel",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "suite-broken-parallel"
+    },
+    {
+     "id": "enable[]=suite-dont-use-pkg",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "suite-dont-use-pkg"
+    },
+    {
+     "id": "enable[]=suite-extra-assert-call",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "suite-extra-assert-call"
+    },
+    {
+     "id": "enable[]=suite-method-signature",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "suite-method-signature"
+    },
+    {
+     "id": "enable[]=suite-subtest-run",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "suite-subtest-run"
+    },
+    {
+     "id": "enable[]=suite-thelper",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "suite-thelper"
+    },
+    {
+     "id": "enable[]=useless-assert",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "useless-assert"
+    },
+    {
+     "id": "enable-all",
+     "path": "enable-all",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "expected-actual.pattern",
+     "path": "expected-actual.pattern",
+     "type": "string",
+     "default": "(^(exp(ected)?|want(ed)?)([A-Z]\\w*)?$)|(^(\\w*[a-z])?(Exp(ected)?|Want(ed)?)$)"
+    },
+    {
+     "id": "formatter.check-format-string",
+     "path": "formatter.check-format-string",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "formatter.require-f-funcs",
+     "path": "formatter.require-f-funcs",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "formatter.require-string-msg",
+     "path": "formatter.require-string-msg",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "go-require.ignore-http-handlers",
+     "path": "go-require.ignore-http-handlers",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "require-error.fn-pattern",
+     "path": "require-error.fn-pattern",
+     "type": "string",
+     "default": ""
+    },
+    {
+     "id": "suite-extra-assert-call.mode=remove",
+     "path": "suite-extra-assert-call.mode",
+     "type": "enum",
+     "value": "remove",
+     "default": "remove"
+    },
+    {
+     "id": "suite-extra-assert-call.mode=require",
+     "path": "suite-extra-assert-call.mode",
+     "type": "enum",
+     "value": "require",
+     "default": "remove"
     }
    ]
   },

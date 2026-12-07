@@ -1,0 +1,53 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity goconst
+summary: goconst max is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      max: 2000
+      numbers: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-numbers/a.go --
+package numbers
+
+func A() (int, int, int, int, int) {
+	a := 1234
+	b := 1234
+	c := 1234
+	d := 7
+	e := 7
+	return a, b, c, d, e + 7
+}
+-- @recorded --
+exit: 1
+x-numbers/a.go:4:7: string `1234` has 3 occurrences, make it a constant (goconst)
+	a := 1234
+	     ^
+1 issues:
+* goconst: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      numbers: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

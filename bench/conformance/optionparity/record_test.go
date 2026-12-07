@@ -18,12 +18,35 @@ var (
 	only    = flag.String("linters", "", "comma-separated linters to record (default: every linter of Probes)")
 	seed    = flag.Bool("seed-allowlist", false, "with -record, rewrite allowlist.txt with every point left uncovered")
 	workers = flag.Int("workers", 4, "probes run in parallel by -record")
+	refresh = flag.Bool("refresh", false, "run golangci-lint again on every recording (of -linters, when set) and rewrite them with what it prints now on standard error; nothing is written when a run fails, crashes, times out or prints another exit code, output, rewritten file or a new error line")
 )
 
 const allowlistHeader = `# Points of inventory.json that no scenario covers yet, one per line: linter, point, reason.
 # The gate fails on a point that is neither covered (coverage.json) nor listed here, and on a listed point that is
 # covered: the list only shrinks. Add a fixture or a probe value, run the recorder, then delete the line.
 `
+
+func TestRefresh(t *testing.T) {
+	if !*refresh {
+		return
+	}
+	ctx := context.Background()
+	if _, err := conformance.Pinned("golangci-lint")(ctx); err != nil {
+		t.Fatal(err)
+	}
+	inv, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := &Recorder{Dir: ".", Workers: *workers, Log: testWriter{t}, Env: os.Environ()}
+	var names []string
+	if *only != "" {
+		names = strings.Split(*only, ",")
+	}
+	if err := rec.Refresh(ctx, inv, names); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestRecord(t *testing.T) {
 	if !*record {

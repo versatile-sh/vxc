@@ -1,51 +1,96 @@
-# Recordings vxlint does not match yet, one per line: linter, scenario file name without .txtar, then the issue
-# and what differs. The gate fails on a recording that differs and is not listed, and on a listed one that matches.
-errcheck exclude-functions_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-exhaustive check_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
-exhaustive check_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
-exhaustive check_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
-exhaustive ignore-constants_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded stdout
-exhaustive ignore-types_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-exhaustruct_v5 allow-empty-patterns_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-gci no-lex-order #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
-gofmt rewrite-rules_.pattern #1382: with the key removed the settings are incomplete and vxc prints other output; @base vxfmt exited 2 on x-rewrite/rewrite.go: settings.gofmt.rewrite-rules: parsing pattern  at 1:1: expected operand, found 'EOF'
-goheader values.const.~ #1382: with the key removed the settings are incomplete and vxc prints other output; @base exit: golangci-lint 1, vxlint 0
-goheader values.regexp.~ #1382: with the key removed the settings are incomplete and vxc prints other output; @base exit: golangci-lint 1, vxlint 0
-goimports local-prefixes_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-goimports local-prefixes_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-golines chain-split-dots #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
-golines max-len #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
-golines reformat-tags #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
-golines shorten-comments #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
-golines tab-len #1381: vxlint delegates the formatter to golangci-lint instead of running it; @recorded vxlint delegates it to golangci-lint
-gosmopolitan escape-hatches_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-gosmopolitan watch-for-scripts_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
-gosmopolitan watch-for-scripts_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
-gosmopolitan watch-for-scripts_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
-loggercheck rules_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 3
-misspell ignore-rules_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-modernize disable_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-nolintlint allow-no-explanation_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-promlinter disabled-linters_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded stdout
-protogetter skip-files_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded stdout
-spancheck checks_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 1, vxlint 0
-tagliatelle case.extended-rules.~.case= #1382: with the key removed the settings are incomplete and vxc prints other output; @base stdout
-unqueryvet allowed-patterns_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-unqueryvet ignored-functions_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-wrapcheck extra-ignore-sigs_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-wrapcheck extra-ignore-sigs_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck extra-ignore-sigs_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck ignore-interface-regexps_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-wrapcheck ignore-interface-regexps_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck ignore-interface-regexps_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck ignore-package-globs_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-wrapcheck ignore-package-globs_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck ignore-package-globs_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck ignore-sig-regexps_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-wrapcheck ignore-sig-regexps_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck ignore-sig-regexps_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck ignore-sigs_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded exit: golangci-lint 0, vxlint 1
-wrapcheck ignore-sigs_~null #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wrapcheck ignore-sigs_~null-first #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wsl_v5 disable_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
-wsl_v5 enable_~comma #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas); @recorded vxlint delegates it to golangci-lint
+# Recordings vxlint does not match yet, one per line: linter, scenario file name without .txtar, the scope, then the
+# issue and why. The scope lists each side and field that differs (@recorded or @base; exit, stdout, stderr, fmt,
+# fmt-stderr, fmt-exit or delegated), pinned to vxlint's exit code or to a hash of the bytes it prints there. The gate
+# fails on any other difference, on other bytes in a pinned field, and on a listed field that matches; go test
+# ./conformance/optionparity -run RecordingsMatch -rescope rewrites the scopes of the listed lines.
+errcheck exclude-functions_~comma @recorded/exit=1,@recorded/stdout=sha256:d35b4cda22e3 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+exhaustive check_~comma @recorded/exit=3,@recorded/stderr=sha256:f6e0f235f556,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+exhaustive check_~null @recorded/exit=3,@recorded/stderr=sha256:a474160cf676,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+exhaustive check_~null-first @recorded/exit=3,@recorded/stderr=sha256:a474160cf676,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+exhaustive ignore-constants_~comma @recorded/stdout=sha256:136dbe5f12a8 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+exhaustive ignore-types_~comma @recorded/exit=1,@recorded/stdout=sha256:136dbe5f12a8 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+exhaustive check_ @recorded/stderr=sha256:2f8ea17a5d6b #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
+exhaustive explicit-exhaustive-map @recorded/stderr=sha256:6dd83529aa25 #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
+exhaustive explicit-exhaustive-switch @recorded/stderr=sha256:55f61a2e9fe2 #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
+exhaustive ignore-enum-members @recorded/stderr=sha256:d74306f8c540 #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
+exhaustive ignore-enum-types @recorded/stderr=sha256:d088486745c8 #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
+exhaustruct_v5 allow-empty-patterns_~comma @recorded/exit=1,@recorded/stdout=sha256:672b663ed47c #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+gci no-lex-order @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
+goconst exclude-types_~comma @recorded/exit=3,@recorded/stderr=sha256:23606d73d4bc,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+goconst exclude-types_~null @recorded/exit=3,@recorded/stderr=sha256:3e79cd47b305,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+goconst exclude-types_~null-first @recorded/exit=3,@recorded/stderr=sha256:3e79cd47b305,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+goconst ignore-functions_~comma @recorded/exit=1,@recorded/stdout=sha256:697659297596 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+goconst ignore-string-values_~comma @recorded/exit=1,@recorded/stdout=sha256:79713bb7a74a #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+gofmt rewrite-rules_.pattern @base/exit=2,@base/stderr=sha256:a3bf03dcbc21 #1382: with the key removed the settings are incomplete and vxc prints other output
+gofumpt extra-rules @recorded/fmt-stderr=sha256:e3b0c44298fc,@recorded/stderr=sha256:e3b0c44298fc #1407: golangci-lint prints its deprecation warning twice, vxlint prints none
+goheader values.const.~ @base/exit=0,@base/stdout=sha256:e92606b0bf48 #1382: with the key removed the settings are incomplete and vxc prints other output
+goheader values.regexp.~ @base/exit=0,@base/stdout=sha256:e92606b0bf48 #1382: with the key removed the settings are incomplete and vxc prints other output
+goimports local-prefixes_~comma @recorded/delegated,@recorded/fmt=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+goimports local-prefixes_~null-first @recorded/exit=1,@recorded/fmt=sha256:de3fedc03737,@recorded/stdout=sha256:1bf6fc2d4c49 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+golines chain-split-dots @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
+golines max-len @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
+golines reformat-tags @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
+golines shorten-comments @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
+golines tab-len @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
+gosmopolitan escape-hatches_~comma @recorded/exit=1,@recorded/stdout=sha256:c3e2966d2e4f #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+gosmopolitan watch-for-scripts_~comma @recorded/exit=3,@recorded/stderr=sha256:c1585420b37c,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+gosmopolitan watch-for-scripts_~null @recorded/exit=3,@recorded/stderr=sha256:ecc45ec8188c,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+gosmopolitan watch-for-scripts_~null-first @recorded/exit=3,@recorded/stderr=sha256:ecc45ec8188c,@recorded/stdout=sha256:e3b0c44298fc #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+loggercheck rules_~comma @recorded/exit=3,@recorded/stderr=sha256:20ba096a75ef,@recorded/stdout=sha256:e92606b0bf48 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+misspell ignore-rules_~comma @recorded/exit=1,@recorded/stdout=sha256:3cb663bc438b #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+misspell extra-words_.correction @base/stderr=sha256:70769f53c17e #1407: vxlint prints the settings error in its own form, not golangci-lint's level=error line
+modernize disable_~comma @recorded/exit=1,@recorded/stdout=sha256:5b153061ce13 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+nolintlint allow-no-explanation_~comma @recorded/exit=1,@recorded/stdout=sha256:004434c3315a #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+nolintlint allow-no-explanation_=gosimple @base/stderr=sha256:e3b0c44298fc #1407: vxlint does not warn about unknown linters in //nolint directives
+nolintlint allow-no-explanation_=stylecheck @base/stderr=sha256:e3b0c44298fc #1407: vxlint does not warn about unknown linters in //nolint directives
+promlinter disabled-linters_~comma @recorded/stdout=sha256:0b7ca000ca68 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+protogetter skip-files_~comma @recorded/stdout=sha256:ba9741c5fbad #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+spancheck checks_~comma @recorded/exit=0,@recorded/stdout=sha256:e92606b0bf48 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+spancheck extra-start-span-signatures_~null @recorded/stderr=sha256:456077655923 #1407: vxlint prints the std log warning and adds a line of its own
+spancheck extra-start-span-signatures_~null-first @recorded/stderr=sha256:456077655923 #1407: vxlint prints the std log warning and adds a line of its own
+tagliatelle case.extended-rules.~.case= @base/stdout=sha256:d69faf19eb91 #1382: with the key removed the settings are incomplete and vxc prints other output
+testifylint disable-all @recorded/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=blank-import @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=bool-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=compares @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=contains @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=empty @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=encoded-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=equal-values @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=error-is-as @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=error-nil @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=expected-actual @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=float-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=formatter @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=go-require @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=len @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=negative-positive @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=nil-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=regexp @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=require-error @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=suite-broken-parallel @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=suite-dont-use-pkg @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=suite-extra-assert-call @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=suite-method-signature @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=suite-subtest-run @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=suite-thelper @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+testifylint enable_=useless-assert @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
+unqueryvet allowed-patterns_~comma @recorded/exit=1,@recorded/stdout=sha256:c1bf3039b47d #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+unqueryvet ignored-functions_~comma @recorded/exit=1,@recorded/stdout=sha256:76ec1cb4db35 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck extra-ignore-sigs_~comma @recorded/exit=1,@recorded/stdout=sha256:ce353fe522cb #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck extra-ignore-sigs_~null @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck extra-ignore-sigs_~null-first @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-interface-regexps_~comma @recorded/exit=1,@recorded/stdout=sha256:7cc169090df9 #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-interface-regexps_~null @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-interface-regexps_~null-first @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-package-globs_~comma @recorded/exit=1,@recorded/stdout=sha256:ce353fe522cb #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-package-globs_~null @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-package-globs_~null-first @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-sig-regexps_~comma @recorded/exit=1,@recorded/stdout=sha256:ce353fe522cb #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-sig-regexps_~null @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-sig-regexps_~null-first @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-sigs_~comma @recorded/exit=1,@recorded/stdout=sha256:ce353fe522cb #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-sigs_~null @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wrapcheck ignore-sigs_~null-first @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wsl_v5 disable_~comma @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)
+wsl_v5 enable_~comma @recorded/delegated #1365: vxlint does not decode the list as golangci-lint does (viper, mapstructure: a null item keeps the default, a string splits at commas)

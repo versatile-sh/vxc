@@ -100,7 +100,7 @@ func Run(files []*ast.File, fset *token.FileSet, typeInfo *types.Info, cfg *Conf
 
 			ast.Walk(&treeVisitor{
 				fileSet:     fset,
-				packageName: InternString(pkgName),
+				packageName: pkgName,
 				p:           p,
 				ignoreRegex: p.ignoreStringsRegex,
 				typeInfo:    typeInfo,

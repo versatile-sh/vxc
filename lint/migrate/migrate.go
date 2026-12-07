@@ -51,6 +51,8 @@ type Result struct {
 	Base string `json:"-"`
 	// Mod is the -mod that run.modules-download-mode sets for the packages vxlint loads, else empty.
 	Mod string `json:"-"`
+	// Deprecations are the config_reader warnings golangci-lint prints for the deprecated options the config sets.
+	Deprecations []string `json:"-"`
 }
 
 // Counts totals the report by status.
@@ -274,6 +276,7 @@ func migrateAt(dir, modRoot string, always bool, file string, builtin bool) (*Re
 			res.Timeout = p.timeout
 			res.Mod = p.mod
 			res.Output = p.output(d, m, s)
+			res.Deprecations = deprecations(m)
 			return kind, nil
 		})
 		if err != nil {

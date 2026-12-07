@@ -71,9 +71,15 @@ func (inv Inventory) Find(name string) (Linter, bool) {
 	return inv.Linters[i], true
 }
 
-// Build derives the inventory from golangci-lint's schema, settings structs and runtime value lists, for every linter
-// the coverage table marks native and every formatter vxfmt reproduces.
-func Build(src Sources, cov coverage.Inventory) (Inventory, error) {
+// Gated reports whether the inventory lists l: a linter the coverage table marks native or that runs vxc's own code by
+// default (Ported), or a formatter vxfmt reproduces.
+func Gated(l coverage.Linter, ported map[string]bool) bool {
+	return (l.Kind == "linter" && (l.Status == coverage.Native || ported[l.Name])) || (l.Kind == "formatter" && l.Status == coverage.Vxfmt)
+}
+
+// Build derives the inventory from golangci-lint's schema, settings structs and runtime value lists, for every linter and
+// formatter Gated lists.
+func Build(src Sources, cov coverage.Inventory, ported map[string]bool) (Inventory, error) {
 	var doc map[string]any
 	if err := json.Unmarshal(src.Schema, &doc); err != nil {
 		return Inventory{}, err
@@ -85,13 +91,12 @@ func Build(src Sources, cov coverage.Inventory) (Inventory, error) {
 	sum := sha256.Sum256(src.Schema)
 	inv := Inventory{Peer: Peer, Schema: SchemaModule + "/" + SchemaFile, SHA256: hex.EncodeToString(sum[:])}
 	for _, l := range cov.Linters {
-		section := "linters"
-		switch {
-		case l.Kind == "linter" && l.Status == coverage.Native:
-		case l.Kind == "formatter" && l.Status == coverage.Vxfmt:
-			section = "formatters"
-		default:
+		if !Gated(l, ported) {
 			continue
+		}
+		section := "linters"
+		if l.Kind == "formatter" {
+			section = "formatters"
 		}
 		settings, err := lookup(doc, "properties", section, "properties", "settings", "properties")
 		if err != nil {

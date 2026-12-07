@@ -35,6 +35,11 @@ type ran struct {
 	exit           int
 }
 
+// Crashed reports whether a program's output holds a Go panic, a fatal runtime error or a goroutine dump.
+func Crashed(out []byte) bool {
+	return crashed.Match(out)
+}
+
 func command(ctx context.Context, dir string, env []string, name string, args ...string) (ran, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir, cmd.Env = dir, env

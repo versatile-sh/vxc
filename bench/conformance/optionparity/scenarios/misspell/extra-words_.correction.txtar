@@ -49,3 +49,5 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 3
+-- @base/stderr --
+level=error msg="[linter] misspell: process extra words: typo (\"iff\") and correction (\"\") fields should not be empty"

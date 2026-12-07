@@ -15,9 +15,11 @@ forcetypeassert
 funlen
 gochecknoinits
 gocognit
+goconst
 goheader
 gosmopolitan
 grouper
+interfacebloat
 lll
 loggercheck
 maintidx

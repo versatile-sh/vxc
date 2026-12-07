@@ -206,9 +206,17 @@ func f() {
 			wantErr:  "unknown type Nope",
 		},
 		{
-			name:     "invalid ignore-string-values regex rejected",
+			name:     "invalid ignore-string-values regex ignores nothing",
 			settings: map[string]any{"ignore-string-values": []any{"("}},
-			wantErr:  "invalid ignore-string-values regexp",
+			src: `package p
+func f() {
+	a := "hello"
+	b := "hello"
+	c := "hello"
+	_, _, _ = a, b, c
+}
+`,
+			wantCount: 1,
 		},
 		{
 			name:     "numbers min max",

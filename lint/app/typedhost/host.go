@@ -107,7 +107,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	}
 	as, err := typed.Select(r.Names)
 	if err == nil {
-		as, err = typed.Configure(as, r.Settings)
+		as, err = typed.ConfigureAt(as, r.Settings, r.Cwd)
 	}
 	if err != nil {
 		return typedapi.Outcome{}, err

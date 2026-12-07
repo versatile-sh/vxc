@@ -143,6 +143,8 @@ x-starter/a.go:20:1: return can be reached without calling span.End (spancheck)
 ^
 2 issues:
 * spancheck: 2
+-- @recorded/stderr --
+0000/00/00 00:00:00 [WARN] invalid start span signature "". expected regex:telemetry-type
 -- @base.golangci.yml --
 version: "2"
 linters:

@@ -12,21 +12,24 @@ import (
 	"github.com/versatile-sh/vxc/bench/conformance"
 )
 
-// Members of a scenario archive that are not materialised: golangci-lint's result with the key removed, its config,
-// and, under FmtDir of a result, each file golangci-lint fmt rewrote.
+// Members of a scenario archive that are not materialised: the result with the key removed, its config, and under a
+// result its standard error, each file golangci-lint fmt rewrote and golangci-lint fmt's standard error.
 const (
-	BaseFile   = "@base"
-	BaseConfig = "@base.golangci.yml"
-	FmtDir     = "/fmt/"
+	BaseFile        = "@base"
+	BaseConfig      = "@base.golangci.yml"
+	FmtDir          = "/fmt/"
+	StderrSuffix    = "/stderr"
+	FmtStderrSuffix = "/fmt-stderr"
 )
 
-// Result is what a run printed, byte for byte: its exit code, its standard output and, for a formatter, the files it
-// rewrote by path.
+// Result is what a run printed, byte for byte: its exit code, its standard output, its standard error and, for a
+// formatter, the files it rewrote by path and what the format command printed on standard error.
 type Result struct {
-	Exit   int
-	Stdout string
-	Stderr string
-	Fmt    map[string]string
+	Exit      int
+	Stdout    string
+	Stderr    string
+	Fmt       map[string]string
+	FmtStderr string
 }
 
 // Class is the conformance class of the result: clean, findings or errored.
@@ -57,9 +60,10 @@ func (o Result) Lines() []string {
 	return out
 }
 
-// Same reports whether two results are the same bytes: exit code, standard output and rewritten files.
+// Same reports whether two results are the same bytes: exit code, standard output, standard error, rewritten files
+// and the format command's standard error.
 func Same(a, b Result) bool {
-	return a.Exit == b.Exit && a.Stdout == b.Stdout && maps.Equal(a.Fmt, b.Fmt)
+	return a.Exit == b.Exit && a.Stdout == b.Stdout && a.Stderr == b.Stderr && maps.Equal(a.Fmt, b.Fmt) && a.FmtStderr == b.FmtStderr
 }
 
 // Diff describes how got differs from want.
@@ -71,10 +75,16 @@ func Diff(want, got Result) string {
 	if want.Stdout != got.Stdout {
 		fmt.Fprintf(&b, "stdout:\n--- golangci-lint\n%s--- vxlint\n%s", want.Stdout, got.Stdout)
 	}
+	if want.Stderr != got.Stderr {
+		fmt.Fprintf(&b, "stderr:\n--- golangci-lint\n%s--- vxlint\n%s", want.Stderr, got.Stderr)
+	}
 	for _, f := range slices.Sorted(maps.Keys(union(want.Fmt, got.Fmt))) {
 		if want.Fmt[f] != got.Fmt[f] {
 			fmt.Fprintf(&b, "formatted %s:\n--- golangci-lint fmt\n%s--- vxfmt\n%s", f, want.Fmt[f], got.Fmt[f])
 		}
+	}
+	if want.FmtStderr != got.FmtStderr {
+		fmt.Fprintf(&b, "format stderr:\n--- golangci-lint fmt\n%s--- vxfmt\n%s", want.FmtStderr, got.FmtStderr)
 	}
 	return b.String()
 }
@@ -92,8 +102,14 @@ func union(a, b map[string]string) map[string]bool {
 
 func encode(name string, o Result) []txtar.File {
 	out := []txtar.File{{Name: name, Data: []byte("exit: " + strconv.Itoa(o.Exit) + "\n" + o.Stdout)}}
+	if o.Stderr != "" {
+		out = append(out, txtar.File{Name: name + StderrSuffix, Data: []byte(o.Stderr)})
+	}
 	for _, f := range slices.Sorted(maps.Keys(o.Fmt)) {
 		out = append(out, txtar.File{Name: name + FmtDir + f, Data: []byte(o.Fmt[f])})
+	}
+	if o.FmtStderr != "" {
+		out = append(out, txtar.File{Name: name + FmtStderrSuffix, Data: []byte(o.FmtStderr)})
 	}
 	return out
 }
@@ -112,6 +128,10 @@ func decode(name string, files []txtar.File) (Result, bool, error) {
 				return o, true, fmt.Errorf("%s does not start with an exit line", name)
 			}
 			o.Exit, o.Stdout = n, rest
+		case f.Name == name+StderrSuffix:
+			o.Stderr = string(f.Data)
+		case f.Name == name+FmtStderrSuffix:
+			o.FmtStderr = string(f.Data)
 		case strings.HasPrefix(f.Name, name+FmtDir):
 			if o.Fmt == nil {
 				o.Fmt = map[string]string{}
@@ -123,12 +143,19 @@ func decode(name string, files []txtar.File) (Result, bool, error) {
 }
 
 func exact(o Result) error {
-	if o.Stdout != "" && !strings.HasSuffix(o.Stdout, "\n") {
-		return fmt.Errorf("the output does not end with a newline, which an archive cannot keep: %q", o.Stdout)
-	}
+	payloads := map[string]string{"the output": o.Stdout, "the standard error": o.Stderr, "the format command's standard error": o.FmtStderr}
 	for f, c := range o.Fmt {
+		payloads[f+" once formatted"] = c
+	}
+	for _, what := range slices.Sorted(maps.Keys(payloads)) {
+		c := payloads[what]
 		if c != "" && !strings.HasSuffix(c, "\n") {
-			return fmt.Errorf("%s does not end with a newline once formatted, which an archive cannot keep", f)
+			return fmt.Errorf("%s does not end with a newline, which an archive cannot keep: %q", what, c)
+		}
+		for line := range strings.SplitSeq(c, "\n") {
+			if strings.HasPrefix(line, "-- ") && strings.HasSuffix(line, " --") {
+				return fmt.Errorf("%s holds the line %q, which an archive would read as the header of another member", what, line)
+			}
 		}
 	}
 	return nil

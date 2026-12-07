@@ -37,6 +37,8 @@ func F() int {
 -- @recorded --
 exit: 0
 0 issues.
+-- @recorded/stderr --
+level=warning msg="[linter] exhaustive: the option 'explicit-exhaustive-switch' has been replaced by 'explicit-exhaustive'."
 -- @base.golangci.yml --
 version: "2"
 linters:

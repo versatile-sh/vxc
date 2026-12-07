@@ -51,3 +51,6 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 3
+-- @base/stderr --
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: gofmt: error while running gofmt: parsing pattern \"\" at 1:1: expected operand, found 'EOF'\n"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngofmt: error while running gofmt: parsing pattern \"\" at 1:1: expected operand, found 'EOF'\n"

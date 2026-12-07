@@ -160,6 +160,9 @@ func throughResult(dir string, res *migrate.Result, native Reproduced, defaults 
 		}
 	}
 	if warn != nil {
+		for _, w := range res.Deprecations {
+			fmt.Fprintln(warn, w)
+		}
 		reportNotApplied(warn, src, res.Items)
 	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))

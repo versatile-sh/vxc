@@ -3,7 +3,9 @@ package optionparity
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -97,6 +99,8 @@ func TestLiveRecordingsDifferWithoutTheirKey(t *testing.T) {
 	}
 }
 
+var rescope = flag.Bool("rescope", false, "with the gate, rewrite the scope of every known.txt line to the fields its recording differs in now, pinned")
+
 func TestRecordingsMatchVxlint(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds and runs vxlint and vxfmt on every recording")
@@ -109,16 +113,17 @@ func TestRecordingsMatchVxlint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	failing, err := ReadList("known.txt")
+	waivers, err := ReadWaivers("known.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := map[string]string{}
-	for _, e := range failing {
-		expected[e.Linter+"/"+e.Key] = e.Reason
+	waived := map[string]*Waiver{}
+	for i, w := range waivers {
+		waived[w.Linter+"/"+w.Scenario] = &waivers[i]
 	}
 	g := gate{vxlint: build(t, "./lint/cmd/vxlint"), vxfmt: build(t, "./fmt/cmd/vxfmt"), shim: shim(t), env: os.Environ()}
-	results := make([]string, len(scenarios))
+	results := make([][]Difference, len(scenarios))
+	failed := make([]string, len(scenarios))
 	crashes := make([]string, len(scenarios))
 	sem := make(chan struct{}, 4)
 	var wg sync.WaitGroup
@@ -126,7 +131,7 @@ func TestRecordingsMatchVxlint(t *testing.T) {
 		linter, _, _ := strings.Cut(s.Name, "/")
 		l, ok := inv.Find(linter)
 		if !ok {
-			results[i] = linter + " is not in inventory.json"
+			failed[i] = linter + " is not in inventory.json"
 			continue
 		}
 		wg.Add(1)
@@ -134,25 +139,76 @@ func TestRecordingsMatchVxlint(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			results[i], crashes[i] = g.replay(t, l, s)
+			results[i], failed[i], crashes[i] = g.replay(t, l, s)
 		}()
 	}
 	wg.Wait()
+	seen := map[string]bool{}
 	for i, s := range scenarios {
-		reason, known := expected[s.Name]
-		delete(expected, s.Name)
-		switch {
-		case crashes[i] != "":
+		w := waived[s.Name]
+		seen[s.Name] = true
+		if crashes[i] != "" {
 			t.Errorf("%s: vxlint crashed, which known.txt never waives (%s)\n%s", s.Name, s.Summary, crashes[i])
-		case results[i] != "" && !known:
-			t.Errorf("%s: vxlint differs from golangci-lint (%s)\n%s", s.Name, s.Summary, results[i])
-		case results[i] == "" && known:
-			t.Errorf("%s now matches golangci-lint: delete its line from known.txt (%s)", s.Name, reason)
+			continue
+		}
+		if failed[i] != "" {
+			t.Errorf("%s: %s", s.Name, failed[i])
+			continue
+		}
+		if *rescope && w != nil {
+			w.Scope = map[string]string{}
+			for _, d := range results[i] {
+				w.Scope[d.Key()] = d.Pin()
+			}
+			continue
+		}
+		for _, problem := range Judge(results[i], w) {
+			t.Errorf("%s (%s): %s", s.Name, s.Summary, problem)
 		}
 	}
-	for name := range expected {
-		t.Errorf("known.txt lists %s, which is not a recording", name)
+	for name := range waived {
+		if !seen[name] {
+			t.Errorf("known.txt lists %s, which is not a recording", name)
+		}
 	}
+	if *rescope {
+		if err := writeWaivers("known.txt", waivers); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func writeWaivers(path string, ws []Waiver) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var b strings.Builder
+	for line := range strings.SplitSeq(strings.TrimRight(string(raw), "\n"), "\n") {
+		if strings.HasPrefix(line, "#") {
+			b.WriteString(line + "\n")
+		}
+	}
+	for _, w := range ws {
+		var diffs []Difference
+		for _, key := range slices.Sorted(maps.Keys(w.Scope)) {
+			side, field, _ := strings.Cut(key, "/")
+			diffs = append(diffs, Difference{Side: side, Field: field})
+		}
+		items := make([]string, 0, len(diffs))
+		for _, d := range diffs {
+			item := d.Key()
+			if p := w.Scope[d.Key()]; p != "" {
+				item += "=" + p
+			}
+			items = append(items, item)
+		}
+		if len(items) == 0 {
+			continue
+		}
+		fmt.Fprintf(&b, "%s %s %s %s\n", w.Linter, w.Scenario, strings.Join(items, ","), w.Reason)
+	}
+	return os.WriteFile(path, []byte(b.String()), 0o600)
 }
 
 type gate struct {
@@ -160,92 +216,88 @@ type gate struct {
 	env                 []string
 }
 
-func (g gate) replay(t *testing.T, l Linter, s *conformance.Scenario) (string, string) {
+func (g gate) replay(t *testing.T, l Linter, s *conformance.Scenario) ([]Difference, string, string) {
 	t.Helper()
-	var out, crashed []string
+	var out []Difference
+	var crashed []string
 	for _, side := range []struct{ result, config string }{{RecordedFile, ""}, {BaseFile, BaseConfig}} {
 		want, found, err := decode(side.result, s.Files)
 		switch {
 		case err != nil:
-			return err.Error(), ""
+			return nil, err.Error(), ""
 		case !found:
-			return "no " + side.result + " member", ""
+			return nil, "no " + side.result + " member", ""
 		}
 		got, delegated, err := g.run(t, l, s, side.config, want.Class() != conformance.Errored)
-		if c := Crash(got); c != "" {
+		if c := Crash(got.Result); c != "" {
 			crashed = append(crashed, side.result+": "+c)
 		}
-		var fe *fmtExitError
-		if errors.As(err, &fe) {
-			if c := Crash(fe.r); c != "" {
-				crashed = append(crashed, side.result+": vxfmt: "+c)
-			}
+		if c := Crash(Result{Exit: got.FmtExit, Stderr: got.FmtStderr}); c != "" {
+			crashed = append(crashed, side.result+": vxfmt: "+c)
 		}
 		if err != nil {
-			return side.result + ": " + err.Error(), strings.Join(crashed, "\n")
+			return nil, side.result + ": " + err.Error(), strings.Join(crashed, "\n")
+		}
+		out = append(out, Differences(side.result, want, got.Result)...)
+		if got.FmtExit != 0 {
+			out = append(out, Difference{Side: side.result, Field: FieldFmtExit, Got: strconv.Itoa(got.FmtExit), Text: fmt.Sprintf("%s vxfmt exited %d: %s", side.result, got.FmtExit, got.FmtStderr)})
 		}
 		if delegated != "" {
-			out = append(out, side.result+": vxlint started golangci-lint, so it did not run natively:\n"+delegated)
-		}
-		if !Same(want, got) {
-			out = append(out, side.result+": "+Diff(want, got))
+			out = append(out, Difference{Side: side.result, Field: FieldDelegated, Got: delegated, Text: side.result + ": vxlint started golangci-lint, so it did not run natively:\n" + delegated})
 		}
 	}
-	return strings.Join(out, "\n"), strings.Join(crashed, "\n")
+	return out, "", strings.Join(crashed, "\n")
 }
 
-func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, config string, format bool) (Result, string, error) {
+type replayed struct {
+	Result
+	FmtExit int
+}
+
+func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, config string, format bool) (replayed, string, error) {
 	t.Helper()
 	dir := t.TempDir()
 	if err := Materialise(dir, s.Files); err != nil {
-		return Result{}, "", err
+		return replayed{}, "", err
 	}
 	if config != "" {
 		i := slices.IndexFunc(s.Files, func(f txtar.File) bool { return f.Name == config })
 		if i < 0 {
-			return Result{}, "", fmt.Errorf("no %s member", config)
+			return replayed{}, "", fmt.Errorf("no %s member", config)
 		}
 		if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), s.Files[i].Data, 0o600); err != nil {
-			return Result{}, "", err
+			return replayed{}, "", err
 		}
 	}
 	log := filepath.Join(t.TempDir(), "golangci-lint.log")
 	env := append(conformance.Env(g.env, s), "XDG_CACHE_HOME="+t.TempDir(), "PATH="+filepath.Dir(g.shim)+string(os.PathListSeparator)+os.Getenv("PATH"), "VXC_GATE_GOLANGCI_LOG="+log)
 	o, err := runBin(dir, env, g.vxlint, append(slices.Clone(s.Args), ".")...)
 	if err != nil {
-		return o, "", err
+		return replayed{Result: o}, "", err
 	}
-	if l.Section == "formatters" && format {
-		for _, f := range Formatted(s.Files) {
-			r, err := runBin(dir, env, g.vxfmt, "-no-cache", f.Name)
-			if err != nil {
-				return o, "", err
-			}
-			if r.Exit != 0 {
-				return o, "", &fmtExitError{file: f.Name, r: r}
-			}
-			if r.Stdout != string(f.Data) {
-				if o.Fmt == nil {
-					o.Fmt = map[string]string{}
-				}
-				o.Fmt[f.Name] = r.Stdout
-			}
+	r := replayed{Result: o}
+	if files := Formatted(s.Files); l.Section == "formatters" && format && len(files) > 0 {
+		args := []string{"-no-cache", "-w"}
+		for _, f := range files {
+			args = append(args, f.Name)
+		}
+		f, err := runBin(dir, env, g.vxfmt, args...)
+		r.FmtExit, r.FmtStderr = f.Exit, f.Stderr
+		if err != nil {
+			return r, "", err
+		}
+		if r.Fmt, err = rewritten(dir, s.Files); err != nil {
+			return r, "", err
 		}
 	}
+	r.Stdout = strings.ReplaceAll(r.Stdout, dir, "<dir>")
+	r.Stderr = strings.ReplaceAll(r.Stderr, dir, "<dir>")
+	r.FmtStderr = strings.ReplaceAll(r.FmtStderr, dir, "<dir>")
 	started, err := os.ReadFile(log)
 	if err != nil && !os.IsNotExist(err) {
-		return o, "", err
+		return r, "", err
 	}
-	return o, string(started), nil
-}
-
-type fmtExitError struct {
-	file string
-	r    Result
-}
-
-func (e *fmtExitError) Error() string {
-	return fmt.Sprintf("vxfmt exited %d on %s: %s", e.r.Exit, e.file, e.r.Stderr)
+	return r, string(started), nil
 }
 
 func runBin(dir string, env []string, bin string, args ...string) (Result, error) {
@@ -278,4 +330,15 @@ func shim(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+func TestAllowlistStaysWithinItsBudget(t *testing.T) {
+	const budget = 18
+	allow, err := ReadList("allowlist.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(allow) > budget {
+		t.Errorf("allowlist.txt holds %d points, over its budget of %d: record a fixture that shows the new ones instead", len(allow), budget)
+	}
 }

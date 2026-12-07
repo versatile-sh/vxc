@@ -65,7 +65,7 @@ func TestReplayReportsAVxfmtCrash(t *testing.T) {
 		{Name: "go.mod", Data: []byte("module " + Module + "\n")},
 		{Name: "a.go", Data: []byte("package m\n")},
 	}}
-	_, crash := g.replay(t, Linter{Name: "gofmt", Section: "formatters"}, s)
+	_, _, crash := g.replay(t, Linter{Name: "gofmt", Section: "formatters"}, s)
 	if !strings.Contains(crash, "vxfmt: panic: runtime error: slice bounds out of range") {
 		t.Errorf("replay returned crash %q for a vxfmt that panicked", crash)
 	}

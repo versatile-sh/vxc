@@ -1,0 +1,53 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity goconst
+summary: goconst ignore-tests is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      ignore-tests: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-tests/a.go --
+package tests
+
+func A() string { return "testedvalue" }
+-- x-tests/a_test.go --
+package tests
+
+import "testing"
+
+func TestA(t *testing.T) {
+	a := "testedvalue"
+	b := "testedvalue"
+	c := "testedvalue"
+	t.Log(a, b, c)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-tests/a_test.go:6:7: string `testedvalue` has 3 occurrences, make it a constant (goconst)
+	a := "testedvalue"
+	     ^
+1 issues:
+* goconst: 1

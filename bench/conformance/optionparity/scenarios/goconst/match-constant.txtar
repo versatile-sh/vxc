@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity goconst
+summary: goconst match-constant is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      match-constant: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-consts/a.go --
+package consts
+
+const prefix = "PRE_"
+
+const Joined = prefix + "VALUE"
+
+const Plain = "PRE_VALUE"
+
+func A() (string, string, string) {
+	a := "PRE_VALUE"
+	b := "PRE_VALUE"
+	c := "PRE_VALUE"
+	return a, b, c
+}
+-- @recorded --
+exit: 1
+x-consts/a.go:10:7: string `PRE_VALUE` has 3 occurrences, make it a constant (goconst)
+	a := "PRE_VALUE"
+	     ^
+1 issues:
+* goconst: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-consts/a.go:10:7: string `PRE_VALUE` has 3 occurrences, but such constant `Plain` already exists (goconst)
+	a := "PRE_VALUE"
+	     ^
+1 issues:
+* goconst: 1
