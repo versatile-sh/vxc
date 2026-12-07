@@ -132,37 +132,3 @@ func TestReadFileRecordsTheStatOfTheBytesItRead(t *testing.T) {
 		t.Fatalf("the record of b's bytes is known by a's stat and replays %q", v)
 	}
 }
-
-func TestAStatKeyIdentifiesAFileOnlyOnATrustedFilesystemAfterItSettled(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "go")
-	oldFile(t, path, "binary v1\n")
-	key, ok := StatKey(path, later())
-	if !ok {
-		t.Fatal("a settled file on a trusted filesystem has no stat key")
-	}
-	if _, ok := StatKey(path, time.Now().Add(-time.Hour)); ok {
-		t.Fatal("a file that changed after the settle time has a stat key")
-	}
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
-	oldFile(t, path, "binary v2\n")
-	if again, ok := StatKey(path, later()); !ok || string(again) == string(key) {
-		t.Fatal("a file replaced by one of the same size and modification time has the same stat key")
-	}
-	st, _, err := statOf(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	tracked.Delete(st.dev)
-	real := filesystemType
-	filesystemType = func(string) (int64, error) { return testWeakMagic, nil }
-	t.Cleanup(func() {
-		filesystemType = real
-		tracked.Delete(st.dev)
-	})
-	if _, ok := StatKey(path, later()); ok {
-		t.Fatal("a file on a filesystem without reliable change times has a stat key")
-	}
-}

@@ -15,9 +15,7 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/cache"
-	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/kit/proc"
-	"github.com/versatile-sh/vxc/lint/gocmd"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -60,7 +58,19 @@ func (p *Package) Path() string {
 }
 
 // Env is the build environment a load ran under; every field is part of every cache key.
-type Env = gocmd.Env
+type Env struct {
+	GoVersion  string `json:"GOVERSION"`
+	GOOS       string `json:"GOOS"`
+	GOARCH     string `json:"GOARCH"`
+	CgoEnabled string `json:"CGO_ENABLED"`
+	GoFlags    string `json:"GOFLAGS"`
+	Experiment string `json:"GOEXPERIMENT"`
+	GOROOT     string `json:"GOROOT"`
+	ModCache   string `json:"GOMODCACHE"`
+	GoMod      string `json:"GOMOD"`
+	GoWork     string `json:"GOWORK"`
+	Tags       []string
+}
 
 // Loader turns patterns into the packages they match plus every dependency, in any order, with test variants.
 type Loader interface {
@@ -71,12 +81,6 @@ type Loader interface {
 type GoList struct {
 	Tags    []string
 	Environ []string
-	// Memo, when set, keeps the answers of the cgo preprocessor while nothing they depend on changed.
-	Memo *gocmd.Memo
-	// CacheDir, when set with Now, keeps the go env answer while nothing go env reads changed.
-	CacheDir string
-	// Now is the clock of the go env answer kept in CacheDir.
-	Now port.Clock
 }
 
 const listFields = "ImportPath,Name,Dir,GoFiles,CgoFiles,SFiles,SysoFiles,TestGoFiles,XTestGoFiles,Imports,ImportMap,ForTest,DepOnly,Standard,Module,Error"
@@ -91,22 +95,17 @@ func (g GoList) Load(ctx context.Context, dir string, patterns []string) (Env, [
 	return env, pkgs, err
 }
 
-// Env runs go env in dir, or reads its answer from CacheDir when nothing go env depends on changed.
+// Env runs go env in dir.
 func (g GoList) Env(ctx context.Context, dir string) (Env, error) {
-	env, err := gocmd.MemoEnv(ctx, g.CacheDir, g.Now, dir, g.Environ, g.runEnv)
-	env.Tags = g.Tags
-	return env, err
-}
-
-func (g GoList) runEnv(ctx context.Context, dir string) (Env, error) {
 	var env Env
-	raw, err := goCmd(ctx, dir, g.Environ, gocmd.EnvArgs...)
+	raw, err := goCmd(ctx, dir, g.Environ, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOEXPERIMENT", "GOROOT", "GOMODCACHE", "GOMOD", "GOWORK")
 	if err != nil {
 		return env, err
 	}
 	if err := json.Unmarshal(raw, &env); err != nil {
 		return env, fmt.Errorf("go env: %w", err)
 	}
+	env.Tags = g.Tags
 	return env, nil
 }
 
@@ -163,14 +162,11 @@ func (g GoList) CompileWithoutTests(ctx context.Context, dir string, paths []str
 // ExportImports builds the archives of paths, the imports of the cgo packages about to be preprocessed, so the cgo
 // output Go caches is keyed on archives that a later build of the same packages leaves unchanged.
 func (g GoList) ExportImports(ctx context.Context, dir string, paths []string) error {
-	args := []string{"list", "-e", "-export", "-json=ImportPath,Export"}
+	args := []string{"list", "-e", "-export", "-json=ImportPath"}
 	if len(g.Tags) > 0 {
 		args = append(args, "-tags="+strings.Join(g.Tags, ","))
 	}
-	args = append(args, paths...)
-	_, err := g.Memo.Output(ctx, gocmd.Call{Dir: dir, Environ: g.Environ, Args: args, Content: true}, func() ([]byte, error) {
-		return goCmd(ctx, dir, g.Environ, args...)
-	})
+	_, err := goCmd(ctx, dir, g.Environ, append(args, paths...)...)
 	return err
 }
 
@@ -188,10 +184,7 @@ func (g GoList) compileMode(ctx context.Context, dir string, paths []string, tes
 	if len(g.Tags) > 0 {
 		args = append(args, "-tags="+strings.Join(g.Tags, ","))
 	}
-	args = append(args, paths...)
-	raw, err := g.Memo.Output(ctx, gocmd.Call{Dir: dir, Environ: g.Environ, Args: args, Content: true}, func() ([]byte, error) {
-		return goCmd(ctx, dir, g.Environ, args...)
-	})
+	raw, err := goCmd(ctx, dir, g.Environ, append(args, paths...)...)
 	if err != nil {
 		return nil, err
 	}

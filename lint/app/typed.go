@@ -21,11 +21,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/coverage"
-	"github.com/versatile-sh/vxc/lint/gocmd"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/service"
 	"github.com/versatile-sh/vxc/lint/typedapi"
@@ -248,7 +246,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	hinted := checked > 0 || len(in.broken) > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0
 	memo := openParseMemo(in.cacheDir, in.root, in.noCache)
 	defer memo.close()
-	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, build: in.build, typed: typed, noTests: in.noTests, found: checks, hinted: hinted, memo: memo, gomemo: openGoMemo(in.cacheDir, in.noCache)}.typecheck(in.base, patterns, in.needsExport(typed, checked), in.broken)
+	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, build: in.build, typed: typed, noTests: in.noTests, found: checks, hinted: hinted, memo: memo}.typecheck(in.base, patterns, in.needsExport(typed, checked), in.broken)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -282,22 +280,20 @@ func absDir(name string) string {
 
 const typecheckRule = "typecheck"
 
-const memoPercent = 100
-
 const listFields = "-json=Dir,ImportPath,ForTest,GoFiles,CgoFiles,CompiledGoFiles,TestGoFiles,XTestGoFiles,Imports,ImportMap,EmbedFiles,Export,Error,DepsErrors,DepOnly,SFiles,SysoFiles,Standard,Module"
 
-func (p peer) list(patterns []string, export bool) (out []byte, dir string, err error) {
+func goList(root, modRoot string, patterns []string, build buildFlags, export, deps, noTests bool) (out []byte, dir string, err error) {
 	args := []string{"list", "-e", listFields}
-	if !p.noTests {
+	if !noTests {
 		args = append(args, "-test")
 	}
 	if export {
 		args = append(args, "-compiled", "-export")
 	}
-	if export || p.typed {
+	if export || deps {
 		args = append(args, "-deps")
 	}
-	return p.output(args, patterns, export, nil)
+	return goOutput(root, modRoot, args, patterns, build)
 }
 
 type buildFlags struct {
@@ -339,22 +335,17 @@ func goEnviron(environ []string, mod string) []string {
 	return append(kept, "GOFLAGS="+flags)
 }
 
-func (p peer) output(args, patterns []string, content bool, dirs []string) ([]byte, string, error) {
-	args = append(append(args, p.build.args()...), patterns...)
-	var wd string
-	if !insideModule(p.modRoot) {
-		wd = p.root
+func goOutput(root, modRoot string, args, patterns []string, build buildFlags) ([]byte, string, error) {
+	args = append(args, build.args()...)
+	cmd := exec.CommandContext(context.Background(), "go", append(args, patterns...)...)
+	if !insideModule(modRoot) {
+		cmd.Dir = root
 	}
-	dir, err := filepath.Abs(wd)
+	dir, err := filepath.Abs(cmd.Dir)
 	if err != nil {
 		return nil, "", err
 	}
-	defer memory.Phase(memoPercent)()
-	out, err := p.gomemo.Output(context.Background(), gocmd.Call{Dir: dir, Environ: os.Environ(), Args: args, Content: content, Dirs: dirs}, func() ([]byte, error) {
-		cmd := exec.CommandContext(context.Background(), "go", args...)
-		cmd.Dir = wd
-		return cmd.Output()
-	})
+	out, err := cmd.Output()
 	return out, dir, err
 }
 
@@ -365,7 +356,10 @@ type peer struct {
 	hinted         bool
 	found          []port.Finding
 	memo           *parseMemo
-	gomemo         *gocmd.Memo
+}
+
+func (p peer) list(patterns []string, export bool) ([]byte, string, error) {
+	return goList(p.root, p.modRoot, patterns, p.build, export, p.typed, p.noTests)
 }
 
 func (p peer) typecheck(base string, patterns []string, export bool, broken []string) ([]port.Finding, []string, error) {
@@ -379,7 +373,7 @@ func (p peer) typecheck(base string, patterns []string, export bool, broken []st
 		return nil, nil, err
 	}
 	listed := decodeListed(out)
-	if p.typed && !export && p.compileFails(gcOnlyRisk(p.memo, listed.all, p.noTests), listed.all) {
+	if p.typed && !export && compileFails(p.root, p.modRoot, gcOnlyRisk(p.memo, listed.all, p.noTests), p.build, p.noTests) {
 		if out, dir, err = p.list(patterns, true); err != nil {
 			return nil, nil, err
 		}
