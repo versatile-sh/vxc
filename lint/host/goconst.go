@@ -53,6 +53,21 @@ func quoteGoconstCode(v string) string {
 	}
 }
 
+const goconstIgnoreStringsWarning = `level=warning msg="[config_reader] The configuration option ` + "`linters.settings.goconst.ignore-strings`" + ` is deprecated, please use ` + "`linters.settings.goconst.ignore-string-values`" + `."`
+
+func goconstPatternsCompile(patterns []string) bool {
+	joined := strings.Join(patterns, "")
+	if len(patterns) > 1 {
+		wrapped := make([]string, len(patterns))
+		for i, p := range patterns {
+			wrapped[i] = "(" + p + ")"
+		}
+		joined = strings.Join(wrapped, "|")
+	}
+	_, err := regexp.Compile(joined)
+	return err == nil
+}
+
 func goconstLinter(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 	ignoreCalls := shared.Or(s.IgnoreCalls, true)
 	excluded := make(map[goconst.Type]bool)
@@ -79,14 +94,12 @@ func goconstLinter(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 	patterns := slices.Clone(s.IgnoreStringValues)
 	if s.IgnoreStrings != "" {
 		if shared.Warnings != nil {
-			fmt.Fprintln(shared.Warnings, "goconst: ignore-strings is deprecated, use ignore-string-values")
+			fmt.Fprintln(shared.Warnings, goconstIgnoreStringsWarning)
 		}
 		patterns = append(patterns, s.IgnoreStrings)
 	}
-	for _, pat := range patterns {
-		if _, err := regexp.Compile(pat); err != nil {
-			return nil, fmt.Errorf("invalid ignore-string-values regexp %q: %w", pat, err)
-		}
+	if !goconstPatternsCompile(patterns) {
+		patterns = nil
 	}
 
 	cfg := &goconst.Config{

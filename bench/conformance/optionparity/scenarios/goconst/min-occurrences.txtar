@@ -1,0 +1,44 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity goconst
+summary: goconst min-occurrences is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      min-occurrences: 4
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-mapkeys/a.go --
+package mapkeys
+
+var A = map[string]int{"mapkeyvalue": 1}
+var B = map[string]int{"mapkeyvalue": 2}
+var C = map[string]int{"mapkeyvalue": 3}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-mapkeys/a.go:3:24: string `mapkeyvalue` has 3 occurrences, make it a constant (goconst)
+var A = map[string]int{"mapkeyvalue": 1}
+                       ^
+1 issues:
+* goconst: 1

@@ -1,0 +1,594 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity testifylint
+summary: testifylint disable[]=suite-extra-assert-call is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require github.com/stretchr/testify v1.11.1
+
+replace github.com/stretchr/testify => ./_stub/testify
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [testifylint]
+  settings:
+    testifylint:
+      disable:
+          - suite-extra-assert-call
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/testify/go.mod --
+module github.com/stretchr/testify
+
+go 1.24
+-- _stub/testify/doc.go --
+package testify
+-- _stub/testify/assert/assert.go --
+package assert
+
+type TestingT interface {
+	Errorf(format string, args ...any)
+}
+
+type Assertions struct{ t TestingT }
+
+func New(t TestingT) *Assertions { return &Assertions{t: t} }
+
+func Equal(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func Equalf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) Equal(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Equalf(expected, actual any, msg string, args ...any) bool { return true }
+func NotEqual(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func NotEqualf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotEqual(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotEqualf(expected, actual any, msg string, args ...any) bool { return true }
+func EqualValues(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func EqualValuesf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) EqualValues(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) EqualValuesf(expected, actual any, msg string, args ...any) bool { return true }
+func NotEqualValues(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func NotEqualValuesf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotEqualValues(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotEqualValuesf(expected, actual any, msg string, args ...any) bool { return true }
+func Exactly(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func Exactlyf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) Exactly(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Exactlyf(expected, actual any, msg string, args ...any) bool { return true }
+func Same(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func Samef(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) Same(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Samef(expected, actual any, msg string, args ...any) bool { return true }
+func NotSame(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func NotSamef(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotSame(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotSamef(expected, actual any, msg string, args ...any) bool { return true }
+func Greater(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func Greaterf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) Greater(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Greaterf(expected, actual any, msg string, args ...any) bool { return true }
+func GreaterOrEqual(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func GreaterOrEqualf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) GreaterOrEqual(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) GreaterOrEqualf(expected, actual any, msg string, args ...any) bool { return true }
+func Less(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func Lessf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) Less(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Lessf(expected, actual any, msg string, args ...any) bool { return true }
+func LessOrEqual(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func LessOrEqualf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) LessOrEqual(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) LessOrEqualf(expected, actual any, msg string, args ...any) bool { return true }
+func Contains(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func Containsf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) Contains(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Containsf(expected, actual any, msg string, args ...any) bool { return true }
+func NotContains(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func NotContainsf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotContains(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotContainsf(expected, actual any, msg string, args ...any) bool { return true }
+func Subset(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func Subsetf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) Subset(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Subsetf(expected, actual any, msg string, args ...any) bool { return true }
+func NotSubset(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func NotSubsetf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotSubset(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotSubsetf(expected, actual any, msg string, args ...any) bool { return true }
+func ElementsMatch(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func ElementsMatchf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) ElementsMatch(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) ElementsMatchf(expected, actual any, msg string, args ...any) bool { return true }
+func Implements(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func Implementsf(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) Implements(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Implementsf(expected, actual any, msg string, args ...any) bool { return true }
+func IsType(t TestingT, expected, actual any, msgAndArgs ...any) bool { return true }
+func IsTypef(t TestingT, expected, actual any, msg string, args ...any) bool { return true }
+func (a *Assertions) IsType(expected, actual any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) IsTypef(expected, actual any, msg string, args ...any) bool { return true }
+func Nil(t TestingT, object any, msgAndArgs ...any) bool { return true }
+func Nilf(t TestingT, object any, msg string, args ...any) bool { return true }
+func (a *Assertions) Nil(object any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Nilf(object any, msg string, args ...any) bool { return true }
+func NotNil(t TestingT, object any, msgAndArgs ...any) bool { return true }
+func NotNilf(t TestingT, object any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotNil(object any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotNilf(object any, msg string, args ...any) bool { return true }
+func Empty(t TestingT, object any, msgAndArgs ...any) bool { return true }
+func Emptyf(t TestingT, object any, msg string, args ...any) bool { return true }
+func (a *Assertions) Empty(object any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Emptyf(object any, msg string, args ...any) bool { return true }
+func NotEmpty(t TestingT, object any, msgAndArgs ...any) bool { return true }
+func NotEmptyf(t TestingT, object any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotEmpty(object any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotEmptyf(object any, msg string, args ...any) bool { return true }
+func Zero(t TestingT, object any, msgAndArgs ...any) bool { return true }
+func Zerof(t TestingT, object any, msg string, args ...any) bool { return true }
+func (a *Assertions) Zero(object any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Zerof(object any, msg string, args ...any) bool { return true }
+func NotZero(t TestingT, object any, msgAndArgs ...any) bool { return true }
+func NotZerof(t TestingT, object any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotZero(object any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotZerof(object any, msg string, args ...any) bool { return true }
+func Negative(t TestingT, object any, msgAndArgs ...any) bool { return true }
+func Negativef(t TestingT, object any, msg string, args ...any) bool { return true }
+func (a *Assertions) Negative(object any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Negativef(object any, msg string, args ...any) bool { return true }
+func Positive(t TestingT, object any, msgAndArgs ...any) bool { return true }
+func Positivef(t TestingT, object any, msg string, args ...any) bool { return true }
+func (a *Assertions) Positive(object any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Positivef(object any, msg string, args ...any) bool { return true }
+func True(t TestingT, value bool, msgAndArgs ...any) bool { return true }
+func Truef(t TestingT, value bool, msg string, args ...any) bool { return true }
+func (a *Assertions) True(value bool, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Truef(value bool, msg string, args ...any) bool { return true }
+func False(t TestingT, value bool, msgAndArgs ...any) bool { return true }
+func Falsef(t TestingT, value bool, msg string, args ...any) bool { return true }
+func (a *Assertions) False(value bool, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Falsef(value bool, msg string, args ...any) bool { return true }
+func Error(t TestingT, err error, msgAndArgs ...any) bool { return true }
+func Errorf(t TestingT, err error, msg string, args ...any) bool { return true }
+func (a *Assertions) Error(err error, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Errorf(err error, msg string, args ...any) bool { return true }
+func NoError(t TestingT, err error, msgAndArgs ...any) bool { return true }
+func NoErrorf(t TestingT, err error, msg string, args ...any) bool { return true }
+func (a *Assertions) NoError(err error, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NoErrorf(err error, msg string, args ...any) bool { return true }
+func ErrorIs(t TestingT, err error, target any, msgAndArgs ...any) bool { return true }
+func ErrorIsf(t TestingT, err error, target any, msg string, args ...any) bool { return true }
+func (a *Assertions) ErrorIs(err error, target any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) ErrorIsf(err error, target any, msg string, args ...any) bool { return true }
+func NotErrorIs(t TestingT, err error, target any, msgAndArgs ...any) bool { return true }
+func NotErrorIsf(t TestingT, err error, target any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotErrorIs(err error, target any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotErrorIsf(err error, target any, msg string, args ...any) bool { return true }
+func ErrorAs(t TestingT, err error, target any, msgAndArgs ...any) bool { return true }
+func ErrorAsf(t TestingT, err error, target any, msg string, args ...any) bool { return true }
+func (a *Assertions) ErrorAs(err error, target any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) ErrorAsf(err error, target any, msg string, args ...any) bool { return true }
+func NotErrorAs(t TestingT, err error, target any, msgAndArgs ...any) bool { return true }
+func NotErrorAsf(t TestingT, err error, target any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotErrorAs(err error, target any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotErrorAsf(err error, target any, msg string, args ...any) bool { return true }
+func DirExists(t TestingT, path string, msgAndArgs ...any) bool { return true }
+func DirExistsf(t TestingT, path string, msg string, args ...any) bool { return true }
+func (a *Assertions) DirExists(path string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) DirExistsf(path string, msg string, args ...any) bool { return true }
+func NoDirExists(t TestingT, path string, msgAndArgs ...any) bool { return true }
+func NoDirExistsf(t TestingT, path string, msg string, args ...any) bool { return true }
+func (a *Assertions) NoDirExists(path string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NoDirExistsf(path string, msg string, args ...any) bool { return true }
+func FileExists(t TestingT, path string, msgAndArgs ...any) bool { return true }
+func FileExistsf(t TestingT, path string, msg string, args ...any) bool { return true }
+func (a *Assertions) FileExists(path string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) FileExistsf(path string, msg string, args ...any) bool { return true }
+func NoFileExists(t TestingT, path string, msgAndArgs ...any) bool { return true }
+func NoFileExistsf(t TestingT, path string, msg string, args ...any) bool { return true }
+func (a *Assertions) NoFileExists(path string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NoFileExistsf(path string, msg string, args ...any) bool { return true }
+func JSONEq(t TestingT, expected, actual string, msgAndArgs ...any) bool { return true }
+func JSONEqf(t TestingT, expected, actual string, msg string, args ...any) bool { return true }
+func (a *Assertions) JSONEq(expected, actual string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) JSONEqf(expected, actual string, msg string, args ...any) bool { return true }
+func YAMLEq(t TestingT, expected, actual string, msgAndArgs ...any) bool { return true }
+func YAMLEqf(t TestingT, expected, actual string, msg string, args ...any) bool { return true }
+func (a *Assertions) YAMLEq(expected, actual string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) YAMLEqf(expected, actual string, msg string, args ...any) bool { return true }
+func Len(t TestingT, object any, length int, msgAndArgs ...any) bool { return true }
+func Lenf(t TestingT, object any, length int, msg string, args ...any) bool { return true }
+func (a *Assertions) Len(object any, length int, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Lenf(object any, length int, msg string, args ...any) bool { return true }
+func InEpsilon(t TestingT, expected, actual any, epsilon float64, msgAndArgs ...any) bool { return true }
+func InEpsilonf(t TestingT, expected, actual any, epsilon float64, msg string, args ...any) bool { return true }
+func (a *Assertions) InEpsilon(expected, actual any, epsilon float64, msgAndArgs ...any) bool { return true }
+func (a *Assertions) InEpsilonf(expected, actual any, epsilon float64, msg string, args ...any) bool { return true }
+func InDelta(t TestingT, expected, actual any, delta float64, msgAndArgs ...any) bool { return true }
+func InDeltaf(t TestingT, expected, actual any, delta float64, msg string, args ...any) bool { return true }
+func (a *Assertions) InDelta(expected, actual any, delta float64, msgAndArgs ...any) bool { return true }
+func (a *Assertions) InDeltaf(expected, actual any, delta float64, msg string, args ...any) bool { return true }
+func Regexp(t TestingT, rx any, str any, msgAndArgs ...any) bool { return true }
+func Regexpf(t TestingT, rx any, str any, msg string, args ...any) bool { return true }
+func (a *Assertions) Regexp(rx any, str any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Regexpf(rx any, str any, msg string, args ...any) bool { return true }
+func NotRegexp(t TestingT, rx any, str any, msgAndArgs ...any) bool { return true }
+func NotRegexpf(t TestingT, rx any, str any, msg string, args ...any) bool { return true }
+func (a *Assertions) NotRegexp(rx any, str any, msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotRegexpf(rx any, str any, msg string, args ...any) bool { return true }
+func EqualError(t TestingT, err error, errString string, msgAndArgs ...any) bool { return true }
+func EqualErrorf(t TestingT, err error, errString string, msg string, args ...any) bool { return true }
+func (a *Assertions) EqualError(err error, errString string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) EqualErrorf(err error, errString string, msg string, args ...any) bool { return true }
+func ErrorContains(t TestingT, err error, contains string, msgAndArgs ...any) bool { return true }
+func ErrorContainsf(t TestingT, err error, contains string, msg string, args ...any) bool { return true }
+func (a *Assertions) ErrorContains(err error, contains string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) ErrorContainsf(err error, contains string, msg string, args ...any) bool { return true }
+func Panics(t TestingT, f func(), msgAndArgs ...any) bool { return true }
+func Panicsf(t TestingT, f func(), msg string, args ...any) bool { return true }
+func (a *Assertions) Panics(f func(), msgAndArgs ...any) bool { return true }
+func (a *Assertions) Panicsf(f func(), msg string, args ...any) bool { return true }
+func NotPanics(t TestingT, f func(), msgAndArgs ...any) bool { return true }
+func NotPanicsf(t TestingT, f func(), msg string, args ...any) bool { return true }
+func (a *Assertions) NotPanics(f func(), msgAndArgs ...any) bool { return true }
+func (a *Assertions) NotPanicsf(f func(), msg string, args ...any) bool { return true }
+func Fail(t TestingT, failureMessage string, msgAndArgs ...any) bool { return true }
+func Failf(t TestingT, failureMessage string, msg string, args ...any) bool { return true }
+func (a *Assertions) Fail(failureMessage string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Failf(failureMessage string, msg string, args ...any) bool { return true }
+func FailNow(t TestingT, failureMessage string, msgAndArgs ...any) bool { return true }
+func FailNowf(t TestingT, failureMessage string, msg string, args ...any) bool { return true }
+func (a *Assertions) FailNow(failureMessage string, msgAndArgs ...any) bool { return true }
+func (a *Assertions) FailNowf(failureMessage string, msg string, args ...any) bool { return true }
+func Condition(t TestingT, comp func() bool, msgAndArgs ...any) bool { return true }
+func Conditionf(t TestingT, comp func() bool, msg string, args ...any) bool { return true }
+func (a *Assertions) Condition(comp func() bool, msgAndArgs ...any) bool { return true }
+func (a *Assertions) Conditionf(comp func() bool, msg string, args ...any) bool { return true }
+-- _stub/testify/require/require.go --
+package require
+
+type TestingT interface {
+	Errorf(format string, args ...any)
+	FailNow()
+}
+
+type Assertions struct{ t TestingT }
+
+func New(t TestingT) *Assertions { return &Assertions{t: t} }
+
+func Equal(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func Equalf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) Equal(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) Equalf(expected, actual any, msg string, args ...any) {}
+func NotEqual(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func NotEqualf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) NotEqual(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) NotEqualf(expected, actual any, msg string, args ...any) {}
+func EqualValues(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func EqualValuesf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) EqualValues(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) EqualValuesf(expected, actual any, msg string, args ...any) {}
+func NotEqualValues(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func NotEqualValuesf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) NotEqualValues(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) NotEqualValuesf(expected, actual any, msg string, args ...any) {}
+func Exactly(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func Exactlyf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) Exactly(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) Exactlyf(expected, actual any, msg string, args ...any) {}
+func Same(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func Samef(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) Same(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) Samef(expected, actual any, msg string, args ...any) {}
+func NotSame(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func NotSamef(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) NotSame(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) NotSamef(expected, actual any, msg string, args ...any) {}
+func Greater(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func Greaterf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) Greater(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) Greaterf(expected, actual any, msg string, args ...any) {}
+func GreaterOrEqual(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func GreaterOrEqualf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) GreaterOrEqual(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) GreaterOrEqualf(expected, actual any, msg string, args ...any) {}
+func Less(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func Lessf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) Less(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) Lessf(expected, actual any, msg string, args ...any) {}
+func LessOrEqual(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func LessOrEqualf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) LessOrEqual(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) LessOrEqualf(expected, actual any, msg string, args ...any) {}
+func Contains(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func Containsf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) Contains(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) Containsf(expected, actual any, msg string, args ...any) {}
+func NotContains(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func NotContainsf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) NotContains(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) NotContainsf(expected, actual any, msg string, args ...any) {}
+func Subset(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func Subsetf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) Subset(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) Subsetf(expected, actual any, msg string, args ...any) {}
+func NotSubset(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func NotSubsetf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) NotSubset(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) NotSubsetf(expected, actual any, msg string, args ...any) {}
+func ElementsMatch(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func ElementsMatchf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) ElementsMatch(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) ElementsMatchf(expected, actual any, msg string, args ...any) {}
+func Implements(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func Implementsf(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) Implements(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) Implementsf(expected, actual any, msg string, args ...any) {}
+func IsType(t TestingT, expected, actual any, msgAndArgs ...any) {}
+func IsTypef(t TestingT, expected, actual any, msg string, args ...any) {}
+func (a *Assertions) IsType(expected, actual any, msgAndArgs ...any) {}
+func (a *Assertions) IsTypef(expected, actual any, msg string, args ...any) {}
+func Nil(t TestingT, object any, msgAndArgs ...any) {}
+func Nilf(t TestingT, object any, msg string, args ...any) {}
+func (a *Assertions) Nil(object any, msgAndArgs ...any) {}
+func (a *Assertions) Nilf(object any, msg string, args ...any) {}
+func NotNil(t TestingT, object any, msgAndArgs ...any) {}
+func NotNilf(t TestingT, object any, msg string, args ...any) {}
+func (a *Assertions) NotNil(object any, msgAndArgs ...any) {}
+func (a *Assertions) NotNilf(object any, msg string, args ...any) {}
+func Empty(t TestingT, object any, msgAndArgs ...any) {}
+func Emptyf(t TestingT, object any, msg string, args ...any) {}
+func (a *Assertions) Empty(object any, msgAndArgs ...any) {}
+func (a *Assertions) Emptyf(object any, msg string, args ...any) {}
+func NotEmpty(t TestingT, object any, msgAndArgs ...any) {}
+func NotEmptyf(t TestingT, object any, msg string, args ...any) {}
+func (a *Assertions) NotEmpty(object any, msgAndArgs ...any) {}
+func (a *Assertions) NotEmptyf(object any, msg string, args ...any) {}
+func Zero(t TestingT, object any, msgAndArgs ...any) {}
+func Zerof(t TestingT, object any, msg string, args ...any) {}
+func (a *Assertions) Zero(object any, msgAndArgs ...any) {}
+func (a *Assertions) Zerof(object any, msg string, args ...any) {}
+func NotZero(t TestingT, object any, msgAndArgs ...any) {}
+func NotZerof(t TestingT, object any, msg string, args ...any) {}
+func (a *Assertions) NotZero(object any, msgAndArgs ...any) {}
+func (a *Assertions) NotZerof(object any, msg string, args ...any) {}
+func Negative(t TestingT, object any, msgAndArgs ...any) {}
+func Negativef(t TestingT, object any, msg string, args ...any) {}
+func (a *Assertions) Negative(object any, msgAndArgs ...any) {}
+func (a *Assertions) Negativef(object any, msg string, args ...any) {}
+func Positive(t TestingT, object any, msgAndArgs ...any) {}
+func Positivef(t TestingT, object any, msg string, args ...any) {}
+func (a *Assertions) Positive(object any, msgAndArgs ...any) {}
+func (a *Assertions) Positivef(object any, msg string, args ...any) {}
+func True(t TestingT, value bool, msgAndArgs ...any) {}
+func Truef(t TestingT, value bool, msg string, args ...any) {}
+func (a *Assertions) True(value bool, msgAndArgs ...any) {}
+func (a *Assertions) Truef(value bool, msg string, args ...any) {}
+func False(t TestingT, value bool, msgAndArgs ...any) {}
+func Falsef(t TestingT, value bool, msg string, args ...any) {}
+func (a *Assertions) False(value bool, msgAndArgs ...any) {}
+func (a *Assertions) Falsef(value bool, msg string, args ...any) {}
+func Error(t TestingT, err error, msgAndArgs ...any) {}
+func Errorf(t TestingT, err error, msg string, args ...any) {}
+func (a *Assertions) Error(err error, msgAndArgs ...any) {}
+func (a *Assertions) Errorf(err error, msg string, args ...any) {}
+func NoError(t TestingT, err error, msgAndArgs ...any) {}
+func NoErrorf(t TestingT, err error, msg string, args ...any) {}
+func (a *Assertions) NoError(err error, msgAndArgs ...any) {}
+func (a *Assertions) NoErrorf(err error, msg string, args ...any) {}
+func ErrorIs(t TestingT, err error, target any, msgAndArgs ...any) {}
+func ErrorIsf(t TestingT, err error, target any, msg string, args ...any) {}
+func (a *Assertions) ErrorIs(err error, target any, msgAndArgs ...any) {}
+func (a *Assertions) ErrorIsf(err error, target any, msg string, args ...any) {}
+func NotErrorIs(t TestingT, err error, target any, msgAndArgs ...any) {}
+func NotErrorIsf(t TestingT, err error, target any, msg string, args ...any) {}
+func (a *Assertions) NotErrorIs(err error, target any, msgAndArgs ...any) {}
+func (a *Assertions) NotErrorIsf(err error, target any, msg string, args ...any) {}
+func ErrorAs(t TestingT, err error, target any, msgAndArgs ...any) {}
+func ErrorAsf(t TestingT, err error, target any, msg string, args ...any) {}
+func (a *Assertions) ErrorAs(err error, target any, msgAndArgs ...any) {}
+func (a *Assertions) ErrorAsf(err error, target any, msg string, args ...any) {}
+func NotErrorAs(t TestingT, err error, target any, msgAndArgs ...any) {}
+func NotErrorAsf(t TestingT, err error, target any, msg string, args ...any) {}
+func (a *Assertions) NotErrorAs(err error, target any, msgAndArgs ...any) {}
+func (a *Assertions) NotErrorAsf(err error, target any, msg string, args ...any) {}
+func DirExists(t TestingT, path string, msgAndArgs ...any) {}
+func DirExistsf(t TestingT, path string, msg string, args ...any) {}
+func (a *Assertions) DirExists(path string, msgAndArgs ...any) {}
+func (a *Assertions) DirExistsf(path string, msg string, args ...any) {}
+func NoDirExists(t TestingT, path string, msgAndArgs ...any) {}
+func NoDirExistsf(t TestingT, path string, msg string, args ...any) {}
+func (a *Assertions) NoDirExists(path string, msgAndArgs ...any) {}
+func (a *Assertions) NoDirExistsf(path string, msg string, args ...any) {}
+func FileExists(t TestingT, path string, msgAndArgs ...any) {}
+func FileExistsf(t TestingT, path string, msg string, args ...any) {}
+func (a *Assertions) FileExists(path string, msgAndArgs ...any) {}
+func (a *Assertions) FileExistsf(path string, msg string, args ...any) {}
+func NoFileExists(t TestingT, path string, msgAndArgs ...any) {}
+func NoFileExistsf(t TestingT, path string, msg string, args ...any) {}
+func (a *Assertions) NoFileExists(path string, msgAndArgs ...any) {}
+func (a *Assertions) NoFileExistsf(path string, msg string, args ...any) {}
+func JSONEq(t TestingT, expected, actual string, msgAndArgs ...any) {}
+func JSONEqf(t TestingT, expected, actual string, msg string, args ...any) {}
+func (a *Assertions) JSONEq(expected, actual string, msgAndArgs ...any) {}
+func (a *Assertions) JSONEqf(expected, actual string, msg string, args ...any) {}
+func YAMLEq(t TestingT, expected, actual string, msgAndArgs ...any) {}
+func YAMLEqf(t TestingT, expected, actual string, msg string, args ...any) {}
+func (a *Assertions) YAMLEq(expected, actual string, msgAndArgs ...any) {}
+func (a *Assertions) YAMLEqf(expected, actual string, msg string, args ...any) {}
+func Len(t TestingT, object any, length int, msgAndArgs ...any) {}
+func Lenf(t TestingT, object any, length int, msg string, args ...any) {}
+func (a *Assertions) Len(object any, length int, msgAndArgs ...any) {}
+func (a *Assertions) Lenf(object any, length int, msg string, args ...any) {}
+func InEpsilon(t TestingT, expected, actual any, epsilon float64, msgAndArgs ...any) {}
+func InEpsilonf(t TestingT, expected, actual any, epsilon float64, msg string, args ...any) {}
+func (a *Assertions) InEpsilon(expected, actual any, epsilon float64, msgAndArgs ...any) {}
+func (a *Assertions) InEpsilonf(expected, actual any, epsilon float64, msg string, args ...any) {}
+func InDelta(t TestingT, expected, actual any, delta float64, msgAndArgs ...any) {}
+func InDeltaf(t TestingT, expected, actual any, delta float64, msg string, args ...any) {}
+func (a *Assertions) InDelta(expected, actual any, delta float64, msgAndArgs ...any) {}
+func (a *Assertions) InDeltaf(expected, actual any, delta float64, msg string, args ...any) {}
+func Regexp(t TestingT, rx any, str any, msgAndArgs ...any) {}
+func Regexpf(t TestingT, rx any, str any, msg string, args ...any) {}
+func (a *Assertions) Regexp(rx any, str any, msgAndArgs ...any) {}
+func (a *Assertions) Regexpf(rx any, str any, msg string, args ...any) {}
+func NotRegexp(t TestingT, rx any, str any, msgAndArgs ...any) {}
+func NotRegexpf(t TestingT, rx any, str any, msg string, args ...any) {}
+func (a *Assertions) NotRegexp(rx any, str any, msgAndArgs ...any) {}
+func (a *Assertions) NotRegexpf(rx any, str any, msg string, args ...any) {}
+func EqualError(t TestingT, err error, errString string, msgAndArgs ...any) {}
+func EqualErrorf(t TestingT, err error, errString string, msg string, args ...any) {}
+func (a *Assertions) EqualError(err error, errString string, msgAndArgs ...any) {}
+func (a *Assertions) EqualErrorf(err error, errString string, msg string, args ...any) {}
+func ErrorContains(t TestingT, err error, contains string, msgAndArgs ...any) {}
+func ErrorContainsf(t TestingT, err error, contains string, msg string, args ...any) {}
+func (a *Assertions) ErrorContains(err error, contains string, msgAndArgs ...any) {}
+func (a *Assertions) ErrorContainsf(err error, contains string, msg string, args ...any) {}
+func Panics(t TestingT, f func(), msgAndArgs ...any) {}
+func Panicsf(t TestingT, f func(), msg string, args ...any) {}
+func (a *Assertions) Panics(f func(), msgAndArgs ...any) {}
+func (a *Assertions) Panicsf(f func(), msg string, args ...any) {}
+func NotPanics(t TestingT, f func(), msgAndArgs ...any) {}
+func NotPanicsf(t TestingT, f func(), msg string, args ...any) {}
+func (a *Assertions) NotPanics(f func(), msgAndArgs ...any) {}
+func (a *Assertions) NotPanicsf(f func(), msg string, args ...any) {}
+func Fail(t TestingT, failureMessage string, msgAndArgs ...any) {}
+func Failf(t TestingT, failureMessage string, msg string, args ...any) {}
+func (a *Assertions) Fail(failureMessage string, msgAndArgs ...any) {}
+func (a *Assertions) Failf(failureMessage string, msg string, args ...any) {}
+func FailNow(t TestingT, failureMessage string, msgAndArgs ...any) {}
+func FailNowf(t TestingT, failureMessage string, msg string, args ...any) {}
+func (a *Assertions) FailNow(failureMessage string, msgAndArgs ...any) {}
+func (a *Assertions) FailNowf(failureMessage string, msg string, args ...any) {}
+func Condition(t TestingT, comp func() bool, msgAndArgs ...any) {}
+func Conditionf(t TestingT, comp func() bool, msg string, args ...any) {}
+func (a *Assertions) Condition(comp func() bool, msgAndArgs ...any) {}
+func (a *Assertions) Conditionf(comp func() bool, msg string, args ...any) {}
+-- _stub/testify/suite/suite.go --
+package suite
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+type TestingSuite interface {
+	T() *testing.T
+	SetT(*testing.T)
+	SetS(suite TestingSuite)
+}
+
+type Suite struct {
+	*assert.Assertions
+	require *require.Assertions
+	t       *testing.T
+}
+
+func (s *Suite) T() *testing.T { return s.t }
+
+func (s *Suite) SetT(t *testing.T) { s.t = t }
+
+func (s *Suite) SetS(suite TestingSuite) {}
+
+func (s *Suite) Require() *require.Assertions { return s.require }
+
+func (s *Suite) Assert() *assert.Assertions { return s.Assertions }
+
+func (s *Suite) Run(name string, subtest func()) bool { return true }
+
+func Run(t *testing.T, suite TestingSuite) {}
+-- x-suites/a.go --
+package suites
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/suite"
+)
+
+type S struct {
+	suite.Suite
+}
+
+func TestS(t *testing.T) {
+	suite.Run(t, new(S))
+}
+
+func (s *S) TestAll() {
+	var b bool
+	s.Assert().True(b)
+	s.True(b)
+}
+
+func (s *S) TestOne() {
+	s.T().Parallel()
+	s.T().Run("subtest", func(t *testing.T) {
+		assert.Equal(s.T(), 1, 2)
+	})
+}
+
+func (s *S) TestArgs(n int) {}
+
+func (s *S) helper() {
+	s.Equal(1, 2)
+}
+-- @recorded --
+exit: 1
+x-suites/a.go:25:2: suite-broken-parallel: testify v1 does not support suite's parallel tests and subtests (testifylint)
+	s.T().Parallel()
+	^
+x-suites/a.go:26:2: suite-subtest-run: use s.Run to run subtest (testifylint)
+	s.T().Run("subtest", func(t *testing.T) {
+	^
+x-suites/a.go:27:3: suite-dont-use-pkg: use s.Equal (testifylint)
+		assert.Equal(s.T(), 1, 2)
+		^
+x-suites/a.go:31:1: suite-method-signature: test method should not have any arguments or returning values (testifylint)
+func (s *S) TestArgs(n int) {}
+^
+x-suites/a.go:33:1: suite-thelper: suite helper method must start with s.T().Helper() (testifylint)
+func (s *S) helper() {
+^
+5 issues:
+* testifylint: 5
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [testifylint]
+  settings:
+    testifylint:
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-suites/a.go:20:2: suite-extra-assert-call: need to simplify the assertion to s.True (testifylint)
+	s.Assert().True(b)
+	^
+x-suites/a.go:25:2: suite-broken-parallel: testify v1 does not support suite's parallel tests and subtests (testifylint)
+	s.T().Parallel()
+	^
+x-suites/a.go:26:2: suite-subtest-run: use s.Run to run subtest (testifylint)
+	s.T().Run("subtest", func(t *testing.T) {
+	^
+x-suites/a.go:27:3: suite-dont-use-pkg: use s.Equal (testifylint)
+		assert.Equal(s.T(), 1, 2)
+		^
+x-suites/a.go:31:1: suite-method-signature: test method should not have any arguments or returning values (testifylint)
+func (s *S) TestArgs(n int) {}
+^
+x-suites/a.go:33:1: suite-thelper: suite helper method must start with s.T().Helper() (testifylint)
+func (s *S) helper() {
+^
+6 issues:
+* testifylint: 6

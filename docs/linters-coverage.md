@@ -16,8 +16,8 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
-| syntax linters | 17 | 30 | 0 | 0 | 0 | 47 |
-| typed linters | 38 | 30 | 0 | 0 | 0 | 68 |
+| syntax linters | 18 | 29 | 0 | 0 | 0 | 47 |
+| typed linters | 39 | 28 | 1 | 0 | 0 | 68 |
 | formatters | 0 | 0 | 0 | 5 | 1 | 6 |
 
 ## Table
@@ -56,7 +56,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | usestdlibvars | 109 | hosted | `typed usestdlibvars` | `github.com/sashamelentyev/usestdlibvars` | v1.29.0 | MIT | A | Syntax |  |  |  | every golangci-lint key read through `typed-options` |
 | bidichk | 108 | hosted | `typed bidichk` | `github.com/breml/bidichk` | v0.3.4 | MIT | A | Syntax |  |  |  | the nine rune keys read through `typed-options`; as in golangci-lint, the runes set to `true` are checked and with none `true` every rune is |
 | wastedassign | 107 | native | `typed wastedassign` | `github.com/sanposhiho/wastedassign/v2` | v2.1.0 | MIT | A | TypesInfo |  | yes |  |  |
-| testifylint | 106 | hosted | `typed testifylint` | `github.com/Antonboom/testifylint` | v1.6.4 | MIT | A | TypesInfo |  |  |  | all ten keys read through `typed-options`, each checker group with its own keys |
+| testifylint | 106 | partial | `typed testifylint` | `github.com/Antonboom/testifylint` | v1.6.4 | MIT | A | TypesInfo |  |  |  | all ten keys read through `typed-options`, each checker group with its own keys; `bool-compare` runs on vxc's own port, the other checkers on the upstream code |
 | makezero | 104 | native | `typed makezero` | `github.com/ashanbrown/makezero/v2` | v2.2.1 | Apache-2.0 | A | TypesInfo |  |  |  | `always` read through `typed-options` |
 | prealloc | 104 | hosted | `typed prealloc` | `github.com/alexkohler/prealloc` | v1.1.0 | MIT | A | TypesInfo |  |  |  | `simple`, `range-loops` and `for-loops` read through `typed-options`; run through its `pkg.Check` entry point, the module root being a main package |
 | usetesting | 102 | native | `typed usetesting` | `github.com/ldez/usetesting` | v0.5.0 | Apache-2.0 | A | TypesInfo |  |  |  | all seven keys read through `typed-options`, with golangci-lint's defaults (`os-setenv` on) |
@@ -65,7 +65,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | predeclared | 92 | hosted | `typed predeclared` | `github.com/nishanths/predeclared` | v0.3.0 | BSD-3-Clause | A | TypesInfo |  |  |  | `ignore`, `qualified-name` and `mode` read through `typed-options`; its package-level flags are set under a lock, so two configurations never mix |
 | rowserrcheck | 92 | native | `typed rowserrcheck` | `github.com/golangci/rowserrcheck` | v0.0.0-20261005233414-e0740d52dee8 | MIT | A | TypesInfo |  | yes |  | `packages` read through `typed-options`; database/sql is always checked |
 | asasalint | 90 | hosted | `typed asasalint` | `github.com/alingse/asasalint` | v0.0.11 | MIT | A | TypesInfo |  |  |  | `exclude` and `use-builtin-exclusions` read through `typed-options` |
-| goconst | 90 | hosted | `typed goconst` | `github.com/jgautheron/goconst` | v1.11.0 | MIT | A | TypesInfo |  |  |  | all fifteen keys read through `typed-options` (`ignore-strings` deprecated, as in golangci-lint); `exclude-types`, when set, replaces the `Call` exclusion of `ignore-calls`, as in golangci-lint; the path in the duplicate message is relative to the working directory, as in golangci-lint |
+| goconst | 90 | native | `typed goconst` | `github.com/jgautheron/goconst` | v1.11.0 | MIT | A | TypesInfo |  |  |  | all fifteen keys read through `typed-options` (`ignore-strings` deprecated, as in golangci-lint); `exclude-types`, when set, replaces the `Call` exclusion of `ignore-calls`, as in golangci-lint; the path in the duplicate message is relative to the working directory, as in golangci-lint |
 | sqlclosecheck | 89 | native | `typed sqlclosecheck` | `github.com/ryanrolds/sqlclosecheck` | v0.6.0 | MIT | A | TypesInfo |  | yes |  |  |
 | reassign | 88 | hosted | `typed reassign` | `github.com/curioswitch/go-reassign` | v0.3.0 | MIT | A | TypesInfo |  |  |  | `patterns` read through `typed-options`, joined as golangci-lint does into one anchored pattern |
 | tparallel | 88 | native | `typed tparallel` | `github.com/moricho/tparallel` | v0.3.2 | MIT | A | TypesInfo |  | yes |  |  |
@@ -118,7 +118,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | funlen | 37 | native | `typed funlen` | `github.com/ultraware/funlen` | v0.2.0 | MIT | A | Syntax |  |  |  | `lines`, `statements` and `ignore-comments` read through `typed-options`; the ignore-comments path has no upstream positive case (its upstream fixture expects nothing), so the corpora identity covers it |
 | gosmopolitan | 37 | native | `typed gosmopolitan` | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  | written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; `allow-time-local`, `escape-hatches` and `watch-for-scripts` read through `typed-options` |
 | nestif | 37 | hosted | `typed nestif` | `github.com/nakabonne/nestif` | v0.3.1 | BSD-2-Clause | A | Syntax |  |  |  | `min-complexity` read through `typed-options` |
-| interfacebloat | 36 | hosted | `typed interfacebloat` | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  | `max` read through `typed-options` |
+| interfacebloat | 36 | native | `typed interfacebloat` | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  | `max` read through `typed-options` |
 | swaggo (formatter) | 36 | missing |  | `github.com/golangci/swaggoswag` | v0.0.0-20250504205917-77f2aca3143e | MIT | F | Syntax |  |  |  |  |
 | inamedparam | 35 | hosted | `typed inamedparam` | `github.com/macabu/inamedparam` | v0.2.0 | MIT | A | Syntax |  |  |  | `skip-single-param` read through `typed-options` |
 | arangolint | 33 | native | `typed arangolint` | `go.augendre.info/arangolint` | v0.4.0 | MIT | A | TypesInfo |  |  |  |  |

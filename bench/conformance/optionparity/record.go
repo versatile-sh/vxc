@@ -523,11 +523,13 @@ func Golangci(ctx context.Context, base []string, fs []txtar.File, format bool) 
 	return o, err
 }
 
+var logStamp = regexp.MustCompile(`(?m)^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} `)
+
 func capture(cmd *exec.Cmd) (Result, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
-	o := Result{Stdout: stdout.String(), Stderr: strings.TrimSpace(stderr.String())}
+	o := Result{Stdout: stdout.String(), Stderr: logStamp.ReplaceAllString(stderr.String(), "0000/00/00 00:00:00 ")}
 	var ee *exec.ExitError
 	switch {
 	case errors.As(err, &ee):
@@ -693,4 +695,96 @@ func (r *Recorder) fixture(name string, t Table) (fixture, error) {
 		return fx, err
 	}
 	return fx, nil
+}
+
+// Refresh reruns golangci-lint on both sides of every recording and rewrites it with what it prints now, like stderr;
+// it fails on a recording whose exit code, standard output or rewritten files changed.
+func (r *Recorder) Refresh(ctx context.Context, inv Inventory) error {
+	root := filepath.Join(r.Dir, "scenarios")
+	var paths []string
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && filepath.Ext(path) == ".txtar" {
+			paths = append(paths, path)
+		}
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	errs := make([]error, len(paths))
+	sem := make(chan struct{}, max(1, r.Workers))
+	var wg sync.WaitGroup
+	for i, path := range paths {
+		rel, _ := filepath.Rel(root, path)
+		name, _, _ := strings.Cut(filepath.ToSlash(rel), "/")
+		l, ok := inv.Find(name)
+		if !ok {
+			return fmt.Errorf("%s: %s is not in the inventory", path, name)
+		}
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			errs[i] = r.refresh(ctx, l, path)
+		}()
+	}
+	wg.Wait()
+	return errors.Join(errs...)
+}
+
+func (r *Recorder) refresh(ctx context.Context, l Linter, path string) error {
+	a, err := txtar.ParseFile(path)
+	if err != nil {
+		return err
+	}
+	var files []txtar.File
+	var base []byte
+	for _, f := range a.Files {
+		switch {
+		case f.Name == BaseConfig:
+			base = f.Data
+		case !member(f.Name):
+			files = append(files, f)
+		}
+	}
+	if base == nil {
+		return fmt.Errorf("%s: no %s member", path, BaseConfig)
+	}
+	out := slices.Clone(files)
+	for _, side := range []struct {
+		name   string
+		config []byte
+	}{{RecordedFile, nil}, {BaseFile, base}} {
+		want, found, err := decode(side.name, a.Files)
+		if err != nil || !found {
+			return fmt.Errorf("%s: no %s member or a malformed one: %w", path, side.name, err)
+		}
+		fs := slices.Clone(files)
+		if side.config != nil {
+			i := slices.IndexFunc(fs, func(f txtar.File) bool { return f.Name == ".golangci.yml" })
+			if i < 0 {
+				return fmt.Errorf("%s: no .golangci.yml member", path)
+			}
+			fs[i].Data = side.config
+		}
+		got, err := Golangci(ctx, r.Env, fs, l.Section == "formatters")
+		if err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+		if err := exact(got); err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+		want.Stderr = got.Stderr
+		if !Same(want, got) {
+			return fmt.Errorf("%s: golangci-lint now prints other output for %s: %s", path, side.name, Diff(want, got))
+		}
+		if side.config != nil {
+			out = append(out, txtar.File{Name: BaseConfig, Data: base})
+		}
+		out = append(out, encode(side.name, got)...)
+	}
+	a.Files = out
+	fmt.Fprintf(r.Log, "refreshed %s\n", path)
+	return os.WriteFile(path, txtar.Format(a), 0o600)
 }

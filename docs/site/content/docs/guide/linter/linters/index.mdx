@@ -4,7 +4,7 @@ description: "Every golangci-lint linter vxlint runs, native or hosted, with its
 source: "lint/coverage"
 ---
 
-vxlint runs 115 of the linters of golangci-lint 2.15.0: 55 native, written for vxlint, and 60 hosted, whose upstream analyzers run unmodified. Each linter keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working. A linter with several checks lists them on its own page.
+vxlint runs 115 of the linters of golangci-lint 2.15.0: 57 native, written for vxlint, and 58 hosted, whose upstream analyzers run unmodified. Each linter keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working. A linter with several checks lists them on its own page.
 
 ## All linters
 
@@ -48,7 +48,7 @@ vxlint runs 115 of the linters of golangci-lint 2.15.0: 55 native, written for v
 | `gochecknoinits` | Flags `init` functions. | Native ([`no-init`](/docs/guide/linter/rules/no-init), rule) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
 | `gochecksumtype` | Flags `switch` statements over a sum type that miss a variant. | Hosted |  | [github.com/alecthomas/go-check-sumtype](https://pkg.go.dev/github.com/alecthomas/go-check-sumtype) | MIT |
 | `gocognit` | Flags functions whose cognitive complexity is above a limit. | Native |  | [github.com/uudashr/gocognit](https://pkg.go.dev/github.com/uudashr/gocognit) | MIT |
-| `goconst` | Flags repeated string literals that could be constants. | Hosted |  | [github.com/jgautheron/goconst](https://pkg.go.dev/github.com/jgautheron/goconst) | MIT |
+| `goconst` | Flags repeated string literals that could be constants. | Native |  | [github.com/jgautheron/goconst](https://pkg.go.dev/github.com/jgautheron/goconst) | MIT |
 | [`gocritic`](/docs/guide/linter/linters/gocritic) | Runs a large set of opinionated checks for bugs, style and performance. | Hosted | [67](/docs/guide/linter/linters/gocritic) | [github.com/go-critic/go-critic](https://pkg.go.dev/github.com/go-critic/go-critic) | MIT |
 | `gocyclo` | Flags functions whose cyclomatic complexity is above a limit. | Hosted |  | [github.com/fzipp/gocyclo](https://pkg.go.dev/github.com/fzipp/gocyclo) | BSD-3-Clause |
 | `godoclint` | Checks the form and placement of doc comments. | Hosted |  | [github.com/godoc-lint/godoc-lint](https://pkg.go.dev/github.com/godoc-lint/godoc-lint) | MIT |
@@ -67,7 +67,7 @@ vxlint runs 115 of the linters of golangci-lint 2.15.0: 55 native, written for v
 | `importas` | Enforces consistent import aliases. | Hosted |  | [github.com/julz/importas](https://pkg.go.dev/github.com/julz/importas) | Apache-2.0 |
 | `inamedparam` | Requires interface method parameters to be named. | Hosted |  | [github.com/macabu/inamedparam](https://pkg.go.dev/github.com/macabu/inamedparam) | MIT |
 | `ineffassign` | Flags assignments whose value is never used. | Hosted |  | [github.com/gordonklaus/ineffassign](https://pkg.go.dev/github.com/gordonklaus/ineffassign) | MIT |
-| `interfacebloat` | Flags interfaces with too many methods. | Hosted |  | [github.com/sashamelentyev/interfacebloat](https://pkg.go.dev/github.com/sashamelentyev/interfacebloat) | MIT |
+| `interfacebloat` | Flags interfaces with too many methods. | Native |  | [github.com/sashamelentyev/interfacebloat](https://pkg.go.dev/github.com/sashamelentyev/interfacebloat) | MIT |
 | `intrange` | Flags `for` loops that could range over an integer. | Hosted |  | [github.com/ckaznocha/intrange](https://pkg.go.dev/github.com/ckaznocha/intrange) | MIT |
 | `iotamixing` | Flags const blocks that mix `iota` with other declarations. | Hosted |  | [github.com/AdminBenni/iota-mixing](https://pkg.go.dev/github.com/AdminBenni/iota-mixing) | MIT |
 | `ireturn` | Flags functions that return an interface instead of a concrete type. | Hosted |  | [github.com/butuzov/ireturn](https://pkg.go.dev/github.com/butuzov/ireturn) | MIT |

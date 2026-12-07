@@ -19,25 +19,27 @@ var goconstTypes = map[string]Type{
 	"call": Call, "compositelit": CompositeLit,
 }
 
-var workdir string
-
-// SetWorkdir sets the directory the other copy of a duplicate is named relative to; empty means the process working directory.
-func SetWorkdir(dir string) { workdir = dir }
-
 // Analyzer reports what the hosted goconst reports with its default settings.
 var Analyzer = mustNew(typedapi.GoconstSettings{})
 
-// Configure builds the analyzer from a linters.settings.goconst entry.
+// Configure builds the analyzer from a linters.settings.goconst entry, naming duplicates relative to the process
+// working directory.
 func Configure(m map[string]any) (*analysis.Analyzer, error) {
+	return ConfigureAt(m, "")
+}
+
+// ConfigureAt builds the analyzer from a linters.settings.goconst entry, naming the other copy of a duplicate relative
+// to workdir; empty means the process working directory.
+func ConfigureAt(m map[string]any, workdir string) (*analysis.Analyzer, error) {
 	s, err := typedapi.DecodeSettings[typedapi.GoconstSettings]("goconst", m)
 	if err != nil {
 		return nil, err
 	}
-	return newAnalyzer(s)
+	return newAnalyzer(s, workdir)
 }
 
 func mustNew(s typedapi.GoconstSettings) *analysis.Analyzer {
-	a, err := newAnalyzer(s)
+	a, err := newAnalyzer(s, "")
 	if err != nil {
 		panic(err)
 	}
@@ -58,7 +60,7 @@ func or(b *bool, def bool) bool {
 	return *b
 }
 
-func newAnalyzer(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
+func newAnalyzer(s typedapi.GoconstSettings, workdir string) (*analysis.Analyzer, error) {
 	num := func(p *int) int {
 		if p == nil {
 			return 3
@@ -67,15 +69,10 @@ func newAnalyzer(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 	}
 	ignoreValues := s.IgnoreStringValues
 	if s.IgnoreStrings != "" {
-		fmt.Fprintln(os.Stderr, "goconst: ignore-strings is deprecated, use ignore-string-values")
 		ignoreValues = append(slices.Clone(ignoreValues), s.IgnoreStrings)
 	}
-	ignoreRegex, err := ignorePattern(ignoreValues)
-	if err != nil {
-		return nil, err
-	}
 	cfg := &Config{
-		IgnoreRegex:          ignoreRegex,
+		IgnoreRegex:          ignorePattern(ignoreValues),
 		IgnoreTests:          s.IgnoreTests,
 		MatchWithConstants:   or(s.MatchConstant, true),
 		MinStringLength:      num(s.MinLen),
@@ -107,7 +104,6 @@ func newAnalyzer(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 		Name: "goconst",
 		Doc:  "Finds repeated strings that could be replaced by a constant",
 		Run: func(pass *analysis.Pass) (any, error) {
-			defer StringInternPool.Clear()
 			issues := Run(pass.Files, pass.Fset, pass.TypesInfo, cfg)
 			files := sources(pass)
 			for _, i := range issues {
@@ -117,7 +113,7 @@ func newAnalyzer(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 					msg = fmt.Sprintf("string %s has %d occurrences, but such constant %s already exists", goconstFormat(i.Str), i.OccurrencesCount, goconstFormat(i.MatchingConst))
 				case i.DuplicateConst != "":
 					msg = fmt.Sprintf("This constant is a duplicate of %s at %s:%d:%d", goconstFormat(i.DuplicateConst),
-						relativeToWorkdir(i.DuplicatePos.Filename), i.DuplicatePos.Line, i.DuplicatePos.Column)
+						filepath.ToSlash(relativeTo(workdir, i.DuplicatePos.Filename)), i.DuplicatePos.Line, i.DuplicatePos.Column)
 				}
 				src, ok := files[i.Pos.Filename]
 				if !ok {
@@ -132,12 +128,7 @@ func newAnalyzer(s typedapi.GoconstSettings) (*analysis.Analyzer, error) {
 	}, nil
 }
 
-func ignorePattern(patterns []string) (*regexp.Regexp, error) {
-	for _, p := range patterns {
-		if _, err := regexp.Compile(p); err != nil {
-			return nil, err
-		}
-	}
+func ignorePattern(patterns []string) *regexp.Regexp {
 	var joined string
 	switch len(patterns) {
 	case 0:
@@ -150,16 +141,17 @@ func ignorePattern(patterns []string) (*regexp.Regexp, error) {
 		}
 		joined = strings.Join(wrapped, "|")
 	}
-	var re *regexp.Regexp
-	var err error
-	if joined != "" {
-		re, err = regexp.Compile(joined)
+	if joined == "" {
+		return nil
 	}
-	return re, err
+	re, err := regexp.Compile(joined)
+	if err != nil {
+		return nil
+	}
+	return re
 }
 
-func relativeToWorkdir(name string) string {
-	wd := workdir
+func relativeTo(wd, name string) string {
 	if wd == "" {
 		var err error
 		if wd, err = os.Getwd(); err != nil {

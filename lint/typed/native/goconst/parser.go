@@ -10,42 +10,6 @@ import (
 	"sync"
 )
 
-// StringBuilderPool recycles the string builders used while parsing.
-var StringBuilderPool = sync.Pool{
-	New: func() interface{} {
-		return new(strings.Builder)
-	},
-}
-
-// StringInternPool holds the interned copies of the strings seen while parsing.
-var StringInternPool = sync.Map{}
-
-// InternString returns the shared copy of s, so repeated strings share one allocation.
-func InternString(s string) string {
-	if s == "" {
-		return ""
-	}
-
-	if interned, ok := StringInternPool.Load(s); ok {
-		return interned.(string)
-	}
-
-	interned := string([]byte(s))
-	StringInternPool.Store(interned, interned)
-	return interned
-}
-
-// GetStringBuilder takes a string builder from the pool.
-func GetStringBuilder() *strings.Builder {
-	return StringBuilderPool.Get().(*strings.Builder)
-}
-
-// PutStringBuilder returns a string builder to the pool.
-func PutStringBuilder(sb *strings.Builder) {
-	sb.Reset()
-	StringBuilderPool.Put(sb)
-}
-
 const (
 	testSuffix = "_test.go"
 )

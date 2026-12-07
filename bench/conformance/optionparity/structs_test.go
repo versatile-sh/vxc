@@ -30,7 +30,7 @@ type PSettings struct {
 `)}
 	values := []ValueSource{{Linter: "p", Path: "off[]", Var: "Names", Data: []byte("package p\nvar Names []string\nfunc init() { Names = []string{\"X\", \"lintY\"} }\n")}}
 	cov := coverage.Inventory{Linters: []coverage.Linter{{Name: "h", Kind: "linter", Status: coverage.Native}, {Name: "p", Kind: "linter", Status: coverage.Native}}}
-	inv, err := Build(Sources{Schema: schema, Structs: structs, Values: values}, cov)
+	inv, err := Build(Sources{Schema: schema, Structs: structs, Values: values}, cov, Ported())
 	if err != nil {
 		t.Fatal(err)
 	}

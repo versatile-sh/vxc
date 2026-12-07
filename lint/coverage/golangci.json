@@ -721,7 +721,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 90,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed goconst",
    "note": "all fifteen keys read through `typed-options` (`ignore-strings` deprecated, as in golangci-lint); `exclude-types`, when set, replaces the `Call` exclusion of `ignore-calls`, as in golangci-lint; the path in the duplicate message is relative to the working directory, as in golangci-lint"
   },
@@ -1139,7 +1139,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 36,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed interfacebloat",
    "note": "`max` read through `typed-options`"
   },
@@ -1861,9 +1861,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 106,
-   "status": "hosted",
+   "status": "partial",
    "vxlint": "typed testifylint",
-   "note": "all ten keys read through `typed-options`, each checker group with its own keys"
+   "note": "all ten keys read through `typed-options`, each checker group with its own keys; `bool-compare` runs on vxc's own port, the other checkers on the upstream code"
   },
   {
    "name": "testpackage",

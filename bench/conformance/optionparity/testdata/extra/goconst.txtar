@@ -1,0 +1,60 @@
+Fixtures of goconst beyond golangci-lint's: map keys, test files, call arguments, numbers and constants that repeat.
+
+-- mapkeys/a.go --
+package mapkeys
+
+var A = map[string]int{"mapkeyvalue": 1}
+var B = map[string]int{"mapkeyvalue": 2}
+var C = map[string]int{"mapkeyvalue": 3}
+-- tests/a.go --
+package tests
+
+func A() string { return "testedvalue" }
+-- tests/a_test.go --
+package tests
+
+import "testing"
+
+func TestA(t *testing.T) {
+	a := "testedvalue"
+	b := "testedvalue"
+	c := "testedvalue"
+	t.Log(a, b, c)
+}
+-- calls/a.go --
+package calls
+
+import "fmt"
+
+func A() {
+	fmt.Println("callvalue")
+	fmt.Println("callvalue")
+	fmt.Printf("callvalue")
+	fmt.Print("callvalue")
+}
+-- numbers/a.go --
+package numbers
+
+func A() (int, int, int, int, int) {
+	a := 1234
+	b := 1234
+	c := 1234
+	d := 7
+	e := 7
+	return a, b, c, d, e + 7
+}
+-- consts/a.go --
+package consts
+
+const prefix = "PRE_"
+
+const Joined = prefix + "VALUE"
+
+const Plain = "PRE_VALUE"
+
+func A() (string, string, string) {
+	a := "PRE_VALUE"
+	b := "PRE_VALUE"
+	c := "PRE_VALUE"
+	return a, b, c
+}

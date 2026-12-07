@@ -13,15 +13,16 @@ import (
 )
 
 // Members of a scenario archive that are not materialised: golangci-lint's result with the key removed, its config,
-// and, under FmtDir of a result, each file golangci-lint fmt rewrote.
+// under StderrSuffix of a result what it printed on standard error, and under FmtDir each file golangci-lint fmt rewrote.
 const (
-	BaseFile   = "@base"
-	BaseConfig = "@base.golangci.yml"
-	FmtDir     = "/fmt/"
+	BaseFile     = "@base"
+	BaseConfig   = "@base.golangci.yml"
+	FmtDir       = "/fmt/"
+	StderrSuffix = "/stderr"
 )
 
-// Result is what a run printed, byte for byte: its exit code, its standard output and, for a formatter, the files it
-// rewrote by path.
+// Result is what a run printed, byte for byte: its exit code, its standard output, its standard error and, for a
+// formatter, the files it rewrote by path.
 type Result struct {
 	Exit   int
 	Stdout string
@@ -57,9 +58,9 @@ func (o Result) Lines() []string {
 	return out
 }
 
-// Same reports whether two results are the same bytes: exit code, standard output and rewritten files.
+// Same reports whether two results are the same bytes: exit code, standard output, standard error and rewritten files.
 func Same(a, b Result) bool {
-	return a.Exit == b.Exit && a.Stdout == b.Stdout && maps.Equal(a.Fmt, b.Fmt)
+	return a.Exit == b.Exit && a.Stdout == b.Stdout && a.Stderr == b.Stderr && maps.Equal(a.Fmt, b.Fmt)
 }
 
 // Diff describes how got differs from want.
@@ -70,6 +71,9 @@ func Diff(want, got Result) string {
 	}
 	if want.Stdout != got.Stdout {
 		fmt.Fprintf(&b, "stdout:\n--- golangci-lint\n%s--- vxlint\n%s", want.Stdout, got.Stdout)
+	}
+	if want.Stderr != got.Stderr {
+		fmt.Fprintf(&b, "stderr:\n--- golangci-lint\n%s--- vxlint\n%s", want.Stderr, got.Stderr)
 	}
 	for _, f := range slices.Sorted(maps.Keys(union(want.Fmt, got.Fmt))) {
 		if want.Fmt[f] != got.Fmt[f] {
@@ -92,6 +96,9 @@ func union(a, b map[string]string) map[string]bool {
 
 func encode(name string, o Result) []txtar.File {
 	out := []txtar.File{{Name: name, Data: []byte("exit: " + strconv.Itoa(o.Exit) + "\n" + o.Stdout)}}
+	if o.Stderr != "" {
+		out = append(out, txtar.File{Name: name + StderrSuffix, Data: []byte(o.Stderr)})
+	}
 	for _, f := range slices.Sorted(maps.Keys(o.Fmt)) {
 		out = append(out, txtar.File{Name: name + FmtDir + f, Data: []byte(o.Fmt[f])})
 	}
@@ -112,6 +119,8 @@ func decode(name string, files []txtar.File) (Result, bool, error) {
 				return o, true, fmt.Errorf("%s does not start with an exit line", name)
 			}
 			o.Exit, o.Stdout = n, rest
+		case f.Name == name+StderrSuffix:
+			o.Stderr = string(f.Data)
 		case strings.HasPrefix(f.Name, name+FmtDir):
 			if o.Fmt == nil {
 				o.Fmt = map[string]string{}
@@ -125,6 +134,9 @@ func decode(name string, files []txtar.File) (Result, bool, error) {
 func exact(o Result) error {
 	if o.Stdout != "" && !strings.HasSuffix(o.Stdout, "\n") {
 		return fmt.Errorf("the output does not end with a newline, which an archive cannot keep: %q", o.Stdout)
+	}
+	if o.Stderr != "" && !strings.HasSuffix(o.Stderr, "\n") {
+		return fmt.Errorf("the standard error does not end with a newline, which an archive cannot keep: %q", o.Stderr)
 	}
 	for f, c := range o.Fmt {
 		if c != "" && !strings.HasSuffix(c, "\n") {

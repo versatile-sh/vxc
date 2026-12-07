@@ -190,6 +190,27 @@ var Probes = map[string]Table{
 			"statements": {3, 5, 10},
 		},
 	},
+	"goconst": {
+		Upstream: "goconst",
+		With: map[string]map[string]any{
+			"ignore-functions[]": {"ignore-calls": false},
+			"min":                {"numbers": true},
+			"max":                {"numbers": true},
+		},
+		Cases: map[string]Case{
+			"ignore-string-values-invalid-regex": {Unit: "calls", Settings: map[string]any{"ignore-calls": false, "ignore-string-values": []any{"[unclosed", "callvalue"}}, Native: true},
+			"ignore-strings-invalid-regex":       {Unit: "calls", Settings: map[string]any{"ignore-calls": false, "ignore-strings": "[unclosed"}, Native: true},
+		},
+		Values: map[string][]any{
+			"ignore-functions[]":     {"fmt.Println", "fmt.Print", "fmt.*"},
+			"ignore-string-values[]": {"needconst", "^already", "value$", "[unclosed"},
+			"ignore-strings":         {"needconst", "value$", "[unclosed"},
+			"min":                    {1, 10, 2000},
+			"max":                    {1, 10, 2000},
+			"min-len":                {2, 10, 12},
+			"min-occurrences":        {2, 4, 6},
+		},
+	},
 	"gocognit": {
 		Upstream: "gocognit",
 		Values:   map[string][]any{"min-complexity": {1, 2, 5}},
@@ -225,6 +246,10 @@ var Probes = map[string]Table{
 		},
 	},
 	"grouper": {Upstream: "grouper"},
+	"interfacebloat": {
+		Upstream: "interfacebloat",
+		Values:   map[string][]any{"max": {1, 5, 11}},
+	},
 	"lll": {
 		Upstream: "lll",
 		Values: map[string][]any{
@@ -326,6 +351,17 @@ var Probes = map[string]Table{
 		Values: map[string][]any{
 			"extra-start-span-signatures[]": {`\.begin:opentelemetry`},
 			"ignore-check-signatures[]":     {"recordErr"},
+		},
+	},
+	"testifylint": {
+		Upstream: "testifylint",
+		Context: map[string]map[string]any{
+			"enable":  {"disable-all": true},
+			"disable": {"enable-all": true},
+		},
+		Values: map[string][]any{
+			"expected-actual.pattern":  {"^result$", "^(res|want)$", "^want"},
+			"require-error.fn-pattern": {"^NoError$", "^Error", "Is$"},
 		},
 	},
 	"testpackage": {

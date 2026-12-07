@@ -6,11 +6,11 @@ source: "lint/coverage"
 
 {/* i18n-meta:b86e4de2a79e */}
 
-{/* i18n-section:0ce3607cf60f */}
+{/* i18n-section:87a1e6da793a */}
 
-O vxlint executa 115 dos linters do golangci-lint 2.15.0: 55 nativos, escritos para o vxlint, e 60 hospedados, cujos analisadores de origem rodam sem alteração. Cada linter mantém o nome do golangci-lint, então um `.golangci.yml` e os comentários `//nolint:nome` continuam valendo. Um linter com várias verificações as lista na própria página.
+O vxlint executa 115 dos linters do golangci-lint 2.15.0: 57 nativos, escritos para o vxlint, e 58 hospedados, cujos analisadores de origem rodam sem alteração. Cada linter mantém o nome do golangci-lint, então um `.golangci.yml` e os comentários `//nolint:nome` continuam valendo. Um linter com várias verificações as lista na própria página.
 
-{/* i18n-section:c78c2a853c5c */}
+{/* i18n-section:7ad4b66b6b42 */}
 
 ## Todos os linters
 
@@ -54,7 +54,7 @@ O vxlint executa 115 dos linters do golangci-lint 2.15.0: 55 nativos, escritos p
 | `gochecknoinits` | Aponta funções `init`. | Nativo ([`no-init`](/docs/guide/linter/rules/no-init), regra) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
 | `gochecksumtype` | Aponta `switch` sobre um tipo soma que deixa uma variante de fora. | Hospedado |  | [github.com/alecthomas/go-check-sumtype](https://pkg.go.dev/github.com/alecthomas/go-check-sumtype) | MIT |
 | `gocognit` | Aponta funções com complexidade cognitiva acima de um limite. | Nativo |  | [github.com/uudashr/gocognit](https://pkg.go.dev/github.com/uudashr/gocognit) | MIT |
-| `goconst` | Aponta literais de string repetidos que poderiam ser constantes. | Hospedado |  | [github.com/jgautheron/goconst](https://pkg.go.dev/github.com/jgautheron/goconst) | MIT |
+| `goconst` | Aponta literais de string repetidos que poderiam ser constantes. | Nativo |  | [github.com/jgautheron/goconst](https://pkg.go.dev/github.com/jgautheron/goconst) | MIT |
 | [`gocritic`](/docs/guide/linter/linters/gocritic) | Executa um grande conjunto de verificações opinativas sobre bugs, estilo e desempenho. | Hospedado | [67](/docs/guide/linter/linters/gocritic) | [github.com/go-critic/go-critic](https://pkg.go.dev/github.com/go-critic/go-critic) | MIT |
 | `gocyclo` | Aponta funções com complexidade ciclomática acima de um limite. | Hospedado |  | [github.com/fzipp/gocyclo](https://pkg.go.dev/github.com/fzipp/gocyclo) | BSD-3-Clause |
 | `godoclint` | Verifica a forma e a posição dos comentários de documentação. | Hospedado |  | [github.com/godoc-lint/godoc-lint](https://pkg.go.dev/github.com/godoc-lint/godoc-lint) | MIT |
@@ -73,7 +73,7 @@ O vxlint executa 115 dos linters do golangci-lint 2.15.0: 55 nativos, escritos p
 | `importas` | Impõe apelidos de importação consistentes. | Hospedado |  | [github.com/julz/importas](https://pkg.go.dev/github.com/julz/importas) | Apache-2.0 |
 | `inamedparam` | Exige que parâmetros de métodos de interface tenham nome. | Hospedado |  | [github.com/macabu/inamedparam](https://pkg.go.dev/github.com/macabu/inamedparam) | MIT |
 | `ineffassign` | Aponta atribuições cujo valor nunca é usado. | Hospedado |  | [github.com/gordonklaus/ineffassign](https://pkg.go.dev/github.com/gordonklaus/ineffassign) | MIT |
-| `interfacebloat` | Aponta interfaces com métodos demais. | Hospedado |  | [github.com/sashamelentyev/interfacebloat](https://pkg.go.dev/github.com/sashamelentyev/interfacebloat) | MIT |
+| `interfacebloat` | Aponta interfaces com métodos demais. | Nativo |  | [github.com/sashamelentyev/interfacebloat](https://pkg.go.dev/github.com/sashamelentyev/interfacebloat) | MIT |
 | `intrange` | Aponta laços `for` que poderiam iterar sobre um inteiro. | Hospedado |  | [github.com/ckaznocha/intrange](https://pkg.go.dev/github.com/ckaznocha/intrange) | MIT |
 | `iotamixing` | Aponta blocos const que misturam `iota` com outras declarações. | Hospedado |  | [github.com/AdminBenni/iota-mixing](https://pkg.go.dev/github.com/AdminBenni/iota-mixing) | MIT |
 | `ireturn` | Aponta funções que retornam uma interface em vez de um tipo concreto. | Hospedado |  | [github.com/butuzov/ireturn](https://pkg.go.dev/github.com/butuzov/ireturn) | MIT |

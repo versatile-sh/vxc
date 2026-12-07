@@ -470,11 +470,12 @@ var Checks = []*analysis.Analyzer{
 // AwaitingFlip names the ported IR checks that run hosted unless Levers.NativeIR is on.
 var AwaitingFlip = []string{}
 
-// Linter is a ported hosted linter: the analyzer with the default settings and Configure, which builds it from the
-// linters.settings entry its hosted analyzer reads.
+// Linter is a ported hosted linter: the default analyzer, and Configure, which builds it from its linters.settings entry;
+// ConfigureAt, when set, builds it for a run in workdir, for messages that name files relative to it.
 type Linter struct {
-	Analyzer  *analysis.Analyzer
-	Configure func(settings map[string]any) (*analysis.Analyzer, error)
+	Analyzer    *analysis.Analyzer
+	Configure   func(settings map[string]any) (*analysis.Analyzer, error)
+	ConfigureAt func(settings map[string]any, workdir string) (*analysis.Analyzer, error)
 }
 
 // Owned holds the linters vxc implements with no hosted twin, each under its own name, with its settings read by Configure.
@@ -513,7 +514,7 @@ var Linters = []Linter{
 	{Analyzer: modernize.Analyzer, Configure: modernize.Configure},
 	{Analyzer: varnamelen.Analyzer, Configure: varnamelen.Configure},
 	{Analyzer: whitespace.Analyzer, Configure: whitespace.Configure},
-	{Analyzer: goconst.Analyzer, Configure: goconst.Configure},
+	{Analyzer: goconst.Analyzer, Configure: goconst.Configure, ConfigureAt: goconst.ConfigureAt},
 	{Analyzer: thelper.Analyzer, Configure: thelper.Configure},
 	{Analyzer: unconvert.Analyzer, Configure: unconvert.Configure},
 	{Analyzer: usetesting.Analyzer, Configure: usetesting.Configure},

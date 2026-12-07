@@ -232,13 +232,8 @@ func (v *treeVisitor) addString(str string, pos token.Pos, typ Type) {
 		var err error
 		unquotedStr, err = strconv.Unquote(str)
 		if err != nil {
-
-			sb := GetStringBuilder()
-			defer PutStringBuilder(sb)
-
 			if len(str) >= 2 {
-				sb.WriteString(str[1 : len(str)-1])
-				unquotedStr = sb.String()
+				unquotedStr = str[1 : len(str)-1]
 			} else {
 				unquotedStr = str
 			}
@@ -264,19 +259,17 @@ func (v *treeVisitor) addString(str string, pos token.Pos, typ Type) {
 		}
 	}
 
-	internedStr := InternString(unquotedStr)
-
-	v.p.IncrementStringCount(internedStr)
+	v.p.IncrementStringCount(unquotedStr)
 
 	v.p.stringMutex.Lock()
 	defer v.p.stringMutex.Unlock()
 
-	if _, exists := v.p.strs[internedStr]; !exists {
-		v.p.strs[internedStr] = make([]ExtendedPos, 0, v.p.minOccurrences)
+	if _, exists := v.p.strs[unquotedStr]; !exists {
+		v.p.strs[unquotedStr] = make([]ExtendedPos, 0, v.p.minOccurrences)
 	}
 
-	v.p.strs[internedStr] = append(v.p.strs[internedStr], ExtendedPos{
-		packageName: InternString(v.packageName),
+	v.p.strs[unquotedStr] = append(v.p.strs[unquotedStr], ExtendedPos{
+		packageName: v.packageName,
 		Position:    v.fileSet.Position(pos),
 	})
 }
@@ -286,15 +279,9 @@ func (v *treeVisitor) addConst(name string, val string, pos token.Pos, valueKey 
 	var unquotedVal string
 	if strings.HasPrefix(val, `"`) || strings.HasPrefix(val, "`") {
 		var err error
-
-		sb := GetStringBuilder()
-		defer PutStringBuilder(sb)
-
 		if unquotedVal, err = strconv.Unquote(val); err != nil {
-
 			if len(val) >= 2 {
-				sb.WriteString(val[1 : len(val)-1])
-				unquotedVal = sb.String()
+				unquotedVal = val[1 : len(val)-1]
 			} else {
 				unquotedVal = val
 			}
@@ -311,22 +298,19 @@ func (v *treeVisitor) addConst(name string, val string, pos token.Pos, valueKey 
 		return
 	}
 
-	internedVal := InternString(unquotedVal)
-	internedName := InternString(name)
-	internedPkg := InternString(v.packageName)
-	internedKey := internedVal
+	key := unquotedVal
 	if len(valueKey) > 0 && valueKey[0] != "" {
-		internedKey = InternString(valueKey[0])
+		key = valueKey[0]
 	}
 
 	v.p.constMutex.Lock()
 	defer v.p.constMutex.Unlock()
 
-	if _, ok := v.p.consts[internedVal]; !ok || v.p.findDuplicates || v.p.matchConstant {
-		v.p.consts[internedVal] = append(v.p.consts[internedVal], ConstType{
-			Name:        internedName,
-			packageName: internedPkg,
-			valueKey:    internedKey,
+	if _, ok := v.p.consts[unquotedVal]; !ok || v.p.findDuplicates || v.p.matchConstant {
+		v.p.consts[unquotedVal] = append(v.p.consts[unquotedVal], ConstType{
+			Name:        name,
+			packageName: v.packageName,
+			valueKey:    key,
 			Position:    v.fileSet.Position(pos),
 		})
 	}

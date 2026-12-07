@@ -225,6 +225,76 @@
    "scenario": "gocognit/min-complexity"
   }
  },
+ "goconst": {
+  "eval-const-expressions": {
+   "status": "live",
+   "scenario": "goconst/eval-const-expressions"
+  },
+  "exclude-types[]=Assignment": {
+   "status": "live",
+   "scenario": "goconst/exclude-types_=Assignment"
+  },
+  "exclude-types[]=Binary": {
+   "status": "live",
+   "scenario": "goconst/exclude-types_=Binary"
+  },
+  "exclude-types[]=Case": {
+   "status": "live",
+   "scenario": "goconst/exclude-types_=Case"
+  },
+  "exclude-types[]=CompositeLit": {
+   "status": "live",
+   "scenario": "goconst/exclude-types_=CompositeLit"
+  },
+  "exclude-types[]=Return": {
+   "status": "live",
+   "scenario": "goconst/exclude-types_=Return"
+  },
+  "find-duplicates": {
+   "status": "live",
+   "scenario": "goconst/find-duplicates"
+  },
+  "ignore-calls": {
+   "status": "live",
+   "scenario": "goconst/ignore-calls"
+  },
+  "ignore-functions[]": {
+   "status": "live",
+   "scenario": "goconst/ignore-functions_"
+  },
+  "ignore-map-keys": {
+   "status": "live",
+   "scenario": "goconst/ignore-map-keys"
+  },
+  "ignore-string-values[]": {
+   "status": "live",
+   "scenario": "goconst/ignore-string-values_"
+  },
+  "ignore-strings": {
+   "status": "live",
+   "scenario": "goconst/ignore-strings"
+  },
+  "ignore-tests": {
+   "status": "live",
+   "scenario": "goconst/ignore-tests"
+  },
+  "match-constant": {
+   "status": "live",
+   "scenario": "goconst/match-constant"
+  },
+  "max": {
+   "status": "live",
+   "scenario": "goconst/max"
+  },
+  "min-len": {
+   "status": "live",
+   "scenario": "goconst/min-len"
+  },
+  "min-occurrences": {
+   "status": "live",
+   "scenario": "goconst/min-occurrences"
+  }
+ },
  "gofmt": {
   "rewrite-rules[].pattern": {
    "status": "live",
@@ -353,6 +423,12 @@
   "var-require-single-var": {
    "status": "live",
    "scenario": "grouper/var-require-single-var"
+  }
+ },
+ "interfacebloat": {
+  "max": {
+   "status": "live",
+   "scenario": "interfacebloat/max"
   }
  },
  "lll": {
@@ -1481,6 +1557,244 @@
   "case.use-field-name": {
    "status": "live",
    "scenario": "tagliatelle/case.use-field-name"
+  }
+ },
+ "testifylint": {
+  "bool-compare.ignore-custom-types": {
+   "status": "live",
+   "scenario": "testifylint/bool-compare.ignore-custom-types"
+  },
+  "disable-all": {
+   "status": "live",
+   "scenario": "testifylint/disable-all"
+  },
+  "disable[]=blank-import": {
+   "status": "live",
+   "scenario": "testifylint/disable_=blank-import"
+  },
+  "disable[]=bool-compare": {
+   "status": "live",
+   "scenario": "testifylint/disable_=bool-compare"
+  },
+  "disable[]=compares": {
+   "status": "live",
+   "scenario": "testifylint/disable_=compares"
+  },
+  "disable[]=contains": {
+   "status": "live",
+   "scenario": "testifylint/disable_=contains"
+  },
+  "disable[]=empty": {
+   "status": "live",
+   "scenario": "testifylint/disable_=empty"
+  },
+  "disable[]=encoded-compare": {
+   "status": "live",
+   "scenario": "testifylint/disable_=encoded-compare"
+  },
+  "disable[]=equal-values": {
+   "status": "live",
+   "scenario": "testifylint/disable_=equal-values"
+  },
+  "disable[]=error-nil": {
+   "status": "live",
+   "scenario": "testifylint/disable_=error-nil"
+  },
+  "disable[]=expected-actual": {
+   "status": "live",
+   "scenario": "testifylint/disable_=expected-actual"
+  },
+  "disable[]=float-compare": {
+   "status": "live",
+   "scenario": "testifylint/disable_=float-compare"
+  },
+  "disable[]=formatter": {
+   "status": "live",
+   "scenario": "testifylint/disable_=formatter"
+  },
+  "disable[]=go-require": {
+   "status": "live",
+   "scenario": "testifylint/disable_=go-require"
+  },
+  "disable[]=len": {
+   "status": "live",
+   "scenario": "testifylint/disable_=len"
+  },
+  "disable[]=negative-positive": {
+   "status": "live",
+   "scenario": "testifylint/disable_=negative-positive"
+  },
+  "disable[]=nil-compare": {
+   "status": "live",
+   "scenario": "testifylint/disable_=nil-compare"
+  },
+  "disable[]=regexp": {
+   "status": "live",
+   "scenario": "testifylint/disable_=regexp"
+  },
+  "disable[]=require-error": {
+   "status": "live",
+   "scenario": "testifylint/disable_=require-error"
+  },
+  "disable[]=suite-broken-parallel": {
+   "status": "live",
+   "scenario": "testifylint/disable_=suite-broken-parallel"
+  },
+  "disable[]=suite-dont-use-pkg": {
+   "status": "live",
+   "scenario": "testifylint/disable_=suite-dont-use-pkg"
+  },
+  "disable[]=suite-extra-assert-call": {
+   "status": "live",
+   "scenario": "testifylint/disable_=suite-extra-assert-call"
+  },
+  "disable[]=suite-method-signature": {
+   "status": "live",
+   "scenario": "testifylint/disable_=suite-method-signature"
+  },
+  "disable[]=suite-subtest-run": {
+   "status": "live",
+   "scenario": "testifylint/disable_=suite-subtest-run"
+  },
+  "disable[]=suite-thelper": {
+   "status": "live",
+   "scenario": "testifylint/disable_=suite-thelper"
+  },
+  "disable[]=useless-assert": {
+   "status": "live",
+   "scenario": "testifylint/disable_=useless-assert"
+  },
+  "enable-all": {
+   "status": "live",
+   "scenario": "testifylint/enable-all"
+  },
+  "enable[]=blank-import": {
+   "status": "live",
+   "scenario": "testifylint/enable_=blank-import"
+  },
+  "enable[]=bool-compare": {
+   "status": "live",
+   "scenario": "testifylint/enable_=bool-compare"
+  },
+  "enable[]=compares": {
+   "status": "live",
+   "scenario": "testifylint/enable_=compares"
+  },
+  "enable[]=contains": {
+   "status": "live",
+   "scenario": "testifylint/enable_=contains"
+  },
+  "enable[]=empty": {
+   "status": "live",
+   "scenario": "testifylint/enable_=empty"
+  },
+  "enable[]=encoded-compare": {
+   "status": "live",
+   "scenario": "testifylint/enable_=encoded-compare"
+  },
+  "enable[]=equal-values": {
+   "status": "live",
+   "scenario": "testifylint/enable_=equal-values"
+  },
+  "enable[]=error-is-as": {
+   "status": "live",
+   "scenario": "testifylint/enable_=error-is-as"
+  },
+  "enable[]=error-nil": {
+   "status": "live",
+   "scenario": "testifylint/enable_=error-nil"
+  },
+  "enable[]=expected-actual": {
+   "status": "live",
+   "scenario": "testifylint/enable_=expected-actual"
+  },
+  "enable[]=float-compare": {
+   "status": "live",
+   "scenario": "testifylint/enable_=float-compare"
+  },
+  "enable[]=formatter": {
+   "status": "live",
+   "scenario": "testifylint/enable_=formatter"
+  },
+  "enable[]=go-require": {
+   "status": "live",
+   "scenario": "testifylint/enable_=go-require"
+  },
+  "enable[]=len": {
+   "status": "live",
+   "scenario": "testifylint/enable_=len"
+  },
+  "enable[]=negative-positive": {
+   "status": "live",
+   "scenario": "testifylint/enable_=negative-positive"
+  },
+  "enable[]=nil-compare": {
+   "status": "live",
+   "scenario": "testifylint/enable_=nil-compare"
+  },
+  "enable[]=regexp": {
+   "status": "live",
+   "scenario": "testifylint/enable_=regexp"
+  },
+  "enable[]=require-error": {
+   "status": "live",
+   "scenario": "testifylint/enable_=require-error"
+  },
+  "enable[]=suite-broken-parallel": {
+   "status": "live",
+   "scenario": "testifylint/enable_=suite-broken-parallel"
+  },
+  "enable[]=suite-dont-use-pkg": {
+   "status": "live",
+   "scenario": "testifylint/enable_=suite-dont-use-pkg"
+  },
+  "enable[]=suite-extra-assert-call": {
+   "status": "live",
+   "scenario": "testifylint/enable_=suite-extra-assert-call"
+  },
+  "enable[]=suite-method-signature": {
+   "status": "live",
+   "scenario": "testifylint/enable_=suite-method-signature"
+  },
+  "enable[]=suite-subtest-run": {
+   "status": "live",
+   "scenario": "testifylint/enable_=suite-subtest-run"
+  },
+  "enable[]=suite-thelper": {
+   "status": "live",
+   "scenario": "testifylint/enable_=suite-thelper"
+  },
+  "enable[]=useless-assert": {
+   "status": "live",
+   "scenario": "testifylint/enable_=useless-assert"
+  },
+  "expected-actual.pattern": {
+   "status": "live",
+   "scenario": "testifylint/expected-actual.pattern"
+  },
+  "formatter.check-format-string": {
+   "status": "live",
+   "scenario": "testifylint/formatter.check-format-string"
+  },
+  "formatter.require-f-funcs": {
+   "status": "live",
+   "scenario": "testifylint/formatter.require-f-funcs"
+  },
+  "go-require.ignore-http-handlers": {
+   "status": "live",
+   "scenario": "testifylint/go-require.ignore-http-handlers"
+  },
+  "require-error.fn-pattern": {
+   "status": "live",
+   "scenario": "testifylint/require-error.fn-pattern"
+  },
+  "suite-extra-assert-call.mode=remove": {
+   "status": "default",
+   "scenario": "testifylint/suite-extra-assert-call.mode=remove"
+  },
+  "suite-extra-assert-call.mode=require": {
+   "status": "live",
+   "scenario": "testifylint/suite-extra-assert-call.mode=require"
   }
  },
  "testpackage": {
