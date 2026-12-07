@@ -23,7 +23,7 @@ const usage = `usage:
                                                   (default $ACCEPT_CACHE/out/<owner>__<name>/<side>.json)
   vxaccept one [-root dir] [-reuse] <owner/name>  the three sides and the two comparisons
                                                   ($ACCEPT_CACHE/out/<owner>__<name>/comparison-<side>.json)
-  vxaccept all [-root dir] [-reuse] [-date d] [-only a,b]
+  vxaccept all [-root dir] [-reuse|-replay] [-date d] [-only a,b]
                                                   every repository of accept/repos.jsonl; writes accept/results/<date>/
   vxaccept compare [-root dir] <golangci.json> <vxc.json>
                                                   the comparison of two side outputs, on stdout
@@ -33,7 +33,9 @@ when the digest of its inputs (repository, commit, dir, config path and bytes, s
 the whole env of each step, which the harness builds from an allowlist, and the go env, go, go.env, compile and
 delegated golangci-lint each step resolves) equals the digest of the current ones, and never when an input cannot be
 identified or resolves outside the pinned tree; -reuse-failed also replays a failed output of the same inputs instead
-of running it again.`
+of running it again. -replay assembles the run from the side outputs already in the cache, as they are, failed ones
+included: it never resolves inputs or runs a tool, and stops on a missing output or one of another repository, commit
+or side; it excludes -reuse and -reuse-failed.`
 
 var errUsage = errors.New("wrong arguments")
 
@@ -61,6 +63,7 @@ func Main(ctx context.Context, args []string, e Env) int {
 	date := fs.String("date", "", "results folder name (default: today, UTC)")
 	only := fs.String("only", "", "comma-separated repositories to run (default: all)")
 	reuseFailed := fs.Bool("reuse-failed", false, "with -reuse, replay a failed side output of the same inputs instead of running it again")
+	replay := fs.Bool("replay", false, "assemble the run from the side outputs in the cache, as they are; never run a tool, fail on a missing output")
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2
 	}
@@ -69,7 +72,11 @@ func Main(ctx context.Context, args []string, e Env) int {
 		fmt.Fprintln(e.Err, "vxaccept:", err)
 		return 2
 	}
-	h.reuseFailed = *reuseFailed
+	if *replay && (*reuse || *reuseFailed) {
+		fmt.Fprintln(e.Err, "vxaccept: -replay excludes -reuse and -reuse-failed")
+		return 2
+	}
+	h.reuseFailed, h.replay = *reuseFailed, *replay
 	out := redactor{h, e.Out}
 	var code int
 	switch args[0] {
@@ -216,6 +223,9 @@ func (h *harness) cmdSide(ctx context.Context, args []string) (int, error) {
 func (h *harness) cachedSide(ctx context.Context, name string, r Repo, reuse bool) (Side, error) {
 	path := h.outPath(r.Repo, name)
 	h.begin(name, r)
+	if h.replay {
+		return replaySide(path, name, r)
+	}
 	if reuse {
 		want, err := h.plan(ctx, name, r)
 		if err != nil {
@@ -236,6 +246,20 @@ func (h *harness) cachedSide(ctx context.Context, name string, r Repo, reuse boo
 		return s, err
 	}
 	return s, h.writeJSON(path, s)
+}
+
+func replaySide(path, name string, r Repo) (Side, error) {
+	s, err := readSide(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return Side{}, fmt.Errorf("-replay: no %s output at %s", name, path)
+	}
+	if err != nil {
+		return Side{}, fmt.Errorf("-replay: %w", err)
+	}
+	if s.Side != name || s.Repo != r.Repo || s.Commit != r.Commit {
+		return Side{}, fmt.Errorf("-replay: %s holds %s of %s at %s, want %s of %s at %s", path, s.Side, s.Repo, s.Commit, name, r.Repo, r.Commit)
+	}
+	return s, nil
 }
 
 func reusable(s Side, want Inputs, replayFailed bool) bool {

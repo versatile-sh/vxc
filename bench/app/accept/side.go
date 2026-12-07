@@ -73,6 +73,7 @@ type harness struct {
 	golangciBuilt map[string]Tool
 
 	reuseFailed bool
+	replay      bool
 	selfSHA     string
 }
 
