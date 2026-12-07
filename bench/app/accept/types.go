@@ -72,6 +72,7 @@ type Step struct {
 	MaxRSSKiB  int64    `json:"maxRssKiB"`
 	TreeRSSKiB int64    `json:"treeRssKiB"`
 	Error      string   `json:"error,omitempty"`
+	Env        []string `json:"env,omitempty"`
 }
 
 // Tool is one executable a side ran: its version line, the sha256 of the file and the Go toolchain that built it.
@@ -116,6 +117,29 @@ type Note struct {
 	Note   string `json:"note,omitempty"`
 }
 
+// Inputs is what a side's result depends on, with its digest; a side output is reused only when the digests are
+// equal, and never when Unidentified is set; accept/schema/side.schema.json describes each field.
+type Inputs struct {
+	Policy        string                       `json:"policy"`
+	Harness       string                       `json:"harness"`
+	Timeout       string                       `json:"timeout"`
+	Repo          string                       `json:"repo"`
+	Commit        string                       `json:"commit"`
+	Dir           string                       `json:"dir"`
+	Config        string                       `json:"config"`
+	ConfigVersion string                       `json:"configVersion"`
+	ConfigSHA256  string                       `json:"configSha256"`
+	Plugins       map[string]string            `json:"plugins,omitempty"`
+	Mode          string                       `json:"mode"`
+	Go            string                       `json:"go"`
+	Tools         []Tool                       `json:"tools"`
+	Env           map[string][]string          `json:"env"`
+	GoEnv         map[string]map[string]string `json:"goEnv"`
+	Executables   map[string]map[string]string `json:"executables"`
+	Unidentified  []string                     `json:"unidentified,omitempty"`
+	Digest        string                       `json:"digest"`
+}
+
 // Side is the normalized output of one side on one repository, the shape schema/side.schema.json describes.
 type Side struct {
 	Schema    string   `json:"schema"`
@@ -123,6 +147,7 @@ type Side struct {
 	Repo      string   `json:"repo"`
 	Commit    string   `json:"commit"`
 	GoVersion string   `json:"goVersion"`
+	Inputs    Inputs   `json:"inputs"`
 	Tools     []Tool   `json:"tools"`
 	Overrides []string `json:"overrides"`
 	Steps     []Step   `json:"steps"`

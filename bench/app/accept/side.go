@@ -53,11 +53,17 @@ type harness struct {
 	getenv func(string) string
 	log    io.Writer
 
-	golangciDir string
-	golangciKey string
-	current     string
-	slug        string
-	repoEnv     map[string]string
+	current string
+	slug    string
+	repoEnv map[string]string
+
+	hostOnce sync.Once
+	host     hostGo
+	hostErr  error
+
+	salt     []byte
+	secretMu sync.Mutex
+	secrets  map[string]string
 
 	buildOnce sync.Once
 	vxc       vxcTools
@@ -67,6 +73,7 @@ type harness struct {
 	golangciBuilt map[string]Tool
 
 	reuseFailed bool
+	selfSHA     string
 }
 
 type vxcTools struct {
@@ -74,18 +81,25 @@ type vxcTools struct {
 	vxc, vxlint, vxfmt Tool
 }
 
-func (h *harness) toolEnv() []string {
-	env := []string{"GOTOOLCHAIN=local", "GOWORK=off", "GOFLAGS=", "GOOS=", "GOARCH=", "GOEXPERIMENT=", "TMPDIR=" + h.tmpDir()}
-	if h.current != "" {
-		env = append(env, "GOLANGCI_LINT_CACHE="+filepath.Join(h.cache, "golangci-cache", h.golangciKey, h.current))
+func (h *harness) hostEnv() []string {
+	env := map[string]string{}
+	for _, kv := range os.Environ() {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			env[k] = v
+		}
 	}
-	if h.golangciDir != "" {
-		env = append(env, "PATH="+h.golangciDir+string(os.PathListSeparator)+h.getenv("PATH"))
+	maps.Copy(env, map[string]string{"GOTOOLCHAIN": "local", "GOWORK": "off", "GOFLAGS": "", "GOOS": "", "GOARCH": "", "GOEXPERIMENT": ""})
+	for k, v := range h.repoEnv {
+		if !slices.Contains(reservedEnv, k) {
+			env[k] = v
+		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(h.repoEnv)) {
-		env = append(env, k+"="+h.repoEnv[k])
+	env["PATH"], env["TMPDIR"] = h.getenv("PATH"), h.tmpDir()
+	out := make([]string, 0, len(env))
+	for _, k := range slices.Sorted(maps.Keys(env)) {
+		out = append(out, k+"="+env[k])
 	}
-	return env
+	return out
 }
 
 func (h *harness) golangciBuildEnv(bin string) []string {
@@ -103,6 +117,7 @@ func (h *harness) tmpDir() string {
 }
 
 func (h *harness) public(s string) string {
+	s = h.redact(s)
 	s = strings.ReplaceAll(s, h.cache, "$ACCEPT_CACHE")
 	s = strings.ReplaceAll(s, h.root, "$VXC")
 	if h.home != "" {
@@ -122,8 +137,8 @@ func (h *harness) publicArgv(argv []string) []string {
 	return out
 }
 
-func (h *harness) run(ctx context.Context, logPath, name, dir, label string, stdout io.Writer, argv ...string) Step {
-	st := Step{Name: name, Command: h.publicArgv(argv), Dir: label}
+func (h *harness) run(ctx context.Context, e execEnv, logPath, name, dir, label string, stdout io.Writer, argv ...string) Step {
+	st := Step{Name: name, Command: h.publicArgv(argv), Dir: label, Env: e.shown}
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o750); err != nil {
 		st.Exit, st.Error = -1, err.Error()
 		return st
@@ -139,7 +154,10 @@ func (h *harness) run(ctx context.Context, logPath, name, dir, label string, std
 	}
 	ctx, cancel := context.WithTimeout(ctx, stepTimeout)
 	defer cancel()
-	s, err := measure.RunSplit(ctx, h.now, dir, h.toolEnv(), stdout, lf, argv...)
+	s, err := measure.RunIsolated(ctx, h.now, dir, e.environ, stdout, lf, argv...)
+	if rerr := h.redactFile(logPath); rerr != nil && err == nil {
+		err = rerr
+	}
 	if err != nil {
 		st.Exit, st.Error = -1, h.public(err.Error())
 		return st
@@ -150,9 +168,17 @@ func (h *harness) run(ctx context.Context, logPath, name, dir, label string, std
 }
 
 func (h *harness) output(ctx context.Context, dir string, argv ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	return h.outputEnv(ctx, dir, h.hostEnv(), argv...)
+}
+
+func (h *harness) outputEnv(ctx context.Context, dir string, env []string, argv ...string) (string, error) {
+	bin, err := lookPath(argv[0], env, dir)
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.CommandContext(ctx, bin, argv[1:]...)
 	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), h.toolEnv()...)
+	cmd.Env = env
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -192,7 +218,11 @@ func (h *harness) clone(ctx context.Context, r Repo) (string, error) {
 	if head != r.Commit {
 		return "", fmt.Errorf("%s: checked out %s, want %s", r.Repo, head, r.Commit)
 	}
-	if _, err := h.output(ctx, dir, "go", "mod", "download"); err != nil {
+	goBin := "go"
+	if hg, err := h.hostGo(ctx); err == nil {
+		goBin = filepath.Join(hg.root, "bin", "go")
+	}
+	if _, err := h.output(ctx, dir, goBin, "mod", "download"); err != nil {
 		fmt.Fprintf(h.log, "accept: %s: go mod download: %v\n", r.Repo, h.public(err.Error()))
 	}
 	return dir, nil
@@ -258,7 +288,6 @@ func (h *harness) golangciTool(ctx context.Context) (Tool, error) {
 		}
 		h.golangciBuilt[run] = t
 	}
-	h.golangciDir, h.golangciKey = filepath.Dir(t.Path), t.SHA256[:12]
 	return t, nil
 }
 
