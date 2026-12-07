@@ -175,21 +175,22 @@ type listedModule struct {
 }
 
 type typecheckInput struct {
-	root      string
-	modRoot   string
-	build     buildFlags
-	parseErrs []*service.FileError
-	loadErrs  []string
-	found     []port.Finding
-	checks    []port.Finding
-	degraded  bool
-	typed     func() bool
-	untyped   bool
-	base      string
-	noTests   bool
-	broken    []string
-	cacheDir  string
-	noCache   bool
+	root         string
+	modRoot      string
+	build        buildFlags
+	parseErrs    []*service.FileError
+	loadErrs     []string
+	analyzerErrs []string
+	found        []port.Finding
+	checks       []port.Finding
+	degraded     bool
+	typed        func() bool
+	untyped      bool
+	base         string
+	noTests      bool
+	broken       []string
+	cacheDir     string
+	noCache      bool
 }
 
 func (in typecheckInput) needsExport(typed bool, checked int) bool {
@@ -202,6 +203,9 @@ func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding,
 		fmt.Fprintln(errOut, "typechecking error: "+l)
 	}
 	if failed {
+		for _, e := range in.analyzerErrs {
+			fmt.Fprintln(errOut, e)
+		}
 		return found, nil, nil, logged, true
 	}
 	for _, e := range in.parseErrs {

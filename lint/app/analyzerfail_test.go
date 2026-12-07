@@ -23,9 +23,9 @@ func TestAFailingAnalyzerExitsLikeGolangciLintsRunningError(t *testing.T) {
 		out  typedapi.Outcome
 		want int
 	}{
-		"analyzer panic":  {typedapi.Outcome{Errors: []string{"p: boom: panic: x"}, Analyzers: 1}, 3},
+		"analyzer panic":  {typedapi.Outcome{Errors: []string{"p: boom: panic: x"}, AnalyzerErrors: []string{"p: boom: panic: x"}}, 3},
 		"load failure":    {typedapi.Outcome{Errors: []string{"p: no export data"}}, 2},
-		"both":            {typedapi.Outcome{Errors: []string{"p: boom: panic: x", "q: no export data"}, Analyzers: 1}, 3},
+		"both":            {typedapi.Outcome{Errors: []string{"p: boom: panic: x", "q: no export data"}, AnalyzerErrors: []string{"p: boom: panic: x"}}, 3},
 		"no error at all": {typedapi.Outcome{}, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -38,5 +38,21 @@ func TestAFailingAnalyzerExitsLikeGolangciLintsRunningError(t *testing.T) {
 				t.Fatalf("exit %d, want %d\n%s", code, c.want, errOut.String())
 			}
 		})
+	}
+}
+
+func TestAnAnalyzerPanicIsPrintedWhenTheWideTypecheckAlsoFails(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/f\n\ngo 1.22\n", "p/a.go": "package p\n\nvar X int = \"s\"\n"})
+	t.Chdir(dir)
+	panicked := "example.com/f/p: wrapcheck: panic: boom\ngoroutine 7 [running]:"
+	host := failingHost{typedapi.Outcome{Errors: []string{panicked}, AnalyzerErrors: []string{panicked}}}
+	var out, errOut strings.Builder
+	code := app.Tool{Host: host}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-typed", "govet", "."}, &out, &errOut)
+	if code != 3 || !strings.Contains(out.String(), `cannot use "s"`) {
+		t.Fatalf("exit %d, want 3 with a typecheck report\nstdout:\n%s\nstderr:\n%s", code, out.String(), errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "panic: boom") {
+		t.Errorf("stderr drops the analyzer panic when the wide typecheck fails:\n%s", errOut.String())
 	}
 }

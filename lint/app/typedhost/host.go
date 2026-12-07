@@ -158,7 +158,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		loader = typed.CachedList{List: lister, Store: store, Index: index}
 	}
 	defer memory.Tune(typedMinPercent, typedMaxPercent)()
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Hosted: t.hosted, Staticcheck: sc, NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Cwd: r.Cwd, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Hosted: t.hosted, Staticcheck: sc, NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed})
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
@@ -167,7 +167,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
 		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {
-			out.Analyzers++
+			out.AnalyzerErrors = append(out.AnalyzerErrors, e.Error())
 		}
 	}
 	if res.CacheErr != nil {

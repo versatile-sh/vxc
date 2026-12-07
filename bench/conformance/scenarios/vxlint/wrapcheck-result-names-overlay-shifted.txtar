@@ -1,0 +1,76 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wrapcheck read-through
+env: GOFLAGS=-overlay=overlay.json
+class: vxlint=findings golangci-lint=findings
+summary: an unwrapped error from a function of another module whose file GOFLAGS -overlay replaces with one where that function sits three lines lower and ranges over a func: the #rv1 result name follows the replacement's lines
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require example.com/dep v0.0.0
+
+replace example.com/dep => ./dep
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+-- overlay.json --
+{"Replace": {"dep/dep.go": "dep/dep.go.overlay"}}
+-- dep/go.mod --
+module example.com/dep
+
+go 1.24
+-- dep/dep.go --
+package dep
+
+import "errors"
+
+var errBad = errors.New("bad")
+
+func values(yield func(int) bool) {}
+
+func Body() error {
+	return errBad
+}
+
+func Other() error {
+	return errBad
+}
+-- dep/dep.go.overlay --
+package dep
+
+import "errors"
+
+var errBad = errors.New("bad")
+
+func values(yield func(int) bool) {}
+
+func Body() error {
+	_ = 1
+	_ = 2
+	_ = 3
+	return errBad
+}
+
+func Other() error {
+	for range values {
+		return errBad
+	}
+	return nil
+}
+-- a.go --
+package m
+
+import "example.com/dep"
+
+func A() error {
+	return dep.Body()
+}
+
+func B() error {
+	return dep.Other()
+}

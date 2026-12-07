@@ -1,0 +1,67 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: wrapcheck read-through
+env: GOFLAGS=-overlay=overlay.json
+class: vxlint=findings golangci-lint=findings
+summary: an unwrapped error from a function that exists only in the GOFLAGS -overlay replacement of another module's file: the dependency type-checks from the replacement, so the call resolves and the finding prints #rv1 for its range-over-func return
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require example.com/dep v0.0.0
+
+replace example.com/dep => ./dep
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+-- overlay.json --
+{"Replace": {"dep/dep.go": "dep/dep.go.overlay"}}
+-- dep/go.mod --
+module example.com/dep
+
+go 1.24
+-- dep/dep.go --
+package dep
+
+import "errors"
+
+var errBad = errors.New("bad")
+
+func Body() error {
+	return errBad
+}
+-- dep/dep.go.overlay --
+package dep
+
+import "errors"
+
+var errBad = errors.New("bad")
+
+func values(yield func(int) bool) {}
+
+func Body() error {
+	return errBad
+}
+
+func Added() error {
+	for range values {
+		return errBad
+	}
+	return nil
+}
+-- a.go --
+package m
+
+import "example.com/dep"
+
+func A() error {
+	return dep.Body()
+}
+
+func B() error {
+	return dep.Added()
+}
