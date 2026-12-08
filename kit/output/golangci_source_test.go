@@ -31,6 +31,8 @@ func TestGolangciTextPrintsTheLineRangeAsGolangciLintDoes(t *testing.T) {
 		{"no range", at(4, 2, port.LineRange{}), "a.go:4:2: m\n\tif x {\n\t^\n"},
 		{"range end before its start", at(7, 0, port.LineRange{From: 7, To: 0}), "a.go:7: m\n"},
 		{"range past the end of the file", at(6, 2, port.LineRange{From: 6, To: 20}), "a.go:6:2: m\n"},
+		{"line 0 keeps its line", port.Finding{Pos: token.Position{Filename: "a.go", Column: 3}, Message: "m"}, "a.go:0:3: m\npackage a\n  ^\n"},
+		{"line 0 without a column", port.Finding{Pos: token.Position{Filename: "a.go"}, Message: "m"}, "a.go:0: m\npackage a\n"},
 		{"unreadable file", port.Finding{Pos: token.Position{Filename: "b.go", Line: 1, Column: 1}, Message: "m", Lines: port.LineRange{From: 1, To: 2}}, "b.go:1:1: m\n"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
