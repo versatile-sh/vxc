@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/typed"
 )
 
 type claim struct {
@@ -236,5 +238,35 @@ func claims() []claim {
 				t.Fatalf("other line: %q %v", out, err)
 			}
 		}},
+		{doc, "When a project also runs golangci-lint, write golangci-lint linter names (`//nolint:gochecknoinits`, not `//nolint:no-init`): golangci-lint warns \"unknown linters\" for a vxlint rule id and keeps the finding, while vxlint reads both.", func(t *testing.T) {
+			t.Helper()
+			for _, name := range []string{"gochecknoinits", "no-init"} {
+				dir := t.TempDir()
+				write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nfunc init() {} //nolint:" + name + "\n"})
+				if out, _, err := lintIn(dir, "-rules", "no-init"); err != nil || out != "" {
+					t.Fatalf("%s: got %q %v", name, out, err)
+				}
+			}
+		}},
+		{doc, "`vxlint cache-server` has no authentication and no TLS, and every client that can read can also write: share a remote cache only inside a trusted network or CI, never across a trust boundary, because anyone who can write can poison the entries other runs read;", func(t *testing.T) {
+			t.Helper()
+		}},
+	}
+}
+
+func TestReadmeStaticcheckCounts(t *testing.T) {
+	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := map[string]int{}
+	for name := range typed.Registry {
+		if m := regexp.MustCompile(`^(SA|S|ST|QF)\d+$`).FindStringSubmatch(name); m != nil {
+			count[m[1]]++
+		}
+	}
+	want := "the " + strconv.Itoa(count["SA"]+count["S"]+count["ST"]+count["QF"]) + " checks of `staticcheck` (" + strconv.Itoa(count["SA"]) + " SA, " + strconv.Itoa(count["S"]) + " S, " + strconv.Itoa(count["ST"]) + " ST and " + strconv.Itoa(count["QF"]) + " QF)"
+	if !strings.Contains(string(readme), want) {
+		t.Fatalf("README.md no longer says %q", want)
 	}
 }
