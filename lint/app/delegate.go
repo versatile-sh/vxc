@@ -47,11 +47,13 @@ type golangciIssue struct {
 	}
 }
 
-var golangciVersion = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`version v?(\d+)\.`) })
+var golangciVersion = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`version v?((\d+)\.\d+\S*)`) })
+
+const pinnedGolangci = "2.15.0"
 
 var delegateSpan = debug.NewSpan("lint.delegate")
 
-func startDelegate(ctx context.Context, d *delegation, root string) func() ([]port.Finding, error) {
+func startDelegate(ctx context.Context, d *delegation, root string, errOut io.Writer) func() ([]port.Finding, error) {
 	if d == nil || len(d.linters) == 0 {
 		return func() ([]port.Finding, error) { return nil, nil }
 	}
@@ -65,13 +67,17 @@ func startDelegate(ctx context.Context, d *delegation, root string) func() ([]po
 	}()
 	return func() ([]port.Finding, error) {
 		r := <-done
+		if r.warning != "" {
+			fmt.Fprintln(errOut, r.warning)
+		}
 		return r.found, r.err
 	}
 }
 
 type delegated struct {
-	found []port.Finding
-	err   error
+	found   []port.Finding
+	err     error
+	warning string
 }
 
 func runDelegate(ctx context.Context, d *delegation, root string, env []string) delegated {
@@ -93,7 +99,12 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	if m == nil {
 		return fail(fmt.Errorf("cannot read its version from %q", bytes.TrimSpace(out)))
 	}
-	v2 := string(m[1]) != "1"
+	r := runGolangci(ctx, d, root, env, bin, string(m[2]) != "1", fail)
+	r.warning = versionWarning(string(m[1]), d.linters)
+	return r
+}
+
+func runGolangci(ctx context.Context, d *delegation, root string, env []string, bin string, v2 bool, fail func(error) delegated) delegated {
 	cfg, converted, err := d.source(ctx, bin, v2)
 	if err != nil {
 		return fail(err)
@@ -166,6 +177,13 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 		return fail(fmt.Errorf("output: %w", decErr))
 	}
 	return delegated{found: found}
+}
+
+func versionWarning(version string, linters []string) string {
+	if version == pinnedGolangci || strings.HasPrefix(version, pinnedGolangci+"-custom-gcl-") {
+		return ""
+	}
+	return fmt.Sprintf("vxlint: golangci-lint %s is on the PATH, not %s, the version vxlint matches; the findings of %s, which it runs, may differ", version, pinnedGolangci, strings.Join(linters, ", "))
 }
 
 func (d *delegation) source(ctx context.Context, bin string, v2 bool) (map[string]any, bool, error) {

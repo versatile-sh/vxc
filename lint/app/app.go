@@ -231,7 +231,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
 	led := newLedger()
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint, led)
-	delegated := startDelegate(context.Background(), deleg, root)
+	delegated := startDelegate(context.Background(), deleg, root, errOut)
 	formatted := startFormat(t.Format, deleg, root)
 	var res service.Result
 	judged := judging(cfg) && !*ignoreNolint
