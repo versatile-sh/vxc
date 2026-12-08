@@ -5,14 +5,17 @@ source: "vxlint -h"
 ---
 
 ```text
-usage: vxlint [flags] [dir]
+usage: vxlint [run] [flags] [dir]
 ```
 
 `dir` defaults to the current folder. The run covers the files `go list ./...` would see under it, against the nearest `go.mod`.
 
 | Flag | Argument | What it does |
 |---|---|---|
+| `-build-tags` | `value` | golangci-lint's comma-separated build tags, repeatable; added to -tags |
+| `-c` | `value` | golangci-lint's name for -config |
 | `-cache-dir` | `string` | directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory) |
+| `-concurrency` | `value` | golangci-lint's name for -workers |
 | `-config` | `string` | path of the .vxlint.yml, or of a vxc.yml whose lint: section to use (default: the lint: section of the nearest vxc.yml, else the nearest .vxlint.yml, both searched up to the module root, else a .golangci.yml) |
 | `-count` |  | print only the totals |
 | `-daemon` |  | the same as -typed-engine daemon |
@@ -22,6 +25,7 @@ usage: vxlint [flags] [dir]
 | `-format` | `string` | text, json, sarif, github (default "text") |
 | `-full-parse` |  | parse every function body into the tree, even when no rule reads it; syntax errors in bodies are reported either way |
 | `-ignore-nolint` |  | report what //nolint directives would silence, to compare with tools that do not read them |
+| `-j` | `value` | golangci-lint's name for -workers |
 | `-loader` | `string` | how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list (default "kit") |
 | `-max-issues-per-linter` | `int` | keep at most this many findings per linter, as golangci-lint does; 0 keeps every one; beats max-issues-per-linter of a read golangci-lint config (default: the config, else every finding) (default -1) |
 | `-max-same-issues` | `int` | keep at most this many findings with the same text, as golangci-lint does; 0 keeps every one; beats max-same-issues of a read golangci-lint config (default: the config, else every finding) (default -1) |
@@ -43,10 +47,38 @@ usage: vxlint [flags] [dir]
 | `-typed-executable` | `string` | configurable: the typed engine executable for subprocess and daemon; beats VXLINT_TYPED_EXECUTABLE and typed-executable of the config file (default: this executable when it links the engine, else vxlint-typed next to it, else on PATH) |
 | `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, list-cache, memory-budget, native, prefilter, scoped-facts, shared-imports, signature-deps, vendor-deps; native:\<check\> runs one ported staticcheck check on its hosted analyzer |
 | `-uniq-by-line` |  | keep one finding per file and line, as golangci-lint does; -uniq-by-line=false reports every finding (default true) |
+| `-verbose` |  | accepted for golangci-lint command lines; changes nothing |
 | `-whole-files` |  | with a -new flag, report findings anywhere in a changed file |
 | `-workers` | `int` | parallel workers (default GOMAXPROCS) |
 
-Flags go before `dir`. One `dir` at most: a second argument is an error.
+Flags go before or after `dir`. Several paths are read as the one that holds all the others; paths that are not one tree are an error.
+
+## Coming from golangci-lint
+
+The command lines of a golangci-lint CI job run unchanged: a leading `run` is accepted and does nothing, flags may come before or after the paths, and the golangci-lint names of the flags vxlint has map to its own. `run` is always read as the subcommand, as golangci-lint reads it: `vxlint run` lints the current folder, and a folder named `run` is linted with `vxlint ./run` or `vxlint run run`. Any other golangci-lint flag stops the run with one line and exit 2: `vxlint: flag --fix of golangci-lint is not supported; see` this table.
+
+| golangci-lint command line | vxlint | Status |
+|---|---|---|
+| `golangci-lint run`, `run ./...`, `run .` | `vxlint` | Works as-is |
+| `run ./pkg/...` | `vxlint ./pkg` | Works as-is |
+| `run ./pkg` | `vxlint ./pkg` | Works, but lints the sub-folders of `pkg` too: vxlint is always recursive, golangci-lint lints only that package |
+| `run ./... ./cmd/...` | `vxlint` | Works as-is: several paths are read as the one that holds the others |
+| `run ./cmd/... ./pkg/...` | `vxlint ./cmd`, then `vxlint ./pkg`, or `vxlint` | Not supported: paths that are not one tree are an error |
+| `-c path`, `--config path` | `-config path` | Alias |
+| `--no-config` | `-no-config` | Works as-is |
+| `--timeout 5m` | `-timeout 5m` | Works as-is, exit 4 when exceeded |
+| `--build-tags a,b` | `-tags a,b` | Alias; repeated, the lists add up |
+| `-j 4`, `--concurrency 4`, `run.concurrency` | `-workers 4` | Alias; the findings never change with it |
+| `-n`, `--new`, `--new-from-rev REV`, `--new-from-merge-base REV`, `--new-from-patch PATH`, `--whole-files` | the same names | Works as-is (`-n` is an alias of `-new`) |
+| `--max-issues-per-linter`, `--max-same-issues`, `--uniq-by-line` | the same names | Works as-is |
+| `-v`, `--verbose` | nothing | Alias: accepted, prints nothing more |
+| `--fix` | `vxfmt -w` for the formatters | Not supported: vxlint never rewrites files |
+| `-E`, `-D`, `--enable-only`, `--default`, `--fast-only` | `linters` of the `.golangci.yml`, or `-rules` and `-typed` | Not supported |
+| `--out-format` (v1), `--output.json.path stdout`, other `--output.*` | `-format text`, `json`, `sarif` or `github` | Not supported |
+| `--issues-exit-code`, `--tests`, `--path-prefix`, `--path-mode`, `--modules-download-mode` | the `run.` and `output.` keys of the same names in the `.golangci.yml`, which vxlint reads | Not supported as flags |
+| `golangci-lint linters` | [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md) | Not supported |
+| `golangci-lint config verify` | `vxlint -explain-config`; a config error exits 3, as in golangci-lint | Not supported |
+| `golangci-lint migrate`, `fmt` | `vxlint migrate` (writes a `.vxlint.yml`), `vxfmt` | Different commands |
 
 ## By task
 

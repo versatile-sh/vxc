@@ -33,6 +33,7 @@ type delegation struct {
 	generated   string
 	exitCode    int
 	timeout     time.Duration
+	concurrency int
 	peerLinters []string
 	base        string
 	output      migrate.Output

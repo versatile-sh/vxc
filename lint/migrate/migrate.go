@@ -31,19 +31,20 @@ type Source struct {
 }
 
 // Result is the proposed config and the report; Delegate names the enabled golangci-lint linters vxlint has nothing for,
-// ExitCode the exit status of a run with findings (run.issues-exit-code), Timeout the run.timeout deadline (0 for none).
+// ExitCode run.issues-exit-code, Timeout run.timeout (0 for none) and Concurrency run.concurrency (0 for unset).
 type Result struct {
-	Sources  []Source      `json:"sources"`
-	Items    []Item        `json:"items"`
-	Counts   Counts        `json:"counts"`
-	Target   string        `json:"target"`
-	Delegate []string      `json:"-"`
-	ExitCode int           `json:"-"`
-	Timeout  time.Duration `json:"-"`
-	Output   Output        `json:"-"`
-	Config   string        `json:"config"`
-	Written  bool          `json:"written"`
-	abs      string
+	Sources     []Source      `json:"sources"`
+	Items       []Item        `json:"items"`
+	Counts      Counts        `json:"counts"`
+	Target      string        `json:"target"`
+	Delegate    []string      `json:"-"`
+	ExitCode    int           `json:"-"`
+	Timeout     time.Duration `json:"-"`
+	Concurrency int           `json:"-"`
+	Output      Output        `json:"-"`
+	Config      string        `json:"config"`
+	Written     bool          `json:"written"`
+	abs         string
 
 	// Generated is the exclusions.generated mode a golangci-lint v2 config applies (strict when unset), else empty.
 	Generated string `json:"-"`
@@ -275,6 +276,7 @@ func migrateAt(dir, modRoot string, always bool, file string, builtin bool) (*Re
 			res.Generated = p.generatedMode(d, m, s)
 			res.ExitCode = p.run(d, m, s)
 			res.Timeout = p.timeout
+			res.Concurrency = p.concurrency
 			res.Mod = p.mod
 			res.Output = p.output(d, m, s)
 			res.Deprecations = deprecations(m)
