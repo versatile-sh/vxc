@@ -7,7 +7,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-func keptOnGolangci(name string, s, issues map[string]any) string {
+func keptOnGolangci(name string, s map[string]any) string {
 	if name == "wrapcheck" && !wrapcheckReadable(s) {
 		return "a value golangci-lint coerces or a pattern that does not compile: golangci-lint words the outcome, so it keeps running wrapcheck"
 	}
@@ -23,9 +23,6 @@ func keptOnGolangci(name string, s, issues map[string]any) string {
 	}
 	if !wslV5ChecksValid(s) {
 		return "a check name wsl_v5 does not know: golangci-lint reports it, so it keeps running wsl_v5"
-	}
-	if fix, _ := looseBool(issues["fix"]); fix {
-		return "issues.fix is on: golangci-lint rewrites the files with wsl_v5's fixes, so it keeps running wsl_v5"
 	}
 	return ""
 }

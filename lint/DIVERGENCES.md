@@ -72,6 +72,10 @@ Status: no difference for a repository whose code compiles. `revive` and `whites
 
 golangci-lint 2.15.0 attaches a text edit to every `misspell` finding, so `golangci-lint run --fix` rewrites `recieve` to `receive` in place. The `misspell` linter of `vxlint` (hosted and native) reports the same finding, text and position, without the edit; `vxlint` has no fix flag, so the typo is only reported, never rewritten.
 
+## issues-fix
+
+With `issues.fix: true`, golangci-lint 2.15.0 applies the suggested fixes and the formatters to the files, and drops from its output every finding it fixed. `vxlint` never rewrites a file: it says `issues.fix is not applied` on standard error and reports every finding, the ones golangci-lint would have fixed included, as golangci-lint does with `issues.fix: false`. The copy of the config it hands to a delegated golangci-lint drops `issues.fix` too, so no linter or formatter run for it rewrites a file either. To apply the fixes, run `golangci-lint run --fix` or `vxfmt -w` yourself.
+
 ## zxcvbn-lazy-init
 
 Status: no difference in findings; recorded because vxlint builds the G101 rule of gosec from a patched copy of zxcvbn-go.

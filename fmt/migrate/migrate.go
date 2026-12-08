@@ -46,7 +46,6 @@ type Result struct {
 	RunGo   string `json:"-"`
 
 	BuildTags []string `json:"-"`
-	Fix       bool     `json:"-"`
 }
 
 type v2File struct {
@@ -106,7 +105,6 @@ func migrate(path string, fallback bool) (*Result, error) {
 		return nil, err
 	}
 	r := &Result{Source: path, Version: "1", RunGo: f.Run.Go, BuildTags: f.Run.BuildTags}
-	r.Fix, _ = f.Issues["fix"].(bool)
 	cfg := &config.Config{}
 	settings := f.Formatters.Settings
 	v2 := strings.HasPrefix(f.Version, "2")

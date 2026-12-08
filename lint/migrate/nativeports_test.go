@@ -25,13 +25,13 @@ func TestTagliatelleAndWslV5AreNotDelegated(t *testing.T) {
 	}
 }
 
-func TestWslV5AndTagliatelleStayDelegatedWhereGolangciLintWordsOrFixes(t *testing.T) {
+func TestWslV5AndTagliatelleStayDelegatedWhereGolangciLintWords(t *testing.T) {
 	const head = "version: \"2\"\nlinters:\n  default: none\n  enable: "
 	cases := []struct {
 		name, linter, golangci string
 		delegated              bool
 	}{
-		{"wsl_v5 with issues.fix on", "wsl_v5", head + "[wsl_v5]\nissues:\n  fix: true\n", true},
+		{"wsl_v5 with issues.fix on", "wsl_v5", head + "[wsl_v5]\nissues:\n  fix: true\n", false},
 		{"wsl_v5 with issues.fix off", "wsl_v5", head + "[wsl_v5]\nissues:\n  fix: false\n", false},
 		{"tagliatelle with issues.fix on", "tagliatelle", head + "[tagliatelle]\nissues:\n  fix: true\n", false},
 		{"tagliatelle unknown key", "tagliatelle", head + "[tagliatelle]\n  settings:\n    tagliatelle:\n      case:\n        rulez:\n          json: snake\n", false},

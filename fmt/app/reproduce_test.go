@@ -162,7 +162,6 @@ func TestReproducedLeavesWhatItCannotReproduceToGolangciLint(t *testing.T) {
 	const head = "version: \"2\"\nformatters:\n  enable: [gofumpt]\n"
 	for _, c := range []struct{ name, config string }{
 		{"an extra rule gofumpt v0.12.0 does not know", head + "  settings:\n    gofumpt:\n      extra:\n        unknown-rule: true\n"},
-		{"issues.fix", head + "issues:\n  fix: true\n"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := checkModule(t, c.config, map[string]string{"p.go": "package fx\n"})
@@ -170,6 +169,13 @@ func TestReproducedLeavesWhatItCannotReproduceToGolangciLint(t *testing.T) {
 				t.Fatalf("Reproduced = %v, want none", got)
 			}
 		})
+	}
+}
+
+func TestReproducedKeepsFormattersWithIssuesFix(t *testing.T) {
+	dir := checkModule(t, "version: \"2\"\nformatters:\n  enable: [gofumpt]\nissues:\n  fix: true\n", map[string]string{"p.go": "package fx\n"})
+	if got := Reproduced(dir, filepath.Join(dir, ".golangci.yml")); !slices.Equal(got, []string{"gofumpt"}) {
+		t.Fatalf("Reproduced = %v, want [gofumpt]: vxlint never fixes, so it reports what golangci-lint would without fix", got)
 	}
 }
 
