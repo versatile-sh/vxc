@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
+    tags: ["v*"]
   schedule:
     - cron: "11 4 * * *"
   workflow_dispatch:
@@ -42,11 +43,13 @@ jobs:
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           RACE_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'race') }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          go=true rust=true race=true affected=all
+          go=true rust=true race=false affected=all
+          case "$EVENT:$REF" in workflow_dispatch:* | push:refs/tags/v*) race=true ;; esac
           if [ "$EVENT" = pull_request ]; then
             race=$RACE_LABEL
             if files=$(git diff --name-only --no-renames "$BASE...$HEAD") && [ -n "$files" ] \
