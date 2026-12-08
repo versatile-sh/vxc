@@ -66,3 +66,23 @@ func TestRespondKeepsTheExitCodeOfAExitError(t *testing.T) {
 		t.Fatalf("Ask = %v", err)
 	}
 }
+
+func TestLinesCategoryRoundTrips(t *testing.T) {
+	for _, c := range []struct {
+		category     string
+		lineOnly, ok bool
+		to           int
+	}{
+		{typedapi.LinesCategory(8, false), false, true, 8},
+		{typedapi.LinesCategory(0, true), true, true, 0},
+		{typedapi.LineOnly, true, false, 0},
+		{"G304", false, false, 0},
+		{"", false, false, 0},
+		{"vxc:lines:-1", false, false, 0},
+	} {
+		lineOnly, to, ok := typedapi.ParseCategory(c.category)
+		if lineOnly != c.lineOnly || to != c.to || ok != c.ok {
+			t.Errorf("ParseCategory(%q) = %v, %d, %v; want %v, %d, %v", c.category, lineOnly, to, ok, c.lineOnly, c.to, c.ok)
+		}
+	}
+}

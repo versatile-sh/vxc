@@ -12,14 +12,17 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+
+	"github.com/versatile-sh/vxc/kit/port"
 )
 
-// GolangciIssue is one finding as the golangci-lint 2.15.0 printers see it: the linter, its text and severity, the
-// source line, and the position with its byte offset.
+// GolangciIssue is one finding as the golangci-lint 2.15.0 printers see it: linter, text, severity, source lines,
+// position with byte offset and line range; Source is the first of Sources, set by WriteGolangciFormat.
 type GolangciIssue struct {
-	Linter, Text, Severity, Source, File string
+	Linter, Text, Severity, File, Source string
+	Sources                              []string
 	Line, Column, Offset                 int
-	NoSource                             bool
+	Lines                                port.LineRange
 }
 
 // GolangciFormats lists the output.formats names WriteGolangciFormat renders.
@@ -34,6 +37,10 @@ type GolangciFormatOptions struct {
 
 // WriteGolangciFormat renders the issues, already in order, in the named golangci-lint format.
 func WriteGolangciFormat(w io.Writer, name string, issues []GolangciIssue, opts GolangciFormatOptions) error {
+	issues = slices.Clone(issues)
+	for k := range issues {
+		issues[k].Source = firstSource(issues[k])
+	}
 	switch name {
 	case "tab":
 		return golangciTab(w, issues, !opts.HideLinterName)
@@ -151,13 +158,14 @@ type gcJSON struct {
 }
 
 type gcJSONIssue struct {
-	FromLinter           string    `json:"FromLinter"`
-	Text                 string    `json:"Text"`
-	Severity             string    `json:"Severity"`
-	SourceLines          []string  `json:"SourceLines"`
-	Pos                  gcJSONPos `json:"Pos"`
-	ExpectNoLint         bool      `json:"ExpectNoLint"`
-	ExpectedNoLintLinter string    `json:"ExpectedNoLintLinter"`
+	FromLinter           string       `json:"FromLinter"`
+	Text                 string       `json:"Text"`
+	Severity             string       `json:"Severity"`
+	SourceLines          []string     `json:"SourceLines"`
+	Pos                  gcJSONPos    `json:"Pos"`
+	LineRange            *gcJSONRange `json:"LineRange,omitempty"`
+	ExpectNoLint         bool         `json:"ExpectNoLint"`
+	ExpectedNoLintLinter string       `json:"ExpectedNoLintLinter"`
 }
 
 type gcJSONPos struct {
@@ -165,6 +173,11 @@ type gcJSONPos struct {
 	Offset   int    `json:"Offset"`
 	Line     int    `json:"Line"`
 	Column   int    `json:"Column"`
+}
+
+type gcJSONRange struct {
+	From int `json:"From"`
+	To   int `json:"To"`
 }
 
 type gcJSONReport struct {
@@ -176,11 +189,18 @@ type gcJSONLinter struct {
 	Enabled bool   `json:"Enabled,omitempty"`
 }
 
-func sourceLines(i GolangciIssue) []string {
-	if i.NoSource {
+func firstSource(i GolangciIssue) string {
+	if len(i.Sources) == 0 {
+		return ""
+	}
+	return i.Sources[0]
+}
+
+func lineRange(i GolangciIssue) *gcJSONRange {
+	if i.Lines.From == 0 {
 		return nil
 	}
-	return []string{i.Source}
+	return &gcJSONRange{From: i.Lines.From, To: i.Lines.To}
 }
 
 func golangciJSON(w io.Writer, issues []GolangciIssue, enabled []string) error {
@@ -190,8 +210,9 @@ func golangciJSON(w io.Writer, issues []GolangciIssue, enabled []string) error {
 			FromLinter:  i.Linter,
 			Text:        i.Text,
 			Severity:    i.Severity,
-			SourceLines: sourceLines(i),
+			SourceLines: i.Sources,
 			Pos:         gcJSONPos{Filename: i.File, Offset: i.Offset, Line: i.Line, Column: i.Column},
+			LineRange:   lineRange(i),
 		})
 	}
 	for _, n := range golangciLinters {
@@ -214,7 +235,7 @@ func golangciJUnit(w io.Writer, issues []GolangciIssue, extended bool) error {
 			pos := issuePos(i)
 			fmt.Fprintf(bw, "    <testcase name=\"%s\" classname=\"%s\"%s>\n", html.EscapeString(i.Linter), html.EscapeString(pos), junitPlace(i, extended))
 			fmt.Fprintf(bw, "      <failure message=\"%s\" type=\"%s\"><![CDATA[%s: %s\nCategory: %s\nFile: %s\nLine: %d\nDetails: %s]]></failure>\n",
-				html.EscapeString(pos+": "+i.Text), html.EscapeString(i.Severity), i.Severity, i.Text, i.Linter, i.File, i.Line, i.Source)
+				html.EscapeString(pos+": "+i.Text), html.EscapeString(i.Severity), i.Severity, i.Text, i.Linter, i.File, i.Line, strings.Join(i.Sources, "\n"))
 			fmt.Fprint(bw, "    </testcase>\n")
 		}
 		fmt.Fprint(bw, "  </testsuite>\n")

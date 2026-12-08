@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"time"
 
@@ -84,6 +85,39 @@ var HeartbeatInterval = 2 * time.Second
 
 // LineOnly is the diagnostic category of a finding that golangci-lint prints as file:line, without a column.
 const LineOnly = "vxc:line-only"
+
+const linesTag = ":lines:"
+
+// LinesCategory is the diagnostic category of a finding that golangci-lint shows with the source lines of its line
+// range, from the diagnostic's line to line to; lineOnly also drops its column, as LineOnly does.
+func LinesCategory(to int, lineOnly bool) string {
+	head := "vxc"
+	if lineOnly {
+		head = LineOnly
+	}
+	return head + linesTag + strconv.Itoa(to)
+}
+
+// ParseCategory reads a diagnostic category: whether the finding drops its column, and the last line of its line range
+// when it has one (ok).
+func ParseCategory(c string) (lineOnly bool, to int, ok bool) {
+	if c == LineOnly {
+		return true, 0, false
+	}
+	rest, lineOnly := strings.CutPrefix(c, LineOnly)
+	if !lineOnly {
+		rest, _ = strings.CutPrefix(c, "vxc")
+	}
+	n, found := strings.CutPrefix(rest, linesTag)
+	if !found {
+		return false, 0, false
+	}
+	to, err := strconv.Atoi(n)
+	if err != nil || to < 0 {
+		return false, 0, false
+	}
+	return lineOnly, to, true
+}
 
 // NoGoFilesStatus is the exit status golangci-lint 2.15.0 gives a run with no Go file to analyze.
 const NoGoFilesStatus = 5

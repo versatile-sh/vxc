@@ -1,0 +1,147 @@
+-- exit --
+1
+-- stdout --
+a.go:1:1: package-comments: should have a package comment (revive)
+package revive
+^
+a.go:3:1: exported: exported function F should have comment or be unexported (revive)
+func F(a int) string {
+^
+a.go:6:9: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block (revive)
+	} else {
+		return "neg"
+	}
+a.go:15:9: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block (revive)
+	} else {
+		println("y")
+	}
+a.go:21:2: early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ... (revive)
+	if a > 0 {
+		println("a")
+		println("b")
+		println("c")
+		println("d")
+	} else {
+		return
+	}
+a.go:29: file-length-limit: file length is 29 lines, which exceeds the limit of 20 (revive)
+crlf.go:6:9: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block (revive)
+	} else {
+		return 2
+	}
+7 issues:
+* revive: 7
+-- reports/codeclimate.json --
+[{"description":"revive: package-comments: should have a package comment","check_name":"revive","severity":"critical","fingerprint":"5A3ED18E60A1BBCC498411EED333760C","location":{"path":"a.go","lines":{"begin":1}}},{"description":"revive: exported: exported function F should have comment or be unexported","check_name":"revive","severity":"critical","fingerprint":"6E2A9982799832C223C77C7942A3E54C","location":{"path":"a.go","lines":{"begin":3}}},{"description":"revive: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block","check_name":"revive","severity":"critical","fingerprint":"E10919F65435D947FCA1424A0AE03208","location":{"path":"a.go","lines":{"begin":6}}},{"description":"revive: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block","check_name":"revive","severity":"critical","fingerprint":"E10919F65435D947FCA1424A0AE03208","location":{"path":"a.go","lines":{"begin":15}}},{"description":"revive: early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ...","check_name":"revive","severity":"critical","fingerprint":"F873E2778D4D8241BE65340F1E3939A9","location":{"path":"a.go","lines":{"begin":21}}},{"description":"revive: file-length-limit: file length is 29 lines, which exceeds the limit of 20","check_name":"revive","severity":"critical","fingerprint":"C2D182BEEECFB31C1D6F8AED7CF97D75","location":{"path":"a.go","lines":{"begin":29}}},{"description":"revive: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block","check_name":"revive","severity":"critical","fingerprint":"772DA2634E460081AABF1F222E209623","location":{"path":"crlf.go","lines":{"begin":6}}}]
+
+-- reports/junit.xml --
+<testsuites>
+  <testsuite name="a.go" tests="6" errors="0" failures="6">
+    <testcase name="revive" classname="a.go:1:1">
+      <failure message="a.go:1:1: package-comments: should have a package comment" type="error"><![CDATA[error: package-comments: should have a package comment
+Category: revive
+File: a.go
+Line: 1
+Details: package revive]]></failure>
+    </testcase>
+    <testcase name="revive" classname="a.go:3:1">
+      <failure message="a.go:3:1: exported: exported function F should have comment or be unexported" type="error"><![CDATA[error: exported: exported function F should have comment or be unexported
+Category: revive
+File: a.go
+Line: 3
+Details: func F(a int) string {]]></failure>
+    </testcase>
+    <testcase name="revive" classname="a.go:6:9">
+      <failure message="a.go:6:9: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block" type="error"><![CDATA[error: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block
+Category: revive
+File: a.go
+Line: 6
+Details: 	} else {
+		return "neg"
+	}]]></failure>
+    </testcase>
+    <testcase name="revive" classname="a.go:15:9">
+      <failure message="a.go:15:9: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block" type="error"><![CDATA[error: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block
+Category: revive
+File: a.go
+Line: 15
+Details: 	} else {
+		println("y")
+	}]]></failure>
+    </testcase>
+    <testcase name="revive" classname="a.go:21:2">
+      <failure message="a.go:21:2: early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ..." type="error"><![CDATA[error: early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ...
+Category: revive
+File: a.go
+Line: 21
+Details: 	if a > 0 {
+		println("a")
+		println("b")
+		println("c")
+		println("d")
+	} else {
+		return
+	}]]></failure>
+    </testcase>
+    <testcase name="revive" classname="a.go:29">
+      <failure message="a.go:29: file-length-limit: file length is 29 lines, which exceeds the limit of 20" type="error"><![CDATA[error: file-length-limit: file length is 29 lines, which exceeds the limit of 20
+Category: revive
+File: a.go
+Line: 29
+Details: ]]></failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="crlf.go" tests="1" errors="0" failures="1">
+    <testcase name="revive" classname="crlf.go:6:9">
+      <failure message="crlf.go:6:9: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block" type="error"><![CDATA[error: indent-error-flow: if block ends with a return statement, so drop this else and outdent its block
+Category: revive
+File: crlf.go
+Line: 6
+Details: 	} else {
+		return 2
+	}]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+-- reports/report.json --
+{"Issues":[{"FromLinter":"revive","Text":"package-comments: should have a package comment","Severity":"error","SourceLines":["package revive"],"Pos":{"Filename":"a.go","Offset":0,"Line":1,"Column":1},"LineRange":{"From":1,"To":1},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"revive","Text":"exported: exported function F should have comment or be unexported","Severity":"error","SourceLines":["func F(a int) string {"],"Pos":{"Filename":"a.go","Offset":16,"Line":3,"Column":1},"LineRange":{"From":3,"To":3},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"revive","Text":"indent-error-flow: if block ends with a return statement, so drop this else and outdent its block","Severity":"error","SourceLines":["\t} else {","\t\treturn \"neg\"","\t}"],"Pos":{"Filename":"a.go","Offset":74,"Line":6,"Column":9},"LineRange":{"From":6,"To":8},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"revive","Text":"indent-error-flow: if block ends with a return statement, so drop this else and outdent its block","Severity":"error","SourceLines":["\t} else {","\t\tprintln(\"y\")","\t}"],"Pos":{"Filename":"a.go","Offset":157,"Line":15,"Column":9},"LineRange":{"From":15,"To":17},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"revive","Text":"early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ...","Severity":"error","SourceLines":["\tif a \u003e 0 {","\t\tprintln(\"a\")","\t\tprintln(\"b\")","\t\tprintln(\"c\")","\t\tprintln(\"d\")","\t} else {","\t\treturn","\t}"],"Pos":{"Filename":"a.go","Offset":197,"Line":21,"Column":2},"LineRange":{"From":21,"To":28},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"revive","Text":"file-length-limit: file length is 29 lines, which exceeds the limit of 20","Severity":"error","SourceLines":null,"Pos":{"Filename":"a.go","Offset":0,"Line":29,"Column":0},"LineRange":{"From":29,"To":0},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"revive","Text":"indent-error-flow: if block ends with a return statement, so drop this else and outdent its block","Severity":"error","SourceLines":["\t} else {","\t\treturn 2","\t}"],"Pos":{"Filename":"crlf.go","Offset":72,"Line":6,"Column":9},"LineRange":{"From":6,"To":8},"ExpectNoLint":false,"ExpectedNoLintLinter":""}],"Report":{"Linters":[{"Name":"arangolint"},{"Name":"asasalint"},{"Name":"asciicheck"},{"Name":"bidichk"},{"Name":"bodyclose"},{"Name":"canonicalheader"},{"Name":"clickhouselint"},{"Name":"containedctx"},{"Name":"contextcheck"},{"Name":"copyloopvar"},{"Name":"cyclop"},{"Name":"decorder"},{"Name":"depguard"},{"Name":"dogsled"},{"Name":"dupl"},{"Name":"dupword"},{"Name":"durationcheck"},{"Name":"embeddedstructfieldcheck"},{"Name":"errcheck"},{"Name":"errchkjson"},{"Name":"errname"},{"Name":"errorlint"},{"Name":"exhaustive"},{"Name":"exhaustruct"},{"Name":"exhaustruct_v5"},{"Name":"exptostd"},{"Name":"forbidigo"},{"Name":"forcetypeassert"},{"Name":"funcorder"},{"Name":"fatcontext"},{"Name":"funlen"},{"Name":"gci"},{"Name":"ginkgolinter"},{"Name":"gocheckcompilerdirectives"},{"Name":"gochecknoglobals"},{"Name":"gochecknoinits"},{"Name":"gochecksumtype"},{"Name":"gocognit"},{"Name":"goconst"},{"Name":"gocritic"},{"Name":"gocyclo"},{"Name":"godoclint"},{"Name":"godot"},{"Name":"godox"},{"Name":"err113"},{"Name":"gofmt"},{"Name":"gofumpt"},{"Name":"golines"},{"Name":"goheader"},{"Name":"goimports"},{"Name":"mnd"},{"Name":"modernize"},{"Name":"gomoddirectives"},{"Name":"gomodguard"},{"Name":"gomodguard_v2"},{"Name":"goprintffuncname"},{"Name":"gosec"},{"Name":"gosmopolitan"},{"Name":"govet"},{"Name":"grouper"},{"Name":"iface"},{"Name":"importas"},{"Name":"inamedparam"},{"Name":"ineffassign"},{"Name":"interfacebloat"},{"Name":"intrange"},{"Name":"iotamixing"},{"Name":"ireturn"},{"Name":"lll"},{"Name":"loggercheck"},{"Name":"maintidx"},{"Name":"makezero"},{"Name":"mirror"},{"Name":"misspell"},{"Name":"musttag"},{"Name":"nakedret"},{"Name":"nestif"},{"Name":"nilerr"},{"Name":"nilnesserr"},{"Name":"nilnil"},{"Name":"nlreturn"},{"Name":"noctx"},{"Name":"noinlineerr"},{"Name":"nonamedreturns"},{"Name":"nosprintfhostport"},{"Name":"paralleltest"},{"Name":"perfsprint"},{"Name":"prealloc"},{"Name":"predeclared"},{"Name":"promlinter"},{"Name":"protogetter"},{"Name":"reassign"},{"Name":"recvcheck"},{"Name":"revive","Enabled":true},{"Name":"rowserrcheck"},{"Name":"sloglint"},{"Name":"sqlclosecheck"},{"Name":"spancheck"},{"Name":"staticcheck"},{"Name":"swaggo"},{"Name":"tagalign"},{"Name":"tagliatelle"},{"Name":"testableexamples"},{"Name":"testifylint"},{"Name":"testpackage"},{"Name":"thelper"},{"Name":"tparallel"},{"Name":"typecheck","Enabled":true},{"Name":"unconvert"},{"Name":"unparam"},{"Name":"unqueryvet"},{"Name":"unused"},{"Name":"usestdlibvars"},{"Name":"usetesting"},{"Name":"varnamelen"},{"Name":"wastedassign"},{"Name":"whitespace"},{"Name":"wrapcheck"},{"Name":"wsl"},{"Name":"wsl_v5"},{"Name":"zerologlint"},{"Name":"nolintlint"}]}}
+
+-- reports/report.sarif --
+{"version":"2.1.0","$schema":"https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.6.json","runs":[{"tool":{"driver":{"name":"golangci-lint"}},"results":[{"ruleId":"revive","level":"error","message":{"text":"package-comments: should have a package comment"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":1,"startColumn":1}}}]},{"ruleId":"revive","level":"error","message":{"text":"exported: exported function F should have comment or be unexported"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":3,"startColumn":1}}}]},{"ruleId":"revive","level":"error","message":{"text":"indent-error-flow: if block ends with a return statement, so drop this else and outdent its block"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":6,"startColumn":9}}}]},{"ruleId":"revive","level":"error","message":{"text":"indent-error-flow: if block ends with a return statement, so drop this else and outdent its block"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":15,"startColumn":9}}}]},{"ruleId":"revive","level":"error","message":{"text":"early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ..."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":21,"startColumn":2}}}]},{"ruleId":"revive","level":"error","message":{"text":"file-length-limit: file length is 29 lines, which exceeds the limit of 20"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":29,"startColumn":1}}}]},{"ruleId":"revive","level":"error","message":{"text":"indent-error-flow: if block ends with a return statement, so drop this else and outdent its block"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"crlf.go","index":0},"region":{"startLine":6,"startColumn":9}}}]}]}]}
+
+-- reports/report.tab --
+a.go:1:1     revive  package-comments: should have a package comment
+a.go:3:1     revive  exported: exported function F should have comment or be unexported
+a.go:6:9     revive  indent-error-flow: if block ends with a return statement, so drop this else and outdent its block
+a.go:15:9    revive  indent-error-flow: if block ends with a return statement, so drop this else and outdent its block
+a.go:21:2    revive  early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ...
+a.go:29      revive  file-length-limit: file length is 29 lines, which exceeds the limit of 20
+crlf.go:6:9  revive  indent-error-flow: if block ends with a return statement, so drop this else and outdent its block
+
+-- reports/report.xml --
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="a.go">
+    <error column="1" line="1" message="package-comments: should have a package comment" severity="error" source="revive"></error>
+    <error column="1" line="3" message="exported: exported function F should have comment or be unexported" severity="error" source="revive"></error>
+    <error column="9" line="6" message="indent-error-flow: if block ends with a return statement, so drop this else and outdent its block" severity="error" source="revive"></error>
+    <error column="9" line="15" message="indent-error-flow: if block ends with a return statement, so drop this else and outdent its block" severity="error" source="revive"></error>
+    <error column="2" line="21" message="early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ..." severity="error" source="revive"></error>
+    <error column="0" line="29" message="file-length-limit: file length is 29 lines, which exceeds the limit of 20" severity="error" source="revive"></error>
+  </file>
+  <file name="crlf.go">
+    <error column="9" line="6" message="indent-error-flow: if block ends with a return statement, so drop this else and outdent its block" severity="error" source="revive"></error>
+  </file>
+</checkstyle>
+
+-- reports/teamcity.txt --
+##teamcity[inspectionType id='revive' name='revive' description='revive' category='Golangci-lint reports']
+##teamcity[inspection typeId='revive' message='package-comments: should have a package comment' file='a.go' line='1' SEVERITY='ERROR']
+##teamcity[inspection typeId='revive' message='exported: exported function F should have comment or be unexported' file='a.go' line='3' SEVERITY='ERROR']
+##teamcity[inspection typeId='revive' message='indent-error-flow: if block ends with a return statement, so drop this else and outdent its block' file='a.go' line='6' SEVERITY='ERROR']
+##teamcity[inspection typeId='revive' message='indent-error-flow: if block ends with a return statement, so drop this else and outdent its block' file='a.go' line='15' SEVERITY='ERROR']
+##teamcity[inspection typeId='revive' message='early-return: if c { ... } else { ... return } can be simplified to if !c { ... return } ...' file='a.go' line='21' SEVERITY='ERROR']
+##teamcity[inspection typeId='revive' message='file-length-limit: file length is 29 lines, which exceeds the limit of 20' file='a.go' line='29' SEVERITY='ERROR']
+##teamcity[inspection typeId='revive' message='indent-error-flow: if block ends with a return statement, so drop this else and outdent its block' file='crlf.go' line='6' SEVERITY='ERROR']
+

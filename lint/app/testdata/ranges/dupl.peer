@@ -1,0 +1,96 @@
+-- exit --
+1
+-- stdout --
+a.go:3: 3-13 lines are duplicate of `a.go:15-25` (dupl)
+func A(xs []int) int {
+	total := 0
+	for _, x := range xs {
+		if x > 10 {
+			total += x * 2
+		} else {
+			total -= x
+		}
+	}
+	return total
+}
+a.go:15: 15-25 lines are duplicate of `a.go:3-13` (dupl)
+func B(xs []int) int {
+	total := 0
+	for _, x := range xs {
+		if x > 10 {
+			total += x * 2
+		} else {
+			total -= x
+		}
+	}
+	return total
+}
+2 issues:
+* dupl: 2
+-- reports/codeclimate.json --
+[{"description":"dupl: 3-13 lines are duplicate of `a.go:15-25`","check_name":"dupl","severity":"critical","fingerprint":"B1EED4D3E642569143B0A961E76444E1","location":{"path":"a.go","lines":{"begin":3}}},{"description":"dupl: 15-25 lines are duplicate of `a.go:3-13`","check_name":"dupl","severity":"critical","fingerprint":"827BA210226CF90DDF81242205C580D0","location":{"path":"a.go","lines":{"begin":15}}}]
+
+-- reports/junit.xml --
+<testsuites>
+  <testsuite name="a.go" tests="2" errors="0" failures="2">
+    <testcase name="dupl" classname="a.go:3">
+      <failure message="a.go:3: 3-13 lines are duplicate of `a.go:15-25`" type="error"><![CDATA[error: 3-13 lines are duplicate of `a.go:15-25`
+Category: dupl
+File: a.go
+Line: 3
+Details: func A(xs []int) int {
+	total := 0
+	for _, x := range xs {
+		if x > 10 {
+			total += x * 2
+		} else {
+			total -= x
+		}
+	}
+	return total
+}]]></failure>
+    </testcase>
+    <testcase name="dupl" classname="a.go:15">
+      <failure message="a.go:15: 15-25 lines are duplicate of `a.go:3-13`" type="error"><![CDATA[error: 15-25 lines are duplicate of `a.go:3-13`
+Category: dupl
+File: a.go
+Line: 15
+Details: func B(xs []int) int {
+	total := 0
+	for _, x := range xs {
+		if x > 10 {
+			total += x * 2
+		} else {
+			total -= x
+		}
+	}
+	return total
+}]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+-- reports/report.json --
+{"Issues":[{"FromLinter":"dupl","Text":"3-13 lines are duplicate of `a.go:15-25`","Severity":"error","SourceLines":["func A(xs []int) int {","\ttotal := 0","\tfor _, x := range xs {","\t\tif x \u003e 10 {","\t\t\ttotal += x * 2","\t\t} else {","\t\t\ttotal -= x","\t\t}","\t}","\treturn total","}"],"Pos":{"Filename":"a.go","Offset":0,"Line":3,"Column":0},"LineRange":{"From":3,"To":13},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"dupl","Text":"15-25 lines are duplicate of `a.go:3-13`","Severity":"error","SourceLines":["func B(xs []int) int {","\ttotal := 0","\tfor _, x := range xs {","\t\tif x \u003e 10 {","\t\t\ttotal += x * 2","\t\t} else {","\t\t\ttotal -= x","\t\t}","\t}","\treturn total","}"],"Pos":{"Filename":"a.go","Offset":0,"Line":15,"Column":0},"LineRange":{"From":15,"To":25},"ExpectNoLint":false,"ExpectedNoLintLinter":""}],"Report":{"Linters":[{"Name":"arangolint"},{"Name":"asasalint"},{"Name":"asciicheck"},{"Name":"bidichk"},{"Name":"bodyclose"},{"Name":"canonicalheader"},{"Name":"clickhouselint"},{"Name":"containedctx"},{"Name":"contextcheck"},{"Name":"copyloopvar"},{"Name":"cyclop"},{"Name":"decorder"},{"Name":"depguard"},{"Name":"dogsled"},{"Name":"dupl","Enabled":true},{"Name":"dupword"},{"Name":"durationcheck"},{"Name":"embeddedstructfieldcheck"},{"Name":"errcheck"},{"Name":"errchkjson"},{"Name":"errname"},{"Name":"errorlint"},{"Name":"exhaustive"},{"Name":"exhaustruct"},{"Name":"exhaustruct_v5"},{"Name":"exptostd"},{"Name":"forbidigo"},{"Name":"forcetypeassert"},{"Name":"funcorder"},{"Name":"fatcontext"},{"Name":"funlen"},{"Name":"gci"},{"Name":"ginkgolinter"},{"Name":"gocheckcompilerdirectives"},{"Name":"gochecknoglobals"},{"Name":"gochecknoinits"},{"Name":"gochecksumtype"},{"Name":"gocognit"},{"Name":"goconst"},{"Name":"gocritic"},{"Name":"gocyclo"},{"Name":"godoclint"},{"Name":"godot"},{"Name":"godox"},{"Name":"err113"},{"Name":"gofmt"},{"Name":"gofumpt"},{"Name":"golines"},{"Name":"goheader"},{"Name":"goimports"},{"Name":"mnd"},{"Name":"modernize"},{"Name":"gomoddirectives"},{"Name":"gomodguard"},{"Name":"gomodguard_v2"},{"Name":"goprintffuncname"},{"Name":"gosec"},{"Name":"gosmopolitan"},{"Name":"govet"},{"Name":"grouper"},{"Name":"iface"},{"Name":"importas"},{"Name":"inamedparam"},{"Name":"ineffassign"},{"Name":"interfacebloat"},{"Name":"intrange"},{"Name":"iotamixing"},{"Name":"ireturn"},{"Name":"lll"},{"Name":"loggercheck"},{"Name":"maintidx"},{"Name":"makezero"},{"Name":"mirror"},{"Name":"misspell"},{"Name":"musttag"},{"Name":"nakedret"},{"Name":"nestif"},{"Name":"nilerr"},{"Name":"nilnesserr"},{"Name":"nilnil"},{"Name":"nlreturn"},{"Name":"noctx"},{"Name":"noinlineerr"},{"Name":"nonamedreturns"},{"Name":"nosprintfhostport"},{"Name":"paralleltest"},{"Name":"perfsprint"},{"Name":"prealloc"},{"Name":"predeclared"},{"Name":"promlinter"},{"Name":"protogetter"},{"Name":"reassign"},{"Name":"recvcheck"},{"Name":"revive"},{"Name":"rowserrcheck"},{"Name":"sloglint"},{"Name":"sqlclosecheck"},{"Name":"spancheck"},{"Name":"staticcheck"},{"Name":"swaggo"},{"Name":"tagalign"},{"Name":"tagliatelle"},{"Name":"testableexamples"},{"Name":"testifylint"},{"Name":"testpackage"},{"Name":"thelper"},{"Name":"tparallel"},{"Name":"typecheck","Enabled":true},{"Name":"unconvert"},{"Name":"unparam"},{"Name":"unqueryvet"},{"Name":"unused"},{"Name":"usestdlibvars"},{"Name":"usetesting"},{"Name":"varnamelen"},{"Name":"wastedassign"},{"Name":"whitespace"},{"Name":"wrapcheck"},{"Name":"wsl"},{"Name":"wsl_v5"},{"Name":"zerologlint"},{"Name":"nolintlint"}]}}
+
+-- reports/report.sarif --
+{"version":"2.1.0","$schema":"https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.6.json","runs":[{"tool":{"driver":{"name":"golangci-lint"}},"results":[{"ruleId":"dupl","level":"error","message":{"text":"3-13 lines are duplicate of `a.go:15-25`"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":3,"startColumn":1}}}]},{"ruleId":"dupl","level":"error","message":{"text":"15-25 lines are duplicate of `a.go:3-13`"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":15,"startColumn":1}}}]}]}]}
+
+-- reports/report.tab --
+a.go:3   dupl  3-13 lines are duplicate of `a.go:15-25`
+a.go:15  dupl  15-25 lines are duplicate of `a.go:3-13`
+
+-- reports/report.xml --
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="a.go">
+    <error column="0" line="3" message="3-13 lines are duplicate of `a.go:15-25`" severity="error" source="dupl"></error>
+    <error column="0" line="15" message="15-25 lines are duplicate of `a.go:3-13`" severity="error" source="dupl"></error>
+  </file>
+</checkstyle>
+
+-- reports/teamcity.txt --
+##teamcity[inspectionType id='dupl' name='dupl' description='dupl' category='Golangci-lint reports']
+##teamcity[inspection typeId='dupl' message='3-13 lines are duplicate of `a.go:15-25`' file='a.go' line='3' SEVERITY='ERROR']
+##teamcity[inspection typeId='dupl' message='15-25 lines are duplicate of `a.go:3-13`' file='a.go' line='15' SEVERITY='ERROR']
+

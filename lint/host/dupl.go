@@ -40,7 +40,7 @@ func duplLinter(s typedapi.DuplSettings) *analysis.Analyzer {
 				}
 				pass.Report(analysis.Diagnostic{
 					Pos:      pos,
-					Category: typedapi.LineOnly,
+					Category: typedapi.LinesCategory(i.From.LineEnd(), true),
 					Message: fmt.Sprintf("%d-%d lines are duplicate of `%s:%d-%d`", i.From.LineStart(), i.From.LineEnd(),
 						shared.RelativeToWorkdir(i.To.Filename()), i.To.LineStart(), i.To.LineEnd()),
 				})

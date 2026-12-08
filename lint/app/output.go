@@ -246,42 +246,48 @@ func golangciIssues(shown []port.Finding, d *delegation, base string) []output.G
 	o := d.output
 	severity := d.severities(base)
 	sources := map[string][]byte{}
-	out := make([]output.GolangciIssue, 0, len(shown))
-	for _, f := range shown {
-		name := f.Pos.Filename
+	read := func(name string) ([]byte, error) {
 		src, seen := sources[name]
 		if !seen {
 			src, _ = readSource(sourcePath(o, base, name))
 			sources[name] = src
 		}
-		line, offset := sourceAt(src, f.Pos.Line, f.Pos.Column)
-		noSource := offset < 0
-		if noSource {
+		if src == nil {
+			return nil, os.ErrNotExist
+		}
+		return src, nil
+	}
+	lines := output.GolangciSource(read)
+	out := make([]output.GolangciIssue, 0, len(shown))
+	for _, f := range shown {
+		name := f.Pos.Filename
+		src, _ := read(name)
+		linter := linterOf(o, f)
+		offset := sourceOffset(src, f.Pos.Line, f.Pos.Column)
+		switch {
+		case f.Pos.Column == 0 || linter == "gosec":
+			offset = 0
+		case offset < 0:
 			offset = f.Pos.Offset
 		}
-		out = append(out, output.GolangciIssue{Linter: linterOf(o, f), Text: f.Message, Severity: severity(f), Source: line, File: name, Line: f.Pos.Line, Column: f.Pos.Column, Offset: offset, NoSource: noSource})
+		out = append(out, output.GolangciIssue{Linter: linter, Text: f.Message, Severity: severity(f), Sources: lines(f), File: name, Line: f.Pos.Line, Column: f.Pos.Column, Offset: offset, Lines: f.Lines})
 	}
 	return out
 }
 
-func sourceAt(src []byte, line, column int) (string, int) {
+func sourceOffset(src []byte, line, column int) int {
 	if line < 1 || src == nil {
-		return "", -1
+		return -1
 	}
 	off := 0
 	for n := 1; n < line; n++ {
 		i := bytes.IndexByte(src[off:], '\n')
 		if i < 0 {
-			return "", -1
+			return -1
 		}
 		off += i + 1
 	}
-	end := bytes.IndexByte(src[off:], '\n')
-	text := src[off:]
-	if end >= 0 {
-		text = src[off : off+end]
-	}
-	return string(text), off + max(column, 1) - 1
+	return off + max(column, 1) - 1
 }
 
 func ruleLinter(d *delegation) func(string) string {

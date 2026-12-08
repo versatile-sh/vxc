@@ -26,15 +26,22 @@ func readThroughReports(t *testing.T, name string, args ...string) string {
 			wd = v
 		}
 	}
+	return reportsOf(t, filepath.Join("testdata", "readthrough", "src"), cfg, wd, args...)
+}
+
+func reportsOf(t *testing.T, src string, cfg []byte, wd string, args ...string) string {
+	t.Helper()
 	root := t.TempDir()
-	if err := os.CopyFS(root, os.DirFS(filepath.Join("testdata", "readthrough", "src"))); err != nil {
+	if err := os.CopyFS(root, os.DirFS(src)); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(filepath.Join(root, ".git"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".golangci.yml"), cfg, 0o600); err != nil {
-		t.Fatal(err)
+	if cfg != nil {
+		if err := os.WriteFile(filepath.Join(root, ".golangci.yml"), cfg, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Chdir(filepath.Join(root, wd))
 	var out, errOut strings.Builder
@@ -42,7 +49,7 @@ func readThroughReports(t *testing.T, name string, args ...string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "-- exit --\n%d\n-- stdout --\n%s", status, out.String())
 	var reports []string
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && filepath.Base(filepath.Dir(path)) == "reports" {
 			rel, _ := filepath.Rel(root, path)
 			reports = append(reports, filepath.ToSlash(rel))

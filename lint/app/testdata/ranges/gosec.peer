@@ -1,0 +1,61 @@
+-- exit --
+1
+-- stdout --
+a.go:16:9: G304: Potential file inclusion via variable (gosec)
+	return os.ReadFile(
+		p,
+	)
+a.go:22:9: G304: Potential file inclusion via variable (gosec)
+	return os.ReadFile(p)
+	       ^
+2 issues:
+* gosec: 2
+-- reports/codeclimate.json --
+[{"description":"gosec: G304: Potential file inclusion via variable","check_name":"gosec","severity":"critical","fingerprint":"97E035007B0ECEB0BECF3A3983988F38","location":{"path":"a.go","lines":{"begin":16}}},{"description":"gosec: G304: Potential file inclusion via variable","check_name":"gosec","severity":"critical","fingerprint":"7F361905A7355F2592C952DD6FFF10C3","location":{"path":"a.go","lines":{"begin":22}}}]
+
+-- reports/junit.xml --
+<testsuites>
+  <testsuite name="a.go" tests="2" errors="0" failures="2">
+    <testcase name="gosec" classname="a.go:16:9">
+      <failure message="a.go:16:9: G304: Potential file inclusion via variable" type="error"><![CDATA[error: G304: Potential file inclusion via variable
+Category: gosec
+File: a.go
+Line: 16
+Details: 	return os.ReadFile(
+		p,
+	)]]></failure>
+    </testcase>
+    <testcase name="gosec" classname="a.go:22:9">
+      <failure message="a.go:22:9: G304: Potential file inclusion via variable" type="error"><![CDATA[error: G304: Potential file inclusion via variable
+Category: gosec
+File: a.go
+Line: 22
+Details: 	return os.ReadFile(p)]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+-- reports/report.json --
+{"Issues":[{"FromLinter":"gosec","Text":"G304: Potential file inclusion via variable","Severity":"error","SourceLines":["\treturn os.ReadFile(","\t\tp,","\t)"],"Pos":{"Filename":"a.go","Offset":0,"Line":16,"Column":9},"LineRange":{"From":16,"To":18},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"gosec","Text":"G304: Potential file inclusion via variable","Severity":"error","SourceLines":["\treturn os.ReadFile(p)"],"Pos":{"Filename":"a.go","Offset":0,"Line":22,"Column":9},"ExpectNoLint":false,"ExpectedNoLintLinter":""}],"Report":{"Linters":[{"Name":"arangolint"},{"Name":"asasalint"},{"Name":"asciicheck"},{"Name":"bidichk"},{"Name":"bodyclose"},{"Name":"canonicalheader"},{"Name":"clickhouselint"},{"Name":"containedctx"},{"Name":"contextcheck"},{"Name":"copyloopvar"},{"Name":"cyclop"},{"Name":"decorder"},{"Name":"depguard"},{"Name":"dogsled"},{"Name":"dupl"},{"Name":"dupword"},{"Name":"durationcheck"},{"Name":"embeddedstructfieldcheck"},{"Name":"errcheck"},{"Name":"errchkjson"},{"Name":"errname"},{"Name":"errorlint"},{"Name":"exhaustive"},{"Name":"exhaustruct"},{"Name":"exhaustruct_v5"},{"Name":"exptostd"},{"Name":"forbidigo"},{"Name":"forcetypeassert"},{"Name":"funcorder"},{"Name":"fatcontext"},{"Name":"funlen"},{"Name":"gci"},{"Name":"ginkgolinter"},{"Name":"gocheckcompilerdirectives"},{"Name":"gochecknoglobals"},{"Name":"gochecknoinits"},{"Name":"gochecksumtype"},{"Name":"gocognit"},{"Name":"goconst"},{"Name":"gocritic"},{"Name":"gocyclo"},{"Name":"godoclint"},{"Name":"godot"},{"Name":"godox"},{"Name":"err113"},{"Name":"gofmt"},{"Name":"gofumpt"},{"Name":"golines"},{"Name":"goheader"},{"Name":"goimports"},{"Name":"mnd"},{"Name":"modernize"},{"Name":"gomoddirectives"},{"Name":"gomodguard"},{"Name":"gomodguard_v2"},{"Name":"goprintffuncname"},{"Name":"gosec","Enabled":true},{"Name":"gosmopolitan"},{"Name":"govet"},{"Name":"grouper"},{"Name":"iface"},{"Name":"importas"},{"Name":"inamedparam"},{"Name":"ineffassign"},{"Name":"interfacebloat"},{"Name":"intrange"},{"Name":"iotamixing"},{"Name":"ireturn"},{"Name":"lll"},{"Name":"loggercheck"},{"Name":"maintidx"},{"Name":"makezero"},{"Name":"mirror"},{"Name":"misspell"},{"Name":"musttag"},{"Name":"nakedret"},{"Name":"nestif"},{"Name":"nilerr"},{"Name":"nilnesserr"},{"Name":"nilnil"},{"Name":"nlreturn"},{"Name":"noctx"},{"Name":"noinlineerr"},{"Name":"nonamedreturns"},{"Name":"nosprintfhostport"},{"Name":"paralleltest"},{"Name":"perfsprint"},{"Name":"prealloc"},{"Name":"predeclared"},{"Name":"promlinter"},{"Name":"protogetter"},{"Name":"reassign"},{"Name":"recvcheck"},{"Name":"revive"},{"Name":"rowserrcheck"},{"Name":"sloglint"},{"Name":"sqlclosecheck"},{"Name":"spancheck"},{"Name":"staticcheck"},{"Name":"swaggo"},{"Name":"tagalign"},{"Name":"tagliatelle"},{"Name":"testableexamples"},{"Name":"testifylint"},{"Name":"testpackage"},{"Name":"thelper"},{"Name":"tparallel"},{"Name":"typecheck","Enabled":true},{"Name":"unconvert"},{"Name":"unparam"},{"Name":"unqueryvet"},{"Name":"unused"},{"Name":"usestdlibvars"},{"Name":"usetesting"},{"Name":"varnamelen"},{"Name":"wastedassign"},{"Name":"whitespace"},{"Name":"wrapcheck"},{"Name":"wsl"},{"Name":"wsl_v5"},{"Name":"zerologlint"},{"Name":"nolintlint"}]}}
+
+-- reports/report.sarif --
+{"version":"2.1.0","$schema":"https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.6.json","runs":[{"tool":{"driver":{"name":"golangci-lint"}},"results":[{"ruleId":"gosec","level":"error","message":{"text":"G304: Potential file inclusion via variable"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":16,"startColumn":9}}}]},{"ruleId":"gosec","level":"error","message":{"text":"G304: Potential file inclusion via variable"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go","index":0},"region":{"startLine":22,"startColumn":9}}}]}]}]}
+
+-- reports/report.tab --
+a.go:16:9  gosec  G304: Potential file inclusion via variable
+a.go:22:9  gosec  G304: Potential file inclusion via variable
+
+-- reports/report.xml --
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="a.go">
+    <error column="9" line="16" message="G304: Potential file inclusion via variable" severity="error" source="gosec"></error>
+    <error column="9" line="22" message="G304: Potential file inclusion via variable" severity="error" source="gosec"></error>
+  </file>
+</checkstyle>
+
+-- reports/teamcity.txt --
+##teamcity[inspectionType id='gosec' name='gosec' description='gosec' category='Golangci-lint reports']
+##teamcity[inspection typeId='gosec' message='G304: Potential file inclusion via variable' file='a.go' line='16' SEVERITY='ERROR']
+##teamcity[inspection typeId='gosec' message='G304: Potential file inclusion via variable' file='a.go' line='22' SEVERITY='ERROR']
+

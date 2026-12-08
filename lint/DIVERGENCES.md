@@ -264,3 +264,9 @@ An unknown flag and a path that does not exist exit 2 in vxlint, the status of e
 Status: open; not a regression.
 
 A run that loads no package, because its analyzers all read syntax only (`gochecknoinits` alone in a `.golangci.yml`) or because it runs vxlint's own rules under a `.vxlint.yml` or `vxc.yml`, does not see a load error that `go list` reports: two package names in one directory or a `C source files not allowed` package exit 0, and a malformed `//go:build` line next to a valid file exits 2. golangci-lint 2.15.0 reports each as a `typecheck` finding and exits 1. A run with a typed analyzer matches golangci-lint (`lint/app` `TestExitStatusMatchesGolangciLint`).
+
+## line-range-sources
+
+Status: matched for every linter golangci-lint 2.15.0 gives a line range; two edge cases left.
+
+golangci-lint shows the source lines of an issue's `LineRange` (every line, and no caret when there is more than one) and sets that range only for `dupl`, `gosec` (an issue on a node of several lines) and `revive` (every failure, to its end line; `exported` ends on its start line; a failure with no end line, such as `file-length-limit`, shows no source line). Every other linter, native ports and analyzers alike, shows its one line and a caret, as vxlint does. vxlint carries the same range for the hosted `dupl`, `gosec` and `revive` and for the issues a delegated golangci-lint reports, and prints it in text, json (`LineRange`, `SourceLines`) and junit-xml (`Details`) byte for byte. Guard: `lint/app` `TestMultiLineFindingsMatchGolangciLint`, recorded from golangci-lint 2.15.0. Left: a delegated issue whose `LineRange.From` is 0 prints its own line, as golangci-lint does, but the json report omits that `LineRange`; and a finding at line 0 prints `file:col` in the text header where golangci-lint prints `file:0:col`. Neither linter covered here reports either.

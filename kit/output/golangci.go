@@ -2,8 +2,8 @@ package output
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
-	"go/token"
 	"io"
 	"maps"
 	"slices"
@@ -30,15 +30,21 @@ const (
 // GolangciText prints the findings as golangci-lint's text printer does, then its stats footer when asked.
 func GolangciText(w io.Writer, found []port.Finding, o GolangciOptions, read func(string) ([]byte, error)) error {
 	bw := bufio.NewWriterSize(w, 64<<10)
-	sources := map[string][]string{}
+	source := GolangciSource(read)
 	stats := map[string]int{}
 	var line []byte
 	for _, f := range found {
 		name := o.Linter(f)
 		stats[name]++
 		line = appendHead(line[:0], f, name, o)
-		if src, ok := sourceLine(sources, f.Pos, read); o.IssuedLines && ok {
-			line = appendCaret(append(append(line, src...), '\n'), src, f.Pos.Column, o.Colors)
+		if o.IssuedLines {
+			src := source(f)
+			for _, l := range src {
+				line = append(append(line, l...), '\n')
+			}
+			if len(src) == 1 {
+				line = appendCaret(line, src[0], f.Pos.Column, o.Colors)
+			}
 		}
 		if _, err := bw.Write(line); err != nil {
 			return err
@@ -113,16 +119,33 @@ func appendCaret(line []byte, src string, column int, colors bool) []byte {
 	return append(line, "^\n"...)
 }
 
-func sourceLine(cache map[string][]string, pos token.Position, read func(string) ([]byte, error)) (string, bool) {
-	lines, seen := cache[pos.Filename]
-	if !seen {
-		if src, err := read(pos.Filename); err == nil {
-			lines = strings.Split(string(src), "\n")
+// GolangciSource returns the source lines golangci-lint 2.15.0 shows for a finding (its line range, else its line),
+// reading each file once and trimming carriage returns; nil when the file or a line is missing.
+func GolangciSource(read func(string) ([]byte, error)) func(port.Finding) []string {
+	files := map[string][][]byte{}
+	return func(f port.Finding) []string {
+		lines, seen := files[f.Pos.Filename]
+		if !seen {
+			if src, err := read(f.Pos.Filename); err == nil {
+				lines = bytes.Split(src, []byte("\n"))
+			}
+			files[f.Pos.Filename] = lines
 		}
-		cache[pos.Filename] = lines
+		if lines == nil {
+			return nil
+		}
+		from, to := f.Pos.Line, f.Pos.Line
+		if f.Lines.From != 0 {
+			from, to = f.Lines.From, f.Lines.To
+		}
+		var out []string
+		for n := from; n <= to; n++ {
+			i := max(n, 1) - 1
+			if n < 0 || i >= len(lines) {
+				return nil
+			}
+			out = append(out, string(bytes.Trim(lines[i], "\r")))
+		}
+		return out
 	}
-	if pos.Line < 1 || pos.Line > len(lines) {
-		return "", false
-	}
-	return strings.TrimSuffix(lines[pos.Line-1], "\r"), true
 }

@@ -17,6 +17,7 @@ import (
 	goversion "github.com/versatile-sh/vxc/lint/host/revive/internal/goversion"
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/config"
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
+	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/rule"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -221,11 +222,11 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 		if !pos.IsValid() {
 			continue
 		}
-		d := analysis.Diagnostic{Pos: pos, Message: f.RuleName + ": " + f.Failure}
-		if f.Position.Start.Column == 0 {
-			d.Category = typedapi.LineOnly
+		to := f.Position.End.Line
+		if f.RuleName == (&rule.ExportedRule{}).Name() {
+			to = f.Position.Start.Line
 		}
-		pass.Report(d)
+		pass.Report(analysis.Diagnostic{Pos: pos, Message: f.RuleName + ": " + f.Failure, Category: typedapi.LinesCategory(to, f.Position.Start.Column == 0)})
 	}
 	if internal != nil {
 		return nil, internal

@@ -121,3 +121,27 @@ func TestADelegatedV1ConfigNamingOnlyRemovedLintersRunsNothingDelegated(t *testi
 		t.Fatalf("want a clean run, got %v: %s", err, errOut.String())
 	}
 }
+
+func TestADelegatedIssueWithALineRangePrintsEveryLineOfIt(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.22\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [customlint]\n  settings:\n    custom:\n      customlint:\n        type: module\n",
+		"a.go":          "package m\n\nfunc F() {\n}\n",
+	})
+	bin := t.TempDir()
+	script := "#!/bin/sh\ncase \"$1\" in\n--version) echo 'golangci-lint has version 2.15.0 built with go1.27 from x'; exit 0;;\nesac\n" +
+		"echo '{\"Issues\":[{\"FromLinter\":\"customlint\",\"Text\":\"spans\",\"Pos\":{\"Filename\":\"a.go\",\"Line\":3,\"Column\":1},\"LineRange\":{\"From\":3,\"To\":4}}]}'\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	if err := app.Lint([]string{"-no-cache", "."}, &out, &errOut); !errors.Is(err, app.ErrFindings) {
+		t.Fatalf("want findings, got %v: %s", err, errOut.String())
+	}
+	if want := "a.go:3:1: spans (customlint)\nfunc F() {\n}\n"; !strings.HasPrefix(out.String(), want) {
+		t.Fatalf("got %q, want it to start with %q", out.String(), want)
+	}
+}
