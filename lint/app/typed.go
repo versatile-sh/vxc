@@ -23,6 +23,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/lint/coverage"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/service"
@@ -344,7 +345,7 @@ func goOutput(root, modRoot string, args, patterns []string, build buildFlags) (
 	if err != nil {
 		return nil, "", err
 	}
-	out, err := cmd.Output()
+	out, err := proc.Output(cmd)
 	return out, dir, err
 }
 
