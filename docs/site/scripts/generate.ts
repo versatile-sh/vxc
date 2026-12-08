@@ -484,6 +484,8 @@ page(
         "| `Nx, 95% CI [low, high]` | The ratio of the medians, and the range the true ratio falls in with 95% confidence |",
         "| `p` | How likely a difference this large is from noise alone (two-sided Mann–Whitney); below 0.05 counts |",
         "| A row with no ratio | Different work: context, not a speedup |",
+        "| Scope of the 100-repository run | 67 of 100 repositories carry a ratio: both tools did the same work there. The other 33 do not (27 differ in work done, 6 have no records); see [the 100-repository run](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |",
+        "| Noop inside the noise band | A rerun with no change whose ratio lies inside the A/A noise band is a tie, not a win |",
       ].join("\n"),
     ),
     ...benchOf(/^Verdicts$/),

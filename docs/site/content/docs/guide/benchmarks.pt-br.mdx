@@ -12,7 +12,7 @@ Todos os resultados abaixo foram medidos como descreve a [Metodologia de benchma
 
 Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM instalados (o kernel informa um MemTotal de cerca de 46 GiB por causa da memória reservada), Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
 
-{/* i18n-section:5705b3265450 */}
+{/* i18n-section:2ae1e1b73275 */}
 
 ## Como ler as tabelas
 
@@ -25,6 +25,8 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | `Nx, 95% CI [low, high]` | A razão das medianas e a faixa em que a razão verdadeira cai com 95% de confiança |
 | `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
 | Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
+| Escopo da execução de 100 repositórios | 67 de 100 repositórios trazem razão: nesses, as duas ferramentas fizeram o mesmo trabalho. Os outros 33 não (27 diferem no trabalho feito, 6 não têm registros); veja [a execução de 100 repositórios](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |
+| Noop dentro da faixa de ruído | Uma reexecução sem mudança cuja razão fica dentro da faixa de ruído A/A é um empate, não uma vitória |
 
 {/* i18n-section:6c92dbdf0d2f */}
 

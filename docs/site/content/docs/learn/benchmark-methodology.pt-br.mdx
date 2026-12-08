@@ -158,6 +158,16 @@ Cada execução é isolada da mesma forma:
 | Uma de cada vez | Um bloqueio de medição; uma execução que sobrepôs outro trabalho pesado é descartada e repetida | Dois benchmarks na mesma máquina se atrapalham |
 | Entradas fixadas | Cada corpus em um commit registrado; cada ferramenta em uma versão registrada | O resultado pode ser reproduzido |
 
+{/* i18n-section:721b222555ca */}
+
+## A execução de 100 repositórios: o que ela cobre
+
+A execução de CI em 100 repositórios Go públicos publica razões para 67 deles. Um repositório só conta quando as duas ferramentas fizeram o mesmo trabalho nele: os mesmos achados, conferidos antes de qualquer medição, e execuções pareadas suficientes no mesmo tipo de runner.
+
+Os outros 33 ficam fora das razões, sem serem escondidos: 27 diferem no trabalho feito e 6 não têm registros. Os motivos registrados para os 27 são que o golangci-lint reportou um diagnóstico de typecheck que a execução de aceitação não tratou como o mesmo trabalho (24 repositórios, incluindo pingcap/tidb), uma diferença nos diagnósticos normalizados entre as ferramentas (1), uma execução de paridade que falhou (1) e um veredito de paridade já registrado como conhecido (1). Os 6 sem registros não produziram resultado para nenhuma das ferramentas. Um repositório fora dos 67 não mostra razão, a mesma regra de uma linha sem razão em outras partes desta página.
+
+Um resultado do cenário `noop` (uma reexecução sem mudança, respondida pelo cache) é julgado contra a faixa de ruído A/A da sua ferramenta e métrica: a mesma ferramenta executada duas vezes no mesmo job, cujo maior desvio observado define a faixa, com piso de 5%. Uma razão de noop dentro da faixa é um empate, não uma vitória, seja qual for a sua mediana.
+
 {/* i18n-section:01b9181cfe16 */}
 
 ## Execuções e estatística

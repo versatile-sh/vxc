@@ -132,6 +132,14 @@ Each run is isolated the same way:
 | One at a time | A measurement lock; a run that overlapped other heavy work is discarded and repeated | Two benchmarks on one machine slow each other |
 | Pinned inputs | Each corpus at a recorded commit; each tool at a recorded version | The result can be reproduced |
 
+## The 100-repository run: what it covers
+
+The CI run on 100 public Go repositories publishes ratios for 67 of them. A repository counts only when both tools did the same work on it: the same findings, checked before any timing, and enough paired runs on the same runner type.
+
+The other 33 are out of the ratios, not hidden: 27 differ in the work done and 6 have no records. The reasons recorded for the 27 are that golangci-lint reported a typecheck diagnostic that the acceptance run did not treat as the same work (24 repositories, including pingcap/tidb), a normalized diagnostics difference between the tools (1), a parity run that failed (1) and a parity verdict already recorded as known (1). The 6 with no records produced no result for either tool. A repository outside the 67 shows no ratio, the same rule as a row with no ratio elsewhere on this page.
+
+A result of the `noop` scenario (a rerun with no change, answered from the cache) is judged against the A/A noise band of its tool and metric: the same tool run twice in one job, whose largest observed deviation sets the band, with a floor of 5%. A noop ratio inside the band is a tie, not a win, whatever its median says.
+
 ## Runs and statistics
 
 In plain words: run both tools many times, taking turns, so that a slow minute of the machine hits both. Report the middle run, because one slow run should not move the result. Give a range for the ratio rather than one number, and say whether the difference is larger than the noise.
