@@ -21,8 +21,6 @@ golines reformat-tags @base/delegated,@recorded/delegated #1381: vxlint delegate
 golines shorten-comments @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
 golines tab-len @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
 misspell extra-words_.correction @base/stderr=sha256:70769f53c17e #1407: vxlint prints the settings error in its own form, not golangci-lint's level=error line
-nolintlint allow-no-explanation_=gosimple @base/stderr=sha256:e3b0c44298fc #1407: vxlint does not warn about unknown linters in //nolint directives
-nolintlint allow-no-explanation_=stylecheck @base/stderr=sha256:e3b0c44298fc #1407: vxlint does not warn about unknown linters in //nolint directives
 spancheck extra-start-span-signatures_~null @recorded/stderr=sha256:456077655923 #1407: vxlint prints the std log warning and adds a line of its own
 spancheck extra-start-span-signatures_~null-first @recorded/stderr=sha256:456077655923 #1407: vxlint prints the std log warning and adds a line of its own
 testifylint disable-all @recorded/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
