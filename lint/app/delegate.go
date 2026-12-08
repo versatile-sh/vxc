@@ -94,7 +94,7 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 		}
 		return delegated{err: fmt.Errorf("%s enables %s, which vxlint does not run and golangci-lint is not installed to run; install it or pass -delegate=false", d.config, strings.Join(d.linters, ", "))}
 	}
-	out, err := exec.CommandContext(ctx, bin, "--version").Output()
+	out, err := proc.Output(exec.CommandContext(ctx, bin, "--version"))
 	m := golangciVersion().FindSubmatch(out)
 	if err != nil {
 		return fail(fmt.Errorf("cannot read its version: %w", err))
@@ -271,7 +271,7 @@ func decodeIssues(r io.Reader, emit func(golangciIssue)) error {
 func knownLinters(ctx context.Context, bin string, linters []string) ([]string, error) {
 	known := map[string]bool{}
 	for _, kind := range []string{"linters", "formatters"} {
-		out, err := exec.CommandContext(ctx, bin, kind, "--json", "--no-config").Output()
+		out, err := proc.Output(exec.CommandContext(ctx, bin, kind, "--json", "--no-config"))
 		if err != nil {
 			return nil, fmt.Errorf("listing its %s: %w", kind, err)
 		}
@@ -317,7 +317,7 @@ func renamedLinter(ctx context.Context, bin, name string) ([]string, error) {
 	}
 	cmd := exec.CommandContext(ctx, bin, "migrate", "-c", tmp, "--skip-validation")
 	cmd.Dir = dir
-	if out, err := cmd.CombinedOutput(); err != nil {
+	if out, err := proc.CombinedOutput(cmd); err != nil {
 		return nil, fmt.Errorf("translating %s to version 2: %w: %s", name, err, bytes.TrimSpace(out))
 	}
 	cfg, err := migrate.Read(tmp)
@@ -362,7 +362,7 @@ func delegateSource(ctx context.Context, bin, config string, v2 bool) (map[strin
 	}
 	cmd := exec.CommandContext(ctx, bin, "migrate", "-c", tmp, "--skip-validation")
 	cmd.Dir = dir
-	if out, err := cmd.CombinedOutput(); err != nil {
+	if out, err := proc.CombinedOutput(cmd); err != nil {
 		return nil, false, fmt.Errorf("converting %s to version 2: %w: %s", config, err, bytes.TrimSpace(out))
 	}
 	cfg, err = migrate.Read(tmp)

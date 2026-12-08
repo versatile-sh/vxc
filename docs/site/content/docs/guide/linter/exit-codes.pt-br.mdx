@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:c1adeeef9fad */}
+{/* i18n-section:903eae6b5092 */}
 
 | Código de saída | Significado |
 |---|---|
@@ -14,7 +14,7 @@ source: "docs/configuration.md"
 | 1 | Pelo menos um achado de severidade `error`, ou mais avisos do que `-max-warnings N` (quando N é 0 ou mais), e nenhuma falha |
 | 2 | Uma falha, quaisquer que sejam os achados: veja abaixo |
 | 3 | Um erro numa configuração do golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`), como o golangci-lint 2.15.0 sai: veja abaixo; ou uma configuração de um linter hospedado que ele recusa (`gocritic`, `forbidigo`), informada pela própria execução |
-| 4 | A execução demorou mais que `-timeout` ou que o `run.timeout` de uma configuração do golangci-lint que ele lê, como o golangci-lint 2.15.0 sai: nada na saída padrão, `Timeout exceeded: try increasing it by passing --timeout option` no stderr; o padrão é sem limite |
+| 4 | A execução demorou mais que `-timeout` ou que o `run.timeout` de uma configuração do golangci-lint que ele lê, como o golangci-lint 2.15.0 sai: nada na saída padrão, `Timeout exceeded: try increasing it by passing --timeout option` no stderr, e os filhos golangci-lint e `go` da execução são mortos com todos os descendentes no Linux e no macOS; o padrão é sem limite |
 | 5 | Nenhum arquivo Go para analisar: nenhum sob o diretório, ou todos excluídos por restrições de build (veja `-tags`), como o golangci-lint 2.15.0 sai; com uma configuração do golangci-lint ou sem configuração, a saída de erro traz a linha do golangci-lint, ``level=error msg="Running error: context loading failed: no go files to analyze: running `go mod tidy` may solve the problem"`` |
 | 7 | Uma configuração de `revive` que o golangci-lint 2.15.0 recusa (uma regra desconhecida, um argumento que a regra não consegue ler), como ele sai; ou uma execução tipada com um erro de carga sem posição num pacote sem arquivo Go onde colocá-lo, registrado como `typechecking error: ...` na saída de erro, com `0 issues.` na saída padrão |
 

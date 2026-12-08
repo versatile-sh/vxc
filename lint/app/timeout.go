@@ -6,6 +6,8 @@ import (
 	"flag"
 	"io"
 	"time"
+
+	"github.com/versatile-sh/vxc/kit/proc"
 )
 
 const timeoutStatus = 4
@@ -38,9 +40,11 @@ func guarded(limit time.Duration, out, errOut io.Writer, run func(out, errOut io
 	select {
 	case err = <-done:
 		if time.Since(start) >= limit {
+			proc.KillAll()
 			return configError{err: errTimeout, code: timeoutStatus}
 		}
 	case <-timer.C:
+		proc.KillAll()
 		return configError{err: errTimeout, code: timeoutStatus}
 	}
 	_, _ = errOut.Write(e.Bytes())

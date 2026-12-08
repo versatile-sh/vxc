@@ -1,8 +1,10 @@
-// Package proc keeps the processes vxc starts from outliving it: the kernel kills them when vxc dies, and an interrupted
-// or cancelled run kills each with all its descendants.
+// Package proc keeps the processes vxc starts from outliving it: on Linux the kernel kills them when vxc dies, on every unix
+// each runs in its own process group, and an interrupted, cancelled or timed-out run kills each with all its descendants.
 package proc
 
 import (
+	"bytes"
+	"errors"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -46,6 +48,43 @@ func Kill(cmd *exec.Cmd) error {
 	return cmd.Process.Kill()
 }
 
+// KillAll kills every started process that has not been released, each with all its descendants.
+func KillAll() {
+	mu.Lock()
+	procs := make([]*os.Process, 0, len(live))
+	for p := range live {
+		procs = append(procs, p)
+	}
+	mu.Unlock()
+	for _, p := range procs {
+		killDescendants(p.Pid)
+		_ = p.Kill()
+	}
+}
+
+// Output is cmd.Output with Start's guarantees.
+func Output(cmd *exec.Cmd) ([]byte, error) {
+	var out, stderr bytes.Buffer
+	cmd.Stdout = &out
+	capture := cmd.Stderr == nil
+	if capture {
+		cmd.Stderr = &stderr
+	}
+	err := Run(cmd)
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok && capture {
+		ee.Stderr = stderr.Bytes()
+	}
+	return out.Bytes(), err
+}
+
+// CombinedOutput is cmd.CombinedOutput with Start's guarantees.
+func CombinedOutput(cmd *exec.Cmd) ([]byte, error) {
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	err := Run(cmd)
+	return out.Bytes(), err
+}
+
 // Run is cmd.Run with Start's guarantees.
 func Run(cmd *exec.Cmd) error {
 	release, err := Start(cmd)
@@ -87,19 +126,12 @@ func Reap() {
 		go func() {
 			sig := <-ch
 			mu.Lock()
-			procs := make([]*os.Process, 0, len(live))
-			for p := range live {
-				procs = append(procs, p)
-			}
 			fns := make([]func(), 0, len(cleanups))
 			for f := range cleanups {
 				fns = append(fns, *f)
 			}
 			mu.Unlock()
-			for _, p := range procs {
-				killDescendants(p.Pid)
-				_ = p.Kill()
-			}
+			KillAll()
 			for _, f := range fns {
 				f()
 			}
