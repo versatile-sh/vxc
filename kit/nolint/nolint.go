@@ -39,8 +39,9 @@ func read(comment string) (list string, bare, ok bool) {
 }
 
 type name struct {
-	raw   string
-	rules []string
+	raw     string
+	rules   []string
+	unknown bool
 }
 
 type entry struct {
@@ -365,6 +366,9 @@ func (e *entry) matches(rule string) (match, bool) {
 			m.all = true
 			continue
 		}
+		if n.unknown {
+			continue
+		}
 		if strings.EqualFold(n.raw, rule) {
 			m.names = append(m.names, i)
 			continue
@@ -377,6 +381,39 @@ func (e *entry) matches(rule string) (match, bool) {
 		}
 	}
 	return m, m.all || len(m.names) > 0
+}
+
+// Restrict makes every name that known rejects, lowercased, match no finding and never count as unused, as golangci-lint
+// treats a name its linter database does not hold: a nolint directive naming no-init then keeps the gochecknoinits finding.
+func (x *Index) Restrict(known func(name string) bool) {
+	for _, e := range x.entries {
+		for i, n := range e.names {
+			if l := strings.ToLower(n.raw); l != "all" && !known(l) {
+				e.names[i].unknown, e.names[i].rules = true, nil
+			}
+		}
+	}
+}
+
+// Unknown returns the sorted, lowercased names Restrict rejected, as the golangci-lint filter collects them: a list that
+// starts with all adds none, and a later all resets every name seen so far (reset), so names follow the last reset.
+func (x *Index) Unknown() (names []string, reset bool) {
+	for _, e := range x.entries {
+		if !e.filtered || strings.HasPrefix(strings.TrimLeft(e.text, "/ "), "nolint:all") {
+			continue
+		}
+		for _, n := range e.names {
+			if strings.EqualFold(n.raw, "all") {
+				names, reset = names[:0], true
+				break
+			}
+			if n.unknown {
+				names = append(names, strings.ToLower(n.raw))
+			}
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names), reset
 }
 
 var mark, slashes = []byte("nolint"), []byte("//")

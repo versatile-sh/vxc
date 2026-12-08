@@ -116,20 +116,21 @@ func filterFile(cfg *rules.Config, root, cwd, file string, list []port.Finding, 
 	}
 	var perr error
 	list = severities(cfg, rel, file, nil, levelled(cfg, rel, dropExcluded(cfg, rel, file, nil, list)))
-	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && filepath.Base(file) != "go.mod" && (judging(cfg) && bytes.Contains(src, []byte("nolint")) || nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) })) {
+	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && filepath.Base(file) != "go.mod" && ((judging(cfg) || led.known != nil) && bytes.Contains(src, []byte("nolint")) || nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) })) {
 		idx := led.index(file)
 		if idx == nil {
 			fset := token.NewFileSet()
 			af, err := parser.ParseFile(fset, file, src, parser.ParseComments|parser.SkipObjectResolution)
 			if err == nil {
 				idx = nolint.ParseSource(fset, af, src)
+				led.restrict(idx)
 				led.put(file, display(root, cwd, file), src, idx)
 			} else {
 				perr = err
 			}
 		}
 		if idx != nil {
-			list = idx.Suppress(list)
+			list = withUnknown(idx.Suppress(list), idx, file, len(list) > 0)
 		}
 	}
 	for i := range list {

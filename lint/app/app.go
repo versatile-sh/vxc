@@ -241,7 +241,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	feed := walk.feed(excluded, kept, &found)
 	build := golang.NewBuild(buildTags, os.Environ())
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
-	led := newLedger()
+	led := newLedger(nolintNames(deleg))
 	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint, led)
 	delegated := startDelegate(context.Background(), deleg, root, errOut)
 	formatted := startFormat(t.Format, deleg, root)
@@ -251,7 +251,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {
 		var results *cache.Run
 		if resultCache(*noCache, cfg) {
-			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, judged: judged, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
+			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, judged: judged, golangciNolint: deleg != nil, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
 		}
 		var clock port.Clock
 		if *timings {
@@ -323,6 +323,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		res.Findings = append(res.Findings, more...)
 		port.SortFindings(res.Findings)
 	}
+	res.Findings = takeUnknown(res.Findings, errOut)
 	var logged []string
 	var dropped bool
 	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, analyzerErrs: typedOut.AnalyzerErrors, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, noTests: cfg.ExcludesTests(), broken: typedOut.Broken, cacheDir: tf.cacheDir, noCache: *noCache}, errOut)

@@ -245,13 +245,18 @@ func claims() []claim {
 				t.Fatalf("other line: %q %v", out, err)
 			}
 		}},
-		{doc, "When a project also runs golangci-lint, write golangci-lint linter names (`//nolint:gochecknoinits`, not `//nolint:no-init`): golangci-lint warns \"unknown linters\" for a vxlint rule id and keeps the finding, while vxlint reads both.", func(t *testing.T) {
+		{doc, "Under a `vxc.yml` or `.vxlint.yml`, vxlint reads both kinds of name. When a `.golangci.yml` drives the run, only golangci-lint linter names count, as in golangci-lint 2.15.0: `//nolint:no-init`, like any name golangci-lint does not know (`//nolint:printf`, `//nolint:S1003`), silences nothing", func(t *testing.T) {
 			t.Helper()
 			for _, name := range []string{"gochecknoinits", "no-init"} {
 				dir := t.TempDir()
-				write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nfunc init() {} //nolint:" + name + "\n"})
+				write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {no-init: error}\n", "a.go": "package m\n\nfunc init() {} //nolint:" + name + "\n"})
 				if out, _, err := lintIn(dir, "-rules", "no-init"); err != nil || out != "" {
-					t.Fatalf("%s: got %q %v", name, out, err)
+					t.Fatalf("%s under .vxlint.yml: got %q %v", name, out, err)
+				}
+				write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"})
+				out, errOut, err := lintIn(dir)
+				if kept := found(err) && strings.Contains(out, "a.go:3:1"); kept != (name == "no-init") || strings.Contains(errOut, "unknown linters") != (name == "no-init") {
+					t.Fatalf("%s under .golangci.yml: got %q %q %v", name, out, errOut, err)
 				}
 			}
 		}},

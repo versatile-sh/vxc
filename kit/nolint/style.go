@@ -74,6 +74,27 @@ func (x *Index) Judge(o Options, active func(linter string) bool, complete bool)
 	return x.visible(out)
 }
 
+// Candidates reports whether nolintlint with o raises an issue that makes the golangci-lint nolint filter read the file:
+// a misplaced, malformed or style issue, or an unused candidate for a bare directive or an enabled linter (active).
+func (x *Index) Candidates(o Options, active func(linter string) bool) bool {
+	for _, e := range x.entries {
+		if !e.lint {
+			continue
+		}
+		all := e.bare || len(e.names) > 0 && strings.HasPrefix(e.names[0].raw, "all")
+		if e.blanks != "" || e.malformed || o.RequireSpecific && all || o.RequireExplanation && !e.explained && !exempt(e, o.AllowNoExplanation) {
+			return true
+		}
+		if o.AllowUnused {
+			continue
+		}
+		if all || slices.ContainsFunc(e.names, func(n name) bool { return !n.unknown && n.raw == strings.ToLower(n.raw) && active(n.raw) }) {
+			return true
+		}
+	}
+	return false
+}
+
 func (x *Index) visible(found []port.Finding) []port.Finding {
 	kept := found[:0:0]
 	for _, f := range found {
@@ -102,7 +123,7 @@ func (x *Index) unused(e *entry, ranges map[*entry]span, active func(string) boo
 		return out
 	}
 	for i, n := range e.names {
-		if n.raw != strings.ToLower(n.raw) || (n.raw == "nolintlint" && !e.all) || n.raw == "all" || e.usedName[i] || !active(n.raw) || x.immune(e, ranges, n.raw) {
+		if n.unknown || n.raw != strings.ToLower(n.raw) || (n.raw == "nolintlint" && !e.all) || n.raw == "all" || e.usedName[i] || !active(n.raw) || x.immune(e, ranges, n.raw) {
 			continue
 		}
 		out = append(out, "directive `"+e.text+"` is unused for linter \""+n.raw+"\"")
