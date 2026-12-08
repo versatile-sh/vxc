@@ -15,7 +15,7 @@ import (
 func (p *plan) run(d *doc, m map[string]any, source string) int {
 	run := d.obj(m, "run")
 	code := looseInt(d, run, "run", "issues-exit-code", 1)
-	looseInt(d, run, "run", "concurrency", 0)
+	p.concurrency = looseInt(d, run, "run", "concurrency", 0)
 	p.timeout = checkTimeout(d, run)
 	checkChoice(d, run, "modules-download-mode", "invalid modules download path %s, only (mod|readonly|vendor) allowed", "mod", "readonly", "vendor")
 	p.mod = d.str(run, "modules-download-mode")

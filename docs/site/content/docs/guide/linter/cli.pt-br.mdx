@@ -6,17 +6,20 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:681a722b8b85 */}
+{/* i18n-section:fc9590235c3d */}
 
 ```text
-usage: vxlint [flags] [dir]
+usage: vxlint [run] [flags] [dir]
 ```
 
 `dir` usa por padrão a pasta atual. A execução cobre os arquivos que `go list ./...` veria sob ela, em relação ao `go.mod` mais próximo.
 
 | Flag | Argumento | O que faz |
 |---|---|---|
+| `-build-tags` | `value` | as build tags do golangci-lint, separadas por vírgula, repetível; somadas ao -tags |
+| `-c` | `value` | o nome do golangci-lint para -config |
 | `-cache-dir` | `string` | diretório do cache do vxc, resultados em lint/ e pacotes tipados em typed/ (padrão: vxc sob o diretório de cache do usuário) |
+| `-concurrency` | `value` | o nome do golangci-lint para -workers |
 | `-config` | `string` | caminho do .vxlint.yml, ou de um vxc.yml cuja seção lint: usar (padrão: a seção lint: do vxc.yml mais próximo, senão o .vxlint.yml mais próximo, ambos procurados até a raiz do módulo, senão um .golangci.yml) |
 | `-count` |  | imprime apenas os totais |
 | `-daemon` |  | o mesmo que -typed-engine daemon |
@@ -26,6 +29,7 @@ usage: vxlint [flags] [dir]
 | `-format` | `string` | text, json, sarif, github (padrão "text") |
 | `-full-parse` |  | analisa cada corpo de função para dentro da árvore, mesmo quando nenhuma regra o lê; erros de sintaxe nos corpos são reportados de qualquer modo |
 | `-ignore-nolint` |  | reporta o que as diretivas //nolint silenciariam, para comparar com ferramentas que não as leem |
+| `-j` | `value` | o nome do golangci-lint para -workers |
 | `-loader` | `string` | como a camada tipada lista os pacotes: kit (o loader próprio do vxc, recorrendo ao go list para o que ele não suporta) ou go-list (padrão "kit") |
 | `-max-issues-per-linter` | `int` | mantém no máximo este número de achados por linter, como o golangci-lint faz; 0 mantém todos; prevalece sobre max-issues-per-linter de uma configuração do golangci-lint lida (padrão: a configuração, senão todos os achados) (padrão -1) |
 | `-max-same-issues` | `int` | mantém no máximo este número de achados com o mesmo texto, como o golangci-lint faz; 0 mantém todos; prevalece sobre max-same-issues de uma configuração do golangci-lint lida (padrão: a configuração, senão todos os achados) (padrão -1) |
@@ -48,9 +52,39 @@ usage: vxlint [flags] [dir]
 | `-typed-off` | `string` | alavancas do motor a desligar, separadas por vírgula, para medição: critical-path, cutoff, list-cache, memory-budget, native, prefilter, scoped-facts, shared-imports, signature-deps, vendor-deps; native:\<check\> roda uma verificação portada do staticcheck no analisador hospedado |
 | `-uniq-by-line` |  | mantém um achado por arquivo e linha, como o golangci-lint faz; -uniq-by-line=false reporta todos os achados (padrão true) |
 | `-whole-files` |  | com uma flag -new, reporta achados em qualquer lugar de um arquivo alterado |
+| `-verbose` |  | aceita em linhas de comando do golangci-lint; não muda nada |
 | `-workers` | `int` | workers paralelos (padrão GOMAXPROCS) |
 
-As flags vão antes de `dir`. No máximo um `dir`: um segundo argumento é erro.
+As flags vão antes ou depois de `dir`. Vários caminhos são lidos como aquele que contém todos os outros; caminhos que não formam uma árvore são erro.
+
+{/* i18n-section:a622f1e8be6c */}
+
+## Vindo do golangci-lint
+
+As linhas de comando de um job de CI do golangci-lint rodam sem mudanças: um `run` no início é aceito e não faz nada, as flags podem vir antes ou depois dos caminhos, e os nomes do golangci-lint das flags que o vxlint tem equivalem às dele. `run` é sempre lido como o subcomando, como o golangci-lint o lê: `vxlint run` analisa a pasta atual, e uma pasta chamada `run` é analisada com `vxlint ./run` ou `vxlint run run`. Qualquer outra flag do golangci-lint para a execução com uma linha e exit 2: `vxlint: flag --fix of golangci-lint is not supported; see` esta tabela.
+
+| Linha de comando do golangci-lint | vxlint | Status |
+|---|---|---|
+| `golangci-lint run`, `run ./...`, `run .` | `vxlint` | Funciona como está |
+| `run ./pkg/...` | `vxlint ./pkg` | Funciona como está |
+| `run ./pkg` | `vxlint ./pkg` | Funciona, mas analisa também as subpastas de `pkg`: o vxlint é sempre recursivo, o golangci-lint analisa só aquele pacote |
+| `run ./... ./cmd/...` | `vxlint` | Funciona como está: vários caminhos são lidos como aquele que contém os outros |
+| `run ./cmd/... ./pkg/...` | `vxlint ./cmd`, depois `vxlint ./pkg`, ou `vxlint` | Não suportado: caminhos que não formam uma árvore são erro |
+| `-c path`, `--config path` | `-config path` | Alias |
+| `--no-config` | `-no-config` | Funciona como está |
+| `--timeout 5m` | `-timeout 5m` | Funciona como está, exit 4 quando estoura |
+| `--build-tags a,b` | `-tags a,b` | Alias; repetida, as listas se somam |
+| `-j 4`, `--concurrency 4`, `run.concurrency` | `-workers 4` | Alias; os achados nunca mudam com ele |
+| `-n`, `--new`, `--new-from-rev REV`, `--new-from-merge-base REV`, `--new-from-patch PATH`, `--whole-files` | os mesmos nomes | Funciona como está (`-n` é alias de `-new`) |
+| `--max-issues-per-linter`, `--max-same-issues`, `--uniq-by-line` | os mesmos nomes | Funciona como está |
+| `-v`, `--verbose` | nada | Alias: aceita, não imprime nada a mais |
+| `--fix` | `vxfmt -w` para os formatadores | Não suportado: o vxlint nunca reescreve arquivos |
+| `-E`, `-D`, `--enable-only`, `--default`, `--fast-only` | `linters` do `.golangci.yml`, ou `-rules` e `-typed` | Não suportado |
+| `--out-format` (v1), `--output.json.path stdout`, outros `--output.*` | `-format text`, `json`, `sarif` ou `github` | Não suportado |
+| `--issues-exit-code`, `--tests`, `--path-prefix`, `--path-mode`, `--modules-download-mode` | as chaves `run.` e `output.` de mesmo nome no `.golangci.yml`, que o vxlint lê | Não suportado como flag |
+| `golangci-lint linters` | [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md) | Não suportado |
+| `golangci-lint config verify` | `vxlint -explain-config`; um erro de config sai com 3, como no golangci-lint | Não suportado |
+| `golangci-lint migrate`, `fmt` | `vxlint migrate` (escreve um `.vxlint.yml`), `vxfmt` | Comandos diferentes |
 
 {/* i18n-section:33adb5eaacf2 */}
 

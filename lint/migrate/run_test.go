@@ -108,6 +108,19 @@ func TestRunTimeoutDecodesAsGolangciLint(t *testing.T) {
 	}
 }
 
+func TestRunConcurrencyIsReadAsGolangciLintReadsIt(t *testing.T) {
+	for value, want := range map[string]int{"": 0, "4": 4, `"6"`: 6, "true": 1, "0": 0} {
+		body := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"
+		if value != "" {
+			body += "run:\n  concurrency: " + value + "\n"
+		}
+		res, err := golangciIn(t, body)
+		if err != nil || res.Concurrency != want {
+			t.Errorf("concurrency %s: %v, %v; want %v", value, res.Concurrency, err, want)
+		}
+	}
+}
+
 func TestMigrateReportsAnIssuesExitCodeItCannotWrite(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte("version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: 0\n"), 0o600); err != nil {

@@ -76,6 +76,13 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 	if len(args) > 0 && args[0] == "cache" {
 		return cacheCommand(args[1:], out, errOut)
 	}
+	if len(args) > 0 && args[0] == "run" {
+		args = args[1:]
+	}
+	return t.lintArgs(args, out, errOut, timed)
+}
+
+func (t Tool) lintArgs(args []string, out, errOut io.Writer, timed bool) error {
 	var held syncBuffer
 	err := t.lintOnce(args, out, &held, timed, true)
 	if errors.Is(err, errRerunFull) {
@@ -137,23 +144,25 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory)")
 	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
 	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", ")+"; "+typedapi.HostedPrefix+"<check> runs one ported staticcheck check on its hosted analyzer")
+	golangciAliases(fs)
 	fs.Usage = func() {
-		fmt.Fprintln(errOut, "usage: vxlint [flags] [dir]")
+		fmt.Fprintln(fs.Output(), "usage: vxlint [run] [flags] [dir]")
 		fs.PrintDefaults()
 	}
-	if err := fs.Parse(args); err != nil {
+	paths, err := parseLint(fs, args, errOut)
+	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
 		return err
 	}
-	if fs.NArg() > 1 {
-		return fmt.Errorf("expected at most one directory, got %d arguments", fs.NArg())
-	}
 	if !slices.Contains(output.Formats, *format) {
 		return fmt.Errorf("unknown format %q; known formats: %s", *format, strings.Join(output.Formats, ", "))
 	}
-	root := dirArg(fs)
+	root, err := lintRoot(paths)
+	if err != nil {
+		return err
+	}
 	if _, err := os.Stat(root); err != nil {
 		return err
 	}
@@ -167,8 +176,9 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if err != nil {
 		return err
 	}
+	*workers = configuredWorkers(fs, *workers, deleg)
 	if limit := runTimeout(fs, *timeout, deleg, timed); limit > 0 {
-		return guarded(limit, out, errOut, func(o, e io.Writer) error { return t.lint(args, o, e, true) })
+		return guarded(limit, out, errOut, func(o, e io.Writer) error { return t.lintArgs(args, o, e, true) })
 	}
 	t.pinYear(cfg)
 	if err := applyMemory(cfg); err != nil {
@@ -427,20 +437,6 @@ func capPerLinter(findings []port.Finding, cfg *rules.Config, override int) []po
 		return findings
 	}
 	return port.CapPerLinter(findings, limit, packageVariants())
-}
-
-func dirArg(fs *flag.FlagSet) string {
-	if fs.NArg() == 0 {
-		return "."
-	}
-	arg := fs.Arg(0)
-	if arg == "..." {
-		return "."
-	}
-	if dir, ok := strings.CutSuffix(arg, "/..."); ok && dir != "" {
-		return dir
-	}
-	return arg
 }
 
 func analyzerNames(as []typedapi.Entry) []string {

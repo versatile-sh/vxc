@@ -169,7 +169,7 @@ func throughResult(dir string, res *migrate.Result, native Reproduced, defaults 
 	if err == nil && !defaults {
 		err = migrate.WatchUnused(cfg, src, res)
 	}
-	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base, mod: res.Mod}, err
+	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, concurrency: res.Concurrency, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base, mod: res.Mod}, err
 }
 
 func reportNotApplied(w io.Writer, src string, items []migrate.Item) {

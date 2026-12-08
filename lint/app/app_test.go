@@ -151,8 +151,7 @@ func TestLintHelpSucceedsAndExtraArgumentsFail(t *testing.T) {
 	if err := app.Lint([]string{"-h"}, &bytes.Buffer{}, &errOut); err != nil || !strings.Contains(errOut.String(), "usage: vxlint") {
 		t.Fatalf("-h: err=%v usage=%q", err, errOut.String())
 	}
-	dir := module(t)
-	if err := app.Lint([]string{dir, dir}, &bytes.Buffer{}, &bytes.Buffer{}); err == nil || errors.Is(err, app.ErrFindings) {
+	if err := app.Lint([]string{module(t), module(t)}, &bytes.Buffer{}, &bytes.Buffer{}); err == nil || errors.Is(err, app.ErrFindings) {
 		t.Fatalf("two directories: %v", err)
 	}
 }

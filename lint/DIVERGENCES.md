@@ -242,3 +242,7 @@ golangci-lint 2.15.0 prints a TOML local date-time in a decoding message with it
 Status: deterministic on both sides, an exotic case; pinned.
 
 A version 1 config with a literal dotted root key, such as `run.tests: nope`, is refused by `golangci-lint migrate` 2.15.0 through its v1 JSON Schema; `golangci-lint migrate --skip-validation` accepts it and the migrated file runs clean. vxlint, vxfmt and `vxc migrate` decode the dotted key as viper does for version 2 and refuse it with the boolean decode error, exit 3. The guard pins the `--skip-validation` path. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
+
+## golangci-cli-paths
+
+A path argument is always walked recursively: `vxlint ./pkg` lints `pkg` and its sub-folders, where `golangci-lint run ./pkg` lints only the package in `pkg` and `./pkg/...` the whole tree. Several path arguments are read as the one that holds all the others (`./... ./cmd/...` is `.`); paths that are not one tree, such as `./cmd/... ./pkg/...`, exit 2 with a message naming the workaround, where golangci-lint lints both. Pinned by `lint/app/golangcicli_test.go`.
