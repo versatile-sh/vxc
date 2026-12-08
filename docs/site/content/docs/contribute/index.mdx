@@ -1,6 +1,6 @@
 ---
 title: "Contributing"
-description: "The toolchain, the checks a change passes, the commit style and how a pull request is merged."
+description: "The toolchain, the check every change passes, the code rules and how a pull request is merged."
 source: "CONTRIBUTING.md"
 ---
 
@@ -41,7 +41,7 @@ corpus lives behind a build tag and fails, never skips, when its input is missin
 - No inline comments. Every exported symbol has a doc comment of at most two lines, kept current.
 - No wall-clock reads outside `app/`, `cmd/` and tests: take a `kit/port.Clock`.
 - No `context.Background` outside `app/` and `cmd/`.
-- Dependencies point inward: see the layout table in [ARCHITECTURE.md](https://github.com/versatile-sh/vxc/blob/main/ARCHITECTURE.md).
+- Dependencies point inward: see the layout table in [ARCHITECTURE.md](/docs/learn/architecture).
 - Output that must match a peer tool (golangci-lint, gofmt, gofumpt) is compared byte for byte; a deliberate difference
   is listed in the tool's `DIVERGENCES.md`.
 
@@ -60,13 +60,13 @@ Checklist:
 - [ ] `mise run check` passes locally.
 - [ ] A fix ships the test that fails without it.
 - [ ] A change that claims a speedup carries before and after numbers measured as
-      [docs/benchmarks/methodology.md](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md) describes.
+      [docs/benchmarks/methodology.md](/docs/learn/benchmark-methodology) describes.
 - [ ] User-visible changes add a fragment under `changes/` (below); docs follow behaviour.
 - [ ] No secrets, personal paths or host names in the diff.
 
 ## Changelog fragments
 
-A pull request adds one fragment, `changes/<topic>.md`, instead of editing [CHANGELOG.md](https://github.com/versatile-sh/vxc/blob/main/CHANGELOG.md):
+A pull request adds one fragment, `changes/<topic>.md`, instead of editing [CHANGELOG.md](/docs/guide/releases):
 
 ```markdown
 ---
@@ -92,4 +92,4 @@ when a linked module carries another licence. Code copied from another project k
 
 ## Security
 
-Do not open a public issue for a vulnerability; follow [SECURITY.md](https://github.com/versatile-sh/vxc/blob/main/SECURITY.md).
+Do not open a public issue for a vulnerability; follow [SECURITY.md](/docs/contribute/security).

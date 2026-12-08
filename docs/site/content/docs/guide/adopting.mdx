@@ -92,7 +92,7 @@ The proof for each tool, with the scenario counts, is on [Conformance](/docs/lea
 - Pin an exact version in CI and in the pre-commit hook, so a new rule never reaches a build by itself, and move it in a pull request like any other dependency.
 - The code you lint can declare any `go` version; only building the tools needs Go 1.27.3, which `go install` fetches by itself (`GOTOOLCHAIN=auto`).
 
-Until the first release after v0.3.0, the current behaviour described on this site comes from `main`; pin a commit if you adopt before then.
+Until v0.1.0 is released, the current behaviour described on this site comes from `main`; pin a commit if you adopt before then.
 
 ## Support
 

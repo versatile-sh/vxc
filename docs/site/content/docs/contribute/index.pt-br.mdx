@@ -4,7 +4,13 @@ description: "O toolchain, as checagens de cada mudança, o estilo de commit e c
 source: "CONTRIBUTING.md"
 ---
 
+{/* i18n-meta:e23f723a4747 */}
+
+{/* i18n-section:49f26526cbe4 */}
+
 Obrigado por ajudar. Este guia cobre o toolchain, as checagens que uma mudança passa, o estilo de commit e como um pull request é mergeado. Ao participar, você concorda com o [Código de Conduta](https://github.com/versatile-sh/vxc/blob/main/CODE_OF_CONDUCT.md).
+
+{/* i18n-section:3d2a8f4584f1 */}
 
 ## Toolchain
 
@@ -16,6 +22,8 @@ lefthook install
 ```
 
 `lefthook install` liga os hooks de `lefthook.yml`: formatação e lint rápido antes do commit, a checagem completa antes do push.
+
+{/* i18n-section:34458caa64ac */}
 
 ## Build, testes e lint
 
@@ -31,6 +39,8 @@ lefthook install
 
 Durante o trabalho, rode um pacote só, por exemplo `cd lint && go test ./rules/...`. Um teste que precisa de uma ferramenta externa ou de um corpus fica atrás de uma build tag e falha, nunca pula, quando a entrada falta.
 
+{/* i18n-section:37956fd40928 */}
+
 ## Estilo de código
 
 - Sem comentários inline. Todo símbolo exportado tem um doc comment de no máximo duas linhas, sempre atual.
@@ -39,9 +49,13 @@ Durante o trabalho, rode um pacote só, por exemplo `cd lint && go test ./rules/
 - As dependências apontam para dentro: veja a tabela de camadas em [ARCHITECTURE.md](https://github.com/versatile-sh/vxc/blob/main/ARCHITECTURE.md).
 - Saída que precisa bater com uma ferramenta de referência (golangci-lint, gofmt, gofumpt) é comparada byte a byte; uma diferença deliberada fica listada no `DIVERGENCES.md` da ferramenta.
 
+{/* i18n-section:ca62ea11c651 */}
+
 ## Commits
 
 Use [Conventional Commits](https://www.conventionalcommits.org): `type(scope): resumo`, no imperativo, com no máximo 72 caracteres, sendo `type` um de `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`. Um assunto por commit, e todo commit compila.
+
+{/* i18n-section:425a36bec7b0 */}
 
 ## Pull requests
 
@@ -53,13 +67,19 @@ Abra o pull request contra a `main`. Ele é mergeado com um merge commit quando 
 - [ ] Mudanças visíveis ao usuário adicionam um fragmento em `changes/`; a documentação acompanha o comportamento.
 - [ ] Nenhum segredo, caminho pessoal ou nome de host no diff.
 
+{/* i18n-section:0ad69e5585a8 */}
+
 ## Fragmentos de changelog
 
 Um pull request adiciona um fragmento, `changes/<tema>.md`, em vez de editar o [CHANGELOG.md](https://github.com/versatile-sh/vxc/blob/main/CHANGELOG.md). `section` é `Added`, `Changed`, `Removed` ou `Fixed`, com uma seção `## en` e uma `## pt-br`. `mise run changes:check` valida os fragmentos.
 
+{/* i18n-section:71c1c56bb615 */}
+
 ## Licenças
 
 O vxc é licenciado sob MIT e só inclui código com licença permissiva (MIT, BSD, Apache-2.0, ISC). `mise run licence` falha quando um módulo incluído traz outra licença. Código copiado de outro projeto mantém o arquivo de licença e é citado em [NOTICE](https://github.com/versatile-sh/vxc/blob/main/NOTICE).
+
+{/* i18n-section:0d0be87a073d */}
 
 ## Segurança
 

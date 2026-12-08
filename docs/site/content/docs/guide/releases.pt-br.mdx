@@ -22,7 +22,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 ## 0.4.0 - 2026-11-27
 
-{/* i18n-section:43ed184453c1 */}
+{/* i18n-section:5d1f77aa2b58 */}
 
 ### Alterado
 
@@ -52,7 +52,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 - O manifesto de símbolos da biblioteca padrão do formatador é construído no primeiro uso, não na inicialização: heap de init do vxfmt de 1.0 MB para 0.27 MB.
 - Os casos de especificação do `sloglint` e as fixtures de alavanca e de oráculo das verificações nativas do staticcheck rodam em paralelo, e os casos do sloglint carregam só o pacote testado, com as dependências vindas dos dados de exportação: com `-race`, `lint/rules/slogstyle` leva 5 s em vez de 221 s e `lint/typed/native` 108 s em vez de 211 s, e nenhum dos dois chega ao timeout padrão de 10 minutos de teste sob o gate completo
 
-{/* i18n-section:0f14b3a30b7c */}
+{/* i18n-section:bc6d1c32a3e4 */}
 
 ### Corrigido
 
@@ -80,7 +80,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 - Um `.golangci.yml` lido diretamente aplica `output.path-prefix`, `output.path-mode` e `output.sort-order` (e o `sort-results` da v1) quando `-format` não é passado, e sai com 3 para um valor de saída inválido (`path-mode: bogus`, um `show-stats` ou `formats.text.*` que não é bool, um `sort-order` da v1 sem `sort-results: true`), como o golangci-lint faz. A ordem padrão dessa execução é a do golangci-lint, linter e depois arquivo.
 - Um `.golangci.yml` lido diretamente aplica `linters.exclusions.paths-except`, mantendo só os achados de um arquivo que uma das expressões casa, e sai com 3 para uma expressão que não compila; com `linters.exclusions.warn-unused: true` imprime na saída de erro os avisos do golangci-lint para cada padrão de `paths` ou `paths-except` e cada regra que não casou nenhum achado (`level=warning msg="[runner/exclusion_paths] The pattern \"^gen/\" match no issues"`), como o golangci-lint 2.15.0 faz.
 
-{/* i18n-section:43fa1ad04f8d */}
+{/* i18n-section:6dd534445486 */}
 
 ### Adicionado
 
@@ -100,7 +100,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 - Três regras `perf`, desligadas a menos que uma configuração ou `-rules` as ligue (`vxc:recommended` as roda em `warn`): `slice-remove-in-loop` reporta um slice que perde um elemento por iteração de loop (`append(s[:i], s[i+1:]...)`, `slices.Delete` ou um helper `remove*` do mesmo arquivo), uma cópia quadrática da sua cauda; `regexp-on-hot-path` reporta um padrão constante compilado ou casado dentro de um loop; `fmt-on-hot-path` reporta `fmt.Sprintf`, `Fprintf` e `Appendf` com formato constante e sem argumento, e `fmt.Sprintf("%d"|"%s", x)`, dentro de um loop. As duas regras de caminho quente recebem `hot`, uma lista de funções de um perfil de CPU, e reportam toda chamada de regexp ou de `fmt` ali. Uma execução que não as liga faz o mesmo trabalho e imprime os mesmos achados de antes.
 - `mise run conform:linters` (`bench/cmd/vxconflint`) roda os testdata de cada linter que o vxlint roda nativamente, pelo vxlint, lidos do cache de módulos nas versões fixadas, e lista cada diferença a partir das anotações e, com `-peer`, a partir do golangci-lint 2.15.0.
 
-{/* i18n-section:043282d9b612 */}
+{/* i18n-section:f4cb8493d2e1 */}
 
 ### Corrigido
 
@@ -141,7 +141,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 - Uma configuração do golangci-lint lida diretamente aplica `run.issues-exit-code` e `run.go`, como o golangci-lint 2.15.0 faz. Uma execução com achados sai com o código configurado (`0` sai com 0, `5` sai com 5, valores decodificados como o golangci-lint os decodifica: `2.5` é 2, `"0x10"` é 16) em vez de sempre 1, e um linter delegado com achados não faz mais a execução falhar com 2 (`golangci-lint for dogsled: exit status 5`). Um `run.go` 1.22 ou posterior (não uma pré-versão como `1.22rc1`) desliga o `loopclosure` do govet, então um módulo `go 1.21` não recebe mais esses achados; um `run.go` malformado ou novo demais é um erro, como no golangci-lint.
 - Uma configuração do golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`) com erro sai com 3, como o golangci-lint 2.15.0 faz, em vez de 2, e imprime a mensagem do golangci-lint com o arquivo e a linha; um erro no `.vxlint.yml` ou no `vxc.yml` continua saindo com 2. O vxlint agora também recusa, como o golangci-lint, o que aceitava em silêncio: um `run.concurrency` ou `run.timeout` que não decodifica, um nome desconhecido em `run.modules-download-mode`, `run.relative-path-mode` ou `output.sort-order` ou um grupo desconhecido em `linters.default`, um formatter em `linters.enable` e um linter em `formatters.enable`; um linter desconhecido reportado pelo golangci-lint delegado sai com 3 só com a mensagem dele. Um valor único onde se espera uma lista (`enable: gochecknoinits`) é lido como uma lista de um item em vez de falhar. Dos 50 casos de configuração gravados, o vxlint sai como o golangci-lint em 38, eram 6 (`lint/app/testdata/configerror`).
 
-{/* i18n-section:87ae429922e7 */}
+{/* i18n-section:254e2694291c */}
 
 ### Alterado
 
@@ -213,7 +213,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 - O NOTICE não lista mais o parágrafo do `unqueryvet` duas vezes, e um teste em `lint/coverage` agora falha quando o NOTICE tem dois parágrafos idênticos ou duas entradas que começam com o mesmo caminho `lint/typed/native/<nome>/`.
 
-{/* i18n-section:597d12d64212 */}
+{/* i18n-section:a463e5ac7a2b */}
 
 ### Adicionado
 
@@ -278,8 +278,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 - O vxlint passa a hospedar mais quatro linters do golangci-lint 2.15.0 com os seus achados: err113, forcetypeassert, gochecknoglobals e noinlineerr. Cada um reporta os mesmos achados que o golangci-lint nos seus cenários de conformidade.
 
-
-{/* i18n-section:4dd15856f5fd */}
+{/* i18n-section:3b46371fa999 */}
 
 ### Corrigido
 
