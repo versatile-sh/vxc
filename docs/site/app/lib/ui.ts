@@ -133,7 +133,7 @@ const en: Strings = {
       },
       {
         q: 'Does vxlint replace golangci-lint?',
-        a: 'No. vxlint runs its syntax rules, the go vet and staticcheck analyzers with -typed, and eleven golangci-lint linters hosted under their own names, among them errcheck, ineffassign and unused. The other typed linters, a fixer and editor integration are not in this release, so golangci-lint still runs those.',
+        a: 'Not yet in full. Of the 115 golangci-lint linters, 57 run native, 57 run hosted and 1 is partial, each under its golangci-lint name, and 5 of its 6 formatters are in vxfmt; the 160 checks of staticcheck and the go vet passes run with -typed. A fixer, editor integration and the swaggo formatter are not in this release, so golangci-lint still runs those.',
       },
       {
         q: 'Why is it so much faster?',
@@ -273,7 +273,7 @@ const ptBr: Strings = {
       },
       {
         q: 'O vxlint substitui o golangci-lint?',
-        a: 'Não. O vxlint roda as regras de sintaxe, os analisadores do go vet e do staticcheck com -typed e onze linters do golangci-lint com os próprios nomes, entre eles errcheck, ineffassign e unused. Os outros linters tipados, correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando esses.',
+        a: 'Ainda não por completo. Dos 115 linters do golangci-lint, 57 rodam nativos, 57 rodam hospedados e 1 é parcial, cada um com o nome que tem no golangci-lint, e 5 dos 6 formatadores estão no vxfmt; as 160 verificações do staticcheck e as passadas do go vet rodam com -typed. Correção automática, integração com editores e o formatador swaggo não estão nesta versão, então o golangci-lint continua rodando esses.',
       },
       {
         q: 'Por que é tão mais rápido?',

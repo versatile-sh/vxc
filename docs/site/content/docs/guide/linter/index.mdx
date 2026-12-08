@@ -45,13 +45,13 @@ It skips nested modules, `testdata`, `vendor`, and names that start with `.` or 
 | Exit status 0, 1, 2, 3, 4, 5 or 7 | [Exit codes](/docs/guide/linter/exit-codes) |
 | `vxlint migrate`, from golangci-lint, revive and staticcheck configs | [Migrate](/docs/guide/linter/migrate) |
 | The same findings, in the same order, on every run | [Output formats](/docs/guide/linter/output-formats) |
-| Typed analyzers with `-typed`: six of `go vet`, the 95 SA checks of staticcheck and two Versatile analyzers, with the findings of `go vet`, `staticcheck` and golangci-lint, and a cache per package | [Type-aware linting](/docs/guide/linter/type-aware) |
+| Typed analyzers with `-typed`: the go vet passes of golangci-lint's `govet`, the 160 checks of staticcheck (95 SA, 35 S, 18 ST and 12 QF), the typed linters of golangci-lint under their own names and two Versatile analyzers, with the findings of `go vet`, `staticcheck` and golangci-lint, and a cache per package | [Type-aware linting](/docs/guide/linter/type-aware) |
 
 ## Not in this release
 
 | Missing | Instead |
 |---|---|
-| The other typed linters of golangci-lint | Keep golangci-lint for them; vxlint runs `go vet` and staticcheck SA checks with `-typed` |
+| `testifylint` in full, and the `swaggo` formatter | Keep golangci-lint for them; [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md) lists every linter with its status |
 | Automatic fixes | Fix by hand; the message says what to change |
 | A language server or editor extension | Run the CLI on save: [Editor setup](/docs/guide/linter/editors) |
 | Rules from other packages or plugins | Rules are Go code compiled in: [Custom rules](/docs/guide/linter/custom-rules) |
