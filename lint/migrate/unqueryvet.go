@@ -65,8 +65,8 @@ func (p *plan) fastOnly(d *doc, linters, m map[string]any, sel *selection, sourc
 	p.add(source, "linters.fast-only", "", Migrated, "golangci-lint runs only the fast linters, so "+strings.Join(dropped, ", ")+" stay off; so does vxlint")
 }
 
-func hostedKept(name string, s, issues, m map[string]any, sel selection) string {
-	if why := keptOnGolangci(name, s, issues); why != "" || name != "unqueryvet" {
+func hostedKept(name string, s, m map[string]any, sel selection) string {
+	if why := keptOnGolangci(name, s); why != "" || name != "unqueryvet" {
 		return why
 	}
 	return unqueryvetKept(m, sel)

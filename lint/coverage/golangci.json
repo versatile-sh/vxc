@@ -2148,7 +2148,7 @@
    "uses": 20,
    "status": "native",
    "vxlint": "typed wsl_v5",
-   "note": "`default`, `enable`, `disable`, `allow-first-in-block`, `allow-whole-block`, `branch-max-lines`, `case-max-lines` and `cuddle-max-statements` read through `typed-options`, with golangci-lint 2.15.0's defaults; an unknown check or preset, a wrong-typed setting or `issues.fix` keeps it on golangci-lint"
+   "note": "`default`, `enable`, `disable`, `allow-first-in-block`, `allow-whole-block`, `branch-max-lines`, `case-max-lines` and `cuddle-max-statements` read through `typed-options`, with golangci-lint 2.15.0's defaults; an unknown check or preset or a wrong-typed setting keeps it on golangci-lint"
   },
   {
    "name": "zerologlint",
@@ -2205,7 +2205,7 @@
    "uses": 111,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when `sections` lack `default` or name an unknown section, the module has no `go.mod` or `issues.fix` is on"
+   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when `sections` lack `default` or name an unknown section, or the module has no `go.mod`"
   },
   {
    "name": "gofmt",
@@ -2243,7 +2243,7 @@
    "uses": 153,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "`vxc lint` reports it itself as golangci-lint's go/format prints it, and runs `extra-rules` and the `extra` options too, and delegates every formatter when a setting is not read, when the folder has no `go.mod` or no Go version is found, or when `issues.fix` is on"
+   "note": "`vxc lint` reports it itself as golangci-lint's go/format prints it, and runs `extra-rules` and the `extra` options too, and delegates every formatter when a setting is not read, or when the folder has no `go.mod` or no Go version is found"
   },
   {
    "name": "golines",

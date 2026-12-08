@@ -178,7 +178,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	}
 	for _, name := range typedapi.Hosted() {
 		if sel.on(name) && !handled[name] {
-			if why := hostedKept(name, d.obj(settings, name), d.obj(m, "issues"), m, sel); why != "" {
+			if why := hostedKept(name, d.obj(settings, name), m, sel); why != "" {
 				p.add(source, name, "", Unsupported, why)
 				p.delegate = append(p.delegate, name)
 				handled[name] = true

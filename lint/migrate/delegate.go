@@ -55,7 +55,7 @@ func CustomPlugins(cfg map[string]any, names []string) []string {
 }
 
 // DelegateConfig returns cfg as YAML with its linter selection narrowed to linters and, in version 2, its formatters
-// to those named in linters; settings, exclusions, issues and run options stay as they are.
+// to those named in linters, and without issues.fix, so golangci-lint never rewrites a file; the rest stays as it is.
 func DelegateConfig(cfg map[string]any, linters []string) ([]byte, error) {
 	out := map[string]any{}
 	for k, v := range cfg {
@@ -86,6 +86,14 @@ func DelegateConfig(cfg map[string]any, linters []string) ([]byte, error) {
 		nl["enable"] = linters
 	}
 	out["linters"] = nl
+	if is, ok := cfg["issues"].(map[string]any); ok {
+		ni := map[string]any{}
+		for k, v := range is {
+			ni[k] = v
+		}
+		delete(ni, "fix")
+		out["issues"] = ni
+	}
 	delete(out, "output")
 	return yaml.Marshal(out)
 }

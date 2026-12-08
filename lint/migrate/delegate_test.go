@@ -74,3 +74,18 @@ func TestCustomPluginsNamesTheEnabledPluginLinters(t *testing.T) {
 		t.Fatalf("a declared but not enabled plugin is not reported: %v", got)
 	}
 }
+
+func TestDelegateConfigNeverEnablesFix(t *testing.T) {
+	for _, cfg := range []map[string]any{
+		{"version": "2", "issues": map[string]any{"fix": true, "max-same-issues": 3}},
+		{"issues": map[string]any{"fix": true, "max-same-issues": 3}},
+	} {
+		raw, err := migrate.DelegateConfig(cfg, []string{"wsl_v5"})
+		if err != nil || strings.Contains(string(raw), "fix") || !strings.Contains(string(raw), "max-same-issues: 3") {
+			t.Fatalf("config %s, %v", raw, err)
+		}
+		if cfg["issues"].(map[string]any)["fix"] != true {
+			t.Fatal("DelegateConfig changed its input")
+		}
+	}
+}

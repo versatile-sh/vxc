@@ -37,9 +37,6 @@ func Reproduced(root, golangci string) []string {
 }
 
 func reproduces(res *migrate.Result, cfg *config.Config, root, name string) bool {
-	if res.Fix {
-		return false
-	}
 	for _, n := range res.Notes {
 		switch {
 		case n.Status == "partial" && n.Setting == "settings."+name:
