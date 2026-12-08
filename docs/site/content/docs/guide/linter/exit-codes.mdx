@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 | Exit code | Meaning |
 |---|---|
-| 0 | No finding of severity `error` (warnings may exist) |
+| 0 | No finding of severity `error` (warnings may exist); with a golangci-lint config read directly, no finding |
 | 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |
 | 2 | A failure, whatever the findings: see below |
 | 3 | An error in a golangci-lint config that vxlint reads (`.golangci.yml`, `.yaml`, `.toml`, `.json`), as golangci-lint 2.15.0 exits: see below; or a setting of a hosted linter that it refuses (`gocritic`, `forbidigo`), reported by the run itself |

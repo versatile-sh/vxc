@@ -1,0 +1,18 @@
+# run from: svc/pkg
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits]
+run:
+  relative-path-mode: gitroot
+output:
+  path-mode: abs
+  formats:
+    text: {path: stdout}
+    json: {path: reports/report.json}
+    tab: {path: reports/report.tab}
+    checkstyle: {path: reports/report.xml}
+    code-climate: {path: reports/codeclimate.json}
+    junit-xml: {path: reports/junit.xml}
+    teamcity: {path: reports/teamcity.txt}
+    sarif: {path: reports/report.sarif}

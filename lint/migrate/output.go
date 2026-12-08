@@ -9,13 +9,22 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Output is how a golangci-lint config prints findings: path, order, text parts, and the linter of each vxlint rule and its severity.
+// Output is how a golangci-lint config prints findings: path, order, text parts, the linter of each vxlint rule, and the
+// severity section, whose rules carry their text and source patterns already folded for a version 1 config.
 type Output struct {
 	PathPrefix, PathMode                           string
 	SortOrder                                      []string
 	Sorted, IssuedLines, LinterName, Stats, Colors bool
-	Linters, Severity                              map[string]string
+	Linters                                        map[string]string
+	SeverityDefault                                string
+	SeverityRules                                  []SeverityRule
 	Formats                                        []Format
+}
+
+// SeverityRule is one severity.rules entry: the severity it sets on the findings that match every field it sets.
+type SeverityRule struct {
+	Linters                                  []string
+	Path, PathExcept, Text, Source, Severity string
 }
 
 // Format is one output.formats entry: the printer name, its path, stdout or a file, and its printer options.
@@ -26,7 +35,7 @@ type Format struct {
 
 func (p *plan) output(d *doc, m map[string]any, source string) Output {
 	o := d.obj(m, "output")
-	out := Output{PathMode: d.str(o, "path-mode"), Linters: map[string]string{}, Severity: map[string]string{}}
+	out := Output{PathMode: d.str(o, "path-mode"), Linters: map[string]string{}}
 	if out.PathMode != "" && out.PathMode != "abs" {
 		d.failf("path-mode", "unsupported output path mode %q", out.PathMode)
 	}
@@ -57,21 +66,30 @@ func (p *plan) output(d *doc, m map[string]any, source string) Output {
 			out.Linters[p.applied[l]] = l
 		}
 	}
-	sev := d.obj(m, "severity")
-	out.Severity[""] = d.str(sev, "default")
-	if out.Severity[""] == "" {
-		out.Severity[""] = d.str(sev, "default-severity")
-	}
-	for _, r := range d.list(sev, "rules") {
-		if rm, ok := r.(map[string]any); ok && rm["path"] == nil && rm["path-except"] == nil && rm["text"] == nil && rm["source"] == nil {
-			for _, l := range d.strs(rm, "linters") {
-				if _, ok := out.Severity[l]; !ok {
-					out.Severity[l] = d.str(rm, "severity")
-				}
-			}
-		}
-	}
+	out.SeverityDefault, out.SeverityRules = severitySection(d, m)
 	return out
+}
+
+func severitySection(d *doc, m map[string]any) (string, []SeverityRule) {
+	sev := d.obj(m, "severity")
+	def := d.str(sev, "default")
+	if def == "" {
+		def = d.str(sev, "default-severity")
+	}
+	fold := d.str(m, "version") != "2" && !d.flagStrict(sev, "case-sensitive")
+	var rules []SeverityRule
+	for _, r := range d.list(sev, "rules") {
+		rm, ok := r.(map[string]any)
+		if !ok {
+			continue
+		}
+		rule := SeverityRule{Linters: d.strs(rm, "linters"), Path: d.str(rm, "path"), PathExcept: d.str(rm, "path-except"), Text: d.str(rm, "text"), Source: d.str(rm, "source"), Severity: d.str(rm, "severity")}
+		if fold {
+			rule.Text, rule.Source = caseInsensitive(rule.Text), caseInsensitive(rule.Source)
+		}
+		rules = append(rules, rule)
+	}
+	return def, rules
 }
 
 func v1Output(d *doc, o map[string]any) map[string]any {

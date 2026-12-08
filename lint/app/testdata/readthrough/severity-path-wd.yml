@@ -1,0 +1,18 @@
+# run from: svc
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits, gochecknoglobals, godox]
+run:
+  relative-path-mode: wd
+severity:
+  default: warning
+  rules:
+    - path: ^pkg/inner/
+      severity: info
+output:
+  sort-order: [severity, file]
+  formats:
+    text: {path: stdout}
+    json: {path: reports/report.json}
+    checkstyle: {path: reports/report.xml}

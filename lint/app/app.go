@@ -316,7 +316,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	}
 	var logged []string
 	var dropped bool
-	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, analyzerErrs: typedOut.AnalyzerErrors, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, base: typecheckBase(deleg), noTests: cfg.ExcludesTests(), broken: typedOut.Broken, cacheDir: tf.cacheDir, noCache: *noCache}, errOut)
+	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, analyzerErrs: typedOut.AnalyzerErrors, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, noTests: cfg.ExcludesTests(), broken: typedOut.Broken, cacheDir: tf.cacheDir, noCache: *noCache}, errOut)
 	if typedOut.Cut && !dropped {
 		return errRerunFull
 	}
@@ -332,14 +332,14 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg, *maxSame), cfg, *maxPer)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)
 	if !*count {
-		if err := writeFindings(out, *format, res.Findings, deleg, fs); err != nil {
+		if err := writeFindings(out, errOut, *format, res.Findings, deleg, fs); err != nil {
 			return err
 		}
 	}
 	if !scope.on() && len(res.Errors) == 0 && res.Files > 0 && res.Excluded == res.Files {
 		return fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files)
 	}
-	failing := countErrors(res.Findings)
+	failing := countErrors(res.Findings, deleg)
 	if deleg == nil {
 		fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d cached=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing, res.Cached)
 	}

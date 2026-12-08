@@ -1,0 +1,98 @@
+-- exit --
+1
+-- stdout --
+svc/pkg/a.go:3:5: Counter is a global variable (gochecknoglobals)
+var Counter = 1
+    ^
+svc/pkg/a.go:5:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+svc/pkg/inner/b.go:3:2: Line contains TODO/BUG/FIXME: "TODO: tidy this up" (godox)
+// TODO: tidy this up
+ ^
+svc/pkg/inner/b.go:4:5: names is a global variable (gochecknoglobals)
+var names = []string{"x"}
+    ^
+svc/pkg/inner/b.go:6:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+5 issues:
+* gochecknoglobals: 2
+* gochecknoinits: 2
+* godox: 1
+-- reports/codeclimate.json --
+[{"description":"gochecknoglobals: Counter is a global variable","check_name":"gochecknoglobals","severity":"critical","fingerprint":"BC946BF42C1DE81EBC08137B244CBE16","location":{"path":"svc/pkg/a.go","lines":{"begin":3}}},{"description":"gochecknoinits: don't use `init` function","check_name":"gochecknoinits","severity":"critical","fingerprint":"F8EB4F63783D58A3E62FE729A100C122","location":{"path":"svc/pkg/a.go","lines":{"begin":5}}},{"description":"godox: Line contains TODO/BUG/FIXME: \"TODO: tidy this up\"","check_name":"godox","severity":"critical","fingerprint":"FFB7BAB18C1940535E8786D2C9C41DC0","location":{"path":"svc/pkg/inner/b.go","lines":{"begin":3}}},{"description":"gochecknoglobals: names is a global variable","check_name":"gochecknoglobals","severity":"critical","fingerprint":"3598086078605A2D8FE0DEC53241D8BF","location":{"path":"svc/pkg/inner/b.go","lines":{"begin":4}}},{"description":"gochecknoinits: don't use `init` function","check_name":"gochecknoinits","severity":"critical","fingerprint":"3682C649591FBEE9F3F61CFD733DC3F3","location":{"path":"svc/pkg/inner/b.go","lines":{"begin":6}}}]
+
+-- reports/junit.xml --
+<testsuites>
+  <testsuite name="svc/pkg/a.go" tests="2" errors="0" failures="2">
+    <testcase name="gochecknoglobals" classname="svc/pkg/a.go:3:5">
+      <failure message="svc/pkg/a.go:3:5: Counter is a global variable" type="warning"><![CDATA[warning: Counter is a global variable
+Category: gochecknoglobals
+File: svc/pkg/a.go
+Line: 3
+Details: var Counter = 1]]></failure>
+    </testcase>
+    <testcase name="gochecknoinits" classname="svc/pkg/a.go:5:1">
+      <failure message="svc/pkg/a.go:5:1: don&#39;t use `init` function" type="warning"><![CDATA[warning: don't use `init` function
+Category: gochecknoinits
+File: svc/pkg/a.go
+Line: 5
+Details: func init() {}]]></failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="svc/pkg/inner/b.go" tests="3" errors="0" failures="3">
+    <testcase name="godox" classname="svc/pkg/inner/b.go:3:2">
+      <failure message="svc/pkg/inner/b.go:3:2: Line contains TODO/BUG/FIXME: &#34;TODO: tidy this up&#34;" type="warning"><![CDATA[warning: Line contains TODO/BUG/FIXME: "TODO: tidy this up"
+Category: godox
+File: svc/pkg/inner/b.go
+Line: 3
+Details: // TODO: tidy this up]]></failure>
+    </testcase>
+    <testcase name="gochecknoglobals" classname="svc/pkg/inner/b.go:4:5">
+      <failure message="svc/pkg/inner/b.go:4:5: names is a global variable" type="warning"><![CDATA[warning: names is a global variable
+Category: gochecknoglobals
+File: svc/pkg/inner/b.go
+Line: 4
+Details: var names = []string{"x"}]]></failure>
+    </testcase>
+    <testcase name="gochecknoinits" classname="svc/pkg/inner/b.go:6:1">
+      <failure message="svc/pkg/inner/b.go:6:1: don&#39;t use `init` function" type="warning"><![CDATA[warning: don't use `init` function
+Category: gochecknoinits
+File: svc/pkg/inner/b.go
+Line: 6
+Details: func init() {}]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+-- reports/report.json --
+{"Issues":[{"FromLinter":"gochecknoglobals","Text":"Counter is a global variable","Severity":"warning","SourceLines":["var Counter = 1"],"Pos":{"Filename":"svc/pkg/a.go","Offset":17,"Line":3,"Column":5},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"gochecknoinits","Text":"don't use `init` function","Severity":"warning","SourceLines":["func init() {}"],"Pos":{"Filename":"svc/pkg/a.go","Offset":30,"Line":5,"Column":1},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"godox","Text":"Line contains TODO/BUG/FIXME: \"TODO: tidy this up\"","Severity":"warning","SourceLines":["// TODO: tidy this up"],"Pos":{"Filename":"svc/pkg/inner/b.go","Offset":16,"Line":3,"Column":2},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"gochecknoglobals","Text":"names is a global variable","Severity":"warning","SourceLines":["var names = []string{\"x\"}"],"Pos":{"Filename":"svc/pkg/inner/b.go","Offset":41,"Line":4,"Column":5},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"gochecknoinits","Text":"don't use `init` function","Severity":"warning","SourceLines":["func init() {}"],"Pos":{"Filename":"svc/pkg/inner/b.go","Offset":64,"Line":6,"Column":1},"ExpectNoLint":false,"ExpectedNoLintLinter":""}],"Report":{"Linters":[{"Name":"arangolint"},{"Name":"asasalint"},{"Name":"asciicheck"},{"Name":"bidichk"},{"Name":"bodyclose"},{"Name":"canonicalheader"},{"Name":"clickhouselint"},{"Name":"containedctx"},{"Name":"contextcheck"},{"Name":"copyloopvar"},{"Name":"cyclop"},{"Name":"decorder"},{"Name":"depguard"},{"Name":"dogsled"},{"Name":"dupl"},{"Name":"dupword"},{"Name":"durationcheck"},{"Name":"embeddedstructfieldcheck"},{"Name":"errcheck"},{"Name":"errchkjson"},{"Name":"errname"},{"Name":"errorlint"},{"Name":"exhaustive"},{"Name":"exhaustruct"},{"Name":"exhaustruct_v5"},{"Name":"exptostd"},{"Name":"forbidigo"},{"Name":"forcetypeassert"},{"Name":"funcorder"},{"Name":"fatcontext"},{"Name":"funlen"},{"Name":"gci"},{"Name":"ginkgolinter"},{"Name":"gocheckcompilerdirectives"},{"Name":"gochecknoglobals","Enabled":true},{"Name":"gochecknoinits","Enabled":true},{"Name":"gochecksumtype"},{"Name":"gocognit"},{"Name":"goconst"},{"Name":"gocritic"},{"Name":"gocyclo"},{"Name":"godoclint"},{"Name":"godot"},{"Name":"godox","Enabled":true},{"Name":"err113"},{"Name":"gofmt"},{"Name":"gofumpt"},{"Name":"golines"},{"Name":"goheader"},{"Name":"goimports"},{"Name":"mnd"},{"Name":"modernize"},{"Name":"gomoddirectives"},{"Name":"gomodguard"},{"Name":"gomodguard_v2"},{"Name":"goprintffuncname"},{"Name":"gosec"},{"Name":"gosmopolitan"},{"Name":"govet"},{"Name":"grouper"},{"Name":"iface"},{"Name":"importas"},{"Name":"inamedparam"},{"Name":"ineffassign"},{"Name":"interfacebloat"},{"Name":"intrange"},{"Name":"iotamixing"},{"Name":"ireturn"},{"Name":"lll"},{"Name":"loggercheck"},{"Name":"maintidx"},{"Name":"makezero"},{"Name":"mirror"},{"Name":"misspell"},{"Name":"musttag"},{"Name":"nakedret"},{"Name":"nestif"},{"Name":"nilerr"},{"Name":"nilnesserr"},{"Name":"nilnil"},{"Name":"nlreturn"},{"Name":"noctx"},{"Name":"noinlineerr"},{"Name":"nonamedreturns"},{"Name":"nosprintfhostport"},{"Name":"paralleltest"},{"Name":"perfsprint"},{"Name":"prealloc"},{"Name":"predeclared"},{"Name":"promlinter"},{"Name":"protogetter"},{"Name":"reassign"},{"Name":"recvcheck"},{"Name":"revive"},{"Name":"rowserrcheck"},{"Name":"sloglint"},{"Name":"sqlclosecheck"},{"Name":"spancheck"},{"Name":"staticcheck"},{"Name":"swaggo"},{"Name":"tagalign"},{"Name":"tagliatelle"},{"Name":"testableexamples"},{"Name":"testifylint"},{"Name":"testpackage"},{"Name":"thelper"},{"Name":"tparallel"},{"Name":"typecheck","Enabled":true},{"Name":"unconvert"},{"Name":"unparam"},{"Name":"unqueryvet"},{"Name":"unused"},{"Name":"usestdlibvars"},{"Name":"usetesting"},{"Name":"varnamelen"},{"Name":"wastedassign"},{"Name":"whitespace"},{"Name":"wrapcheck"},{"Name":"wsl"},{"Name":"wsl_v5"},{"Name":"zerologlint"},{"Name":"nolintlint"}]}}
+
+-- reports/report.sarif --
+{"version":"2.1.0","$schema":"https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.6.json","runs":[{"tool":{"driver":{"name":"golangci-lint"}},"results":[{"ruleId":"gochecknoglobals","level":"warning","message":{"text":"Counter is a global variable"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"svc/pkg/a.go","index":0},"region":{"startLine":3,"startColumn":5}}}]},{"ruleId":"gochecknoinits","level":"warning","message":{"text":"don't use `init` function"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"svc/pkg/a.go","index":0},"region":{"startLine":5,"startColumn":1}}}]},{"ruleId":"godox","level":"warning","message":{"text":"Line contains TODO/BUG/FIXME: \"TODO: tidy this up\""},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"svc/pkg/inner/b.go","index":0},"region":{"startLine":3,"startColumn":2}}}]},{"ruleId":"gochecknoglobals","level":"warning","message":{"text":"names is a global variable"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"svc/pkg/inner/b.go","index":0},"region":{"startLine":4,"startColumn":5}}}]},{"ruleId":"gochecknoinits","level":"warning","message":{"text":"don't use `init` function"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"svc/pkg/inner/b.go","index":0},"region":{"startLine":6,"startColumn":1}}}]}]}]}
+
+-- reports/report.xml --
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="svc/pkg/a.go">
+    <error column="5" line="3" message="Counter is a global variable" severity="warning" source="gochecknoglobals"></error>
+    <error column="1" line="5" message="don&#39;t use `init` function" severity="warning" source="gochecknoinits"></error>
+  </file>
+  <file name="svc/pkg/inner/b.go">
+    <error column="2" line="3" message="Line contains TODO/BUG/FIXME: &#34;TODO: tidy this up&#34;" severity="warning" source="godox"></error>
+    <error column="5" line="4" message="names is a global variable" severity="warning" source="gochecknoglobals"></error>
+    <error column="1" line="6" message="don&#39;t use `init` function" severity="warning" source="gochecknoinits"></error>
+  </file>
+</checkstyle>
+
+-- reports/teamcity.txt --
+##teamcity[inspectionType id='gochecknoglobals' name='gochecknoglobals' description='gochecknoglobals' category='Golangci-lint reports']
+##teamcity[inspection typeId='gochecknoglobals' message='Counter is a global variable' file='svc/pkg/a.go' line='3' SEVERITY='WARNING']
+##teamcity[inspectionType id='gochecknoinits' name='gochecknoinits' description='gochecknoinits' category='Golangci-lint reports']
+##teamcity[inspection typeId='gochecknoinits' message='don|'t use `init` function' file='svc/pkg/a.go' line='5' SEVERITY='WARNING']
+##teamcity[inspectionType id='godox' name='godox' description='godox' category='Golangci-lint reports']
+##teamcity[inspection typeId='godox' message='Line contains TODO/BUG/FIXME: "TODO: tidy this up"' file='svc/pkg/inner/b.go' line='3' SEVERITY='WARNING']
+##teamcity[inspection typeId='gochecknoglobals' message='names is a global variable' file='svc/pkg/inner/b.go' line='4' SEVERITY='WARNING']
+##teamcity[inspection typeId='gochecknoinits' message='don|'t use `init` function' file='svc/pkg/inner/b.go' line='6' SEVERITY='WARNING']
+

@@ -1,0 +1,62 @@
+-- exit --
+1
+-- stdout --
+pkg/a.go:5:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+pkg/inner/b.go:6:1: don't use `init` function (gochecknoinits)
+func init() {}
+^
+2 issues:
+* gochecknoinits: 2
+-- svc/reports/codeclimate.json --
+[{"description":"gochecknoinits: don't use `init` function","check_name":"gochecknoinits","severity":"critical","fingerprint":"9F7F25779625BEB6D41230ADD6B60FD3","location":{"path":"pkg/a.go","lines":{"begin":5}}},{"description":"gochecknoinits: don't use `init` function","check_name":"gochecknoinits","severity":"critical","fingerprint":"D97820A3CC155FF0E7761EAE687C3AEE","location":{"path":"pkg/inner/b.go","lines":{"begin":6}}}]
+
+-- svc/reports/junit.xml --
+<testsuites>
+  <testsuite name="pkg/a.go" tests="1" errors="0" failures="1">
+    <testcase name="gochecknoinits" classname="pkg/a.go:5:1">
+      <failure message="pkg/a.go:5:1: don&#39;t use `init` function" type=""><![CDATA[: don't use `init` function
+Category: gochecknoinits
+File: pkg/a.go
+Line: 5
+Details: func init() {}]]></failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="pkg/inner/b.go" tests="1" errors="0" failures="1">
+    <testcase name="gochecknoinits" classname="pkg/inner/b.go:6:1">
+      <failure message="pkg/inner/b.go:6:1: don&#39;t use `init` function" type=""><![CDATA[: don't use `init` function
+Category: gochecknoinits
+File: pkg/inner/b.go
+Line: 6
+Details: func init() {}]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+-- svc/reports/report.json --
+{"Issues":[{"FromLinter":"gochecknoinits","Text":"don't use `init` function","Severity":"","SourceLines":["func init() {}"],"Pos":{"Filename":"pkg/a.go","Offset":30,"Line":5,"Column":1},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"gochecknoinits","Text":"don't use `init` function","Severity":"","SourceLines":["func init() {}"],"Pos":{"Filename":"pkg/inner/b.go","Offset":64,"Line":6,"Column":1},"ExpectNoLint":false,"ExpectedNoLintLinter":""}],"Report":{"Linters":[{"Name":"arangolint"},{"Name":"asasalint"},{"Name":"asciicheck"},{"Name":"bidichk"},{"Name":"bodyclose"},{"Name":"canonicalheader"},{"Name":"clickhouselint"},{"Name":"containedctx"},{"Name":"contextcheck"},{"Name":"copyloopvar"},{"Name":"cyclop"},{"Name":"decorder"},{"Name":"depguard"},{"Name":"dogsled"},{"Name":"dupl"},{"Name":"dupword"},{"Name":"durationcheck"},{"Name":"embeddedstructfieldcheck"},{"Name":"errcheck"},{"Name":"errchkjson"},{"Name":"errname"},{"Name":"errorlint"},{"Name":"exhaustive"},{"Name":"exhaustruct"},{"Name":"exhaustruct_v5"},{"Name":"exptostd"},{"Name":"forbidigo"},{"Name":"forcetypeassert"},{"Name":"funcorder"},{"Name":"fatcontext"},{"Name":"funlen"},{"Name":"gci"},{"Name":"ginkgolinter"},{"Name":"gocheckcompilerdirectives"},{"Name":"gochecknoglobals"},{"Name":"gochecknoinits","Enabled":true},{"Name":"gochecksumtype"},{"Name":"gocognit"},{"Name":"goconst"},{"Name":"gocritic"},{"Name":"gocyclo"},{"Name":"godoclint"},{"Name":"godot"},{"Name":"godox"},{"Name":"err113"},{"Name":"gofmt"},{"Name":"gofumpt"},{"Name":"golines"},{"Name":"goheader"},{"Name":"goimports"},{"Name":"mnd"},{"Name":"modernize"},{"Name":"gomoddirectives"},{"Name":"gomodguard"},{"Name":"gomodguard_v2"},{"Name":"goprintffuncname"},{"Name":"gosec"},{"Name":"gosmopolitan"},{"Name":"govet"},{"Name":"grouper"},{"Name":"iface"},{"Name":"importas"},{"Name":"inamedparam"},{"Name":"ineffassign"},{"Name":"interfacebloat"},{"Name":"intrange"},{"Name":"iotamixing"},{"Name":"ireturn"},{"Name":"lll"},{"Name":"loggercheck"},{"Name":"maintidx"},{"Name":"makezero"},{"Name":"mirror"},{"Name":"misspell"},{"Name":"musttag"},{"Name":"nakedret"},{"Name":"nestif"},{"Name":"nilerr"},{"Name":"nilnesserr"},{"Name":"nilnil"},{"Name":"nlreturn"},{"Name":"noctx"},{"Name":"noinlineerr"},{"Name":"nonamedreturns"},{"Name":"nosprintfhostport"},{"Name":"paralleltest"},{"Name":"perfsprint"},{"Name":"prealloc"},{"Name":"predeclared"},{"Name":"promlinter"},{"Name":"protogetter"},{"Name":"reassign"},{"Name":"recvcheck"},{"Name":"revive"},{"Name":"rowserrcheck"},{"Name":"sloglint"},{"Name":"sqlclosecheck"},{"Name":"spancheck"},{"Name":"staticcheck"},{"Name":"swaggo"},{"Name":"tagalign"},{"Name":"tagliatelle"},{"Name":"testableexamples"},{"Name":"testifylint"},{"Name":"testpackage"},{"Name":"thelper"},{"Name":"tparallel"},{"Name":"typecheck","Enabled":true},{"Name":"unconvert"},{"Name":"unparam"},{"Name":"unqueryvet"},{"Name":"unused"},{"Name":"usestdlibvars"},{"Name":"usetesting"},{"Name":"varnamelen"},{"Name":"wastedassign"},{"Name":"whitespace"},{"Name":"wrapcheck"},{"Name":"wsl"},{"Name":"wsl_v5"},{"Name":"zerologlint"},{"Name":"nolintlint"}]}}
+
+-- svc/reports/report.sarif --
+{"version":"2.1.0","$schema":"https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.6.json","runs":[{"tool":{"driver":{"name":"golangci-lint"}},"results":[{"ruleId":"gochecknoinits","level":"error","message":{"text":"don't use `init` function"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"pkg/a.go","index":0},"region":{"startLine":5,"startColumn":1}}}]},{"ruleId":"gochecknoinits","level":"error","message":{"text":"don't use `init` function"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"pkg/inner/b.go","index":0},"region":{"startLine":6,"startColumn":1}}}]}]}]}
+
+-- svc/reports/report.tab --
+pkg/a.go:5:1        gochecknoinits  don't use `init` function
+pkg/inner/b.go:6:1  gochecknoinits  don't use `init` function
+
+-- svc/reports/report.xml --
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="pkg/a.go">
+    <error column="1" line="5" message="don&#39;t use `init` function" severity="error" source="gochecknoinits"></error>
+  </file>
+  <file name="pkg/inner/b.go">
+    <error column="1" line="6" message="don&#39;t use `init` function" severity="error" source="gochecknoinits"></error>
+  </file>
+</checkstyle>
+
+-- svc/reports/teamcity.txt --
+##teamcity[inspectionType id='gochecknoinits' name='gochecknoinits' description='gochecknoinits' category='Golangci-lint reports']
+##teamcity[inspection typeId='gochecknoinits' message='don|'t use `init` function' file='pkg/a.go' line='5' SEVERITY='ERROR']
+##teamcity[inspection typeId='gochecknoinits' message='don|'t use `init` function' file='pkg/inner/b.go' line='6' SEVERITY='ERROR']
+

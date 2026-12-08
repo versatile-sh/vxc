@@ -186,7 +186,6 @@ type typecheckInput struct {
 	degraded     bool
 	typed        func() bool
 	untyped      bool
-	base         string
 	noTests      bool
 	broken       []string
 	cacheDir     string
@@ -246,7 +245,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	hinted := checked > 0 || len(in.broken) > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0
 	memo := openParseMemo(in.cacheDir, in.root, in.noCache)
 	defer memo.close()
-	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, build: in.build, typed: typed, noTests: in.noTests, found: checks, hinted: hinted, memo: memo}.typecheck(in.base, patterns, in.needsExport(typed, checked), in.broken)
+	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, build: in.build, typed: typed, noTests: in.noTests, found: checks, hinted: hinted, memo: memo}.typecheck(patterns, in.needsExport(typed, checked), in.broken)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -362,10 +361,10 @@ func (p peer) list(patterns []string, export bool) ([]byte, string, error) {
 	return goList(p.root, p.modRoot, patterns, p.build, export, p.typed, p.noTests)
 }
 
-func (p peer) typecheck(base string, patterns []string, export bool, broken []string) ([]port.Finding, []string, error) {
+func (p peer) typecheck(patterns []string, export bool, broken []string) ([]port.Finding, []string, error) {
 	if p.typed && export && p.hinted {
 		if issues, logged, ok := p.narrow(patterns, broken); ok {
-			return rebase(issues, base), logged, nil
+			return issues, logged, nil
 		}
 	}
 	out, dir, err := p.list(patterns, export)
@@ -381,7 +380,7 @@ func (p peer) typecheck(base string, patterns []string, export bool, broken []st
 		listed = decodeListed(out)
 	}
 	issues, logged, _, err := p.judge(listed, dir, export)
-	return rebase(issues, base), logged, err
+	return issues, logged, err
 }
 
 func (p peer) namer(dir string) (func(string) string, error) {
@@ -753,29 +752,6 @@ func peerTypedRun(d *delegation, analyzers []typedapi.Entry) bool {
 		return true
 	}
 	return false
-}
-
-func rebase(found []port.Finding, base string) []port.Finding {
-	if base == "" {
-		return found
-	}
-	for i := range found {
-		abs, err := filepath.Abs(found[i].Pos.Filename)
-		if err != nil {
-			continue
-		}
-		if rel, err := filepath.Rel(base, abs); err == nil {
-			found[i].Pos.Filename = rel
-		}
-	}
-	return found
-}
-
-func typecheckBase(d *delegation) string {
-	if d == nil || d.output.PathMode == "abs" {
-		return ""
-	}
-	return d.base
 }
 
 func peerTypedLinters(linters []string) bool {

@@ -38,11 +38,13 @@ type delegation struct {
 	base        string
 	output      migrate.Output
 	mod         string
+
+	linterSeverity map[severityKey]string
 }
 
 type golangciIssue struct {
-	FromLinter, Text string
-	Pos              struct {
+	FromLinter, Text, Severity string
+	Pos                        struct {
 		Filename     string
 		Line, Column int
 	}
@@ -155,10 +157,14 @@ func runGolangci(ctx context.Context, d *delegation, root string, env []string, 
 	defer release()
 	cwd, _ := os.Getwd()
 	var found []port.Finding
+	own := map[severityKey]string{}
 	decErr := decodeIssues(pipe, func(is golangciIssue) {
 		file := is.Pos.Filename
 		if !filepath.IsAbs(file) {
 			file = filepath.Join(root, file)
+		}
+		if is.Severity != "" {
+			own[severityKey{file: filepath.Clean(file), rule: is.FromLinter, text: is.Text, line: is.Pos.Line, column: is.Pos.Column}] = is.Severity
 		}
 		found = append(found, port.Finding{Pos: token.Position{Filename: display(root, cwd, file), Line: is.Pos.Line, Column: is.Pos.Column}, Rule: is.FromLinter, Message: is.Text})
 	})
@@ -177,6 +183,7 @@ func runGolangci(ctx context.Context, d *delegation, root string, env []string, 
 	if decErr != nil {
 		return fail(fmt.Errorf("output: %w", decErr))
 	}
+	d.linterSeverity = own
 	return delegated{found: found}
 }
 

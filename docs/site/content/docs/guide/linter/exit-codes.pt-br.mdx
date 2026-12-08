@@ -6,11 +6,11 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:e6526e1ff2c8 */}
+{/* i18n-section:04e64f66d614 */}
 
 | Código de saída | Significado |
 |---|---|
-| 0 | Nenhum achado de severidade `error` (pode haver avisos) |
+| 0 | Nenhum achado de severidade `error` (pode haver avisos); com uma configuração do golangci-lint lida diretamente, nenhum achado |
 | 1 | Pelo menos um achado de severidade `error`, ou mais avisos do que `-max-warnings N` (quando N é 0 ou mais), e nenhuma falha |
 | 2 | Uma falha, quaisquer que sejam os achados: veja abaixo |
 | 3 | Um erro numa configuração do golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`), como o golangci-lint 2.15.0 sai: veja abaixo; ou uma configuração de um linter hospedado que ele recusa (`gocritic`, `forbidigo`), informada pela própria execução |

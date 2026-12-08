@@ -6,9 +6,11 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:86d3791f141e */}
 
-{/* i18n-section:90f39cadf143 */}
+{/* i18n-section:0b0a8c1775f1 */}
 
 `-format` seleciona a saída na saída padrão: `text` (o padrão, `file:line:col: message`), `json` (um array de `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0, veja abaixo) ou `github` (anotações do GitHub Actions, `::error file=...,line=...,col=...,title=rule::message`). Os totais vão para a saída de erro.
+
+Com uma configuração do golangci-lint lida diretamente e sem `-format`, a saída é a do golangci-lint 2.15.0, byte a byte: os `output.formats` que ela define (text, json, tab, checkstyle, code-climate, junit-xml, teamcity, sarif) em `stdout`, `stderr` ou num arquivo (um caminho relativo parte do caminho base abaixo, e as pastas que faltam são criadas), com `output.sort-order` e `show-stats`. Os arquivos são nomeados a partir do caminho base que `run.relative-path-mode` define: `cfg` a pasta da configuração (o padrão), `wd` a pasta da execução, `gomod` a pasta do `go.mod`, `gitroot` a raiz do repositório git. `output.path-prefix` vai antes desse nome, e `output.path-mode: abs` imprime caminhos absolutos no lugar. A seção `severity` define a severidade de cada achado como o golangci-lint faz: a primeira de `severity.rules` que casa dá a sua severidade (por `linters`, `path` e `path-except` no nome a partir do caminho base, `text` e `source`, sensíveis a maiúsculas numa configuração de versão 2), `severity.default` vale quando nenhuma casa, e `@linter` mantém a do próprio linter. Com `-format`, a saída padrão traz esse formato e os arquivos de `output.formats` continuam sendo gravados, com os mesmos bytes, então a GitHub Action anota e grava os relatórios que a configuração pede. A severidade nunca muda o código de saída dessa execução: qualquer achado sai com 1, ou com `run.issues-exit-code`.
 
 O log SARIF está pronto para o code scanning do GitHub: o driver leva a versão do vxlint, cada regra reportada leva seu resumo, sua página no site de documentação (`helpUri`), seu nível sem configuração e sua categoria como tag, e cada resultado leva seu `ruleIndex` e `partialFingerprints.primaryLocationLineHash`, calculado como o `github/codeql-action` calcula, para que um alerta mantenha sua identidade entre commits quando o log é enviado pela API em vez da action.
 
@@ -19,7 +21,7 @@ O log SARIF está pronto para o code scanning do GitHub: o driver leva a versão
 | `sarif` | Log SARIF 2.1.0 | Ferramentas de code scanning |
 | `github` | Comandos de workflow `::error` e `::warning` | Anotações no GitHub Actions |
 
-Os achados são ordenados por arquivo, linha e coluna em todos os formatos, qualquer que seja `-workers`. Um `.golangci.yml` lido diretamente sem `-format` ordena e imprime os caminhos como dizem seu `output.sort-order` (por padrão linter e depois arquivo; uma configuração de versão 1 sai como o arquivo que o `golangci-lint migrate` escreve para ela), `output.path-prefix` e `output.path-mode`, e imprime o texto do golangci-lint: a linha de código e um acento circunflexo sob cada achado, o nome do linter e o rodapé de estatísticas (`print-issued-lines`, `print-linter-name`, `show-stats`), com cores apenas em um terminal (`colors`). Os caminhos são relativos à pasta atual. Cada exemplo abaixo executa duas regras em um arquivo de um módulo de exemplo.
+Os achados são ordenados por arquivo, linha e coluna em todos os formatos, qualquer que seja `-workers`. Um `.golangci.yml` lido diretamente sem `-format` ordena e imprime os caminhos como dizem seu `output.sort-order` (por padrão linter e depois arquivo; uma configuração de versão 1 sai como o arquivo que o `golangci-lint migrate` escreve para ela), `output.path-prefix` e `output.path-mode`, e imprime o texto do golangci-lint: a linha de código e um acento circunflexo sob cada achado, o nome do linter e o rodapé de estatísticas (`print-issued-lines`, `print-linter-name`, `show-stats`), com cores apenas em um terminal (`colors`). Os caminhos da saída de `-format` são relativos à pasta atual. Cada exemplo abaixo executa duas regras em um arquivo de um módulo de exemplo.
 
 {/* i18n-section:70d5c4256eed */}
 

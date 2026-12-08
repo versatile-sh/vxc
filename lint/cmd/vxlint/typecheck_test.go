@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -19,8 +21,6 @@ import (
 var typecheckDivergences = map[string]string{
 	"import-whitespace": "#334: an unresolved import fails the typed load (exit 2), so a hosted syntax-mode analyzer does not lint the package",
 }
-
-var golangciLinter = map[string]string{"blank-assign": "dogsled", "no-init": "gochecknoinits", "max-line-length": "lll", "named-result": "nonamedreturns"}
 
 func TestTypecheckRunWideMatchesGolangci(t *testing.T) {
 	cases, err := filepath.Glob(filepath.Join("testdata", "typecheck", "*.txtar"))
@@ -45,14 +45,18 @@ func TestTypecheckRunWideMatchesGolangci(t *testing.T) {
 				if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(target, f.Data, 0o644); err != nil {
+				data := f.Data
+				if f.Name == ".golangci.yml" {
+					data = append(slices.Clip(data), "output:\n  formats:\n    json:\n      path: "+filepath.Join(dir, "report.json")+"\n"...)
+				}
+				if err := os.WriteFile(target, data, 0o644); err != nil {
 					t.Fatal(err)
 				}
 			}
 			_, exitLine, _ := strings.Cut(string(ar.Comment), "exit: ")
 			exitLine, cwd, _ := strings.Cut(exitLine, "cwd: ")
 			wantExit, _ := strconv.Atoi(strings.TrimSpace(exitLine))
-			got, exit, stderr := typecheckRun(t, filepath.Join(dir, strings.TrimSpace(cwd)))
+			got, exit, stderr := typecheckRun(t, filepath.Join(dir, strings.TrimSpace(cwd)), filepath.Join(dir, "report.json"))
 			same := got == want && exit == wantExit
 			why, divergent := typecheckDivergences[name]
 			switch {
@@ -67,28 +71,34 @@ func TestTypecheckRunWideMatchesGolangci(t *testing.T) {
 	}
 }
 
-func typecheckRun(t *testing.T, dir string) (string, int, string) {
+func typecheckRun(t *testing.T, dir, report string) (string, int, string) {
 	t.Helper()
 	t.Chdir(dir)
 	var out, errOut bytes.Buffer
 	code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-workers", "2", "-format", "json", "./..."}, &out, &errOut)
-	var found []vxFinding
-	if out.Len() > 0 {
-		if err := json.Unmarshal(out.Bytes(), &found); err != nil {
-			t.Fatalf("vxlint json: %v\n%s", err, out.String())
+	type issue struct {
+		FromLinter, Text string
+		Pos              struct {
+			Filename     string
+			Line, Column int
 		}
 	}
-	lines := make([]string, 0, len(found))
-	for _, f := range found {
-		at := fmt.Sprintf("%s:%d:%d", filepath.ToSlash(f.File), f.Line, f.Col)
-		if f.Col == 0 {
-			at = fmt.Sprintf("%s:%d", filepath.ToSlash(f.File), f.Line)
+	var doc struct{ Issues []issue }
+	if data, err := os.ReadFile(report); err == nil {
+		if err := json.Unmarshal(data, &doc); err != nil {
+			t.Fatalf("golangci-lint json report: %v\n%s", err, data)
 		}
-		linter := f.Rule
-		if l, ok := golangciLinter[f.Rule]; ok {
-			linter = l
+	}
+	slices.SortStableFunc(doc.Issues, func(a, b issue) int {
+		return cmp.Or(strings.Compare(a.Pos.Filename, b.Pos.Filename), cmp.Compare(a.Pos.Line, b.Pos.Line), cmp.Compare(a.Pos.Column, b.Pos.Column))
+	})
+	lines := make([]string, 0, len(doc.Issues))
+	for _, f := range doc.Issues {
+		at := fmt.Sprintf("%s:%d:%d", filepath.ToSlash(f.Pos.Filename), f.Pos.Line, f.Pos.Column)
+		if f.Pos.Column == 0 {
+			at = fmt.Sprintf("%s:%d", filepath.ToSlash(f.Pos.Filename), f.Pos.Line)
 		}
-		lines = append(lines, at+": "+f.Message+" ("+linter+")\n")
+		lines = append(lines, at+": "+f.Text+" ("+f.FromLinter+")\n")
 	}
 	return strings.Join(lines, ""), code, errOut.String()
 }
