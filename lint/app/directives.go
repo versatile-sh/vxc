@@ -1,13 +1,20 @@
 package app
 
 import (
+	"bytes"
+	"fmt"
+	"go/token"
+	"io"
+	"maps"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/coverage"
 	"github.com/versatile-sh/vxc/lint/rules"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -22,9 +29,83 @@ type tracked struct {
 type ledger struct {
 	mu    sync.Mutex
 	files map[string]*tracked
+	known func(string) bool
 }
 
-func newLedger() *ledger { return &ledger{files: map[string]*tracked{}} }
+func newLedger(known func(string) bool) *ledger {
+	return &ledger{files: map[string]*tracked{}, known: known}
+}
+
+const unknownRule = "nolint-unknown-linters"
+
+var golangciLinters = sync.OnceValue(func() map[string]bool {
+	known := map[string]bool{"typecheck": true}
+	if inv, err := coverage.Load(); err == nil {
+		for _, l := range inv.Linters {
+			known[l.Name] = true
+		}
+	}
+	return known
+})
+
+func nolintNames(d *delegation) func(string) bool {
+	if d == nil {
+		return nil
+	}
+	known, plugins := golangciLinters(), pluginLinters(d)
+	return func(name string) bool { return known[name] || slices.Contains(plugins, name) }
+}
+
+func (l *ledger) restrict(idx *nolint.Index) {
+	if l.known != nil {
+		idx.Restrict(l.known)
+	}
+}
+
+func (l *ledger) scans(src []byte) bool {
+	return l.known != nil && bytes.Contains(src, []byte("nolint"))
+}
+
+func withUnknown(found []port.Finding, idx *nolint.Index, path string, issued bool) []port.Finding {
+	if !issued {
+		return found
+	}
+	names, reset := idx.Unknown()
+	if len(names) == 0 && !reset {
+		return found
+	}
+	msg := strings.Join(names, ",")
+	if reset {
+		msg = "!" + msg
+	}
+	return append(found, port.Finding{Pos: token.Position{Filename: path, Line: 1, Column: 1}, Rule: unknownRule, Message: msg})
+}
+
+func takeUnknown(found []port.Finding, errOut io.Writer) []port.Finding {
+	byFile := map[string]string{}
+	kept := slices.DeleteFunc(found, func(f port.Finding) bool {
+		if f.Rule != unknownRule {
+			return false
+		}
+		byFile[f.Pos.Filename] = f.Message
+		return true
+	})
+	var names []string
+	for _, file := range slices.Sorted(maps.Keys(byFile)) {
+		msg, reset := strings.CutPrefix(byFile[file], "!")
+		if reset {
+			names = names[:0]
+		}
+		if msg != "" {
+			names = append(names, strings.Split(msg, ",")...)
+		}
+	}
+	if len(names) > 0 {
+		slices.Sort(names)
+		fmt.Fprintf(errOut, "level=warning msg=\"[runner/nolint_filter] Found unknown linters in //nolint directives: %s\"\n", strings.Join(slices.Compact(names), ", "))
+	}
+	return kept
+}
 
 func ledgerKey(path string) string {
 	if abs, err := filepath.Abs(path); err == nil {
@@ -89,11 +170,14 @@ func (l *ledger) judge(cfg *rules.Config, running []string, complete bool) []por
 		if cfg.Level(nolint.Unused, rel) == config.Off {
 			continue
 		}
-		found := t.idx.Judge(cfg.OptionsFor(rel).Nolint, linterActive(cfg, rel, running), complete)
+		active := linterActive(cfg, rel, running)
+		opts := cfg.OptionsFor(rel).Nolint
+		found := t.idx.Judge(opts, active, complete)
 		for i := range found {
 			found[i].Pos.Filename = t.name
 		}
 		out = append(out, severities(cfg, rel, t.path, t.src, levelled(cfg, rel, dropExcluded(cfg, rel, t.path, t.src, found)))...)
+		out = withUnknown(out, t.idx, t.name, l.known != nil && t.idx.Candidates(opts, active))
 	}
 	return out
 }

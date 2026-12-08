@@ -273,7 +273,7 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool, l
 	isRunning := func(rule string) bool { return slices.Contains(running, rule) }
 	judged := judging(cfg)
 	relevant := func(src []byte) bool {
-		if judged {
+		if judged || led.scans(src) {
 			return bytes.Contains(src, []byte("nolint"))
 		}
 		return nolint.Relevant(src, isRunning)
@@ -285,8 +285,9 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool, l
 			return found
 		}
 		idx := nolint.ParseSource(fset, f.AST, f.Src)
+		led.restrict(idx)
 		led.put(f.Path, f.Path, f.Src, idx)
-		return idx.Suppress(found)
+		return withUnknown(idx.Suppress(found), idx, f.Path, len(found) > 0)
 	}, relevant
 }
 

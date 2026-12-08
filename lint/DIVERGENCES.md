@@ -18,7 +18,7 @@ A file that does not parse is a `typecheck` finding in `vxlint`, on stdout with 
 
 Status: accepted: a vxc feature on top of behaviour that is otherwise identical.
 
-A `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`, `import-policy`); `//nolint:depguard` silences both `deny-import` and `import-policy`. golangci-lint does not know the vxlint ids, so `//nolint:no-init` suppresses the finding in `vxlint` and nothing in golangci-lint.
+Under a native config (`vxc.yml`, `.vxlint.yml`), a `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`, `import-policy`); `//nolint:depguard` silences both `deny-import` and `import-policy`. When a `.golangci.yml` drives the run there is no divergence: a vxlint id is an unknown linter name, as in golangci-lint 2.15.0, so `//nolint:no-init` keeps the finding, nolintlint does not report it as unused, and the `Found unknown linters in //nolint directives` warning names it (`TestGolangciNolintNamesMatchThePeer`).
 
 ## long-patch-line
 
