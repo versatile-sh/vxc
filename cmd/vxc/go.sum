@@ -263,7 +263,7 @@ github.com/versatile-sh/vxc/fmt v0.1.0 h1:+KHX8gqmTkA2oVu6hxbpT2QRCFMmagsE7EOSsF
 github.com/versatile-sh/vxc/fmt v0.1.0/go.mod h1:N+1gtL0CRiFywVtCktjMQDa3Y3WWV4hKBxG7Mbv7df4=
 github.com/versatile-sh/vxc/kit v0.1.0 h1:Vm184suuYH79QtklLsp7XIYuinYYHMUXhbBDq4P37ek=
 github.com/versatile-sh/vxc/kit v0.1.0/go.mod h1:YgFA9IO0DahqggKMNw1+8UQ+it+DgCsE0PW6wySygrA=
-github.com/versatile-sh/vxc/lint v0.1.0 h1:t3rg3aaIC/Unj161CmK3v3BK+kwS6pVCgX16kiFK+eA=
+github.com/versatile-sh/vxc/lint v0.1.0 h1:fwXQ/gZZqjjDsjvKgLN3WtwkH6JMupk+O320+roOSBc=
 github.com/versatile-sh/vxc/lint v0.1.0/go.mod h1:dUO/CdaFI/08MlPI8VrcPgNvUXctucZR+vlgQy8GoZM=
 github.com/versatile-sh/vxc/parser v0.1.0 h1:5pFNu/flXrspkM57DyI/mfxkxza29X9KMiYce/EHUYo=
 github.com/versatile-sh/vxc/parser v0.1.0/go.mod h1:XgtWARdqUzu8Ir4/Ivfz9T6UI+XwATMRQ6UQ4G6u1Rc=
