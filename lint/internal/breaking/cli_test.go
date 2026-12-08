@@ -16,7 +16,7 @@ import (
 func TestArguments(t *testing.T) {
 	table(t, []scenario{
 		{name: "no argument lints the current directory", files: map[string]string{"m.go": undoc}, args: []string{"-rules", docRule}, exit: 1, stdout: []string{"m.go:3:6"}},
-		{name: "no argument in a directory without Go files", files: map[string]string{"README": "x"}, args: []string{}, exit: 2, stderr: []string{"no Go files"}},
+		{name: "no argument in a directory without Go files", files: map[string]string{"README": "x"}, args: []string{}, exit: 5, stderr: []string{"no go files to analyze"}},
 		{name: "path that does not exist", files: map[string]string{"m.go": "package m\n"}, args: []string{"does/not/exist"}, exit: 2, stderr: []string{"stat does/not/exist", "no such file"}},
 		{name: "path that is a single file lints that file", files: map[string]string{"m.go": undoc, "n.go": "package m\n\nfunc Other() {}\n"}, args: []string{"-rules", docRule, "m.go"}, exit: 1, stdout: []string{"m.go:3:6"}, absent: []string{"n.go"}},
 		{name: "two paths", files: map[string]string{"m.go": undoc}, args: []string{"a", "b"}, exit: 2, stderr: []string{"lints one directory tree, not 2"}},

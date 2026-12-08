@@ -6,16 +6,16 @@ status: available
 
 {/* i18n-meta:36a76370cef3 */}
 
-{/* i18n-section:c276d494f7d0 */}
+{/* i18n-section:7cafd1d18935 */}
 
-Um job de CI instala uma versão fixada, roda e falha com código de saída 1 ou 2. As regras de sintaxe só leem o código-fonte; os analisadores tipados também precisam de um comando `go` e das dependências do módulo, como o `go vet`.
+Um job de CI instala uma versão fixada, roda e falha com qualquer código de saída diferente de 0. As regras de sintaxe só leem o código-fonte; os analisadores tipados também precisam de um comando `go` e das dependências do módulo, como o `go vet`.
 
-{/* i18n-section:f0b03bc28fb6 */}
+{/* i18n-section:93f1da35f216 */}
 
 ## Duas regras para todo job de CI
 
 - Passe `-full-parse`, ou defina `full-parse: true` em `.vxlint.yml`. Sem isso, o vxlint pula corpos de função que nenhuma regra lê, e um erro de sintaxe dentro de um deles passa na etapa de lint.
-- Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como configuração inválida ou arquivo que não faz parse. Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. [Códigos de saída](/docs/guide/linter/exit-codes).
+- Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como um `.vxlint.yml` inválido ou um arquivo ilegível, e 3, 4, 5 e 7 os códigos que o golangci-lint 2.15.0 dá (um `.golangci.yml` inválido, um timeout, nenhum arquivo Go para analisar, um pacote que não carrega). Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. [Códigos de saída](/docs/guide/linter/exit-codes).
 
 {/* i18n-section:f712a8225c8a */}
 
@@ -106,7 +106,7 @@ O vxlint não detecta o GitHub Actions: sem `-format github` ele imprime texto s
 
 O job precisa de `security-events: write`. `if: always()` envia o arquivo quando o vxlint sai com 1. O formato SARIF: [Formatos de saída](/docs/guide/linter/output-formats#sarif).
 
-{/* i18n-section:9df938005df2 */}
+{/* i18n-section:0acb6654b647 */}
 
 ## GitLab CI
 
@@ -119,7 +119,7 @@ vxlint:
     - vxc lint -full-parse .
 ```
 
-O vxlint não tem formato GitLab Code Quality nem JUnit. O job falha com código de saída 1 ou 2, e o log lista cada achado como `arquivo:linha:coluna: mensagem`.
+O vxlint não tem formato GitLab Code Quality nem JUnit. O job falha com qualquer código de saída diferente de 0, e o log lista cada achado como `arquivo:linha:coluna: mensagem`.
 
 {/* i18n-section:3192e39c775f */}
 

@@ -80,6 +80,7 @@ Do not add `//nolint` to end the loop. A directive is for a finding that is wron
 After every change to Go code, run `vxlint -full-parse -format json .` from the module root.
 - Exit 0: clean. Exit 1: fix each finding (file, line, col, rule, message), then run again.
 - Exit 2: the run failed. Read stderr and fix the named file or .vxlint.yml line first.
+- Exit 3, 4, 5 or 7: the .golangci.yml is wrong, the run timed out, there is no Go file to lint, or a package does not load. Read stderr.
 - Rule reasons and examples: https://vxc.versatile.sh/docs/guide/linter/rules/<rule>.md
 - Do not add //nolint unless the finding is wrong for that line; then write the reason after it.
 ```

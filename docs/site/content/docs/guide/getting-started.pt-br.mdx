@@ -128,7 +128,7 @@ internal/store/store.go:32:6: use of `context.Background` forbidden because "inh
 files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 ```
 
-{/* i18n-section:755903004431 */}
+{/* i18n-section:116ef9bbbf5e */}
 
 ## Leia o código de saída
 
@@ -136,7 +136,8 @@ files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 |---|---|
 | 0 | Nenhum achado de severidade `error` |
 | 1 | Pelo menos um achado `error` |
-| 2 | Uma falha: flag inválida, arquivo de configuração inválido, ou arquivo que não pode ser lido ou parseado |
+| 2 | Uma falha: flag inválida, `.vxlint.yml` inválido, ou arquivo que não pode ser lido |
+| 3, 4, 5, 7 | Como no golangci-lint 2.15.0: `.golangci.yml` inválido, timeout, nenhum arquivo Go para analisar, um pacote que não carrega |
 
 Detalhes: [Códigos de saída](/docs/guide/linter/exit-codes).
 

@@ -170,7 +170,7 @@ Two flags carry over what a golangci-lint pipeline already does:
 - **New code only.** golangci-lint's `--new-from-rev` has the same name and the same meaning in vxlint, so a team with old findings can block only new ones. In a pull request job: `vxlint -new-from-rev origin/main .` after a fetch that brings that ref.
 - **Timeout.** `-timeout 5m` fails the run with exit status 4 when it takes longer, as golangci-lint does, and a `run.timeout` in a read `.golangci.yml` is honoured.
 
-Before you script around the exit status: vxlint exits 1 for findings and 2 for a failure such as a bad config or a file that cannot be read, so a script can tell a dirty tree from a broken run. [Exit codes](/docs/guide/linter/exit-codes).
+Before you script around the exit status: vxlint exits 1 for findings and 2 for a failure such as a bad `.vxlint.yml` or a file that cannot be read, so a script can tell a dirty tree from a broken run. On a `.golangci.yml` it gives golangci-lint 2.15.0's statuses: 3 for a bad config, 4 for a timeout, 5 when there is no Go file to lint, 7 for a package that does not load. [Exit codes](/docs/guide/linter/exit-codes).
 
 For the typed analyzers, CI is the case where a shared cache pays most: every runner starts empty. [Caching in CI](/docs/guide/linter/ci#cache).
 

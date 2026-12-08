@@ -252,3 +252,15 @@ A version 1 config with a literal dotted root key, such as `run.tests: nope`, is
 ## golangci-cli-paths
 
 A path argument is always walked recursively: `vxlint ./pkg` lints `pkg` and its sub-folders, where `golangci-lint run ./pkg` lints only the package in `pkg` and `./pkg/...` the whole tree. Several path arguments are read as the one that holds all the others (`./... ./cmd/...` is `.`); paths that are not one tree, such as `./cmd/... ./pkg/...`, exit 2 with a message naming the workaround, where golangci-lint lints both. Pinned by `lint/app/golangcicli_test.go`.
+
+## cli-usage-errors
+
+Status: by design; vxlint's command line is its own.
+
+An unknown flag and a path that does not exist exit 2 in vxlint, the status of every usage error of its `flag`-based command line, with the flag package's message or `stat <path>: no such file or directory` on stderr. golangci-lint 2.15.0 exits 3 on an unknown flag (cobra's `Error: unknown flag`), and on a path that does not exist it logs `typechecking error: ...`, prints `0 issues.` and exits 7. The flags of the two tools differ in name and syntax, so a command line written for one is not valid for the other; both statuses fail a CI step. Guard: `lint/app` `TestExitStatusMatchesGolangciLint`.
+
+## native-rules-load-errors
+
+Status: open; not a regression.
+
+A run that loads no package, because its analyzers all read syntax only (`gochecknoinits` alone in a `.golangci.yml`) or because it runs vxlint's own rules under a `.vxlint.yml` or `vxc.yml`, does not see a load error that `go list` reports: two package names in one directory or a `C source files not allowed` package exit 0, and a malformed `//go:build` line next to a valid file exits 2. golangci-lint 2.15.0 reports each as a `typecheck` finding and exits 1. A run with a typed analyzer matches golangci-lint (`lint/app` `TestExitStatusMatchesGolangciLint`).

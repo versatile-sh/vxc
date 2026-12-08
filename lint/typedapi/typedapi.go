@@ -84,6 +84,12 @@ var HeartbeatInterval = 2 * time.Second
 // LineOnly is the diagnostic category of a finding that golangci-lint prints as file:line, without a column.
 const LineOnly = "vxc:line-only"
 
+// NoGoFilesStatus is the exit status golangci-lint 2.15.0 gives a run with no Go file to analyze.
+const NoGoFilesStatus = 5
+
+// NoGoFilesLine is the standard error line golangci-lint 2.15.0 prints for a run with no Go file to analyze.
+const NoGoFilesLine = `level=error msg="Running error: context loading failed: no go files to analyze: running ` + "`go mod tidy`" + ` may solve the problem"`
+
 // ExitError is a run error with the exit status golangci-lint gives it: an invalid linters.settings entry, or a package load golangci-lint fails.
 type ExitError struct {
 	Code int

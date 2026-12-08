@@ -84,7 +84,7 @@ O código 2 prevalece sobre os achados: os achados dos arquivos que carregaram a
 
 Não adicione `//nolint` para encerrar o ciclo. Uma diretiva serve para um achado que está errado para aquela linha, com o motivo depois dela: `//nolint:clock-seam // benchmarks need wall time`. Ative `nolint-unused` para que uma diretiva obsoleta seja reportada.
 
-{/* i18n-section:25b6013dfc79 */}
+{/* i18n-section:f98207bf86ee */}
 
 ## AGENTS.md ou CLAUDE.md
 
@@ -94,6 +94,7 @@ Não adicione `//nolint` para encerrar o ciclo. Uma diretiva serve para um achad
 After every change to Go code, run `vxlint -full-parse -format json .` from the module root.
 - Exit 0: clean. Exit 1: fix each finding (file, line, col, rule, message), then run again.
 - Exit 2: the run failed. Read stderr and fix the named file or .vxlint.yml line first.
+- Exit 3, 4, 5 or 7: the .golangci.yml is wrong, the run timed out, there is no Go file to lint, or a package does not load. Read stderr.
 - Rule reasons and examples: https://vxc.versatile.sh/docs/guide/linter/rules/<rule>.md
 - Do not add //nolint unless the finding is wrong for that line; then write the reason after it.
 ```

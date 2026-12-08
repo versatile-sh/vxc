@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:04e64f66d614 */}
+{/* i18n-section:c1adeeef9fad */}
 
 | Código de saída | Significado |
 |---|---|
@@ -15,7 +15,8 @@ source: "docs/configuration.md"
 | 2 | Uma falha, quaisquer que sejam os achados: veja abaixo |
 | 3 | Um erro numa configuração do golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`), como o golangci-lint 2.15.0 sai: veja abaixo; ou uma configuração de um linter hospedado que ele recusa (`gocritic`, `forbidigo`), informada pela própria execução |
 | 4 | A execução demorou mais que `-timeout` ou que o `run.timeout` de uma configuração do golangci-lint que ele lê, como o golangci-lint 2.15.0 sai: nada na saída padrão, `Timeout exceeded: try increasing it by passing --timeout option` no stderr; o padrão é sem limite |
-| 7 | Uma configuração de `revive` que o golangci-lint 2.15.0 recusa (uma regra desconhecida, um argumento que a regra não consegue ler), como ele sai; ou uma execução tipada com um erro de carga sem posição, registrado como `typechecking error: ...` na saída de erro, sem nada na saída padrão |
+| 5 | Nenhum arquivo Go para analisar: nenhum sob o diretório, ou todos excluídos por restrições de build (veja `-tags`), como o golangci-lint 2.15.0 sai; com uma configuração do golangci-lint ou sem configuração, a saída de erro traz a linha do golangci-lint, ``level=error msg="Running error: context loading failed: no go files to analyze: running `go mod tidy` may solve the problem"`` |
+| 7 | Uma configuração de `revive` que o golangci-lint 2.15.0 recusa (uma regra desconhecida, um argumento que a regra não consegue ler), como ele sai; ou uma execução tipada com um erro de carga sem posição num pacote sem arquivo Go onde colocá-lo, registrado como `typechecking error: ...` na saída de erro, com `0 issues.` na saída padrão |
 
 Uma configuração do golangci-lint lida diretamente define o código de uma execução com achados por `run.issues-exit-code`, como o golangci-lint faz: `0` sai com 0 com os achados impressos, qualquer outro valor sai com ele (o sistema guarda os 8 bits baixos, então `-1` dá 255), e o valor é decodificado como o golangci-lint 2.15.0 o decodifica (`2.5` é 2, `true` é 1, `false` e `""` são 0, `"0x10"` é 16). Um valor que o golangci-lint recusa (`abc`, `"2.5"`, uma lista) é um erro de configuração, saída 3. Os linters delegados rodam com `--issues-exit-code=1`, então seus achados se juntam sob o mesmo código. O `vxlint migrate` lista um valor diferente de 1 como não suportado: o `vxc.yml` não tem essa configuração.
 
@@ -26,8 +27,8 @@ Uma falha é reportada na saída de erro com o arquivo e a linha, quando há, e 
 - Uma flag ou argumento inválido, uma regra ou formato desconhecido, `-config` e `-no-config` juntos, ou um caminho que não existe.
 - Uma configuração inválida: cada problema é listado como `path:line: message`, e um arquivo `-config` ausente ou ilegível é nomeado.
 - Um arquivo que não pode ser lido (um symlink quebrado ou em loop, e com `-fail-unreadable` permissão negada): `file:line:col: message`. Um diretório ilegível faz a execução falhar. Uma linha `//go:build` malformada faz seu arquivo falhar.
-- Um `go.mod` sem diretiva module, um caminho sob um `go.work` que não está dentro de um módulo, nenhum arquivo Go sob o caminho, ou todo arquivo Go excluído por restrições de build (veja `-tags`).
-- Uma execução tipada que não consegue listar seus pacotes (um módulo ausente, um ciclo de imports), um pacote cgo que o pré-processador cgo não consegue compilar, um analisador, uma alavanca ou um motor tipado desconhecido, um executável do motor tipado que não é encontrado ou é de outra versão, ou `-typed-engine inprocess` em um vxlint só de sintaxe. Um cache tipado que não pode ser gravado é só um aviso.
+- Um `go.mod` sem diretiva module, ou um caminho sob um `go.work` que não está dentro de um módulo. Nenhum arquivo Go sob o caminho, ou todo arquivo Go excluído por restrições de build, sai com 5 (veja a tabela).
+- Uma execução tipada que não consegue listar seus pacotes (um módulo ausente), um pacote cgo que o pré-processador cgo não consegue compilar, um analisador, uma alavanca ou um motor tipado desconhecido, um executável do motor tipado que não é encontrado ou é de outra versão, ou `-typed-engine inprocess` em um vxlint só de sintaxe. Um cache tipado que não pode ser gravado é só um aviso.
 - Uma escrita na saída padrão que falha, por exemplo disco cheio. Um leitor que fecha o pipe encerra o processo com SIGPIPE, e uma interrupção (SIGINT) o encerra de imediato; ambos deixam um código diferente de zero e não imprimem achados parciais.
 
 Um arquivo que não faz parse (ou que tem UTF-8 inválido) não é uma falha, mas um achado, como no golangci-lint 2.15.0: a execução imprime só os achados `typecheck`, na saída padrão, e sai com 1. Uma execução a partir de uma subpasta os nomeia a partir da pasta da qual o golangci-lint nomeia os arquivos (`run.relative-path-mode`, por padrão a pasta da configuração) quando lê uma configuração do golangci-lint. O golangci-lint não tem equivalente para as regras de `.proto`, então os achados delas ainda são impressos ao lado dos achados `typecheck`.

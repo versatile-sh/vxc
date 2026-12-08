@@ -244,6 +244,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	delegated := startDelegate(context.Background(), deleg, root, errOut)
 	formatted := startFormat(t.Format, deleg, root)
 	var res service.Result
+	var fed []string
 	judged := judging(cfg) && !*ignoreNolint
 	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {
 		var results *cache.Run
@@ -257,7 +258,10 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, ReportGenerated: generated == "disable", Cache: results, Judged: judged})
 		closeCache(results, errOut)
 	} else {
-		feed(func(string) { res.Files++ })
+		feed(func(path string) {
+			res.Files++
+			fed = append(fed, path)
+		})
 	}
 	if err := walk.err(); err != nil {
 		return err
@@ -265,7 +269,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if found == 0 && !scope.on() {
 		_, _ = delegated()
 		_, _ = formatted()
-		return fmt.Errorf("no Go files found under %s", root)
+		return noGoFiles(deleg, fmt.Errorf("no Go files found under %s", root))
 	}
 	var typedErrs []string
 	var checks []port.Finding
@@ -277,6 +281,9 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 			return configError{err: se, code: se.Code}
 		}
 		if err != nil {
+			if allExcluded(res, scope) || !scope.on() && everyFileExcluded(build, fed) {
+				return noGoFiles(deleg, err)
+			}
 			return err
 		}
 		typedErrs = tr.Errors
@@ -331,13 +338,13 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	res.Findings = port.FirstPerFile(res.Findings, formatterNames(deleg))
 	res.Findings = capPerLinter(capSameText(res.Findings, cfg, *maxSame), cfg, *maxPer)
 	res.Findings = golangciOrder(res.Findings, deleg, fs)
+	if allExcluded(res, scope) {
+		return noGoFiles(deleg, fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files))
+	}
 	if !*count {
 		if err := writeFindings(out, errOut, *format, res.Findings, deleg, fs); err != nil {
 			return err
 		}
-	}
-	if !scope.on() && len(res.Errors) == 0 && res.Files > 0 && res.Excluded == res.Files {
-		return fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files)
 	}
 	failing := countErrors(res.Findings, deleg)
 	if deleg == nil {

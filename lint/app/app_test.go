@@ -98,7 +98,7 @@ func TestLintRefusesAWorkspaceRoot(t *testing.T) {
 
 func TestLintFailsWhenNoGoFileIsFound(t *testing.T) {
 	err := app.Lint([]string{t.TempDir()}, &bytes.Buffer{}, &bytes.Buffer{})
-	if err == nil || errors.Is(err, app.ErrFindings) || !strings.Contains(err.Error(), "no Go files") {
+	if err == nil || errors.Is(err, app.ErrFindings) || !strings.Contains(err.Error(), "no go files to analyze") {
 		t.Fatalf("err = %v", err)
 	}
 }
