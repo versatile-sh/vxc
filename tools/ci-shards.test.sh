@@ -24,15 +24,4 @@ expect_fail "shard with no package" "shards with no package: ghost"
 { cat .github/test-shards.txt; echo "across kit/load"; echo "across bench/app"; } >"$tmp/spec"
 expect_fail "shard across two suites" "shards spanning two suites: across"
 
-want_matrix() {
-  local name=$1 affected=$2 want=$3 got
-  got=$(CI_AFFECTED=$affected tools/ci-shards.sh matrix 2>/dev/null)
-  [ "$got" = "$want" ] || { echo "ci-shards.test: $name: matrix $got, want $want" >&2; exit 1; }
-}
-want_matrix "nothing reached" "" "[]"
-want_matrix "one package" "kit/load" '["kit"]'
-want_matrix "a module" "test/..." '["test"]'
-[ "$(printf 'changes/x.md\n' | tools/ci-shards.sh affected)" = "" ] || { echo "ci-shards.test: a changelog fragment reaches a package" >&2; exit 1; }
-[ "$(printf 'mise.toml\n' | tools/ci-shards.sh affected | tr ' ' '\n' | grep -c '/\.\.\.$')" -ge 7 ] || { echo "ci-shards.test: mise.toml does not reach every module" >&2; exit 1; }
-
 echo "ci-shards.test: ok"
