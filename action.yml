@@ -1,5 +1,5 @@
 name: vxc
-description: Install a pinned vxc release, checked against its checksums, and run vxc lint with GitHub annotations.
+description: Install a pinned vxc release and golangci-lint 2.15.0, checked against their checksums, and run vxc lint with GitHub annotations.
 author: Versatile
 branding:
   icon: check-circle
@@ -21,6 +21,9 @@ inputs:
   cache:
     description: true keeps the vxc cache between runs with actions/cache.
     default: "true"
+  golangci-lint-version:
+    description: The golangci-lint release installed beside vxc for the linters of a .golangci.yml that vxc lint delegates to golangci-lint, only when the workspace holds a .golangci.yml, .yaml, .toml or .json. 2.15.0 is checked against the SHA-256 the action pins and its release's checksums file; another version against that file alone. Empty installs none. vxc matches golangci-lint 2.15.0 and warns on any other version.
+    default: "2.15.0"
   github-token:
     description: The token that downloads the release and reads the pull request's patch.
     default: ${{ github.token }}
@@ -38,6 +41,7 @@ runs:
       env:
         VXC_VERSION: ${{ inputs.version }}
         VXC_ACTION_REF: ${{ github.action_ref }}
+        GOLANGCI_LINT_VERSION: ${{ inputs.golangci-lint-version }}
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/action/install.sh"
     - if: inputs.cache == 'true'

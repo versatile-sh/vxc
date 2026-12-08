@@ -5,27 +5,67 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 v=9.9.9
-mkdir -p "$tmp/stage/vxc_${v}_linux_amd64" "$tmp/rel/v$v" "$tmp/fake"
-for b in vxc vxc-typed; do
-  printf '#!/bin/sh\necho %s "$@"\n' "$b" >"$tmp/stage/vxc_${v}_linux_amd64/$b"
-  chmod +x "$tmp/stage/vxc_${v}_linux_amd64/$b"
-done
-tar -C "$tmp/stage" -czf "$tmp/rel/v$v/vxc_${v}_linux_amd64.tar.gz" "vxc_${v}_linux_amd64"
-(cd "$tmp/rel/v$v" && sha256sum "vxc_${v}_linux_amd64.tar.gz" >SHA256SUMS)
+g=9.9.8
+mkdir -p "$tmp/rel/v$v" "$tmp/grel/v$g" "$tmp/grel/v2.15.0" "$tmp/fake" "$tmp/ws"
+stage() {
+  local dir=$1 out=$2
+  shift 2
+  mkdir -p "$tmp/stage/$dir"
+  for b in "$@"; do
+    printf '#!/bin/sh\necho %s %s "$@"\n' "$dir" "$b" >"$tmp/stage/$dir/$b"
+    chmod +x "$tmp/stage/$dir/$b"
+  done
+  tar -C "$tmp/stage" -czf "$out/$dir.tar.gz" "$dir"
+}
+release() { (cd "$1" && sha256sum ./*.tar.gz | sed 's|  \./|  |' >"$2"); }
+for p in linux_amd64 darwin_arm64; do stage "vxc_${v}_$p" "$tmp/rel/v$v" vxc vxc-typed; done
+release "$tmp/rel/v$v" SHA256SUMS
+for p in linux-amd64 darwin-arm64; do stage "golangci-lint-$g-$p" "$tmp/grel/v$g" golangci-lint; done
+release "$tmp/grel/v$g" "golangci-lint-$g-checksums.txt"
+stage golangci-lint-2.15.0-linux-amd64 "$tmp/grel/v2.15.0" golangci-lint
+release "$tmp/grel/v2.15.0" golangci-lint-2.15.0-checksums.txt
+: >"$tmp/ws/.golangci.yml"
 
 install_with() {
   rm -rf "$tmp/runner" && mkdir -p "$tmp/runner"
   : >"$tmp/runner/path"
   : >"$tmp/runner/output"
-  env RUNNER_TEMP="$tmp/runner" GITHUB_PATH="$tmp/runner/path" GITHUB_OUTPUT="$tmp/runner/output" \
-    VXC_DOWNLOAD_BASE="file://$tmp/rel" RUNNER_OS=Linux RUNNER_ARCH=X64 VXC_VERSION= VXC_ACTION_REF= "$@" \
-    bash "$here/install.sh" >/dev/null 2>"$tmp/runner/err"
+  env RUNNER_TEMP="$tmp/runner" GITHUB_PATH="$tmp/runner/path" GITHUB_OUTPUT="$tmp/runner/output" GITHUB_WORKSPACE="$tmp/ws" \
+    VXC_DOWNLOAD_BASE="file://$tmp/rel" GOLANGCI_LINT_DOWNLOAD_BASE="file://$tmp/grel" RUNNER_OS=Linux RUNNER_ARCH=X64 \
+    VXC_VERSION= VXC_ACTION_REF= GOLANGCI_LINT_VERSION= "$@" \
+    bash "$here/install.sh" >"$tmp/runner/out" 2>"$tmp/runner/err"
 }
+bin() { echo "$(cat "$tmp/runner/path")/$1"; }
 
 install_with VXC_VERSION=$v || fail "install of a listed archive"
 grep -qx "version=$v" "$tmp/runner/output" || fail "version output"
-[[ $("$(cat "$tmp/runner/path")/vxc" x) == "vxc x" ]] || fail "vxc on GITHUB_PATH"
-[[ -x $(cat "$tmp/runner/path")/vxc-typed ]] || fail "vxc-typed installed"
+[[ $("$(bin vxc)" x) == "vxc_${v}_linux_amd64 vxc x" ]] || fail "vxc on GITHUB_PATH"
+[[ -x $(bin vxc-typed) ]] || fail "vxc-typed installed"
+[[ ! -e $(bin golangci-lint) ]] || fail "golangci-lint installed with an empty golangci-lint-version"
+install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=$g || fail "install of golangci-lint $g: $(cat "$tmp/runner/err")"
+[[ $("$(bin golangci-lint)") == "golangci-lint-$g-linux-amd64 golangci-lint" ]] || fail "golangci-lint on GITHUB_PATH"
+grep -q "golangci-lint $g has no SHA-256 pinned" "$tmp/runner/out" || fail "no warning for an unpinned golangci-lint version"
+install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=v$g || fail "golangci-lint version with a v prefix"
+install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=$g RUNNER_OS=macOS RUNNER_ARCH=ARM64 || fail "install on darwin/arm64: $(cat "$tmp/runner/err")"
+[[ $("$(bin vxc)") == "vxc_${v}_darwin_arm64 vxc" ]] || fail "vxc archive for darwin/arm64"
+[[ $("$(bin golangci-lint)") == "golangci-lint-$g-darwin-arm64 golangci-lint" ]] || fail "golangci-lint archive for darwin/arm64"
+mkdir -p "$tmp/nosha"
+for t in bash env curl grep cut tar gzip install mkdir rm find cat sed shasum perl; do ln -sf "$(command -v "$t")" "$tmp/nosha/$t"; done
+install_with PATH="$tmp/nosha" VXC_VERSION=$v GOLANGCI_LINT_VERSION=$g || fail "install with shasum and no sha256sum: $(cat "$tmp/runner/err")"
+[[ -x $(bin golangci-lint) ]] || fail "golangci-lint installed through the shasum fallback"
+install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=$g GITHUB_WORKSPACE="$tmp/fake" || fail "install without a golangci-lint config"
+[[ ! -e $(bin golangci-lint) ]] || fail "golangci-lint installed in a workspace with no .golangci config"
+grep -q 'golangci-lint not installed: the workspace has no .golangci' "$tmp/runner/out" || fail "skip message"
+install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=latest && fail "a golangci-lint version that is not X.Y.Z accepted"
+grep -q "golangci-lint version 'latest' is not X.Y.Z" "$tmp/runner/err" || fail "golangci-lint version message"
+install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=2.14.0 && fail "a missing golangci-lint release accepted"
+install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=2.15.0 && fail "a golangci-lint 2.15.0 archive its checksums list but the pin does not accepted"
+grep -q 'golangci-lint-2.15.0-linux-amd64.tar.gz does not match the SHA-256 the action pins for it' "$tmp/runner/err" || fail "pin message"
+for pin in 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998 767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8 d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5; do
+  grep -q "pinned=$pin ;;" "$here/install.sh" || fail "install.sh lacks the golangci-lint 2.15.0 pin $pin"
+done
+grep -q '^  golangci-lint-version:$' "$here/../action.yml" && grep -q 'default: "2.15.0"' "$here/../action.yml" || fail "action.yml does not default golangci-lint-version to 2.15.0"
+grep -q 'GOLANGCI_LINT_VERSION-2.15.0}' "$here/install.sh" || fail "install.sh does not default to golangci-lint 2.15.0"
 install_with VXC_ACTION_REF=v$v || fail "version from the action tag"
 grep -qx "version=$v" "$tmp/runner/output" || fail "version output from the action tag"
 if install_with VXC_ACTION_REF=0123456789abcdef0123456789abcdef01234567; then fail "a commit ref without a version accepted"; fi
@@ -35,6 +75,14 @@ if install_with VXC_VERSION=1.2.3; then fail "a missing release accepted"; fi
 printf 'x' >>"$tmp/rel/v$v/vxc_${v}_linux_amd64.tar.gz"
 if install_with VXC_VERSION=$v; then fail "an archive that does not match SHA256SUMS accepted"; fi
 grep -q 'does not match' "$tmp/runner/err" || fail "checksum message"
+stage "vxc_${v}_linux_amd64" "$tmp/rel/v$v" vxc vxc-typed
+release "$tmp/rel/v$v" SHA256SUMS
+printf 'x' >>"$tmp/grel/v$g/golangci-lint-$g-linux-amd64.tar.gz"
+if install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=$g; then fail "a golangci-lint archive that does not match its checksums accepted"; fi
+grep -q "golangci-lint-$g-linux-amd64.tar.gz does not match its line in golangci-lint-$g-checksums.txt" "$tmp/runner/err" || fail "golangci-lint checksum message"
+: >"$tmp/grel/v$g/golangci-lint-$g-checksums.txt"
+if install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=$g; then fail "a golangci-lint archive its checksums do not list accepted"; fi
+grep -q "lists no golangci-lint-$g-linux-amd64.tar.gz" "$tmp/runner/err" || fail "golangci-lint unlisted message"
 
 printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"$VXC_TEST_ARGS"\n' >"$tmp/fake/vxc"
 cat >"$tmp/fake/gh" <<'GH'

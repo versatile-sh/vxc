@@ -54,6 +54,7 @@ jobs:
 | `args` | `-full-parse` | Flags and a directory for `vxc lint`, after `-format github` |
 | `only-new-issues` | `false` | `true` reports only findings on lines the change adds: the pull request's patch (`-new-from-patch`) on `pull_request`, the pushed range (`-new-from-rev`) on `push`, every finding on other events or when the previous commit of a push cannot be fetched |
 | `cache` | `true` | Keeps the vxc cache with `actions/cache`, keyed by the version, the runner and the hash of `go.sum` and the lint configs; it is saved also when the lint step fails |
+| `golangci-lint-version` | `2.15.0` | The golangci-lint release installed beside vxc, for the linters of a `.golangci.yml` that `vxc lint` delegates to golangci-lint, only when the workspace holds a `.golangci.yml`, `.yaml`, `.toml` or `.json`. 2.15.0 is checked against the SHA-256 the action pins for each platform and against the `golangci-lint-2.15.0-checksums.txt` of its GitHub release; another version against that checksums file alone, with a warning. Empty installs none; vxc matches 2.15.0 and warns on any other version |
 | `github-token` | `github.token` | Reads the pull request's patch for `only-new-issues`; it needs `pull-requests: read` |
 
 The runner must be Linux or macOS. To pin the action by commit SHA, set `version` too: `uses: versatile-sh/vxc@<sha>` with `version: 1.0.0`.

@@ -29,7 +29,7 @@ go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1
 
 O build leva alguns segundos e precisa do Go 1.21 ou mais recente, que baixa o toolchain Go 1.27.3 com que o vxc é compilado. O `vxc lint` aceita as flags do vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v1.0.0` instala só o vxlint.
 
-{/* i18n-section:7d7e952193c5 */}
+{/* i18n-section:6deafb075733 */}
 
 ## GitHub Actions
 
@@ -64,6 +64,7 @@ jobs:
 | `args` | `-full-parse` | Flags e um diretório para o `vxc lint`, depois de `-format github` |
 | `only-new-issues` | `false` | `true` mostra só os achados em linhas que a mudança adiciona: o patch do pull request (`-new-from-patch`) em `pull_request`, o intervalo enviado (`-new-from-rev`) em `push`, todos os achados em outros eventos ou quando o commit anterior de um push não pode ser baixado |
 | `cache` | `true` | Guarda o cache do vxc com `actions/cache`, com chave pela versão, pelo runner e pelo hash do `go.sum` e das configurações de lint; ele é salvo também quando o passo de lint falha |
+| `golangci-lint-version` | `2.15.0` | A versão do golangci-lint instalada junto com o vxc, para os linters de um `.golangci.yml` que o `vxc lint` delega ao golangci-lint, só quando o workspace tem um `.golangci.yml`, `.yaml`, `.toml` ou `.json`. A 2.15.0 é conferida contra o SHA-256 que a action fixa para cada plataforma e contra o `golangci-lint-2.15.0-checksums.txt` da sua release no GitHub; outra versão só contra esse arquivo de checksums, com um aviso. Vazio não instala nenhuma; o vxc segue a 2.15.0 e avisa em qualquer outra versão |
 | `github-token` | `github.token` | Lê o patch do pull request para `only-new-issues`; precisa de `pull-requests: read` |
 
 O runner precisa ser Linux ou macOS. Para fixar a action por SHA de commit, defina também `version`: `uses: versatile-sh/vxc@<sha>` com `version: 1.0.0`.
