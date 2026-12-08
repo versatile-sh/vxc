@@ -60,6 +60,12 @@ The binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` i
 
 The action installs the release archive of its own tag, checked against `SHA256SUMS`, keeps the vxc cache between runs, and prints findings as annotations. Its inputs and a complete workflow: [CI](/docs/guide/linter/ci#github-actions).
 
+### Supported platforms
+
+Linux and macOS, on amd64 and arm64, from the release archives. Windows is not supported: it does not build, because the typed engine's daemon start uses `Setsid`.
+
+vxc is built and tested with Go 1.27.3. Repositories with the go1.27.4 toolchain were also exercised; older Go versions are not yet compared.
+
 ### Which Go you need
 
 A binary from a release archive runs without Go for the syntax rules and the formatter. The typed analyzers type-check your packages, so they need a `go` command on `PATH` and the module's dependencies, as `go vet` does.
