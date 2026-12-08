@@ -5,10 +5,12 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"path"
 	"strings"
@@ -68,7 +70,11 @@ func (h HTTP) do(method string, k Key, body []byte) (*http.Response, error) {
 		return nil, err
 	}
 	if h.Signer != nil {
-		if err := h.Signer.Sign(req, body, h.Clock()); err != nil {
+		var now time.Time
+		if h.Clock != nil {
+			now = h.Clock()
+		}
+		if err := h.Signer.Sign(req, body, now); err != nil {
 			return nil, err
 		}
 	}
@@ -110,8 +116,9 @@ func (h HTTP) Put(k Key, v []byte) error {
 }
 
 // S3 signs requests with AWS Signature Version 4, for S3 and compatible stores addressed by path (Base names the bucket).
+// SessionToken, when set, is sent and signed as x-amz-security-token, as temporary credentials (OIDC, STS) require.
 type S3 struct {
-	AccessKey, SecretKey, Region string
+	AccessKey, SecretKey, Region, SessionToken string
 }
 
 // Sign sets the date, payload hash and authorization headers of r.
@@ -123,8 +130,13 @@ func (s S3) Sign(r *http.Request, body []byte, now time.Time) error {
 	r.Header.Set("x-amz-date", stamp)
 	r.Header.Set("x-amz-content-sha256", ph)
 	headers := "host;x-amz-content-sha256;x-amz-date"
-	canonical := strings.Join([]string{r.Method, r.URL.EscapedPath(), r.URL.RawQuery,
-		"host:" + r.URL.Host, "x-amz-content-sha256:" + ph, "x-amz-date:" + stamp, "", headers, ph}, "\n")
+	lines := []string{r.Method, r.URL.EscapedPath(), r.URL.RawQuery, "host:" + r.URL.Host, "x-amz-content-sha256:" + ph, "x-amz-date:" + stamp}
+	if s.SessionToken != "" {
+		r.Header.Set("x-amz-security-token", s.SessionToken)
+		headers += ";x-amz-security-token"
+		lines = append(lines, "x-amz-security-token:"+s.SessionToken)
+	}
+	canonical := strings.Join(append(lines, "", headers, ph), "\n")
 	scope := date + "/" + s.Region + "/s3/aws4_request"
 	ch := sha256.Sum256([]byte(canonical))
 	toSign := "AWS4-HMAC-SHA256\n" + stamp + "\n" + scope + "\n" + hex.EncodeToString(ch[:])
@@ -142,6 +154,59 @@ func mac(key []byte, data string) []byte {
 	h.Write([]byte(data))
 	return h.Sum(nil)
 }
+
+// Bearer signs a request with a shared token in its Authorization header, for a server behind Authorized.
+type Bearer struct {
+	Token string
+}
+
+// Sign sets the Authorization header of r.
+func (b Bearer) Sign(r *http.Request, _ []byte, _ time.Time) error {
+	r.Header.Set("Authorization", "Bearer "+b.Token)
+	return nil
+}
+
+// Authorized serves h only to requests whose Authorization header carries the bearer token, the scheme in any case
+// (RFC 7235); every other request gets 401. The comparison takes the same time whatever the header holds.
+func Authorized(token string, h http.Handler) http.Handler {
+	want := sha256.Sum256([]byte(token))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		scheme, given, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+		got := sha256.Sum256([]byte(strings.TrimLeft(given, " ")))
+		if subtle.ConstantTimeCompare(got[:], want[:]) != 1 || !strings.EqualFold(scheme, "bearer") {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="vxc cache"`)
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+// Loopback reports whether host, an IP address or a name, reaches this machine only: a literal loopback address, or a
+// name whose every resolved address is one.
+func Loopback(ctx context.Context, host string) bool {
+	if ip := net.ParseIP(host); ip != nil {
+		return ip.IsLoopback()
+	}
+	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil || len(addrs) == 0 {
+		return false
+	}
+	for _, a := range addrs {
+		if !a.IP.IsLoopback() {
+			return false
+		}
+	}
+	return true
+}
+
+// ReadOnly reads Store and drops every Put, for a client that must not write a shared store.
+type ReadOnly struct {
+	Store
+}
+
+// Put does nothing.
+func (ReadOnly) Put(Key, []byte) error { return nil }
 
 // Handler serves a Store over HTTP with the protocol HTTP speaks, for a team cache on one host.
 func Handler(s Store) http.Handler {

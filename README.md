@@ -174,7 +174,8 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-fail-unreadable` | off | Exit 2 on a Go file without read permission; by default it is skipped silently, as golangci-lint does |
 | `-ignore-nolint` | off | Report what `//nolint` directives would silence, to compare with `go vet` or `staticcheck`, which do not read them |
 | `-timings` | off | Print the calls and the time of each syntax rule and phase (load, parse, bodies) to stderr, to see where a run spends its time; use it with `-no-cache`, since files replayed from the cache run no rule |
-| `-remote-cache` | none | A shared typed cache behind the local one: `http(s)://host/prefix` (`vxlint cache-server`) or `s3://bucket/prefix` |
+| `-remote-cache` | none | A shared typed cache behind the local one: `http(s)://host/prefix` (`vxlint cache-server`, token in `VXC_CACHE_TOKEN`) or `s3://bucket/prefix`; only trusted runs should write it ([threat model](docs/configuration.md#where-the-typed-engine-runs)) |
+| `-remote-cache-readonly`, `VXC_CACHE_READONLY` | off | Read the remote cache and never write it, for pull-request runs |
 | `-typed-engine`, `VXLINT_TYPED_ENGINE` | `auto` | Configurable, also `typed-engine` in `.vxlint.yml`: where the typed analyzers run, `auto`, `inprocess`, `subprocess`, `daemon` or `off`; `auto` is `inprocess` in a binary that links the typed engine and `subprocess` in the syntax-only one ([Where the typed engine runs](docs/configuration.md#where-the-typed-engine-runs)) |
 | `-typed-executable`, `VXLINT_TYPED_EXECUTABLE` | this binary, else `vxlint-typed` next to it, else on `PATH` | Configurable, also `typed-executable` in `.vxlint.yml`: the typed engine that `subprocess` and `daemon` start |
 | `-daemon` | off | The same as `-typed-engine daemon`: a background daemon keeps the typed cache in memory; `vxlint daemon -stop` stops it |

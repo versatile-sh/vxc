@@ -4,6 +4,8 @@ import (
 	"context"
 	"maps"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -167,4 +170,37 @@ func TestExitingDaemonKeepsASuccessorsSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	<-newDone
+}
+
+func TestReadOnlyRemoteCacheIsNeverWritten(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": "package m\n\nfunc f() {}\n"} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	puts := func(readOnly bool) (int, int) {
+		var mu sync.Mutex
+		methods := map[string]int{}
+		h := cache.Handler(cache.Dir(t.TempDir()))
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			methods[r.Method]++
+			mu.Unlock()
+			h.ServeHTTP(w, r)
+		}))
+		defer srv.Close()
+		req := typedapi.Request{Root: root, Names: []string{"ineffassign"}, Loader: "go-list", CacheDir: t.TempDir(), Remote: srv.URL, RemoteReadOnly: readOnly}
+		o, err := Host{}.Run(context.Background(), req)
+		if err != nil || o.RemoteErr != "" {
+			t.Fatalf("run: %v %s", err, o.RemoteErr)
+		}
+		return methods[http.MethodPut], methods[http.MethodGet]
+	}
+	if put, _ := puts(false); put == 0 {
+		t.Fatal("a writing client put nothing: the fixture does not reach the remote")
+	}
+	if put, get := puts(true); put != 0 || get == 0 {
+		t.Fatalf("read-only client: %d PUT, %d GET; want no PUT and some GET", put, get)
+	}
 }

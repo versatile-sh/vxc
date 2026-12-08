@@ -37,7 +37,8 @@ usage: vxlint [run] [flags] [dir]
 | `-no-cache` |  | run without reading or writing the cache, for the syntax rules and the typed analyzers |
 | `-no-config` |  | ignore every configuration file: vxc.yml, .vxlint.yml and .golangci.yml |
 | `-physical-positions` |  | report the position in the file read, not the one a //line directive names (golangci-lint reports the directive position) |
-| `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
+| `-remote-cache` | `string` | shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, AWS_REGION, AWS_ENDPOINT_URL); an http(s) server gets VXC_CACHE_TOKEN as a bearer token |
+| `-remote-cache-readonly` |  | read the -remote-cache and never write it, for runs that must not be trusted to write (pull requests); the same as VXC_CACHE_READONLY=1 |
 | `-rules` | `string` | comma-separated rule names to run, or none; beats the config file (default: the enabled rules) |
 | `-tags` | `string` | comma-separated build tags; replaces the -tags of GOFLAGS |
 | `-timeout` | `duration` | fail the run with exit status 4 when it takes longer than this, as golangci-lint does; beats run.timeout of a read golangci-lint config; 0 is no limit |

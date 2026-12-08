@@ -6,7 +6,7 @@ source: "vxlint -h"
 
 {/* i18n-meta:1cf8dbc7fb26 */}
 
-{/* i18n-section:fc9590235c3d */}
+{/* i18n-section:c0fdd004a382 */}
 
 ```text
 usage: vxlint [run] [flags] [dir]
@@ -41,7 +41,8 @@ usage: vxlint [run] [flags] [dir]
 | `-no-cache` |  | executa sem ler nem gravar o cache, para as regras de sintaxe e os analisadores tipados |
 | `-no-config` |  | ignora todo arquivo de configuração: vxc.yml, .vxlint.yml e .golangci.yml |
 | `-physical-positions` |  | reporta a posição no arquivo lido, não a que uma diretiva //line nomeia (o golangci-lint reporta a posição da diretiva) |
-| `-remote-cache` | `string` | cache tipado compartilhado atrás do local: http(s)://host/prefix (vxlint cache-server) ou s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL) |
+| `-remote-cache` | `string` | cache tipado compartilhado atrás do local: http(s)://host/prefix (vxlint cache-server) ou s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, AWS_REGION, AWS_ENDPOINT_URL); um servidor http(s) recebe VXC_CACHE_TOKEN como token bearer |
+| `-remote-cache-readonly` |  | lê o -remote-cache e nunca grava nele, para execuções que não são confiáveis para gravar (pull requests); o mesmo que VXC_CACHE_READONLY=1 |
 | `-rules` | `string` | nomes de regras a executar, separados por vírgula, ou none; prevalece sobre o arquivo de configuração (padrão: as regras ativas) |
 | `-tags` | `string` | build tags separadas por vírgula; substitui o -tags de GOFLAGS |
 | `-timeout` | `duration` | falha a execução com saída 4 quando ela demora mais que isto, como o golangci-lint faz; vale mais que o run.timeout de uma configuração do golangci-lint lida; 0 é sem limite |
