@@ -24,8 +24,18 @@ var remoteSchemes = map[string]func(u *url.URL, env map[string]string, c Context
 	"s3":    s3Store,
 }
 
-func plainHTTP(u *url.URL, _ map[string]string, c Context) (Store, error) {
-	return Verified{Store: HTTP{Base: u.String(), Client: &http.Client{Timeout: 30 * time.Second}, Context: c.Context}}, nil
+// TokenEnv names the variable that holds the bearer token a cache server requires and its http(s) clients send.
+const TokenEnv = "VXC_CACHE_TOKEN"
+
+// ReadOnlyEnv names the variable that, set to 1 or true, makes a client read the remote cache and never write it.
+const ReadOnlyEnv = "VXC_CACHE_READONLY"
+
+func plainHTTP(u *url.URL, env map[string]string, c Context) (Store, error) {
+	h := HTTP{Base: u.String(), Client: &http.Client{Timeout: 30 * time.Second}, Clock: c.Clock, Context: c.Context}
+	if t := env[TokenEnv]; t != "" {
+		h.Signer = Bearer{Token: t}
+	}
+	return Verified{Store: h}, nil
 }
 
 func s3Store(u *url.URL, env map[string]string, c Context) (Store, error) {
@@ -41,12 +51,25 @@ func s3Store(u *url.URL, env map[string]string, c Context) (Store, error) {
 		return nil, errors.New("s3 remote cache: set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY")
 	}
 	base := strings.TrimSuffix(endpoint, "/") + "/" + u.Host + "/" + strings.Trim(u.Path, "/")
-	signer := S3{AccessKey: env["AWS_ACCESS_KEY_ID"], SecretKey: env["AWS_SECRET_ACCESS_KEY"], Region: region}
+	signer := S3{AccessKey: env["AWS_ACCESS_KEY_ID"], SecretKey: env["AWS_SECRET_ACCESS_KEY"], Region: region, SessionToken: env["AWS_SESSION_TOKEN"]}
 	return Verified{Store: HTTP{Base: base, Client: &http.Client{Timeout: 30 * time.Second}, Signer: signer, Clock: c.Clock, Context: c.Context}}, nil
 }
 
-// OpenRemote returns the remote Store that spec names: an http or https URL of a server such as cache.Handler, or
-// s3://bucket/prefix signed with the AWS_* variables of environ (KEY=value pairs).
+// TokenInClear reports whether a client of spec would send the VXC_CACHE_TOKEN of environ over plain http to a host
+// that is not a loopback address, where anyone on the path can read it.
+func TokenInClear(ctx context.Context, spec string, environ []string) bool {
+	u, err := url.Parse(spec)
+	if err != nil || u.Scheme != "http" || !slices.ContainsFunc(environ, func(kv string) bool {
+		k, v, _ := strings.Cut(kv, "=")
+		return k == TokenEnv && v != ""
+	}) {
+		return false
+	}
+	return !Loopback(ctx, u.Hostname())
+}
+
+// OpenRemote returns the remote Store spec names: http(s), sent VXC_CACHE_TOKEN of environ as a bearer token, or
+// s3://bucket/prefix signed with its AWS_* variables; with VXC_CACHE_READONLY at 1 or true it never writes.
 func OpenRemote(spec string, environ []string, c Context) (Store, error) {
 	u, err := url.Parse(spec)
 	if err != nil {
@@ -62,5 +85,12 @@ func OpenRemote(spec string, environ []string, c Context) (Store, error) {
 			env[k] = v
 		}
 	}
-	return open(u, env, c)
+	s, err := open(u, env, c)
+	if err != nil {
+		return nil, err
+	}
+	if v := strings.ToLower(env[ReadOnlyEnv]); v == "1" || v == "true" {
+		s = ReadOnly{Store: s}
+	}
+	return s, nil
 }

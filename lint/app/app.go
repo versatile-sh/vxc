@@ -136,7 +136,8 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	ignoreNolint := fs.Bool("ignore-nolint", false, "report what //nolint directives would silence, to compare with tools that do not read them")
 	var tf struct{ names, cacheDir, loader, off string }
 	noCache := fs.Bool("no-cache", false, "run without reading or writing the cache, for the syntax rules and the typed analyzers")
-	remote := fs.String("remote-cache", "", "shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, AWS_ENDPOINT_URL)")
+	remote := fs.String("remote-cache", "", "shared typed cache behind the local one: http(s)://host/prefix (vxlint cache-server) or s3://bucket/prefix (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, AWS_REGION, AWS_ENDPOINT_URL); an http(s) server gets VXC_CACHE_TOKEN as a bearer token")
+	remoteReadOnly := fs.Bool("remote-cache-readonly", false, "read the -remote-cache and never write it, for runs that must not be trusted to write (pull requests); the same as VXC_CACHE_READONLY=1")
 	daemon := fs.Bool("daemon", false, "the same as -typed-engine daemon")
 	typedEngine := fs.String("typed-engine", "", "configurable: where the typed analyzers run: "+strings.Join(config.Engines, ", ")+"; beats "+engineEnv+" and typed-engine of the config file (default auto: inprocess when this build links the typed engine, else subprocess)")
 	executable := fs.String("typed-executable", "", "configurable: the typed engine executable for subprocess and daemon; beats "+executableEnv+" and typed-executable of the config file (default: this executable when it links the engine, else vxlint-typed next to it, else on PATH)")
@@ -225,7 +226,8 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		if err != nil {
 			return err
 		}
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Settings: typedSettings(typedOptions(cfg), analyzers, chosen, configured), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped, Timed: timed})
+		warnTokenInClear(*remote, os.Environ(), errOut)
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Settings: typedSettings(typedOptions(cfg), analyzers, chosen, configured), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, RemoteReadOnly: *remoteReadOnly, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped, Timed: timed})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))

@@ -137,6 +137,9 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 			if err != nil {
 				return typedapi.Outcome{}, err
 			}
+			if r.RemoteReadOnly {
+				rs = cache.ReadOnly{Store: rs}
+			}
 			remote = cache.NewTolerant(rs)
 		}
 		tier := func(dir string) cache.Store {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -74,5 +75,111 @@ func TestS3SignsWithTheVersion4Headers(t *testing.T) {
 	auth := r.Header.Get("Authorization")
 	if !strings.HasPrefix(auth, "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=") {
 		t.Fatalf("Authorization = %s", auth)
+	}
+}
+
+func TestAuthorizedRefusesAMissingOrWrongToken(t *testing.T) {
+	srv := httptest.NewServer(cache.Authorized("s3cret", cache.Handler(cache.Dir(t.TempDir()))))
+	defer srv.Close()
+	for _, signer := range []cache.Signer{nil, cache.Bearer{Token: "wrong"}, cache.Bearer{Token: "s3cre"}} {
+		s := cache.HTTP{Base: srv.URL, Client: srv.Client(), Signer: signer, Context: t.Context}
+		if err := s.Put(key("a"), []byte("poison")); err == nil || !strings.Contains(err.Error(), "401") {
+			t.Fatalf("PUT with %v: %v, want 401", signer, err)
+		}
+		if _, ok, err := s.Get(key("a")); ok || err == nil || !strings.Contains(err.Error(), "401") {
+			t.Fatalf("GET with %v: ok=%v err=%v, want 401", signer, ok, err)
+		}
+	}
+	s, err := cache.OpenRemote(srv.URL+"/team", []string{cache.TokenEnv + "=s3cret"}, cache.Context{Context: t.Context})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(key("a"), []byte("value")); err != nil {
+		t.Fatal(err)
+	}
+	if v, ok, err := s.Get(key("a")); !ok || err != nil || string(v) != "value" {
+		t.Fatalf("GET with the token = %q %v %v", v, ok, err)
+	}
+}
+
+func TestReadOnlyClientNeverPuts(t *testing.T) {
+	methods := map[string]int{}
+	var mu sync.Mutex
+	h := cache.Handler(cache.Dir(t.TempDir()))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		methods[r.Method]++
+		mu.Unlock()
+		h.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	for _, v := range []string{"1", "true"} {
+		s, err := cache.OpenRemote(srv.URL, []string{cache.ReadOnlyEnv + "=" + v}, cache.Context{Context: t.Context})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Put(key("a"), []byte("value")); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok, err := s.Get(key("a")); ok || err != nil {
+			t.Fatalf("GET after a read-only PUT: ok=%v err=%v", ok, err)
+		}
+	}
+	if methods[http.MethodPut] != 0 || methods[http.MethodGet] != 2 {
+		t.Fatalf("requests %v, want 2 GET and no PUT", methods)
+	}
+}
+
+func TestS3SignsTheSessionToken(t *testing.T) {
+	var got http.Header
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Clone()
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	env := []string{"AWS_ACCESS_KEY_ID=AKID", "AWS_SECRET_ACCESS_KEY=secret", "AWS_SESSION_TOKEN=session-token", "AWS_ENDPOINT_URL=" + srv.URL}
+	s, err := cache.OpenRemote("s3://bucket/prefix", env, cache.Context{Context: t.Context, Clock: time.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.Get(key("a")); err != nil {
+		t.Fatal(err)
+	}
+	if got.Get("X-Amz-Security-Token") != "session-token" {
+		t.Fatalf("x-amz-security-token = %q", got.Get("X-Amz-Security-Token"))
+	}
+	if auth := got.Get("Authorization"); !strings.Contains(auth, "SignedHeaders=host;x-amz-content-sha256;x-amz-date;x-amz-security-token,") {
+		t.Fatalf("Authorization = %s", auth)
+	}
+}
+
+func TestAuthorizedTakesTheSchemeInAnyCase(t *testing.T) {
+	h := cache.Authorized("s3cret", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	for header, want := range map[string]int{
+		"Bearer s3cret": http.StatusNoContent,
+		"bearer s3cret": http.StatusNoContent,
+		"BEARER s3cret": http.StatusNoContent,
+		"Basic s3cret":  http.StatusUnauthorized,
+		"Bearer s3cre":  http.StatusUnauthorized,
+		"s3cret":        http.StatusUnauthorized,
+		"":              http.StatusUnauthorized,
+	} {
+		r := httptest.NewRequest(http.MethodGet, "/"+strings.Repeat("a", 64), nil)
+		if header != "" {
+			r.Header.Set("Authorization", header)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("Authorization %q: %d, want %d", header, w.Code, want)
+		}
+	}
+}
+
+func TestLoopbackResolvesNames(t *testing.T) {
+	for host, want := range map[string]bool{"127.0.0.1": true, "::1": true, "localhost": true, "0.0.0.0": false, "10.0.0.5": false, "": false, "no-such-host.invalid": false} {
+		if got := cache.Loopback(t.Context(), host); got != want {
+			t.Errorf("Loopback(%q) = %v, want %v", host, got, want)
+		}
 	}
 }

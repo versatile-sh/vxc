@@ -33,6 +33,7 @@ type Request struct {
 	Workers        int
 	Environ        []string
 	Remote         string
+	RemoteReadOnly bool `json:",omitempty"`
 	Settings       map[string]map[string]any
 	Build          string
 	Stop           bool

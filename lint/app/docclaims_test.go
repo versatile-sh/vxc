@@ -255,8 +255,14 @@ func claims() []claim {
 				}
 			}
 		}},
-		{doc, "`vxlint cache-server` has no authentication and no TLS, and every client that can read can also write: share a remote cache only inside a trusted network or CI, never across a trust boundary, because anyone who can write can poison the entries other runs read;", func(t *testing.T) {
+		{doc, "and refuses to start on any other unless `-insecure` is given.", func(t *testing.T) {
 			t.Helper()
+			t.Setenv("VXC_CACHE_TOKEN", "")
+			var errOut bytes.Buffer
+			err := app.Tool{}.Lint([]string{"cache-server", "-addr", "0.0.0.0:0", "-dir", t.TempDir()}, &errOut, &errOut)
+			if err == nil || !strings.Contains(err.Error(), "-insecure") {
+				t.Fatalf("cache-server on 0.0.0.0 without a token: %v", err)
+			}
 		}},
 	}
 }
