@@ -62,7 +62,7 @@ The action installs the release archive of its own tag, checked against `SHA256S
 
 ### Supported platforms
 
-Linux and macOS, on amd64 and arm64, from the release archives. Windows is not supported: it does not build, because the typed engine's daemon start uses `Setsid`.
+Linux and macOS, on amd64 and arm64, from the release archives. Windows builds (`mise run build:cross` compiles every module of `go.work` for it; the benchmark module `bench` does not build there) but is untested and not part of the releases or the Action: no behaviour there is checked, and the typed engine's daemon and process cleanup do nothing special on it.
 
 vxc is built and tested with Go 1.27.3. Repositories with the go1.27.4 toolchain were also exercised; older Go versions are not yet compared.
 
