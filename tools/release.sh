@@ -79,6 +79,7 @@ publish)
   git tag -a "v$v" -m "vxc v$v"
   tags="v$v"
   for m in $mods; do git tag -a "$m/v$v" -m "vxc $m v$v"; tags+=" $m/v$v"; done
+  tools/module-tags.sh || { git tag -d $tags >/dev/null; echo "a go.mod requires an in-repo module version with no tag: nothing was pushed" >&2; exit 1; }
   git push origin $tags
   gh release create "v$v" --verify-tag --title "vxc v$v" --notes-file "$notes"
   export GOPROXY=direct GOPRIVATE=github.com/versatile-sh GOWORK=off
