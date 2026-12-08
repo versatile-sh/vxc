@@ -83,14 +83,14 @@ func writeStats(w io.Writer, stats map[string]int) {
 }
 
 func appendHead(line []byte, f port.Finding, linter string, o GolangciOptions) []byte {
-	pos := f.Pos
-	pos.Column = 0
 	text := strings.TrimSpace(f.Message)
 	if o.Colors {
-		line = append(append(append(line, bold...), appendPosition(nil, pos)...), unbold...)
+		line = append(line, bold...)
+	}
+	line = strconv.AppendInt(append(append(line, f.Pos.Filename...), ':'), int64(f.Pos.Line), 10)
+	if o.Colors {
+		line = append(line, unbold...)
 		text = red + text + reset
-	} else {
-		line = appendPosition(line, pos)
 	}
 	if f.Pos.Column != 0 {
 		line = strconv.AppendInt(append(line, ':'), int64(f.Pos.Column), 10)
