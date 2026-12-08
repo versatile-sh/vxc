@@ -5,6 +5,7 @@ import (
 	stdcmp "cmp"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -44,48 +45,52 @@ func golangciOrder(found []port.Finding, d *delegation, fs *flag.FlagSet) []port
 	if d == nil || formatGiven(fs) {
 		return found
 	}
+	return golangciShown(found, d)
+}
+
+func golangciShown(found []port.Finding, d *delegation) []port.Finding {
 	o := d.output
-	linter := func(f *port.Finding) string { return linterOf(o, *f) }
-	severity := func(f *port.Finding) string {
-		s, ok := o.Severity[linter(f)]
-		if !ok {
-			s = o.Severity[""]
-		}
-		return s
-	}
-	if o.Sorted {
-		slices.SortStableFunc(found, func(a, b port.Finding) int {
-			for _, key := range append(slices.Clone(o.SortOrder), "runner") {
-				var c int
-				switch key {
-				case "file":
-					c = stdcmp.Or(strings.Compare(a.Pos.Filename, b.Pos.Filename), stdcmp.Compare(a.Pos.Line, b.Pos.Line), stdcmp.Compare(a.Pos.Column, b.Pos.Column))
-				case "linter":
-					c = strings.Compare(linter(&a), linter(&b))
-				case "severity":
-					c = severityCompare(severity(&a), severity(&b))
-				case "runner":
-					la, lb := linter(&a), linter(&b)
-					c = stdcmp.Or(stdcmp.Compare(runnerGroup(la), runnerGroup(lb)), strings.Compare(la, lb), strings.Compare(a.Pos.Filename, b.Pos.Filename), stdcmp.Compare(a.Pos.Line, b.Pos.Line), stdcmp.Compare(a.Pos.Column, b.Pos.Column))
-				}
-				if c != 0 {
-					return c
-				}
-			}
-			return 0
-		})
-	}
+	base := baseDir(d)
 	for i := range found {
-		switch {
-		case o.PathMode == "abs":
-			if abs, err := filepath.Abs(found[i].Pos.Filename); err == nil {
-				found[i].Pos.Filename = abs
-			}
-		case o.PathPrefix != "":
-			found[i].Pos.Filename = filepath.Join(o.PathPrefix, found[i].Pos.Filename)
-		}
+		found[i].Pos.Filename = displayName(o, base, found[i].Pos.Filename)
 	}
+	if !o.Sorted {
+		return found
+	}
+	linter := func(f *port.Finding) string { return linterOf(o, *f) }
+	severity := d.severities(base)
+	slices.SortStableFunc(found, func(a, b port.Finding) int {
+		for _, key := range append(slices.Clone(o.SortOrder), "runner") {
+			var c int
+			switch key {
+			case "file":
+				c = stdcmp.Or(strings.Compare(a.Pos.Filename, b.Pos.Filename), stdcmp.Compare(a.Pos.Line, b.Pos.Line), stdcmp.Compare(a.Pos.Column, b.Pos.Column))
+			case "linter":
+				c = strings.Compare(linter(&a), linter(&b))
+			case "severity":
+				c = severityCompare(severity(a), severity(b))
+			case "runner":
+				la, lb := linter(&a), linter(&b)
+				c = stdcmp.Or(stdcmp.Compare(runnerGroup(la), runnerGroup(lb)), strings.Compare(la, lb), strings.Compare(a.Pos.Filename, b.Pos.Filename), stdcmp.Compare(a.Pos.Line, b.Pos.Line), stdcmp.Compare(a.Pos.Column, b.Pos.Column))
+			}
+			if c != 0 {
+				return c
+			}
+		}
+		return 0
+	})
 	return found
+}
+
+func baseDir(d *delegation) string {
+	base := d.base
+	if base == "" {
+		base = "."
+	}
+	if abs, err := filepath.Abs(base); err == nil {
+		return abs
+	}
+	return base
 }
 
 func linterOf(o migrate.Output, f port.Finding) string {
@@ -95,43 +100,44 @@ func linterOf(o migrate.Output, f port.Finding) string {
 	return f.Rule
 }
 
-func writeGolangci(w io.Writer, found []port.Finding, o migrate.Output, cfgDir string) error {
-	shown := slices.Clone(found)
-	for i := range shown {
-		shown[i].Pos.Filename = displayName(o, cfgDir, shown[i].Pos.Filename)
-	}
+func writeGolangci(w io.Writer, shown []port.Finding, o migrate.Output, base string) error {
 	opts := output.GolangciOptions{IssuedLines: o.IssuedLines, LinterName: o.LinterName, Stats: o.Stats, Colors: o.Colors && isTerminal(w), Linter: func(f port.Finding) string { return linterOf(o, f) }}
 	return output.GolangciText(w, shown, opts, func(name string) ([]byte, error) {
-		return readSource(sourcePath(o, cfgDir, name))
+		return readSource(sourcePath(o, base, name))
 	})
 }
 
-func displayName(o migrate.Output, cfgDir, name string) string {
-	if o.PathMode == "abs" || o.PathPrefix != "" {
-		return name
-	}
+func displayName(o migrate.Output, base, name string) string {
 	abs, err := filepath.Abs(name)
 	if err != nil {
 		return name
 	}
-	rel, err := filepath.Rel(cfgDir, abs)
+	if o.PathMode == "abs" {
+		return abs
+	}
+	rel, err := filepath.Rel(base, abs)
 	if err != nil {
 		return name
+	}
+	if o.PathPrefix != "" {
+		return filepath.Join(o.PathPrefix, rel)
 	}
 	return rel
 }
 
-func sourcePath(o migrate.Output, cfgDir, name string) string {
+func sourcePath(o migrate.Output, base, name string) string {
 	switch {
-	case filepath.IsAbs(name):
+	case o.PathMode == "abs":
 		return name
-	case o.PathMode == "abs" || o.PathPrefix != "":
-		if rel, err := filepath.Rel(o.PathPrefix, name); err == nil && o.PathPrefix != "" {
-			return rel
+	case o.PathPrefix != "":
+		if rel, err := filepath.Rel(o.PathPrefix, name); err == nil {
+			return filepath.Join(base, rel)
 		}
 		return name
+	case filepath.IsAbs(name):
+		return name
 	}
-	return filepath.Join(cfgDir, name)
+	return filepath.Join(base, name)
 }
 
 func isTerminal(w io.Writer) bool {
@@ -149,42 +155,48 @@ func formatGiven(fs *flag.FlagSet) bool {
 	return given
 }
 
-func writeFindings(w io.Writer, format string, found []port.Finding, d *delegation, fs *flag.FlagSet) error {
-	if d != nil && !formatGiven(fs) {
-		return writeConfigFormats(w, found, d)
+func writeFindings(w, errOut io.Writer, format string, found []port.Finding, d *delegation, fs *flag.FlagSet) error {
+	if d == nil {
+		return output.WriteWith(w, format, found, outputMeta())
 	}
-	return output.WriteWith(w, format, found, outputMeta())
-}
-
-func writeConfigFormats(w io.Writer, found []port.Finding, d *delegation) error {
-	o := d.output
-	cfgDir, err := filepath.Abs(filepath.Dir(d.config))
-	if err != nil {
+	if !formatGiven(fs) {
+		return writeConfigFormats(w, errOut, found, d, true)
+	}
+	if err := output.WriteWith(w, format, found, outputMeta()); err != nil {
 		return err
 	}
+	return writeConfigFormats(w, errOut, golangciShown(slices.Clone(found), d), d, false)
+}
+
+func writeConfigFormats(w, errOut io.Writer, shown []port.Finding, d *delegation, stdout bool) error {
+	o := d.output
+	base := baseDir(d)
 	var active []migrate.Format
 	for _, f := range o.Formats {
-		if f.Path != "" && (f.Name == "text" || slices.Contains(output.GolangciFormats, f.Name)) {
+		if f.Path != "" && (stdout || f.Path != "stdout") && (f.Name == "text" || slices.Contains(output.GolangciFormats, f.Name)) {
 			active = append(active, f)
 		}
 	}
 	if len(active) == 0 {
-		return writeGolangci(w, found, o, cfgDir)
+		if !stdout {
+			return nil
+		}
+		return writeGolangci(w, shown, o, base)
 	}
 	slices.SortStableFunc(active, func(a, b migrate.Format) int {
 		return stdcmp.Compare(printerRank(a.Name), printerRank(b.Name))
 	})
-	issues := golangciIssues(found, o, cfgDir)
+	issues := golangciIssues(shown, d, base)
 	enabled := append([]string{"typecheck"}, d.peerLinters...)
 	lines := o
 	lines.Stats = false
 	for _, f := range active {
-		dst, closer, err := formatWriter(w, f.Path)
+		dst, closer, err := formatWriter(w, errOut, base, f.Path)
 		if err != nil {
-			return err
+			return fmt.Errorf("can't create output for %s: %w", f.Path, err)
 		}
 		if f.Name == "text" {
-			err = writeGolangci(dst, found, lines, cfgDir)
+			err = writeGolangci(dst, shown, lines, base)
 		} else {
 			err = output.WriteGolangciFormat(dst, f.Name, issues, output.GolangciFormatOptions{Enabled: enabled, HideLinterName: f.HideLinterName, Extended: f.Extended})
 		}
@@ -195,8 +207,8 @@ func writeConfigFormats(w io.Writer, found []port.Finding, d *delegation) error 
 			return err
 		}
 	}
-	if o.Stats {
-		return output.GolangciSummary(w, found, func(f port.Finding) string { return linterOf(o, f) })
+	if o.Stats && stdout {
+		return output.GolangciSummary(w, shown, func(f port.Finding) string { return linterOf(o, f) })
 	}
 	return nil
 }
@@ -210,34 +222,44 @@ func printerRank(name string) int {
 	return len(printerOrder)
 }
 
-func formatWriter(stdout io.Writer, path string) (io.Writer, func() error, error) {
-	if path == "stdout" {
+func formatWriter(stdout, stderr io.Writer, base, path string) (io.Writer, func() error, error) {
+	switch path {
+	case "stdout":
 		return stdout, nil, nil
+	case "stderr":
+		return stderr, nil, nil
 	}
-	f, err := os.Create(path)
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(base, path)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return nil, nil, err
+	}
+	f, err := os.Create(filepath.Clean(path))
 	if err != nil {
 		return nil, nil, err
 	}
 	return f, f.Close, nil
 }
 
-func golangciIssues(found []port.Finding, o migrate.Output, cfgDir string) []output.GolangciIssue {
+func golangciIssues(shown []port.Finding, d *delegation, base string) []output.GolangciIssue {
+	o := d.output
+	severity := d.severities(base)
 	sources := map[string][]byte{}
-	out := make([]output.GolangciIssue, 0, len(found))
-	for _, f := range found {
-		shown := displayName(o, cfgDir, f.Pos.Filename)
-		src, seen := sources[shown]
+	out := make([]output.GolangciIssue, 0, len(shown))
+	for _, f := range shown {
+		name := f.Pos.Filename
+		src, seen := sources[name]
 		if !seen {
-			src, _ = readSource(sourcePath(o, cfgDir, shown))
-			sources[shown] = src
+			src, _ = readSource(sourcePath(o, base, name))
+			sources[name] = src
 		}
 		line, offset := sourceAt(src, f.Pos.Line, f.Pos.Column)
 		noSource := offset < 0
 		if noSource {
 			offset = f.Pos.Offset
 		}
-		linter := linterOf(o, f)
-		out = append(out, output.GolangciIssue{Linter: linter, Text: f.Message, Severity: o.Severity[linter], Source: line, File: shown, Line: f.Pos.Line, Column: f.Pos.Column, Offset: offset, NoSource: noSource})
+		out = append(out, output.GolangciIssue{Linter: linterOf(o, f), Text: f.Message, Severity: severity(f), Source: line, File: name, Line: f.Pos.Line, Column: f.Pos.Column, Offset: offset, NoSource: noSource})
 	}
 	return out
 }

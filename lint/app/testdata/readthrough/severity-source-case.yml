@@ -1,0 +1,20 @@
+# run from: svc
+version: "2"
+linters:
+  default: none
+  enable: [gochecknoinits, gochecknoglobals, godox]
+severity:
+  default: info
+  rules:
+    - source: ^VAR
+      severity: medium
+output:
+  sort-order: [severity, file]
+  formats:
+    text: {path: stdout}
+    json: {path: reports/report.json}
+    checkstyle: {path: reports/report.xml}
+    code-climate: {path: reports/codeclimate.json}
+    junit-xml: {path: reports/junit.xml}
+    teamcity: {path: reports/teamcity.txt}
+    sarif: {path: reports/report.sarif}

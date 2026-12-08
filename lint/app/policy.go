@@ -235,7 +235,10 @@ func excludedBy(cfg *rules.Config) func(path string) bool {
 	}
 }
 
-func countErrors(found []port.Finding) int {
+func countErrors(found []port.Finding, d *delegation) int {
+	if d != nil {
+		return len(found)
+	}
 	n := 0
 	for _, f := range found {
 		if f.Severity == port.Error {

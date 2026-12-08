@@ -85,13 +85,19 @@ func claims() []claim {
 				t.Fatalf("got %q %v", out, err)
 			}
 		}},
-		{doc, "| 0 | No finding of severity `error` (warnings may exist) |", func(t *testing.T) {
+		{doc, "| 0 | No finding of severity `error` (warnings may exist); with a golangci-lint config read directly, no finding |", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
 			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: warn}\n"})
 			out, _, err := lintIn(dir)
 			if err != nil || !strings.Contains(out, "m.go:7:6") {
 				t.Fatalf("got %q %v", out, err)
+			}
+			golangci := t.TempDir()
+			write(t, golangci, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nfunc init() {}\n",
+				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nseverity:\n  default: warning\n"})
+			if out, _, err := lintIn(golangci); !found(err) || !strings.Contains(out, "a.go:3:1") {
+				t.Fatalf("a warning under a golangci-lint config: got %q %v, want exit 1", out, err)
 			}
 		}},
 		{doc, "| 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |", func(t *testing.T) {

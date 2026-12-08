@@ -102,7 +102,7 @@ func golangciCheckstyle(w io.Writer, issues []GolangciIssue) error {
 		fmt.Fprintf(bw, "  <file name=\"%s\">\n", html.EscapeString(f))
 		for _, i := range groups[f] {
 			fmt.Fprintf(bw, "    <error column=\"%d\" line=\"%d\" message=\"%s\" severity=\"%s\" source=\"%s\"></error>\n",
-				i.Column, i.Line, html.EscapeString(i.Text), orDefault(i.Severity, "error"), html.EscapeString(i.Linter))
+				i.Column, i.Line, html.EscapeString(i.Text), sanitized(i.Severity, "error", "ignore", "info", "warning"), html.EscapeString(i.Linter))
 		}
 		fmt.Fprint(bw, "  </file>\n")
 	}
@@ -110,11 +110,11 @@ func golangciCheckstyle(w io.Writer, issues []GolangciIssue) error {
 	return bw.Flush()
 }
 
-func orDefault(s, def string) string {
-	if s == "" {
-		return def
+func sanitized(s, def string, allowed ...string) string {
+	if s == def || slices.Contains(allowed, s) {
+		return s
 	}
-	return s
+	return def
 }
 
 type codeClimateIssue struct {
@@ -136,7 +136,7 @@ func golangciCodeClimate(w io.Writer, issues []GolangciIssue) error {
 		var c codeClimateIssue
 		c.Description = i.Linter + ": " + i.Text
 		c.CheckName = i.Linter
-		c.Severity = orDefault(i.Severity, "critical")
+		c.Severity = sanitized(i.Severity, "critical", "info", "minor", "major", "blocker")
 		c.Fingerprint = fmt.Sprintf("%X", md5.Sum([]byte(i.File+i.Text+i.Source)))
 		c.Location.Path = i.File
 		c.Location.Lines.Begin = i.Line
@@ -213,8 +213,8 @@ func golangciJUnit(w io.Writer, issues []GolangciIssue, extended bool) error {
 		for _, i := range g {
 			pos := issuePos(i)
 			fmt.Fprintf(bw, "    <testcase name=\"%s\" classname=\"%s\"%s>\n", html.EscapeString(i.Linter), html.EscapeString(pos), junitPlace(i, extended))
-			fmt.Fprintf(bw, "      <failure message=\"%s\" type=\"\"><![CDATA[%s: %s\nCategory: %s\nFile: %s\nLine: %d\nDetails: %s]]></failure>\n",
-				html.EscapeString(pos+": "+i.Text), i.Severity, i.Text, i.Linter, i.File, i.Line, i.Source)
+			fmt.Fprintf(bw, "      <failure message=\"%s\" type=\"%s\"><![CDATA[%s: %s\nCategory: %s\nFile: %s\nLine: %d\nDetails: %s]]></failure>\n",
+				html.EscapeString(pos+": "+i.Text), html.EscapeString(i.Severity), i.Severity, i.Text, i.Linter, i.File, i.Line, i.Source)
 			fmt.Fprint(bw, "    </testcase>\n")
 		}
 		fmt.Fprint(bw, "  </testsuite>\n")
@@ -278,7 +278,7 @@ func golangciSarif(w io.Writer, issues []GolangciIssue) error {
 	for _, i := range issues {
 		var r gcSarifRes
 		r.RuleID = i.Linter
-		r.Level = orDefault(i.Severity, "error")
+		r.Level = sanitized(i.Severity, "error", "none", "note", "warning")
 		r.Message.Text = i.Text
 		loc := struct {
 			PhysicalLocation struct {
@@ -306,20 +306,15 @@ var teamcityEscape = strings.NewReplacer("|", "||", "'", "|'", "\n", "|n", "\r",
 
 func golangciTeamcity(w io.Writer, issues []GolangciIssue) error {
 	bw := bufio.NewWriter(w)
-	var linters []string
-	groups := map[string][]GolangciIssue{}
+	seen := map[string]bool{}
 	for _, i := range issues {
-		if _, ok := groups[i.Linter]; !ok {
-			linters = append(linters, i.Linter)
+		l := i.Linter
+		if !seen[l] {
+			seen[l] = true
+			fmt.Fprintf(bw, "##teamcity[inspectionType id='%s' name='%s' description='%s' category='Golangci-lint reports']\n", l, l, teamcityEscape.Replace(l))
 		}
-		groups[i.Linter] = append(groups[i.Linter], i)
-	}
-	for _, l := range linters {
-		fmt.Fprintf(bw, "##teamcity[inspectionType id='%s' name='%s' description='%s' category='Golangci-lint reports']\n", l, l, l)
-		for _, i := range groups[l] {
-			fmt.Fprintf(bw, "##teamcity[inspection typeId='%s' message='%s' file='%s' line='%d' SEVERITY='%s']\n",
-				l, teamcityEscape.Replace(i.Text), i.File, i.Line, strings.ToUpper(orDefault(i.Severity, "error")))
-		}
+		fmt.Fprintf(bw, "##teamcity[inspection typeId='%s' message='%s' file='%s' line='%d' SEVERITY='%s']\n",
+			l, teamcityEscape.Replace(i.Text), i.File, i.Line, sanitized(strings.ToUpper(i.Severity), "ERROR", "INFO", "WARNING", "WEAK WARNING"))
 	}
 	return bw.Flush()
 }

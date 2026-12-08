@@ -107,6 +107,12 @@ An import the loader rejects (an internal package of the standard library) is no
 
 Status: not rendered in v1. `output.formats.html` (and `-format html`) is not produced: golangci-lint's html template is GPL-3.0 and is not copied. A config that enables it still runs, and the migrate notes list it as unsupported. The other seven formats (text, json, tab, checkstyle, code-climate, junit-xml, sarif, teamcity) are rendered byte-identical to golangci-lint 2.15.0 (scenarios `output-format-*`).
 
+## hosted-linter-severity
+
+Status: open for the hosted `gosec` and `revive`; the severity rules of a golangci-lint config are applied as golangci-lint 2.15.0 applies them (`TestReadThroughSeverityMatchesGolangciLint`).
+
+golangci-lint keeps the severity `gosec` and `revive` give each issue (`medium`, `warning`) when no severity rule or `severity.default` sets one, or when the rule or default is `@linter`. vxlint keeps it for the linters it delegates to golangci-lint, but the hosted `gosec` and `revive` give none, so their findings carry an empty severity there (`"Severity": ""` in json, the printer's default in checkstyle, sarif, code-climate and teamcity).
+
 ## gosec-lazy-secret-patterns
 
 Status: no difference in findings; recorded because vxlint builds the G101 rule of gosec from a patched copy of gosec.

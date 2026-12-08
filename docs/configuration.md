@@ -516,11 +516,13 @@ The syntax rules lint only the folders that hold a changed file, so a small chan
 
 `-format` selects the output on standard output: `text` (the default, `file:line:col: message`), `json` (an array of `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0, see below) or `github` (GitHub Actions annotations, `::error file=...,line=...,col=...,title=rule::message`). The totals go to standard error.
 
+With a golangci-lint config read directly and no `-format`, the output is golangci-lint 2.15.0's, byte for byte: the `output.formats` it sets (text, json, tab, checkstyle, code-climate, junit-xml, teamcity, sarif) on `stdout`, `stderr` or a file (a relative path starts at the base path below, and missing folders are created), with `output.sort-order` and `show-stats`. Files are named from the base path that `run.relative-path-mode` sets: `cfg` the folder of the config (the default), `wd` the run folder, `gomod` the folder of the `go.mod`, `gitroot` the root of the git repository. `output.path-prefix` goes before that name, and `output.path-mode: abs` prints absolute paths instead. The `severity` section sets the severity of each finding as golangci-lint does: the first of `severity.rules` that matches gives its severity (by `linters`, `path` and `path-except` on the name from the base path, `text` and `source`, case sensitive in a version 2 config), `severity.default` applies when none does, and `@linter` keeps the linter's own. With `-format`, standard output carries that format and the files of `output.formats` are still written, with the same bytes, so the GitHub Action annotates and writes the reports the config asks for. Severity never changes the exit code of such a run: any finding exits 1, or `run.issues-exit-code`.
+
 The SARIF log is ready for GitHub code scanning: the driver carries vxlint's version, each reported rule its summary, its page on the documentation site (`helpUri`), its level with no configuration and its category as a tag, and each result its `ruleIndex` and `partialFingerprints.primaryLocationLineHash`, computed as `github/codeql-action` computes it, so an alert keeps its identity across commits when the log is uploaded through the API instead of the action.
 
 | Exit code | Meaning |
 |---|---|
-| 0 | No finding of severity `error` (warnings may exist) |
+| 0 | No finding of severity `error` (warnings may exist); with a golangci-lint config read directly, no finding |
 | 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |
 | 2 | A failure, whatever the findings: see below |
 | 3 | An error in a golangci-lint config that vxlint reads (`.golangci.yml`, `.yaml`, `.toml`, `.json`), as golangci-lint 2.15.0 exits: see below; or a setting of a hosted linter that it refuses (`gocritic`, `forbidigo`), reported by the run itself |

@@ -1,0 +1,15 @@
+---
+section: Fixed
+---
+
+## en
+
+- With a golangci-lint config read directly, vxlint names files from the base path `run.relative-path-mode` sets (`cfg`, `wd`, `gomod`, `gitroot`) in the text output and in every report, puts `output.path-prefix` before that name, writes a relative `output.formats` path under the base path (creating its folders) and `stderr` to standard error, as golangci-lint 2.15.0 does. A parse error found from a subfolder is no longer named from the config folder twice (`svc/svc/a.go`). The teamcity report keeps the order of the findings, the junit-xml report carries the severity in `type`, and each report maps a severity it does not accept to its default, as golangci-lint does.
+- `-format` (`-format github` in the GitHub Action) still writes the file reports of `output.formats`, with the same bytes as golangci-lint 2.15.0; only standard output carries the requested format.
+- The `severity` section of a golangci-lint config is applied as golangci-lint 2.15.0 applies it: the first matching rule, by `linters`, `path`, `path-except`, `text` or `source` (case sensitive in version 2), then `severity.default`, and `@linter`, which keeps the severity a delegated linter gives. It sets the severity of json, sarif, checkstyle, code-climate, junit-xml and teamcity reports and `output.sort-order: severity`. A finding a severity rule marks as a warning no longer lets such a run exit 0: as in golangci-lint, any finding exits 1, or `run.issues-exit-code`.
+
+## pt-br
+
+- Com uma config do golangci-lint lida diretamente, o vxlint nomeia os arquivos a partir do caminho base que `run.relative-path-mode` define (`cfg`, `wd`, `gomod`, `gitroot`) na saída de texto e em todo relatório, põe `output.path-prefix` antes desse nome, grava um caminho relativo de `output.formats` sob o caminho base (criando as pastas) e `stderr` na saída de erro, como o golangci-lint 2.15.0 faz. Um erro de parse achado a partir de uma subpasta não é mais nomeado duas vezes a partir da pasta da config (`svc/svc/a.go`). O relatório teamcity mantém a ordem dos achados, o junit-xml traz a severidade em `type`, e cada relatório troca uma severidade que não aceita pelo seu padrão, como o golangci-lint.
+- `-format` (`-format github` na GitHub Action) continua gravando os relatórios em arquivo de `output.formats`, com os mesmos bytes do golangci-lint 2.15.0; só a saída padrão traz o formato pedido.
+- A seção `severity` de uma config do golangci-lint é aplicada como o golangci-lint 2.15.0 a aplica: a primeira regra que casa, por `linters`, `path`, `path-except`, `text` ou `source` (sensível a maiúsculas na versão 2), depois `severity.default`, e `@linter`, que mantém a severidade que um linter delegado dá. Ela define a severidade dos relatórios json, sarif, checkstyle, code-climate, junit-xml e teamcity e de `output.sort-order: severity`. Um achado que uma regra de severidade marca como aviso não faz mais essa execução sair com 0: como no golangci-lint, qualquer achado sai com 1, ou com `run.issues-exit-code`.
