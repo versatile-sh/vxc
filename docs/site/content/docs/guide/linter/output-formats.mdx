@@ -17,7 +17,7 @@ The SARIF log is ready for GitHub code scanning: the driver carries vxlint's ver
 | `sarif` | SARIF 2.1.0 log | Code-scanning tools |
 | `github` | `::error` and `::warning` workflow commands | Annotations in GitHub Actions |
 
-Findings are sorted by file, line and column in every format, whatever `-workers` is. A `.golangci.yml` read directly without `-format` orders and prints paths as its `output.sort-order` (default linter, then file; a version 1 config prints as the file `golangci-lint migrate` writes for it), `output.path-prefix` and `output.path-mode` say, and prints golangci-lint's text: the source line and a caret under each finding, the linter name, and the stats footer (`print-issued-lines`, `print-linter-name`, `show-stats`), with colors only on a terminal (`colors`). The paths of `-format` output are relative to the current folder. Every example below runs two rules on one file of an example module.
+Findings are sorted by file, line and column in every format, whatever `-workers` is. A `.golangci.yml` read directly without `-format` orders and prints paths as its `output.sort-order` (default linter, then file; a version 1 config prints as the file `golangci-lint migrate` writes for it), `output.path-prefix` and `output.path-mode` say, and prints golangci-lint's text: the source line and a caret under each finding (every line of its range, and no caret, for a `dupl`, `gosec` or `revive` finding that spans several lines), the linter name, and the stats footer (`print-issued-lines`, `print-linter-name`, `show-stats`), with colors only on a terminal (`colors`). The paths of `-format` output are relative to the current folder. Every example below runs two rules on one file of an example module.
 
 ## Text
 

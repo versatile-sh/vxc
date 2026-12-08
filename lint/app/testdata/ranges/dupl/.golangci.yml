@@ -1,0 +1,19 @@
+version: "2"
+linters:
+  default: none
+  enable: [dupl]
+  settings:
+    dupl:
+      threshold: 20
+severity:
+  default: error
+output:
+  formats:
+    text: {path: stdout}
+    json: {path: reports/report.json}
+    tab: {path: reports/report.tab}
+    checkstyle: {path: reports/report.xml}
+    code-climate: {path: reports/codeclimate.json}
+    junit-xml: {path: reports/junit.xml}
+    teamcity: {path: reports/teamcity.txt}
+    sarif: {path: reports/report.sarif}

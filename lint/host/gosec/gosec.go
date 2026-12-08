@@ -70,7 +70,12 @@ func Linter(s typedapi.GosecSettings) (*analysis.Analyzer, error) {
 					continue
 				}
 				if pos := gosecPos(files[i.File], i); pos.IsValid() {
-					pass.Report(analysis.Diagnostic{Pos: pos, Category: i.RuleID, Message: i.RuleID + ": " + i.What})
+					d := analysis.Diagnostic{Pos: pos, Message: i.RuleID + ": " + i.What}
+					var from, to int
+					if n, err := fmt.Sscanf(i.Line, "%d-%d", &from, &to); err == nil && n == 2 {
+						d.Category = typedapi.LinesCategory(to, false)
+					}
+					pass.Report(d)
 				}
 			}
 			return struct{}{}, nil

@@ -33,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-12"
+const schema = "vxlint-typed-13"
 
 type node struct {
 	g          *graph
@@ -92,10 +92,11 @@ type finding struct {
 	MainLine, MainCol  int
 	Nth                int
 	Seq                int
+	From, To           int
 }
 
 func (f finding) finding() port.Finding {
-	return port.Finding{Pos: token.Position{Filename: f.File, Line: f.Line, Column: f.Col, Offset: f.Offset}, Rule: f.Rule, Message: f.Message, Main: token.Position{Filename: f.MainFile, Line: f.MainLine, Column: f.MainCol}, Nth: f.Nth, Seq: f.Seq}
+	return port.Finding{Pos: token.Position{Filename: f.File, Line: f.Line, Column: f.Col, Offset: f.Offset}, Rule: f.Rule, Message: f.Message, Main: token.Position{Filename: f.MainFile, Line: f.MainLine, Column: f.MainCol}, Nth: f.Nth, Seq: f.Seq, Lines: port.LineRange{From: f.From, To: f.To}}
 }
 
 func write(b *bytes.Buffer, parts ...string) {
@@ -692,10 +693,15 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 						return
 					}
 					col := p.Column
-					if d.Category == typedapi.LineOnly {
+					lineOnly, to, ranged := typedapi.ParseCategory(d.Category)
+					if lineOnly {
 						col = 0
 					}
-					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message})
+					from := 0
+					if ranged {
+						from = p.Line
+					}
+					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message, From: from, To: to})
 					for k, r := range d.Related {
 						rp := p
 						if q := goPosition(fset, r.Pos); q.Filename == p.Filename {

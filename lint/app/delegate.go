@@ -48,6 +48,7 @@ type golangciIssue struct {
 		Filename     string
 		Line, Column int
 	}
+	LineRange *port.LineRange
 }
 
 var golangciVersion = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`version v?((\d+)\.\d+\S*)`) })
@@ -166,7 +167,11 @@ func runGolangci(ctx context.Context, d *delegation, root string, env []string, 
 		if is.Severity != "" {
 			own[severityKey{file: filepath.Clean(file), rule: is.FromLinter, text: is.Text, line: is.Pos.Line, column: is.Pos.Column}] = is.Severity
 		}
-		found = append(found, port.Finding{Pos: token.Position{Filename: display(root, cwd, file), Line: is.Pos.Line, Column: is.Pos.Column}, Rule: is.FromLinter, Message: is.Text})
+		f := port.Finding{Pos: token.Position{Filename: display(root, cwd, file), Line: is.Pos.Line, Column: is.Pos.Column}, Rule: is.FromLinter, Message: is.Text}
+		if is.LineRange != nil {
+			f.Lines = *is.LineRange
+		}
+		found = append(found, f)
 	})
 	_, _ = io.Copy(io.Discard, pipe)
 	err = cmd.Wait()
