@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { markdown, readPages } from "../src/pages";
+import { thirdPartyLicences } from "../src/third-party";
 
 const site = "https://vxc.versatile.sh";
 const out = join(import.meta.dir, "../build/client");
@@ -60,5 +61,6 @@ writeFileSync(
   join(out, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join("\n")}\n</urlset>\n`,
 );
+writeFileSync(join(out, "third-party-licences.txt"), thirdPartyLicences(join(import.meta.dir, "..")));
 writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
-console.log(`postbuild: ${pages.length} Markdown pages, llms.txt, llms-full.txt, sitemap.xml (${entries.length} URLs), robots.txt`);
+console.log(`postbuild: ${pages.length} Markdown pages, llms.txt, llms-full.txt, sitemap.xml (${entries.length} URLs), robots.txt, third-party-licences.txt`);
