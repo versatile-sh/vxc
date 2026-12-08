@@ -8,6 +8,10 @@ exclusions:
     - path: '(^|/)(typed/(node|listcache|load|demandscan|lazyparse)|app/typed|typedapi/typedapi)\.go$'
       linters: [gosec]
       text: 'G(204|304)'
+    # The exhaustruct_v5 port reads the Go file a dependency's struct or field was declared in, for its directives.
+    - path: '(^|/)exhaustructv5/internal/astutil/fileparser\.go$'
+      linters: [gosec]
+      text: 'G304'
     # The goimports resolver reads the Go files of the package directories it resolves an import against.
     - path: '(^|/)goimports/source_vx\.go$'
       linters: [gosec]
@@ -16,6 +20,10 @@ exclusions:
     - path: '(^|/)app/delegate\.go$'
       linters: [gosec]
       text: 'G(204|304|703)'
+    # The goheader migration reads the template file the config's template-path names, wherever it is, as golangci-lint does.
+    - path: '(^|/)migrate/fileheader\.go$'
+      linters: [gosec]
+      text: 'G703'
     # The migrate commands write a configuration file meant to be committed and read by every contributor, so it is world-readable.
     - path: '(^|/)(kit/config/suite|lint/migrate/migrate|fmt/migrate/migrate)\.go$'
       linters: [gosec]
@@ -142,7 +150,7 @@ exclusions:
     - path: '(^|/)(conformance/gen_hosted_test|typed/native/misspell/misspell_test)\.go$'
       linters: [misspell]
     # importas is the name of a linter, not a misspelling of imports.
-    - path: '(^|/)(host/(host|importas(_test)?)|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
+    - path: '(^|/)(host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
       linters: [misspell]
       text: '`importas` is a misspelling'
     # golangci-lint's code-climate fingerprint is the MD5 of file, text and source; byte parity needs the same hash, never used for security.
