@@ -279,4 +279,4 @@ vxc has no sponsors yet. It is built in the open and stays MIT. If your team run
   <img src="docs/assets/section-license-light.svg" alt="License" width="100%">
 </picture>
 
-MIT. The doc-comment rule and its fixtures are adapted from go-lint, also MIT; see [NOTICE](NOTICE). See [LICENSE](LICENSE).
+MIT. The doc-comment rule and its fixtures are adapted from go-lint, also MIT; see [NOTICE](NOTICE). See [LICENSE](LICENSE). Every dependency linked into the binaries is permissively licensed, and `mise run licence` keeps it so.

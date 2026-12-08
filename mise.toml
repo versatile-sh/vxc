@@ -274,6 +274,10 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
 description = "Release the modules: `mise run release -- prepare X.Y.Z` in the release PR, `mise run release -- publish X.Y.Z` on main after it merged (tags, GitHub release); see tools/release.sh"
 run = "tools/release.sh"
 
+[tasks.licence]
+description = "Licence gate: the modules linked into vxc, vxc-typed, vxlint, vxfmt and vxtest (go list -deps on linux, darwin and windows) are MIT, BSD-2, BSD-3, Apache-2.0, ISC, Unlicense or 0BSD unless tools/licence-exceptions.json reviews them, the NOTICE file of every linked module is reproduced in NOTICE, and every folder holding a LICENSE file is named in NOTICE; its red-first tests run first"
+run = ["bun test tools/licence-gate.test.ts", "bun tools/licence-gate.ts"]
+
 [tasks."check:gate"]
 description = "mise run check without the 10x floor: what a merge passes before main (tools/pre-merge check.sh --full)"
 run = [
@@ -281,6 +285,7 @@ run = [
   { task = "build:cross" },
   "tools/golangci-parallel.sh",
   "tools/no-decision-docs.sh",
+  { task = "licence" },
   { task = "guards:test" },
   { task = "standalone" },
   { task = "lint" },

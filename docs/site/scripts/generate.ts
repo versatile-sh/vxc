@@ -30,6 +30,7 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
     ["It builds `vxfmt`, `vxlint` and `vxtest` from the checkout", "It builds `vxfmt` and `vxlint` from the checkout"],
     ["), `vxlint` on every module and `vxtest --all` for the race tests (the full suite, no selection). It also runs", ") and `vxlint` on every module. It also runs"],
     ["for 10 minutes each (vxtest has no fuzz target).", "for 10 minutes each."],
+    ["`vxlint`, `vxfmt` and `vxtest`, reads each module's", "`vxlint` and `vxfmt`, reads each module's"],
     ["says what a vxfmt, vxlint or vxtest flag does is a row of `TestDocClaims` in `fmt/app`, `lint/app` or `test/app`:", "says what a vxfmt or vxlint flag does is a row of `TestDocClaims` in `fmt/app` or `lint/app`:"],
   ],
   "guide/benchmarks": [

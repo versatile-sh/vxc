@@ -39,6 +39,9 @@ func TestNoticeHasNoDuplicateEntries(t *testing.T) {
 	seen := map[string]bool{}
 	started := map[string]bool{}
 	for _, entry := range noticeEntries(string(data)) {
+		if strings.HasPrefix(entry, "    ") {
+			continue
+		}
 		if seen[entry] {
 			t.Errorf("NOTICE holds this paragraph twice: %.80q", entry)
 		}
