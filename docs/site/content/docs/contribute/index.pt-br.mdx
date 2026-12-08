@@ -1,0 +1,66 @@
+---
+title: "Contribuindo"
+description: "O toolchain, as checagens de cada mudança, o estilo de commit e como um pull request é mergeado."
+source: "CONTRIBUTING.md"
+---
+
+Obrigado por ajudar. Este guia cobre o toolchain, as checagens que uma mudança passa, o estilo de commit e como um pull request é mergeado. Ao participar, você concorda com o [Código de Conduta](https://github.com/versatile-sh/vxc/blob/main/CODE_OF_CONDUCT.md).
+
+## Toolchain
+
+O [mise](https://mise.jdx.dev) instala o toolchain fixado em `mise.toml` (Go, golangci-lint, revive e os formatadores com que os testes de conformidade comparam). O repositório é um workspace Go (`go.work`) com os módulos `kit`, `lint`, `fmt`, `parser`, `test`, `cmd/vxc` e `tools/staticcheck`; `bench` tem o próprio `bench/go.work`.
+
+```sh
+mise install
+lefthook install
+```
+
+`lefthook install` liga os hooks de `lefthook.yml`: formatação e lint rápido antes do commit, a checagem completa antes do push.
+
+## Build, testes e lint
+
+| Tarefa | Comando |
+| --- | --- |
+| Compilar as ferramentas em `.bin/` | `mise run tools` |
+| Compilar todos os módulos | `mise run build:all` |
+| Formatar | `mise run fmt` (só checar: `mise run fmt:check`) |
+| Lint | `mise run lint` |
+| Vet | `mise run vet` |
+| Testes | `mise run test` |
+| Tudo o que um pull request precisa | `mise run check` |
+
+Durante o trabalho, rode um pacote só, por exemplo `cd lint && go test ./rules/...`. Um teste que precisa de uma ferramenta externa ou de um corpus fica atrás de uma build tag e falha, nunca pula, quando a entrada falta.
+
+## Estilo de código
+
+- Sem comentários inline. Todo símbolo exportado tem um doc comment de no máximo duas linhas, sempre atual.
+- Nenhuma leitura de relógio fora de `app/`, `cmd/` e testes: receba um `kit/port.Clock`.
+- Nenhum `context.Background` fora de `app/` e `cmd/`.
+- As dependências apontam para dentro: veja a tabela de camadas em [ARCHITECTURE.md](https://github.com/versatile-sh/vxc/blob/main/ARCHITECTURE.md).
+- Saída que precisa bater com uma ferramenta de referência (golangci-lint, gofmt, gofumpt) é comparada byte a byte; uma diferença deliberada fica listada no `DIVERGENCES.md` da ferramenta.
+
+## Commits
+
+Use [Conventional Commits](https://www.conventionalcommits.org): `type(scope): resumo`, no imperativo, com no máximo 72 caracteres, sendo `type` um de `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`. Um assunto por commit, e todo commit compila.
+
+## Pull requests
+
+Abra o pull request contra a `main`. Ele é mergeado com um merge commit quando o CI está verde e um mantenedor aprovou.
+
+- [ ] `mise run check` passa localmente.
+- [ ] Uma correção traz o teste que falha sem ela.
+- [ ] Uma mudança que promete ganho de velocidade traz os números de antes e depois, medidos como descreve [docs/benchmarks/methodology.md](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md).
+- [ ] Mudanças visíveis ao usuário adicionam um fragmento em `changes/`; a documentação acompanha o comportamento.
+- [ ] Nenhum segredo, caminho pessoal ou nome de host no diff.
+
+## Fragmentos de changelog
+
+Um pull request adiciona um fragmento, `changes/<tema>.md`, em vez de editar o [CHANGELOG.md](https://github.com/versatile-sh/vxc/blob/main/CHANGELOG.md). `section` é `Added`, `Changed`, `Removed` ou `Fixed`, com uma seção `## en` e uma `## pt-br`. `mise run changes:check` valida os fragmentos.
+
+## Licenças
+
+O vxc é licenciado sob MIT e só inclui código com licença permissiva (MIT, BSD, Apache-2.0, ISC). `mise run licence` falha quando um módulo incluído traz outra licença. Código copiado de outro projeto mantém o arquivo de licença e é citado em [NOTICE](https://github.com/versatile-sh/vxc/blob/main/NOTICE).
+
+## Segurança
+
+Não abra uma issue pública para uma vulnerabilidade; siga a [política de segurança](https://github.com/versatile-sh/vxc/blob/main/SECURITY.md).

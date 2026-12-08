@@ -1,0 +1,202 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      shards: ${{ steps.shards.outputs.shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: plan
+      - id: shards
+        run: echo "shards=$(mise exec -- tools/ci-shards.sh matrix)" >>"$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    name: test (${{ matrix.shard }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: test-${{ matrix.shard }}
+      - run: mise run tools
+      - name: module cache the tests read (a download that fails is reported here and fails the test that needs it)
+        run: mise exec -- tools/ci-modcache.sh || echo "::warning::tools/ci-modcache.sh could not download every module"
+      - run: mise exec -- tools/ci-shards.sh run ${{ matrix.shard }}
+
+  test-corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: test-corpus
+      - run: mise exec -- tools/ci-shards.sh rest
+
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: guards
+      - run: mise exec -- tools/no-binaries.sh
+      - run: mise exec -- tools/golangci-parallel.sh
+      - run: mise exec -- tools/no-decision-docs.sh
+      - run: mise run guards:test
+      - run: mise run standalone
+
+  fmt-vet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: fmt-vet
+      - run: mise run fmt:check
+      - name: vet (every module but bench)
+        run: |
+          mise run tools
+          mise exec -- sh -c 'for m in kit lint fmt parser test; do (cd $m && ../.bin/vxlint -rules none -typed govet -no-config .) || exit 1; done'
+          mise exec -- sh -c 'for m in kit lint fmt parser; do (cd $m && ../.bin/vxlint -rules none -typed govet -no-config -tags parity .) || exit 1; done'
+          mise exec -- sh -c 'cd lint && ../.bin/vxlint -rules none -typed govet -no-config -tags parity,history ./internal/paritytest'
+          mise exec -- sh -c 'cd test && ../.bin/vxlint -rules none -typed govet -no-config -tags replay .'
+      - run: mise run directives
+      - run: mise run debug:off
+      - run: mise run bite
+
+  vlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: vlint
+      - run: mise exec -- vlint golangci -out .config/lint -check
+      - run: mise exec -- vlint ./kit/... ./lint/... ./fmt/... ./parser/... ./test/...
+      - name: golangci-lint (every module but bench)
+        run: mise exec -- sh -c 'for m in kit lint fmt parser test; do (cd $m && golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...) || exit 1; done'
+
+  vxlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: vxlint
+      - run: mise run tools
+      - name: lint:vx (every module but bench)
+        run: mise exec -- sh -c 'for m in kit lint fmt parser test cmd/vxc; do .bin/vxlint -full-parse -config vxc.yml $m || exit 1; done'
+      - name: lint:complexity (every module but bench)
+        run: mise exec -- sh -c 'for m in kit lint fmt parser test cmd/vxc; do (cd $m && golangci-lint run --allow-parallel-runners -c "$OLDPWD/.config/lint/.golangci-complexity.yml" ./...) || exit 1; done'
+
+
+  rust-parser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: rust-parser
+      - run: mise run vxparser
+      - run: mise run rust
+
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: docs
+      - run: mise exec -- sh -c 'cd docs/assets/src && npm ci --silent && node readme-lint.mjs'
+      - run: mise exec -- node docs/benchmarks/src/verdicts.mjs --check
+      - run: mise exec -- sh -c 'node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html'
+      - name: conform:fast (the steps outside bench)
+        run: |
+          mise exec -- node docs/benchmarks/src/verdicts.mjs --floor --report
+          mise run site:drift
+      - run: mise run site:check
+      - run: mise run changes:check
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: semgrep
+      - run: pipx install semgrep==1.188.0
+      - run: mise run semgrep
+
+  ci-ok:
+    if: always()
+    needs: [plan, test, test-corpus, guards, fmt-vet, vlint, vxlint, rust-parser, docs, semgrep]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' >/dev/null

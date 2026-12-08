@@ -1,0 +1,26 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: no binaries
+      run: tools/no-binaries.sh {staged_files}
+    - name: vxfmt
+      glob: "*.go"
+      exclude:
+        - "**/testdata/**"
+        - "tools/vendor/**"
+        - "tools/staticcheck/**"
+      run: mise run fmt:files {staged_files}
+      stage_fixed: true
+    - name: go fast
+      glob: "*.go"
+      exclude:
+        - "tools/vendor/**"
+        - "tools/staticcheck/**"
+      run: mise run lint-fast {staged_files}
+      stage_fixed: true
+
+pre-push:
+  piped: true
+  jobs:
+    - name: check
+      run: mise run check
