@@ -4,12 +4,12 @@ description: "Run vxlint in GitHub Actions with the vxc action, in GitLab CI and
 status: available
 ---
 
-A CI job installs a pinned release, runs it, and fails on exit status 1 or 2. The syntax rules read source only; the typed analyzers also need a `go` command and the module's dependencies, as `go vet` does.
+A CI job installs a pinned release, runs it, and fails on any exit status other than 0. The syntax rules read source only; the typed analyzers also need a `go` command and the module's dependencies, as `go vet` does.
 
 ## Two rules for every CI job
 
 - Pass `-full-parse`, or set `full-parse: true` in `.vxlint.yml`. Without it, vxlint skips function bodies that no rule reads, and a syntax error inside one passes the lint step.
-- Fail on the exit status: 0 clean, 1 `error` findings, 2 a failure such as a bad config or a file that does not parse. Do not parse the totals line: its `errors=` counts load failures, not findings. [Exit codes](/docs/guide/linter/exit-codes).
+- Fail on the exit status: 0 clean, 1 `error` findings, 2 a failure such as a bad `.vxlint.yml` or an unreadable file, and 3, 4, 5 and 7 the statuses golangci-lint 2.15.0 gives (a bad `.golangci.yml`, a timeout, no Go file to lint, a package that does not load). Do not parse the totals line: its `errors=` counts load failures, not findings. [Exit codes](/docs/guide/linter/exit-codes).
 
 ## Install in CI
 
@@ -105,7 +105,7 @@ vxlint:
     - vxc lint -full-parse .
 ```
 
-vxlint has no GitLab Code Quality or JUnit format. The job fails on exit status 1 or 2, and the log lists each finding as `file:line:col: message`.
+vxlint has no GitLab Code Quality or JUnit format. The job fails on any exit status other than 0, and the log lists each finding as `file:line:col: message`.
 
 ## Any other CI
 

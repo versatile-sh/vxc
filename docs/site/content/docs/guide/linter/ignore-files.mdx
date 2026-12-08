@@ -71,13 +71,13 @@ files=5 excluded=0 bytes=1598 findings=2 errors=0 warnings=0
 
 ## When nothing is left
 
-A run where every Go file is left out by build constraints fails instead of passing with nothing checked:
+A run where every Go file is left out by build constraints fails with exit 5, as golangci-lint does, instead of passing with nothing checked:
 
 ```text
 $ vxlint internal/tagged
 no Go files to lint under internal/tagged: all 1 are excluded by build constraints (see -tags)
 $ echo $?
-2
+5
 ```
 
 ## See also

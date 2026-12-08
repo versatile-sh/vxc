@@ -81,6 +81,13 @@ func (f *loadFailures) display(abs string) string {
 	return abs
 }
 
+func (f *loadFailures) shorten(msg string) string {
+	if f.cwd == "" {
+		return msg
+	}
+	return strings.ReplaceAll(strings.ReplaceAll(msg, f.cwd+"/", ""), f.cwd, "")
+}
+
 type bareError struct {
 	imported, msg string
 }
@@ -159,10 +166,14 @@ func (f *loadFailures) report(u typecheckUnit, name func(string) string) (issues
 		if e.Pos != "" || strings.HasPrefix(e.Err, "# ") {
 			return nil, nil
 		}
-		if msg, ok := importCycle(e); ok && len(u.files) > 0 {
-			return []port.Finding{{Pos: token.Position{Filename: name(filepath.Join(u.pkg.Dir, u.files[0])), Line: 1}, Rule: typecheckRule, Message: ": " + msg}}, nil
+		if len(u.files) == 0 {
+			return nil, []string{strings.TrimRight(e.Err, "\n")}
 		}
-		return nil, []string{strings.TrimRight(e.Err, "\n")}
+		msg, ok := importCycle(e)
+		if !ok {
+			msg = f.shorten(strings.TrimSpace(e.Err))
+		}
+		return []port.Finding{{Pos: token.Position{Filename: name(filepath.Join(u.pkg.Dir, u.files[0])), Line: 1}, Rule: typecheckRule, Message: ": " + msg}}, nil
 	}
 	specs := f.importSpecs(u.pkg.Dir, u.files)
 	path, _, _ := strings.Cut(u.pkg.ImportPath, " ")

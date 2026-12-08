@@ -100,13 +100,13 @@ func TestLineDirectives(t *testing.T) {
 func TestBuildSelection(t *testing.T) {
 	cgo := "package m\n\n// #include <stdio.h>\nimport \"C\"\n\nfunc Missing() {}\n"
 	table(t, []scenario{
-		{name: "cgo file is excluded without cgo", files: map[string]string{"c.go": cgo}, env: []string{"CGO_ENABLED=0"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"excluded by build constraints"}},
+		{name: "cgo file is excluded without cgo", files: map[string]string{"c.go": cgo}, env: []string{"CGO_ENABLED=0"}, args: []string{"-rules", docRule, "."}, exit: 5, stderr: []string{"excluded by build constraints"}},
 		{name: "cgo file is linted with cgo", files: map[string]string{"c.go": cgo, "m.go": "package m\n"}, env: []string{"CGO_ENABLED=1"}, args: []string{"-rules", docRule, "."}, exit: 1, stdout: []string{"c.go:6:6"}},
 		{name: "ignore build tag excludes the file", files: map[string]string{"x.go": "//go:build ignore\n\npackage m\n\nfunc Missing() {}\n", "m.go": "package m\n"}, args: []string{"-rules", docRule, "."}, exit: 0, stderr: []string{"excluded=1"}},
 		{name: "tag selected with -tags includes the file", files: map[string]string{"x.go": "//go:build special\n\npackage m\n\nfunc Missing() {}\n", "m.go": "package m\n"}, args: []string{"-tags", "special", "-rules", docRule, "."}, exit: 1, stdout: []string{"x.go:5:6"}},
 		{name: "malformed build constraint", files: map[string]string{"x.go": "//go:build (linux &&\n\npackage m\n", "m.go": "package m\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"x.go", "//go:build"}, absent: []string{"x.go: x.go"}},
 		{name: "wrong GOOS suffix excludes the file", files: map[string]string{"x_plan9.go": undoc, "m.go": "package m\n"}, env: []string{"GOOS=linux"}, args: []string{"-rules", docRule, "."}, exit: 0, stderr: []string{"excluded=1"}},
-		{name: "only excluded files means no Go files", files: map[string]string{"x.go": "//go:build ignore\n\npackage m\n"}, args: []string{"-rules", docRule, "."}, exit: 2, stderr: []string{"excluded by build constraints"}},
+		{name: "only excluded files means no Go files", files: map[string]string{"x.go": "//go:build ignore\n\npackage m\n"}, args: []string{"-rules", docRule, "."}, exit: 5, stderr: []string{"excluded by build constraints"}},
 	})
 }
 

@@ -168,7 +168,7 @@ O `migrate` nunca edita nem apaga seu `.golangci.yml`, scripts, CI ou código-fo
 
 Os comentários `//nolint` não precisam de mudança.
 
-{/* i18n-section:07a9c3385ec4 */}
+{/* i18n-section:250051c731e9 */}
 
 ## Passo 4. Mova o CI
 
@@ -188,7 +188,7 @@ Duas flags trazem para cá o que um pipeline de golangci-lint já faz:
 - **Só código novo.** O `--new-from-rev` do golangci-lint tem o mesmo nome e o mesmo significado no vxlint, então um time com achados antigos pode bloquear só os novos. Em um job de pull request: `vxlint -new-from-rev origin/main .` depois de um fetch que traga essa ref.
 - **Timeout.** `-timeout 5m` faz a execução falhar com status de saída 4 quando demora mais, como no golangci-lint, e um `run.timeout` em um `.golangci.yml` lido é respeitado.
 
-Antes de montar scripts em volta do status de saída: o vxlint sai com 1 para achados e com 2 para uma falha como config inválida ou arquivo ilegível, de modo que um script distingue uma árvore suja de uma execução quebrada. [Códigos de saída](/docs/guide/linter/exit-codes).
+Antes de montar scripts em volta do status de saída: o vxlint sai com 1 para achados e com 2 para uma falha como um `.vxlint.yml` inválido ou um arquivo ilegível, de modo que um script distingue uma árvore suja de uma execução quebrada. Com um `.golangci.yml`, ele dá os códigos do golangci-lint 2.15.0: 3 para uma configuração inválida, 4 para um timeout, 5 quando não há arquivo Go para analisar, 7 para um pacote que não carrega. [Códigos de saída](/docs/guide/linter/exit-codes).
 
 Para os analyzers tipados, o CI é o caso em que um cache compartilhado mais compensa: todo runner começa vazio. [Cache no CI](/docs/guide/linter/ci#cache).
 

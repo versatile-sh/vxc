@@ -130,7 +130,7 @@ args.go:22:6: exported PositionalArgs has no doc comment
 files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
 ```
 
-The exit status is 0 with no error findings, 1 with at least one, and 2 when a flag, the config file or a file is bad. A finding at `warn` level is printed but does not fail the run.
+The exit status is 0 with no error findings, 1 with at least one, and 2 when a flag, the config file or a file is bad; on a `.golangci.yml` it also gives golangci-lint's 3, 4, 5 and 7 ([exit codes](docs/configuration.md#output-and-exit-codes)). A finding at `warn` level is printed but does not fail the run.
 
 <a id="usage"></a>
 

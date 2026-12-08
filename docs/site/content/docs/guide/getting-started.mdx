@@ -116,7 +116,8 @@ files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 |---|---|
 | 0 | No finding of severity `error` |
 | 1 | At least one `error` finding |
-| 2 | A failure: a bad flag, a bad config file, or a file that cannot be read or parsed |
+| 2 | A failure: a bad flag, a bad `.vxlint.yml`, or a file that cannot be read |
+| 3, 4, 5, 7 | As golangci-lint 2.15.0: a bad `.golangci.yml`, a timeout, no Go file to lint, a package that does not load |
 
 Details: [Exit codes](/docs/guide/linter/exit-codes).
 

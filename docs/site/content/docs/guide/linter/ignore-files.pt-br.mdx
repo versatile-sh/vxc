@@ -79,17 +79,17 @@ files=5 excluded=0 bytes=1598 findings=2 errors=0 warnings=0
 
 `internal/tagged/tagged.go` começa com `//go:build integration`. `excluded=` conta os arquivos que as restrições de build deixaram de fora. Para analisar outra plataforma, defina o ambiente: `GOOS=windows vxlint .`.
 
-{/* i18n-section:959a4b8450d6 */}
+{/* i18n-section:797a8598f833 */}
 
 ## Quando não sobra nada
 
-Uma execução em que todo arquivo Go é deixado de fora por restrições de build falha, em vez de passar sem nada verificado:
+Uma execução em que todo arquivo Go é deixado de fora por restrições de build falha com código 5, como no golangci-lint, em vez de passar sem nada verificado:
 
 ```text
 $ vxlint internal/tagged
 no Go files to lint under internal/tagged: all 1 are excluded by build constraints (see -tags)
 $ echo $?
-2
+5
 ```
 
 {/* i18n-section:fd786fdfd6bd */}
