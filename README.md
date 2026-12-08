@@ -112,7 +112,7 @@ vxc migrate          # from a .golangci.yml: the vxc.yml it would write, and wha
 vxc lint
 ```
 
-Supported platforms: Linux and macOS, on amd64 and arm64, from the release archives. Windows is not supported: it does not build, because the typed engine's daemon start uses `Setsid`. vxc is built and tested with Go 1.27.3; repositories with the go1.27.4 toolchain were also exercised, and older Go versions are not yet compared.
+Supported platforms: Linux and macOS, on amd64 and arm64, from the release archives. Windows builds (`mise run build:cross` compiles every module of `go.work` for it; the benchmark module `bench` does not build there) but is untested and not part of the releases or the Action: no behaviour there is checked, and the typed engine's daemon and process cleanup do nothing special on it. vxc is built and tested with Go 1.27.3; repositories with the go1.27.4 toolchain were also exercised, and older Go versions are not yet compared.
 
 In GitHub Actions, `uses: versatile-sh/vxc@v1.0.0` installs the archive of its tag, checked against its checksums, and, when the workspace holds a `.golangci.*` config, golangci-lint 2.15.0 for the linters it delegates, checked against the SHA-256 the action pins, and runs `vxc lint` with annotations, the cache and `only-new-issues`. Every way to install, step by step: [Getting started](https://vxc.versatile.sh/docs/guide/getting-started).
 

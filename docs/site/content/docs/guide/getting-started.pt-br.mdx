@@ -70,11 +70,11 @@ Os binários vão para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando 
 
 A action instala o arquivo da versão da sua própria tag, conferido com o `SHA256SUMS`, guarda o cache do vxc entre execuções e mostra os achados como anotações. As entradas dela e um workflow completo: [CI](/docs/guide/linter/ci#github-actions).
 
-{/* i18n-section:646d3e06ddc6 */}
+{/* i18n-section:2aae647a33ce */}
 
 ### Plataformas suportadas
 
-Linux e macOS, em amd64 e arm64, a partir dos arquivos de versão. O Windows não é suportado: ele não compila, porque a partida do daemon do motor tipado usa `Setsid`.
+Linux e macOS, em amd64 e arm64, a partir dos arquivos de versão. O Windows compila (`mise run build:cross` compila para ele todos os módulos do `go.work`; o módulo de benchmark `bench` não compila lá), mas não é testado e não faz parte das versões nem da Action: nenhum comportamento lá é verificado, e o daemon e a limpeza de processos do motor tipado não fazem nada de especial nele.
 
 O vxc é compilado e testado com o Go 1.27.3. Repositórios com o toolchain go1.27.4 também foram exercitados; versões mais antigas do Go ainda não foram comparadas.
 
