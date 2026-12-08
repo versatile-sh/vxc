@@ -42,7 +42,7 @@ Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.`
 
 `no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard` do golangci-lint. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused`.
 
-{/* i18n-section:2a8e525fef89 */}
+{/* i18n-section:6b7db149768b */}
 
 ## Recursos
 
@@ -55,15 +55,15 @@ Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.`
 | Código de saída 0, 1, 2, 3, 4, 5 ou 7 | [Códigos de saída](/docs/guide/linter/exit-codes) |
 | `vxlint migrate`, a partir de configurações do golangci-lint, revive e staticcheck | [Migrar](/docs/guide/linter/migrate) |
 | Os mesmos achados, na mesma ordem, em toda execução | [Formatos de saída](/docs/guide/linter/output-formats) |
-| Analisadores tipados com `-typed`: seis do `go vet`, as 95 verificações SA do staticcheck e dois analisadores da Versatile, com os achados de `go vet`, `staticcheck` e golangci-lint, e um cache por pacote | [Análise com tipos](/docs/guide/linter/type-aware) |
+| Analisadores tipados com `-typed`: as passadas do `go vet` do `govet` do golangci-lint, as 160 verificações do staticcheck (95 SA, 35 S, 18 ST e 12 QF), os linters tipados do golangci-lint com os próprios nomes e dois analisadores da Versatile, com os achados de `go vet`, `staticcheck` e golangci-lint, e um cache por pacote | [Análise com tipos](/docs/guide/linter/type-aware) |
 
-{/* i18n-section:4c5f5a7f5bee */}
+{/* i18n-section:ebcd72b3d50b */}
 
 ## Fora desta versão
 
 | Ausente | Alternativa |
 |---|---|
-| Os outros linters tipados do golangci-lint | Mantenha o golangci-lint para eles; o vxlint roda `go vet` e as verificações SA do staticcheck com `-typed` |
+| O `testifylint` por completo e o formatador `swaggo` | Mantenha o golangci-lint para eles; o [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md) lista cada linter com o status dele |
 | Correções automáticas | Corrija à mão; a mensagem diz o que mudar |
 | Um language server ou extensão de editor | Rode a CLI ao salvar: [Configurar o editor](/docs/guide/linter/editors) |
 | Regras de outros pacotes ou plugins | As regras são código Go compilado junto: [Regras personalizadas](/docs/guide/linter/custom-rules) |

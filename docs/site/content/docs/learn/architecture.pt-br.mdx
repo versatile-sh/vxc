@@ -10,7 +10,7 @@ source: "ARCHITECTURE.md"
 
 vxc é uma suíte de ferramentas Go. O que este documento descreve para um leitor hoje é `vxlint` (linter) e `vxfmt` (formatador). O `vxlint` roda cada regra só com a informação de que ela precisa. Uma regra que lê sintaxe roda sobre um arquivo analisado por vez e nunca espera carga de pacotes nem checagem de tipos. Efeito medido: [docs/benchmarks/results.md](/docs/guide/benchmarks).
 
-{/* i18n-section:91b35e787628 */}
+{/* i18n-section:a51e4523afa0 */}
 
 ## Camadas
 
@@ -19,7 +19,7 @@ Cada regra pertence a uma camada. O engine executa uma camada somente quando uma
 | Camada | Entrada | Unidade paralela | Nesta versão |
 |---|---|---|---|
 | **S** (sintaxe) | Um arquivo parseado, sem tipos | Arquivo | Sim: `port.SyntaxRule`, `service.Lint` |
-| **T** (tipada) | Um pacote com tipos verificados contra os dados de exportação das suas dependências diretas | Pacote | Sim: `lint/typed`, seis analisadores do `go vet`, as verificações SA do staticcheck e dois analisadores do conjunto de regras anterior da Versatile, com `-typed` ou `typed:` na configuração |
+| **T** (tipada) | Um pacote com tipos verificados contra os dados de exportação das suas dependências diretas | Pacote | Sim: `lint/typed`, as passadas do `go vet` e as verificações do staticcheck do golangci-lint, os outros linters tipados que ele roda e dois analisadores do conjunto de regras anterior da Versatile, com `-typed` ou `typed:` na configuração |
 
 {/* i18n-section:56c86b827e1e */}
 

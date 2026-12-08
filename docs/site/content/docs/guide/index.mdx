@@ -20,7 +20,7 @@ A syntax rule needs one parsed file. A typed linter loads every package with typ
 
 ## What it is not
 
-vxlint does not replace golangci-lint. Typed rules, a fixer and editor integration are not in this release. Run both: vxlint before every commit, the typed checks in CI.
+vxlint does not yet replace golangci-lint in full. Of its 115 linters, 57 run native, 57 run hosted and 1 is partial, and 5 of its 6 formatters are in vxfmt; a fixer, editor integration and the swaggo formatter are not in this release. Where you rely on those, run both: vxlint before every commit, golangci-lint for the rest.
 
 ## Next
 
