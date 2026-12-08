@@ -420,7 +420,7 @@ Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de rep
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 \<!-- /table --\>
 
-{/* i18n-section:d12c40a34c5a */}
+{/* i18n-section:0b0bc0fcb5a4 */}
 
 ### Nova execução sem mudanças (cache do vxfmt contra o peer, que não tem)
 
@@ -456,7 +456,7 @@ Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de rep
 
 As razões, o tempo de CPU e a memória de pico dos mesmos pares, como intervalos sobre os cinco corpora, estão na tabela de Veredictos. Os valores de memória de pico desta tabela vêm de binários anteriores ao limite de memória do a separate change; a re-medição pareada abaixo os substitui (kubernetes: vxfmt de 72 a 145 MB contra 89 a 148 MB dos peers).
 
-{/* i18n-section:1ca0055f0c2b */}
+{/* i18n-section:6e9c9310067d */}
 
 ## Nova medição pareada do vxfmt (kubernetes, main 9f847f0)
 
@@ -499,7 +499,7 @@ O corte é menor que o orçamento do ADR (400 instruções por token para um arq
 
 Onde uma execução do vxfmt gasta seu tempo, por perfil, e quanto custa o ciclo de desenvolvimento. kubernetes 43cbb94ee84: 13,927 arquivos, 151.6 MB, 4.22 M linhas, 23.27 M tokens (go/scanner, comentários incluídos). A frio significa `-no-cache -l`, a lista explícita de arquivos da seleção do golangci-lint, `GOMAXPROCS=4`, núcleos 12-15, `CPUQuota=200%`, `nice 19`, binário construído a partir da main em a59a5d7 mais uma chave de perfil de CPU que não está no repositório; instruções do `perf stat`, segundos de CPU e RSS de pico do getrusage. A máquina era compartilhada (load average 35 em 16 threads), então os tempos de parede não são comparáveis entre as linhas e são dados apenas como faixas; instruções e segundos de CPU são. Uma execução por célula. Sessão `vxfmt-breakdown-2026-11-22`, importada dos arquivos brutos de `perf stat` e do ciclo de desenvolvimento daquela execução. A linha do perfil gofmt (123.0 G, 15.0 CPU s, 73 MB na primeira versão desta seção) não tem linha bruta e está na lista de remedição.
 
-{/* i18n-section:46a8ec634875 */}
+{/* i18n-section:304f0521b4e1 */}
 
 ### Instruções por perfil
 
@@ -552,7 +552,7 @@ Todos os 13,927 arquivos, uma passada cada, instruções do `perf stat` de um bi
 | vxc_parser, todo corpo analisado | 12.95 G | 510 |
 | vxc_parser e o conversor para go/ast | 21.92 G | 900 |
 
-{/* i18n-section:454a13446a25 */}
+{/* i18n-section:317e73849ad2 */}
 
 ### Ponto fixo do gofumpt
 
@@ -564,7 +564,7 @@ Todos os 13,927 arquivos, uma passada cada, instruções do `perf stat` de um bi
 
 Idêntico byte a byte à main pelo hash de `-d` em cobra, etcd, prometheus, hugo, kubernetes e GOROOT/src; `FuzzPipeline` 90 s, 190,738 execuções. Paridade contra o ponto fixo: desde o a separate change, `mise run fmt-parity` executa o gofumpt v0.12.0 isolado até ele não listar nada (no máximo três passadas); perfil `gofumpt`, entradas como estão, 0 arquivos diferentes em cobra (36 arquivos, 9 alterados pela referência), etcd (1,096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13,936, 2,729) e a suíte de quebra (13, 10). Os 270 G são o piso do ponto fixo (duas passadas por arquivo não formatado); menos que isso exige o printer do ADR.
 
-{/* i18n-section:5363082f1a04 */}
+{/* i18n-section:9a1420b9dc42 */}
 
 ### Ciclo de desenvolvimento (cache ligado, kubernetes)
 
@@ -677,7 +677,7 @@ O kit/load lê cada diretório com o `go/build` e gasta a maior parte de uma exe
 
 ## Entre ferramentas
 
-{/* i18n-section:bc5976965257 */}
+{/* i18n-section:4423c03736dd */}
 
 ## vxlint, nível tipado: alavancas do motor (preliminar)
 

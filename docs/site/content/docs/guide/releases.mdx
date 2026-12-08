@@ -258,7 +258,6 @@ import Changes from "../../partials/changes.en.mdx";
 
 - vxlint hosts four more golangci-lint 2.15.0 linters with their findings: err113, forcetypeassert, gochecknoglobals and noinlineerr. Each one reports the same findings as golangci-lint on its conformance scenarios.
 
-
 ### Fixed
 
 - `vxlint -rules` accepts `nolint-unused`, as `.vxlint.yml` does: `-rules no-init,nolint-unused` reports the `//nolint` directives that suppress nothing, with or without a config file.
@@ -325,7 +324,6 @@ import Changes from "../../partials/changes.en.mdx";
 
 - The typed daemon's socket falls back to a shorter path when the temp directory is long: the fallback had no length check, so a long TMPDIR gave a socket path over the 108-byte unix limit, the daemon was skipped with a warning and every request ran in-process. The fallback now ends in a fixed short root.
 
-
 - The native varnamelen no longer names a different variable on each run of the same tree. When two parameters, results or variables of one declaration share a position, the finding is now always the one golangci-lint reports (the later name of the declaration, `t` rather than `s`), instead of whichever map iteration gave first.
 
 - goconst no longer panics with `assignment to entry in nil map` on a package where a file named by a `//line` directive shares its original name with a compiled file: the finding is reported on the compiled file instead of stopping the run.
@@ -335,7 +333,6 @@ import Changes from "../../partials/changes.en.mdx";
 - vxfmt's native goimports matched goimports less than claimed in two cases found by fuzzing: it printed once where goimports reformats its own output a second time (a block comment before a declaration stayed on the declaration's line), and it dropped a block comment that ends right at the `)` of an import block. Both now match goimports 0.53.0, and both inputs are part of the fuzz corpus.
 
 - The docs site generator now fails with the exit status or signal and the last 20 lines of stderr when `vxlint -h` does not exit the way a clean help run does, instead of reporting "listed 0 flags", and it reads the help from the vxlint binary it already builds rather than compiling it again with `go run`.
-
 
 - The debug manifest secret test no longer fails when the work-tree path contains `abc`: it checks distinctive secret values that the test sets, instead of short substrings that a hex sha or a path can contain.
 

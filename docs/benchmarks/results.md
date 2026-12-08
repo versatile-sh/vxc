@@ -294,8 +294,8 @@ Stale (recorded on an older binary or peer version; re-measuring):
 <!-- generated: verdicts.mjs -->
 | Pair | Corpus | Scenario | Why |
 |---|---|---|---|
-| vxlint vs golangci-lint | cobra | typed-sa-cobra-warm-vxlint | vxlint 6ce18ab01a: cmd/vxc changed since 4bb7d468 |
-| vxlint vs golangci-lint | cobra | typed-govet-cobra-warm-vxlint | vxlint 65063b5ad4: cmd/vxc changed since 4bb7d468 |
+| vxlint vs golangci-lint | cobra | typed-sa-cobra-warm-vxlint | vxlint dfe638f0ea: cmd/vxc changed since 0d16f069 |
+| vxlint vs golangci-lint | cobra | typed-govet-cobra-warm-vxlint | vxlint 2f7afa18f5: cmd/vxc changed since 0d16f069 |
 | vxlint vs golangci-lint | etcd | warm | gvlint 5bd27e2015: commit 4240f68 unknown or without cmd/vxc |
 | vxlint vs golangci-lint | prometheus | warm | gvlint de3e204bcb: commit 4240f68 unknown or without cmd/vxc |
 | vxlint vs golangci-lint | cobra | cold | gvlint e90f8ddf2f: commit 4240f68 unknown or without cmd/vxc |
@@ -366,21 +366,21 @@ Stale (recorded on an older binary or peer version; re-measuring):
 | vxfmt vs golangci-lint fmt | hugo | rerun | vxfmt e4daca5081: no commit recorded |
 | vxfmt vs golangci-lint fmt | kubernetes | rerun | vxfmt b783989f82: no commit recorded |
 | vxfmt vs golangci-lint fmt | prometheus | rerun | vxfmt 570cc256ed: no commit recorded |
-| kit/load vs go list | cobra | warm | vxbench probe load 1271a92735: bench changed since eac27a1 |
-| kit/load vs go list | etcd | warm | vxbench probe load a80fed47a1: bench changed since eac27a1; go list d5b6a8067b: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list | prometheus | warm | vxbench probe load bb965f0b69: bench changed since eac27a1 |
-| kit/load vs go list | hugo | warm | vxbench probe load 936e2ebfaf: bench changed since eac27a1 |
-| kit/load vs go list | kubernetes | warm | vxbench probe load c29b895aea: bench changed since eac27a1 |
-| kit/load vs go list | cobra | cold | vxbench probe load 8d6692021a: bench changed since eac27a1 |
-| kit/load vs go list | etcd | cold | vxbench probe load 33fdfd7c63: bench changed since eac27a1; go list 2870298ec1: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list | prometheus | cold | vxbench probe load cbea83e691: bench changed since eac27a1 |
-| kit/load vs go list | hugo | cold | vxbench probe load a40437de5b: bench changed since eac27a1 |
-| kit/load vs go list | kubernetes | cold | vxbench probe load d98fb1e122: bench changed since eac27a1 |
-| kit/load vs go list (all fields) | cobra | warm | vxbench probe load e5384d4e5a: bench changed since eac27a1 |
-| kit/load vs go list (all fields) | etcd | warm | vxbench probe load 140ff70029: bench changed since eac27a1; go list 667c796b57: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list (all fields) | prometheus | warm | vxbench probe load b80063972f: bench changed since eac27a1 |
-| kit/load vs go list (all fields) | hugo | warm | vxbench probe load 2143d87f41: bench changed since eac27a1 |
-| kit/load vs go list (all fields) | kubernetes | warm | vxbench probe load de63623495: bench changed since eac27a1 |
+| kit/load vs go list | cobra | warm | vxbench probe load 1271a92735: commit eac27a1 unknown or without bench |
+| kit/load vs go list | etcd | warm | vxbench probe load a80fed47a1: commit eac27a1 unknown or without bench; go list d5b6a8067b: go 1.27.4, pin 1.27.3 |
+| kit/load vs go list | prometheus | warm | vxbench probe load bb965f0b69: commit eac27a1 unknown or without bench |
+| kit/load vs go list | hugo | warm | vxbench probe load 936e2ebfaf: commit eac27a1 unknown or without bench |
+| kit/load vs go list | kubernetes | warm | vxbench probe load c29b895aea: commit eac27a1 unknown or without bench |
+| kit/load vs go list | cobra | cold | vxbench probe load 8d6692021a: commit eac27a1 unknown or without bench |
+| kit/load vs go list | etcd | cold | vxbench probe load 33fdfd7c63: commit eac27a1 unknown or without bench; go list 2870298ec1: go 1.27.4, pin 1.27.3 |
+| kit/load vs go list | prometheus | cold | vxbench probe load cbea83e691: commit eac27a1 unknown or without bench |
+| kit/load vs go list | hugo | cold | vxbench probe load a40437de5b: commit eac27a1 unknown or without bench |
+| kit/load vs go list | kubernetes | cold | vxbench probe load d98fb1e122: commit eac27a1 unknown or without bench |
+| kit/load vs go list (all fields) | cobra | warm | vxbench probe load e5384d4e5a: commit eac27a1 unknown or without bench |
+| kit/load vs go list (all fields) | etcd | warm | vxbench probe load 140ff70029: commit eac27a1 unknown or without bench; go list 667c796b57: go 1.27.4, pin 1.27.3 |
+| kit/load vs go list (all fields) | prometheus | warm | vxbench probe load b80063972f: commit eac27a1 unknown or without bench |
+| kit/load vs go list (all fields) | hugo | warm | vxbench probe load 2143d87f41: commit eac27a1 unknown or without bench |
+| kit/load vs go list (all fields) | kubernetes | warm | vxbench probe load de63623495: commit eac27a1 unknown or without bench |
 
 ## Measurement backlog
 

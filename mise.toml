@@ -152,15 +152,11 @@ run = [
   'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench scenario verify -at head -work-only -tags fast',
   "node docs/benchmarks/src/verdicts.mjs --floor --report",
   { task = "site:drift" },
-  ]
+]
 
 [tasks."site:drift"]
 description = "When the branch changes a source the docs site is generated from (docs/site/scripts/generate.inputs: Go of lint, kit and parser, rule docs, the config and schema, benchmark data, the changelog and root docs), regenerate docs/site/content and fail on any difference"
 run = "tools/site-drift.sh"
-
-[tasks."pre-merge check"]
-description = "Before merging a pull request: merge it into the current base tip, build every module there and lint it when Go changed, and run the docs site gate there when it touches the site or a source of it; a change to the site's interface also needs a passing site:verify report for its head. With --full the tests step is replaced by the whole mise run check on the merge result and the report carries full: true. Writes <git common dir>/pre-merge check/<head>.json: mise run build:all -- [--full] [<pr>], or -- [--full] --head <rev> [--base <rev>]"
-run = "tools/pre-merge check.sh"
 
 [tasks."changes:check"]
 description = "Changelog gate: a pull request adds a changes/ fragment instead of editing the Unreleased section of CHANGELOG.md or the releases pages, and every fragment parses; against the merge base with origin/main"
@@ -209,12 +205,12 @@ description = "vxtest selection replayed on etcd and prometheus: injected faults
 run = "cd test && go test -tags replay -count=1 -v -timeout 60m -run Replay ./app"
 
 [tasks."build:all"]
-description = "go build ./... in every module of go.work and in bench (its own bench/go.work; needs access to the private modules it requires) (there is no root go.mod): the pre-merge check gate runs it on the merge result, where two branches that each build can break together"
+description = "go build ./... in every module of go.work and in bench (its own bench/go.work) (there is no root go.mod): a merge can break the build where two branches that each build can break together"
 run = "tools/build-all.sh"
 
 [tasks."guards:test"]
-description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pre-merge check.sh passes -timeout 30m to every go test; tools/test-wall.sh fails a `go test -json` stream where one package ran over half the test timeout; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, tools/standalone-build.sh refuses a module that builds only through a go.work replace or a sibling it does not compile against, and tools/release/gosum.go hashes the root LICENSE of a module without one; tools/module-tags.sh refuses an in-repo module version that a go.mod requires with no tag, and skips pseudo-versions and local replaces; the GitHub Action installs only a release archive that matches its SHA256SUMS line, takes its version from the action tag, and maps only-new-issues to -new-from-patch on a pull request and -new-from-rev on a push"
-run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/pre-merge check.test.sh", "tools/module-sums.test.sh", "tools/module-tags.test.sh", "tools/standalone-build.test.sh", "tools/test-wall.test.sh", "action/action.test.sh"]
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/test-wall.sh fails a `go test -json` stream where one package ran over half the test timeout; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, tools/standalone-build.sh refuses a module that builds only through a go.work replace or a sibling it does not compile against, and tools/release/gosum.go hashes the root LICENSE of a module without one; tools/module-tags.sh refuses an in-repo module version that a go.mod requires with no tag, and skips pseudo-versions and local replaces; the GitHub Action installs only a release archive that matches its SHA256SUMS line, takes its version from the action tag, and maps only-new-issues to -new-from-patch on a pull request and -new-from-rev on a push"
+run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/module-sums.test.sh", "tools/module-tags.test.sh", "tools/standalone-build.test.sh", "tools/test-wall.test.sh", "action/action.test.sh"]
 
 [tasks."test:wall"]
 description = "Per-package wall of the typed-host suites under -race: fails when one package of lint/app takes over half the 30m test timeout, so a slow suite is split into sibling packages (runMu serialises typed-host runs inside one test binary)"
@@ -258,7 +254,7 @@ dir = "tools/rust/treesitter-probe"
 run = ["cargo fmt --check", "cargo clippy --release -- -D warnings", "cargo build --release"]
 
 [tasks.semgrep]
-description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream, and kit/golangcisettings/internal/upstream because it is mapstructure's code as golangci-lint runs it; tools/*.patch are excluded because they are diffs of that vendored upstream code (gosec's G101 secret patterns read as secrets); lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report"
+description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream, and kit/golangcisettings/internal/upstream because it is mapstructure's code as golangci-lint loads it; tools/*.patch are excluded because they are diffs of that vendored upstream code (gosec's G101 secret patterns read as secrets); lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report"
 run = """
 semgrep scan --metrics=off --disable-version-check --error --severity WARNING --severity ERROR \
   --config p/default --config p/secrets --config p/golang --config p/rust \
@@ -283,7 +279,7 @@ description = "Licence gate: the modules linked into vxc, vxc-typed, vxlint, vxf
 run = ["bun test tools/licence-gate.test.ts", "bun tools/licence-gate.ts"]
 
 [tasks."check:gate"]
-description = "mise run check without the 10x floor: what a merge passes before main (tools/pre-merge check.sh --full)"
+description = "mise run check without the 10x floor: what a merge passes before main"
 run = [
   "tools/no-binaries.sh",
   { task = "build:cross" },

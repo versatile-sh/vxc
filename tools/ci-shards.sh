@@ -3,7 +3,7 @@ set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 spec=${CI_SHARDS_SPEC:-.github/test-shards.txt}
-usage="usage: tools/ci-shards.sh check | matrix | pkgs <shard> | run <shard> | rest"
+usage="usage: tools/ci-shards.sh check | matrix | pkgs <shard> | run <shard> | rest | affected < paths"
 
 runs() { mise tasks info test --json | jq -r '.run[]'; }
 suites() { runs | grep -E '(^|&& )(\.\./)*\.bin/vxtest --all ' || true; }
@@ -49,14 +49,43 @@ check() {
   echo "ci-shards: $(wc -l <<<"$table") packages, each in exactly one shard" >&2
 }
 
-shard_pkgs() { assign | awk -v s="$1" '$3 == s { print $2, $1 }'; }
+reached() {
+  case "${CI_AFFECTED-all}" in all) cat; return ;; esac
+  awk -v list="$CI_AFFECTED" 'BEGIN { n = split(list, a, " "); for (i = 1; i <= n; i++) { if (a[i] ~ /\/\.\.\.$/) pre[substr(a[i], 1, length(a[i]) - 3)] = 1; else want[a[i]] = 1 } }
+  { if ($1 in want) { print; next } for (q in pre) if (index($1 "/", q) == 1) { print; next } }'
+}
+
+shard_pkgs() { assign | reached | awk -v s="$1" '$3 == s { print $2, $1 }'; }
+
+affected() {
+  local paths mods mp md out rest p pkgs=""
+  paths=$(cat)
+  mods=$(printf '%s\n' "$paths" | tools/changed-modules.sh "$root") || { echo all; return; }
+  [ -n "$mods" ] || return 0
+  while read -r mp md; do
+    grep -qx "$md" <<<"$mods" || continue
+    out=$(printf '%s\n' "$paths" | tools/affected-packages.sh "$root" "$md") || { echo all; return; }
+    rest=$(tail -n +2 <<<"$out")
+    if grep -qx './...' <<<"$rest"; then pkgs="$pkgs $md/..."; continue; fi
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      case "$p" in "$mp") pkgs="$pkgs $md" ;; "$mp"/*) pkgs="$pkgs $md/${p#"$mp"/}" ;; *) echo all; return ;; esac
+    done <<<"$rest"
+  done < <(tools/modules.sh)
+  echo "${pkgs# }"
+}
 
 run() {
   local rows dir line flags=""
   rows=$(shard_pkgs "$1")
-  [ -n "$rows" ] || { echo "ci-shards: no package in shard $1" >&2; exit 1; }
+  if [ -z "$rows" ]; then
+    [ "${CI_AFFECTED-all}" = all ] || { echo "ci-shards: $1: the change reaches no package of this shard" >&2; exit 0; }
+    echo "ci-shards: no package in shard $1" >&2
+    exit 1
+  fi
   dir=$(head -n1 <<<"$rows" | cut -d' ' -f1)
   while IFS= read -r line; do [ "$(suite_dir "$line")" = "$dir" ] && flags=$(suite_flags "$line"); done < <(suites)
+  [ "${CI_RACE:-true}" = true ] || flags=$(sed -E 's/(^| )-race( |$)/\1/' <<<"$flags")
   local pkgs
   pkgs=$(cut -d' ' -f2 <<<"$rows" | awk -v d="$dir" 'd == "." { print "./" $0; next } $0 == d { print "."; next } { print "./" substr($0, length(d) + 2) }')
   echo "ci-shards: $1: $(wc -l <<<"$pkgs") packages in $dir, go test flags: $flags" >&2
@@ -74,7 +103,8 @@ rest() {
 
 case "${1:-}" in
   check) check ;;
-  matrix) check; awk 'NF { print $1 }' "$spec" | awk '!seen[$0]++' | jq -R . | jq -cs . ;;
+  matrix) check; if [ "${CI_AFFECTED-all}" = all ]; then awk 'NF { print $1 }' "$spec"; else assign | reached | awk '{ print $3 }'; fi | awk '!seen[$0]++' | jq -R . | jq -cs . ;;
+  affected) affected ;;
   pkgs) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; shard_pkgs "$2" | cut -d' ' -f2 ;;
   run) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; run "$2" ;;
   rest) rest ;;
