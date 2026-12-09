@@ -1,0 +1,5 @@
+// leading comment
+go 1.22
+use ( )
+replace (
+)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 const (
@@ -65,16 +66,16 @@ func TestHostedStaticcheckSettingsIgnoreTheConfFiles(t *testing.T) {
 	dir := fixture(t)
 	writeFile(t, filepath.Join(dir, "n/n.go"), namesSrc)
 	writeFile(t, filepath.Join(dir, "staticcheck.conf"), confStrict)
-	as, err := typed.Select([]string{"ST1003"})
+	as, err := full.Select([]string{"ST1003"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	settings := map[string]map[string]any{"staticcheck": {"initialisms": []any{"ID"}}}
-	as, err = typed.Configure(as, settings)
+	as, err = full.Configure(as, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
-	sc, err := typed.StaticcheckFor(settings)
+	sc, err := full.StaticcheckFor(settings)
 	if err != nil {
 		t.Fatal(err)
 	}
