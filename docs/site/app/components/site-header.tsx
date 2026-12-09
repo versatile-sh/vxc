@@ -81,8 +81,8 @@ function NavLinks({ lang, onPick }: { lang: Lang; onPick?: () => void }) {
       <Link className="site-nav-link" data-active={active('/docs/guide/benchmarks')} to={`${p}/docs/guide/benchmarks`} onClick={onPick}>
         {t.nav.benchmarks}
       </Link>
-      <Link className="site-nav-link" data-active={active('/docs/contribute', true)} to={`${p}/docs/contribute`} onClick={onPick}>
-        {t.nav.contribute}
+      <Link className="site-nav-link" data-active={active('/docs/guide/releases')} to={`${p}/docs/guide/releases`} onClick={onPick}>
+        {t.footer.changelog}
       </Link>
     </>
   );

@@ -66,7 +66,7 @@ export function baseOptions(lang: Lang = 'en'): BaseLayoutProps {
         })),
       },
       { text: t.nav.benchmarks, url: `${p}/docs/guide/benchmarks`, active: 'url', on: 'nav' },
-      { text: t.nav.contribute, url: `${p}/docs/contribute`, active: 'nested-url', on: 'nav' },
+      { text: t.footer.changelog, url: `${p}/docs/guide/releases`, active: 'url', on: 'nav' },
       { type: 'icon', url: org.discord, external: true, label: 'Discord', text: 'Discord', icon: <DiscordMark />, on: 'nav' },
       { type: 'icon', url: repoUrl, external: true, label: 'GitHub', text: 'GitHub', icon: <GitHubMark />, on: 'nav' },
     ],
