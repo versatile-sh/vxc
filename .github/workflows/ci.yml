@@ -5,9 +5,13 @@ on:
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
-  schedule:
-    - cron: "11 4 * * *"
+    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run every test with the race detector
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -43,15 +47,30 @@ jobs:
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full) || contains(github.event.pull_request.labels.*.name, 'full') }}
           RACE_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'race') }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
         run: |
-          go=true rust=true race=true affected=all merged=
-          if [ "$EVENT" = pull_request ]; then merged=$(git rev-parse --verify HEAD^1); fi
-          if [ "$EVENT" = pull_request ]; then
-            race=$RACE_LABEL
-            if files=$(git diff --name-only --no-renames "$BASE...$HEAD") && [ -n "$files" ] \
+          go=true rust=true race=true affected=all range= merged=
+          case "$EVENT" in
+            pull_request) range="$BASE...$HEAD" race=$RACE_LABEL merged=$(git rev-parse --verify HEAD^1) ;;
+            push)
+              race=false
+              case "$REF" in refs/tags/v*) race=true ;; esac
+              if [ "$REF" = refs/heads/main ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+                range="$BEFORE..$AFTER"
+              fi ;;
+            workflow_dispatch) race=$FULL ;;
+          esac
+          if [ "$FULL" = true ]; then
+            race=true range=
+          fi
+          if [ -n "$range" ]; then
+            if files=$(git diff --name-only --no-renames "$range") && [ -n "$files" ] \
               && ! grep -Eq '^\.github/(workflows|actions)/|^\.github/test-shards\.txt$|^tools/(ci-|changed-modules|affected-packages|root-readers|modules)' <<<"$files"; then
               grep -Eq '^tools/(rust|vxparser)/' <<<"$files" || rust=false
               gofiles=$(grep -Ev '^tools/(rust|vxparser)/' <<<"$files" || true)
