@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/load"
 )
@@ -363,9 +364,9 @@ func fenceFor(s string) string {
 }
 
 var (
-	testSite  = regexp.MustCompile(`^\s+([^\s:/\\]+\.go):(\d+):`)
-	buildSite = regexp.MustCompile(`^(\S+?\.go):(\d+)(?::\d+)?:`)
-	stackSite = regexp.MustCompile(`^\t(/\S+?\.go):(\d+)`)
+	testSite  = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\s+([^\s:/\\]+\.go):(\d+):`) })
+	buildSite = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^(\S+?\.go):(\d+)(?::\d+)?:`) })
+	stackSite = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\t(/\S+?\.go):(\d+)`) })
 )
 
 func (c *ciReport) annotations() []string {
@@ -405,13 +406,13 @@ func (c *ciReport) locate(pkg ciPackage, tc ciCase) (string, int) {
 		var m []string
 		switch {
 		case tc.build:
-			if m = buildSite.FindStringSubmatch(line); m != nil {
+			if m = buildSite().FindStringSubmatch(line); m != nil {
 				base = m[1]
 			}
 		default:
-			if m = testSite.FindStringSubmatch(line); m != nil {
+			if m = testSite().FindStringSubmatch(line); m != nil {
 				base = m[1]
-			} else if m = stackSite.FindStringSubmatch(line); m != nil {
+			} else if m = stackSite().FindStringSubmatch(line); m != nil {
 				abs = m[1]
 			}
 		}
