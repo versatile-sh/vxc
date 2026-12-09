@@ -55,10 +55,10 @@ Precedence, highest first:
 | Source | lint | fmt |
 |---|---|---|
 | Command-line flags | yes | yes |
-| Environment variables | none | `VXFMT_GOFUMPT_FIXED_POINT` |
+| Environment variables | `VXLINT_TYPED_ENGINE`, `VXLINT_TYPED_EXECUTABLE` | `VXFMT_GOFUMPT_FIXED_POINT` |
 | The tool's section of `vxc.yml` | yes | yes |
 | The per-tool file | `.vxlint.yml` (`.gvlint.yml` with a warning) | `.vxfmt.yml` |
-| golangci-lint config | `.golangci.yml`, read through | none |
+| golangci-lint config | `.golangci.yml`, read through | the formatters of the nearest `.golangci.yml`, `.yaml`, `.toml` or `.json`, up to the filesystem root, as `vxfmt migrate` reads them |
 | Built-in defaults | golangci-lint's default set (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), as `golangci-lint run` runs with no config; vxlint's own rules run only with a file or `-rules` | plain gofmt, as `golangci-lint fmt` runs with no config |
 
 `run.modules-download-mode` of a golangci-lint config sets the `-mod` of the `go` commands that list and load its packages, the typed engine and the peer checks included, as golangci-lint passes it to `go list`: `mod` and `readonly` load dependencies from the module cache, `vendor` from `vendor/`, and unset follows `go`, which uses `vendor/` when the folder exists. A `vxc.yml` cannot carry the mode, so there export `GOFLAGS=-mod=<mode>`.

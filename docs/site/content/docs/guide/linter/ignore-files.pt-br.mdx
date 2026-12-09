@@ -26,7 +26,7 @@ O vxlint analisa os arquivos que `go list ./...` veria sob a pasta, menos os glo
 
 O vxlint não lê `.gitignore`. Um arquivo que o comando go compilaria é analisado, rastreado ou não.
 
-{/* i18n-section:cee64a7f0c42 */}
+{/* i18n-section:cad14deeee66 */}
 
 ## `exclude`
 
@@ -37,9 +37,9 @@ exclude:
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 $ vxlint -config exclude.yml -count .
-files=4 excluded=1 bytes=988 findings=2 errors=0 warnings=0
+files=4 excluded=1 bytes=988 findings=2 errors=0 warnings=0 cached=0
 ```
 
 Um arquivo excluído não é lido de forma alguma. Os globs são caminhos com barra relativos à pasta do arquivo de configuração:
@@ -61,7 +61,7 @@ overrides:
     rules: {no-init: off}
 ```
 
-{/* i18n-section:406f781d2850 */}
+{/* i18n-section:cbd957ca425b */}
 
 ## Restrições de build
 
@@ -70,11 +70,11 @@ Sufixos de nome de arquivo como `_linux.go` ou `_arm64.go` e linhas `//go:build`
 ```text
 $ vxlint -rules no-init .
 internal/store/store.go:17:1: don't use `init` function
-files=5 excluded=1 bytes=1489 findings=1 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=1 errors=0 warnings=0 cached=0
 $ vxlint -rules no-init -tags integration .
 internal/store/store.go:17:1: don't use `init` function
 internal/tagged/tagged.go:6:1: don't use `init` function
-files=5 excluded=0 bytes=1598 findings=2 errors=0 warnings=0
+files=5 excluded=0 bytes=1598 findings=2 errors=0 warnings=0 cached=0
 ```
 
 `internal/tagged/tagged.go` começa com `//go:build integration`. `excluded=` conta os arquivos que as restrições de build deixaram de fora. Para analisar outra plataforma, defina o ambiente: `GOOS=windows vxlint .`.

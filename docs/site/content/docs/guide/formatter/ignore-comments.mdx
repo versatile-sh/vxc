@@ -1,9 +1,9 @@
 ---
 title: "Inline ignore comments"
-description: "Keeping a region unformatted, once vxfmt exists."
+description: "Keeping a region unformatted: vxfmt has no inline comment for it."
 status: planned
 ---
 
-vxfmt does not exist yet: there is no design and no code. The [roadmap](/docs/guide/roadmap) lists it as not started.
+vxfmt has no inline ignore comment, as gofmt has none: [Unsupported features](/docs/guide/formatter/unsupported-features) lists it. To leave a file alone, use `exclusions.paths` or `exclusions.generated`: [Ignore files](/docs/guide/formatter/ignore-files).
 
-This page will document any comment that keeps a region of code as written.
+This page will document any comment that keeps a region of code as written, if vxfmt gains one.

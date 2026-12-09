@@ -42,7 +42,7 @@ test:
 |---|---|---|
 | `lint:` | every key of `.vxlint.yml` (this page) | `.vxlint.yml` or `.vxlint.yaml` |
 | `fmt:` | every key of `.vxfmt.yml` | `.vxfmt.yml` or `.vxfmt.yaml` |
-| `test:` | every vxtest flag, by its name and with its value (`ignore` takes a list) | `.vxtest.yml` or `.vxtest.yaml` |
+| `test:` | every vxtest flag but `config`, `no-config` and `explain-config`, by its name and with its value (`ignore` takes a list) | `.vxtest.yml` or `.vxtest.yaml` |
 | `load:` | nothing yet: reserved | none |
 | `strict` (top level) | `true` (default) or `false` | none |
 | `memory` (top level) | `gc_percent`, `limit`: see [Memory](#memory) | none |
@@ -56,10 +56,10 @@ Precedence, highest first:
 | Source | lint | fmt | test |
 |---|---|---|---|
 | Command-line flags | yes | yes | yes |
-| Environment variables | none | `VXFMT_GOFUMPT_FIXED_POINT` | `VXTEST_CACHE`, `VXTEST_REMOTE` |
+| Environment variables | `VXLINT_TYPED_ENGINE`, `VXLINT_TYPED_EXECUTABLE` | `VXFMT_GOFUMPT_FIXED_POINT` | `VXTEST_CACHE`, `VXTEST_REMOTE` |
 | The tool's section of `vxc.yml` | yes | yes | yes |
 | The per-tool file | `.vxlint.yml` (`.gvlint.yml` with a warning) | `.vxfmt.yml` | `.vxtest.yml` |
-| golangci-lint config | `.golangci.yml`, read through | none | none |
+| golangci-lint config | `.golangci.yml`, read through | the formatters of the nearest `.golangci.yml`, `.yaml`, `.toml` or `.json`, up to the filesystem root, as `vxfmt migrate` reads them | none |
 | Built-in defaults | golangci-lint's default set (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), as `golangci-lint run` runs with no config; vxlint's own rules run only with a file or `-rules` | plain gofmt, as `golangci-lint fmt` runs with no config | the flag defaults |
 
 `run.modules-download-mode` of a golangci-lint config sets the `-mod` of the `go` commands that list and load its packages, the typed engine and the peer checks included, as golangci-lint passes it to `go list`: `mod` and `readonly` load dependencies from the module cache, `vendor` from `vendor/`, and unset follows `go`, which uses `vendor/` when the folder exists. A `vxc.yml` cannot carry the mode, so there export `GOFLAGS=-mod=<mode>`.
@@ -455,7 +455,7 @@ Test files are analysed, as these tools do by default; positions follow `//line`
 
 ### Cache
 
-Results are kept in `typed/` of the vxc cache (`vxc` under the user cache directory: `$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LocalAppData%` on Windows; or the folder `-cache-dir` names). `-no-cache` and `cache: false` neither read nor write it. Entries are keyed by the content of the files, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, the build tags, the analyzers and the vxlint build, never by modification times, so a stale entry cannot be read; any of them changing is a miss. Nothing is evicted yet: delete the folder to reclaim the space (about 90 MB for prometheus with the six `govet` analyzers).
+Results are kept in `typed/` of the vxc cache (`vxc` under the user cache directory: `$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LocalAppData%` on Windows; or the folder `-cache-dir` names). `-no-cache` and `cache: false` neither read nor write it. Entries are keyed by the content of the files, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, the build tags, the analyzers and the vxlint build, never by modification times, so a stale entry cannot be read; any of them changing is a miss. Nothing is evicted yet: delete the folder, or run `vxlint cache clean`, to reclaim the space (about 90 MB for prometheus with the six `govet` analyzers).
 
 ### Where the typed engine runs
 
@@ -466,10 +466,10 @@ Where the typed analyzers run is configurable, and every placement reports the s
 | `auto` (default) | `inprocess` when the binary links the typed engine, `subprocess` when it does not |
 | `inprocess` | In the vxlint process, next to the syntax rules: one process and no transfer. A syntax-only vxlint refuses it (exit 2) |
 | `subprocess` | In a separate typed engine process started for the run, which receives the request on standard input and answers on standard output |
-| `daemon` | In a background daemon that keeps the typed cache in memory between runs: the first run starts it, it stops after 15 minutes without a request, and `vxlint daemon -stop` stops it. When no daemon can start, the run continues in the process (or in a subprocess, for a syntax-only vxlint) with a warning. `-daemon` is the same as `-typed-engine daemon` |
+| `daemon` | In a background daemon that keeps the typed cache in memory between runs: the first run starts it, it stops after 15 minutes without a request (`vxlint daemon -idle` changes that), and `vxlint daemon -stop` stops it. When no daemon can start, the run continues in the process (or in a subprocess, for a syntax-only vxlint) with a warning. `-daemon` is the same as `-typed-engine daemon` |
 | `off` | Nowhere: the typed analyzers the config or `-typed` names are not run, and stderr says how many were skipped |
 
-Four binaries carry vxlint; each links the typed engine or not, and `auto` follows:
+Five binaries carry vxlint; each links the typed engine or not, and `auto` follows:
 
 | Binary | Install | Links the typed engine | `auto` means |
 |---|---|---|---|

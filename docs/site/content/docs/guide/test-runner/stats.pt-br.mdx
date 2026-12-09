@@ -1,14 +1,10 @@
 ---
 title: "Estatísticas e fases"
 description: "Onde uma execução do vxtest gasta o tempo: a linha de fases, o arquivo de trace e as estatísticas por pacote e por teste."
-status: coming-soon
+status: preview
 ---
 
 {/* i18n-meta:2fcf273dd8d6 */}
-
-{/* i18n-section:d6fdbfc80dda */}
-
-Na `main`; sai na próxima versão.
 
 {/* i18n-section:b24a4b455af5 */}
 
@@ -16,7 +12,7 @@ Na `main`; sai na próxima versão.
 
 Toda execução termina com uma linha na saída de erro: segundos de parede e de CPU da execução inteira e de cada fase (seleção, compilação, link, vet, execução dos testes, o trabalho do próprio comando go), com as ações que rodaram e as servidas por um cache, e os testes rodados e pulados. Ela vem do `-debug-actiongraph` do go para o build e do rusage de cada processo de teste.
 
-{/* i18n-section:bb5bf249687a */}
+{/* i18n-section:9156034c148a */}
 
 ## Arquivo de trace
 
@@ -24,7 +20,7 @@ Toda execução termina com uma linha na saída de erro: segundos de parede e de
 vxtest --trace run.json
 ```
 
-`--trace FILE` grava o mesmo por pacote em JSON e, ao lado, `FILE.chrome.json` no formato Chrome Trace Event. Abra em ui.perfetto.dev ou chrome://tracing: uma linha por worker, uma barra por ação de compilação, link, vet ou teste, com os intervalos ociosos visíveis.
+`--trace FILE` grava o mesmo por pacote em JSON e, ao lado, o arquivo com `.chrome.json` no lugar de `.json` (`run.chrome.json` para `run.json`) no formato Chrome Trace Event. Abra em ui.perfetto.dev ou chrome://tracing: uma linha por worker, uma barra por ação de compilação, link, vet ou teste, com os intervalos ociosos visíveis.
 
 {/* i18n-section:c8f35a2ed316 */}
 

@@ -13,7 +13,7 @@ vxlint uses one configuration file per run. It does not pick a file per linted f
 | Flag | Effect |
 |---|---|
 | `-config path` | Use that file; no search |
-| `-no-config` | No file: every rule at `error` except `nolint-unused` |
+| `-no-config` | No file: `vxc.yml`, `.vxlint.yml` and `.golangci.yml` are all ignored, so golangci-lint's default set runs, or only the rules of `-rules` |
 
 Giving both is an error, exit 2.
 
@@ -42,7 +42,7 @@ $ vxlint internal/store
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-files=1 excluded=0 bytes=501 findings=3 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=3 errors=0 warnings=0 cached=0
 ```
 
 Linting the module from its root uses the root file for every file, `internal/store` included, so `doc-comment` is on there:
@@ -53,7 +53,7 @@ internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock po
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
 internal/store/store.go:31:6: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=4 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=4 errors=0 warnings=0 cached=0
 ```
 
 The same file gets different findings depending on where the run starts. Keep one `.vxlint.yml` per module, at its root.

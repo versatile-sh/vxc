@@ -51,7 +51,19 @@ export function baseOptions(lang: Lang = 'en'): BaseLayoutProps {
             <ChevronDown aria-hidden="true" className="menu-chevron" />
           </span>
         ),
-        items: t.tools.map((tool) => ({ text: tool.name, description: tool.what, url: `${p}${tool.href}` })),
+        items: t.tools.map((tool) => ({
+          text:
+            tool.status === 'preview' ? (
+              <span className="tools-name">
+                {tool.name}
+                <span className="status-badge">{t.status.preview}</span>
+              </span>
+            ) : (
+              tool.name
+            ),
+          description: tool.what,
+          url: `${p}${tool.href}`,
+        })),
       },
       { text: t.nav.benchmarks, url: `${p}/docs/guide/benchmarks`, active: 'url', on: 'nav' },
       { text: t.nav.contribute, url: `${p}/docs/contribute`, active: 'nested-url', on: 'nav' },

@@ -87,15 +87,15 @@ As linhas de comando de um job de CI do golangci-lint rodam sem mudanças: um `r
 | `golangci-lint config verify` | `vxlint -explain-config`; um erro de config sai com 3, como no golangci-lint | Não suportado |
 | `golangci-lint migrate`, `fmt` | `vxlint migrate` (escreve um `.vxlint.yml`), `vxfmt` | Comandos diferentes |
 
-{/* i18n-section:33adb5eaacf2 */}
+{/* i18n-section:02291c95066d */}
 
 ## Por tarefa
 
 | Tarefa | Flags |
 |---|---|
 | Escolher as regras | `-rules` prevalece sobre o arquivo de configuração em uma execução; níveis e opções ainda vêm do arquivo |
-| Escolher o arquivo de configuração | `-config path`, `-no-config`; sem nenhum dos dois, o `.vxlint.yml` mais próximo até a raiz do módulo |
-| Reportar erros de sintaxe em todo lugar | `-full-parse`, ou `full-parse: true` no arquivo; use no CI |
+| Escolher o arquivo de configuração | `-config path`, `-no-config`; sem nenhum dos dois, o `vxc.yml` mais próximo com uma seção `lint:`, senão o `.vxlint.yml` mais próximo, senão um `.golangci.yml`, até a raiz do módulo |
+| Construir todo corpo de função na árvore | `-full-parse`, ou `full-parse: true` no arquivo; erros de sintaxe são reportados de qualquer jeito |
 | Mudar a saída | `-format`, `-count` |
 | Analisar arquivos atrás de uma build tag | `-tags` |
 | Ajustar a execução | `-workers`: os achados são os mesmos para qualquer valor |

@@ -1,10 +1,8 @@
 ---
 title: "Resource controls"
 description: "Cores, threads, CPU affinity, a memory budget, priority and vet for a vxtest run."
-status: coming-soon
+status: preview
 ---
-
-On `main`; ships in the next release.
 
 Each control applies to vxtest, the go command and the test binaries. With none given, `go test`'s behaviour is kept.
 
@@ -24,7 +22,7 @@ Each control applies to vxtest, the go command and the test binaries. With none 
 
 ## Vet
 
-`go test` runs ten `go vet` analyzers before the tests. `--vet off` passes `-vet=off`. `--vet auto` drops the ones the `typed:` list of `.vxlint.yml` already runs (`errorsas` and `printf` for `govet` or `all`) and passes `-vet=off` only when none is left. The default, `--vet on`, leaves `go test` as it is.
+With Go 1.27, `go test` runs twelve `go vet` analyzers before the tests. `--vet off` passes `-vet=off`. `--vet auto` drops the ones the `typed:` list of the `lint:` section of `vxc.yml`, or of `.vxlint.yml`, at the repository root already runs (`errorsas` and `printf` for `govet` or `all`) and passes the rest as `-vet=a,b`, or `-vet=off` when none is left. The default, `--vet on`, leaves `go test` as it is, and so does a `-vet` flag after `--`.
 
 ## Example
 
