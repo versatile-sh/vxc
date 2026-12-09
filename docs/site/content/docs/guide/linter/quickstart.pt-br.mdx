@@ -30,9 +30,11 @@ vxlint [flags] [dir]
 
 `dir` assume a pasta atual por padrão. Todas as flags: [Referência da CLI](/docs/guide/linter/cli).
 
-{/* i18n-section:2f25d9823b96 */}
+{/* i18n-section:f61e3c354669 */}
 
 ## Executar todas as regras
+
+O módulo de exemplo tem um `.vxlint.yml` com `rules: {}`, que roda toda regra no nível padrão:
 
 ```text
 $ vxlint
@@ -44,18 +46,18 @@ internal/store/store.go:23:37: time.Now: read time through the injected clock po
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
 internal/store/store.go:31:6: exported Save has no doc comment
 internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
 
-Sem `.vxlint.yml`, toda regra roda em `error`, exceto `nolint-unused`. Os achados vão para a saída padrão, ordenados por arquivo, linha e coluna; a linha de totais vai para a saída de erro. `errors=` conta arquivos que falharam no parse, não achados. Código de saída 1 significa pelo menos um achado `error`: [Códigos de saída](/docs/guide/linter/exit-codes).
+Com um arquivo assim, toda regra roda em `error`, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` e as regras `perf`, que um arquivo ou `-rules` liga. Sem `.vxlint.yml`, sem `vxc.yml` e sem `.golangci.yml`, o `vxlint` roda o conjunto padrão do golangci-lint: [Configuração](/docs/guide/linter/configuration). Os achados vão para a saída padrão, ordenados por arquivo, linha e coluna; a linha de totais vai para a saída de erro. `errors=` conta arquivos que falharam no parse, não achados. Código de saída 1 significa pelo menos um achado `error`: [Códigos de saída](/docs/guide/linter/exit-codes).
 
 {/* i18n-section:b89fe2df7fe6 */}
 
 ## Fluxos comuns
 
-{/* i18n-section:f1e2c2bb43d6 */}
+{/* i18n-section:23ba5e601237 */}
 
 ### Executar algumas regras
 
@@ -63,12 +65,12 @@ Sem `.vxlint.yml`, toda regra roda em `error`, exceto `nolint-unused`. Os achado
 $ vxlint -rules doc-comment,no-init .
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:31:6: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=2 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=2 errors=0 warnings=0 cached=0
 ```
 
 `-rules` executa exatamente essas regras nesta execução e vence o arquivo de configuração. Os ids das regras: [Regras](/docs/guide/linter/rules).
 
-{/* i18n-section:ea853df61278 */}
+{/* i18n-section:815df438c59b */}
 
 ### Criar um arquivo de configuração
 
@@ -90,12 +92,11 @@ overrides:
 ```text
 $ vxlint -config recommended.yml
 internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
-internal/quiet/quiet.go:35:17: warning: directive `//nolint:env-root` is unused for linter "env-root"
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
 internal/store/store.go:31:6: warning: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
+files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
 ```
 
 Com o nome `.vxlint.yml`, o arquivo é encontrado sem `-config`. Um achado `warn` imprime `warning:` e não falha a execução. Todas as chaves: [Configuração](/docs/guide/linter/configuration).
@@ -122,13 +123,13 @@ exclude:
 
 [Arquivos ignorados](/docs/guide/linter/ignore-files).
 
-{/* i18n-section:b05eb4fa82d7 */}
+{/* i18n-section:b5f1407d6ccb */}
 
 ### Apenas contar
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 ```
 
 {/* i18n-section:567d900003fe */}
@@ -141,15 +142,15 @@ vxlint -format json .
 
 `json`, `sarif` e `github`, com exemplos: [Formatos de saída](/docs/guide/linter/output-formats).
 
-{/* i18n-section:a0a80482832b */}
+{/* i18n-section:394d05497e58 */}
 
-### Falhar a CI de forma confiável
+### Falhar a CI nos achados
 
 ```sh
 vxlint -full-parse .
 ```
 
-Sem `-full-parse`, o vxlint pula corpos de função que nenhuma regra lê, então um erro de sintaxe dentro de um deles passa. Na CI, sempre adicione: [CI](/docs/guide/linter/ci).
+O vxlint reporta um erro de sintaxe dentro de um corpo de função com ou sem `-full-parse`, como um achado `typecheck` e código de saída 1. A flag constrói todos os corpos de função na árvore mesmo quando nenhuma regra os lê, e é mantida por compatibilidade: [CI](/docs/guide/linter/ci).
 
 {/* i18n-section:2ef4eb1c707c */}
 

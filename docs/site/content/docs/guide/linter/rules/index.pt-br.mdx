@@ -6,9 +6,9 @@ source: "lint/rules"
 
 {/* i18n-meta:712f3919f947 */}
 
-{/* i18n-section:3cc125b3c82c */}
+{/* i18n-section:fc749578c4b9 */}
 
-O vxlint traz 18 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos, então uma execução não precisa de build nem de cache. Sem arquivo de configuração, toda regra roda em `error` exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` e as regras `perf`, que um arquivo ou `-rules` liga. Nenhuma regra tem correção automática.
+O vxlint traz 18 regras. Cada uma lê um arquivo parseado e nunca enxerga tipos, então uma execução não precisa de build nem de cache. Com um `.vxlint.yml` ou `-rules`, toda regra roda em `error` exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` e as regras `perf`, que um arquivo ou `-rules` liga. Sem nenhum arquivo de configuração, o vxlint roda o conjunto padrão do golangci-lint e nenhuma dessas regras. Nenhuma regra tem correção automática.
 
 | Regra | Categoria | Padrão | `vxc:recommended` | Opções | golangci-lint | O que reporta |
 |---|---|---|---|---|---|---|

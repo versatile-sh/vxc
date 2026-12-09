@@ -29,9 +29,9 @@ exclude:
 
 ```text
 $ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 $ vxlint -config exclude.yml -count .
-files=4 excluded=1 bytes=988 findings=2 errors=0 warnings=0
+files=4 excluded=1 bytes=988 findings=2 errors=0 warnings=0 cached=0
 ```
 
 An excluded file is not read at all. Globs are slash paths relative to the folder of the config file:
@@ -60,11 +60,11 @@ File name suffixes such as `_linux.go` or `_arm64.go` and `//go:build` lines sel
 ```text
 $ vxlint -rules no-init .
 internal/store/store.go:17:1: don't use `init` function
-files=5 excluded=1 bytes=1489 findings=1 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=1 errors=0 warnings=0 cached=0
 $ vxlint -rules no-init -tags integration .
 internal/store/store.go:17:1: don't use `init` function
 internal/tagged/tagged.go:6:1: don't use `init` function
-files=5 excluded=0 bytes=1598 findings=2 errors=0 warnings=0
+files=5 excluded=0 bytes=1598 findings=2 errors=0 warnings=0 cached=0
 ```
 
 `internal/tagged/tagged.go` starts with `//go:build integration`. `excluded=` counts the files that build constraints left out. To lint another platform, set the environment: `GOOS=windows vxlint .`.

@@ -7,14 +7,14 @@ source: "docs/benchmarks/src/data.json"
 
 {/* i18n-meta:31c5fdead84e */}
 
-{/* i18n-section:375078617105 */}
+{/* i18n-section:172a729c67bc */}
 
 | Item | Status | O quê |
 |---|---|---|
 | vxc_parser | Fases 1 e 2 de 6 construídas, no vxlint | O parser próprio do vxc sobre um armazenamento plano de nós: declarações, comentários e corpos preguiçosos com um conversor para go/ast (fase 1), depois a gramática completa com a recuperação do go/parser e uma passada de versão, as regras de sintaxe do vxlint sobre o armazenamento, velocidade guiada por profile, a camada semântica e o formatador sobre ela, e um type checker portado se o seu gate se sustentar. |
-| Camada tipada | Planejado | Checar tipos de pacotes sem compilar todas as dependências: tipos das raízes a partir de export data, ou checagem só de assinaturas a partir do código-fonte. O gráfico de fases mostra o que isso precisa superar. |
-| Cache por hash de conteúdo | Planejado | Indexar os achados de cada arquivo pelo seu conteúdo e pelo conjunto de regras, de modo que um arquivo inalterado custe um hash. |
-| Daemon para editores | Planejado | Manter os pacotes residentes e rechecar o editado. O probe mede p50 de 1,9 ms e p90 de 25 ms no prometheus. |
+| Camada tipada | Entregue | `vxlint -typed` roda analisadores tipados (as passadas do go vet, as checagens do staticcheck e os linters tipados do golangci-lint) em pacotes que o motor Tier T checa os tipos, com um cache por pacote e outro para as dependências. Sem arquivo de configuração, o conjunto padrão do golangci-lint roda assim. Veja `docs/configuration.md`. |
+| Cache por hash de conteúdo | Entregue | Os achados de cada arquivo são indexados pelo hash dos seus bytes, pelo binário do vxlint e pela configuração efetiva do arquivo, então um arquivo inalterado é reaproveitado em vez de analisado; a linha de resumo conta esses arquivos como `cached=N`. Veja Result cache em `docs/configuration.md`. |
+| Daemon para editores | Em andamento | `-daemon` (o mesmo que `-typed-engine daemon`) mantém o motor tipado e o seu cache na memória entre execuções, e `vxlint daemon -stop` o encerra. Nenhum editor conversa com ele: o vxlint não tem language server, e os editores rodam a CLI. |
 | Config, nolint e SARIF | Entregue | Um arquivo de configuração, diretivas nolint e saída SARIF, além dos formatos JSON e de anotações do GitHub. Veja `docs/configuration.md`. |
-| Portar linters de sintaxe do golangci | Planejado | Um de cada vez, cada um com um teste de paridade que compara os achados com o original em módulos reais. |
+| Portar linters de sintaxe do golangci | Em andamento | Os linters do golangci-lint rodam no vxlint com os próprios nomes, hospedados ou como ports nativos que um oráculo diferencial compara com o original nos dados de teste dele. |
 | vxfmt | Entregue | Um formatador no mesmo kit: perfis gofmt, gofumpt, goimports, gci e golines, idêntico byte a byte a cada par nos cinco corpora, com um cache de arquivos formatados. Medido em results.md. |

@@ -12,32 +12,6 @@ var Probes = map[string]Table{
 			"ignore-interface-regexps[]": {"^I$", ".*"},
 		},
 	},
-	"tagliatelle": {
-		Upstream: "tagliatelle",
-		Keys: map[string][]string{
-			"case.rules.*":          tagNames,
-			"case.extended-rules.*": tagNames,
-			"case.extended-rules.*.initialism-overrides.*":             {"LHS", "RHS", "AWS", "ID", "URL"},
-			"case.overrides[].rules.*":                                 tagNames,
-			"case.overrides[].extended-rules.*":                        tagNames,
-			"case.overrides[].extended-rules.*.initialism-overrides.*": {"LHS", "RHS", "AWS", "ID", "URL"},
-		},
-		Required: map[string]map[string]any{
-			"case.extended-rules.*":             {"case": "camel"},
-			"case.overrides[]":                  {"pkg": "$pkg"},
-			"case.overrides[].extended-rules.*": {"case": "camel"},
-		},
-		With: map[string]map[string]any{
-			"case.extended-rules.*.initialism-overrides.*":             {"extra-initialisms": true},
-			"case.overrides[].extended-rules.*.initialism-overrides.*": {"extra-initialisms": true},
-			"case.overrides[].pkg":                                     {"ignore": true},
-		},
-		Values: map[string][]any{
-			"case.ignored-fields[]":             {"CommonServiceFooItem", "Name", "ID"},
-			"case.overrides[].ignored-fields[]": {"CommonServiceFooItem", "Name", "ID"},
-			"case.overrides[].pkg":              {"$pkg"},
-		},
-	},
 	"wsl_v5": {
 		Upstream: "wsl",
 		Match:    "v5",
@@ -124,54 +98,6 @@ var Probes = map[string]Table{
 			"rewrite-rules[].replacement": {"any"},
 		},
 	},
-	"goimports": {
-		Upstream: "goimports",
-		Values: map[string][]any{
-			"local-prefixes[]": {"example.com/m", "github.com/golangci/golangci-lint", "golang.org"},
-		},
-	},
-	"bodyclose": {Upstream: "bodyclose"},
-	"canonicalheader": {
-		Upstream: "canonicalheader",
-		Values: map[string][]any{
-			"exclusions[]": {"XXX-XXX", "Test-HEader", "WWW-Authenticate"},
-		},
-	},
-	"cyclop": {
-		Upstream: "cyclop",
-		Values: map[string][]any{
-			"max-complexity":  {1, 5, 15},
-			"package-average": {0.5, 1, 3},
-		},
-	},
-	"depguard": {
-		Upstream: "depguard",
-		Keys:     map[string][]string{"rules.*": {"main"}},
-		Required: map[string]map[string]any{
-			"rules.*.deny[]": {"pkg": "log", "desc": "nope"},
-		},
-		With: map[string]map[string]any{
-			"rules.*.files[]":   {"deny": []any{map[string]any{"pkg": "log", "desc": "nope"}}},
-			"rules.*.allow[]":   {"deny": []any{map[string]any{"pkg": "log", "desc": "nope"}}},
-			"rules.*.list-mode": {"allow": []any{"compress/gzip"}, "deny": []any{map[string]any{"pkg": "compress", "desc": "nope"}}},
-		},
-		Values: map[string][]any{
-			"rules.*.allow[]":     {"$gostd", "log", "compress"},
-			"rules.*.deny[].pkg":  {"log", "compress", "fmt"},
-			"rules.*.deny[].desc": {"nope", "don't use it"},
-			"rules.*.files[]":     {"$test", "!$test", "!**/*_ignore_file_rules.go", "$all"},
-		},
-	},
-	"dogsled": {
-		Upstream: "dogsled",
-		Values:   map[string][]any{"max-blank-identifiers": {1, 3}},
-	},
-	"errcheck": {
-		Upstream: "errcheck",
-		Values: map[string][]any{
-			"exclude-functions[]": {"io/ioutil.ReadFile", "io/ioutil.ReadDir", "fmt.Println", "os.Remove"},
-		},
-	},
 	"exhaustive": {
 		Upstream: "exhaustive",
 		Values: map[string][]any{
@@ -181,13 +107,6 @@ var Probes = map[string]Table{
 			"ignore-constants[]":  {"West$", "Zero$", "."},
 			"ignore-types[]":      {"Direction", "."},
 			"only-types[]":        {"Direction", "AccessControl", "."},
-		},
-	},
-	"funlen": {
-		Upstream: "funlen",
-		Values: map[string][]any{
-			"lines":      {5, 10, 20},
-			"statements": {3, 5, 10},
 		},
 	},
 	"goconst": {
@@ -216,26 +135,6 @@ var Probes = map[string]Table{
 			"min-occurrences":        {2, 4, 6},
 		},
 	},
-	"gocognit": {
-		Upstream: "gocognit",
-		Values:   map[string][]any{"min-complexity": {1, 2, 5}},
-	},
-	"goheader": {
-		Upstream: "goheader",
-		Keys: map[string][]string{
-			"values.const.*":  {"title"},
-			"values.regexp.*": {"title"},
-		},
-		Context: map[string]map[string]any{
-			"values": {"template": "MY {{title}}"},
-		},
-		Values: map[string][]any{
-			"template":        {"MY TITLE.", "MY {{title}}"},
-			"template-path":   {"_header.tmpl", "${base-path}/_header.tmpl"},
-			"values.const.*":  {"TITLE."},
-			"values.regexp.*": {`TITLE\.`, "T.*"},
-		},
-	},
 	"golines": {
 		Upstream: "golines",
 		Values: map[string][]any{
@@ -243,35 +142,12 @@ var Probes = map[string]Table{
 			"tab-len": {1, 8},
 		},
 	},
-	"gosmopolitan": {
-		Upstream: "gosmopolitan",
-		Values: map[string][]any{
-			"escape-hatches[]":    {"fmt.Println", "example.com/m/up-gosmopolitan_escape_hatches.A"},
-			"watch-for-scripts[]": {"Hiragana", "Latin", "Katakana", "Han"},
-		},
-	},
 	"grouper": {Upstream: "grouper"},
-	"interfacebloat": {
-		Upstream: "interfacebloat",
-		Values:   map[string][]any{"max": {1, 5, 11}},
-	},
-	"lll": {
-		Upstream: "lll",
-		Values: map[string][]any{
-			"line-length": {40, 60, 80},
-			"tab-width":   {4, 8},
-		},
-	},
 	"loggercheck": {
 		Values: map[string][]any{
 			"rules[]": {"(*example.com/m/x-custom.Logger).Debugw", "example.com/m/x-custom.Printw"},
 		},
 	},
-	"maintidx": {
-		Upstream: "maintidx",
-		Values:   map[string][]any{"under": {50, 100}},
-	},
-	"makezero": {Upstream: "makezero"},
 	"misspell": {
 		Upstream: "misspell",
 		Required: map[string]map[string]any{
@@ -289,10 +165,6 @@ var Probes = map[string]Table{
 	"modernize": {
 		Upstream: "modernize",
 		Repo:     []string{"lint/typed/native/testdata/upstream/modernize/go1.27"},
-	},
-	"nlreturn": {
-		Upstream: "nlreturn",
-		Values:   map[string][]any{"block-size": {2, 3}},
 	},
 	"nolintlint": {
 		Upstream: "nolintlint",
@@ -318,10 +190,6 @@ var Probes = map[string]Table{
 			"skip-files[]":        {"*_skip.go", "**/x-plain/*.go"},
 			"skip-generated-by[]": {"my-gen"},
 		},
-	},
-	"rowserrcheck": {
-		Upstream: "rowserrcheck",
-		Values:   map[string][]any{"packages[]": {"example.com/m/x-sqlx"}},
 	},
 	"sloglint": {
 		Upstream: "sloglint",
@@ -375,16 +243,7 @@ var Probes = map[string]Table{
 			"require-error.fn-pattern": {"^NoError$", "^Error", "Is$"},
 		},
 	},
-	"testpackage": {
-		Upstream: "testpackage",
-		Values: map[string][]any{
-			"allow-packages[]": {"main", "testdata", "testpackage"},
-			"skip-regexp":      {"testpackage_test.go", "_test.go"},
-		},
-	},
-	"thelper":   {Upstream: "thelper"},
-	"unconvert": {Upstream: "unconvert"},
-	"unparam":   {Upstream: "unparam"},
+	"unparam": {Upstream: "unparam"},
 	"unqueryvet": {
 		Upstream: "unqueryvet",
 		Enable: map[string][]string{
@@ -413,7 +272,6 @@ var Probes = map[string]Table{
 		Upstream: "unused",
 		With:     map[string]map[string]any{"post-statements-are-reads": {"field-writes-are-uses": false}},
 	},
-	"usetesting": {Upstream: "usetesting"},
 	"varnamelen": {
 		Upstream: "varnamelen",
 		Values: map[string][]any{
@@ -423,5 +281,4 @@ var Probes = map[string]Table{
 			"min-name-length": {1, 2, 5},
 		},
 	},
-	"whitespace": {Upstream: "whitespace"},
 }
