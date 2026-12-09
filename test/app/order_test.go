@@ -20,11 +20,11 @@ func TestPackagesFollowThePatternOrderGoTestPrints(t *testing.T) {
 		want     []*load.Package
 	}{
 		{[]string{"./..."}, sorted},
-		{[]string{"./f", "./cmd"}, []*load.Package{f, cmd}},
+		{[]string{"./f", "./cmd"}, []*load.Package{f, cmd, g, sub}},
 		{[]string{"./g/...", "./f", "./cmd"}, []*load.Package{g, sub, f, cmd}},
 		{[]string{"example.com/m/f", "./..."}, []*load.Package{f, cmd, g, sub}},
 		{[]string{"example.com/m/g/...", "example.com/m/cmd", "./f"}, []*load.Package{g, sub, cmd, f}},
-		{[]string{filepath.Join(dir, "f"), "./cmd"}, []*load.Package{f, cmd}},
+		{[]string{filepath.Join(dir, "f"), "./cmd"}, []*load.Package{f, cmd, g, sub}},
 	}
 	for _, r := range rows {
 		got := inPatternOrder(sorted, r.patterns, dir)
