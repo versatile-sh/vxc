@@ -14,13 +14,12 @@ const image = (body: string) => /url\('\.\/([^']+)'\)/.exec(body)?.[1] ?? "";
 
 describe("the platypus art", () => {
   for (const stage of stages) {
-    test(`hat ${stage} has a file for light grounds and one for dark grounds`, () => {
-      const light = image(rule(`.platypus[data-stage='${stage}']`));
-      const dark = image(rule(`.dark .platypus[data-stage='${stage}']`));
-      expect(light).toBe(`assets/mascot/vx-platypus-hat-${stage}.webp`);
-      expect(dark).toBe(`assets/mascot/vx-platypus-hat-${stage}-dark.webp`);
-      expect(existsSync(join(app, light))).toBe(true);
-      expect(existsSync(join(app, dark))).toBe(true);
+    test(`hat ${stage} is one file with no outline, for light and dark grounds alike`, () => {
+      const file = image(rule(`.platypus[data-stage='${stage}']`));
+      expect(file).toBe(`assets/mascot/vx-platypus-hat-${stage}.webp`);
+      expect(existsSync(join(app, file))).toBe(true);
+      expect(rule(`.dark .platypus[data-stage='${stage}']`)).toBe("");
+      expect(existsSync(join(app, `assets/mascot/vx-platypus-hat-${stage}-dark.webp`))).toBe(false);
     });
   }
 

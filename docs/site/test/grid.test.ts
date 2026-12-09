@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { buildBench } from "../app/lib/bench";
 import { backRow, loadGrid, readGridFile, readRecords } from "../app/lib/grid";
-import { filterRows, gridFileSchema, groupOf, noFilters, organize, pctBetter, rowSchema, sortRows, takeaway, type RowInput } from "../app/lib/grid-model";
+import { defaultSort, filterRows, firstDirection, gridFileSchema, groupOf, isFastestFirst, modes, noFilters, organize, pctBetter, rowSchema, sortRows, takeaway, type RowInput } from "../app/lib/grid-model";
 
 const dir = join(import.meta.dir, "../../benchmarks");
 const bench = buildBench(dir);
@@ -159,6 +159,48 @@ describe("sorting, filtering and grouping", () => {
     const blocks = organize(grid.rows, { key: "ratio", dir: "desc" });
     expect(blocks.map((b) => b.group)).toEqual(["types-unneeded"]);
     expect(blocks[0]!.cases.map((c) => c.id)).toEqual(["case-1", "inner-loop"]);
+  });
+
+  test("filters by scenario", () => {
+    const present = [...new Set(grid.rows.map((r) => r.mode))];
+    expect(present.length).toBeGreaterThan(0);
+    for (const mode of present) expect(filterRows(grid.rows, { ...noFilters, mode }).every((r) => r.mode === mode)).toBe(true);
+    expect(present.reduce((sum, mode) => sum + filterRows(grid.rows, { ...noFilters, mode }).length, 0)).toBe(grid.rows.length);
+    expect(filterRows(grid.rows, { ...noFilters, mode: "all" }).length).toBe(grid.rows.length);
+  });
+
+  test("orders by scenario and by tool, the faster row first within each, and by nothing else changing the rows", () => {
+    const byScenario = sortRows(grid.rows, { key: "scenario", dir: "asc" });
+    const positions = byScenario.map((r) => modes.indexOf(r.mode));
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    for (const mode of modes) {
+      const ratios = byScenario.filter((r) => r.mode === mode).map((r) => r.ratio ?? -1);
+      expect(ratios).toEqual([...ratios].sort((a, b) => b - a));
+    }
+    const tools = sortRows(grid.rows, { key: "tool", dir: "asc" }).map((r) => r.tool);
+    expect(tools).toEqual([...tools].sort((a, b) => a.localeCompare(b)));
+    expect(sortRows(grid.rows, { key: "tool", dir: "desc" }).map((r) => r.tool)).toEqual([...tools].reverse());
+    expect(sortRows(grid.rows, { key: "scenario", dir: "asc" }).map((r) => r.id).sort()).toEqual(grid.rows.map((r) => r.id).sort());
+  });
+
+  test("arranges the cases by tool or scenario but keeps the data's order under speedup", () => {
+    const base = grid.rows[0]!;
+    const rows = [
+      { ...base, id: "a", case: "z-case", tool: "vxlint", mode: "cold" as const, ratio: 2, pct_better: pctBetter(2) },
+      { ...base, id: "b", case: "a-case", tool: "vxfmt", mode: "warm" as const, ratio: 9, pct_better: pctBetter(9) },
+    ];
+    const ids = (key: "ratio" | "tool" | "scenario", dir: "asc" | "desc") => organize(rows, { key, dir })[0]!.cases.map((c) => c.id);
+    expect(ids("ratio", "desc")).toEqual(["z-case", "a-case"]);
+    expect(ids("ratio", "asc")).toEqual(["z-case", "a-case"]);
+    expect(ids("tool", "asc")).toEqual(["a-case", "z-case"]);
+    expect(ids("tool", "desc")).toEqual(["z-case", "a-case"]);
+    expect(ids("scenario", "asc")).toEqual(["a-case", "z-case"]);
+  });
+
+  test("the default sort is fastest first, and only it", () => {
+    expect(isFastestFirst(defaultSort)).toBe(true);
+    expect(isFastestFirst({ key: "ratio", dir: "asc" })).toBe(false);
+    expect(isFastestFirst({ key: "tool", dir: firstDirection.tool })).toBe(false);
   });
 
   test("the takeaway ranges and the equality count follow the rows", () => {

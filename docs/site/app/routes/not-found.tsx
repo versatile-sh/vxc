@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { PageShell } from '@/components/page-shell';
 import { Platypus } from '@/components/platypus';
 import { langOf, prefix } from '@/lib/i18n';
+import { button } from '@/lib/skin';
 import { ui } from '@/lib/ui';
 
 export function meta() {
@@ -20,7 +21,7 @@ export default function NotFound() {
       <main id="main" className="not-found">
         <Platypus stage={1} className="not-found-platypus" />
         <h1>{t.title}</h1>
-        <Link className="button primary" to={`${prefix(lang)}/docs/guide`}>
+        <Link className={button({ variant: 'primary' })} to={`${prefix(lang)}/docs/guide`}>
           {t.back}
         </Link>
       </main>

@@ -40,7 +40,7 @@ function Row({ r, lang, refs }: { r: UseCaseRow; lang: Lang; refs: Refs }) {
   const t = copy[lang];
   const measured = r.status === 'measured' && r.incumbentWallS != null && r.vxcWallS != null && r.wallRatio != null;
   return (
-    <li data-pending={measured ? undefined : true}>
+    <li className="bubble" data-pending={measured ? undefined : true}>
       <span className="uc-label">
         <span className="ranked-name">{t.names[r.useCase] ?? r.useCase}</span>
         <span className="ranked-setup">
@@ -91,7 +91,7 @@ export function UseCases() {
   if (!ctx || !data) return null;
   const rows = [...data.rows].sort((a, b) => (b.wallRatio ?? -1) - (a.wallRatio ?? -1));
   return (
-    <section className="uc-view" aria-label={copy[ctx.lang].title}>
+    <section className="uc-view bubble" aria-label={copy[ctx.lang].title}>
       <p className="ranked-note">{data.scope}</p>
       <ol className="uc-rows">
         {rows.map((r) => (

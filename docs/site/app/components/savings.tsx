@@ -2,13 +2,14 @@ import { useId, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 import { defaultTeam, project, type Measured, type Savings, type SavingStep, type Team } from '@/lib/race-model';
 import { repoUrl } from '@/lib/shared';
+import { Field } from './field';
 import { RunLink, times } from './hero-race';
 
-type Field = keyof Team;
+type FieldId = keyof Team;
 
 type Copy = {
   inputs: string;
-  fields: Record<Field, string>;
+  fields: Record<FieldId, string>;
   steps: string;
   step: Record<SavingStep['id'], string>;
   scenario: string;
@@ -54,7 +55,7 @@ const copy: Record<Lang, Copy> = {
   },
 };
 
-const fields: { id: Field; step: number; min: number }[] = [
+const fields: { id: FieldId; step: number; min: number }[] = [
   { id: 'engineers', step: 1, min: 1 },
   { id: 'prsPerDay', step: 0.1, min: 0 },
   { id: 'runsPerPr', step: 1, min: 0 },
@@ -71,13 +72,13 @@ const secs = (lang: Lang, s: number) => (s < 1 ? `${num(lang, s * 1000)} ms` : `
 export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang }) {
   const t = copy[lang];
   const uid = useId();
-  const [raw, setRaw] = useState<Record<Field, string>>(() => {
+  const [raw, setRaw] = useState<Record<FieldId, string>>(() => {
     const start: Team = { ...defaultTeam, usdPerMinute: data.usdPerMinute };
-    return Object.fromEntries(fields.map((f) => [f.id, String(start[f.id])])) as Record<Field, string>;
+    return Object.fromEntries(fields.map((f) => [f.id, String(start[f.id])])) as Record<FieldId, string>;
   });
   const steps = data.steps.filter((s) => s.options.length);
   const [picked, setPicked] = useState<Record<string, string>>(() => Object.fromEntries(steps.map((s) => [s.id, s.options[0]!.id])));
-  const value = (f: Field) => {
+  const value = (f: FieldId) => {
     const v = Number(raw[f]);
     return Number.isFinite(v) && v >= 0 ? v : 0;
   };
@@ -89,81 +90,83 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
   const p = project(team, chosen.map((c) => c.option.measured), data.wattsPerCpu);
   const saved = (m: Measured) => Math.max(0, m.peer.s - m.ours.s);
   const outputs: [keyof Copy['out'], string][] = [
-    ['ciMinutes', num(lang, p.ciMinutes)],
     ['usd', num(lang, p.usd)],
+    ['ciMinutes', num(lang, p.ciMinutes)],
     ['waitHours', num(lang, p.waitHours)],
     ['cpuHours', num(lang, p.cpuHours)],
     ['kwh', num(lang, p.kwh)],
   ];
   return (
     <div className="savings">
-      <form className="savings-inputs" onSubmit={(e) => e.preventDefault()} aria-labelledby={`${uid}-inputs`}>
+      <form className="savings-inputs bubble" onSubmit={(e) => e.preventDefault()} aria-labelledby={`${uid}-inputs`}>
         <h3 id={`${uid}-inputs`} className="savings-title">
           {t.inputs}
         </h3>
-        {fields.map((f) => (
-          <label key={f.id} className="savings-field">
-            <span>{t.fields[f.id]}</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min={f.min}
-              step={f.step}
-              value={raw[f.id]}
-              aria-invalid={!(Number(raw[f.id]) >= 0) || raw[f.id].trim() === '' || undefined}
-              onChange={(e) => setRaw((r) => ({ ...r, [f.id]: e.target.value }))}
-            />
-          </label>
-        ))}
-        <a className="savings-source" href={data.priceSource} target="_blank" rel="noopener noreferrer">
-          {t.price}
-        </a>
+        <div className="savings-fields">
+          {fields.map((f) => (
+            <Field
+              key={f.id}
+              inline
+              label={t.fields[f.id]}
+              invalid={!(Number(raw[f.id]) >= 0) || raw[f.id].trim() === ''}
+              hint={
+                f.id === 'usdPerMinute' ? (
+                  <a href={data.priceSource} target="_blank" rel="noopener noreferrer">
+                    {t.price}
+                  </a>
+                ) : undefined
+              }
+            >
+              {(control) => <input {...control} type="number" inputMode="decimal" min={f.min} step={f.step} value={raw[f.id]} onChange={(e) => setRaw((r) => ({ ...r, [f.id]: e.target.value }))} />}
+            </Field>
+          ))}
+        </div>
       </form>
-      <div className="savings-body">
-        <section className="savings-results" aria-labelledby={`${uid}-results`}>
-          <h3 id={`${uid}-results`} className="savings-title">
-            {t.results}
-          </h3>
-          <dl className="savings-out">
-            {outputs.map(([k, v]) => (
-              <div key={k} data-key={k}>
-                <dt>{t.out[k]}</dt>
-                <dd>{chosen.length ? v : '—'}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="savings-note">{t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns))}</p>
-        </section>
-        <section className="savings-steps" aria-labelledby={`${uid}-steps`}>
-          <h3 id={`${uid}-steps`} className="savings-title">
-            {t.steps}
-          </h3>
-          <ul>
-            {steps.map((s) => {
-              const o = s.options.find((x) => x.id === picked[s.id]) ?? s.options[0];
-              return (
-                <li key={s.id} className="savings-step">
-                  <div className="savings-step-head">
-                    <strong>{t.step[s.id]}</strong>
-                    <span className="savings-pair">
-                      {s.tool} vs {s.peer}
-                    </span>
-                    {o?.measured.ratio ? <span className="race-factor">{times(lang, o.measured.ratio)}</span> : null}
-                  </div>
-                  {o ? (
-                    <>
-                      <label className="savings-select">
-                        <span className="sr-only">
-                          {t.step[s.id]}: {t.scenario}
-                        </span>
-                        <select value={o.id} onChange={(e) => setPicked((x) => ({ ...x, [s.id]: e.target.value }))}>
+      <section className="savings-results bubble" aria-labelledby={`${uid}-results`}>
+        <h3 id={`${uid}-results`} className="savings-title">
+          {t.results}
+        </h3>
+        <dl className="savings-out">
+          {outputs.map(([k, v]) => (
+            <div key={k} data-key={k}>
+              <dt>{t.out[k]}</dt>
+              <dd>{chosen.length ? v : '—'}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="savings-note">{t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns))}</p>
+      </section>
+      <section className="savings-steps bubble" aria-labelledby={`${uid}-steps`}>
+        <h3 id={`${uid}-steps`} className="savings-title">
+          {t.steps}
+        </h3>
+        <ul>
+          {steps.map((s) => {
+            const o = s.options.find((x) => x.id === picked[s.id]) ?? s.options[0];
+            return (
+              <li key={s.id} className="savings-step">
+                <div className="savings-step-head">
+                  <strong>{t.step[s.id]}</strong>
+                  <span className="savings-pair">
+                    {s.tool} vs {s.peer}
+                    {o ? ` · ${o.corpus}` : ''}
+                  </span>
+                  {o?.measured.ratio ? <span className="race-factor">{times(lang, o.measured.ratio)}</span> : null}
+                </div>
+                {o ? (
+                  <>
+                    <Field label={`${t.step[s.id]}: ${t.scenario}`} hideLabel chevron>
+                      {(control) => (
+                        <select {...control} value={o.id} onChange={(e) => setPicked((x) => ({ ...x, [s.id]: e.target.value }))}>
                           {s.options.map((x) => (
                             <option key={x.id} value={x.id}>
-                              {x.label} · {x.corpus}
+                              {x.label}
                             </option>
                           ))}
                         </select>
-                      </label>
+                      )}
+                    </Field>
+                    <div className="savings-step-source">
                       <p className="savings-run">{t.perRun(secs(lang, o.measured.peer.s), secs(lang, o.measured.ours.s), secs(lang, saved(o.measured)))}</p>
                       <p className="savings-ids">
                         {o.cpu} ·{' '}
@@ -175,15 +178,15 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
                           </>
                         )}
                       </p>
-                    </>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        <p className="savings-note">{t.assumptions}</p>
-      </div>
+                    </div>
+                  </>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <p className="savings-note savings-assumptions">{t.assumptions}</p>
     </div>
   );
 }

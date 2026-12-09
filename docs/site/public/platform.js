@@ -1,1 +1,1 @@
-try{var p=navigator.userAgentData&&navigator.userAgentData.platform||navigator.platform||navigator.userAgent;document.documentElement.dataset.platform=/mac|iphone|ipad/i.test(p)?"mac":"other"}catch(e){}
+try{var p=navigator.userAgentData&&navigator.userAgentData.platform||navigator.platform||navigator.userAgent;document.documentElement.dataset.platform=/mac|iphone|ipad/i.test(p)?"mac":"other";if(location.search.length>1)document.documentElement.dataset.query=""}catch(e){}

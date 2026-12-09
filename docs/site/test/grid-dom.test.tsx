@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { join } from "node:path";
 
-beforeAll(() => GlobalRegistrator.register({ width: 1280, height: 900 }));
+beforeAll(() => GlobalRegistrator.register({ url: "http://localhost/docs/guide/benchmark-grid", width: 1280, height: 900 }));
 afterAll(() => GlobalRegistrator.unregister());
 
 const dir = join(import.meta.dir, "../../benchmarks");
 
-async function mount(lang: "en" | "pt-br", edit?: (rows: import("../app/lib/grid-model").GridRow[]) => import("../app/lib/grid-model").GridRow[]) {
+async function mount(lang: "en" | "pt-br", edit?: (rows: import("../app/lib/grid-model").GridRow[]) => import("../app/lib/grid-model").GridRow[], search = "") {
   const React = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { act } = await import("react");
@@ -16,6 +16,7 @@ async function mount(lang: "en" | "pt-br", edit?: (rows: import("../app/lib/grid
   const { BenchGrid, GridContext } = await import("../app/components/bench-grid");
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.matchMedia = ((q: string) => ({ matches: true, media: q })) as typeof window.matchMedia;
+  window.history.replaceState(null, "", `/docs/guide/benchmark-grid${search}`);
   const bench = buildBench(dir, lang);
   const grid = loadGrid(bench, dir, () => true);
   const errors: string[] = [];
@@ -107,6 +108,49 @@ describe("the benchmark grid", () => {
     expect(host.querySelector('[data-case="inner-loop"]')).toBeNull();
     await act(() => host.querySelector<HTMLElement>('[data-group="use-case"] [data-value="inner-loop"]')!.click());
     expect(host.querySelector(".grid-empty")).not.toBeNull();
+    await done();
+  });
+
+  test("offers a sort bar and a fastest-first toggle, and keeps the choice in the address", async () => {
+    const { host, act, done } = await mount("en");
+    const bar = host.querySelector<HTMLElement>(".grid-sortbar")!;
+    const toggle = bar.querySelector<HTMLButtonElement>(".grid-fastest")!;
+    const sortBy = (value: string) => bar.querySelector<HTMLElement>(`[data-group="sort"] [data-value="${value}"]`)!;
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(window.location.search).toBe("");
+    await act(() => sortBy("tool").click());
+    expect(window.location.search).toBe("?sort=tool");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    await act(() => toggle.click());
+    expect(window.location.search).toBe("");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    await act(() => toggle.click());
+    expect(window.location.search).toBe("?dir=asc");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(host.querySelector('th[data-k="ratio"]')!.getAttribute("aria-sort")).toBe("ascending");
+    await act(() => host.querySelector<HTMLElement>('th[data-k="latency"] button')!.click());
+    expect(window.location.search).toBe("?sort=latency");
+    expect(sortBy("latency")).not.toBeNull();
+    await done();
+  });
+
+  test("starts from the address, ignoring a value the page does not offer", async () => {
+    const { host, grid, done } = await mount("en", undefined, "?scenario=warm&sort=latency&tool=nope");
+    const t = (await import("../app/lib/grid-copy")).gridCopy.en;
+    const warm = grid.rows.filter((r) => r.mode === "warm").length;
+    expect(host.querySelectorAll("tbody tr").length).toBe(warm);
+    expect(host.querySelector('th[data-k="latency"]')!.getAttribute("aria-sort")).toBe("ascending");
+    expect(host.querySelector(".grid-count")!.textContent).toBe(t.sort.count(warm, grid.rows.length));
+    await done();
+  });
+
+  test("clears the filters from the empty state", async () => {
+    const { host, act, done } = await mount("en", undefined, "?repo=cobra&use=inner-loop");
+    const empty = host.querySelector<HTMLElement>(".grid-empty")!;
+    expect(empty).not.toBeNull();
+    await act(() => empty.querySelector<HTMLElement>(".grid-reset")!.click());
+    expect(window.location.search).toBe("");
+    expect(host.querySelector(".grid-empty")).toBeNull();
     await done();
   });
 

@@ -31,7 +31,7 @@ describe("the cases view", () => {
       const caseGroup = "case";
       const cases = values(caseGroup);
       expect(cases.length).toBe(bench.cases.length);
-      expect([...group(caseGroup)!.querySelectorAll(".pill-label")].map((l) => l.textContent)).toEqual(cases.map((_, i) => `${lang === "en" ? "Case" : "Caso"} ${i + 1}`));
+      expect([...group(caseGroup)!.querySelectorAll(".segmented-label")].map((l) => l.textContent)).toEqual(cases.map((_, i) => `${lang === "en" ? "Case" : "Caso"} ${i + 1}`));
       let seen = 0;
       for (const c of cases) {
         await click(caseGroup, c);

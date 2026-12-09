@@ -6,7 +6,8 @@ import type { Lang } from '@/lib/i18n';
 import { RankedChart } from './ranked-chart';
 import { CasesView } from './cases-view';
 import { SectionBoundary } from './boundary';
-import { PillTabs } from './pill-tabs';
+import { Segmented } from './segmented';
+import { badge, button } from '@/lib/skin';
 import { CorpusButton, CorpusLink } from './corpus-link';
 import { docsRoute, repoUrl } from '@/lib/shared';
 
@@ -25,10 +26,6 @@ function fmt(value: number | null, metric: Metric, lang: Lang): string | null {
 
 function times(x: number, lang: Lang): string {
   return `${new Intl.NumberFormat(locale(lang), { maximumFractionDigits: x >= 100 ? 0 : 1 }).format(x)}×`;
-}
-
-function Segmented<T extends string>(props: { label: string; value: T; options: T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean }) {
-  return <PillTabs {...props} />;
 }
 
 function Missing({ text }: { text: string }) {
@@ -54,7 +51,7 @@ export function Ranked({ group, metric, lang, t, setup }: { group: BenchGroup; m
     return null;
   };
   return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={t.titles[group.title] ?? group.title}>
+    <div className="table-scroll bubble" tabIndex={0} role="region" aria-label={t.titles[group.title] ?? group.title}>
       <table className="rank-table">
         <thead>
           <tr>
@@ -148,7 +145,7 @@ export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t:
         const unit: Metric = m === 'rss' ? 'rss' : 's';
         const expanded = open === m;
         return (
-          <section key={m} className="metric-card" aria-label={t.cards.title[m]} data-open={expanded || undefined}>
+          <section key={m} className="metric-card bubble" aria-label={t.cards.title[m]} data-open={expanded || undefined}>
             <p className="metric-name">{t.cards.title[m]}</p>
             <p className="metric-head">{t.cards.headline[m](times(x, lang))}</p>
             <div className="metric-bars">
@@ -164,7 +161,7 @@ export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t:
               </span>
             </div>
             <p className="metric-caption">{t.cards.caption[m]}</p>
-            <button type="button" className="metric-toggle" aria-expanded={expanded} aria-controls="metric-details" onClick={() => { setOpen(expanded ? null : m); if (!expanded) setShown(m); }}>
+            <button type="button" className={`${button({ variant: 'quiet', size: 'sm' })} metric-toggle`} aria-expanded={expanded} aria-controls="metric-details" onClick={() => { setOpen(expanded ? null : m); if (!expanded) setShown(m); }}>
               {t.cards.details}
               <ChevronDown aria-hidden="true" className="menu-chevron" />
             </button>
@@ -175,7 +172,7 @@ export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t:
     <div id="metric-details" className="metric-more" data-open={open ? true : undefined} aria-hidden={!open}>
       <div>
         <p className="metric-name">{t.cards.title[sm]}</p>
-        <div className="table-scroll">
+        <div className="table-scroll bubble">
           <table className="rank-table metric-table">
             <thead>
               <tr>
@@ -254,7 +251,7 @@ function Results({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy })
       {corpus.groups.map((g) => (
         <section key={g.title} className="rank-group" data-kind={g.kind}>
           <h4>
-            <span className="group-kind">{g.kind === 'same' ? t.same : g.kind === 'other' ? t.other : t.parser}</span>
+            <span className={`${badge()} group-kind`}>{g.kind === 'same' ? t.same : g.kind === 'other' ? t.other : t.parser}</span>
             {g.kind === 'same' ? (
               <span className="group-title">
                 {t.titles[g.title] ?? g.title} · {nf.format(g.rows[0]?.findings ?? 0)} {t.findings}
@@ -285,7 +282,7 @@ function Evolution({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy 
           const y = (s: number) => height - pad - (s / max) * (height - 2 * pad);
           const path = series.points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.s).toFixed(1)}`).join(' ');
           return (
-            <figure key={series.corpus} className="evolution">
+            <figure key={series.corpus} className="evolution bubble">
               <figcaption>
                 <CorpusLink refs={bench.refs} id={series.corpus} lang={lang} /> · {t.evolution.time}
               </figcaption>
@@ -327,7 +324,7 @@ function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) 
   return (
     <div className="views-body">
       <p className="view-lead">{t.proofs.parityLead}</p>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={t.views.proofs}>
+      <div className="table-scroll bubble" tabIndex={0} role="region" aria-label={t.views.proofs}>
         <table className="rank-table">
           <thead>
             <tr>
@@ -360,7 +357,7 @@ function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) 
         </table>
       </div>
       <p className="view-lead">{t.proofs.ciLead}</p>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={t.proofs.ci}>
+      <div className="table-scroll bubble" tabIndex={0} role="region" aria-label={t.proofs.ci}>
         <table className="rank-table">
           <thead>
             <tr>
@@ -407,7 +404,7 @@ function Hood({ bench, t }: { bench: Bench; t: ViewsCopy }) {
   return (
     <div className="views-body">
       <p className="view-lead">{t.hood.lead}</p>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={t.views.hood}>
+      <div className="table-scroll bubble" tabIndex={0} role="region" aria-label={t.views.hood}>
         <table className="rank-table text-table">
           <thead>
             <tr>
@@ -442,7 +439,7 @@ function MarketView({ bench, t }: { bench: Bench; t: ViewsCopy }) {
   return (
     <div className="views-body">
       <p className="view-lead">{t.market.checklistLead}</p>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={t.market.feature}>
+      <div className="table-scroll bubble" tabIndex={0} role="region" aria-label={t.market.feature}>
         <table className="rank-table text-table">
           <thead>
             <tr>
@@ -467,7 +464,7 @@ function MarketView({ bench, t }: { bench: Bench; t: ViewsCopy }) {
         </table>
       </div>
       <p className="view-lead">{t.market.landscapeLead}</p>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={t.market.approach}>
+      <div className="table-scroll bubble" tabIndex={0} role="region" aria-label={t.market.approach}>
         <table className="rank-table text-table">
           <thead>
             <tr>
@@ -504,7 +501,7 @@ export function BenchViews({ bench, lang, t }: { bench: Bench; lang: Lang; t: Vi
       <SectionBoundary lang={lang}>
         <CasesView bench={bench} lang={lang} />
       </SectionBoundary>
-      <PillTabs label={t.views.overview} value={view} options={views} names={t.views} onChange={setView} tabs />
+      <Segmented label={t.views.overview} value={view} options={views} names={t.views} onChange={setView} tabs />
       <SectionBoundary lang={lang} key={view}>
       <div role="tabpanel" aria-label={t.views[view]} className="views-panel">
         {view === 'overview' ? <Overview bench={bench} lang={lang} t={t} /> : null}

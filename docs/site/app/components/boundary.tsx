@@ -21,7 +21,7 @@ export class SectionBoundary extends Component<Props, { failed: boolean }> {
   }
 
   public override render() {
-    if (this.state.failed) return <p className="section-failed" role="status">{message[this.props.lang]}</p>;
+    if (this.state.failed) return <p className="section-failed bubble" role="status">{message[this.props.lang]}</p>;
     return this.props.children;
   }
 }

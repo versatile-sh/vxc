@@ -5,6 +5,7 @@ import { ui } from '@/lib/ui';
 import { isToolShown } from '../../src/visibility';
 import { FooterWordmark } from './footer-wordmark';
 import { BlueskyMark, DiscordMark, GitHubMark, XMark } from './logo';
+import { iconButton } from '@/lib/skin';
 
 /** The foot of every page: the brand and its links in framed columns, and on the landing page the oversized wordmark. */
 export function SiteFooter({ lang, wordmark = false }: { lang: Lang; wordmark?: boolean }) {
@@ -19,17 +20,23 @@ export function SiteFooter({ lang, wordmark = false }: { lang: Lang; wordmark?: 
             <p className="footer-by">
               {t.footer.by} <a href={org.url}>versatile.sh</a>
             </p>
+            <p className="footer-by footer-credit">
+              {t.footer.gopher}{' '}
+              <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">
+                CC BY 4.0
+              </a>
+            </p>
             <div className="socials">
-              <a href={org.github} aria-label="GitHub" title="GitHub">
+              <a className={iconButton()} href={org.github} aria-label="GitHub" title="GitHub">
                 <GitHubMark />
               </a>
-              <a href={org.discord} aria-label="Discord" title="Discord">
+              <a className={iconButton()} href={org.discord} aria-label="Discord" title="Discord">
                 <DiscordMark />
               </a>
-              <a href={org.x} aria-label="X" title="X">
+              <a className={iconButton()} href={org.x} aria-label="X" title="X">
                 <XMark />
               </a>
-              <a href={org.bluesky} aria-label="Bluesky" title="Bluesky">
+              <a className={iconButton()} href={org.bluesky} aria-label="Bluesky" title="Bluesky">
                 <BlueskyMark />
               </a>
             </div>

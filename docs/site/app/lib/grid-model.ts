@@ -148,18 +148,32 @@ export function groupOf(row: Pick<GridRow, 'tier' | 'peer_tier'>): GridGroup {
 export const rowKey = (r: Pick<GridRow, 'case' | 'corpus' | 'mode' | 'peer' | 'scope'>) => [r.case, r.corpus, r.mode, r.peer, r.scope ?? ''].join('|');
 
 export type SortKey = 'corpus' | 'peer' | 'latency' | 'cpu' | 'rss' | 'ratio' | 'pct' | 'rank' | 'n' | 'equal' | 'saved' | 'record';
-export type Sort = { key: SortKey; dir: 'asc' | 'desc' };
+export type OrderKey = SortKey | 'tool' | 'scenario';
+export type Sort = { key: OrderKey; dir: 'asc' | 'desc' };
 
 export const sortKeys: readonly SortKey[] = ['corpus', 'peer', 'latency', 'cpu', 'rss', 'ratio', 'pct', 'rank', 'n', 'equal', 'saved', 'record'];
+export const orderKeys: readonly OrderKey[] = [...sortKeys, 'tool', 'scenario'];
+
+/** The orders the sort bar of the page offers. */
+export const barOrders = ['ratio', 'tool', 'scenario'] as const satisfies readonly OrderKey[];
+
+const caseOrders: readonly OrderKey[] = ['tool', 'scenario'];
 export const defaultSort: Sort = { key: 'ratio', dir: 'desc' };
 
 /** The direction a first click on a column sorts in. */
-export const firstDirection: Record<SortKey, Sort['dir']> = { corpus: 'asc', peer: 'asc', latency: 'asc', cpu: 'asc', rss: 'asc', ratio: 'desc', pct: 'desc', rank: 'asc', n: 'desc', equal: 'desc', saved: 'desc', record: 'asc' };
+export const firstDirection: Record<OrderKey, Sort['dir']> = { corpus: 'asc', peer: 'asc', latency: 'asc', cpu: 'asc', rss: 'asc', ratio: 'desc', pct: 'desc', rank: 'asc', n: 'desc', equal: 'desc', saved: 'desc', record: 'asc', tool: 'asc', scenario: 'asc' };
+
+/** True when the sort is the page's default: fastest first. */
+export const isFastestFirst = (sort: Sort) => sort.key === defaultSort.key && sort.dir === defaultSort.dir;
 
 const backingOrder: readonly Backing[] = ['recorded', 'legacy', 'unbacked'];
 
-function sortValue(r: GridRow, key: SortKey): number | string | null {
+type Value = number | string | null;
+
+function sortValue(r: GridRow, key: OrderKey): Value {
   switch (key) {
+    case 'tool': return r.tool;
+    case 'scenario': return modes.indexOf(r.mode);
     case 'corpus': return r.corpus;
     case 'peer': return r.peer;
     case 'latency': return r.wall_s.ours;
@@ -175,34 +189,43 @@ function sortValue(r: GridRow, key: SortKey): number | string | null {
   }
 }
 
-/** The rows ordered by one column; rows with no value for it go last in either direction, ties keep their order. */
+function compare(a: Value, b: Value, sign: 1 | -1): number {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+  const by = typeof a === 'string' ? a.localeCompare(b as string) : a - (b as number);
+  return by * sign;
+}
+
+const signOf = (sort: Sort): 1 | -1 => (sort.dir === 'asc' ? 1 : -1);
+
+/** The rows ordered by one key; rows with no value for it go last in either direction. Ties keep their order, except under tool and scenario, where the faster row comes first. */
 export function sortRows(rows: readonly GridRow[], sort: Sort): GridRow[] {
-  const sign = sort.dir === 'asc' ? 1 : -1;
+  const sign = signOf(sort);
+  const faster = sort.key === 'tool' || sort.key === 'scenario';
   return rows
     .map((row, index) => ({ row, index, value: sortValue(row, sort.key) }))
-    .sort((a, b) => {
-      if (a.value === null || b.value === null) return a.value === b.value ? a.index - b.index : a.value === null ? 1 : -1;
-      const by = typeof a.value === 'string' ? a.value.localeCompare(b.value as string) : a.value - (b.value as number);
-      return by * sign || a.index - b.index;
-    })
+    .sort((a, b) => compare(a.value, b.value, sign) || (faster ? compare(a.row.ratio, b.row.ratio, -1) : 0) || a.index - b.index)
     .map((x) => x.row);
 }
 
-export type Filters = { tool: string; tier: string; useCase: string; corpus: string };
-export const noFilters: Filters = { tool: 'all', tier: 'all', useCase: 'all', corpus: 'all' };
+export type Filters = { tool: string; tier: string; useCase: string; corpus: string; mode: string };
+export const noFilters: Filters = { tool: 'all', tier: 'all', useCase: 'all', corpus: 'all', mode: 'all' };
 
 export function filterRows(rows: readonly GridRow[], f: Filters): GridRow[] {
-  return rows.filter((r) => (f.tool === 'all' || r.tool === f.tool) && (f.tier === 'all' || r.tier === f.tier) && (f.useCase === 'all' || r.use_case === f.useCase) && (f.corpus === 'all' || r.corpus === f.corpus));
+  return rows.filter(
+    (r) => (f.tool === 'all' || r.tool === f.tool) && (f.tier === 'all' || r.tier === f.tier) && (f.useCase === 'all' || r.use_case === f.useCase) && (f.corpus === 'all' || r.corpus === f.corpus) && (f.mode === 'all' || r.mode === f.mode),
+  );
 }
 
 export type Block = { group: GridGroup; cases: { id: string; rows: GridRow[] }[] };
 
-/** The rows in their groups and cases, groups in fixed order, cases in the order the data lists them, rows sorted; empty groups and cases are left out. */
+/** The rows in their groups and cases, groups in fixed order, rows sorted; empty groups and cases are left out. Cases follow the data's order, except under tool and scenario, where they follow the first row of each. */
 export function organize(rows: readonly GridRow[], sort: Sort): Block[] {
+  const paged = caseOrders.includes(sort.key);
   return groupOrder.flatMap((group) => {
     const inGroup = rows.filter((r) => groupOf(r) === group);
     const ids = [...new Set(inGroup.map((r) => r.case))];
     const cases = ids.map((id) => ({ id, rows: sortRows(inGroup.filter((r) => r.case === id), sort) }));
+    if (paged) cases.sort((a, b) => compare(sortValue(a.rows[0]!, sort.key), sortValue(b.rows[0]!, sort.key), signOf(sort)));
     return cases.length ? [{ group, cases }] : [];
   });
 }

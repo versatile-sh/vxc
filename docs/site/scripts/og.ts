@@ -35,7 +35,7 @@ const line = (face: ReturnType<typeof font>, text: string, x: number, y: number,
   return d;
 };
 const word = /const WORDMARK = '([^']+)'/.exec(readFileSync(join(here, "../app/components/logo.tsx"), "utf8"))![1];
-const hat = spawnSync("magick", [join(here, "../app/assets/mascot/vx-platypus-hat-3-dark.webp"), "png:-"], { maxBuffer: 16 * 1024 * 1024 });
+const hat = spawnSync("magick", [join(here, "../app/assets/mascot/vx-platypus-hat-3.webp"), "png:-"], { maxBuffer: 16 * 1024 * 1024 });
 if (hat.status !== 0) throw new Error(String(hat.stderr));
 const mascot = hat.stdout.toString("base64");
 
