@@ -1,0 +1,18 @@
+# The files that decide which checks CI runs and how. A pull request that changes one is not certified by its own CI run.
+.github/**
+mise.toml
+.mise.toml
+.config/mise*
+tools/ci-*
+tools/changed-modules*
+tools/affected-packages*
+tools/root-readers*
+tools/modules*
+tools/build-all.sh
+tools/licence-gate.ts
+tools/no-binaries.sh
+tools/no-decision-docs.sh
+tools/golangci-parallel.sh
+docs/assets/src/readme-lint.mjs
+docs/benchmarks/src/verdicts.mjs
+docs/benchmarks/src/build-report.mjs
