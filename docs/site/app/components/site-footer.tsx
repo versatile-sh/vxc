@@ -37,7 +37,7 @@ export function SiteFooter({ lang, wordmark = false }: { lang: Lang; wordmark?: 
           <nav className="cell" aria-label={t.footer.docs}>
             <p>{t.footer.docs}</p>
             <Link to={`${p}/docs/guide`}>{t.nav.guide}</Link>
-            <Link to={`${p}/docs/learn`}>{t.nav.learn}</Link>
+            <Link to={`${p}/docs/learn/architecture`}>{t.nav.learn}</Link>
             <Link to={`${p}/docs/contribute`}>{t.nav.contribute}</Link>
           </nav>
           <nav className="cell" aria-label={t.footer.tools}>

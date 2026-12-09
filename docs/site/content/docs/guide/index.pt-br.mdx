@@ -24,7 +24,7 @@ Hoje ele traz o `vxlint`, um linter que executa uma regra de sintaxe em cada arq
 
 ## Por que é rápido
 
-Uma regra de sintaxe precisa de um arquivo parseado. Um linter com tipos carrega primeiro todos os pacotes com tipos, o que, num runner de CI novo, significa compilar todas as dependências. As regras de sintaxe do vxlint nunca fazem isso: elas fazem o parse de cada arquivo uma vez, compartilham a árvore com todas as regras e pulam os corpos de função que nenhuma regra lê. Com as mesmas três regras e os mesmos achados, o vxlint mede de 14x a 28x mais rápido que o golangci-lint com cache de build quente, e de 362x a 1.962x mais rápido com cache vazio. Todos os números, com o método: [Benchmarks](/docs/guide/benchmarks).
+Uma regra de sintaxe precisa de um arquivo parseado. Um linter com tipos carrega primeiro todos os pacotes com tipos, o que, num runner de CI novo, significa compilar todas as dependências. As regras de sintaxe do vxlint nunca fazem isso: elas fazem o parse de cada arquivo uma vez, compartilham a árvore com todas as regras e pulam os corpos de função que nenhuma regra lê. Com as mesmas três regras e os mesmos achados, o vxlint roda mais rápido que o golangci-lint com cache de build quente e com cache vazio. As medições registradas, com o método e como cada uma é sustentada, estão na página de [Benchmarks](/docs/guide/benchmarks).
 
 {/* i18n-section:a3378a22278c */}
 
