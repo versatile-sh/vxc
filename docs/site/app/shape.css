@@ -157,13 +157,6 @@ button[data-search-full] {
 .btn-secondary:hover {
   border-color: var(--color-fd-foreground);
 }
-.btn-dashed {
-  border: 1px dashed var(--line-strong);
-  color: var(--color-fd-foreground);
-}
-.btn-dashed:hover {
-  border-color: var(--color-fd-foreground);
-}
 .btn-quiet {
   color: var(--color-fd-muted-foreground);
 }

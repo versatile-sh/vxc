@@ -21,10 +21,10 @@ Your own markup carries the class. Elements that a library renders (the docs lay
 
 `button({ variant, size })` in `app/lib/skin.ts` returns the class string of every text button and link, `iconButton({ size })` the one of an icon-only button, and `badge(tone)` the one of a status chip. Nothing else builds a button skin.
 
-- Variants: `primary` (the paper-on-ink action), `accent` (lime, the one confirming action of a page), `secondary` (outline), `dashed` (secondary with a dashed border, for an action that hands work to the reader's own tools, such as copying a prompt), `quiet` (no fill, for the third choice and for actions inside a field).
+- Variants: `primary` (the paper-on-ink action), `accent` (lime, the one confirming action of a page), `secondary` (outline), `quiet` (no fill, for the third choice, for actions inside a field and for the page-level copy of an agent prompt).
 - Sizes: `xs` 2rem, `sm` 2.25rem, `md` 2.75rem, `lg` 3rem. The size sets `--control`, which drives the height, the icon-button width and the inline padding.
 - An icon next to the label is a 1.25em SVG inside the same element; an icon-only button is `round`.
-- A hero pairs one `primary`, one `secondary` and one `quiet` action; a page has at most one `accent`.
+- A hero pairs one `accent` (lime, ink text), one `secondary` and one `quiet` action; a page has at most one `accent`, and a closing band repeats the choice with `primary`.
 
 ## One choice control
 
@@ -32,9 +32,11 @@ A choice between two to four options is a `Segmented` (`app/components/segmented
 
 ## The mark
 
-`Mark` (`app/components/mark.tsx`, class `.mark`) puts a word or a short phrase of a headline on a lime block that leans like italics: the block is a pseudo-element skewed by -12deg, with sharp corners (no radius, by choice), and the text inside (`.mark-text`) leans by the same transform, upright face and all, so no browser synthesises an italic and the lean is the same everywhere; ink on lime, in both themes. The phrase never breaks across lines. When the mark scrolls into view later, the block grows from left to right once over 400 ms; a mark already in view at load, and any mark under reduced motion, is drawn at once.
+`Mark` (`app/components/mark.tsx`, class `.mark`) puts a word or a short phrase of a headline on a lime block that leans like italics: the block is a pseudo-element skewed by -12deg, with sharp corners (no radius, by choice), and the text inside (`.mark-text`) leans by the same transform, upright face and all, so no browser synthesises an italic and the lean is the same everywhere; ink on lime, in both themes. The block holds the letters and no more: its top is 0.08em above the capitals and its bottom 0.08em below the baseline (`--mark-top` 0.204em and `--mark-bottom` 0.212em from the content area of the line, which is 0.984em above the baseline and 0.292em below it, for Space Grotesk 700). A word whose letters hang below the baseline (`hangsBelow` in `app/lib/mark.ts`: g, j, p, q, y, ç) gets the class `mark-deep`, and its block reaches 0.3em below the baseline so the tails stay on the lime. The phrase never breaks across lines. When the mark scrolls into view later, the block grows from left to right once over 400 ms; a mark already in view at load, and any mark under reduced motion, is drawn at once.
 
 The mark's only metric that changes a line's width is its padding, `MARK_PAD_EM` in `app/lib/mark.ts`. The component sets it as `--mark-pad`, and `scripts/headline.ts` adds it to the piece of the headline that holds the marked word, so the hero fit (`HEADLINE_FIT`) and the page read the same number.
+
+The text around a mark is wrapped in plain `.run` spans (`markWord`), and a gradient may be painted through those only: the dark hero line paints its light through `.run` with `background-clip: text`, never through an element that holds the mark. A positioned, isolated or skewed descendant of a `background-clip: text` element is painted again at the line's start, a ghost "Go" over the first word, and its animation repaints the clip on every frame. The gradient is vertical (light at the top, the text colour in the middle, a grey at the bottom), the same on every run, so the runs match without measuring.
 
 Use it sparingly: the key word of the home headline, one word in a few main section titles and the sponsor headline, exactly five places in each language. Never in body copy or in the docs. The words are the `mark` fields of `app/lib/ui.ts`, next to the lines they sit in.
 
@@ -53,7 +55,11 @@ The home headline's mark carries a gopher peeking over its top edge (`app/compon
 
 ## Family cards
 
-The other tools of versatile.sh sit under the two large tool cells as separate `.bubble` cards in a grid of equal heights (one, two or four columns). The whole card is the link. Each card has the product glyph in a round tile, the name, the design-system Preview badge and one line of text, and an arrow at the top corner: a right arrow for a page of this site, an up-right arrow where the link leaves it. Hover and keyboard focus lift the card, turn its border and title to the accent, fill the glyph tile and nudge the arrow; reduced motion keeps the colour change and drops the movement.
+The other tools of versatile.sh sit under the two large tool cells as separate `.bubble` cards in a grid of equal heights (one, two or four columns). The whole card is the link. Each card has the product's isometric illustration, the name, the design-system Preview badge and one line of text, and an arrow at the top corner: a right arrow for a page of this site, an up-right arrow where the link leaves it. Hover and keyboard focus lift the card, turn its border to the lime line and its title to the accent and nudge the arrow; reduced motion keeps the colour change and drops the movement. The section label ("More from versatile.sh") carries a short lime rule before it.
+
+### Isometric illustrations
+
+`ProductIllustration` (`app/components/product-illustration.tsx`) draws each product of the family cards as a small flat isometric scene, in code, on one grid: 48 by 48 units, one cell of 5.2 units, x running right and down, y left and down, z up, each scene centred in its box. Three tones of the palette (`--hat-lit`, `--hat-shade`, `--hat-rim`, the colours of the platypus hats, so they follow the theme), a `--hat-line` outline and a lime accent (`--hat-top-*`, `--lime-line`). They are decoration: `aria-hidden`, not focusable, 3rem on the card. vxtest is a Go package box with a check on its lime lid and a test tube beside it; vtc is a graph node routing to three lanes; shinsoku is a task block running on a track with speed lines; versatile.sh is a stack of three hats with the lime one on top. The stroke glyph set (`ProductGlyph`) stays for inline names, the tool cells and the benchmark rows. `test/product-illustration.test.tsx` fails when a scene leaves the box, uses a colour that is not a class coloured from tokens, loses its lime accent or is missing for a card.
 
 ## Benchmark strip
 
@@ -69,9 +75,9 @@ One file per hat size, with no outline, serves light and dark grounds (`app/asse
 
 ## Copying a prompt
 
-The `dashed` button copies a ready-to-paste prompt for a coding agent (`app/lib/agent-prompt.ts` holds the text in both languages and the scope per page); the label swaps to a check and a short confirmation for two seconds in a fixed box, announced through a separate, always present `role="status"` region (`CopyCommand` does the same). A prompt the browser cannot copy is shown in a textarea that floats over the page below the button, never in the flow, so the row and the hero keep their height.
+The prompt for a coding agent (`app/lib/agent-prompt.ts` holds the text in both languages and the scope per page) is the last choice of the install block on the home hero: `go install | mise | Install script | Homebrew | Agent` (pt-br `Agente`). The Agent panel is the same command box as the others, holding the prompt in mono type wrapped to three lines with a fade at the foot, a chevron button that shows it whole (up to 16rem, scrolling) or short again, and one quiet action that reads "Copy the prompt" and swaps to "Copied" for 1.6 seconds in a fixed box. A separate, always present `role="status"` region announces "Copied: paste it into your agent". The install panel keeps the height of the three-line box (`min-height` from `--agent-lines` and `--agent-line`), so switching tabs moves nothing; the one-line commands sit at the top of it. The hero's action row keeps three buttons.
 
-On the home hero the three actions keep their row and the agent button has its own row below, so the hero is one row taller than before at every width, from the first paint; the rows are fixed structures, not a wrap that depends on label widths.
+A page that has no install block (the vxlint and vxfmt pages and the getting-started guide) keeps one quiet button, `AgentPromptButton`, that copies the same prompt; a prompt the browser cannot copy is shown in a textarea that floats over the page below the button, never in the flow. `useCopy` (`app/lib/use-copy.ts`) holds the clipboard call and the feedback timer for the three copy controls.
 
 ## Fonts and layout shift
 
@@ -79,10 +85,28 @@ Every face the first screen draws is preloaded in `app/root.tsx`: Space Grotesk 
 
 ## Hero headline fit
 
-`app/lib/headline-fit.ts` is generated by `bun run headline` from the hero lines of every language, measured in Space Grotesk 700 with the mark's padding; `test/headline.test.ts` checks that the first line fits one line at every width from 768 up, and the widest piece at every width. A line that does not fit is a copy problem, not a test problem: the Portuguese hero line is "Ferramentas Go rápidas." because the longer "de alto desempenho" cannot fit the 520px column at 1100px at the 2.25rem floor. The test compares products by exact float equality, so a new line that is exactly at the limit can fail by one ulp; pick another word rather than loosen it.
+`app/lib/headline-fit.ts` is generated by `bun run headline` from the hero lines of every language, measured in Space Grotesk 700 with the mark's padding; `test/headline.test.ts` checks that the first line fits one line at every width from 768 up, and the widest piece at every width. The mark's block height does not enter the fit, only its width. A line that does not fit is a copy problem, not a test problem: the Portuguese hero line is "Ferramentas Go rápidas." because the longer "de alto desempenho" cannot fit the 520px column at 1100px at the 2.25rem floor. The test compares products by exact float equality, so a new line that is exactly at the limit can fail by one ulp; pick another word rather than loosen it.
+
+## Lime accents
+
+The site was bland, so lime appears where it earns its place and nowhere else, always from tokens: `--lime-line` (the lime in the dark theme, a deeper lime, `#8fb212`, on paper), `--thumb-line` (lime on the dark thumb of the light theme, a deep lime on the light thumb of the dark theme) and `--accent-rule` (2px, the one thickness).
+
+| Where | What |
+| --- | --- |
+| The hero's first action | `button({ variant: 'accent' })`, ink on lime, the only accent of the page |
+| The active tab of a `Segmented` | A lime hairline along the foot of the thumb |
+| The section label of the family cards | A 1.5rem rule before it |
+| The large tool cells | A lime line along the top edge that draws from the left on hover and focus (a `scaleX` transform, 400 ms, none under reduced motion) |
+| The family cards | The border turns lime on hover and focus |
+
+There are no section eyebrows above the headlines of this site, so there is nothing else to underline; do not add lime to body copy, to links or to borders at rest.
+
+## Effects and hydration
+
+An effect is for what lives outside React: a document listener, an observer, a timer, a preload. `test/effects.test.ts` lists the effects that remain with their reasons, and fails on a new one, on any `useLayoutEffect` and on an effect whose only job is to set state. State that differs after hydration (the benchmark grid's "ready" flag) comes from `useHydrated` (`app/lib/use-hydrated.ts`, `useSyncExternalStore`), not from an effect that flips it. A mark or the footer wordmark arms its draw-in only when it starts below the fold, so nothing in view disappears and redraws at hydration. `test/hydration-dom.test.tsx` renders the first-screen components on the server, hydrates them, and fails on a recoverable error or on any change of markup other than the `data-draw`, `data-ready` and `data-state` flags, so no width changes when the page wakes up; a component that renders differently on the client fails it.
 
 ## Guard
 
-`test/shape.test.ts` fails on a corner radius in a stylesheet outside `shape.css`, on a `rounded` utility in markup or in an `@apply` (bare, with a side or an extra size, or with a variant), on a `border-radius` or `borderRadius` written as a string or an arbitrary utility, on a radius in `shape.css` that is not a token, on a button, badge or bubble skin class written by hand (on any element, with `role="button"`, on a component, or held in a variable) instead of through the helpers, on a mark outside the headline components, on a count of marks other than five per language, on a colour of the gopher that is not a token, on the gopher anywhere but the home headline, and on gopher motion that is not transform and opacity under no-preference. `test/font-preload.test.ts` guards the preloads above.
+`test/shape.test.ts` fails on a corner radius in a stylesheet outside `shape.css`, on a `rounded` utility in markup or in an `@apply` (bare, with a side or an extra size, or with a variant), on a `border-radius` or `borderRadius` written as a string or an arbitrary utility, on a radius in `shape.css` that is not a token, on a button, badge or bubble skin class written by hand (on any element, with `role="button"`, on a component, or held in a variable) instead of through the helpers, on a mark outside the headline components, on a count of marks other than five per language, on a block taller than the letters, on `background-clip: text` anywhere but on a `.run`, on a colour of the gopher that is not a token, on the gopher anywhere but the home headline, on gopher motion that is not transform and opacity under no-preference, and on lime accents that are not tokens or that move with more than a transform. `test/font-preload.test.ts` guards the preloads above, `test/effects.test.ts` and `test/hydration-dom.test.tsx` the effects and the hydration, and `test/product-illustration.test.tsx` the illustrations.
 
-Limits: a control skinned with plain utilities and no skin class and no radius (`bg-lime px-4 py-2`) is not seen, and a string that merely looks like a class list (`'rounded up'`) is. The guards read source; none of them replaces looking at the page in a browser.
+Limits: a control skinned with plain utilities and no skin class and no radius (`bg-lime px-4 py-2`) is not seen, and a string that merely looks like a class list (`'rounded up'`) is. The effect guard counts calls per file, so a removed effect and a new one in the same file cancel out. The guards read source; none of them replaces looking at the page in a browser.

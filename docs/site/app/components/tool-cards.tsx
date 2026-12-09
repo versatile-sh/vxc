@@ -5,6 +5,7 @@ import { opensInNewTab } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
 import { badge } from '@/lib/skin';
 import { isProduct, ProductGlyph } from './product-glyph';
+import { hasIllustration, ProductIllustration } from './product-illustration';
 
 type Tool = { id: string; name: string; what: string; href: string };
 type Family = { id: string; name: string; what: string; href: string; preview: boolean };
@@ -82,7 +83,7 @@ function FamilyCard({ item, lang, p, preview }: { item: Family; lang: Lang; p: s
   const inner = (
     <>
       <span className="family-top">
-        {isProduct(item.id) ? <ProductGlyph id={item.id} className="family-glyph round" /> : null}
+        {hasIllustration(item.id) ? <ProductIllustration id={item.id} className="family-illustration" /> : isProduct(item.id) ? <ProductGlyph id={item.id} className="family-glyph round" /> : null}
         <Go className="family-go" aria-hidden="true" />
       </span>
       <span className="family-name">

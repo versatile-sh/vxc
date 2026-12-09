@@ -11,7 +11,7 @@ type Strings = {
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
-  hero: { lines: [string, string]; mark: string; lead: string; note: string; start: string; numbers: string; github: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string; tower: string };
+  hero: { lines: [string, string]; mark: string; lead: string; note: string; start: string; numbers: string; github: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew' | 'agent', string>; coming: string; tower: string };
   race: { lines: [string, string]; mark: string; lead: string; report: string; method: string; gridLink: string };
   savings: { lines: [string, string]; mark: string; lead: string };
   acceptance: { lines: [string, string]; fallback: [string, string]; lead: string; leadFallback: string };
@@ -63,7 +63,7 @@ const en: Strings = {
     copy: 'Copy the command',
     copied: 'Copied',
     install: 'Install',
-    tabs: { go: 'go install', mise: 'mise', script: 'Install script', brew: 'Homebrew' },
+    tabs: { go: 'go install', mise: 'mise', script: 'Install script', brew: 'Homebrew', agent: 'Agent' },
     coming: 'Coming with the first release that ships prebuilt binaries, which need no Go at all. Until then, use go install.',
     tower: 'The layers of vxc as hats on the platypus: the shared foundation at the bottom, the tools on top. Each hat opens its page.',
   },
@@ -301,7 +301,7 @@ const ptBr: Strings = {
     copy: 'Copiar o comando',
     copied: 'Copiado',
     install: 'Instalar',
-    tabs: { go: 'go install', mise: 'mise', script: 'Script de instalação', brew: 'Homebrew' },
+    tabs: { go: 'go install', mise: 'mise', script: 'Script de instalação', brew: 'Homebrew', agent: 'Agente' },
     coming: 'Chega com a primeira versão que publicar binários prontos, que não precisam de Go. Até lá, use go install.',
     tower: 'As camadas do vxc como chapéus no ornitorrinco: a base compartilhada embaixo, as ferramentas em cima. Cada chapéu abre a sua página.',
   },

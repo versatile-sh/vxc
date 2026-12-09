@@ -46,8 +46,8 @@ describe("the agent prompt", () => {
   });
 
   test("has the words of the button in both languages", () => {
-    expect(agentPromptWords("en")).toEqual({ button: "Set up with your agent", copied: "Copied: paste it into your agent" });
-    expect(agentPromptWords("pt-br").copied).not.toBe(agentPromptWords("en").copied);
+    expect(agentPromptWords("en")).toEqual({ button: "Set up with your agent", copy: "Copy the prompt", copied: "Copied: paste it into your agent", more: "Show the whole prompt", less: "Show less" });
+    for (const key of ["button", "copy", "copied", "more", "less"] as const) expect(agentPromptWords("pt-br")[key]).not.toBe(agentPromptWords("en")[key]);
   });
 });
 
