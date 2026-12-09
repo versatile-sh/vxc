@@ -150,10 +150,12 @@ describe("the mark", () => {
 
   test("marks exactly five places in each language: the hero, the race, the savings, the close and the sponsor page", () => {
     const copy = text("lib/ui.ts");
-    const portuguese = copy.indexOf("'pt-br': {");
-    expect(portuguese).toBeGreaterThan(0);
-    expect((copy.slice(0, portuguese).match(/^\s+mark: '/gm) ?? []).length).toBe(5);
-    expect((copy.slice(portuguese).match(/^\s+mark: '/gm) ?? []).length).toBe(5);
+    const english = copy.indexOf("const en: Strings = {");
+    const portuguese = copy.indexOf("const ptBr: Strings = {");
+    expect(english).toBeGreaterThanOrEqual(0);
+    expect(portuguese).toBeGreaterThan(english);
+    expect((copy.slice(english, portuguese).match(/^\s+mark: '/gm) ?? []).length).toBe(5);
+    expect((copy.slice(portuguese, copy.indexOf("export const ui")).match(/^\s+mark: '/gm) ?? []).length).toBe(5);
   });
 
   test("leans the lime block and the text by the same angle, in ink", () => {
@@ -224,6 +226,55 @@ describe("the mark", () => {
       const properties = [...keyframes.matchAll(/([a-z-]+)\s*:/g)].map((match) => match[1]);
       expect(properties.filter((property) => !["opacity", "scale", "translate", "transform"].includes(property!))).toEqual([]);
     }
+  });
+
+  test("is never inside an element whose text is a clip for a gradient, which would paint its skewed text again at the line start", () => {
+    const clipped = styles.flatMap((file) => [...file.text.matchAll(/(?:^|[}\n])\s*([^{}@\n][^{}]*)\{([^{}]*)\}/g)].filter((match) => /background-clip:\s*text/.test(match[2]!)).map((match) => match[1]!.trim()));
+    expect(clipped.length).toBeGreaterThan(0);
+    for (const selector of clipped) for (const part of selector.split(",")) expect(part.trim()).toMatch(/\.run$/);
+  });
+
+  test("holds the letters and no more: a hair above the capitals and below the baseline, reaching further only for a word that hangs", () => {
+    const css = text("app.css");
+    const mark = rule(css, ".mark");
+    const top = Number(/--mark-top:\s*([\d.]+)em/.exec(mark)![1]);
+    const bottom = Number(/--mark-bottom:\s*(-?[\d.]+)em/.exec(mark)![1]);
+    const deep = Number(/--mark-bottom:\s*(-?[\d.]+)em/.exec(rule(css, ".mark-deep"))![1]);
+    const aboveCapitals = 0.984 - top - 0.7;
+    const belowBaseline = 0.292 - bottom;
+    expect(aboveCapitals).toBeGreaterThan(0.04);
+    expect(aboveCapitals).toBeLessThanOrEqual(0.1);
+    expect(belowBaseline).toBeGreaterThan(0.04);
+    expect(belowBaseline).toBeLessThanOrEqual(0.1);
+    expect(0.292 - deep).toBeGreaterThan(0.214);
+    expect(mark).toMatch(/-webkit-text-fill-color:\s*var\(--ink\)/);
+  });
+});
+
+describe("the lime accents", () => {
+  const text = (name: string) => all.find((file) => file.name === name)!.text;
+  const rule = (css: string, selector: string) => new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
+
+  test("come from three tokens, one line colour for each theme, one thumb colour and one thickness", () => {
+    const css = text("app.css");
+    for (const token of ["--lime-line", "--thumb-line", "--accent-rule"]) expect(css).toContain(`${token}:`);
+    expect(css).toMatch(/\.dark \{\s*--lime-line:\s*var\(--lime\);\s*--thumb-line:/);
+  });
+
+  test("mark the one action of the hero, the active choice, the section label and the cards a reader points at", () => {
+    expect((text("routes/home.tsx").match(/variant: 'accent'/g) ?? []).length).toBe(1);
+    expect(rule(text("app.css"), ".segmented [data-pill][data-on]")).toMatch(/box-shadow:[^;]*var\(--thumb-line\)/);
+    const frame = text("frame.css");
+    expect(rule(frame, ".family-title::before")).toMatch(/background:\s*var\(--lime-line\)/);
+    expect(rule(frame, ".tool-big::after")).toMatch(/background:\s*var\(--lime-line\)/);
+    expect(frame).toMatch(/\.family-card:is\(:hover, :focus-visible\) \{[^}]*border-color:\s*var\(--lime-line\)/);
+  });
+
+  test("move with transform alone, and only when motion is welcome", () => {
+    const frame = text("frame.css");
+    expect(rule(frame, ".tool-big::after")).toMatch(/transform:\s*scaleX\(0\)/);
+    expect(rule(frame, ".tool-big::after")).not.toMatch(/transition/);
+    expect(frame).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.tool-big::after \{\s*transition:\s*transform /);
   });
 });
 

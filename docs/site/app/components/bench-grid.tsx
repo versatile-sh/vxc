@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useId, useState, type ReactNode } from 'react';
+import { createContext, use, useId, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Check, ChevronsUpDown, Info, Minus, X, Zap } from 'lucide-react';
 import type { Bench } from '@/lib/bench-model';
 import { viewsCopy } from '@/lib/bench-copy';
@@ -25,6 +25,7 @@ import {
 } from '@/lib/grid-model';
 import { defaultQuery, isDefaultQuery, readQuery, writeQuery, type GridChoices, type GridQuery } from '@/lib/grid-query';
 import type { Lang } from '@/lib/i18n';
+import { useHydrated } from '@/lib/use-hydrated';
 import { useSearch } from '@/lib/use-search';
 import { Segmented } from './segmented';
 import { badge, button, iconButton } from '@/lib/skin';
@@ -430,8 +431,7 @@ export function BenchGrid() {
   const dock = useId();
   const [search, setSearch] = useSearch();
   const [selected, setSelected] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const ready = useHydrated();
   if (!ctx) return null;
   const { grid, bench, lang } = ctx;
   const t = gridCopy[lang];

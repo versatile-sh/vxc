@@ -3,7 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Gopher } from "../app/components/gopher";
 import { markWord } from "../app/components/mark";
 import { units } from "../app/lib/headline";
-import { findMark, MARK_EXTRA_EM, MARK_PAD_EM, markExtraEm } from "../app/lib/mark";
+import { findMark, hangsBelow, MARK_EXTRA_EM, MARK_PAD_EM, markExtraEm } from "../app/lib/mark";
+import { ui } from "../app/lib/ui";
+
+function marksOf(value: unknown): string[] {
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([key, child]) => (key === "mark" && typeof child === "string" ? [child] : marksOf(child)));
+}
 
 describe("findMark", () => {
   test("finds the first whole word, never a part of a longer or a hyphenated word", () => {
@@ -12,6 +18,9 @@ describe("findMark", () => {
     expect(findMark("Go-based tools", "Go")).toBeNull();
     expect(findMark("Ferramentas Go rápidas.", "Go")).toEqual({ index: 12 });
     expect(findMark("Ferramentas Go rápidas.")).toBeNull();
+    expect(findMark("Gopher Go", "Go")).toEqual({ index: 7 });
+    expect(findMark("a-Go Go.", "Go")).toEqual({ index: 5 });
+    expect(findMark("Go", "Go")).toEqual({ index: 0 });
   });
 });
 
@@ -30,10 +39,39 @@ describe("markExtraEm", () => {
   });
 });
 
+describe("hangsBelow", () => {
+  test("is true for the words whose letters reach below the baseline, so their block reaches down with them", () => {
+    expect(hangsBelow("open")).toBe(true);
+    expect(hangsBelow("fração")).toBe(true);
+    expect(hangsBelow("done")).toBe(false);
+    expect(hangsBelow("Go")).toBe(false);
+  });
+
+  test("answers for every mark of the site as the font does", () => {
+    const hanging: Record<string, string[]> = { en: ["open"], "pt-br": ["fração"] };
+    for (const lang of ["en", "pt-br"] as const) {
+      const marks = marksOf(ui[lang]);
+      expect(marks).toHaveLength(5);
+      expect(marks.filter(hangsBelow)).toEqual(hanging[lang]!);
+    }
+  });
+});
+
 describe("markWord", () => {
-  test("wraps only the word and keeps the rest of the line as it was", () => {
+  test("wraps only the word and keeps the text around it in plain runs", () => {
     const html = renderToStaticMarkup(<span>{markWord("High-performance Go tools.", "Go")}</span>);
-    expect(html).toContain(`High-performance <span class="mark" style="--mark-pad:${MARK_PAD_EM}em"><span class="mark-text">Go</span></span> tools.`);
+    expect(html).toContain(`<span class="run">High-performance </span><span class="mark" style="--mark-pad:${MARK_PAD_EM}em"><span class="mark-text">Go</span></span><span class="run"> tools.</span>`);
+  });
+
+  test("never puts the mark inside a run, which a stylesheet may paint through a gradient", () => {
+    const html = renderToStaticMarkup(<span>{markWord("High-performance Go tools.", "Go", <Gopher />)}</span>);
+    for (const run of html.match(/<span class="run">[^<]*<\/span>/g) ?? []) expect(run).not.toContain("mark");
+    expect(html.match(/class="run"/g)).toHaveLength(2);
+  });
+
+  test("leaves out a run that would be empty", () => {
+    const html = renderToStaticMarkup(<span>{markWord("Go tools.", "Go")}</span>);
+    expect(html.match(/class="run"/g)).toHaveLength(1);
   });
 
   test("returns the line when there is no word or it is not in the line", () => {
@@ -43,11 +81,16 @@ describe("markWord", () => {
 
   test("puts the peek inside the mark, before the word, out of the text", () => {
     const html = renderToStaticMarkup(<span>{markWord("High-performance Go tools.", "Go", <Gopher />)}</span>);
-    const mark = /<span class="mark"[^>]*>(.*?)<\/span><\/span> tools\./s.exec(html)?.[1] ?? "";
+    const mark = /<span class="mark"[^>]*>(.*?)<\/span><\/span><span class="run"> tools\./s.exec(html)?.[1] ?? "";
     expect(mark.startsWith('<span class="peek"')).toBe(true);
     expect(mark.indexOf('class="peek"')).toBeLessThan(mark.indexOf('class="mark-text"'));
     expect(mark.endsWith('<span class="mark-text">Go')).toBe(true);
     expect(html).toContain('aria-hidden="true"');
     expect(html.match(/class="paw"/g)).toHaveLength(2);
+  });
+
+  test("marks a word that hangs below the baseline for the block to reach down", () => {
+    expect(renderToStaticMarkup(<span>{markWord("It is open.", "open")}</span>)).toContain('class="mark mark-deep"');
+    expect(renderToStaticMarkup(<span>{markWord("It is done.", "done")}</span>)).toContain('class="mark" ');
   });
 });

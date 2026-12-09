@@ -1,15 +1,10 @@
-import { useState } from 'react';
 import { button } from '@/lib/skin';
+import { useCopy } from '@/lib/use-copy';
 
 /** A command with its copy button; typed, it types itself in once when the page opens, after the hero headline, as versatile.sh's hero bar does. */
 export function CopyCommand({ command, label, done, typed = false }: { command: string; label: string; done: string; typed?: boolean }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    void navigator.clipboard.writeText(command).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    });
-  };
+  const { state, copy } = useCopy(command, 1600);
+  const copied = state === 'copied';
   return (
     <div className="command bubble">
       <code>
