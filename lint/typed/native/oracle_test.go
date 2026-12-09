@@ -23,6 +23,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
@@ -37,7 +38,7 @@ var ruleFilter = sync.OnceValues(func() (map[string]bool, error) {
 	out := map[string]bool{}
 	for _, n := range strings.Split(*onlyRules, ",") {
 		n = strings.TrimSpace(n)
-		if _, ok := typed.Registry[n]; !ok {
+		if _, ok := full.Registry[n]; !ok {
 			return nil, fmt.Errorf("-oracle.rules names %q, which is no registered analyzer", n)
 		}
 		out[n] = true
@@ -97,7 +98,7 @@ func runPinned(m *testing.M) int {
 
 var hosted = func() map[string]*analysis.Analyzer {
 	m := map[string]*analysis.Analyzer{}
-	for name, a := range typed.Registry {
+	for name, a := range full.Registry {
 		m[name] = a.Analyzer
 	}
 	return m
@@ -133,7 +134,7 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 			requires = append(requires, r)
 		}
 	}
-	return typed.Analyzer{Linter: typed.Registry[want.Name].Linter, Analyzer: &analysis.Analyzer{
+	return typed.Analyzer{Linter: full.Registry[want.Name].Linter, Ext: full.Extension(), Analyzer: &analysis.Analyzer{
 		Name:     want.Name,
 		Doc:      "the diagnostics of the hosted " + want.Name + ", compared with those of its port",
 		Requires: requires,
@@ -663,9 +664,9 @@ func flagsetRuns(t *testing.T, name string) []variant {
 var variantPairs = func() map[string][]pair {
 	out := map[string][]pair{}
 	for _, v := range append(slices.Clone(variants), flagsetVariants...) {
-		as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
+		as, err := full.Select(slices.Sorted(maps.Keys(v.settings)))
 		if err == nil {
-			as, err = typed.Configure(as, v.settings)
+			as, err = full.Configure(as, v.settings)
 		}
 		if err != nil {
 			panic(err)
@@ -951,7 +952,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 		}
 	})
 	t.Cleanup(func() {
-		names := typed.Ported()
+		names := full.Ported()
 		for _, r := range append(slices.Clone(variants), flagsetVariants...) {
 			for n := range r.settings {
 				names = append(names, n+"."+r.name)
@@ -1084,7 +1085,7 @@ func (f fixture) loader(tb testing.TB, dir string) typed.Loader {
 func TestRecordedPositionsDoNotDependOnTheBuildCacheName(t *testing.T) {
 	const line = `ST1000 %s/60/60047a4d-d:5:1..5:12: "at least one file"`
 	want := fmt.Sprintf(line, "go-build")
-	for _, cache := range []string{"/home/user/.cache/go-build/", "/work/gocache/", "/x/y/vxc-cache-123/"} {
+	for _, cache := range []string{"/home/u/.cache/go-build/", "/work/gocache/", "/x/y/vxc-cache-123/"} {
 		got := withoutCache(fmt.Sprintf(line, strings.TrimSuffix(cache, "/")), "/mod", cache)
 		if got != want {
 			t.Errorf("cache %q: got %q, want %q", cache, got, want)
@@ -1097,9 +1098,9 @@ func TestRecordedPositionsDoNotDependOnTheCgoBuild(t *testing.T) {
 	want := fmt.Sprintf(line, "go-build/cgo-d", "_cgo_X_")
 	for _, build := range []struct{ file, prefix string }{
 		{"go-build/89/898786416e1c96b74ec1116e37aa6b166afae889007e02a92b4abc343b32bc9c-d", "_cgo_83840d5da9b9_"},
-		{"/home/user/.cache/go-build/51/51e1aa0c7c3f3d6a1c1e7c1b0b1a0f4e5d6c7b8a9f0e1d2c3b4a5968778695a4-d", "_cgo_0123456789ab_"},
+		{"/home/u/.cache/go-build/51/51e1aa0c7c3f3d6a1c1e7c1b0b1a0f4e5d6c7b8a9f0e1d2c3b4a5968778695a4-d", "_cgo_0123456789ab_"},
 	} {
-		got := withoutCache(fmt.Sprintf(line, build.file, build.prefix), "/mod", "/home/user/.cache/go-build/")
+		got := withoutCache(fmt.Sprintf(line, build.file, build.prefix), "/mod", "/home/u/.cache/go-build/")
 		if got != want {
 			t.Errorf("%s: got %q, want %q", build.file, got, want)
 		}
