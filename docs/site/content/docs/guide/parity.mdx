@@ -1,24 +1,22 @@
 ---
 title: "Parity on 100 repositories"
-description: "golangci-lint and vxc run on the same pinned commits of 100 public Go repositories: 83 give the same findings, 16 differ only for documented causes and 1 differed until its cause was documented. Functional results only."
+description: "golangci-lint and vxc run on the same pinned commits of 100 public Go repositories: through the existing config, 90 give the same findings and 10 differ only for documented causes; none differs and none fails. Functional results only."
 ---
 
 The acceptance harness (`accept/` in the repository) runs golangci-lint 2.15.0 and vxc on the same pinned commit of each repository, normalizes the findings and the formatter results of both, and compares them. vxc runs two ways: `vxc-readthrough` (vxlint reads the existing `.golangci.yml`) and `vxc-migrate` (`vxc migrate`, then vxlint and vxfmt). A repository is **identical** when every finding and every exit code matches.
 
-Run [46739874168](https://github.com/versatile-labs/acceptance/actions/runs/46739874168) on GitHub-hosted runners: vxc commit `497e946e`, golangci-lint 2.15.0 built with go1.27.3, 100 repositories, 5 excluded. The verdicts are committed in `accept/results/2026-12-02-gha-97/runs.json` (all 100 repositories) and, with the full comparison, in `summary.json` and `report.md` of the same folder (97 repositories). The run's own aggregate step failed (the golangci-lint binary was built with go1.27.3 and the runner used go1.27.4), so `summary.json` and `report.md` were rebuilt locally from the outputs of the run's jobs with `vxaccept -reuse`, compared under the causes of vxc `3aba9b48`; fiber, wails and podman could not be reused without running vxc again, so they are in `runs.json` only.
+Run [48100708524](https://github.com/versatile-labs/acceptance/actions/runs/48100708524) of 2026-12-08 on GitHub-hosted runners: vxc commit `9ccb1ec9`, golangci-lint 2.15.0 built with go1.27.3, 100 repositories, 5 more excluded with the reason (a book with no `go.mod`, the Go project itself, a config that loads a plugin only a custom golangci-lint build has). Its verdicts, the full comparison and the excluded list are committed in `accept/results/2026-12-08-gha/` (`summary.json`, `report.md`, `runs.json`), with `vs-baseline.md` listing every cell that changed since the previous run.
 
 ## Verdict per vxc path
 
 A repository is **known** when every difference matches a documented cause (`accept/known-differences.jsonl`, `accept/causes.jsonl`), for example the order in which golangci-lint keeps one of several revive reports on the same line.
 
-| vxc path | Source | Identical | Known | Different | Failed |
-| --- | --- | ---: | ---: | ---: | ---: |
-| vxc-readthrough | Run's own verdicts, 100 repositories | 83 | 16 | 1 | 0 |
-| vxc-migrate | Run's own verdicts, 100 repositories | 83 | 16 | 1 | 0 |
-| vxc-readthrough | Compared again under the current causes, 97 repositories | 81 | 16 | 0 | 0 |
-| vxc-migrate | Compared again under the current causes, 97 repositories | 81 | 16 | 0 | 0 |
+| vxc path | Identical | Known | Different | Failed |
+| --- | ---: | ---: | ---: | ---: |
+| vxc-readthrough | 90 | 10 | 0 | 0 |
+| vxc-migrate | 89 | 11 | 0 | 0 |
 
-The one repository that differed in the run, Tencent/WeKnora, is known when compared again: its one extra and one missing revive finding on `internal/types/mcp.go:238` are the revive rule order, now covered by a cause line ([a separate change](a separate change)).
+The extra known repository on the migrate path is photoprism/photoprism: golangci-lint reports two type-check errors in `internal/ai/tensorflow/image.go` on an import it could not load (`github.com/wamuir/graft/tensorflow`), a documented difference; the read-through path matches it exactly.
 
 ## Robustness
 
@@ -30,8 +28,8 @@ How each tool ended on each of the 100 repositories, whatever the verdict.
 | vxc-readthrough | 99 | 1 | 0 | 0 |
 | vxc-migrate | 99 | 1 | 0 | 0 |
 
-There is no repository where one tool completes and another fails. The one crash is mudler/LocalAI, where golangci-lint itself fails on the tree (a package with no non-test Go files) and vxc fails the same way.
+There is no repository where one tool completes and another fails. The one crash is mudler/LocalAI, where golangci-lint itself fails on the tree (a package with no non-test Go files) and vxc fails the same way, with the same exit code; the difference is documented, so the repository is known.
 
 ## Scope
 
-This page states functional results only: whether the findings match. It carries no speed or memory figure; those are in [Benchmarks](/docs/guide/benchmarks).
+This page states functional results only: whether the findings match. It carries no speed or memory figure; the speed and memory of the same release on the same repositories are in [Benchmarks](/docs/guide/benchmarks#vxlint).

@@ -1,4 +1,5 @@
 import type * as PageTree from 'fumadocs-core/page-tree';
+import { createElement, Fragment } from 'react';
 
 export type SidebarNames = {
   introduction: string;
@@ -123,4 +124,10 @@ export function docsTree(tree: PageTree.Root, prefix: string, names: SidebarName
       return [{ type: 'folder', name: s.folder, defaultOpen: s.open, collapsible: true, index, children }];
     });
   return { name: 'vxc', children: build(spec(names)) };
+}
+
+/** The sidebar with a badge after the name of each top-level group whose tool is in preview. */
+export function markPreview(tree: PageTree.Root, tools: readonly string[], label: string): PageTree.Root {
+  const badge = (name: PageTree.Folder['name']) => createElement(Fragment, null, name, createElement('span', { className: 'status-badge' }, label));
+  return { ...tree, children: tree.children.map((n) => (n.type === 'folder' && typeof n.name === 'string' && tools.includes(n.name) ? { ...n, name: badge(n.name) } : n)) };
 }

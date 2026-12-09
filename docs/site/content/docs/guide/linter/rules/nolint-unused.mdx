@@ -41,7 +41,7 @@ $ echo $?
 1
 ```
 
-Line 35 holds `_ = time.Now() //nolint:env-root`: `env-root` reports nothing there, so the directive is reported, and the `clock-seam` finding it was meant to hide is reported too. The file: [Inline ignore comments](/docs/guide/linter/ignore-comments#example).
+Line 35 holds `_ = time.Now() //nolint:env-root`: `env-root` reports nothing there and the directive does not name `clock-seam`, so the `clock-seam` finding is reported. The directive itself is not reported in this run, because `clock-seam` reports on the same line; with `-rules env-root,nolint-unused` it is. The file: [Inline ignore comments](/docs/guide/linter/ignore-comments#example).
 
 ## How to use
 

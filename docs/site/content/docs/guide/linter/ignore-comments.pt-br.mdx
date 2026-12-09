@@ -31,7 +31,7 @@ Uma explicação no fim é permitida: `//nolint:forbidigo // motivo`. Os nomes s
 
 `options: {nolint-unused: {require-specific: true, require-explanation: true}}` também reporta um diretivo simples ou `all` e um diretivo sem explicação, tenha a regra que ele nomeia rodado ou não; um `.golangci.yml` lido diretamente e o `vxlint migrate` preenchem as opções a partir de `linters.settings.nolintlint`, com os valores lidos como o golangci-lint os lê (`"true"`, `1`, `{}`, uma string como lista de um item).
 
-{/* i18n-section:12b4440dcfc6 */}
+{/* i18n-section:3cf180466234 */}
 
 ## Exemplo
 
@@ -87,7 +87,7 @@ $ echo $?
 1
 ```
 
-Com `nolint-unused` ativa, a diretiva inútil também é reportada:
+Com `nolint-unused` ativa, uma diretiva que não silencia nada é reportada. A de `Log` não é enquanto `clock-seam` reporta na linha dela, então esta execução imprime os mesmos dois achados:
 
 ```yaml title="unused.yml"
 rules:
@@ -101,6 +101,16 @@ internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock po
 files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
+```
+
+Deixe `clock-seam` fora da execução com `-rules`, e a diretiva é reportada:
+
+```text
+$ vxlint -config unused.yml -rules env-root,nolint-unused internal/quiet
+internal/quiet/quiet.go:35:17: warning: directive `//nolint:env-root` is unused for linter "env-root"
+files=1 excluded=0 bytes=713 findings=1 errors=0 warnings=1 cached=0
+$ echo $?
+0
 ```
 
 {/* i18n-section:f7ba589049a3 */}

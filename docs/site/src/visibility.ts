@@ -13,10 +13,18 @@ export function isHiddenFile(text: string): boolean {
   return isHidden({ status: value('status'), draft: value('draft') === 'true' });
 }
 
-/** Tools left out of the site until they ship: their tiles, tabs, rankings and menu entries are not built. Remove a name to bring the tool back, and set its pages back to `status: available`. */
+/** Tools with no tile, tab, ranking, number or mention on the site outside their own pages. Remove a name to bring the tool back, and set its pages back to `status: available`. */
 export const hiddenTools: readonly string[] = ["vxtest", "vxbench"];
 
-/** Whether a tool is shown on the site. */
+/** Hidden tools in preview: their pages (`status: preview`) and a menu entry are built, labelled Preview, still with no number. */
+export const previewTools: readonly string[] = ["vxtest"];
+
+/** Whether a tool is shown on the site, with its tiles, tabs and numbers. */
 export function isToolShown(id: string): boolean {
   return !hiddenTools.includes(id);
+}
+
+/** Whether a tool has an entry in the Tools menu: a shown tool or a tool in preview. */
+export function isToolListed(id: string): boolean {
+  return isToolShown(id) || previewTools.includes(id);
 }

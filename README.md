@@ -39,7 +39,7 @@ vxc is a suite of Go tools, each its own binary:
 | Tool | Does | Status |
 |---|---|---|
 | `vxlint` | Linter | Available |
-| `vxfmt` | Formatter: gofmt, gofumpt, goimports and gci in one pass, byte-identical to each ([docs/vxfmt.md](docs/vxfmt.md)) | Available |
+| `vxfmt` | Formatter: gofmt, gofumpt, goimports, gci and golines in one pass, byte-identical to each ([docs/vxfmt.md](docs/vxfmt.md)) | Available |
 
 `vxlint` runs syntax rules per file without loading packages, and with `-typed` it runs typed analyzers per package. What ships today:
 
@@ -47,7 +47,7 @@ vxc is a suite of Go tools, each its own binary:
 |---|---|
 | `vxlint` | Runs the syntax rules over a module, in parallel, and prints findings sorted by position |
 | `vxlint -typed` | Runs typed analyzers (every go vet pass of golangci-lint's `govet`, the SA, S, ST and QF checks of staticcheck, golangci-lint linters hosted under their names, two of go-lint) on type-checked packages, with a cache per package |
-| `vxfmt` | Formats Go files with gofmt (`-s`, `-r`), gofumpt, goimports and gci in one pass, with a cache; `-l`, `-w`, `-d`, `-check`, standard input; `vxfmt migrate` reads golangci-lint formatter settings |
+| `vxfmt` | Formats Go files with gofmt (`-s`, rewrite rules), gofumpt, goimports, gci and golines in one pass, with a cache; `-l`, `-w`, `-d`, `-check`, standard input; `vxfmt migrate` reads golangci-lint formatter settings |
 
 It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-lint): `doc-comment` (a doc comment of at most two lines on exported symbols, no other comment), `adr-ref`, `clock-seam`, `env-root` and `layout`. Each is checked against `vlint -<rule>` by the parity test. Three more are the syntax-only linters of the shared golangci config, checked against `golangci-lint` by the same test: `no-init` (gochecknoinits), `forbid-call` (forbidigo) and `deny-import` (depguard). `blank-assign` is golangci-lint's `dogsled`, written from a black-box specification and checked against golangci-lint's output on its cases. `named-result` is golangci-lint's `nonamedreturns`, written from a black-box specification and checked against golangci-lint's output on its cases. `max-line-length` is golangci-lint's `lll`, written from a black-box specification and checked against golangci-lint's output on its cases. `file-header` is golangci-lint's `goheader`, written from a black-box specification and checked against golangci-lint's output on its cases. `decl-groups` is golangci-lint's `grouper`, written from a black-box specification and checked against golangci-lint's findings on its cases. Typed analyzers run with `-typed`: `copylocks`, `errorsas`, `lostcancel`, `nilness`, `printf` and `unusedresult` give the findings of `go vet` and of golangci-lint's `govet` with the same analyzers, the 160 checks of `staticcheck` (95 SA, 35 S, 18 ST and 12 QF) those of `staticcheck` and of golangci-lint's `staticcheck`, and `errstring` and `noskipenv` those of `vlint`, each checked by a parity test. Of the 68 typed golangci-lint linters, 39 are native (vxlint code, among them `errcheck` and `unused`), 28 run hosted (the upstream analyzer code, unmodified) and 1 is partial; with the syntax linters, 57 golangci-lint linters run hosted under their own names, among them `ineffassign` and `gosec`; across all 115 linters, 57 run native, 57 run hosted and 1 is partial, and 5 of the 6 formatters are in vxfmt. vxlint does not yet replace golangci-lint in full: a fixer and editor integration are not in this release, and the `swaggo` formatter is missing. [docs/linters-coverage.md](docs/linters-coverage.md) lists every golangci-lint linter with its status.
 
@@ -64,8 +64,8 @@ It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-l
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagram-flow-dark.svg">
-  <img src="docs/assets/diagram-flow-light.svg" alt="How a lint run flows. The walker lists the Go files the go tool would build, skipping nested modules and honouring build constraints. A pool of workers parses each file once and runs every syntax rule on it. Typed rules, when enabled, check packages against dependencies kept in memory. The reporter sorts every finding by file, line and column." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagram-architecture-dark.svg">
+  <img src="docs/assets/diagram-architecture-light.svg" alt="vxc architecture. vxlint reads the Go files the go tool would build, parses each file once with vxc_parser, lazily for function bodies, runs the syntax rules on it, and merges the findings of the typed tier, which loads packages with kit/load and runs the analyzers one package at a time against a persistent cache, through levels and nolint directives into text, JSON or SARIF. vxfmt checks a stat and content cache and runs a single pass or the gofmt, gofumpt, goimports, gci and golines chain, then writes the output. vxtest, in preview, takes the changed files from git, selects the packages whose tests they reach through the reverse import closure, schedules them longest first within a memory budget and runs go test with a result cache. All three share the parser, the loader, the worker pool and the content-addressed cache of the kit module." width="100%">
 </picture>
 
 1. The walker lists the files `go list ./...` would see: it stops at nested modules and skips `testdata`, `vendor` and hidden folders.
@@ -130,7 +130,7 @@ args.go:22:6: exported PositionalArgs has no doc comment
 files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0
 ```
 
-The exit status is 0 with no error findings, 1 with at least one, and 2 when a flag, the config file or a file is bad; on a `.golangci.yml` it also gives golangci-lint's 3, 4, 5 and 7 ([exit codes](docs/configuration.md#output-and-exit-codes)). A finding at `warn` level is printed but does not fail the run.
+The exit status is 0 with no error findings, 1 with at least one, and 2 when a flag, the config file or a file is bad; it also gives golangci-lint's 3 for a bad `.golangci.yml`, 4 on `-timeout`, 5 when there is no Go file to lint and 7 for a `revive` setting golangci-lint refuses ([exit codes](docs/configuration.md#output-and-exit-codes)). A finding at `warn` level is printed but does not fail the run.
 
 <a id="usage"></a>
 
@@ -164,10 +164,14 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-full-parse` | off | Build every function body into the tree, even when no rule reads it. A syntax error inside a body is reported either way, so the flag is kept for compatibility |
 | `-max-same-issues`, `-max-issues-per-linter` | the config, else no cap | Keep at most this many findings with the same text, or per linter, as golangci-lint does; `0` keeps every one; beats the same keys of a read golangci-lint config |
 | `-uniq-by-line` | on | Keep one finding per file and line, as golangci-lint does (the rule that sorts first wins); `-uniq-by-line=false`, or `uniq-by-line: false` in `.vxlint.yml`, reports every finding |
-| `-config`, `-no-config` | the `lint:` section of the nearest `vxc.yml`, else the nearest `.vxlint.yml`, up to the module root | Use a given config file (a `vxc.yml` reads its `lint:` section), or ignore every one (`vxlint` then runs golangci-lint's default set, `vxfmt` plain gofmt) |
+| `-config`, `-no-config` | the `lint:` section of the nearest `vxc.yml`, else the nearest `.vxlint.yml`, up to the module root, else a `.golangci.yml` | Use a given config file (a `vxc.yml` reads its `lint:` section), or ignore every one (`vxlint` then runs golangci-lint's default set, `vxfmt` plain gofmt) |
 | `-explain-config` | off | Print the config file the run uses, and any it ignores |
+| `-tags` | `build-tags` of the config file, else the `-tags` of `GOFLAGS` | Comma-separated build tags the files and the typed analyzers are selected under; `-build-tags` is golangci-lint's name for it |
+| `-timeout` | none | Fail the run with exit status 4 when it takes longer than this, as golangci-lint does |
+| `-max-warnings` | `-1`, never | Fail the run, exit 1, when there are more warnings than this |
+| `-new`, `-new-from-rev`, `-new-from-merge-base`, `-new-from-patch`, `-whole-files` | off | Report only the findings on lines a change adds, or with `-whole-files` anywhere in a changed file ([New code only](docs/configuration.md#new-code-only)); use one of the first four |
 | `-rules` | the enabled rules | Run exactly these rules, or `none`; beats the config file |
-| `-typed` | the `typed` list of the config file | Typed analyzers to run, `all` or `none` |
+| `-typed` | the `typed` list of the config file | Typed analyzers or groups to run, `all` or `none` |
 | `-cache-dir`, `-no-cache` | `vxc` in the user cache directory | Where the cache of both tiers lives (`lint/`, `typed/`), or run without it |
 | `-delegate` | on | When vxlint runs a `.golangci.yml` directly, run golangci-lint for the enabled linters vxlint has nothing for and merge their findings; `-delegate=false` skips them |
 | `-physical-positions` | off | Report a finding where the file holds it, not at the position a `//line` directive names; golangci-lint reports the directive position, which is the default here |
@@ -182,7 +186,6 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-loader` | `kit` | How the typed tier lists packages: `kit` (vxc's own loader, with a `go list` fallback) or `go-list` |
 | `-typed-off` | none | Engine levers to switch off for measurement; findings do not change |
 | `-format` | `text` | `text`, `json`, `sarif` (2.1.0) or `github` (Actions annotations) |
-| `-pattern` | `./...` | Package pattern of the typed tier |
 | `GOOS`, `GOARCH`, `GOFLAGS=-tags=...` | the host | The build constraints `lint` honours, read by `go/build` |
 
 A `.vxlint.yml` sets each rule, or a whole category of rules, to `off`, `warn` or `error`, the options of a rule, per-file overrides of levels and options, shared settings and excluded files, can `extends` other files and the `vxc:recommended` preset, and is validated strictly: an unknown key or rule is an error with its line number. A `//nolint:rule` comment silences a finding with the semantics of golangci-lint, and the golangci linter names `gochecknoinits`, `forbidigo` and `depguard` are accepted.

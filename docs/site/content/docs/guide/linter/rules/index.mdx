@@ -4,7 +4,7 @@ description: "Every rule vxlint ships: category, default level, options and what
 source: "lint/rules"
 ---
 
-vxlint ships 18 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at `error` except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules, which a file or `-rules` turns on. No rule has an automatic fix.
+vxlint ships 18 rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With a `.vxlint.yml` or `-rules`, every rule runs at `error` except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules, which a file or `-rules` turns on. With no configuration file at all, vxlint runs golangci-lint's default set and none of these rules. No rule has an automatic fix.
 
 | Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |
 |---|---|---|---|---|---|---|

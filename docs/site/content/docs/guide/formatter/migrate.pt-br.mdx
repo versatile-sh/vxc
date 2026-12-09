@@ -6,13 +6,14 @@ status: available
 
 {/* i18n-meta:6297433fb486 */}
 
-{/* i18n-section:79487a467262 */}
+{/* i18n-section:8ea8cbbad44a */}
 
 ## Do golangci-lint fmt
 
 ```sh
 vxfmt migrate            # dry run: prints the .vxfmt.yml and a report
 vxfmt migrate -write     # writes .vxfmt.yml; -force replaces an existing one
+vxfmt migrate -write -vxc # writes the fmt: section of vxc.yml instead
 vxfmt migrate -format json
 ```
 

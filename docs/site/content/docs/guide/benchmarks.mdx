@@ -19,8 +19,8 @@ Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 48 GB of RAM installe
 | `Nx, 95% CI [low, high]` | The ratio of the medians, and the range the true ratio falls in with 95% confidence |
 | `p` | How likely a difference this large is from noise alone (two-sided Mann–Whitney); below 0.05 counts |
 | A row with no ratio | Different work: context, not a speedup |
-| Scope of the 100-repository run | 67 of 100 repositories carry a ratio: both tools did the same work there. The other 33 do not (27 differ in work done, 6 have no records); see [the 100-repository run](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |
-| Noop inside the noise band | A rerun with no change whose ratio lies inside the A/A noise band is a tie, not a win |
+| Scope of the 100-repository run | 67 of 100 repositories carry a ratio: both tools did the same work there. The other 33 do not (27 did not give the same findings or failed the same way, 6 have a version 1 config the run does not time); see [the 100-repository run](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |
+| Inside the noise band | A ratio inside the A/A noise band of its phase and metric is a tie, not a win; a ratio of a toolchain with no measured band is not judged |
 
 ## Verdicts
 
@@ -67,7 +67,17 @@ CPU ratios below 0.05 s of vxc CPU time are coarse: the clock that records them 
 
 vxlint against golangci-lint and the other Go linters: the same rules, the same findings, then the time.
 
+<AcceptanceRun />
+
 <ToolBenchmarks tool="vxlint" compact />
+
+## Same work as golangci-lint on 100 repositories (GitHub Actions, 2026-12-08)
+
+golangci-lint 2.15.0 (built with Go 1.27.3) and vxlint at vxc `9ccb1ec9` on pinned commits of 100 public Go repositories, each on its own config, in CI run 48100731112 on GitHub-hosted 4-vCPU runners: both tools in the same job, three waves, a ratio of golangci-lint over vxlint per job and the median of the waves per repository, judged against the A/A noise band of its phase and metric. How it runs and what is left out: [the 100-repository run](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers). Every number is in [`acceptance/2026-12-08/bench-summary.json`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/acceptance/2026-12-08/bench-summary.json); the per-repository table is in [`acceptance/2026-12-08/bench-report.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/acceptance/2026-12-08/bench-report.md). The parity run of the same release, CI run 48100708524, is committed in [`accept/results/2026-12-08-gha/`](https://github.com/versatile-sh/vxc/blob/main/accept/results/2026-12-08-gha/report.md).
+
+67 of 100 repositories carry a ratio, because both tools gave the same findings there; the other 33 are listed with the reason in the methodology. With empty caches and after a one-file edit, vxlint used less wall time and less CPU time than golangci-lint on 52 of the 67 beyond the noise band, and more on none; the other 15 ran on Go 1.27.4, which has no band, and are not judged. The median wall ratio is 6.80x cold (lowest 1.32x, highest 41.46x) and 2.57x after an edit (lowest 1.27x). On kubernetes (13,980 Go files, no config), golangci-lint took a median 865.2 s cold and vxlint 45.3 s, a median same-job ratio of 19.0x; after an edit, 40.9 s and 10.7 s, 3.66x.
+
+The unchanged rerun and memory are mixed. The median noop wall ratio is 1.97x, but 27 of the 50 judged repositories are ties inside its band (±100%). The median peak-memory ratio is 3.55x cold, 1.98x after an edit and 1.18x on the rerun, where vxlint used more memory than golangci-lint on 11 repositories beyond the band.
 
 ## Preliminary scoreboard (2026-11-22, load average 50-75)
 

@@ -1,10 +1,10 @@
 ---
 title: "Coding agents"
 description: "How an AI coding agent should run vxtest: run only the tests its change affects, read why, and parse the result."
-status: coming-soon
+status: preview
 ---
 
-An agent that runs the whole suite after every edit waits on packages its change cannot reach. vxtest runs the packages the change can affect, so the agent gets the same answer sooner.
+An agent that runs the whole suite after every edit also runs packages its change cannot reach. vxtest runs the packages the change can affect, with the reason for each, and keeps `go test`'s output and exit status.
 
 ## The commands
 
@@ -41,7 +41,7 @@ The selection summary and the phase line go to standard error, so standard outpu
 |---|---|---|
 | 0 | Nothing selected, or every selected test passed | Done |
 | 1 | A test or a build failed | Read the failing test in `go test`'s output, fix, run again |
-| 2 | A bad vxtest flag | Fix the command |
+| 2 | A bad vxtest flag, a bad config file or another setup error | Fix the command or the file |
 
 ## AGENTS.md or CLAUDE.md
 

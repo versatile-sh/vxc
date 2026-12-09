@@ -14,7 +14,7 @@ vxfmt -check .    # list the files that still differ; exit 1 when one does
 vxfmt -w path/to/file.go
 ```
 
-`-w` writes each file atomically and keeps its mode. `-check` prints one path per line on standard output. A syntax error is printed as `file:line:col: message` on standard error.
+`-w` rewrites each file in place and keeps its mode. `-check` prints one path per line on standard output. A syntax error is printed as `file:line:col: message` on standard error.
 
 ## The exit status
 

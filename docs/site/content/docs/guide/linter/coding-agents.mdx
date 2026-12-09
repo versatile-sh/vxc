@@ -12,7 +12,7 @@ vxlint finishes in well under a second on most modules, so an agent can run it a
 vxlint -full-parse -format json .
 ```
 
-- `-full-parse` reports a syntax error anywhere, including inside a function body that no rule reads.
+- `-full-parse` builds every function body into the tree; a syntax error inside a body is reported with or without it.
 - `-format json` prints one JSON array on standard output. The totals line goes to standard error, so standard output always parses as JSON, even when the run fails.
 - Run it from the module root, or pass a package folder to check only that subtree.
 
@@ -38,7 +38,7 @@ $ vxlint -full-parse -rules no-init,doc-comment -format json internal/store
     "message": "exported Save has no doc comment"
   }
 ]
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```

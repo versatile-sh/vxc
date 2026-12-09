@@ -30,6 +30,7 @@ jobs:
       go: ${{ steps.scope.outputs.go }}
       rust: ${{ steps.scope.outputs.rust }}
       race: ${{ steps.scope.outputs.race }}
+      base: ${{ steps.scope.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,7 +47,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          go=true rust=true race=true affected=all
+          go=true rust=true race=true affected=all merged=
+          if [ "$EVENT" = pull_request ]; then merged=$(git rev-parse --verify HEAD^1); fi
           if [ "$EVENT" = pull_request ]; then
             race=$RACE_LABEL
             if files=$(git diff --name-only --no-renames "$BASE...$HEAD") && [ -n "$files" ] \
@@ -62,7 +64,7 @@ jobs:
               fi
             fi
           fi
-          { echo "go=$go"; echo "rust=$rust"; echo "race=$race"; echo "affected=$affected"; } | tee -a "$GITHUB_OUTPUT"
+          { echo "go=$go"; echo "rust=$rust"; echo "race=$race"; echo "affected=$affected"; echo "base=$merged"; } | tee -a "$GITHUB_OUTPUT"
       - id: shards
         shell: bash
         env:
@@ -243,12 +245,60 @@ jobs:
       - run: pipx install semgrep==1.188.0
       - run: mise run semgrep
 
+  build-all:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: build-all
+      - run: mise run build:all
+
+  lint-bench:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: lint-bench
+      - run: mise exec -- sh -c 'cd bench && vlint ./...'
+      - name: golangci-lint (bench)
+        run: mise exec -- sh -c 'cd bench && golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...'
+
+  licence:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: licence
+      - run: mise run licence
+
   ci-ok:
     if: always()
-    needs: [plan, test, test-corpus, guards, fmt-vet, vlint, vxlint, rust-parser, docs, semgrep]
+    needs: [plan, test, test-corpus, guards, fmt-vet, vlint, vxlint, rust-parser, docs, semgrep, build-all, lint-bench, licence]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: the base the merge commit was made on
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+        run: echo "::notice title=base::$BASE"
       - env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
@@ -258,4 +308,4 @@ jobs:
               .value.result == "success" or (.value.result == "skipped" and (
                 (.key == "test" and $p.shards == "[]") or
                 (.key == "rust-parser" and $p.rust == "false") or
-                ((.key | IN("test-corpus", "fmt-vet", "vlint", "vxlint")) and $p.go == "false")))))' >/dev/null
+                ((.key | IN("test-corpus", "fmt-vet", "vlint", "vxlint", "build-all", "lint-bench")) and $p.go == "false")))))' >/dev/null
