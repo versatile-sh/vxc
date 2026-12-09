@@ -25,6 +25,7 @@ type goFlags struct {
 	runs          map[string]string
 	invalid       error
 	envGoFlags    string
+	compileOnly   bool
 	pkgFlags
 	measured
 }
