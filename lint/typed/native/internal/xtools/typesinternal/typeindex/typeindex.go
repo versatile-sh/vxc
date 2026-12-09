@@ -12,10 +12,10 @@ import (
 	"go/types"
 	"iter"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 )
 
 func New(inspect *inspector.Inspector, pkg *types.Package, info *types.Info) *Index {
@@ -178,7 +178,7 @@ func (ix *Index) Calls(callee types.Object) iter.Seq[inspector.Cursor] {
 			if cur.ParentEdgeKind() == edge.CallExpr_Fun {
 				curCall := cur.Parent()
 				call := curCall.Node().(*ast.CallExpr)
-				if typeutil.Callee(ix.info, call) == callee {
+				if typesinternal.Callee(ix.info, call) == callee {
 					if !yield(curCall) {
 						return
 					}

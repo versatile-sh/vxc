@@ -13,7 +13,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 )
 
 const docText = `check for missing values after append
@@ -43,7 +44,7 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 	inspect.Preorder(nodeFilter, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
-		b, ok := typeutil.Callee(pass.TypesInfo, call).(*types.Builtin)
+		b, ok := typesinternal.Callee(pass.TypesInfo, call).(*types.Builtin)
 		if ok && b.Name() == "append" && len(call.Args) == 1 {
 			pass.ReportRangef(call, "append with no values")
 		}

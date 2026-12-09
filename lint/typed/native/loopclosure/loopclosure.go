@@ -16,7 +16,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const docText = `check references to loop variables from within nested functions
@@ -333,5 +332,5 @@ func unlabel(stmt ast.Stmt) (ast.Stmt, bool) {
 }
 
 func isMethodCall(info *types.Info, call *ast.CallExpr, pkgPath, typeName, method string) bool {
-	return typesinternal.IsMethodNamed(typeutil.Callee(info, call), pkgPath, typeName, method)
+	return typesinternal.IsMethodNamed(typesinternal.Callee(info, call), pkgPath, typeName, method)
 }

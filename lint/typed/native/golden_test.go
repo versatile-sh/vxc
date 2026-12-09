@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/txtar"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 type edit struct {
@@ -102,7 +103,7 @@ func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic) []string {
 }
 
 func goldenAnalyzer(a *analysis.Analyzer, label string, mu *sync.Mutex, problems *[]string) typed.Analyzer {
-	return typed.Analyzer{Linter: "staticcheck", Analyzer: &analysis.Analyzer{
+	return typed.Analyzer{Linter: "staticcheck", Ext: full.Extension(), Analyzer: &analysis.Analyzer{
 		Name:     a.Name,
 		Doc:      "applies the fixes of " + label + " " + a.Name + " and compares them with the golden files of upstream",
 		Requires: a.Requires,

@@ -11,6 +11,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
@@ -26,11 +27,11 @@ func TestNativeLintersReportTheSameFindingsInTheSameOrderOnEveryRun(t *testing.T
 		if !selected(t, a.Name) {
 			continue
 		}
-		r, ok := typed.Registry[a.Name]
+		r, ok := full.Registry[a.Name]
 		if !ok {
 			t.Fatalf("the native analyzer %s has no registry entry", a.Name)
 		}
-		as = append(as, typed.Analyzer{Linter: r.Linter, Analyzer: a})
+		as = append(as, typed.Analyzer{Linter: r.Linter, Ext: full.Extension(), Analyzer: a})
 	}
 	if len(as) == 0 {
 		t.Log("-oracle.rules leaves out every native analyzer")

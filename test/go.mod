@@ -3,10 +3,9 @@ module github.com/versatile-sh/vxc/test
 go 1.27.3
 
 require (
-	github.com/versatile-sh/vxc/kit v0.1.0
-	github.com/versatile-sh/vxc/lint v0.1.0
+	github.com/versatile-sh/vxc/kit v0.4.0
+	github.com/versatile-sh/vxc/lint v0.4.0
 	go.yaml.in/yaml/v3 v3.0.6
-	golang.org/x/mod v0.43.0
 	golang.org/x/sys v0.50.0
 )
 
@@ -126,8 +125,8 @@ require (
 	github.com/ultraware/whitespace v0.2.0 // indirect
 	github.com/uudashr/gocognit v1.3.0 // indirect
 	github.com/uudashr/iface v1.5.3 // indirect
-	github.com/versatile-sh/vxc/parser v0.1.0 // indirect
-	github.com/versatile-sh/vxc/tools/staticcheck v0.1.0 // indirect
+	github.com/versatile-sh/vxc/parser v0.4.0 // indirect
+	github.com/versatile-sh/vxc/tools/staticcheck v0.4.0 // indirect
 	github.com/yagipy/maintidx v1.0.0 // indirect
 	github.com/yeya24/promlinter v0.3.0 // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect
@@ -135,6 +134,7 @@ require (
 	go.augendre.info/arangolint v0.4.0 // indirect
 	go.augendre.info/fatcontext v0.10.1 // indirect
 	golang.org/x/exp/typeparams v0.0.0-20260811152304-ee035b5b010f // indirect
+	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
 	golang.org/x/tools v0.53.0 // indirect

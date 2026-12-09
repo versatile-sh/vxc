@@ -10,11 +10,11 @@ import (
 	"go/ast"
 	"go/types"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 )
 
 const docText = `report passing non-pointer or non-interface values to unmarshal
@@ -44,7 +44,7 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 	inspect.Preorder(nodeFilter, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
-		fn := typeutil.StaticCallee(pass.TypesInfo, call)
+		fn := typesinternal.StaticCallee(pass.TypesInfo, call)
 		if fn == nil {
 			return
 		}

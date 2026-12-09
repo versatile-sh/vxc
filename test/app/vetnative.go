@@ -17,6 +17,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/vet"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 	"github.com/versatile-sh/vxc/test/trace"
 )
@@ -105,9 +106,10 @@ type vetSink struct {
 	names []string
 	cwd   string
 	local bool
+	shift *coverShift
 }
 
-func nativeVet(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, pkgs []*load.Package, cached []bool, stderr io.Writer) *vetRun {
+func nativeVet(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, pkgs []*load.Package, cached []bool, tools coverTools, stderr io.Writer) *vetRun {
 	in, ok := nativeInstrument(rf, ldflags)
 	if o.build != "native" || !ok {
 		return nil
@@ -129,8 +131,10 @@ func nativeVet(ctx context.Context, dir string, o options, rf goFlags, ldflags [
 		return nil
 	}
 	cwd := absDir(dir)
-	typed.SetWorkdir(cwd)
 	sink := &vetSink{jobs: v.jobs, names: names, cwd: cwd, local: rf.cover && rf.coverpkg == ""}
+	if in.Cover != nil {
+		sink.shift = &coverShift{ctx: ctx, tools: tools, mode: in.Cover.Mode, on: func(p *load.Package) bool { return rf.coverpkg == "" || rf.coverSet.has(p.ImportPath) }}
+	}
 	go func() {
 		defer close(v.finished)
 		start := time.Now()
@@ -173,7 +177,7 @@ func (s *vetSink) Done(id string, findings []port.Finding, failed bool) {
 	j.failed = j.failed || failed
 	if j.pending--; j.pending == 0 && !j.failed {
 		port.SortFindings(j.findings)
-		j.blocks = failBlocks(j.pkg, j.findings, s.names, s.cwd, s.local)
+		j.blocks = failBlocks(j.pkg, s.shift.apply(j.pkg, j.findings), s.names, s.cwd, s.local)
 		j.closed = true
 		close(j.done)
 	}
@@ -195,7 +199,7 @@ func (s *vetSink) settle(ctx context.Context, findings []port.Finding, partial, 
 			continue
 		}
 		if err == nil {
-			j.blocks = failBlocks(j.pkg, findings, s.names, s.cwd, s.local)
+			j.blocks = failBlocks(j.pkg, s.shift.apply(j.pkg, findings), s.names, s.cwd, s.local)
 		}
 		if j.warn = warn; j.warn == "" && j.failed && len(j.blocks) == 0 {
 			j.warn = partly
@@ -206,10 +210,7 @@ func (s *vetSink) settle(ctx context.Context, findings []port.Finding, partial, 
 }
 
 func runVet(ctx context.Context, dir string, o options, tags []string, race bool, names []string, pkgs []*load.Package, roots typed.RootSink) (findings []port.Finding, partial, err error) {
-	as, err := typed.Select(names)
-	if err == nil {
-		as, err = typed.ConfigureAt(as, nil, dir)
-	}
+	as, err := vet.Select(names)
 	if err != nil {
 		return nil, nil, err
 	}
