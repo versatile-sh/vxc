@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -35,11 +36,13 @@ import (
 const maxLinkBatches = 3
 
 type outcome struct {
-	output  []byte
-	summary string
-	failed  bool
-	stored  bool
-	quiet   bool
+	output      []byte
+	profile     []byte
+	summary     string
+	failed      bool
+	stored      bool
+	quiet       bool
+	buildFailed bool
 }
 
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
@@ -50,20 +53,60 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	rf.workers = o.res.workers(rf.workers, rf.pSet)
 	rf.env = o.res.env(rf.workers)
 	rf.runs = o.runs
+	rf.workDir, rf.goCache = absDir(dir), ld.env["GOCACHE"]
+	rf.cmdline = cmdlineOf(ld)
+	if msg := rf.check(pkgs, ld.env); msg != "" {
+		fmt.Fprintln(stderr, msg)
+		return 1
+	}
+	if msg := vetUsage(rf.vet); msg != "" {
+		fmt.Fprint(stderr, msg)
+		return 2
+	}
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
-		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr, "a go test flag the result cache does not support")
+	}
+	var merge *profileMerge
+	if rf.coverprofile != "" {
+		m, err := newProfileMerge(rf.coverprofilePath(), rf.coverMode(rf.race || raceIn(ld.env["GOFLAGS"])))
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		merge = m
+		defer merge.close(stderr)
+	}
+	tools := newCoverTools(ctx)
+	mode := rf.coverMode(rf.race || raceIn(ld.env["GOFLAGS"]))
+	if rf.cover && rf.coverpkg != "" {
+		rf.coverSet = selectCoverPkgs(strings.Split(rf.coverpkg, ","), rf.workDir, mode, pkgs, ld.res.Packages)
+		for _, p := range rf.coverSet.unused {
+			fmt.Fprintf(stderr, "warning: no packages being tested depend on matches for pattern %s\n", p)
+		}
+		if len(rf.coverSet.selected) > 0 {
+			rf.coverSet.prepare(ctx, tools, mode)
+		}
+		defer rf.coverSet.close()
 	}
 	store := o.results()
 	keys, links := resultKeys(rf, ld, pkgs)
 	spawners := resultcache.Spawners(ld.res.Packages)
 	spawns, sp := treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
-	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
+	pr := &printer{w: stdout, errw: stderr, merge: merge, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, runtime.GOMAXPROCS(0))
 	for i, p := range pkgs {
+		if rf.cover && (rf.coverpkg == "" || rf.coverSet.has(p.ImportPath)) && p.Err == nil && len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 {
+			wg.Go(func() {
+				slots <- struct{}{}
+				hits[i], found[i] = noTestCoverage(ctx, tools, p, mode, rf.coverprofile != "", rf.json), true
+				<-slots
+			})
+			continue
+		}
 		if k, ok := keys[p.ImportPath]; ok && !rf.fresh && !spawns[p.ImportPath] && o.runs[p.ImportPath] == "" {
 			wg.Go(func() {
 				slots <- struct{}{}
@@ -74,15 +117,30 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 	}
 	wg.Wait()
+	ldflags := rf.linkArgs(ld.env["GOFLAGS"], rf.profile() != "")
+	o.vetting = nativeVet(ctx, dir, o, rf, ldflags, pkgs, found, stderr)
 	at := map[*load.Package]int{}
 	var missed []*load.Package
+	var vetWait sync.WaitGroup
 	for i, p := range pkgs {
 		r := hits[i]
 		switch {
 		case p.Err != nil && len(p.GoFiles)+len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
-			r = setupFailed(p)
-		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
+			r = setupFailed(p.ImportPath, p.ImportPath, "# "+p.ImportPath+"\n"+p.Err.Error())
+		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && o.vetting != nil && p.Err == nil:
+			if !found[i] {
+				r = noTestFiles(p.ImportPath, rf.json)
+			}
+			vetWait.Go(func() {
+				if blocks := o.vetting.verdict(p.ImportPath); len(blocks) > 0 {
+					r = o.vetting.outcome(p.ImportPath, blocks, rf.json, stderr)
+				}
+				pr.done(i, r)
+			})
+			continue
+		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && !found[i]:
 			r = noTestFiles(p.ImportPath, rf.json)
+		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 		case found[i]:
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
@@ -92,20 +150,21 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 		pr.done(i, r)
 	}
-	failed := false
 	if len(missed) > 0 {
 		done := func(p *load.Package, r outcome) { pr.done(at[p], r) }
-		buildFailed, err := runMissed(ctx, test2jsonTool(ctx, o.cacheRoot(), ld.env), dir, o, ld, store, cost.Open(o.cache, store.Root), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, stripped(ld.env["GOFLAGS"]), done, pr, stderr)
-		if err != nil {
+		if err := runMissed(ctx, test2jsonTool(ctx, o.cacheRoot(), ld.env), dir, o, ld, store, cost.Open(o.cache, store.Root), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, ldflags, done, pr, stderr); err != nil {
+			vetWait.Wait()
+			o.vetting.finish()
 			fmt.Fprintln(stderr, "vxtest:", err)
 			return 2
 		}
-		failed = buildFailed
 	}
-	if pr.failed && !failed && !rf.json {
+	vetWait.Wait()
+	o.vetting.finish()
+	if pr.failed && !rf.json {
 		fmt.Fprintln(stdout, "FAIL")
 	}
-	if failed || pr.failed {
+	if pr.failed {
 		return 1
 	}
 	return 0
@@ -114,6 +173,8 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 type printer struct {
 	mu     sync.Mutex
 	w      io.Writer
+	errw   io.Writer
+	merge  *profileMerge
 	rf     goFlags
 	pkgs   []*load.Package
 	outs   []outcome
@@ -128,6 +189,7 @@ func (p *printer) done(i int, r outcome) {
 	p.outs[i], p.ready[i] = r, true
 	for ; p.next < len(p.outs) && p.ready[p.next]; p.next++ {
 		if r := p.outs[p.next]; r.summary != "" {
+			p.merge.add(p.errw, p.pkgs[p.next].ImportPath, r.profile)
 			p.failed = p.failed || r.failed
 			report(p.w, r, p.rf)
 		}
@@ -175,8 +237,35 @@ func recordKeys(rf goFlags, ld loaded, pkgs []*load.Package) map[string]cache.Ke
 	return keys
 }
 
+func cmdlineOf(ld loaded) []string {
+	var out []string
+	if ld.res == nil {
+		return nil
+	}
+	for _, p := range ld.res.Packages {
+		if !p.DepOnly && p.ForTest == "" && !strings.HasSuffix(p.ImportPath, ".test") {
+			out = append(out, p.ImportPath)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
 func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[string]cache.Key, map[string]cache.Key) {
-	salt := rf.build()
+	rf.cmdline = cmdlineOf(ld)
+	if rf.workDir == "" {
+		rf.workDir = ld.dir
+	}
+	salt := slices.Concat(rf.build(), rf.ldflags, rf.flagScope())
+	if sum := rf.pgoSum(); sum != "" {
+		salt = append(salt, "pgo="+sum)
+	}
+	if rf.profile() != "" {
+		salt = append(salt, "debug-info")
+	}
+	if rf.coverSet != nil && rf.coverSet.key != "" {
+		salt = append(salt, rf.coverSet.key)
+	}
 	for _, k := range saltEnv {
 		v := ld.env[k]
 		if k == "GOFLAGS" {
@@ -190,6 +279,15 @@ func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[st
 	}
 	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, GoMod: goMod, Files: ld.hashes}
 	links := src.Keys(testMains(ld.res.Packages, pkgs))
+	if e, _ := nativeEnvFlags(rf.envGoFlags); rf.pgoMode(e.pgo) == "auto" {
+		for _, p := range pkgs {
+			if sum := defaultPGOSum(p); sum != "" {
+				if k, ok := links[p.ImportPath]; ok {
+					links[p.ImportPath] = resultcache.ArgsKey(k, []string{"default.pgo=" + sum})
+				}
+			}
+		}
+	}
 	keys := map[string]cache.Key{}
 	for p, k := range links {
 		keys[p] = resultcache.ArgsKey(k, rf.test)
@@ -214,10 +312,10 @@ func testMains(all, selected []*load.Package) []*load.Package {
 func hit(store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, out *outcome) bool {
 	full := rf.json || rf.verbose
 	r, err := store.Get(k, full)
-	if err != nil {
+	if err != nil || rf.coverprofile != "" && !r.HasProfile {
 		return false
 	}
-	*out = outcome{summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true}
+	*out = outcome{summary: "ok  \t" + p.ImportPath + "\t(cached)" + r.Coverage, profile: r.Profile, stored: true}
 	if r.NoTests {
 		out.summary += noTestsNote
 	}
@@ -252,13 +350,13 @@ func cachedEvents(output []byte, pkg string) []byte {
 	return slices.Concat(output[:from], []byte("(cached)"), output[from+n:])
 }
 
-func runMissed(ctx context.Context, conv func() (string, error), dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), out io.Writer, stderr io.Writer) (bool, error) {
+func runMissed(ctx context.Context, conv func() (string, error), dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), out, stderr io.Writer) error {
 	go func() { _, _ = conv() }()
 	kept := o.binaries()
 	anchored := sync.OnceValue(func() anchors { return newAnchors(reachable(testMains(ld.res.Packages, missed))) })
 	bins, err := kept.scratch()
 	if err != nil {
-		return false, err
+		return err
 	}
 	defer os.RemoveAll(bins)
 	bin := make([]string, len(missed))
@@ -281,7 +379,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		y, _ := book.Get(b.ImportPath)
 		return cmp.Compare(y.Seconds, x.Seconds)
 	})
-	var failed atomic.Bool
+	nr := nativeRun{gate: make(chan struct{}, max(1, rf.workers)), objs: o.objects(rf.goCache), env: o.cacheProgEnv(), cwd: rf.workDir, fails: &compileFails{}}
 	go func() {
 		defer close(ready)
 		var wg sync.WaitGroup
@@ -313,7 +411,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 						}
 					})
 				}
-				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch)
+				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch, nr)
 				stop()
 				var rest []*load.Package
 				for name, p := range names {
@@ -325,11 +423,12 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 				}
 				slices.SortFunc(rest, func(a, b *load.Package) int { return at[a] - at[b] })
 				var unbuilt []*load.Package
+				msgs := map[*load.Package]string{}
 				recovered := false
 				for _, p := range rest {
 					one := filepath.Join(dst, "r"+strconv.Itoa(at[p]))
 					if os.MkdirAll(one, 0o750) == nil {
-						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p})
+						msgs[p], _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p}, nr)
 						if fileExists(filepath.Join(one, execName(p.ImportPath)+".test")) {
 							send(p, one)
 							recovered = true
@@ -341,20 +440,40 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 				if recovered && batchErr != "" {
 					fmt.Fprintln(stderr, "vxtest: warning: go test -c:", batchErr)
 				}
-				if len(unbuilt) > 0 {
-					if goTest(ctx, dir, o, importPaths(unbuilt), out, stderr) != 0 {
-						failed.Store(true)
+				for _, p := range unbuilt {
+					if nr.fails.setupFailed(p.ImportPath) {
+						text := msgs[p]
+						if !rf.json {
+							fmt.Fprintln(stderr, text)
+							text = ""
+						}
+						done(p, setupFailed(p.ImportPath, p.ImportPath+".test", text))
+						continue
 					}
-					for _, p := range unbuilt {
-						done(p, outcome{})
+					if !rf.json && msgs[p] != "" {
+						fmt.Fprintln(stderr, msgs[p])
 					}
+					done(p, buildFailed(p.ImportPath, msgs[p]))
 				}
 			})
 		}
 		wg.Wait()
 	}()
-	book.Stream(importPaths(missed), ready, rf.workers, o.res.memBudgetKiB(), func(i int) {
+	runIdx := func(i int) {
 		p := missed[i]
+		if blocks := o.vetting.verdict(p.ImportPath); len(blocks) > 0 {
+			done(p, o.vetting.outcome(p.ImportPath, blocks, rf.json, stderr))
+			return
+		}
+		if rf.profile() != "" {
+			if err := keepBinary(bin[i], filepath.Join(rf.workDir, execName(p.ImportPath)+".test")); err != nil {
+				fmt.Fprintln(stderr, "vxtest:", err)
+			}
+		}
+		if rf.streams() && !rf.json {
+			done(p, rawRun(ctx, p, bin[i], rf, out))
+			return
+		}
 		prf, ks, psp := rf, keys, sp
 		k, linked := links[p.ImportPath]
 		candidate := spawners[p.ImportPath] && linked
@@ -376,22 +495,67 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 			}
 		}
 		done(p, r)
-	})
+	}
+	if rf.streams() {
+		var got []int
+		for i := range ready {
+			got = append(got, i)
+		}
+		slices.Sort(got)
+		for _, i := range got {
+			runIdx(i)
+		}
+	} else {
+		book.Stream(importPaths(missed), ready, rf.workers, o.res.memBudgetKiB(), runIdx)
+	}
 	if err := book.Save(); err != nil {
 		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
 	}
-	return failed.Load(), nil
+	return nil
 }
 
-func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
+func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package, nr nativeRun) (string, error) {
+	in, ok := nativeInstrument(rf, ldflags)
+	var failed map[*load.Package]string
+	switch {
+	case o.build != "native":
+		noteGoTest(ctx, "-build "+o.build)
+	case !ok:
+		noteGoTest(ctx, "a build flag the native build does not handle")
+	default:
+		e, _ := nativeEnvFlags(rf.envGoFlags)
+		var why []string
+		if pkgs, why, failed = nativeBuild(ctx, dst, pkgs, in, rf.pgoMode(e.pgo) == "auto", nr); len(pkgs) == 0 {
+			return failedMessages(failed)
+		}
+		noteGoTest(ctx, why...)
+	}
+	o.vetting.builtByGo(pkgs)
 	graph := o.actionGraph()
-	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(pkgs))
+	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.goBuild(), ldflags, importPaths(pkgs))
 	var stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stderr, cmd.Env = dir, &stderr, append(os.Environ(), o.cacheProgEnv()...)
 	err := proc.Run(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Go)
+	if err == nil && len(failed) > 0 {
+		err = errCompileFailed
+	}
 	return strings.TrimSpace(stderr.String()), err
+}
+
+var errCompileFailed = errors.New("native compile failed")
+
+func failedMessages(failed map[*load.Package]string) (string, error) {
+	if len(failed) == 0 {
+		return "", nil
+	}
+	pkgs := slices.SortedFunc(maps.Keys(failed), func(a, b *load.Package) int { return strings.Compare(a.ImportPath, b.ImportPath) })
+	msgs := make([]string, 0, len(pkgs))
+	for _, p := range pkgs {
+		msgs = append(msgs, failed[p])
+	}
+	return strings.Join(msgs, "\n"), errCompileFailed
 }
 
 func fileExists(path string) bool {
@@ -430,6 +594,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		}
 		return fmt.Sprintf("*** Test killed with quit: ran too long (%v).\n", rf.timeout()+quitGrace)
 	}
+	coverArgs, coverEnv, profile := rf.coverRun(bin)
 	var stops []context.CancelFunc
 	defer func() {
 		for _, stop := range stops {
@@ -437,12 +602,14 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		}
 	}()
 	newCmd := func() *exec.Cmd {
-		cmd, stop := guarded(ctx, rf.timeout(), &quit, bin, append(slices.Clone(rf.test), "-test.testlogfile="+logf))
+		kill := rf.timeout()
+		if rf.streams() {
+			kill = 0
+		}
+		cmd, stop := guarded(ctx, kill, &quit, bin, slices.Concat(rf.test, rf.runArgs(p.ImportPath), coverArgs, []string{"-test.testlogfile=" + logf}))
 		stops = append(stops, stop)
 		cmd.Dir = p.Dir
-		if len(rf.env) > 0 {
-			cmd.Env = append(os.Environ(), rf.env...)
-		}
+		cmd.Env = commandEnv(rf.env, coverEnv)
 		return cmd
 	}
 	tk, canTrace := sp.keys[p.ImportPath]
@@ -473,7 +640,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	for {
 		out.Reset()
 		start = time.Now()
-		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
+		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, rf.cover, &out, run, plain, killNote)
 		if runErr == nil || !traced || spawned.Complete {
 			break
 		}
@@ -506,11 +673,16 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		if !errors.As(runErr, &exit) {
 			output = append(output, outputEvent(p.ImportPath, runErr.Error()+"\n")...)
 		}
-		return outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
+		return outcome{output: output, profile: readProfile(profile), summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
 	}
 	stored := false
 	note := noRun(output)
-	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
+	coverage := ""
+	if rf.cover {
+		coverage = coverageOf(stream)
+	}
+	frag := readProfile(profile)
+	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != "", Coverage: coverage, Profile: frag, HasProfile: profile != ""}
 	if keyed && logged && !rf.fresh {
 		k, in := key, ins
 		if traced && spawned.Complete {
@@ -527,7 +699,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
 	}
-	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s", p.ImportPath, elapsed, note), stored: stored, quiet: quiet}
+	return outcome{output: output, profile: frag, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s%s", p.ImportPath, elapsed, coverage, note), stored: stored, quiet: quiet}
 }
 
 var errUntraced = errors.New("spawn tracing unavailable")
@@ -549,7 +721,7 @@ func observe(quiet *bool) func(*exec.Cmd) error {
 	}
 }
 
-func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
+func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, cover bool, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
 	in, err := conv.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -559,6 +731,9 @@ func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.B
 		return nil, err
 	}
 	t := &tail{w: in}
+	if cover {
+		t.cov = &coverScan{}
+	}
 	start := time.Now()
 	var cmd *exec.Cmd
 	var runErr error
@@ -585,7 +760,7 @@ func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.B
 		if t.n > 0 && t.last != '\n' {
 			fmt.Fprintln(in)
 		}
-		fmt.Fprintf(in, "ok  \t%s\t%.3fs%s\n", pkg, time.Since(start).Seconds(), t.norun())
+		fmt.Fprintf(in, "ok  \t%s\t%.3fs%s%s\n", pkg, time.Since(start).Seconds(), t.coverage(), t.norun())
 	}
 	in.Close()
 	if err := conv.Wait(); err != nil && runErr == nil {
@@ -596,6 +771,7 @@ func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.B
 
 type tail struct {
 	w     io.Writer
+	cov   *coverScan
 	n     int64
 	last  byte
 	ended []byte
@@ -605,6 +781,9 @@ type tail struct {
 var noTestsWarning = []byte("\ntesting: warning: no tests to run\n")
 
 func (t *tail) Write(b []byte) (int, error) {
+	if t.cov != nil {
+		_, _ = t.cov.Write(b)
+	}
 	if len(b) > 0 {
 		t.n += int64(len(b))
 		t.last = b[len(b)-1]
@@ -618,6 +797,13 @@ func (t *tail) Write(b []byte) (int, error) {
 		}
 	}
 	return t.w.Write(b)
+}
+
+func (t *tail) coverage() string {
+	if t.cov == nil {
+		return ""
+	}
+	return t.cov.suffix()
 }
 
 func (t *tail) norun() string {
@@ -641,7 +827,7 @@ func report(w io.Writer, r outcome, rf goFlags) {
 		fmt.Fprintf(w, "%s", r.output)
 		return
 	}
-	if r.failed || rf.verbose {
+	if (r.failed || rf.verbose) && !r.buildFailed {
 		fmt.Fprintf(w, "%s", text(events(r.output), rf.verbose))
 	}
 	fmt.Fprintln(w, r.summary)
@@ -769,21 +955,73 @@ func noTestFiles(pkg string, asJSON bool) outcome {
 	return r
 }
 
-func setupFailed(p *load.Package) outcome {
+type failBlock struct {
+	desc, text string
+}
+
+func buildFailed(pkg, msg string) outcome {
+	var blocks []failBlock
+	for line := range strings.Lines(msg) {
+		if strings.HasPrefix(line, "# ") {
+			blocks = append(blocks, failBlock{desc: strings.TrimSuffix(line[2:], "\n")})
+		}
+		if len(blocks) == 0 {
+			blocks = append(blocks, failBlock{})
+		}
+		blocks[len(blocks)-1].text += strings.TrimSuffix(line, "\n") + "\n"
+	}
+	first := ""
+	if len(blocks) > 0 {
+		first = blocks[0].desc
+	}
+	return renderBuildFail(pkg, blocks, first)
+}
+
+func renderBuildFail(pkg string, blocks []failBlock, failedBuild string) outcome {
 	now := time.Now()
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
+	for i, blk := range blocks {
+		for line := range strings.Lines(blk.text) {
+			_ = enc.Encode(map[string]string{"ImportPath": blk.desc, "Action": "build-output", "Output": line})
+		}
+		if blk.desc != "" || i == len(blocks)-1 {
+			_ = enc.Encode(map[string]string{"ImportPath": blk.desc, "Action": "build-fail"})
+		}
+	}
+	summary := "FAIL\t" + pkg + " [build failed]"
+	fail := map[string]any{"Time": now, "Action": "fail", "Package": pkg, "Elapsed": 0}
+	if failedBuild != "" {
+		fail["FailedBuild"] = failedBuild
+	}
 	for _, e := range []any{
-		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": "# " + p.ImportPath + "\n"},
-		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": p.Err.Error() + "\n"},
-		map[string]string{"ImportPath": p.ImportPath, "Action": "build-fail"},
-		event{Time: now, Action: "start", Package: p.ImportPath},
-		map[string]any{"Time": now, "Action": "output", "Package": p.ImportPath, "Output": "FAIL\t" + p.ImportPath + " [setup failed]\n", "OutputType": "frame"},
-		map[string]any{"Time": now, "Action": "fail", "Package": p.ImportPath, "Elapsed": 0, "FailedBuild": p.ImportPath},
+		event{Time: now, Action: "start", Package: pkg},
+		map[string]any{"Time": now, "Action": "output", "Package": pkg, "Output": summary + "\n", "OutputType": "frame"},
+		fail,
 	} {
 		_ = enc.Encode(e)
 	}
-	return outcome{output: b.Bytes(), summary: "FAIL\t" + p.ImportPath + " [setup failed]", failed: true}
+	return outcome{output: b.Bytes(), summary: summary, failed: true, buildFailed: true}
+}
+
+func setupFailed(pkg, desc, text string) outcome {
+	now := time.Now()
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	if text != "" {
+		for line := range strings.Lines(text + "\n") {
+			_ = enc.Encode(map[string]string{"ImportPath": desc, "Action": "build-output", "Output": line})
+		}
+	}
+	for _, e := range []any{
+		map[string]string{"ImportPath": desc, "Action": "build-fail"},
+		event{Time: now, Action: "start", Package: pkg},
+		map[string]any{"Time": now, "Action": "output", "Package": pkg, "Output": "FAIL\t" + pkg + " [setup failed]\n", "OutputType": "frame"},
+		map[string]any{"Time": now, "Action": "fail", "Package": pkg, "Elapsed": 0, "FailedBuild": desc},
+	} {
+		_ = enc.Encode(e)
+	}
+	return outcome{output: b.Bytes(), summary: "FAIL\t" + pkg + " [setup failed]", failed: true}
 }
 
 func inertPackages(o options, spawners map[string]bool, links map[string]cache.Key) map[string]bool {

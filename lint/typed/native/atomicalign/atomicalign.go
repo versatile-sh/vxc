@@ -11,11 +11,11 @@ import (
 	"go/token"
 	"go/types"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/typeutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const Doc = "check for non-64-bits-aligned arguments to sync/atomic functions"

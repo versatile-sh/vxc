@@ -10,13 +10,13 @@ import (
 	"go/ast"
 	"go/types"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/typeutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const docText = `check references to loop variables from within nested functions
