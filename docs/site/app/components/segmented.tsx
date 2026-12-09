@@ -7,14 +7,15 @@ const STEP: Partial<Record<string, (index: number, last: number) => number>> = {
   End: (_, last) => last,
 };
 
-const SLIDE: KeyframeAnimationOptions = { duration: 250, easing: 'cubic-bezier(0.45, 0, 0.15, 1)' };
+const SLIDE_MS = 500;
 
 function slide(from: Element | null | undefined, to: Element | null | undefined) {
   if (!from || !to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const start = from.getBoundingClientRect();
   const end = to.getBoundingClientRect();
   if (end.width === 0) return;
-  to.animate([{ transform: `translateX(${start.left - end.left}px) scaleX(${start.width / end.width})` }, { transform: 'none' }], SLIDE);
+  const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-glide').trim() || 'ease';
+  to.animate([{ transform: `translateX(${start.left - end.left}px) scaleX(${start.width / end.width})` }, { transform: 'none' }], { duration: SLIDE_MS, easing });
 }
 
 /** Scrolls only the tab row sideways until tab is inside it; the page never moves. */
@@ -26,8 +27,8 @@ function reveal(row: HTMLElement | null, tab: HTMLElement | null | undefined) {
   else if (t.right > r.right) row.scrollLeft += t.right - r.right;
 }
 
-/** A row of pill tabs whose selection slides from the old tab to the new one, with arrow keys; the slide is versatile.sh's detail-tabs.tsx at a0c3c7f. With ids, tab <ids>-tab-<v> controls panel <ids>-panel-<v>. */
-export function PillTabs<T extends string>({ label, value, options, names, onChange, mono = false, tabs = false, ids }: { label: string; value: T; options: readonly T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean; tabs?: boolean; ids?: string }) {
+/** A choice between a few things as a speech bubble whose thumb glides to the chosen one, with arrow keys. Tabs when it controls panels (with ids, tab <ids>-tab-<v> controls panel <ids>-panel-<v>), a radio group otherwise. */
+export function Segmented<T extends string>({ label, value, options, names, onChange, mono = false, tabs = false, ids }: { label: string; value: T; options: readonly T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean; tabs?: boolean; ids?: string }) {
   const list = useRef<HTMLDivElement>(null);
   const pill = (v: T) => list.current?.querySelector(`[data-value="${v}"] [data-pill]`);
   const select = (next: T) => {
@@ -45,7 +46,7 @@ export function PillTabs<T extends string>({ label, value, options, names, onCha
     list.current?.querySelector<HTMLElement>(`[data-value="${next}"]`)?.focus();
   };
   return (
-    <div ref={list} role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} className={mono ? 'pill-tabs mono-options' : 'pill-tabs'} onKeyDown={step}>
+    <div ref={list} role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} className={mono ? 'segmented bubble-word mono-options' : 'segmented bubble-word'} onKeyDown={step}>
       {options.map((o) => {
         const on = o === value;
         return (
@@ -59,10 +60,11 @@ export function PillTabs<T extends string>({ label, value, options, names, onCha
             aria-selected={tabs ? on : undefined}
             aria-checked={tabs ? undefined : on}
             tabIndex={on ? 0 : -1}
+            className="bubble-word"
             onClick={() => select(o)}
           >
             <span data-pill="" aria-hidden="true" data-on={on || undefined} />
-            <span className="pill-label">{names[o]}</span>
+            <span className="segmented-label">{names[o]}</span>
           </button>
         );
       })}

@@ -97,7 +97,7 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
   ];
   return (
     <div className="savings">
-      <form className="savings-inputs" onSubmit={(e) => e.preventDefault()} aria-labelledby={`${uid}-inputs`}>
+      <form className="savings-inputs bubble" onSubmit={(e) => e.preventDefault()} aria-labelledby={`${uid}-inputs`}>
         <h3 id={`${uid}-inputs`} className="savings-title">
           {t.inputs}
         </h3>
@@ -105,6 +105,7 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
           <label key={f.id} className="savings-field">
             <span>{t.fields[f.id]}</span>
             <input
+              className="bubble"
               type="number"
               inputMode="decimal"
               min={f.min}
@@ -120,7 +121,7 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
         </a>
       </form>
       <div className="savings-body">
-        <section className="savings-results" aria-labelledby={`${uid}-results`}>
+        <section className="savings-results bubble" aria-labelledby={`${uid}-results`}>
           <h3 id={`${uid}-results`} className="savings-title">
             {t.results}
           </h3>
@@ -134,7 +135,7 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
           </dl>
           <p className="savings-note">{t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns))}</p>
         </section>
-        <section className="savings-steps" aria-labelledby={`${uid}-steps`}>
+        <section className="savings-steps bubble" aria-labelledby={`${uid}-steps`}>
           <h3 id={`${uid}-steps`} className="savings-title">
             {t.steps}
           </h3>
@@ -156,7 +157,7 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
                         <span className="sr-only">
                           {t.step[s.id]}: {t.scenario}
                         </span>
-                        <select value={o.id} onChange={(e) => setPicked((x) => ({ ...x, [s.id]: e.target.value }))}>
+                        <select className="bubble" value={o.id} onChange={(e) => setPicked((x) => ({ ...x, [s.id]: e.target.value }))}>
                           {s.options.map((x) => (
                             <option key={x.id} value={x.id}>
                               {x.label} · {x.corpus}

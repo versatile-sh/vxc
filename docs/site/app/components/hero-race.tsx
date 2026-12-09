@@ -6,7 +6,8 @@ import type { Lang } from '@/lib/i18n';
 import type { Measured, RaceId, RaceSide, RaceTab, RunSource } from '@/lib/race-model';
 import { repoUrl } from '@/lib/shared';
 import { CorpusButton } from './corpus-link';
-import { PillTabs } from './pill-tabs';
+import { Segmented } from './segmented';
+import { badge, button } from '@/lib/skin';
 
 type Copy = {
   label: string;
@@ -94,7 +95,7 @@ function Row({ side, ours, metric, end, index, time, prelim }: { side: RaceSide;
         <span className="race-tool">{side.tool}</span>
         <span className="race-version">
           {side.version ?? ''}
-          {side.preliminary ? <span className="race-prelim">{prelim}</span> : null}
+          {side.preliminary ? <span className={`${badge('planned')} race-prelim`}>{prelim}</span> : null}
         </span>
       </span>
       <span className="race-track">
@@ -221,9 +222,9 @@ export function HeroRace({ tabs: all, refs, lang, method, grid }: { tabs: RaceTa
   const [first, setFirst] = useState(true);
   if (!tabs.length) return null;
   return (
-    <div className="race">
+    <div className="race bubble">
       <div className="race-bar">
-        <PillTabs
+        <Segmented
           label={t.label}
           value={active}
           options={tabs.map((x) => x.id)}
@@ -239,7 +240,7 @@ export function HeroRace({ tabs: all, refs, lang, method, grid }: { tabs: RaceTa
         <span className="race-acts">
           <button
             type="button"
-            className="race-replay"
+            className={`${button({ variant: 'quiet', size: 'sm' })} race-replay`}
             onClick={() => {
               setFirst(false);
               setRun((n) => n + 1);

@@ -11,9 +11,9 @@ type Strings = {
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
-  hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string; tower: string };
-  race: { lines: [string, string]; lead: string; report: string; method: string; gridLink: string };
-  savings: { lines: [string, string]; lead: string };
+  hero: { lines: [string, string]; mark: string; lead: string; note: string; start: string; numbers: string; github: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string; tower: string };
+  race: { lines: [string, string]; mark: string; lead: string; report: string; method: string; gridLink: string };
+  savings: { lines: [string, string]; mark: string; lead: string };
   acceptance: { lines: [string, string]; fallback: [string, string]; lead: string; leadFallback: string };
   suite: { lines: [string, string]; lead: string; same: string; guide: string; bench: string };
   strip: { lines: [string, string]; lead: string; scenario: Record<'cold' | 'edit' | 'runs', string>; median: string; range: string; faster: string; pending: string; vs: string; axis: string; all: string };
@@ -21,12 +21,12 @@ type Strings = {
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
   faq: { lines: [string, string]; items: { q: string; a: string; tool?: string }[] };
-  close: { lines: [string, string]; lead: string; start: string; discord: string };
+  close: { lines: [string, string]; mark: string; lead: string; start: string; discord: string };
   footer: { docs: string; tools: string; resources: string; project: string; by: string; changelog: string; license: string; security: string };
   notFound: { title: string; back: string };
   family: { more: string; items: { id: string; name: string; what: string; href: string; preview: boolean }[] };
   resources: { title: string; description: string; lines: [string, string]; lead: string; groups: { title: string; items: { name: string; what: string; href: string }[] }[]; repositories: { title: string; what: string }; external: string };
-  sponsor: { title: string; description: string; lines: [string, string]; lead: string; why: { title: string; text: string }[]; ask: string; wall: string; empty: string; slot: string };
+  sponsor: { title: string; description: string; lines: [string, string]; mark: string; lead: string; why: { title: string; text: string }[]; ask: string; wall: string; empty: string; slot: string };
   preview: string;
 };
 
@@ -54,6 +54,7 @@ const en: Strings = {
   },
   hero: {
     lines: ['High-performance Go tools.', 'Lint and format. Same output.'],
+    mark: 'Go',
     lead: 'Lint and format Go on one parser and one package loader. Put {vxlint} or {vxfmt} beside the tools you run today.',
     note: 'Installing needs Go {go} or later (an older Go fetches the toolchain by itself); the code you check can target any Go version.',
     start: 'Get started',
@@ -68,6 +69,7 @@ const en: Strings = {
   },
   race: {
     lines: ['Same work, same findings.', 'A fraction of the time.'],
+    mark: 'fraction',
     lead: 'Every row is a measured run on a public Go project at a pinned commit, four physical cores, median of the runs. A speedup is claimed only where both tools reported the same findings; the other rows are context.',
     report: 'All vxlint benchmarks',
     method: 'How it is measured',
@@ -81,6 +83,7 @@ const en: Strings = {
   },
   savings: {
     lines: ['A month of waiting on CI,', 'given back.'],
+    mark: 'month',
     lead: 'Put in your team. Every second below comes from a recorded run of the tool and its peer, named with its repository and its record ids or CI run; change the scenario of a step to see another recorded case.',
   },
   suite: {
@@ -169,6 +172,7 @@ const en: Strings = {
   },
   close: {
     lines: ['Lint before you commit.', 'It is already done.'],
+    mark: 'done',
     lead: 'Install vxc, run vxc lint and vxc fmt on a module, and read the result in the time it takes to look at the terminal.',
     start: 'Read the quickstart',
     discord: 'Join the Discord',
@@ -248,6 +252,7 @@ const en: Strings = {
     title: 'Sponsor vxc',
     description: 'vxc is built in the open and stays MIT. Sponsoring pays for the maintenance and the benchmark hardware.',
     lines: ['Keep vxc fast.', 'Keep it open.'],
+    mark: 'open',
     lead: 'vxc is built in the open and stays MIT. If your team runs Go in CI and wants faster lint, format and test runs, sponsoring pays for the maintenance and the benchmark hardware, and puts your logo here.',
     why: [
       { title: 'Why sponsor', text: 'Your pipeline runs a linter and a formatter on every pull request. A sponsor keeps both maintained and measured, and keeps them open under the MIT licence.' },
@@ -286,6 +291,7 @@ const ptBr: Strings = {
   },
   hero: {
     lines: ['Ferramentas Go de alto desempenho.', 'Lint e formatação. Mesma saída.'],
+    mark: 'Go',
     lead: 'Lint e formatação de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint} ou o {vxfmt} ao lado das ferramentas que você já roda.',
     note: 'Instalar pede Go {go} ou mais novo (um Go mais antigo baixa a toolchain sozinho); o código que você checa pode mirar qualquer versão do Go.',
     start: 'Começar',
@@ -300,6 +306,7 @@ const ptBr: Strings = {
   },
   race: {
     lines: ['Mesmo trabalho, mesmos achados.', 'Uma fração do tempo.'],
+    mark: 'fração',
     lead: 'Cada linha é uma execução medida num projeto Go público num commit fixo, quatro núcleos físicos, mediana das execuções. Um ganho só é declarado onde as duas ferramentas deram os mesmos achados; as outras linhas são contexto.',
     report: 'Todos os benchmarks do vxlint',
     gridLink: 'Grade de benchmarks',
@@ -313,6 +320,7 @@ const ptBr: Strings = {
   },
   savings: {
     lines: ['Um mês esperando o CI,', 'de volta para o time.'],
+    mark: 'mês',
     lead: 'Coloque o seu time. Cada segundo abaixo vem de uma execução registrada da ferramenta e do par, citada com o repositório e os ids dos registros ou a execução de CI; troque o cenário de uma etapa para ver outro caso registrado.',
   },
   suite: {
@@ -401,6 +409,7 @@ const ptBr: Strings = {
   },
   close: {
     lines: ['Lint antes do commit.', 'Já terminou.'],
+    mark: 'terminou',
     lead: 'Instale o vxc, rode vxc lint e vxc fmt num módulo e leia o resultado no tempo de olhar para o terminal.',
     start: 'Ler o guia rápido',
     discord: 'Entrar no Discord',
@@ -480,6 +489,7 @@ const ptBr: Strings = {
     title: 'Patrocine o vxc',
     description: 'O vxc é feito em aberto e continua MIT. O patrocínio paga a manutenção e o hardware dos benchmarks.',
     lines: ['Mantenha o vxc rápido.', 'Mantenha aberto.'],
+    mark: 'aberto',
     lead: 'O vxc é feito em aberto e continua MIT. Se o seu time roda Go no CI e quer lint, formatação e testes mais rápidos, patrocinar paga a manutenção e o hardware dos benchmarks, e coloca o seu logo aqui.',
     why: [
       { title: 'Por que patrocinar', text: 'O seu pipeline roda um linter e um formatador em cada pull request. Um patrocinador mantém os dois cuidados e medidos, e abertos sob a licença MIT.' },

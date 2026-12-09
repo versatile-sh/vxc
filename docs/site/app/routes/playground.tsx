@@ -9,6 +9,7 @@ import { SiteHeader } from '@/components/site-header';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { baseOptions } from '@/lib/layout.shared';
 import { seo } from '@/lib/seo';
+import { button } from '@/lib/skin';
 
 const copy: Record<Lang, { title: string; description: string; lines: [string, string]; lead: string; guide: string; tools: string }> = {
   en: {
@@ -51,10 +52,10 @@ export default function Playground() {
             </h1>
             <p className="lead">{t.lead}</p>
             <div className="actions page-actions">
-              <Link className="button primary" to={`${p}/docs/guide/getting-started`}>
+              <Link className={button({ variant: 'primary' })} to={`${p}/docs/guide/getting-started`}>
                 {t.guide}
               </Link>
-              <Link className="button secondary" to={`${p}/#tools`}>
+              <Link className={button({ variant: 'secondary' })} to={`${p}/#tools`}>
                 {t.tools}
               </Link>
             </div>

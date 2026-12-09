@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Bench, Case, CaseRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
 import { CorpusButton, CorpusLink } from './corpus-link';
-import { PillTabs } from './pill-tabs';
+import { Segmented } from './segmented';
 
 const copy: Record<Lang, { cases: string; caseN: string; scenarioLabel: string; measured: string; none: string; identical: string; differs: string; fromCase: string; scenario: Record<string, string>; corpus: string; all: string; pending: string; faster: string; rules: string; vxlintRules: string; peerRules: string; parity: string; peers: string; ci: string; runs: string; lead: string; findings: string }> = {
   en: {
@@ -90,9 +90,9 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
   const key = (r: CaseRow) => `${r.source ?? 0}-${r.peer}-${r.corpus}`;
   const origin = (r: CaseRow) => (r.source ? ` · ${t.fromCase} ${r.source}` : '');
   return (
-    <section className="cases-view" aria-label={t.cases}>
+    <section className="cases-view bubble" aria-label={t.cases}>
       <div data-group="case" className="case-pills">
-        <PillTabs label={t.cases} value={current.id} options={cases.map((c) => c.id)} names={Object.fromEntries(cases.map((c, i) => [c.id, `${t.caseN} ${i + 1}`]))} onChange={setCaseId} tabs />
+        <Segmented label={t.cases} value={current.id} options={cases.map((c) => c.id)} names={Object.fromEntries(cases.map((c, i) => [c.id, `${t.caseN} ${i + 1}`]))} onChange={setCaseId} tabs />
       </div>
       <div className="case-head">
         <h3 className="case-topic">{topic(current)}</h3>
@@ -101,11 +101,11 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
       <div className="results-controls">
         {scenarios.length > 1 ? (
           <div data-group="scenario">
-            <PillTabs label={t.scenarioLabel} value={sc} options={scenarios} names={{ ...Object.fromEntries(scenarios.map((x) => [x, x])), ...t.scenario }} onChange={setScenario} />
+            <Segmented label={t.scenarioLabel} value={sc} options={scenarios} names={{ ...Object.fromEntries(scenarios.map((x) => [x, x])), ...t.scenario }} onChange={setScenario} />
           </div>
         ) : null}
         <div data-group="corpus">
-          <PillTabs label={t.corpus} value={shown} options={['all', ...current.corpora]} names={{ all: t.all, ...Object.fromEntries(current.corpora.map((c) => [c, c])) }} onChange={setCorpus} mono />
+          <Segmented label={t.corpus} value={shown} options={['all', ...current.corpora]} names={{ all: t.all, ...Object.fromEntries(current.corpora.map((c) => [c, c])) }} onChange={setCorpus} mono />
           {shown === 'all' ? null : <CorpusButton refs={bench.refs} id={shown} lang={lang} />}
         </div>
       </div>
@@ -113,9 +113,9 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
         {t.lead} <span className="case-count">{n(measured.length, lang, 0)}/{n(rows.length, lang, 0)} {t.measured}.</span>
       </p>
       <ol className="case-rows">
-        {measured.length === 0 ? <li data-empty>{t.none}</li> : null}
+        {measured.length === 0 ? <li className="bubble" data-empty>{t.none}</li> : null}
         {measured.map((r) => (
-          <li key={key(r)}>
+          <li key={key(r)} className="bubble">
             <span className="case-label">
               <span className="ranked-name">{r.peer}</span>
               <span className="ranked-setup">
@@ -147,7 +147,7 @@ export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
           </li>
         ))}
         {pending.map((r) => (
-          <li key={`${key(r)}-pending`} data-pending>
+          <li key={`${key(r)}-pending`} className="bubble" data-pending>
             <span className="case-label">
               <span className="ranked-name">{r.peer}</span>
               <span className="ranked-setup">

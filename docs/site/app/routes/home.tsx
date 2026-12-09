@@ -8,7 +8,9 @@ import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication } from '@/lib/seo';
 import { installCommand, org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
-import { ExternalLink } from 'lucide-react';
+import { markWord } from '@/components/mark';
+import { button } from '@/lib/skin';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import { buildBench } from '@/lib/bench';
 import { buildRace, buildSavings } from '@/lib/race';
 import { SavingsCalculator } from '@/components/savings';
@@ -68,11 +70,11 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
   });
 }
 
-function Headline({ lines }: { lines: [string, string] }) {
+function Headline({ lines, mark }: { lines: [string, string]; mark?: string }) {
   return (
     <h2 className="headline">
-      <span className="roman">{noOrphan(lines[0])}</span>
-      <span className="answer">{noOrphan(lines[1])}</span>
+      <span className="roman">{markWord(noOrphan(lines[0]), mark)}</span>
+      <span className="answer">{markWord(noOrphan(lines[1]), mark)}</span>
     </h2>
   );
 }
@@ -99,7 +101,7 @@ function HeroTitle({ lang }: { lang: Lang }) {
   const step = `${Math.min(0.09, WRITE_SECONDS / Math.max(1, letters - 1))}s`;
   return (
     <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow, '--step': step } as CSSProperties}>
-      <span className="roman">{noOrphan(lines[0])}</span>
+      <span className="roman">{markWord(noOrphan(lines[0]), ui[lang].hero.mark)}</span>
       <span className="answer">
         {answer.map((outline, index) => (
           <Fragment key={outline.text}>
@@ -138,13 +140,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </p>
             <InstallTabs label={t.hero.install} tabs={t.hero.tabs} coming={t.hero.coming} copy={t.hero.copy} copied={t.hero.copied} />
             <div className="actions hero-actions">
-              <Link className="button primary" to={`${p}/docs/guide/getting-started`}>
+              <Link className={button({ variant: 'primary' })} to={`${p}/docs/guide/getting-started`}>
                 {t.hero.start}
+                <ArrowRight aria-hidden="true" />
               </Link>
-              <Link className="button secondary" to={`${p}/docs/guide/benchmarks`}>
+              <Link className={button({ variant: 'secondary' })} to={`${p}/docs/guide/benchmarks`}>
                 {t.hero.numbers}
               </Link>
-              <a className="button quiet-button" href={repoUrl}>
+              <a className={button({ variant: 'quiet' })} href={repoUrl}>
                 <GitHubMark />
                 {t.hero.github}
               </a>
@@ -192,7 +195,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Band id="savings" labelledBy="savings-title">
             <div className="band-head suite-head">
               <div id="savings-title">
-                <Headline lines={t.savings.lines} />
+                <Headline lines={t.savings.lines} mark={t.savings.mark} />
               </div>
               <p className="lead">{t.savings.lead}</p>
             </div>
@@ -216,7 +219,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               </ol>
               <Platypus stage={2} className="band-platypus" />
             </div>
-            <div className="terminal" role="figure" aria-label={t.how.output}>
+            <div className="terminal bubble" role="figure" aria-label={t.how.output}>
               <p>
                 <CorpusText refs={bench.refs} lang={lang} text={t.how.output} />
               </p>
@@ -250,7 +253,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Band id="numbers" labelledBy="numbers-title">
             <div className="band-head suite-head">
               <div id="numbers-title">
-                <Headline lines={t.race.lines} />
+                <Headline lines={t.race.lines} mark={t.race.mark} />
               </div>
               <p className="lead">{t.race.lead}</p>
             </div>
@@ -261,7 +264,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
               {bench.corpora.map((c) => (
                 <li key={c.id}>
-                  <a href={corpusUrl(bench.refs[c.id]!)} title={corpusTitle(bench.refs[c.id]!, lang)} target="_blank" rel="noopener noreferrer">
+                  <a className="bubble" href={corpusUrl(bench.refs[c.id]!)} title={corpusTitle(bench.refs[c.id]!, lang)} target="_blank" rel="noopener noreferrer">
                     <span className="corpus-name">
                       {c.name}
                       <ExternalLink className="corpus-link-icon" aria-hidden="true" />
@@ -276,7 +279,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               ))}
             </ul>
             <div className="actions">
-              <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
+              <Link className={button({ variant: 'secondary' })} to={`${p}/docs/guide/linter/benchmarks`}>
                 {t.race.report}
               </Link>
               <Link className="quiet" to={`${p}/docs/guide/benchmark-grid`}>
@@ -313,14 +316,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <Band className="closing" before={<div className="light-beam" aria-hidden="true" />}>
           <div className="closing-copy lit-by">
             <Platypus stage={4} className="closing-platypus" />
-            <Headline lines={t.close.lines} />
+            <Headline lines={t.close.lines} mark={t.close.mark} />
             <p className="lead">{t.close.lead}</p>
             <CopyCommand command={installCommand} label={t.hero.copy} done={t.hero.copied} />
             <div className="actions">
-              <Link className="button primary" to={`${p}/docs/guide/linter/quickstart`}>
+              <Link className={button({ variant: 'primary' })} to={`${p}/docs/guide/linter/quickstart`}>
                 {t.close.start}
               </Link>
-              <a className="button secondary" href={org.discord}>
+              <a className={button({ variant: 'secondary' })} href={org.discord}>
                 <DiscordMark />
                 {t.close.discord}
               </a>

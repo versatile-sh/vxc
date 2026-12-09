@@ -21,7 +21,8 @@ import {
   type Summary,
 } from '@/lib/grid-model';
 import type { Lang } from '@/lib/i18n';
-import { PillTabs } from './pill-tabs';
+import { Segmented } from './segmented';
+import { badge, iconButton } from '@/lib/skin';
 import { CorpusLink } from './corpus-link';
 import { repoUrl } from '@/lib/shared';
 
@@ -54,7 +55,7 @@ function CorpusName({ id, bench, lang, plain = false }: { id: string; bench: Ben
 
 function Tip({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <span role="tooltip" id={id} className="grid-tip">
+    <span role="tooltip" id={id} className="grid-tip bubble-word">
       {children}
     </span>
   );
@@ -152,7 +153,7 @@ function Row({ r, bench, lang, t, maxRatio, selectedId, onSelect, dock }: { r: G
         )}
       </td>
       <td className="grid-rank">
-        <span data-first={r.rank.place === 1 || undefined}>
+        <span className={badge('outline')} data-first={r.rank.place === 1 || undefined}>
           {r.rank.place}/{r.rank.of}
         </span>
       </td>
@@ -161,18 +162,19 @@ function Row({ r, bench, lang, t, maxRatio, selectedId, onSelect, dock }: { r: G
         {r.equal_output === true ? <Check aria-hidden="true" /> : r.equal_output === false ? <X aria-hidden="true" /> : <Minus aria-hidden="true" />}
         <span className="sr-only">{eq}</span>
         {r.prelim ? (
-          <span className="grid-chip" title={t.prelimHelp}>
+          <span className={`${badge('planned')} grid-chip`} title={t.prelimHelp}>
             {t.prelim}
           </span>
         ) : null}
       </td>
       <td className="num">{r.economics ? <Pair ours={usd(r.economics.usd_saved_1k, lang)} peer={minutes(r.economics.ci_min_saved_1k, lang)} /> : none(t.heads.saved.tip)}</td>
       <td className="grid-record" data-backing={r.backing}>
-        <span className="grid-backing" title={t.backing[r.backing].help}>
+        <span className={`${badge('outline')} grid-backing`} title={t.backing[r.backing].help}>
           {t.backing[r.backing].label}
         </span>
         <button
           type="button"
+          className={iconButton({ size: 'xs' })}
           aria-expanded={selected}
           aria-controls={dock}
           aria-label={`${t.method.open}: ${corpusName(r.corpus, bench)}, ${r.peer}, ${where}`}
@@ -239,7 +241,7 @@ function Card({ id, info, rows, bench, lang, t }: { id: string; info: CaseInfo |
               <p>{info.finds[lang]}</p>
               <figure>
                 <figcaption>{t.card.example}</figcaption>
-                <pre>
+                <pre className="bubble">
                   {info.example.map((e) => (
                     <code key={e.rule}>
                       <span>{e.code}</span>
@@ -317,11 +319,11 @@ function Strip({ s, t, lang, price }: { s: Summary; t: GridCopy; lang: Lang; pri
     { key: 'usd', label: t.strip.usd, saved: usd(s.usd_per_month.peer - s.usd_per_month.ours, lang), from: usd(s.usd_per_month.peer, lang), to: usd(s.usd_per_month.ours, lang) },
   ];
   return (
-    <section className="grid-strip" aria-label={t.strip.title}>
+    <section className="grid-strip bubble" aria-label={t.strip.title}>
       <h2>
         {t.strip.title}
         {s.unbacked ? (
-          <span className="grid-chip" title={s.unbacked}>
+          <span className={`${badge('planned')} grid-chip`} title={s.unbacked}>
             {t.backing.unbacked.label}
           </span>
         ) : null}
@@ -376,14 +378,14 @@ function Dock({ id, r, bench, lang, t, price, onClose }: { id: string; r: GridRo
     : [];
   return (
     <div className="grid-dock">
-      <aside id={id} className="grid-method" data-open={r ? '' : undefined} inert={!r} aria-label={t.method.title}>
+      <aside id={id} className="grid-method bubble-sent" data-open={r ? '' : undefined} inert={!r} aria-label={t.method.title}>
         {r ? (
           <>
             <div className="grid-method-head">
               <strong>
                 <CorpusName id={r.corpus} bench={bench} lang={lang} plain /> · {[r.scope, t.modes[r.mode].name].filter(Boolean).join(' · ')}
               </strong>
-              <button type="button" onClick={onClose} aria-label={t.method.close}>
+              <button type="button" className={iconButton({ size: 'xs' })} onClick={onClose} aria-label={t.method.close}>
                 <X aria-hidden="true" />
               </button>
             </div>
@@ -412,7 +414,7 @@ function Filter({ name, label, value, options, names, onChange, mono }: { name: 
   return (
     <div className="grid-filter" data-group={name}>
       <span className="grid-filter-label">{label}</span>
-      <PillTabs label={label} value={value} options={options} names={names} onChange={onChange} mono={mono} />
+      <Segmented label={label} value={value} options={options} names={names} onChange={onChange} mono={mono} />
     </div>
   );
 }

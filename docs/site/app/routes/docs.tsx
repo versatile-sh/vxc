@@ -11,6 +11,7 @@ import { docsTree, markPreview } from '@/lib/sections';
 import { previewTools } from '../../src/visibility';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
+import { badge } from '@/lib/skin';
 import { useMDXComponents } from '@/components/mdx';
 import { BenchContext } from '@/components/tool-benchmarks';
 import { GridContext } from '@/components/bench-grid';
@@ -92,7 +93,7 @@ function Content({ path, status, lang, bench, grid, acceptance }: { path: string
       <DocsDescription>{page.description}</DocsDescription>
       {status === 'preview' ? (
         <p className="page-status">
-          <span className="status-badge">{ui[lang].status.preview}</span>
+          <span className={`${badge('planned')} status-badge`}>{ui[lang].status.preview}</span>
           {ui[lang].preview}
         </p>
       ) : null}

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { Bench } from '@/lib/bench-model';
 import type { RankEntry, RankTool } from '@/lib/tool-ranks';
 import { prefix, type Lang } from '@/lib/i18n';
-import { PillTabs } from './pill-tabs';
+import { Segmented } from './segmented';
 import { Verdicts } from './verdicts';
 import { CorpusButton, CorpusLink } from './corpus-link';
 
@@ -118,7 +118,7 @@ export function ToolRanking({ bench, lang, tool }: { bench: Bench; lang: Lang; t
           <span className="ok">✓</span> {t.proof(rank.proof.runs, nf(rank.proof.tests, 0), nf(rank.proof.mismatches, 0))}
         </p>
       ) : null}
-      <figure className="ranked-chart">
+      <figure className="ranked-chart bubble">
         <figcaption>
           <span className="ranked-title">{t.title[tool](tool === 'vxtest' ? filter : <CorpusLink refs={bench.refs} id={filter} lang={lang} />, <CorpusLink refs={bench.refs} id="etcd" lang={lang} commit={/^[0-9a-f]{7,40}$/.test(filter) ? filter : undefined} />)}</span>
           <span className="ranked-note">
@@ -128,13 +128,13 @@ export function ToolRanking({ bench, lang, tool }: { bench: Bench; lang: Lang; t
           </span>
         </figcaption>
         <div className="results-controls">
-          <PillTabs label={tool === 'vxtest' ? t.commit : t.filter} value={filter} options={rank.filters} names={Object.fromEntries(rank.filters.map((f) => [f, f]))} onChange={setFilter} mono />
+          <Segmented label={tool === 'vxtest' ? t.commit : t.filter} value={filter} options={rank.filters} names={Object.fromEntries(rank.filters.map((f) => [f, f]))} onChange={setFilter} mono />
           <CorpusButton refs={bench.refs} id={tool === 'vxtest' ? 'etcd' : filter} lang={lang} commit={tool === 'vxtest' && /^[0-9a-f]{7,40}$/.test(filter) ? filter : undefined} />
-          {scenarios.length > 1 ? <PillTabs label={t.scenario} value={sc} options={scenarios} names={t.scenarios} onChange={setScenario} /> : null}
+          {scenarios.length > 1 ? <Segmented label={t.scenario} value={sc} options={scenarios} names={t.scenarios} onChange={setScenario} /> : null}
         </div>
         <ol className="ranked-rows">
           {entries.map((e, i) => (
-            <li key={`${e.label}-${e.setup}`} data-ours={e.ours || undefined}>
+            <li key={`${e.label}-${e.setup}`} className="bubble" data-ours={e.ours || undefined}>
               <span className="ranked-rank">{i + 1}</span>
               <span className="ranked-tool">
                 <span className="ranked-name">{e.label}</span>

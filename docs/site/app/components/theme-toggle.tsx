@@ -9,7 +9,7 @@ export function ThemeToggle({ label }: { label: string }) {
   return (
     <button
       type="button"
-      className="theme-toggle"
+      className="theme-toggle bubble-word"
       aria-label={label}
       title={label}
       data-theme-toggle=""

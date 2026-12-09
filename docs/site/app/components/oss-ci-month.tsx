@@ -151,7 +151,7 @@ function Summary({ lang }: { lang: Lang }) {
     [t.critical, (x) => Object.entries(x.pr_wall_to_green_min.critical_path).map(([k, v]) => `${k} ${v}`).join(', ')],
   ];
   return (
-    <div className="table-scroll">
+    <div className="table-scroll bubble">
       <table className="oss-month">
         <thead>
           <tr>
@@ -182,7 +182,7 @@ function Categories({ lang, project }: { lang: Lang; project: string }) {
   const t = copy[lang];
   const x = d.projects[project];
   return (
-    <div className="table-scroll">
+    <div className="table-scroll bubble">
       <table className="oss-month">
         <thead>
           <tr>
@@ -214,7 +214,7 @@ function saved(r: Result, lang: Lang) {
 function Lines({ lang }: { lang: Lang }) {
   const t = copy[lang];
   return (
-    <div className="table-scroll">
+    <div className="table-scroll bubble">
       <table className="oss-month">
         <thead>
           <tr>
@@ -257,7 +257,7 @@ function Lines({ lang }: { lang: Lang }) {
 function Totals({ lang }: { lang: Lang }) {
   const t = copy[lang];
   return (
-    <div className="table-scroll">
+    <div className="table-scroll bubble">
       <table className="oss-month">
         <thead>
           <tr>

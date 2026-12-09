@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { Bench, BenchRow } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
-import { PillTabs } from './pill-tabs';
+import { Segmented } from './segmented';
+import { badge } from '@/lib/skin';
 import { CorpusButton, CorpusLink } from './corpus-link';
 
 type Entry = { label: string; setup: string; s: number; ours: boolean; same: boolean; base?: number };
@@ -70,24 +71,24 @@ export function RankedChart({ bench, lang, limit = 15 }: { bench: Bench; lang: L
   const width = (s: number) => `max(4px, ${(s / max) * 100}%)`;
   const factor = (e: Entry) => (e.same && sameOurs ? e.s / sameOurs : null);
   return (
-    <figure className="ranked-chart">
+    <figure className="ranked-chart bubble">
       <figcaption>
         <span className="ranked-title">{t.title(<CorpusLink refs={bench.refs} id={corpus.id} lang={lang}>{corpus.name}</CorpusLink>)}</span>
         <span className="ranked-note">{t.note}</span>
       </figcaption>
       {usable.length > 1 ? (
-        <PillTabs label={t.corpus} value={corpus.id} options={usable.map((c) => c.id)} names={Object.fromEntries(usable.map((c) => [c.id, c.name]))} onChange={setCorpusId} mono />
+        <Segmented label={t.corpus} value={corpus.id} options={usable.map((c) => c.id)} names={Object.fromEntries(usable.map((c) => [c.id, c.name]))} onChange={setCorpusId} mono />
       ) : null}
       <CorpusButton refs={bench.refs} id={corpus.id} lang={lang} />
       <ol className="ranked-rows">
         {ranked.map((e, i) => (
-          <li key={`${e.label}-${e.setup}`} data-ours={e.ours || undefined}>
+          <li key={`${e.label}-${e.setup}`} className="bubble" data-ours={e.ours || undefined}>
             <span className="ranked-rank">{i + 1}</span>
             <span className="ranked-tool">
               <span className="ranked-name">{e.label}</span>
               <span className="ranked-setup">
                 {e.setup}
-                {e.same ? <span className="same-mark">{t.same}</span> : null}
+                {e.same ? <span className={`${badge('available')} same-mark`}>{t.same}</span> : null}
               </span>
             </span>
             <span className="ranked-track">

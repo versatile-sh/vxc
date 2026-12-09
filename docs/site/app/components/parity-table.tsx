@@ -3,6 +3,7 @@ import { proven, type Verdict } from '@/lib/bench-model';
 import type { Refs } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
 import { CorpusLink } from './corpus-link';
+import { badge } from '@/lib/skin';
 
 type Copy = { tool: string; peer: string; on: string; proof: string; partial: string };
 
@@ -11,7 +12,7 @@ export function ParityTable({ verdicts, refs, lang, t }: { verdicts: Verdict[]; 
   const rows = verdicts.filter(proven);
   if (!rows.length) return null;
   return (
-    <div className="parity-frame">
+    <div className="parity-frame bubble">
       <table className="parity-table">
         <thead>
           <tr>
@@ -26,7 +27,7 @@ export function ParityTable({ verdicts, refs, lang, t }: { verdicts: Verdict[]; 
             <tr key={`${v.tool}-${v.peer}`}>
               <th scope="row">
                 {v.tool}
-                {v.status === 'partial' ? <span className="parity-partial">{t.partial}</span> : null}
+                {v.status === 'partial' ? <span className={`${badge('planned')} parity-partial`}>{t.partial}</span> : null}
               </th>
               <td>
                 {v.peer}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { button } from '@/lib/skin';
 
 /** A command with its copy button; typed, it types itself in once when the page opens, after the hero headline, as versatile.sh's hero bar does. */
 export function CopyCommand({ command, label, done, typed = false }: { command: string; label: string; done: string; typed?: boolean }) {
@@ -10,7 +11,7 @@ export function CopyCommand({ command, label, done, typed = false }: { command: 
     });
   };
   return (
-    <div className="command">
+    <div className="command bubble">
       <code>
         <span className="prompt" aria-hidden="true">
           ${' '}
@@ -31,7 +32,7 @@ export function CopyCommand({ command, label, done, typed = false }: { command: 
           command
         )}
       </code>
-      <button type="button" onClick={copy} data-copied={copied || undefined}>
+      <button type="button" className={button({ variant: 'quiet', size: 'sm' })} onClick={copy} data-copied={copied || undefined}>
         <span className="idle">{label}</span>
         <span className="done" aria-live="polite">
           {copied ? done : ''}

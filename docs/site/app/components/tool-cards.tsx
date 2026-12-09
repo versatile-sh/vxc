@@ -3,6 +3,7 @@ import { ArrowRight, ExternalLink } from 'lucide-react';
 import { proven, type Verdict } from '@/lib/bench-model';
 import { opensInNewTab } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
+import { badge } from '@/lib/skin';
 
 type Tool = { id: string; name: string; what: string; href: string };
 type Family = { id: string; name: string; what: string; href: string; preview: boolean };
@@ -60,7 +61,7 @@ export function ToolCards({ tools, family, verdicts, lang, p, t }: { tools: Tool
           <>
             <span className="tool-small-name">
               {item.name}
-              {item.preview ? <span className="status-badge">{t.preview}</span> : null}
+              {item.preview ? <span className={`${badge('planned')} status-badge`}>{t.preview}</span> : null}
             </span>
             <span className="tool-text">{item.what}</span>
             {internal ? null : <ExternalLink className="corpus-link-icon" aria-hidden="true" />}
