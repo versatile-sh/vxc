@@ -110,7 +110,7 @@ type verdict struct {
 	facts    int
 	hosted   []string
 	diffs    []string
-	seen     map[string]bool
+	seen     map[string]map[string]int
 }
 
 func (v *verdict) count(facts int) {
@@ -119,25 +119,34 @@ func (v *verdict) count(facts int) {
 	v.facts += facts
 }
 
-func (v *verdict) add(hosted, diffs []string) {
+func (v *verdict) add(pkg string, hosted, diffs []string) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	fresh := v.unseen(pkg, hosted)
+	v.compared += len(fresh)
+	v.hosted = append(v.hosted, fresh...)
+	v.diffs = append(v.diffs, v.unseen(pkg, diffs)...)
+}
+
+func (v *verdict) unseen(pkg string, list []string) []string {
 	if v.seen == nil {
-		v.seen = map[string]bool{}
+		v.seen = map[string]map[string]int{}
 	}
-	for _, h := range hosted {
-		if !v.seen[h] {
-			v.seen[h] = true
-			v.compared++
-			v.hosted = append(v.hosted, h)
+	if v.seen[pkg] == nil {
+		v.seen[pkg] = map[string]int{}
+	}
+	now := map[string]int{}
+	var out []string
+	for _, s := range list {
+		now[s]++
+		if now[s] > v.seen[pkg][s] {
+			out = append(out, s)
 		}
 	}
-	for _, d := range diffs {
-		if !v.seen["\x00"+d] {
-			v.seen["\x00"+d] = true
-			v.diffs = append(v.diffs, d)
-		}
+	for s, n := range now {
+		v.seen[pkg][s] = max(v.seen[pkg][s], n)
 	}
+	return out
 }
 
 func oracle(p pair, v *verdict) typed.Analyzer {
@@ -183,7 +192,7 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 				}
 				v.count(len(theirs))
 			}
-			v.add(a, diffs)
+			v.add(pass.Pkg.Path(), a, diffs)
 			for _, d := range theirs {
 				pass.Report(d)
 			}
