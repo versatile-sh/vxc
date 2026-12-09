@@ -23,3 +23,6 @@ func WatchGoTest(ctx context.Context) (context.Context, func() []string) {
 		return append([]string(nil), l.reasons...)
 	}
 }
+
+// Test2jsonStarts counts the test2json processes the runs of this process have started.
+func Test2jsonStarts() int64 { return test2jsonStarts.Load() }

@@ -45,6 +45,17 @@ type outcome struct {
 	buildFailed bool
 }
 
+func moduleRoot(dir string) string {
+	for d := dir; ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, "go.mod")); err == nil {
+			return d
+		}
+		if filepath.Dir(d) == d {
+			return ""
+		}
+	}
+}
+
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
 	"GOEXPERIMENT", "GOFLAGS", "CGO_ENABLED", "CC", "CXX", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS"}
 
@@ -94,7 +105,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	store := o.results()
 	keys, links := resultKeys(rf, ld, pkgs)
-	spawners := resultcache.Spawners(ld.res.Packages)
+	spawners := spawnersOf(o, ld.res.Packages)
 	spawns, sp := treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
 	pr := &printer{w: stdout, errw: stderr, merge: merge, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
 	hits := make([]outcome, len(pkgs))
@@ -155,7 +166,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	if len(missed) > 0 {
 		done := func(p *load.Package, r outcome) { pr.done(at[p], r) }
-		if err := runMissed(ctx, test2jsonTool(ctx, o.cacheRoot(), ld.env), dir, o, ld, store, cost.Open(o.cache, store.Root), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, ldflags, done, pr, stderr); err != nil {
+		if err := runMissed(ctx, newJSONConv(ctx, o.cacheRoot(), ld.env), dir, o, ld, store, cost.Open(o.cache, store.Root), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, ldflags, done, pr, stderr); err != nil {
 			vetWait.Wait()
 			o.vetting.finish()
 			fmt.Fprintln(stderr, "vxtest:", err)
@@ -203,6 +214,13 @@ func (p *printer) Write(b []byte) (int, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.w.Write(b)
+}
+
+func spawnersOf(o options, pkgs []*load.Package) map[string]bool {
+	if !o.strictSpawn {
+		return map[string]bool{}
+	}
+	return resultcache.Spawners(pkgs)
 }
 
 func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache.Key, ld loaded, spawns map[string]bool) (map[string]bool, tracing) {
@@ -353,8 +371,8 @@ func cachedEvents(output []byte, pkg string) []byte {
 	return slices.Concat(output[:from], []byte("(cached)"), output[from+n:])
 }
 
-func runMissed(ctx context.Context, conv func() (string, error), dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), out, stderr io.Writer) error {
-	go func() { _, _ = conv() }()
+func runMissed(ctx context.Context, conv jsonConv, dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), out, stderr io.Writer) error {
+	conv.prefetch()
 	kept := o.binaries()
 	anchored := sync.OnceValue(func() anchors { return newAnchors(reachable(testMains(ld.res.Packages, missed))) })
 	bins, err := kept.scratch()
@@ -382,7 +400,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		y, _ := book.Get(b.ImportPath)
 		return cmp.Compare(y.Seconds, x.Seconds)
 	})
-	nr := nativeRun{gate: make(chan struct{}, max(1, rf.workers)), objs: o.objects(rf.goCache), env: o.cacheProgEnv(), cwd: rf.workDir, fails: &compileFails{}}
+	nr := nativeRun{gate: make(chan struct{}, max(1, rf.workers)), objs: o.objects(rf.goCache), env: o.cacheProgEnv(), cwd: rf.workDir, fails: &compileFails{}, known: ld.env, root: moduleRoot(ld.dir)}
 	go func() {
 		defer close(ready)
 		var wg sync.WaitGroup
@@ -570,7 +588,7 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-func runOne(ctx context.Context, conv func() (string, error), store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
+func runOne(ctx context.Context, conv jsonConv, store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
 	key, keyed := keys[p.ImportPath]
 	if run, narrowed := rf.runs[p.ImportPath]; narrowed {
 		rf.test = append(slices.Clone(rf.test), "-test.run="+run)
@@ -587,7 +605,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		}
 	}
 	logf := bin + ".log"
-	convPath, err := conv()
+	err := conv.ready()
 	if err != nil {
 		return outcome{output: []byte(err.Error() + "\n"), summary: "FAIL\t" + p.ImportPath + "\t[test2json]", failed: true}
 	}
@@ -647,7 +665,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	for {
 		out.Reset()
 		start = time.Now()
-		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, rf.cover, rf.streams(), &out, run, plain, killNote)
+		cmd, runErr = converted(conv.starter(ctx, p.ImportPath), newCmd, p.ImportPath, rf.cover, rf.streams(), &out, run, plain, killNote)
 		if runErr == nil || !traced || spawned.Complete {
 			break
 		}
@@ -728,13 +746,9 @@ func observe(quiet *bool) func(*exec.Cmd) error {
 	}
 }
 
-func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, cover, streamed bool, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
-	in, err := conv.StdinPipe()
+func converted(open startConv, newCmd func() *exec.Cmd, pkg string, cover, streamed bool, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
+	in, finish, err := open(out)
 	if err != nil {
-		return nil, err
-	}
-	conv.Stdout, conv.Stderr = out, out
-	if err := conv.Start(); err != nil {
 		return nil, err
 	}
 	t := &tail{w: in}
@@ -769,8 +783,7 @@ func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, cover, strea
 		}
 		fmt.Fprintf(in, "ok  \t%s\t%.3fs%s%s\n", pkg, time.Since(start).Seconds(), t.coverage(), t.norun())
 	}
-	in.Close()
-	if err := conv.Wait(); err != nil && runErr == nil {
+	if err := finish(); err != nil && runErr == nil {
 		return cmd, err
 	}
 	return cmd, runErr

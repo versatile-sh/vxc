@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -22,9 +23,22 @@ type Batch struct {
 // Resolve runs go env, go list -export -deps over the union of the roots and go list -test once for pkgs, from dir;
 // it returns once the dependencies are listed; the -test answer, with go's own test archives, is awaited when used.
 func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs []Package) (*Batch, error) {
-	vals, err := goEnv(ctx, dir, env, toolEnv...)
-	if err != nil {
-		return nil, err
+	return ResolveWith(ctx, dir, env, nil, in, pkgs)
+}
+
+// ToolEnvKeys is the go env keys a native build reads; a caller that already holds their values passes them to ResolveWith.
+func ToolEnvKeys() []string { return slices.Clone(toolEnv) }
+
+// ResolveWith is Resolve using known, go env's values for every key of ToolEnvKeys, instead of running go env.
+func ResolveWith(ctx context.Context, dir string, env []string, known map[string]string, in Instrument, pkgs []Package) (*Batch, error) {
+	vals := known
+	if !slices.ContainsFunc(toolEnv, func(k string) bool { _, ok := known[k]; return !ok }) {
+		vals = maps.Clone(known)
+	} else {
+		var err error
+		if vals, err = goEnv(ctx, dir, env, toolEnv...); err != nil {
+			return nil, err
+		}
 	}
 	b := &Batch{env: vals, deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
 	var roots, tested []string

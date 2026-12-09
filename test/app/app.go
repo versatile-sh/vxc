@@ -22,6 +22,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/proc"
+	"github.com/versatile-sh/vxc/test/build"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/resultcache"
@@ -46,7 +47,7 @@ type options struct {
 	childAt                                                                                              float64
 	usageErr                                                                                             *bool
 	res                                                                                                  resources
-	noCache                                                                                              bool
+	noCache, strictSpawn                                                                                 bool
 	all, dry, explain                                                                                    bool
 	ignore                                                                                               globs
 	patterns, goFlags                                                                                    []string
@@ -288,6 +289,7 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 		return o, err
 	}
 	o.res.shard, o.res.shards = i, n
+	o.strictSpawn = os.Getenv("VXTEST_SPAWN") == "strict"
 	switch {
 	case o.res.memory != "auto" && !validSize(o.res.memory):
 		return o, fmt.Errorf("unknown -memory %q: auto, 0 or a size such as 8G", o.res.memory)
@@ -374,7 +376,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		store = &s
 	}
 	var recs map[string]cache.Key
-	spawns := resultcache.Spawners(ld.res.Packages)
+	spawns := spawnersOf(o, ld.res.Packages)
 	if store != nil {
 		rf := flagsFrom(ld.env, o.goFlags)
 		recs = recordKeys(rf, ld, ld.universe)
@@ -501,7 +503,7 @@ func resolveLinks(p string) string {
 	return p
 }
 
-var envKeys = append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE"}, saltEnv...)
+var envKeys = slices.Concat([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE"}, saltEnv, build.ToolEnvKeys())
 
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {
 	cmd := exec.CommandContext(ctx, "go", append([]string{"env", "-json"}, envKeys...)...)
