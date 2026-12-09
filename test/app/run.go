@@ -94,7 +94,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	store := o.results()
 	keys, links := resultKeys(rf, ld, pkgs)
-	spawners := resultcache.Spawners(ld.res.Packages)
+	spawners := spawnersOf(o, ld.res.Packages)
 	spawns, sp := treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
 	pr := &printer{w: stdout, errw: stderr, merge: merge, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
 	hits := make([]outcome, len(pkgs))
@@ -203,6 +203,13 @@ func (p *printer) Write(b []byte) (int, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.w.Write(b)
+}
+
+func spawnersOf(o options, pkgs []*load.Package) map[string]bool {
+	if !o.strictSpawn {
+		return map[string]bool{}
+	}
+	return resultcache.Spawners(pkgs)
 }
 
 func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache.Key, ld loaded, spawns map[string]bool) (map[string]bool, tracing) {
