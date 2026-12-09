@@ -82,7 +82,6 @@ func (t Table) extra(path string) Extra {
 	return e
 }
 
-
 // Probe is one way to change a point: the settings without it and with it; the point is live when golangci-lint's
 // output differs between the two.
 type Probe struct {
