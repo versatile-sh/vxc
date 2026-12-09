@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router';
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import { useSearchContext } from 'fumadocs-ui/contexts/search';
 import { SidebarTrigger } from 'fumadocs-ui/layouts/notebook/slots/sidebar';
-import { DiscordMark, GitHubMark, Logo } from '@/components/logo';
+import { BlueskyMark, DiscordMark, GitHubMark, Logo, XMark } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { org, repoUrl } from '@/lib/shared';
@@ -81,8 +81,14 @@ function NavLinks({ lang, onPick }: { lang: Lang; onPick?: () => void }) {
       <Link className="site-nav-link" data-active={active('/docs/guide/benchmarks')} to={`${p}/docs/guide/benchmarks`} onClick={onPick}>
         {t.nav.benchmarks}
       </Link>
-      <Link className="site-nav-link" data-active={active('/docs/guide/releases')} to={`${p}/docs/guide/releases`} onClick={onPick}>
-        {t.footer.changelog}
+      <Link className="site-nav-link" data-active={active('/resources')} to={`${p}/resources`} onClick={onPick}>
+        {t.nav.resources}
+      </Link>
+      <Link className="site-nav-link" data-active={active('/sponsor')} to={`${p}/sponsor`} onClick={onPick}>
+        {t.nav.sponsor}
+      </Link>
+      <Link className="site-nav-link" data-active={active('/playground')} to={`${p}/playground`} onClick={onPick}>
+        {t.nav.playground}
       </Link>
     </>
   );
@@ -108,15 +114,7 @@ export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> 
           <NavLinks lang={lang} />
         </nav>
         <div className="site-tools">
-          <button type="button" className="site-search" onClick={() => setOpenSearch(true)}>
-            <Search aria-hidden="true" />
-            <span>{w.search}</span>
-            <kbd>
-              <span className="key-mac">⌘</span>
-              <span className="key-other">Ctrl</span> K
-            </kbd>
-          </button>
-          <button type="button" className="site-icon site-search-icon" aria-label={w.search} onClick={() => setOpenSearch(true)}>
+          <button type="button" className="site-icon" aria-label={w.search} onClick={() => setOpenSearch(true)}>
             <Search aria-hidden="true" />
           </button>
           <a className="site-icon site-wide" href={org.discord} aria-label="Discord" title="Discord">
@@ -124,6 +122,12 @@ export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> 
           </a>
           <a className="site-icon site-wide" href={repoUrl} aria-label="GitHub" title="GitHub">
             <GitHubMark />
+          </a>
+          <a className="site-icon site-wide site-xl" href={org.x} aria-label="X" title="X">
+            <XMark />
+          </a>
+          <a className="site-icon site-wide site-xl" href={org.bluesky} aria-label="Bluesky" title="Bluesky">
+            <BlueskyMark />
           </a>
           <Link className="site-lang site-wide" to={otherLanguage(pathname, lang)} hrefLang={lang === 'en' ? 'pt-BR' : 'en'} aria-label={w.otherLabel} title={w.otherLabel}>
             {w.other}
@@ -144,6 +148,12 @@ export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> 
           </a>
           <a className="site-icon" href={repoUrl} aria-label="GitHub">
             <GitHubMark />
+          </a>
+          <a className="site-icon" href={org.x} aria-label="X">
+            <XMark />
+          </a>
+          <a className="site-icon" href={org.bluesky} aria-label="Bluesky">
+            <BlueskyMark />
           </a>
           <Link className="site-lang" to={otherLanguage(pathname, lang)} aria-label={w.otherLabel}>
             {w.other}

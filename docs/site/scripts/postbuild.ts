@@ -50,7 +50,8 @@ for (const p of pages) {
   const key = p.url.replace(/^\/pt-br/, "");
   pairs.set(key, (pairs.get(key) ?? new Set()).add(p.lang));
 }
-const entries = [["", new Set(["en", "pt-br"])] as const, ...pairs].flatMap(([path, langs]) =>
+const both = new Set(["en", "pt-br"]);
+const entries = [["", both] as const, ["/resources", both] as const, ["/sponsor", both] as const, ...pairs].flatMap(([path, langs]) =>
   [...langs].map((lang) => {
     const loc = `${site}${lang === "en" ? "" : "/pt-br"}${path}` || site;
     const alt = ["en", "pt-br"].map((l) => `<xhtml:link rel="alternate" hreflang="${l === "en" ? "en" : "pt-BR"}" href="${site}${l === "en" ? "" : "/pt-br"}${path}"/>`).join("");

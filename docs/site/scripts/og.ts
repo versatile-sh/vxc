@@ -34,27 +34,28 @@ const line = (face: ReturnType<typeof font>, text: string, x: number, y: number,
   });
   return d;
 };
-const b64 = (path: string) => readFileSync(join(here, path)).toString("base64");
 const word = /const WORDMARK = '([^']+)'/.exec(readFileSync(join(here, "../app/components/logo.tsx"), "utf8"))![1];
-const mascot = b64("../../assets/mascot/vx-platypus-hat-05.png");
+const hat = spawnSync("magick", [join(here, "../app/assets/mascot/vx-platypus-hat-3-dark.webp"), "png:-"], { maxBuffer: 16 * 1024 * 1024 });
+if (hat.status !== 0) throw new Error(String(hat.stderr));
+const mascot = hat.stdout.toString("base64");
 
 const cards = {
-  en: { lines: ["High-performance Go tools.", "Lint in milliseconds."], sub: "vxlint: 14x to 28x faster than golangci-lint on the same work" },
-  "pt-br": { lines: ["Ferramentas Go de alto desempenho.", "Lint em milissegundos."], sub: "vxlint: de 14x a 28x mais rápido que o golangci-lint no mesmo trabalho" },
+  en: { lines: ["High-performance Go tools.", "Lint and format. Same output."], sub: "The same findings as the tools you run today" },
+  "pt-br": { lines: ["Ferramentas Go de alto desempenho.", "Lint e formatação. Mesma saída."], sub: "Os mesmos achados das ferramentas que você usa hoje" },
 };
 
 for (const [lang, card] of Object.entries(cards)) {
-  const size = lang === "en" ? 76 : 64;
-  const l1 = line(roman, card.lines[0]!, 80, 330, size);
-  const l2 = line(italic, card.lines[1]!, 80, 330 + size * 1.02, size);
+  const size = lang === "en" ? 68 : 54;
+  const l1 = line(roman, card.lines[0]!, 80, 270, size);
+  const l2 = line(italic, card.lines[1]!, 80, 270 + size * 1.04, size);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
 <defs><pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" stroke="#f5f5f2" stroke-opacity="0.05"/></pattern></defs>
 <rect width="1200" height="630" fill="#0e1116"/><rect width="1200" height="630" fill="url(#grid)"/>
 <path transform="translate(80 132) scale(0.95)" d="${word}" fill="#f5f5f2"/>
 <path d="${l1}" fill="#f5f5f2"/><path d="${l2}" fill="#c6f432"/>
-<text x="80" y="${330 + size * 1.02 + 70}" font-family="Noto Sans" font-size="26" fill="#8a919c">${card.sub}</text>
+<text x="80" y="${270 + size * 1.04 + 64}" font-family="Noto Sans" font-size="26" fill="#8a919c">${card.sub}</text>
 <text x="80" y="560" font-family="Noto Sans" font-size="24" fill="#8a919c">vxc.versatile.sh · by versatile.sh</text>
-<image x="850" y="250" width="290" height="250" xlink:href="data:image/png;base64,${mascot}"/>
+<image x="900" y="370" width="256" height="256" xlink:href="data:image/png;base64,${mascot}"/>
 </svg>`;
   const svgPath = join(here, `../public/og/${lang}.svg`);
   writeFileSync(svgPath, svg);

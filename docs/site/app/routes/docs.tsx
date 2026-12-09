@@ -5,6 +5,7 @@ import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { docs, source, type Status } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
 import { DocsHeader } from '@/components/site-header';
+import { SiteFooter } from '@/components/site-footer';
 import { langOf, prefix } from '@/lib/i18n';
 import { docsTree, markPreview } from '@/lib/sections';
 import { previewTools } from '../../src/visibility';
@@ -115,8 +116,11 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   usePreloadPages(lang);
 
   return (
-    <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
-      <Content path={path} status={status} lang={lang} bench={bench} grid={grid} acceptance={acceptance} />
-    </DocsLayout>
+    <>
+      <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
+        <Content path={path} status={status} lang={lang} bench={bench} grid={grid} acceptance={acceptance} />
+      </DocsLayout>
+      <SiteFooter lang={lang} />
+    </>
   );
 }

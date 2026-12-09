@@ -1,5 +1,5 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useParams } from 'react-router';
-import { InputModality, LightSwitch, PageLight, PageTransitions, SmoothScroll } from '@/components/motion';
+import { InputModality, LightSwitch, PageLight, PageTransitions, AnchorScroll } from '@/components/motion';
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import type { Route } from './+types/root';
@@ -56,7 +56,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <>
-      <SmoothScroll />
+      <AnchorScroll />
       <PageTransitions />
       <InputModality />
       <LightSwitch />

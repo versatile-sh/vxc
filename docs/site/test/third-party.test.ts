@@ -7,7 +7,7 @@ const root = join(import.meta.dir, "..");
 test("the notice covers every production package that ships a licence file", () => {
   const text = thirdPartyLicences(root);
   const names = productionPackages(root).map((p) => p.name);
-  for (const name of ["react", "react-router", "zod", "lenis", "@fontsource/space-grotesk", "@fontsource/noto-sans"]) {
+  for (const name of ["react", "react-router", "zod", "@fontsource/space-grotesk", "@fontsource/noto-sans"]) {
     expect(names).toContain(name);
     expect(text).toContain(`${name} `);
   }
