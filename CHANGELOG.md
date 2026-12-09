@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- vxtest keys a spawner (a test binary that links `os/exec` or `plugin`) by the test log alone, as `go test` does, and no longer runs it under ptrace and seccomp; `VXTEST_SPAWN=strict` (default: unset) restores the tracer and the tree key, and `VXTEST_SPAWNTRACE=off` then keeps only the tree key; a file only a subprocess reads no longer invalidates the result, as in `go test`.
+
 ## [0.4.0] - 2026-11-27
 
 ### Changed
