@@ -1,9 +1,7 @@
 package typed
 
 import (
-	"bytes"
 	"context"
-	"encoding/gob"
 	"fmt"
 	"go/types"
 	"reflect"
@@ -262,17 +260,16 @@ func (s *factStore) encode() (factSet, error) {
 	})
 	out = slices.CompactFunc(out, func(a, b exported) bool { return a.head == b.head })
 	var set factSet
-	var b bytes.Buffer
-	enc := gob.NewEncoder(&b)
+	enc := newFactEncoder()
 	for _, e := range out {
 		set.Heads = append(set.Heads, e.head)
 		if hasFields(reflect.TypeOf(e.fact)) {
-			if err := enc.Encode(e.fact); err != nil {
+			if err := enc.encode(e.fact); err != nil {
 				return factSet{}, err
 			}
 		}
 	}
-	set.Stream = b.Bytes()
+	set.Stream = enc.b
 	return set, nil
 }
 
@@ -296,7 +293,11 @@ func (n *node) facts() map[factKey]analysis.Fact {
 		n.factsMap = map[factKey]analysis.Fact{}
 		path := n.pkg.Path()
 		set := n.factSet()
-		dec := gob.NewDecoder(bytes.NewReader(set.Stream))
+		dec, err := newFactDecoder(set.Stream)
+		if err != nil {
+			n.brokenFacts(fmt.Errorf("%s: facts: %w", n.pkg.ID, err))
+			return
+		}
 		for _, h := range set.Heads {
 			t, ok := n.g.factTypes[h.Analyzer+"\x00"+h.Type]
 			if !ok {
@@ -305,7 +306,7 @@ func (n *node) facts() map[factKey]analysis.Fact {
 			}
 			f := reflect.New(t.Elem()).Interface().(analysis.Fact)
 			if hasFields(t) {
-				if err := dec.Decode(f); err != nil {
+				if err := dec.decode(f); err != nil {
 					n.brokenFacts(fmt.Errorf("%s: facts: decode %s of %s: %w", n.pkg.ID, h.Type, h.Analyzer, err))
 					return
 				}
