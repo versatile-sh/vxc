@@ -38,11 +38,21 @@ export type Acceptance = {
 /** Whether every comparable repository finished ahead in a phase and metric: no ratio at or below 1, none slower beyond the noise band. */
 export const aheadOnAll = (s: Spread) => s.min > 1 && s.count.slower === 0;
 
-/** Whether the run proves vxlint ahead on every comparable repository in wall and CPU time, with empty caches and after an edit: the only claim the landing may make in words. */
+/** Whether no comparable repository is slower or at a ratio of 1 or below, in wall and CPU time, cold and after an edit: the only claim the landing may make in words. */
 export const provenAhead = (a: Acceptance) => a.comparable > 0 && (['cold', 'edit'] as const).every((p) => aheadOnAll(a.spread[p].wall) && aheadOnAll(a.spread[p].cpu));
 
 /** The counts a sentence about the run may name, so no number on the page is typed by hand. */
-export const runTokens = (a: Acceptance): Record<string, string> => ({ total: String(a.total), comparable: String(a.comparable), notTimed: String(a.total - a.comparable), peer: a.run.peer });
+export const runTokens = (a: Acceptance): Record<string, string> => {
+  const claimed = (['cold', 'edit'] as const).flatMap((p) => [a.spread[p].wall, a.spread[p].cpu]);
+  return {
+    total: String(a.total),
+    comparable: String(a.comparable),
+    notTimed: String(a.total - a.comparable),
+    peer: a.run.peer,
+    faster: String(Math.min(...claimed.map((s) => s.count.faster))),
+    unjudged: String(Math.max(...claimed.map((s) => s.count.unassessed))),
+  };
+};
 
 /** Fills each {name} of text from tokens; an unknown name stays as written, so a test can find it. */
 export const fill = (text: string, tokens: Record<string, string>) => text.replace(/\{(\w+)\}/g, (all, key: string) => tokens[key] ?? all);

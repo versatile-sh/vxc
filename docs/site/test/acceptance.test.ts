@@ -72,6 +72,15 @@ describe("provenAhead", () => {
 });
 
 describe("the landing copy of the run", () => {
+  test("names as faster only the repositories beyond the noise band, and counts the ones not judged, in wall and CPU time, cold and after an edit", () => {
+    const comparable = summary.repos.filter((r: { comparable: boolean }) => r.comparable);
+    const counts = (verdict: string) =>
+      (["cold", "edit"] as const).flatMap((p) => (["wall", "cpu"] as const).map((m) => comparable.filter((r: Record<string, { verdict: Record<string, string> }>) => r[p]!.verdict[m] === verdict).length));
+    expect(runTokens(run).faster).toBe(String(Math.min(...counts("vxc faster"))));
+    expect(runTokens(run).unjudged).toBe(String(Math.max(...counts("not assessed"))));
+    expect(Number(runTokens(run).faster) + Number(runTokens(run).unjudged)).toBe(run.comparable);
+  });
+
   test("names no number by hand: every placeholder is filled from the run", () => {
     for (const lang of ["en", "pt-br"] as const) {
       const t = ui[lang].acceptance;

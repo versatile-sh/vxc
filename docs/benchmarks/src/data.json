@@ -929,7 +929,7 @@
     "Linters",
     "115, of which 68 need types",
     "7 analyzers (v0.3.1)",
-    "115: 57 native and 58 hosted, plus vxc's own syntax rules",
+    "115: 57 native, 57 hosted and 1 partial, plus vxc's own syntax rules",
     "More native ports, each compared with the original on its test data"
    ],
    [
@@ -1618,7 +1618,7 @@
  "market": {
   "vxlint": {
    "title": "vxlint: the Go linter market",
-   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/peers.md, oxc.md, github-sweep.md, tool-inventory.md, market-orgs.md",
+   "notes": "the vxc team's desk research, not published",
    "accessed": "2026-11-21/22",
    "landscape": [
     {
@@ -1714,7 +1714,7 @@
     {
      "who": "Google",
      "uses": "Tricorder at code review (100+ analyzers, sharded, incremental); IDE budget under 1 s, ideally under 100 ms; Go internals not published.",
-     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+     "source": "the vxc team's desk research, not published"
     },
     {
      "who": "Uber",
@@ -1729,17 +1729,17 @@
     {
      "who": "CockroachDB",
      "uses": "Bazel nogo with 23 custom analyzers instead of golangci-lint.",
-     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+     "source": "the vxc team's desk research, not published"
     },
     {
      "who": "Tailscale",
      "uses": "5 golangci linters plus staticcheck sharded across 7 CI cells; comment: loading packages with a cold cache takes a while.",
-     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+     "source": "the vxc team's desk research, not published"
     },
     {
      "who": "Grafana, Docker, Istio, Cloudflare, Datadog, HashiCorp",
      "uses": "golangci-lint with 1 to 43 linters, timeouts of 5 to 30 min, only-new-issues baselines.",
-     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+     "source": "the vxc team's desk research, not published"
     }
    ],
    "borrow": [
@@ -1880,7 +1880,7 @@
   },
   "vxfmt": {
    "title": "vxfmt: the Go formatter market",
-   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/vxfmt-market.md",
+   "notes": "the vxc team's desk research, not published",
    "accessed": "2026-11-22",
    "landscape": [
     {
@@ -2190,7 +2190,7 @@
   },
   "vxtest": {
    "title": "vxtest: the fast Go test runner market",
-   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/vxtest-market.md, gvtest-scout.md, gvtest-selection.md",
+   "notes": "the vxc team's desk research, not published",
    "accessed": "2026-11-22",
    "landscape": [
     {
@@ -2507,7 +2507,7 @@
   }
  },
  "fmtPeers": {
-  "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/gvfmt-scout.md and gvfmt-scout-data/ (results.tsv, history.jsonl)",
+  "source": "the vxc team's peer measurements, not published",
   "measured": "2026-11-22",
   "machine": "AMD Ryzen 7 5700X, 48 GB RAM, Linux; 4 cores (taskset 0-3, GOMAXPROCS=4), nice 19, memory capped at 8 GB; one warm-up then five warm runs; cold runs with GOCACHE, the golangci-lint cache and XDG_CACHE_HOME deleted",
   "versions": "Go 1.27.3 (gofmt) · gofumpt v0.12.0 · goimports (x/tools v0.53.0) · gci v0.14.0 · golines v0.13.0 · golangci-lint 2.15.0",
@@ -3450,7 +3450,7 @@
    }
   ],
   "profile": {
-   "unbacked": "a CPU profile of the research-harness gvfmt-scout, not kept as a record; re-measure",
+   "unbacked": "a CPU profile of the formatter peer measurements, not kept as a record; re-measure",
    "tool": "goimports",
    "corpus": "prometheus",
    "wall_s": 3.05,

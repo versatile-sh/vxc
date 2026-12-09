@@ -70,9 +70,9 @@ const en: Strings = {
     gridLink: 'Benchmark grid',
   },
   acceptance: {
-    lines: ['{total} public repositories, their own config.', 'Faster on all {comparable} timed, cold and after an edit.'],
+    lines: ['{total} public repositories, their own config.', 'Faster on {faster} of {comparable}, slower on none.'],
     fallback: ['{total} public repositories, their own config.', 'Timed where the findings match.'],
-    lead: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are, and on every one vxlint used less wall and CPU time, with empty caches and after a one-file edit. The rerun row and the memory column show where it is not ahead.',
+    lead: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. With empty caches and after a one-file edit, vxlint used less wall and CPU time on {faster} of them beyond the noise band and more on none; the other {unjudged} ran on a toolchain with no noise band and are not judged. The rerun row and the memory column show where it is not ahead.',
     leadFallback: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. Each cell gives the median ratio and how the repositories split.',
   },
   savings: {
@@ -146,7 +146,7 @@ const en: Strings = {
       },
       {
         q: 'Why is it so much faster?',
-        a: 'A syntax rule needs one parsed file, not loaded packages. A run of the syntax rules never type-checks, so it never compiles a dependency, and it skips function bodies no rule reads. The typed analyzers run with -typed, or as golangci-lint's default set when no config file exists, and check packages one at a time against a persistent cache.',
+        a: "A syntax rule needs one parsed file, not loaded packages. A run of the syntax rules never type-checks, so it never compiles a dependency, and it skips function bodies no rule reads. The typed analyzers run with -typed, or as golangci-lint's default set when no config file exists, and check packages one at a time against a persistent cache.",
       },
       {
         q: 'How do I run it in CI?',
@@ -218,9 +218,9 @@ const ptBr: Strings = {
     method: 'Como é medido',
   },
   acceptance: {
-    lines: ['{total} repositórios públicos, com a própria config.', 'Mais rápido nos {comparable} medidos, a frio e após uma edição.'],
+    lines: ['{total} repositórios públicos, com a própria config.', 'Mais rápido em {faster} de {comparable}, mais lento em nenhum.'],
     fallback: ['{total} repositórios públicos, com a própria config.', 'Medidos onde os achados batem.'],
-    lead: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}, e em todos o vxlint gastou menos tempo de parede e de CPU, com caches vazios e depois de editar um arquivo. A linha da nova execução e a coluna de memória mostram onde ele não fica à frente.',
+    lead: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Com caches vazios e depois de editar um arquivo, o vxlint gastou menos tempo de parede e de CPU em {faster} deles além da faixa de ruído e mais em nenhum; os outros {unjudged} rodaram num toolchain sem faixa de ruído e não são julgados. A linha da nova execução e a coluna de memória mostram onde ele não fica à frente.',
     leadFallback: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Cada célula traz a razão mediana e como os repositórios se dividem.',
   },
   savings: {

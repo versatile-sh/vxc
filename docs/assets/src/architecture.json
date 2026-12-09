@@ -3,7 +3,7 @@
   "tag": "BLUEPRINT / REV 01",
   "subtitle": "Three Go tools on one parser, one loader, one worker pool and one cache",
   "catLabels": {"plan": "Stage", "store": "Shared"},
-  "alt": "vxc architecture. vxlint reads the Go files the go tool would build, parses each file once with vxc_parser, lazily for function bodies, runs the syntax rules on it, and merges the findings of the typed tier, which loads packages with kit/load and runs the analyzers one package at a time against a persistent cache, through levels and nolint directives into text, JSON or SARIF. vxfmt checks a stat and content cache and runs a single pass or the gofmt, gofumpt, goimports and gci chain, then writes the output. vxtest, in preview, takes the changed files from git, selects the packages whose tests they reach through the reverse import closure, schedules them longest first within a memory budget and runs go test with a result cache. All three share the parser, the loader, the worker pool and the content-addressed cache of the kit module.",
+  "alt": "vxc architecture. vxlint reads the Go files the go tool would build, parses each file once with vxc_parser, lazily for function bodies, runs the syntax rules on it, and merges the findings of the typed tier, which loads packages with kit/load and runs the analyzers one package at a time against a persistent cache, through levels and nolint directives into text, JSON or SARIF. vxfmt checks a stat and content cache and runs a single pass or the gofmt, gofumpt, goimports, gci and golines chain, then writes the output. vxtest, in preview, takes the changed files from git, selects the packages whose tests they reach through the reverse import closure, schedules them longest first within a memory budget and runs go test with a result cache. All three share the parser, the loader, the worker pool and the content-addressed cache of the kit module.",
   "rows": 5,
   "nodes": [
     {"id": "lf", "cat": "input", "title": "Go files", "sub": "source.Files, config", "at": [0, 0]},
@@ -52,6 +52,6 @@
   "cards": [
     {"cat": "plan", "title": "One parse per file", "lines": ["Syntax rules never wait for package loading", "Function bodies stay lazy until needed", "Same output on any worker count"]},
     {"cat": "store", "title": "Typed, one package at a time", "lines": ["Each package keyed by content, never time", "Early cutoff on the API fingerprint", "Local cache with an optional remote tier"]},
-    {"cat": "run", "title": "Byte-identical formatting", "lines": ["gofmt, gofumpt, goimports, gci in one pass", "Same bytes as each tool run alone", "No go command: modules read from disk"]}
+    {"cat": "run", "title": "Byte-identical formatting", "lines": ["gofmt, gofumpt, goimports, gci, golines", "One pass, same bytes as each tool alone", "No go command: modules read from disk"]}
   ]
 }
