@@ -111,6 +111,27 @@ func decodeEntry(raw []byte) (entry, bool) {
 	return e, !d.bad && len(d.b) == 0
 }
 
+func (r listRoots) encode() ([]byte, error) {
+	b := (&encoder{}).num(len(r.Roots))
+	for _, s := range r.Roots {
+		b.str(s)
+	}
+	return b.bytes()
+}
+
+func decodeListRoots(raw []byte) (listRoots, bool) {
+	d := &decoder{b: raw}
+	n := d.num()
+	if d.bad || n > len(d.b) {
+		return listRoots{}, false
+	}
+	r := listRoots{Roots: make([]string, n)}
+	for i := range r.Roots {
+		r.Roots[i] = d.str()
+	}
+	return r, !d.bad && len(d.b) == 0
+}
+
 func (s factSet) encode() ([]byte, error) {
 	b := (&encoder{}).num(len(s.Heads))
 	for _, h := range s.Heads {

@@ -11,8 +11,6 @@ import (
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
-
-	"github.com/versatile-sh/vxc/lint/typed/native/wrapcheck"
 )
 
 type resultNameMemo struct {
@@ -29,10 +27,10 @@ type resultNameFile struct {
 }
 
 func (n *node) installResultNames(pkg *types.Package, fset *token.FileSet) func() {
-	if !slices.ContainsFunc(n.run, func(a *analysis.Analyzer) bool { return a.Name == wrapcheck.Analyzer.Name }) {
+	if n.g.ext.ResultNames.Set == nil || !slices.ContainsFunc(n.run, func(a *analysis.Analyzer) bool { return a.Name == n.g.ext.ResultNames.Analyzer }) {
 		return func() {}
 	}
-	return wrapcheck.SetResultNames(pkg, func(fs *token.FileSet, fn *types.Func) bool { return n.compilerNamesResults(fs, fn) })
+	return n.g.ext.ResultNames.Set(pkg, func(fs *token.FileSet, fn *types.Func) bool { return n.compilerNamesResults(fs, fn) })
 }
 
 func (n *node) compilerNamesResults(fset *token.FileSet, fn *types.Func) bool {
@@ -151,7 +149,7 @@ func (n *node) renamedResults() map[string]bool {
 		_, _ = conf.Check(n.pkg.Path(), n.rv.fset, syntax, info)
 		isFunc := func(x ast.Expr) bool {
 			t := info.TypeOf(x)
-			return t != nil && wrapcheck.RangesOverFunc(t)
+			return t != nil && n.g.ext.ResultNames.RangesOverFunc(t)
 		}
 		for _, f := range syntax {
 			for _, decl := range f.Decls {

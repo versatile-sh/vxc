@@ -14,11 +14,11 @@ import (
 	"go/types"
 	"strconv"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/typeutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal/typeindex"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const Doc = `check format of addresses passed to net.Dial

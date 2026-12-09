@@ -21,6 +21,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/ctrlflow"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	vxir "github.com/versatile-sh/vxc/lint/typed/native/ir"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir/buildir"
 )
@@ -148,7 +149,7 @@ func upstreamFuncs(res any) []*upir.Function {
 }
 
 func irOracle(m irMode, v *irVerdict) typed.Analyzer {
-	return typed.Analyzer{Linter: "staticcheck", Analyzer: &analysis.Analyzer{
+	return typed.Analyzer{Linter: "staticcheck", Ext: full.Extension(), Analyzer: &analysis.Analyzer{
 		Name:     "irdump_" + strings.ReplaceAll(m.name, "-", "_"),
 		Doc:      "the IR of vxc's copy of go/ir, compared with the vendored upstream one, function by function",
 		Requires: []*analysis.Analyzer{upstreamBuildIR, buildir.Analyzer, ctrlflow.Analyzer},
