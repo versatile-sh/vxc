@@ -2,8 +2,10 @@ package typedhost
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"testing"
+	"time"
 )
 
 type fakeTimer struct {
