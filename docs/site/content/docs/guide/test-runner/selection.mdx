@@ -1,7 +1,7 @@
 ---
 title: "Selection"
 description: "Which packages vxtest selects for a change, and why: one class per changed file, conservative when unsure."
-status: coming-soon
+status: preview
 ---
 
 vxtest lists the files changed since the merge base of `--base` (default `origin/main`) and `HEAD`, or since `--since <rev>`, including staged, unstaged and untracked files. It loads the package graph with vxc's own loader, without `go list`, and selects every package that owns a changed file plus every package whose test binary imports one of those: through its own imports, its tests' imports, or its external `_test` package. When it is unsure, it selects more.
@@ -24,6 +24,7 @@ Each changed file gets a class, shown by `--explain` and in the JSON output.
 | Any file that is not a `.go` file, wherever it is | Also every package with tests and no complete record of what its last run read: no run with the result cache yet, a run with other flags, or a test binary that can start a process or load a plugin and did so in its last run | `unrecorded` |
 | A deleted file under a package that embeds files | That package too | `embed` |
 | Any other file outside every package: CI, config, docs, scripts | Only the tests above by default; `--outside all` runs every package | `outside` |
+| A file that `--ignore` matches | Nothing | `ignored` |
 | No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning | — |
 
 `--ignore 'docs/**'` drops a path from the change everywhere; it is repeatable and relative to the repository root. `-tags` after `--` also applies to the package graph.
@@ -39,7 +40,7 @@ vxtest --dry-run --explain         # each package and the file that selected it
 vxtest --dry-run --format json     # the same as JSON, every changed file with its class
 ```
 
-The JSON object holds `base`, `rev` and `result`: `all` (every package selected), `why` (the files that forced it), `selected` (each package with its `trigger` file and class), `total`, and `files` (every changed file with its class).
+The JSON object holds `base`, `rev`, `warning` (why vxtest fell back to every package, when it did), `cost` (the recorded run time of the selected packages and of all, with how many have a record) and `result`: `all` (every package selected), `why` (the files that forced it), `selected` (each package with its `trigger` file and class), `exec` (the packages selected because a test runs a process built from a changed `main` closure), `total`, and `files` (every changed file with its class). With `--granularity test` it also holds `granular`: `whole` (the packages that run every test, with the reason), `tests` (the tests to run in the others), `build` (the packages only compiled), `changed_decls` and, when narrowing was not applied, `skipped`.
 
 ## Why it selects more than it needs
 

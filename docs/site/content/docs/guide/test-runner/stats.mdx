@@ -1,10 +1,8 @@
 ---
 title: "Stats and phases"
 description: "Where a vxtest run spends its time: the phase line, the trace file, and per-package and per-test stats."
-status: coming-soon
+status: preview
 ---
-
-On `main`; ships in the next release.
 
 ## The phase line
 
@@ -16,7 +14,7 @@ Every run ends with one line on standard error: wall and CPU seconds of the whol
 vxtest --trace run.json
 ```
 
-`--trace FILE` writes the same per package as JSON and, next to it, `FILE.chrome.json` in the Chrome Trace Event format. Open it in ui.perfetto.dev or chrome://tracing: one row per worker, a bar per compile, link, vet or test action, idle gaps visible.
+`--trace FILE` writes the same per package as JSON and, next to it, the file with `.chrome.json` in place of `.json` (`run.chrome.json` for `run.json`) in the Chrome Trace Event format. Open it in ui.perfetto.dev or chrome://tracing: one row per worker, a bar per compile, link, vet or test action, idle gaps visible.
 
 ## vxtest stats
 

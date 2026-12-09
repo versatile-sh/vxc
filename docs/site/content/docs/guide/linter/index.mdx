@@ -23,16 +23,17 @@ It skips nested modules, `testdata`, `vendor`, and names that start with `.` or 
 
 ## What it checks
 
-[Nine rules](/docs/guide/linter/rules), each with a category:
+[18 rules](/docs/guide/linter/rules), each with a category:
 
 | Category | Rules |
 |---|---|
 | `suspicious` | `clock-seam`, `env-root` |
-| `style` | `doc-comment` |
-| `restriction` | `layout`, `no-init`, `forbid-call`, `deny-import` |
-| `pedantic` | `adr-ref`, `nolint-unused` |
+| `style` | `doc-comment`, `named-result`, `file-header`, `decl-groups` |
+| `restriction` | `layout`, `no-init`, `forbid-call`, `deny-import`, `import-policy` |
+| `pedantic` | `adr-ref`, `nolint-unused`, `blank-assign`, `max-line-length` |
+| `perf` | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 
-`no-init`, `forbid-call` and `deny-import` report the same findings as golangci-lint's `gochecknoinits`, `forbidigo` and `depguard`. With no configuration file every rule runs at `error`, except `nolint-unused`.
+`no-init`, `forbid-call` and `deny-import` report the same findings as golangci-lint's `gochecknoinits`, `forbidigo` and `depguard`. With a `.vxlint.yml` or `-rules`, every rule runs at `error` except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules. With no configuration file at all, vxlint runs golangci-lint's default set and none of its own rules: [Configuration](/docs/guide/linter/configuration).
 
 ## Features
 

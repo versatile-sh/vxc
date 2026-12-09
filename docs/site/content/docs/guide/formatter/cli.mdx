@@ -7,7 +7,7 @@ status: available
 ```
 vxfmt [flags] [path ...]
 vxfmt lsp [flags]
-vxfmt migrate [-write] [-force] [-format text|json] [dir]
+vxfmt migrate [-write] [-force] [-vxc] [-format text|json] [dir]
 vxfmt version
 ```
 
@@ -15,11 +15,11 @@ vxfmt version
 |---|---|
 | (no mode) | Print the formatted source of each file, as gofmt does |
 | `-l` | List the files whose formatting differs |
-| `-w` | Write the result to the file, atomically, keeping its mode; with `-l`, also list the files |
+| `-w` | Rewrite the file in place, in the same inode, keeping its mode, with a backup beside it that is removed on success; with `-l`, also list the files |
 | `-d` | Print a unified diff per file, in gofmt's format |
-| `-check` | List the files that differ; exit 1 when there is one |
-| `-config file` | Use this `.vxfmt.yml` (default: the nearest one up from the current directory) |
-| `-no-config` | Ignore any `.vxfmt.yml` and run plain gofmt |
+| `-check` | List the files that differ; exit 1 when there is one. It cannot be combined with `-l`, `-w` or `-d` |
+| `-config file` | Use this `.vxfmt.yml`, or the `fmt:` section of this `vxc.yml` (default: the `fmt:` section of the nearest `vxc.yml`, else the nearest `.vxfmt.yml`, up from the current directory) |
+| `-no-config` | Ignore `vxc.yml` and any `.vxfmt.yml` and run plain gofmt |
 | `-enable list` | Comma-separated formatters to run, replacing the config's list |
 | `-no-cache` | Do not read or write the cache |
 | `-cache-dir dir` | Cache directory (default `$VXFMT_CACHE`, else the user cache directory) |
@@ -35,7 +35,7 @@ vxfmt version
 
 With no path, vxfmt formats standard input and accepts a program fragment; `-w` is refused there. `-lines` takes one file or standard input, never several files or a directory. `-check` with no path checks the current directory, unless `-stdin-filename` or `-lines` is set, which keep it on standard input.
 
-`vxfmt lsp` runs the [language server](/docs/guide/formatter/editors#language-server) and takes the same flags as a run.
+`vxfmt lsp` runs the [language server](/docs/guide/formatter/editors#language-server) and takes the same flags as a run. `vxfmt migrate` takes `-write`, `-force`, `-format text|json` and `-vxc`, which writes the config as the `fmt:` section of `vxc.yml` instead of `.vxfmt.yml`; `-force` replaces an existing file or section.
 
 ## Exit codes
 

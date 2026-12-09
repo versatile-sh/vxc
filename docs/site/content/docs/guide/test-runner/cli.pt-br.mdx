@@ -1,7 +1,7 @@
 ---
 title: "Referência da CLI"
 description: "Todos os comandos e flags do vxtest, com os códigos de saída e as variáveis de ambiente."
-status: coming-soon
+status: preview
 ---
 
 {/* i18n-meta:357494034ea6 */}
@@ -50,23 +50,23 @@ vxtest -version
 | `-no-cache` | Roda todos os testes de novo pelo caminho do próprio vxtest, sem ler nem gravar cache de resultados; ao contrário do `go test`, que ainda serve `(cached)` do cache de testes do Go, nada sai do cache |
 | `-remote url` | Cache remoto para as saídas de build do go e os resultados de teste: `http(s)://host/path` ou `s3://bucket/prefix` |
 
-{/* i18n-section:3cc25bdc4ae9 */}
+{/* i18n-section:b3241875b850 */}
 
 ## Recursos
 
 | Flag | Faz |
 |---|---|
 | `-procs n` | Binários de teste rodando ao mesmo tempo, o `-p` do go test (padrão `-p`, senão `-cpus`) |
-| `-threads n` | `GOMAXPROCS` dentro de cada binário de teste |
-| `-cpus n` | Núcleos para a execução inteira: limita `-procs` vezes `-threads` |
+| `-threads n` | `GOMAXPROCS` dentro de cada binário de teste (padrão: inalterado, ou `-cpus` dividido por `-procs`) |
+| `-cpus n` | Núcleos para a execução inteira: limita `-procs` vezes `-threads` (padrão: todos os núcleos, ou a contagem de `-cpuset`) |
 | `-cpuset list` | CPUs em que o vxtest, o go e os binários de teste podem rodar, como `0-3,8` (Linux) |
 | `-memory size` | Orçamento de memória dos binários de teste rodando ao mesmo tempo: `auto` (padrão), `0`, ou um tamanho como `512M` ou `8G` |
 | `-nice n` | Niceness de agendamento da execução (Linux) |
 | `-shard i/n` | Roda só o shard `i` de `n`, balanceado pelo tempo de execução registrado |
-| `-vet on\|off\|auto` | O vet do go test (padrão `on`) |
+| `-vet on\|off\|auto` | O vet do go test: `on` (padrão) o deixa como está, `off` o desliga, `auto` tira os analisadores que a lista `typed:` da configuração do vxlint já roda, veja [Controles de recursos](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Grava as fases da execução por pacote em JSON nesse arquivo |
 
-As flags aceitam um traço ou dois. A v0.3.0 tem as flags de seleção; as outras saem na próxima versão.
+As flags aceitam um traço ou dois.
 
 {/* i18n-section:dffa76d27897 */}
 
@@ -99,7 +99,7 @@ A precedência de toda ferramenta do vxc: [Um arquivo para a suíte](/docs/guide
 | `VXTEST_CACHE` | Muda o lugar do cache de resultados, como `-cache`; um caminho absoluto, como o Go exige do `GOCACHE` |
 | `VXTEST_REMOTE` | Define o cache remoto, como `-remote` |
 
-{/* i18n-section:174980b5bce7 */}
+{/* i18n-section:60339e5b5c96 */}
 
 ## Códigos de saída
 
@@ -107,4 +107,4 @@ A precedência de toda ferramenta do vxc: [Um arquivo para a suíte](/docs/guide
 |---|---|
 | 0 | Nada selecionado, ou o `go test` passou |
 | O código do `go test` | Nos outros casos: 1 quando um teste ou um build falha |
-| 2 | Uma flag inválida do vxtest |
+| 2 | Uma flag inválida do vxtest, um arquivo de configuração inválido ou outro erro de preparação |

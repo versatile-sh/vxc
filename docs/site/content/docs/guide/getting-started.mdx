@@ -95,6 +95,8 @@ cd your-module
 vxlint
 ```
 
+The output below is from the example module of this guide, which has a `.vxlint.yml` that holds `rules: {}`. In a module with no config file, `vxlint` runs golangci-lint's default set and none of vxlint's own rules: [Configuration](/docs/guide/linter/configuration).
+
 vxlint lints the current folder and every package below it, as `go list ./...` would see them, under the build constraints of your platform. Each finding is one line on standard output, and the totals go to standard error. In an example module:
 
 ```text
@@ -107,7 +109,7 @@ internal/store/store.go:23:37: time.Now: read time through the injected clock po
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
 internal/store/store.go:31:6: exported Save has no doc comment
 internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 ```
 
 ## Read the exit status
@@ -116,7 +118,7 @@ files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 |---|---|
 | 0 | No finding of severity `error` |
 | 1 | At least one `error` finding |
-| 2 | A failure: a bad flag, a bad `.vxlint.yml`, or a file that cannot be read |
+| 2 | A failure: a bad flag, a bad config file, or a file that cannot be read |
 | 3, 4, 5, 7 | As golangci-lint 2.15.0: a bad `.golangci.yml`, a timeout, no Go file to lint, a package that does not load |
 
 Details: [Exit codes](/docs/guide/linter/exit-codes).

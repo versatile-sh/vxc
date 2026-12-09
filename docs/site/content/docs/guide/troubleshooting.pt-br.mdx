@@ -5,7 +5,7 @@ description: "As falhas que o vxlint e o vxfmt reportam, o que significam, como 
 
 {/* i18n-meta:10edba3791c4 */}
 
-{/* i18n-section:40a668f36235 */}
+{/* i18n-section:e7c59e481ffb */}
 
 ## Código de saída 2
 
@@ -15,9 +15,14 @@ Uma falha, qualquer que seja o número de achados. A saída de erro informa a ca
 |---|---|
 | `.vxlint.yml:<line>: ...` | Uma chave, id de regra ou nível desconhecido, um glob ou expressão regular inválido, ou um override sem `files`. Corrija essa linha; o [schema](/docs/guide/linter/config-file-reference) detecta esses casos no editor |
 | `file:line:col: ...` | Um arquivo que não pode ser lido. Uma linha `//go:build` malformada faz o arquivo dela falhar. Um arquivo que não faz parse é um achado `typecheck` na saída padrão (código 1), não um erro |
-| sem módulo / sem arquivo Go | Execute de dentro de um módulo, ou passe a pasta dele. Uma raiz só de `go.work` não é um módulo |
-| todos os arquivos excluídos por restrições de build | Defina `-tags` ou `GOOS`/`GOARCH` para a plataforma para a qual os arquivos são feitos |
+| sem módulo | Execute de dentro de um módulo, ou passe a pasta dele. Uma raiz só de `go.work` não é um módulo |
 | `-config` e `-no-config` | Informe apenas um deles |
+
+{/* i18n-section:4ddf11ea9f29 */}
+
+## Código de saída 5
+
+Nenhum arquivo Go para analisar: nenhum sob o diretório, ou todos excluídos por restrições de build. Com uma configuração do vxlint, a saída de erro diz `no Go files to lint under <dir>: all N are excluded by build constraints (see -tags)`; sem nenhuma, traz a linha do golangci-lint. Defina `-tags` ou `GOOS`/`GOARCH` para a plataforma para a qual os arquivos são feitos, ou passe a pasta que os contém. [Códigos de saída](/docs/guide/linter/exit-codes).
 
 {/* i18n-section:378733747924 */}
 
@@ -25,11 +30,11 @@ Uma falha, qualquer que seja o número de achados. A saída de erro informa a ca
 
 `errors=` na linha de totais conta arquivos que falharam ao carregar. Achados de nível `error` são contados em `findings=`, e qualquer um deles faz o código de saída ser 1. Veja [Códigos de saída](/docs/guide/linter/exit-codes#the-totals-line).
 
-{/* i18n-section:606504959577 */}
+{/* i18n-section:53738ab66578 */}
 
-## Um erro de sintaxe não foi reportado
+## Um erro de sintaxe não é reportado
 
-Sem `-full-parse`, o vxlint pula os corpos de função que nenhuma regra lê, então um erro de sintaxe dentro de um deles não é reportado. Use `-full-parse` no CI: [CI](/docs/guide/linter/ci).
+O vxlint reporta um erro de sintaxe dentro de um corpo de função com ou sem `-full-parse`, como um achado `typecheck`, e sai com 1. Se nenhum aparece, o arquivo está excluído ou uma restrição de build o pula: [Arquivos ignorados](/docs/guide/linter/ignore-files).
 
 {/* i18n-section:7519dd748b8e */}
 
