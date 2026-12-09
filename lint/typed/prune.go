@@ -5,16 +5,19 @@ import (
 	"go/types"
 	"slices"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 )
 
 type factSource func(syntax []*ast.File, info *types.Info) bool
 
-var factSources = map[string]factSource{
-	"printf": declaresAnyVariadic,
-	"inline": hasFixDirective,
-}
+var factSources = sync.OnceValue(func() map[string]factSource {
+	return map[string]factSource{
+		"printf": declaresAnyVariadic,
+		"inline": hasFixDirective,
+	}
+})
 
 func declaresAnyVariadic(syntax []*ast.File, info *types.Info) bool {
 	found := false
@@ -81,7 +84,7 @@ func hasFixDirective(syntax []*ast.File, _ *types.Info) bool {
 func (n *node) pruneRun(syntax []*ast.File, info *types.Info) []*analysis.Analyzer {
 	var dropped map[*analysis.Analyzer]bool
 	for _, a := range n.run {
-		src, ok := factSources[a.Name]
+		src, ok := factSources()[a.Name]
 		if !ok || len(a.FactTypes) == 0 || n.reports[a] || src(syntax, info) {
 			continue
 		}

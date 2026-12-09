@@ -36,6 +36,7 @@ const (
 	cldExited  = 1
 	cldKilled  = 2
 	cldDumped  = 3
+	cldTrapped = 4
 	maxPath    = 4096
 	chunk      = 512
 	ptraceOpts = unix.PTRACE_O_TRACESECCOMP | unix.PTRACE_O_TRACEFORK | unix.PTRACE_O_TRACEVFORK | unix.PTRACE_O_TRACECLONE | unix.PTRACE_O_TRACEEXEC | unix.PTRACE_O_EXITKILL
@@ -266,7 +267,7 @@ func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- 
 
 func (t *tracer) serve(pid, tid int) {
 	for {
-		p, code, err := peek()
+		p, code, err := peek(unix.P_ALL, 0, 0)
 		switch {
 		case errors.Is(err, unix.EINTR):
 			continue
@@ -276,20 +277,78 @@ func (t *tracer) serve(pid, tid int) {
 			t.fail(pid)
 			return
 		}
-		exited := code == cldExited || code == cldKilled || code == cldDumped
-		if exited && (p == pid || p == tid) {
-			return
-		}
-		var ws unix.WaitStatus
-		if _, err := unix.Wait4(p, &ws, unix.WALL, nil); err != nil {
-			if err != unix.EINTR {
-				t.fail(pid)
+		if t.foreign(p, code, pid, tid) {
+			done, moved := t.pollKnown(pid, tid)
+			if done {
 				return
+			}
+			if !moved {
+				time.Sleep(drainTick)
 			}
 			continue
 		}
-		t.handle(p, ws)
+		if t.event(p, code, pid, tid) {
+			return
+		}
 	}
+}
+
+func (t *tracer) foreign(p int, code int32, pid, tid int) bool {
+	_, known := t.live[p]
+	return !known && p != pid && p != tid && code != cldTrapped && !tracedHere(p)
+}
+
+func tracedHere(p int) bool {
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(p) + "/status")
+	if err != nil {
+		return false
+	}
+	_, rest, ok := strings.Cut(string(b), "\nTracerPid:")
+	if !ok {
+		return false
+	}
+	field, _, _ := strings.Cut(rest, "\n")
+	return strings.TrimSpace(field) == strconv.Itoa(unix.Gettid())
+}
+
+func (t *tracer) pollKnown(pid, tid int) (done, moved bool) {
+	for _, x := range []int{pid, tid} {
+		if p, code, err := peek(unix.P_PID, x, unix.WNOHANG); err == nil && p != 0 {
+			return t.event(p, code, pid, tid), true
+		}
+	}
+	for x := range t.live {
+		p, code, err := peek(unix.P_PID, x, unix.WNOHANG)
+		switch {
+		case errors.Is(err, unix.ECHILD):
+			delete(t.live, x)
+			continue
+		case err != nil || p == 0:
+			continue
+		}
+		return t.event(p, code, pid, tid), true
+	}
+	return false, false
+}
+
+func (t *tracer) event(p int, code int32, pid, tid int) bool {
+	exited := code == cldExited || code == cldKilled || code == cldDumped
+	if exited && (p == pid || p == tid) {
+		return true
+	}
+	var ws unix.WaitStatus
+	for {
+		_, err := unix.Wait4(p, &ws, unix.WALL, nil)
+		if err == nil {
+			break
+		}
+		if err != unix.EINTR {
+			t.fail(pid)
+			return true
+		}
+	}
+	t.handle(p, ws)
+	return false
 }
 
 func (t *tracer) fail(pid int) {
@@ -329,9 +388,9 @@ func (t *tracer) reap() {
 	}
 }
 
-func peek() (pid int, code int32, err error) {
+func peek(idtype, id, flags int) (pid int, code int32, err error) {
 	var si [128]byte
-	_, _, e := unix.Syscall6(unix.SYS_WAITID, unix.P_ALL, 0, uintptr(unsafe.Pointer(&si[0])), unix.WEXITED|unix.WSTOPPED|unix.WNOWAIT|unix.WALL|unix.WNOTHREAD, 0, 0)
+	_, _, e := unix.Syscall6(unix.SYS_WAITID, uintptr(idtype), uintptr(id), uintptr(unsafe.Pointer(&si[0])), uintptr(unix.WEXITED|unix.WSTOPPED|unix.WNOWAIT|unix.WALL|unix.WNOTHREAD|flags), 0, 0)
 	if e != 0 {
 		return 0, 0, e
 	}

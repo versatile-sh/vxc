@@ -55,7 +55,7 @@ func TestAStandardLibraryPackageIsCheckedAtTheToolchainVersion(t *testing.T) {
 			t.Errorf("toolchainVersion(%q, %q) = %q, want %q", tc.toolchain, tc.built, got, tc.want)
 		}
 	}
-	n := &node{g: &graph{env: Env{GoVersion: runtime.Version()}}, pkg: &Package{Standard: true}}
+	n := &node{g: &graph{ext: hosted, env: Env{GoVersion: runtime.Version()}}, pkg: &Package{Standard: true}}
 	if got, want := n.goVersion(), release(runtime.Version()); got != want {
 		t.Errorf("goVersion of a standard library package = %q, want %q", got, want)
 	}
@@ -90,7 +90,7 @@ func TestOnlyADependencyThatNoRunReportsOnHasItsBodiesStripped(t *testing.T) {
 		"cgo":                 {&node{mode: modeFacts, pkg: &Package{DepOnly: true, CgoFiles: []string{"c.go"}, Module: &Module{Path: "m"}}}, false},
 		"no module":           {&node{mode: modeFacts, pkg: &Package{DepOnly: true}}, false},
 	} {
-		tc.n.g = &graph{}
+		tc.n.g = &graph{ext: hosted}
 		if got := tc.n.strippable(); got != tc.want {
 			t.Errorf("%s: strippable = %v, want %v", name, got, tc.want)
 		}

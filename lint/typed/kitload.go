@@ -13,6 +13,8 @@ type KitLoad struct {
 	Tags     []string
 	Environ  []string
 	CacheDir string
+	// BeforeStandardCgo, when set, runs before the standard-library cgo packages are preprocessed.
+	BeforeStandardCgo func(ctx context.Context)
 }
 
 // Load lists the packages of patterns in dir.
@@ -49,6 +51,9 @@ func (k KitLoad) ExportImports(ctx context.Context, dir string, paths []string) 
 
 // CompileStandard preprocesses standard-library cgo packages without asking Go for export data.
 func (k KitLoad) CompileStandard(ctx context.Context, dir string, paths []string, tests bool) (map[string][]string, error) {
+	if k.BeforeStandardCgo != nil {
+		k.BeforeStandardCgo(ctx)
+	}
 	return k.goList().CompileStandard(ctx, dir, paths, tests)
 }
 
