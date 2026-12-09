@@ -1,6 +1,6 @@
 export type ControlSize = 'xs' | 'sm' | 'md' | 'lg';
 
-type ButtonOptions = { variant?: 'primary' | 'accent' | 'secondary' | 'dashed' | 'quiet'; size?: ControlSize };
+type ButtonOptions = { variant?: 'primary' | 'accent' | 'secondary' | 'quiet'; size?: ControlSize };
 
 type BadgeTone = 'neutral' | 'planned' | 'available' | 'outline';
 

@@ -23,6 +23,7 @@ export function FooterWordmark() {
   useEffect(() => {
     const node = stage.current;
     if (!node) return;
+    if (node.getBoundingClientRect().top < window.innerHeight) return;
     node.dataset.state = 'armed';
     const observer = new IntersectionObserver(
       ([entry]) => {

@@ -16,7 +16,7 @@ type Steps = {
   report: string;
 };
 
-type Words = { steps: Steps; button: string; copied: string };
+type Words = { steps: Steps; button: string; copy: string; copied: string; more: string; less: string };
 
 /** The module path each tool installs from, the same ones the getting-started guide shows. */
 export const toolModules: Record<AgentTool, string> = {
@@ -27,7 +27,10 @@ export const toolModules: Record<AgentTool, string> = {
 const words: Record<Lang, Words> = {
   en: {
     button: 'Set up with your agent',
+    copy: 'Copy the prompt',
     copied: 'Copied: paste it into your agent',
+    more: 'Show the whole prompt',
+    less: 'Show less',
     steps: {
       title: {
         both: 'Set up vxlint and vxfmt in this repository.',
@@ -53,7 +56,10 @@ const words: Record<Lang, Words> = {
   },
   'pt-br': {
     button: 'Configurar com o seu agente',
+    copy: 'Copiar o prompt',
     copied: 'Copiado: cole no seu agente',
+    more: 'Mostrar o prompt inteiro',
+    less: 'Mostrar menos',
     steps: {
       title: {
         both: 'Configure o vxlint e o vxfmt neste repositório.',
@@ -98,10 +104,10 @@ export function agentPrompt(lang: Lang, scope: AgentScope = 'both'): string {
   return [steps.title[scope], '', ...items.map((item, index) => `${index + 1}. ${item}`), '', steps.report].join('\n');
 }
 
-/** The label of the button and the words it shows for two seconds after the copy. */
-export function agentPromptWords(lang: Lang): { button: string; copied: string } {
-  const { button, copied } = words[lang];
-  return { button, copied };
+/** The words of the prompt's controls: the label of the quiet link, the copy action of the install box, the announcement after a copy, and the toggle that shows the prompt whole or short. */
+export function agentPromptWords(lang: Lang): { button: string; copy: string; copied: string; more: string; less: string } {
+  const { button, copy, copied, more, less } = words[lang];
+  return { button, copy, copied, more, less };
 }
 
 const SCOPES: Record<string, AgentScope> = {

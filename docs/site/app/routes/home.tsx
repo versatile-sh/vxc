@@ -32,7 +32,6 @@ import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
 import { CorpusText } from '@/components/corpus-link';
 import { SectionBoundary } from '@/components/boundary';
-import { AgentPromptButton } from '@/components/agent-prompt';
 import { InstallTabs } from '@/components/install-tabs';
 import { DiscordMark, GitHubMark } from '@/components/logo';
 import { DrawnLine } from '@/components/drawn-line';
@@ -141,24 +140,19 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <p className="lead">
               <ToolText text={t.hero.lead} tools={tools} p={p} />
             </p>
-            <InstallTabs label={t.hero.install} tabs={t.hero.tabs} coming={t.hero.coming} copy={t.hero.copy} copied={t.hero.copied} />
-            <div className="hero-actions-group">
-              <div className="actions hero-actions">
-                <Link className={button({ variant: 'primary' })} to={`${p}/docs/guide/getting-started`}>
-                  {t.hero.start}
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-                <Link className={button({ variant: 'secondary' })} to={`${p}/docs/guide/benchmarks`}>
-                  {t.hero.numbers}
-                </Link>
-                <a className={button({ variant: 'quiet' })} href={repoUrl}>
-                  <GitHubMark />
-                  {t.hero.github}
-                </a>
-              </div>
-              <div className="hero-agent">
-                <AgentPromptButton lang={lang} />
-              </div>
+            <InstallTabs lang={lang} label={t.hero.install} tabs={t.hero.tabs} coming={t.hero.coming} copy={t.hero.copy} copied={t.hero.copied} />
+            <div className="actions hero-actions">
+              <Link className={button({ variant: 'accent' })} to={`${p}/docs/guide/getting-started`}>
+                {t.hero.start}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+              <Link className={button({ variant: 'secondary' })} to={`${p}/docs/guide/benchmarks`}>
+                {t.hero.numbers}
+              </Link>
+              <a className={button({ variant: 'quiet' })} href={repoUrl}>
+                <GitHubMark />
+                {t.hero.github}
+              </a>
             </div>
             <p className="note">{withGo(t.hero.note)}</p>
           </div>
