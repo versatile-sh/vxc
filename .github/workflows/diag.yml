@@ -28,5 +28,4 @@ jobs:
         run: |
           cd lint && mise exec -- go test -count=1 -v -timeout 35m -run TestPortedChecksMatchTheHostedOnesOnTestData ./typed/native > "$RUNNER_TEMP/out.txt" 2>&1 || true
           cd "$GITHUB_WORKSPACE"
-          grep -c -E '^\s*--- FAIL' "$RUNNER_TEMP/out.txt" || true
-          grep -A14 -E '^\s*--- FAIL' "$RUNNER_TEMP/out.txt" | cut -c1-600 | head -400
+          grep -E '^\s*--- FAIL|oracle_test.go:[0-9]+: ' "$RUNNER_TEMP/out.txt" | grep -v 'diagnostics compared' | cut -c1-900 | head -300
