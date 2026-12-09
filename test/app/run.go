@@ -363,7 +363,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		var alt cache.Key
 		switch {
 		case inert:
-			ks, psp = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}, tracing{roots: sp.roots}
+			ks, psp = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}, tracing{roots: sp.roots, quietOnly: !static}
 		case candidate:
 			alt = resultcache.ArgsKey(k, rf.test)
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
@@ -372,7 +372,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		}
 		r := runOne(ctx, conv, store, book, o.tr, ks, recs, psp, alt, !spawners[p.ImportPath] || static, p, bin[i], prf, stderr)
 		if linked {
-			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (inert || r.quiet)); err != nil {
+			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (static || r.quiet)); err != nil {
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
 			}
 		}
@@ -523,7 +523,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	stored := false
 	note := noRun(output)
 	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
-	if keyed && logged && !rf.fresh {
+	if keyed && logged && !rf.fresh && (quiet || !sp.quietOnly) {
 		k, in := key, ins
 		if traced && spawned.Complete {
 			k, in = tk, tracedInputs(store, ins, spawned, sp.roots, os.Environ())
