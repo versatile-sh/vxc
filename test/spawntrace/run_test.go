@@ -5,12 +5,14 @@ package spawntrace
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -118,12 +120,94 @@ func TestRunDoesNotRunTheCommandWhenTracingIsNotArmed(t *testing.T) {
 }
 
 func TestFilterTracesEveryCallOfTheTableAndNothingElse(t *testing.T) {
-	f := buildFilter()
-	if got, want := len(f), len(calls)+6; got != want {
-		t.Fatalf("filter has %d instructions, want %d", got, want)
+	for _, action := range []uint32{0x7ff00000, 0x7fc00000} {
+		f := buildFilter(action)
+		if got, want := len(f), len(calls)+6; got != want {
+			t.Fatalf("filter has %d instructions, want %d", got, want)
+		}
+		if f[len(f)-1].K != action || f[len(f)-2].K != 0x7fff0000 || f[2].K != action {
+			t.Fatalf("filter does not end in allow then %#x: %+v", action, f[len(f)-2:])
+		}
 	}
-	if f[len(f)-1].K != 0x7ff00000 || f[len(f)-2].K != 0x7fff0000 {
-		t.Fatalf("filter does not end in allow then trace: %+v", f[len(f)-2:])
+}
+
+func TestNotificationSeesWhatPtraceSees(t *testing.T) {
+	if testing.Short() || !notifySupported() {
+		t.Skip("seccomp user notification unavailable here")
+	}
+	defer ptraceOnly.Store(false)
+	dir := fixture(t)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"add", "."}, {"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "fixture"}} {
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	cases := map[string]func() *exec.Cmd{
+		"a tree of shells": func() *exec.Cmd {
+			return exec.Command("sh", "-c", "cat a.txt; test -e missing; sh -c 'cat sub/b.txt'; ./script.sh; echo x > written.txt; ls sub; cd sub && cat ../a.txt")
+		},
+		"an exit code":                 func() *exec.Cmd { return exec.Command("sh", "-c", "cat a.txt; exit 3") },
+		"a child outliving its parent": func() *exec.Cmd { return exec.Command("sh", "-c", "(sleep 0.2; cat sub/b.txt) & cat a.txt") },
+		"read-only git": func() *exec.Cmd {
+			return exec.Command("sh", "-c", "git rev-parse HEAD; git ls-files; git cat-file -p HEAD:a.txt")
+		},
+		"a multi-threaded program": func() *exec.Cmd {
+			cmd := exec.Command(exe)
+			cmd.Env = append(os.Environ(), childEnv+"="+dir)
+			return cmd
+		},
+	}
+	for name, command := range cases {
+		var traces [2]Trace
+		var outs, errs [2]string
+		for i, only := range []bool{false, true} {
+			ptraceOnly.Store(only)
+			var out bytes.Buffer
+			cmd := command()
+			cmd.Dir, cmd.Stdout = dir, &out
+			tr, err := Run(cmd, []string{dir})
+			if errors.Is(err, ErrUnsupported) {
+				t.Skip("tracing unavailable here")
+			}
+			traces[i], outs[i], errs[i] = tr, out.String(), fmt.Sprint(err)
+		}
+		if len(traces[1].Reads) == 0 || !traces[1].Complete {
+			t.Fatalf("%s: ptrace saw nothing: %+v", name, traces[1])
+		}
+		if !slices.Equal(traces[0].Reads, traces[1].Reads) || traces[0].Complete != traces[1].Complete || outs[0] != outs[1] || errs[0] != errs[1] {
+			t.Errorf("%s: notification %+v %q %s, ptrace %+v %q %s", name, traces[0], outs[0], errs[0], traces[1], outs[1], errs[1])
+		}
+	}
+}
+
+func TestNotificationLeavesTheCommandUntraced(t *testing.T) {
+	if testing.Short() || !notifySupported() {
+		t.Skip("seccomp user notification unavailable here")
+	}
+	own, err := os.ReadFile("/proc/self/status")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	cmd := exec.Command("sh", "-c", "grep TracerPid /proc/self/status")
+	cmd.Stdout = &out
+	if _, err := Run(cmd, nil); errors.Is(err, ErrUnsupported) {
+		t.Skip("tracing unavailable here")
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	want := ""
+	for line := range strings.Lines(string(own)) {
+		if strings.HasPrefix(line, "TracerPid:") {
+			want = strings.Join(strings.Fields(line), " ")
+		}
+	}
+	if got := strings.Join(strings.Fields(out.String()), " "); got != want {
+		t.Fatalf("the command ran under another tracer than this test: %q, want %q", got, want)
 	}
 }
 

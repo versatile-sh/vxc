@@ -10,7 +10,7 @@ mkdir -p "$work/corpus"
 {
   echo "### spawntrace tests on the runner (uname $(uname -r))"
   echo '```'
-  (cd test && go test -count=1 -v -run 'TestNotification|TestFilter|TestRun|TestTrace|TestATracer' ./spawntrace/ 2>&1 | grep -E '^(=== RUN|--- |PASS|FAIL|ok)' || true)
+  (cd test && go test -count=1 -v -run 'TestNotification|TestFilter|TestRun|TestTrace|TestATracer' ./spawntrace/ 2>&1 | grep -vE '^=== (RUN|PAUSE|CONT)' | head -150 || true)
   echo '```'
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 

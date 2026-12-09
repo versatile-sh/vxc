@@ -39,6 +39,8 @@ const (
 	cldTrapped = 4
 	maxPath    = 4096
 	chunk      = 512
+	modePtrace = 1
+	modeNotify = 2
 	ptraceOpts = unix.PTRACE_O_TRACESECCOMP | unix.PTRACE_O_TRACEFORK | unix.PTRACE_O_TRACEVFORK | unix.PTRACE_O_TRACECLONE | unix.PTRACE_O_TRACEEXEC | unix.PTRACE_O_EXITKILL
 )
 
@@ -62,8 +64,9 @@ type result struct {
 }
 
 var (
-	armed    atomic.Bool
-	disabled atomic.Bool
+	armed      atomic.Bool
+	disabled   atomic.Bool
+	ptraceOnly atomic.Bool
 )
 
 // Serve runs first in main and in TestMain: it becomes the launcher of a traced command when Run started this process
@@ -129,20 +132,26 @@ func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, er
 		return abort()
 	}
 	done := make(chan result, 1)
-	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
-	go trace(pid, int(binary.LittleEndian.Uint32(tidb[:])), roots, attached, rootGone, done)
-	if err := <-attached; err != nil {
-		<-done
-		return abort()
-	}
-	_, werr := goW.Write([]byte{1})
-	goW.Close()
-	var ack [1]byte
-	if werr != nil || !readFull(ackR, ack[:]) {
-		_ = cmd.Process.Kill()
-		<-done
-		return abort()
+	if notifying() {
+		if !notified(pid, goW, ackR, roots, rootGone, done) {
+			return abort()
+		}
+	} else {
+		attached := make(chan error, 1)
+		go trace(pid, int(binary.LittleEndian.Uint32(tidb[:])), roots, attached, rootGone, done)
+		if err := <-attached; err != nil {
+			<-done
+			return abort()
+		}
+		_, werr := goW.Write([]byte{modePtrace})
+		goW.Close()
+		var ack [1]byte
+		if werr != nil || !readFull(ackR, ack[:]) {
+			_ = cmd.Process.Kill()
+			<-done
+			return abort()
+		}
 	}
 	<-rootGone
 	if exited != nil {
@@ -186,14 +195,18 @@ func launch(args []string) int {
 		break
 	}
 	syscall.Close(3)
-	if installFilter() != nil {
+	listener, err := installFilter(b[0] == modeNotify)
+	if err != nil {
 		return 125
 	}
 	syscall.CloseOnExec(4)
-	if _, err := syscall.Write(4, b[:]); err != nil {
+	ack := b[:]
+	if b[0] == modeNotify {
+		ack = binary.LittleEndian.AppendUint32(nil, uint32(listener))
+	}
+	if _, err := syscall.Write(4, ack); err != nil {
 		return 125
 	}
-	var err error
 	for range execTries {
 		if err = syscall.Exec(args[0], args[1:], syscall.Environ()); err != syscall.ETXTBSY {
 			break
@@ -204,21 +217,25 @@ func launch(args []string) int {
 	return 127
 }
 
-func installFilter() error {
-	prog := buildFilter()
+func installFilter(notify bool) (int, error) {
+	action, flags := uint32(unix.SECCOMP_RET_TRACE), uintptr(0)
+	if notify {
+		action, flags = unix.SECCOMP_RET_USER_NOTIF, unix.SECCOMP_FILTER_FLAG_NEW_LISTENER
+	}
+	prog := buildFilter(action)
 	if err := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0); err != nil {
-		return err
+		return -1, err
 	}
 	fp := unix.SockFprog{Len: uint16(len(prog)), Filter: &prog[0]}
-	_, _, e := unix.Syscall(unix.SYS_SECCOMP, unix.SECCOMP_SET_MODE_FILTER, 0, uintptr(unsafe.Pointer(&fp)))
+	fd, _, e := unix.Syscall(unix.SYS_SECCOMP, unix.SECCOMP_SET_MODE_FILTER, flags, uintptr(unsafe.Pointer(&fp)))
 	runtime.KeepAlive(prog)
 	if e != 0 {
-		return e
+		return -1, e
 	}
-	return nil
+	return int(fd), nil
 }
 
-func buildFilter() []unix.SockFilter {
+func buildFilter(action uint32) []unix.SockFilter {
 	nrs := slices.Sorted(maps.Keys(calls))
 	load := func(off uint32) unix.SockFilter {
 		return unix.SockFilter{Code: unix.BPF_LD | unix.BPF_W | unix.BPF_ABS, K: off}
@@ -227,13 +244,13 @@ func buildFilter() []unix.SockFilter {
 	f := []unix.SockFilter{
 		load(4),
 		{Code: unix.BPF_JMP | unix.BPF_JEQ | unix.BPF_K, Jt: 1, K: auditArch},
-		ret(unix.SECCOMP_RET_TRACE),
+		ret(action),
 		load(0),
 	}
 	for i, nr := range nrs {
 		f = append(f, unix.SockFilter{Code: unix.BPF_JMP | unix.BPF_JEQ | unix.BPF_K, Jt: uint8(len(nrs) - i), K: uint32(nr)})
 	}
-	return append(f, ret(unix.SECCOMP_RET_ALLOW), ret(unix.SECCOMP_RET_TRACE))
+	return append(f, ret(unix.SECCOMP_RET_ALLOW), ret(action))
 }
 
 type tracer struct {
@@ -446,17 +463,24 @@ func (t *tracer) syscall(pid int) {
 		return
 	}
 	nr, a := decode(&r)
+	read, found, lost := t.observe(pid, nr, a)
+	t.complete = t.complete && !lost
+	if found {
+		t.reads[read] = struct{}{}
+	}
+}
+
+func (t *tracer) observe(pid int, nr uint64, a [5]uint64) (read Read, found, lost bool) {
 	c, ok := calls[nr]
 	if !ok {
-		t.complete = false
-		return
+		return Read{}, false, true
 	}
 	if c.flags != noFlags && a[c.flags]&unix.O_ACCMODE == unix.O_WRONLY {
-		return
+		return Read{}, false, false
 	}
-	p, ok := t.readString(pid, uintptr(a[c.path]))
+	p, ok, lost := t.readString(pid, uintptr(a[c.path]))
 	if !ok || p == "" {
-		return
+		return Read{}, false, lost
 	}
 	dirfd := atFDCWD
 	if c.dirfd != noDir {
@@ -464,14 +488,14 @@ func (t *tracer) syscall(pid int) {
 	}
 	abs, ok := resolve(pid, dirfd, p)
 	if !ok {
-		return
+		return Read{}, false, false
 	}
 	for _, root := range t.roots {
 		if abs == root || strings.HasPrefix(abs, root+"/") {
-			t.reads[Read{Op: c.op, Path: abs}] = struct{}{}
-			return
+			return Read{Op: c.op, Path: abs}, true, false
 		}
 	}
+	return Read{}, false, false
 }
 
 func resolve(pid, dirfd int, p string) (string, bool) {
@@ -489,7 +513,7 @@ func resolve(pid, dirfd int, p string) (string, bool) {
 	return filepath.Clean(p), true
 }
 
-func (t *tracer) readString(pid int, addr uintptr) (string, bool) {
+func (t *tracer) readString(pid int, addr uintptr) (s string, ok, lost bool) {
 	var out []byte
 	for len(out) < maxPath {
 		n := min(uintptr(chunk), t.page-addr%t.page)
@@ -497,15 +521,14 @@ func (t *tracer) readString(pid int, addr uintptr) (string, bool) {
 		remote := remoteIov{base: addr, size: n}
 		got, _, e := unix.Syscall6(unix.SYS_PROCESS_VM_READV, uintptr(pid), uintptr(unsafe.Pointer(&local)), 1, uintptr(unsafe.Pointer(&remote)), 1, 0)
 		if e != 0 {
-			t.complete = t.complete && e == unix.EFAULT
-			return "", false
+			return "", false, e != unix.EFAULT
 		}
 		b := t.scratch[:got]
 		if i := slices.Index(b, 0); i >= 0 {
-			return string(append(out, b[:i]...)), true
+			return string(append(out, b[:i]...)), true, false
 		}
 		out = append(out, b...)
 		addr += got
 	}
-	return "", false
+	return "", false, false
 }
