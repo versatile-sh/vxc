@@ -26,7 +26,7 @@ var measureNoise = []struct {
 
 func normalizeMeasure(out string) []string {
 	var got []string
-	for line := range strings.SplitSeq(out, "\n") {
+	for line := range strings.SplitSeq(mergeBenchmarkNames(out), "\n") {
 		for _, n := range measureNoise {
 			line = n.re.ReplaceAllString(line, n.repl)
 		}
