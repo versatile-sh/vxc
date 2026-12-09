@@ -245,7 +245,32 @@ type tracer struct {
 	live     map[int]struct{}
 }
 
+type stopProfile struct {
+	seccomp, other, relative, readv, waits                       atomic.Int64
+	waitNs, handleNs, regsNs, readNs, resolveNs, contNs, traceNs atomic.Int64
+}
+
+var prof stopProfile
+
+func since(t time.Time) int64 { return int64(time.Since(t)) }
+
+func dumpProfile() {
+	f := os.Getenv("VXTEST_STOPPROF")
+	if f == "" {
+		return
+	}
+	out, err := os.OpenFile(f, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer out.Close()
+	fmt.Fprintf(out, "seccomp=%d other=%d relative=%d readv=%d waits=%d waitNs=%d handleNs=%d regsNs=%d readNs=%d resolveNs=%d contNs=%d traceNs=%d\n",
+		prof.seccomp.Load(), prof.other.Load(), prof.relative.Load(), prof.readv.Load(), prof.waits.Load(), prof.waitNs.Load(), prof.handleNs.Load(), prof.regsNs.Load(), prof.readNs.Load(), prof.resolveNs.Load(), prof.contNs.Load(), prof.traceNs.Load())
+}
+
 func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
+	traceStart := time.Now()
+	defer func() { prof.traceNs.Add(since(traceStart)); dumpProfile() }()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_SEIZE, uintptr(tid), 0, ptraceOpts, 0, 0); e != 0 {
@@ -267,7 +292,10 @@ func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- 
 
 func (t *tracer) serve(pid, tid int) {
 	for {
+		w0 := time.Now()
 		p, code, err := peek(unix.P_ALL, 0, 0)
+		prof.waitNs.Add(since(w0))
+		prof.waits.Add(1)
 		switch {
 		case errors.Is(err, unix.EINTR):
 			continue
@@ -338,7 +366,9 @@ func (t *tracer) event(p int, code int32, pid, tid int) bool {
 	}
 	var ws unix.WaitStatus
 	for {
+		w0 := time.Now()
 		_, err := unix.Wait4(p, &ws, unix.WALL, nil)
+		prof.waitNs.Add(since(w0))
 		if err == nil {
 			break
 		}
@@ -415,11 +445,20 @@ func (t *tracer) result() result {
 }
 
 func (t *tracer) stopped(pid int, ws unix.WaitStatus) {
+	if int(uint32(ws)>>16) != unix.PTRACE_EVENT_SECCOMP {
+		prof.other.Add(1)
+	}
 	sig := int(ws.StopSignal())
 	switch int(uint32(ws) >> 16) {
 	case unix.PTRACE_EVENT_SECCOMP:
+		h0 := time.Now()
 		t.syscall(pid)
+		c0 := time.Now()
 		_ = unix.PtraceCont(pid, 0)
+		prof.contNs.Add(since(c0))
+		prof.handleNs.Add(since(h0))
+		prof.seccomp.Add(1)
+		return
 	case unix.PTRACE_EVENT_FORK, unix.PTRACE_EVENT_VFORK, unix.PTRACE_EVENT_CLONE:
 		if child, err := unix.PtraceGetEventMsg(pid); err == nil {
 			t.live[int(child)] = struct{}{}
@@ -441,7 +480,10 @@ func (t *tracer) stopped(pid int, ws unix.WaitStatus) {
 func (t *tracer) syscall(pid int) {
 	var r regs
 	iov := unix.Iovec{Base: (*byte)(unsafe.Pointer(&r)), Len: uint64(unsafe.Sizeof(r))}
-	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_GETREGSET, uintptr(pid), unix.NT_PRSTATUS, uintptr(unsafe.Pointer(&iov)), 0, 0); e != 0 {
+	g0 := time.Now()
+	_, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_GETREGSET, uintptr(pid), unix.NT_PRSTATUS, uintptr(unsafe.Pointer(&iov)), 0, 0)
+	prof.regsNs.Add(since(g0))
+	if e != 0 {
 		t.complete = false
 		return
 	}
@@ -454,7 +496,9 @@ func (t *tracer) syscall(pid int) {
 	if c.flags != noFlags && a[c.flags]&unix.O_ACCMODE == unix.O_WRONLY {
 		return
 	}
+	r0 := time.Now()
 	p, ok := t.readString(pid, uintptr(a[c.path]))
+	prof.readNs.Add(since(r0))
 	if !ok || p == "" {
 		return
 	}
@@ -462,7 +506,12 @@ func (t *tracer) syscall(pid int) {
 	if c.dirfd != noDir {
 		dirfd = int(int32(a[c.dirfd]))
 	}
+	if p[0] != '/' {
+		prof.relative.Add(1)
+	}
+	s0 := time.Now()
 	abs, ok := resolve(pid, dirfd, p)
+	prof.resolveNs.Add(since(s0))
 	if !ok {
 		return
 	}
@@ -495,6 +544,7 @@ func (t *tracer) readString(pid int, addr uintptr) (string, bool) {
 		n := min(uintptr(chunk), t.page-addr%t.page)
 		local := unix.Iovec{Base: &t.scratch[0], Len: uint64(n)}
 		remote := remoteIov{base: addr, size: n}
+		prof.readv.Add(1)
 		got, _, e := unix.Syscall6(unix.SYS_PROCESS_VM_READV, uintptr(pid), uintptr(unsafe.Pointer(&local)), 1, uintptr(unsafe.Pointer(&remote)), 1, 0)
 		if e != 0 {
 			t.complete = t.complete && e == unix.EFAULT
