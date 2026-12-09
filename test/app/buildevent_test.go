@@ -1,7 +1,10 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -33,6 +36,26 @@ func TestBuildFailureEventsKeepGoTestKeyOrder(t *testing.T) {
 		got := stamp.ReplaceAllString(string(r.out.output), `"Time":"T"`)
 		if got != r.want {
 			t.Errorf("%s:\ngot\n%s\nwant\n%s", r.name, got, r.want)
+		}
+	}
+}
+
+func TestNoTestEventIsEncodedFromAMap(t *testing.T) {
+	mapEvent := regexp.MustCompile(`map\[string\]\w+\{[^}]*"Action"`)
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if loc := mapEvent.FindIndex(src); loc != nil {
+			t.Errorf("%s:%d: a test2json event built as a map gets sorted keys; use an ordered struct", f, 1+strings.Count(string(src[:loc[0]]), "\n"))
 		}
 	}
 }
