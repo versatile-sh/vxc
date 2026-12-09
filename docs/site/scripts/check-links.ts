@@ -1,9 +1,16 @@
 import { Glob } from "bun";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "../build/client");
-const exists = (path: string) => [path, `${path}/index.html`].some((p) => existsSync(join(root, p)) && !p.endsWith("/"));
+const isFile = (p: string) => {
+  try {
+    return statSync(join(root, p)).isFile();
+  } catch {
+    return false;
+  }
+};
+const exists = (path: string) => [path, `${path}/index.html`].some(isFile);
 const broken = new Map<string, Set<string>>();
 let checked = 0;
 

@@ -16,7 +16,7 @@ Today it ships `vxlint`, a linter that runs a syntax rule on each file as soon a
 
 ## Why it is fast
 
-A syntax rule needs one parsed file. A typed linter loads every package with types first, which on a fresh CI runner means compiling every dependency. The syntax rules of vxlint never do that: they parse each file once, share the tree with every rule, and skip function bodies that no rule reads. On the same three rules and the same findings, vxlint measures 14x to 28x faster than golangci-lint with a warm build cache, and 362x to 1,962x faster with an empty one. Every number, with its method: [Benchmarks](/docs/guide/benchmarks).
+A syntax rule needs one parsed file. A typed linter loads every package with types first, which on a fresh CI runner means compiling every dependency. The syntax rules of vxlint never do that: they parse each file once, share the tree with every rule, and skip function bodies that no rule reads. On the same three rules and the same findings, vxlint runs faster than golangci-lint with a warm build cache and with an empty one. The recorded runs, with their method and how each is backed, are on the [Benchmarks](/docs/guide/benchmarks) page.
 
 ## What it is not
 

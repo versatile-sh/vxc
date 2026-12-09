@@ -19,7 +19,7 @@ mise run site:check    # the gate, part of mise run check
 | Script | Does |
 |---|---|
 | `scripts/generate.ts` | Writes the pages that mirror a repository source (front matter key `source`) |
-| `scripts/assets.ts` | Copies the mascot stages and the benchmark report into `public/` before a build |
+| `scripts/assets.ts` | Clears the generated copies in `public/` before a build |
 | `scripts/postbuild.ts` | Writes each page as Markdown (`<page>.md`), `llms.txt`, `llms-full.txt`, `sitemap.xml` and `robots.txt` |
 | `scripts/check-links.ts` | Fails on any internal link of the built site that leads nowhere |
 | `scripts/check-client.ts` | Fails when the built browser bundle references `process` outside a `typeof process` guard: a module that reads the file system at import time (such as `app/lib/bench.ts`, reached by `app/lib/source.ts`) must read it at call time, or the route that loads it never hydrates |
@@ -31,6 +31,18 @@ mise run site:check    # the gate, part of mise run check
 ## Generated pages
 
 The rule pages come from `lint/rules` (package and `Rule` doc comments, the options table of `docs/configuration.md`, a test fixture with its `// want` lines), the CLI reference from `vxlint -h`, the config reference from `docs/vxlint.schema.json`, the roadmap and the performance page from `docs/benchmarks/src/data.json`, and the configuration, nolint, output, exit-code, architecture, contributing, security, benchmark and release pages from the Markdown files of the same subject. Edit the source and run `bun run generate`; `site:check` fails while a generated page differs from its source, and so does `mise run site:drift` (part of `conform:fast`, so of both pre-push gates) whenever the branch changes a file listed in `scripts/generate.inputs`. A new source read by `scripts/generate.ts` goes into that list; a test fails when one is missing. The benchmark grid of the landing page is built at build time from `docs/benchmarks/history.jsonl` (the same-work pairs) and `docs/benchmarks/src/data.json` (the other rows, the corpora and the formatter peers) by `app/lib/bench.ts`; a test checks its speedups against `docs/benchmarks/results.md`. A tool or scenario with no measurement shows "not measured". The hero chart of the landing page (`app/lib/race.ts`, drawn by `app/components/hero-race.tsx`) shows one tab per tool with its daily-use headline comparisons against the most used peers (`raceSpec`); each comparison is a table of `docs/benchmarks/tables.json` narrowed to one vxc record and joined with the record its `baseline_tool` names, read through `docs/benchmarks/src/records.mjs` so correction records and the records they mark invalid never show, each on its own scale; a peer with no record is listed as measuring, never a number. The savings calculator under it (`buildSavings`, `app/components/savings.tsx`, `project` in `app/lib/race-model.ts`) costs a team's month of pipelines with the recorded per-run savings of lint, test and format (`savingSpec`), the runner price of `docs/benchmarks/grid.json` and the energy per vCPU of the economics model in `docs/benchmarks/methodology.md`.
+
+## The platypus
+
+`app/components/platypus.tsx` draws the mascot in the hat of the nth appearance on a page: each time the reader meets it further down, the hat is one size larger, and it stops at the largest of the five. The art is `app/assets/mascot/vx-platypus-hat-{1..5}[-dark].webp`, a file for light grounds and one for dark grounds per size, copied from versatile-media `mascot/vx-platypus/hats/`; change it there first. The mascot is always drawn whole, in a fixed square box.
+
+## The hero stack
+
+The right half of the landing hero is `app/components/hat-tower.tsx`: the platypus wearing one hat per layer of vxc, drawn as inline SVG from the front pose in `app/lib/pose.ts` (colours from the `--vx-*` tokens, so one drawing serves light and dark) and the hats of `app/lib/tower.ts`. The foundation (`/kit`, `/parser`, `/loader`) sits at the bottom, the tools the site lists on top (`/vxfmt`, `/vxlint`), a tool in preview dimmer and tagged, the top hat in the accent. Each hat is a link to its page; on load the hats drop in one by one, and a hovered hat lifts a few pixels. The labels are real SVG text, the box has a fixed aspect ratio, and under `prefers-reduced-motion` the stack is static. The layers come from the tool list in `app/lib/ui.ts` and the repository modules, never from typed numbers; `test/tower.test.ts` checks that every layer names a module that exists.
+
+## Pages outside the docs
+
+`/resources`, `/sponsor` and `/playground` (both languages) are routes of their own in `app/routes/`, built on `PageShell` and `PageHead` in `app/components/page-shell.tsx`; their copy is in `app/lib/ui.ts`, except `/playground`, which keeps its own copy in its route file so that the playground can replace the file whole.
 
 ## Languages
 
