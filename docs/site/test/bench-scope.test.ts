@@ -7,10 +7,10 @@ const read = (file: string) => readFileSync(join(root, file), "utf8");
 const pages = ["docs/site/content/docs/learn/benchmark-methodology.mdx", "docs/site/content/docs/guide/benchmarks.mdx"];
 
 describe("benchmark scope", () => {
-  test("the methodology states the 67 of 100 scope with the 27 and 6 behind the rest", () => {
+  test("the methodology states the 67 of 100 scope with the reason behind each of the other 33", () => {
     const body = read("docs/benchmarks/methodology.md");
-    expect(body).toContain("publishes ratios for 67 of them");
-    expect(body).toContain("27 differ in the work done and 6 have no records");
+    expect(body).toContain("publishes ratios for 67 of 100 repositories");
+    for (const reason of ["(24, including pingcap/tidb)", "of its migration (6)", "(1, v2fly/v2ray-core)", "(1, mudler/LocalAI)", "(1, Tencent/WeKnora)"]) expect(body).toContain(reason);
     expect(body).toContain("is a tie, not a win");
   });
 

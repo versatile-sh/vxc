@@ -54,7 +54,10 @@ function ToolsMenu({ lang, onPick }: { lang: Lang; onPick?: () => void }) {
                 onPick?.();
               }}
             >
-              <span className="tools-name">{tool.name}</span>
+              <span className="tools-name">
+                {tool.name}
+                {tool.status === 'preview' ? <span className="status-badge">{t.status.preview}</span> : null}
+              </span>
               <span className="tools-what">{tool.what}</span>
             </Link>
           </li>

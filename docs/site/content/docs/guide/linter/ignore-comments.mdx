@@ -79,7 +79,7 @@ $ echo $?
 1
 ```
 
-With `nolint-unused` on, the useless directive is reported too:
+With `nolint-unused` on, a directive that silences nothing is reported. The one in `Log` is not while `clock-seam` reports on its line, so this run prints the same two findings:
 
 ```yaml title="unused.yml"
 rules:
@@ -93,6 +93,16 @@ internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock po
 files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
+```
+
+Leave `clock-seam` out of the run with `-rules`, and the directive is reported:
+
+```text
+$ vxlint -config unused.yml -rules env-root,nolint-unused internal/quiet
+internal/quiet/quiet.go:35:17: warning: directive `//nolint:env-root` is unused for linter "env-root"
+files=1 excluded=0 bytes=713 findings=1 errors=0 warnings=1 cached=0
+$ echo $?
+0
 ```
 
 ## What a directive cannot do

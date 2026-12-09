@@ -41,11 +41,11 @@ jobs:
 
 No seu próprio workflow, fixe as actions por commit e o vxc por tag. Os arquivos de versão também trazem o `vxfmt` ([Primeiros passos](/docs/guide/getting-started)); `vxc fmt -check .` é a mesma verificação pelo binário `vxc` que a action do vxc instala.
 
-{/* i18n-section:d72b8dffb1bc */}
+{/* i18n-section:6846c01f9abf */}
 
 ## O cache
 
-O vxfmt guarda, no diretório de cache do usuário (`~/.cache/vxc/fmt` no Linux, ou `$VXFMT_CACHE`, ou `-cache-dir`), os arquivos que encontrou formatados, indexados por sua versão, pelas versões fixas dos formatadores, pela versão do Go, pela configuração e pelo contexto do módulo. Um arquivo cujo tamanho e data de modificação coincidem é ignorado sem ser lido; um cujo conteúdo coincide é ignorado sem ser analisado. No CI, um checkout novo altera as datas de modificação, então quem faz o trabalho é a verificação do conteúdo. `-no-cache` desliga o cache, e `-stats` imprime quantos arquivos vieram do cache, passaram pela passada única, foram reformatados e mudaram, de modo que o log do CI mostra se o cache foi restaurado.
+O vxfmt guarda, no diretório de cache do usuário (`~/.cache/vxc/fmt` no Linux, ou `$VXFMT_CACHE`, ou `-cache-dir`), os arquivos que encontrou formatados, indexados por sua versão, pelas versões fixas dos formatadores, pela versão do Go, pela configuração e pelo contexto do módulo. Um arquivo cujo tamanho, data de modificação e data de alteração (`ctime`) coincidem é ignorado sem ser lido; um cujo conteúdo coincide é ignorado sem ser analisado. No CI, um checkout novo altera as datas de modificação, então quem faz o trabalho é a verificação do conteúdo. `-no-cache` desliga o cache, e `-stats` imprime quantos arquivos vieram do cache, passaram pela passada única, foram reformatados e mudaram, de modo que o log do CI mostra se o cache foi restaurado.
 
 {/* i18n-section:f7062a803516 */}
 

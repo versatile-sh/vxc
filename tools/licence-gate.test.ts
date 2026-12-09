@@ -82,6 +82,15 @@ test("a copied folder with a LICENSE that NOTICE does not mention fails the gate
   expect(r.err).not.toContain("lint/copied:");
 });
 
+test("a changelog fragment named like a licence file is not a copied folder", () => {
+  setup({ modules: [] });
+  mkdirSync(join(root, "changes"), { recursive: true });
+  writeFileSync(join(root, "changes", "licence-gate.md"), "---\nsection: Added\n---\n\n## en\n\nA licence gate.\n");
+  const r = run();
+  expect(r.err).toBe("");
+  expect(r.code).toBe(0);
+});
+
 test("NOTICE brace lists and licence file paths cover a folder", () => {
   setup({ modules: [], copied: { "lint/n/a": MIT, "lint/n/b": MIT, "lint/n/c": MIT }, notice: "vxc\nlint/n/{a,b}/ are ports. lint/n/c/LICENSE is the text.\n" });
   expect(run().code).toBe(0);

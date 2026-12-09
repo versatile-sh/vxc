@@ -86,8 +86,8 @@ The command lines of a golangci-lint CI job run unchanged: a leading `run` is ac
 | Task | Flags |
 |---|---|
 | Choose the rules | `-rules` beats the config file for one run; levels and options still come from the file |
-| Choose the config file | `-config path`, `-no-config`; with neither, the nearest `.vxlint.yml` up to the module root |
-| Report syntax errors everywhere | `-full-parse`, or `full-parse: true` in the file; use it in CI |
+| Choose the config file | `-config path`, `-no-config`; with neither, the nearest `vxc.yml` with a `lint:` section, else the nearest `.vxlint.yml`, else a `.golangci.yml`, up to the module root |
+| Build every function body into the tree | `-full-parse`, or `full-parse: true` in the file; syntax errors are reported either way |
 | Change the output | `-format`, `-count` |
 | Lint files behind a build tag | `-tags` |
 | Tune the run | `-workers`: findings are the same for every value |

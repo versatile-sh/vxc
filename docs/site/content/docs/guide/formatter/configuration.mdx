@@ -4,7 +4,7 @@ description: "The .vxfmt.yml file: which formatters run, their settings, and the
 status: available
 ---
 
-vxfmt reads the nearest `.vxfmt.yml` from the current directory up to the filesystem root; `-config` names another file and `-no-config` ignores it. The file has the shape of the `formatters:` section of a golangci-lint v2 config, so [`vxfmt migrate`](/docs/guide/formatter/migrate) is close to a copy.
+vxfmt reads the nearest `.vxfmt.yml` from the current directory up to the filesystem root; `-config` names another file and `-no-config` ignores it. With no `.vxfmt.yml` and no `fmt:` section of a `vxc.yml`, it reads the formatters of the nearest golangci-lint config (`.golangci.yml`, `.yaml`, `.toml` or `.json`) as `vxfmt migrate` translates them. The file has the shape of the `formatters:` section of a golangci-lint v2 config, so [`vxfmt migrate`](/docs/guide/formatter/migrate) is close to a copy.
 
 ```yaml
 enable: [gofmt, gofumpt, goimports, gci, golines]
@@ -42,13 +42,14 @@ The same keys can live under `fmt:` in a `vxc.yml`, the one file for the whole s
 
 ## Validation
 
-Unknown keys (with the closest known key: `did you mean "enable"?`), unknown formatters, an empty `enable`, a bad generated mode, an invalid path pattern or rewrite rule are errors, reported before any file is read. vxfmt exits 2.
+Unknown keys (with the closest known key: `did you mean "enable"?`), unknown formatters, a bad generated mode, an invalid path pattern or rewrite rule are errors, reported before any file is read. vxfmt exits 2.
 
 ## Defaults
 
 | Situation | Formatters |
 |---|---|
-| No `.vxfmt.yml` | gofmt, without `-s` |
+| No `.vxfmt.yml`, no `vxc.yml` section and no golangci-lint config | gofmt, without `-s` |
+| A file with no `enable`, or an empty one | gofmt, without `-s` unless `settings.gofmt.simplify` is `true` |
 | `-enable a,b` | those formatters, with the file's settings |
 | `generated` not set | `lax`, golangci-lint's default: files that look generated are left alone |
 

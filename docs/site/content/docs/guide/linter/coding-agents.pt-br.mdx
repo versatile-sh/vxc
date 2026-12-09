@@ -10,7 +10,7 @@ status: available
 
 O vxlint termina em bem menos de um segundo na maioria dos módulos, então um agente pode executá-lo após cada edição. A saída e o código de saída são estáveis, o que torna o ciclo mecânico.
 
-{/* i18n-section:0e48b3c36c10 */}
+{/* i18n-section:8f7fa6e5f226 */}
 
 ## O comando
 
@@ -18,11 +18,11 @@ O vxlint termina em bem menos de um segundo na maioria dos módulos, então um a
 vxlint -full-parse -format json .
 ```
 
-- `-full-parse` reporta um erro de sintaxe em qualquer lugar, inclusive dentro do corpo de uma função que nenhuma regra lê.
+- `-full-parse` constrói todos os corpos de função na árvore; um erro de sintaxe dentro de um corpo é reportado com ou sem a flag.
 - `-format json` imprime um único array JSON na saída padrão. A linha de totais vai para a saída de erro, então a saída padrão sempre é JSON válido, mesmo quando a execução falha.
 - Execute da raiz do módulo, ou passe uma pasta de pacote para verificar só essa subárvore.
 
-{/* i18n-section:cc47de4cb2f8 */}
+{/* i18n-section:cac55af2bb7e */}
 
 ## A saída
 
@@ -46,7 +46,7 @@ $ vxlint -full-parse -rules no-init,doc-comment -format json internal/store
     "message": "exported Save has no doc comment"
   }
 ]
-files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=2 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```

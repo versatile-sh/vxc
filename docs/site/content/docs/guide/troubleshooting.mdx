@@ -11,17 +11,20 @@ A failure, whatever the findings. Standard error names the cause, with the file 
 |---|---|
 | `.vxlint.yml:<line>: ...` | An unknown key, rule id or level, a bad glob or regular expression, or an override without `files`. Fix that line; the [schema](/docs/guide/linter/config-file-reference) catches these in the editor |
 | `file:line:col: ...` | A file that cannot be read. A malformed `//go:build` line fails its file. A file that does not parse is a `typecheck` finding on standard output (exit 1), not an error |
-| no module / no Go file | Run from inside a module, or pass its folder. A `go.work` root alone is not a module |
-| every file excluded by build constraints | Set `-tags` or `GOOS`/`GOARCH` to the platform the files are for |
+| no module | Run from inside a module, or pass its folder. A `go.work` root alone is not a module |
 | `-config` and `-no-config` | Give one or the other |
+
+## Exit status 5
+
+No Go file to lint: none under the directory, or every one excluded by build constraints. With a vxlint config, standard error says `no Go files to lint under <dir>: all N are excluded by build constraints (see -tags)`; with none, it carries golangci-lint's line. Set `-tags` or `GOOS`/`GOARCH` to the platform the files are for, or pass the folder that holds them. [Exit codes](/docs/guide/linter/exit-codes).
 
 ## Exit status 1 with `errors=0`
 
 `errors=` in the totals line counts files that failed to load. Findings at `error` level are counted in `findings=`, and any of them makes the exit status 1. See [Exit codes](/docs/guide/linter/exit-codes#the-totals-line).
 
-## A syntax error was not reported
+## A syntax error is not reported
 
-Without `-full-parse`, vxlint skips function bodies no rule reads, so a syntax error inside one is not reported. Use `-full-parse` in CI: [CI](/docs/guide/linter/ci).
+vxlint reports a syntax error inside a function body with or without `-full-parse`, as a `typecheck` finding, and exits 1. If none appears, the file is excluded or a build constraint skips it: [Ignore files](/docs/guide/linter/ignore-files).
 
 ## A file is not linted
 
