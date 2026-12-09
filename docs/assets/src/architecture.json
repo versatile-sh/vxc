@@ -1,0 +1,57 @@
+{
+  "title": "vxc architecture",
+  "tag": "BLUEPRINT / REV 01",
+  "subtitle": "Three Go tools on one parser, one loader, one worker pool and one cache",
+  "catLabels": {"plan": "Stage", "store": "Shared"},
+  "alt": "vxc architecture. vxlint reads the Go files the go tool would build, parses each file once with vxc_parser, lazily for function bodies, runs the syntax rules on it, and merges the findings of the typed tier, which loads packages with kit/load and runs the analyzers one package at a time against a persistent cache, through levels and nolint directives into text, JSON or SARIF. vxfmt checks a stat and content cache and runs a single pass or the gofmt, gofumpt, goimports and gci chain, then writes the output. vxtest, in preview, takes the changed files from git, selects the packages whose tests they reach through the reverse import closure, schedules them longest first within a memory budget and runs go test with a result cache. All three share the parser, the loader, the worker pool and the content-addressed cache of the kit module.",
+  "rows": 5,
+  "nodes": [
+    {"id": "lf", "cat": "input", "title": "Go files", "sub": "source.Files, config", "at": [0, 0]},
+    {"id": "parse", "cat": "plan", "title": "Parse", "sub": "vxc_parser, lazy bodies", "at": [1, 0]},
+    {"id": "rules", "cat": "plan", "title": "Syntax rules", "sub": "one file, result cache", "at": [2, 0]},
+    {"id": "find", "cat": "out", "title": "Findings", "sub": "levels, nolint, SARIF", "at": [3, 0]},
+
+    {"id": "load", "cat": "plan", "title": "Package loader", "sub": "kit/load, no go command", "at": [0, 1]},
+    {"id": "typed", "cat": "plan", "title": "Typed analyzers", "sub": "one package, cached", "at": [1, 1]},
+
+    {"id": "ff", "cat": "input", "title": "Go files", "sub": ".vxfmt.yml, walk", "at": [0, 2]},
+    {"id": "fcache", "cat": "plan", "title": "Cache check", "sub": "stat, then content", "at": [1, 2]},
+    {"id": "fpipe", "cat": "plan", "title": "Format pipeline", "sub": "one pass, else the chain", "at": [2, 2]},
+    {"id": "fout", "cat": "out", "title": "Output", "sub": "-l, -w, -d, -check", "at": [3, 2]},
+
+    {"id": "git", "cat": "input", "title": "Git changes", "sub": "since a revision", "at": [0, 3]},
+    {"id": "sel", "cat": "plan", "title": "Selection", "sub": "reverse import closure", "at": [1, 3]},
+    {"id": "sched", "cat": "plan", "title": "Scheduler", "sub": "longest first, memory", "at": [2, 3]},
+    {"id": "gotest", "cat": "run", "title": "go test", "sub": "result cache, shards", "at": [3, 3]},
+
+    {"id": "kparser", "cat": "store", "title": "parser", "sub": "scan, syntax, go/ast", "at": [0, 4]},
+    {"id": "kload", "cat": "store", "title": "kit/load", "sub": "vxlint typed, vxtest", "at": [1, 4]},
+    {"id": "kengine", "cat": "store", "title": "kit/engine", "sub": "worker pool, ordering", "at": [2, 4]},
+    {"id": "kcache", "cat": "store", "title": "kit/cache", "sub": "content-addressed", "at": [3, 4]}
+  ],
+  "edges": [
+    {"from": "lf", "to": "parse", "label": "files"},
+    {"from": "parse", "to": "rules", "label": "tree"},
+    {"from": "rules", "to": "find", "label": "report"},
+    {"from": "load", "to": "typed", "label": "graph"},
+    {"from": "typed", "to": "find", "label": "findings", "sides": ["right", "bottom"]},
+    {"from": "ff", "to": "fcache", "label": "files"},
+    {"from": "fcache", "to": "fpipe", "label": "misses"},
+    {"from": "fpipe", "to": "fout", "label": "result"},
+    {"from": "git", "to": "sel", "label": "paths"},
+    {"from": "sel", "to": "sched", "label": "tests"},
+    {"from": "sched", "to": "gotest", "label": "order"}
+  ],
+  "groups": [
+    {"label": "vxlint, syntax tier", "cat": "plan", "from": [0, 0], "to": [3, 0]},
+    {"label": "vxlint, typed tier", "cat": "plan", "from": [0, 1], "to": [3, 1]},
+    {"label": "vxfmt", "cat": "run", "from": [0, 2], "to": [3, 2]},
+    {"label": "vxtest, preview", "cat": "proof", "from": [0, 3], "to": [3, 3]},
+    {"label": "Shared modules, used by every tool", "cat": "store", "from": [0, 4], "to": [3, 4]}
+  ],
+  "cards": [
+    {"cat": "plan", "title": "One parse per file", "lines": ["Syntax rules never wait for package loading", "Function bodies stay lazy until needed", "Same output on any worker count"]},
+    {"cat": "store", "title": "Typed, one package at a time", "lines": ["Each package keyed by content, never time", "Early cutoff on the API fingerprint", "Local cache with an optional remote tier"]},
+    {"cat": "run", "title": "Byte-identical formatting", "lines": ["gofmt, gofumpt, goimports, gci in one pass", "Same bytes as each tool run alone", "No go command: modules read from disk"]}
+  ]
+}

@@ -31,7 +31,7 @@ source: "docs/configuration.md"
 
 Um `//nolint:rule` que não silencia nada é resto de código que mudou. Ele esconde o próximo achado real naquela linha e diz ao leitor que uma regra dispara onde não dispara. A regra reporta cada diretiva assim para que possa ser apagada.
 
-{/* i18n-section:02833699fff9 */}
+{/* i18n-section:5e49ae46984a */}
 
 ## Exemplo
 
@@ -51,7 +51,7 @@ $ echo $?
 1
 ```
 
-A linha 35 contém `_ = time.Now() //nolint:env-root`: `env-root` não reporta nada ali, então a diretiva é reportada, e o achado de `clock-seam` que ela queria esconder também é reportado. O arquivo: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments#example).
+A linha 35 contém `_ = time.Now() //nolint:env-root`: `env-root` não reporta nada ali e a diretiva não nomeia `clock-seam`, então o achado de `clock-seam` é reportado. A diretiva em si não é reportada nesta execução, porque `clock-seam` reporta na mesma linha; com `-rules env-root,nolint-unused` ela é. O arquivo: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments#example).
 
 {/* i18n-section:725fd5469d3c */}
 

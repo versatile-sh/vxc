@@ -27,11 +27,15 @@ import { DrawnLine } from '@/components/drawn-line';
 import { FooterWordmark } from '@/components/footer-wordmark';
 import { noOrphan } from '@/lib/headline';
 import { HEADLINE_FIT } from '@/lib/headline-fit';
+import { readAcceptance } from '@/lib/acceptance';
+import { fill, provenAhead, runTokens } from '@/lib/acceptance-model';
+import { AcceptanceBoard, AcceptanceParity } from '@/components/acceptance-board';
+import { isToolShown } from '../../src/visibility';
 
 export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
   const lang = langOf(params.lang);
-  return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang), savings: buildSavings(undefined, lang) };
+  return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang), savings: buildSavings(undefined, lang), acceptance: readAcceptance() };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -118,9 +122,15 @@ function HeroTitle({ lang }: { lang: Lang }) {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { lang, bench, race, savings } = loaderData;
+  const { lang, bench, race, savings, acceptance } = loaderData;
   const t = ui[lang];
   const p = prefix(lang);
+  const tools = t.tools.filter((tool) => isToolShown(tool.id));
+  const ahead = provenAhead(acceptance);
+  const measuredViews = bench.verdicts.some((v) => v.status === 'measured');
+  const savingSteps = savings.steps.some((s) => s.options.length);
+  const tokens = runTokens(acceptance);
+  const accLines = (ahead ? t.acceptance.lines : t.acceptance.fallback).map((line) => fill(line, tokens)) as [string, string];
 
   return (
     <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader }} className="landing">
@@ -132,7 +142,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </a>
             <HeroTitle lang={lang} />
             <p className="lead">
-              <ToolText text={t.hero.lead} tools={t.tools} p={p} />
+              <ToolText text={t.hero.lead} tools={tools} p={p} />
             </p>
             <InstallTabs label={t.hero.install} tabs={t.hero.tabs} coming={t.hero.coming} copy={t.hero.copy} copied={t.hero.copied} />
             <div className="actions hero-actions">
@@ -153,22 +163,36 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Mascot stage={1} eager />
             <HeroRace tabs={race} refs={bench.refs} lang={lang} method={`${p}/docs/guide/benchmarks`} grid={`${p}/docs/guide/benchmark-grid`} />
           </div>
-          <a className="scroll-cue" href="#savings" aria-label={t.hero.scroll}>
+          <a className="scroll-cue" href="#repositories" aria-label={t.hero.scroll}>
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3.5 6l4.5 4.5L12.5 6" />
             </svg>
           </a>
         </section>
 
-        <section className="band" id="savings" aria-labelledby="savings-title">
+        <section className="band" id="repositories" aria-labelledby="repositories-title">
           <div className="band-head suite-head">
-            <div id="savings-title">
-              <Headline lines={t.savings.lines} />
+            <div id="repositories-title">
+              <Headline lines={accLines} />
             </div>
-            <p className="lead">{t.savings.lead}</p>
+            <p className="lead">{fill(ahead ? t.acceptance.lead : t.acceptance.leadFallback, tokens)}</p>
           </div>
-          <SavingsCalculator data={savings} lang={lang} />
+          <SectionBoundary lang={lang}>
+            <AcceptanceBoard data={acceptance} lang={lang} method={`${p}/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers`} />
+          </SectionBoundary>
         </section>
+
+        {savingSteps ? (
+          <section className="band" id="savings" aria-labelledby="savings-title">
+            <div className="band-head suite-head">
+              <div id="savings-title">
+                <Headline lines={t.savings.lines} />
+              </div>
+              <p className="lead">{t.savings.lead}</p>
+            </div>
+            <SavingsCalculator data={savings} lang={lang} />
+          </section>
+        ) : null}
 
         <section className="band" id="tools" aria-labelledby="tools-title">
           <div className="band-head suite-head">
@@ -177,7 +201,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <p className="lead">{t.suite.lead}</p>
           </div>
-          <ToolTiles tools={t.tools} race={race} verdicts={bench.verdicts} lang={lang} p={p} t={t.suite} />
+          <ToolTiles tools={tools} race={race} verdicts={bench.verdicts} lang={lang} p={p} t={t.suite} />
         </section>
 
         <section className="band split reverse" aria-labelledby="how-title">
@@ -219,50 +243,55 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <p className="lead">{t.parity.lead}</p>
           </div>
           <ParityTable verdicts={bench.verdicts} refs={bench.refs} lang={lang} t={t.parity} />
+          <SectionBoundary lang={lang}>
+            <AcceptanceParity data={acceptance} lang={lang} />
+          </SectionBoundary>
         </section>
 
-        <section className="band" id="numbers" aria-labelledby="numbers-title">
-          <div className="band-head bench-head">
-            <div>
-              <div id="numbers-title">
-                <Headline lines={t.race.lines} />
+        {measuredViews ? (
+          <section className="band" id="numbers" aria-labelledby="numbers-title">
+            <div className="band-head bench-head">
+              <div>
+                <div id="numbers-title">
+                  <Headline lines={t.race.lines} />
+                </div>
+                <p className="lead">{t.race.lead}</p>
               </div>
-              <p className="lead">{t.race.lead}</p>
+              <Mascot stage={3} />
             </div>
-            <Mascot stage={3} />
-          </div>
-          <SectionBoundary lang={lang}>
-            {bench.verdicts.some((v) => v.status === 'measured') ? <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} /> : <p className="lead">{viewsCopy[lang].remeasuring}</p>}
-          </SectionBoundary>
-          <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
-            {bench.corpora.map((c) => (
-              <li key={c.id}>
-                <a href={corpusUrl(bench.refs[c.id]!)} title={corpusTitle(bench.refs[c.id]!, lang)} target="_blank" rel="noopener noreferrer">
-                  <span className="corpus-name">
-                    {c.name}
-                    <ExternalLink className="corpus-link-icon" aria-hidden="true" />
-                    <span className="sr-only"> ({opensInNewTab[lang]})</span>
-                  </span>
-                  <span className="corpus-what">{viewsCopy[lang].corpora[c.id]}</span>
-                  <span className="corpus-facts">
-                    {[c.size, c.files ? `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR').format(c.files)} ${viewsCopy[lang].goFiles}` : null, c.pin ? `${viewsCopy[lang].commit} ${c.pin}` : null].filter(Boolean).join(' · ')}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <div className="actions">
-            <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
-              {t.race.report}
-            </Link>
-            <Link className="quiet" to={`${p}/docs/guide/benchmark-grid`}>
-              {t.race.gridLink}
-            </Link>
-            <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
-              {t.race.method}
-            </Link>
-          </div>
-        </section>
+            <SectionBoundary lang={lang}>
+              <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} />
+            </SectionBoundary>
+            <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
+              {bench.corpora.map((c) => (
+                <li key={c.id}>
+                  <a href={corpusUrl(bench.refs[c.id]!)} title={corpusTitle(bench.refs[c.id]!, lang)} target="_blank" rel="noopener noreferrer">
+                    <span className="corpus-name">
+                      {c.name}
+                      <ExternalLink className="corpus-link-icon" aria-hidden="true" />
+                      <span className="sr-only"> ({opensInNewTab[lang]})</span>
+                    </span>
+                    <span className="corpus-what">{viewsCopy[lang].corpora[c.id]}</span>
+                    <span className="corpus-facts">
+                      {[c.size, c.files ? `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR').format(c.files)} ${viewsCopy[lang].goFiles}` : null, c.pin ? `${viewsCopy[lang].commit} ${c.pin}` : null].filter(Boolean).join(' · ')}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="actions">
+              <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
+                {t.race.report}
+              </Link>
+              <Link className="quiet" to={`${p}/docs/guide/benchmark-grid`}>
+                {t.race.gridLink}
+              </Link>
+              <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
+                {t.race.method}
+              </Link>
+            </div>
+          </section>
+        ) : null}
 
         <section className="band faq" aria-labelledby="faq-title">
           <div id="faq-title">
@@ -325,7 +354,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </nav>
           <nav aria-label={t.footer.tools}>
             <p>{t.footer.tools}</p>
-            {t.tools.map((tool) => (
+            {tools.map((tool) => (
               <Link key={tool.id} to={`${p}${tool.href}`}>
                 {tool.name}
               </Link>

@@ -22,7 +22,7 @@ Editores que usam o YAML language server (VS Code com a extensão Red Hat YAML, 
 
 Uma chave, id de regra, categoria ou nível desconhecido é sublinhado. Todas as chaves: [Referência do arquivo de configuração](/docs/guide/linter/config-file-reference).
 
-{/* i18n-section:6de27ac72e9b */}
+{/* i18n-section:0e5406d09032 */}
 
 ## A saída que os editores leem
 
@@ -31,7 +31,7 @@ Três linhas de `vxlint -config recommended.yml` no módulo de exemplo:
 ```text
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:31:6: warning: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
+files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
 ```
 
 Um achado por linha na saída padrão, `warning:` depois da posição para um achado `warn`, e uma linha de totais na saída de erro que um matcher deve ignorar. Os caminhos são relativos à pasta onde o vxlint roda, então rode-o da raiz do módulo.

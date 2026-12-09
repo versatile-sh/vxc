@@ -1,5 +1,5 @@
 import type { Lang } from './i18n';
-import { isToolShown } from '../../src/visibility';
+import { isToolListed, isToolShown } from '../../src/visibility';
 import type { Status } from './source';
 
 type Tool = { id: string; name: string; what: string; status: Status; href: string };
@@ -13,6 +13,7 @@ type Strings = {
   hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; by: string; copy: string; copied: string; install: string; scroll: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string };
   race: { lines: [string, string]; lead: string; report: string; method: string; gridLink: string };
   savings: { lines: [string, string]; lead: string };
+  acceptance: { lines: [string, string]; fallback: [string, string]; lead: string; leadFallback: string };
   suite: { lines: [string, string]; lead: string; rail: string; same: string; guide: string; bench: string; cpu: string; cpuUnit: string };
   parity: { lines: [string, string]; lead: string; tool: string; peer: string; on: string; proof: string; partial: string };
   grid: { lines: [string, string]; lead: string };
@@ -21,6 +22,7 @@ type Strings = {
   close: { lines: [string, string]; lead: string; start: string; discord: string };
   footer: { docs: string; tools: string; project: string; by: string; changelog: string; license: string; security: string };
   notFound: { title: string; back: string };
+  preview: string;
 };
 
 const en: Strings = {
@@ -28,6 +30,7 @@ const en: Strings = {
   sidebar: { introduction: 'Introduction', configure: 'Configure and integrate', features: 'Features', migration: 'Migration', reference: 'Reference', resources: 'Resources', contribute: 'Contribute', overview: 'Overview', rules: 'Rules', linters: 'Linters', results: 'All benchmark results' },
   status: {
     available: 'Available',
+    preview: 'Preview',
     developer: 'Developer tool',
     internal: 'Inside vxlint',
     planned: 'Planned',
@@ -36,8 +39,8 @@ const en: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports and gci in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'coming-soon', href: '/docs/guide/test-runner' },
+    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports, gci and golines in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
     title: 'vxc: high-performance Go tools',
@@ -46,7 +49,7 @@ const en: Strings = {
   },
   hero: {
     lines: ['High-performance Go tools.', 'Lint and format. Same output.'],
-    lead: 'Lint and format Go on one parser and one package loader. Put {vxlint} or {vxfmt} beside the tools you run today, or run either through the vxc command. Every bar of the chart is one recorded run, and its caption names the record.',
+    lead: 'Lint and format Go on one parser and one package loader. Put {vxlint} or {vxfmt} beside the tools you run today, or run either through the vxc command. Every bar of the chart is one recorded run, and its caption names the record or the CI run.',
     note: 'Installing needs Go {go} or later (an older Go fetches the toolchain by itself); the code you check can target any Go version.',
     start: 'Get started',
     numbers: 'See the benchmarks',
@@ -66,9 +69,15 @@ const en: Strings = {
     method: 'How it is measured',
     gridLink: 'Benchmark grid',
   },
+  acceptance: {
+    lines: ['{total} public repositories, their own config.', 'Faster on all {comparable} timed, cold and after an edit.'],
+    fallback: ['{total} public repositories, their own config.', 'Timed where the findings match.'],
+    lead: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are, and on every one vxlint used less wall and CPU time, with empty caches and after a one-file edit. The rerun row and the memory column show where it is not ahead.',
+    leadFallback: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. Each cell gives the median ratio and how the repositories split.',
+  },
   savings: {
     lines: ['A month of waiting on CI,', 'given back.'],
-    lead: 'Put in your team. Every second below comes from a recorded run of the tool and its peer, named with its repository and record ids; change the scenario of a step to see another recorded case.',
+    lead: 'Put in your team. Every second below comes from a recorded run of the tool and its peer, named with its repository and its record ids or CI run; change the scenario of a step to see another recorded case.',
   },
   suite: {
     lines: ['Two tools, one install.', 'Use one, or both.'],
@@ -98,7 +107,7 @@ const en: Strings = {
     steps: [
       { title: 'Walk', text: 'Lists the files go list ./... would see, stops at nested modules and skips testdata, vendor and hidden folders.' },
       { title: 'Parse', text: 'One worker per core loads each file under the build constraints of the platform and parses it once.' },
-      { title: 'Check', text: 'Every syntax rule runs on that tree. A syntax rule never sees types, so nothing is compiled; typed analyzers run only with -typed.' },
+      { title: 'Check', text: 'Every syntax rule runs on that tree. A syntax rule never sees types, so nothing is compiled; typed analyzers run with -typed or, with no config file, as the golangci-lint default set.' },
       { title: 'Report', text: 'Findings are sorted by file, line and column, so the output is the same on every run.' },
     ],
     output: 'On cobra, 576 findings and a summary on standard error:',
@@ -121,7 +130,7 @@ const en: Strings = {
       {
         tool: 'vxtest',
         q: 'How does vxtest pick the tests to run?',
-        a: 'It lists the files changed since the merge base with --base (origin/main by default), loads the package graph, and runs go test on every package that owns a changed file and every package whose tests import one. When it cannot be sure (no git history, a go.mod change, a module that fails to load) it runs every package and says why.',
+        a: 'It lists the files changed since the merge base with --base (origin/main by default), loads the package graph, and runs go test on every package that owns a changed file and every package whose tests import one. When it cannot be sure (no git history, a go.mod or go.sum change beyond a version bump, a module that fails to load) it runs every package and says why.',
       },
       {
         q: 'Is it safe to switch?',
@@ -137,11 +146,11 @@ const en: Strings = {
       },
       {
         q: 'Why is it so much faster?',
-        a: 'A syntax rule needs one parsed file, not loaded packages. A default vxlint run never type-checks, so it never compiles a dependency, and it skips function bodies no rule reads. With -typed, packages are checked one at a time against a persistent cache.',
+        a: 'A syntax rule needs one parsed file, not loaded packages. A run of the syntax rules never type-checks, so it never compiles a dependency, and it skips function bodies no rule reads. The typed analyzers run with -typed, or as golangci-lint's default set when no config file exists, and check packages one at a time against a persistent cache.',
       },
       {
         q: 'How do I run it in CI?',
-        a: 'Run vxlint -full-parse, so a syntax error inside a function body is reported, and pick -format github for annotations or -format sarif for code scanning. Exit 1 means error findings; exit 2 means a failure.',
+        a: 'Run vxlint, which reports a syntax error inside a function body with or without -full-parse, and pick -format github for annotations or -format sarif for code scanning. Exit 1 means error findings; exit 2 means a failure, and 3, 4, 5 and 7 follow golangci-lint.',
       },
     ],
   },
@@ -161,6 +170,7 @@ const en: Strings = {
     security: 'Security',
   },
   notFound: { title: 'Page not found', back: 'Back to the docs' },
+  preview: 'Its flags, configuration and output can change between releases, and it has no published benchmark.',
 };
 
 const ptBr: Strings = {
@@ -168,6 +178,7 @@ const ptBr: Strings = {
   sidebar: { introduction: 'Introdução', configure: 'Configurar e integrar', features: 'Funcionalidades', migration: 'Migração', reference: 'Referência', resources: 'Recursos', contribute: 'Contribuir', overview: 'Visão geral', rules: 'Regras', linters: 'Linters', results: 'Todos os resultados' },
   status: {
     available: 'Disponível',
+    preview: 'Prévia',
     developer: 'Ferramenta de desenvolvimento',
     internal: 'Dentro do vxlint',
     planned: 'Planejado',
@@ -176,8 +187,8 @@ const ptBr: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports e gci em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'coming-soon', href: '/docs/guide/test-runner' },
+    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports, gci e golines em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
@@ -186,7 +197,7 @@ const ptBr: Strings = {
   },
   hero: {
     lines: ['Ferramentas Go de alto desempenho.', 'Lint e formatação. Mesma saída.'],
-    lead: 'Lint e formatação de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint} ou o {vxfmt} ao lado das ferramentas que você já roda, ou rode qualquer um pelo comando vxc. Cada barra do gráfico é uma execução registrada, e a legenda nomeia o registro.',
+    lead: 'Lint e formatação de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint} ou o {vxfmt} ao lado das ferramentas que você já roda, ou rode qualquer um pelo comando vxc. Cada barra do gráfico é uma execução registrada, e a legenda nomeia o registro ou a execução de CI.',
     note: 'Instalar pede Go {go} ou mais novo (um Go mais antigo baixa a toolchain sozinho); o código que você checa pode mirar qualquer versão do Go.',
     start: 'Começar',
     numbers: 'Ver os benchmarks',
@@ -206,9 +217,15 @@ const ptBr: Strings = {
     gridLink: 'Grade de benchmarks',
     method: 'Como é medido',
   },
+  acceptance: {
+    lines: ['{total} repositórios públicos, com a própria config.', 'Mais rápido nos {comparable} medidos, a frio e após uma edição.'],
+    fallback: ['{total} repositórios públicos, com a própria config.', 'Medidos onde os achados batem.'],
+    lead: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}, e em todos o vxlint gastou menos tempo de parede e de CPU, com caches vazios e depois de editar um arquivo. A linha da nova execução e a coluna de memória mostram onde ele não fica à frente.',
+    leadFallback: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Cada célula traz a razão mediana e como os repositórios se dividem.',
+  },
   savings: {
     lines: ['Um mês esperando o CI,', 'de volta para o time.'],
-    lead: 'Coloque o seu time. Cada segundo abaixo vem de uma execução registrada da ferramenta e do par, citada com o repositório e os ids dos registros; troque o cenário de uma etapa para ver outro caso registrado.',
+    lead: 'Coloque o seu time. Cada segundo abaixo vem de uma execução registrada da ferramenta e do par, citada com o repositório e os ids dos registros ou a execução de CI; troque o cenário de uma etapa para ver outro caso registrado.',
   },
   suite: {
     lines: ['Duas ferramentas, uma instalação.', 'Use uma, ou as duas.'],
@@ -238,7 +255,7 @@ const ptBr: Strings = {
     steps: [
       { title: 'Percorrer', text: 'Lista os arquivos que go list ./... veria, para em módulos aninhados e pula testdata, vendor e pastas ocultas.' },
       { title: 'Ler', text: 'Um worker por núcleo carrega cada arquivo sob as restrições de build da plataforma e faz o parse uma vez.' },
-      { title: 'Checar', text: 'Cada regra de sintaxe roda nessa árvore. Uma regra de sintaxe nunca vê tipos, então nada é compilado; os analisadores tipados rodam só com -typed.' },
+      { title: 'Checar', text: 'Cada regra de sintaxe roda nessa árvore. Uma regra de sintaxe nunca vê tipos, então nada é compilado; os analisadores tipados rodam com -typed ou, sem arquivo de configuração, como o conjunto padrão do golangci-lint.' },
       { title: 'Relatar', text: 'Os achados são ordenados por arquivo, linha e coluna, então a saída é a mesma em toda execução.' },
     ],
     output: 'No cobra, 576 achados e um resumo na saída de erro:',
@@ -261,7 +278,7 @@ const ptBr: Strings = {
       {
         tool: 'vxtest',
         q: 'Como o vxtest escolhe os testes?',
-        a: 'Ele lista os arquivos alterados desde a base de merge com --base (origin/main por padrão), carrega o grafo de pacotes e roda go test em cada pacote dono de um arquivo alterado e em cada pacote cujos testes importam um deles. Quando não tem certeza (sem histórico git, mudança no go.mod, módulo que não carrega), roda todos os pacotes e diz por quê.',
+        a: 'Ele lista os arquivos alterados desde a base de merge com --base (origin/main por padrão), carrega o grafo de pacotes e roda go test em cada pacote dono de um arquivo alterado e em cada pacote cujos testes importam um deles. Quando não tem certeza (sem histórico git, mudança no go.mod ou no go.sum além de uma troca de versão, módulo que não carrega), roda todos os pacotes e diz por quê.',
       },
       {
         q: 'É seguro trocar?',
@@ -277,11 +294,11 @@ const ptBr: Strings = {
       },
       {
         q: 'Por que é tão mais rápido?',
-        a: 'Uma regra de sintaxe precisa de um arquivo lido, não de pacotes carregados. Uma execução padrão do vxlint nunca checa tipos, então nunca compila uma dependência, e pula corpos de função que nenhuma regra lê. Com -typed, os pacotes são checados um por vez contra um cache persistente.',
+        a: 'Uma regra de sintaxe precisa de um arquivo lido, não de pacotes carregados. Uma execução das regras de sintaxe nunca checa tipos, então nunca compila uma dependência, e pula corpos de função que nenhuma regra lê. Os analisadores tipados rodam com -typed, ou como o conjunto padrão do golangci-lint quando não há arquivo de configuração, e checam os pacotes um por vez contra um cache persistente.',
       },
       {
         q: 'Como rodo no CI?',
-        a: 'Rode vxlint -full-parse, para que um erro de sintaxe dentro de um corpo de função seja relatado, e escolha -format github para anotações ou -format sarif para code scanning. Saída 1 quer dizer achados de erro; saída 2, uma falha.',
+        a: 'Rode vxlint, que relata um erro de sintaxe dentro de um corpo de função com ou sem -full-parse, e escolha -format github para anotações ou -format sarif para code scanning. Saída 1 quer dizer achados de erro; saída 2, uma falha, e 3, 4, 5 e 7 seguem o golangci-lint.',
       },
     ],
   },
@@ -301,13 +318,14 @@ const ptBr: Strings = {
     security: 'Segurança',
   },
   notFound: { title: 'Página não encontrada', back: 'Voltar para a documentação' },
+  preview: 'As flags, a configuração e a saída podem mudar entre versões, e ele não tem benchmark publicado.',
 };
 
-/** The strings of a language without the tools that are not shown yet (src/visibility.ts hiddenTools): menu entries and questions about them are left out. */
+/** The strings of a language without the hidden tools (src/visibility.ts): the menu keeps a tool in preview, and questions about a hidden tool are left out. */
 function shown(strings: Strings): Strings {
   return {
     ...strings,
-    tools: strings.tools.filter((tool) => isToolShown(tool.id)),
+    tools: strings.tools.filter((tool) => isToolListed(tool.id)),
     faq: { ...strings.faq, items: strings.faq.items.filter((item) => !item.tool || isToolShown(item.tool)) },
   };
 }

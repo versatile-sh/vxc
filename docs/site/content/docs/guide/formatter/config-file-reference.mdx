@@ -8,7 +8,7 @@ status: available
 |---|---|---|---|
 | `enable` | list of `gofmt`, `gofumpt`, `goimports`, `gci`, `golines` | `[gofmt]` without a file | The formatters to run, always in the order gofmt, gofumpt, goimports, gci, golines |
 | `settings.gofmt.simplify` | bool | `true` | gofmt `-s` |
-| `settings.gofmt.token-check` | bool | `true` | With only gofmt enabled, prove an already formatted file with vxc_parser and vxc_printer instead of printing it with go/printer: same output, fewer instructions. `false` (or `-token-check=false`) always takes the go/printer path |
+| `settings.gofmt.token-check` | bool | `true` | With only gofmt, or only gofumpt (after gofmt without rewrite rules), enabled, prove an already formatted file with vxc_parser and vxc_printer instead of printing it with go/printer: same output, fewer instructions. `false` (or `-token-check=false`) always takes the go/printer path |
 | `settings.gofmt.rewrite-rules` | list of `{pattern, replacement}` | none | gofmt `-r` rules, applied in order |
 | `settings.gofumpt.module-path` | string | each file's go.mod | gofumpt `-modpath` |
 | `settings.gofumpt.lang-version` | string such as `go1.22` | each file's go.mod `go` directive, `go1.16` without one | gofumpt `-lang` |
