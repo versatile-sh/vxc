@@ -23,7 +23,10 @@ func linkedByGo(t *testing.T, traceFile, pkg string) bool {
 		t.Fatal(err)
 	}
 	pk := tr.Packages[pkg]
-	return pk != nil && pk.Phases[trace.Link] != nil
+	if pk == nil || pk.Phases[trace.Link] == nil {
+		return false
+	}
+	return pk.Phases[trace.Link].Actions > pk.Phases[trace.Link].Cached
 }
 
 func TestANativeBuildRunsLikeGoTestWithoutGoTestC(t *testing.T) {
