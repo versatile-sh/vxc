@@ -53,3 +53,17 @@ The selection summary and the phase line go to standard error, so standard outpu
 ```sh
 gotestsum --raw-command -- vxtest -- -json
 ```
+
+## Reports for the CI
+
+Three flags turn the run into what a CI reads, without a second tool between `vxtest` and the CI:
+
+```yaml
+      - run: vxtest --base origin/${{ github.base_ref }} --junit report/junit.xml --summary "$GITHUB_STEP_SUMMARY"
+```
+
+- `--junit report/junit.xml` is the JUnit XML file of the run, one suite per package; upload it with the test-report action of your CI.
+- `--summary "$GITHUB_STEP_SUMMARY"` appends the Markdown summary to the job's step summary: the verdict, how many packages the change selected and their share of the recorded test time, the failed tests with the first lines of their output, and the slowest tests.
+- `--annotations` prints `::error file=...,line=...,title=<test>::<output>` on standard error for each failed test, which GitHub shows inline on the pull request. It is on by default on GitHub Actions (`auto`) and off elsewhere; `--annotations none` turns it off.
+
+Standard output and the exit status stay what `go test` gives. The files are written when the run fails too, and a run that selects nothing writes no JUnit file unless `--junit-always` is given.

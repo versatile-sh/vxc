@@ -318,6 +318,13 @@
             "test"
           ]
         },
+        "build": {
+          "description": "How test binaries are built: go test -c, or native (vxtest compiles and links them itself; packages it cannot build yet use go test -c). Default: go. Configurable; one of go, native.",
+          "enum": [
+            "go",
+            "native"
+          ]
+        },
         "all": {
           "description": "Run every package, no selection. Default: false. Configurable; true or false.",
           "type": "boolean"
@@ -355,6 +362,26 @@
         "trace": {
           "description": "Write the run's phases per package as JSON to this file. Configurable; a string.",
           "type": "string"
+        },
+        "junit": {
+          "description": "Write a JUnit XML report of the run to this file, one suite per package. Configurable; a string.",
+          "type": "string"
+        },
+        "junit-always": {
+          "description": "Write the junit file also when no package ran. Default: false. Configurable; true or false.",
+          "type": "boolean"
+        },
+        "summary": {
+          "description": "Write a Markdown summary of the run to this file; appended when it is $GITHUB_STEP_SUMMARY. Configurable; a string.",
+          "type": "string"
+        },
+        "annotations": {
+          "description": "Print one CI annotation per failed test: github, none, or auto (github on GitHub Actions). Default: auto. Configurable; one of auto, github, none.",
+          "enum": [
+            "auto",
+            "github",
+            "none"
+          ]
         },
         "no-cache": {
           "description": "Run plain go test, with only go test's own cache. Default: false. Configurable; true or false.",

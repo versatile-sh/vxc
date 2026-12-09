@@ -4,18 +4,21 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // GovetSettings names the flags each go vet pass takes, by pass name; a pass without flags has no entry.
-var GovetSettings = map[string][]string{
-	"composites":       {"whitelist"},
-	"findcall":         {"name"},
-	"inline":           {"allow_binding_decl", "lazy_edits"},
-	"printf":           {"funcs"},
-	"shadow":           {"strict"},
-	"testinggoroutine": {"subtest"},
-	"unusedresult":     {"funcs", "stringmethods"},
-}
+var GovetSettings = sync.OnceValue(func() map[string][]string {
+	return map[string][]string{
+		"composites":       {"whitelist"},
+		"findcall":         {"name"},
+		"inline":           {"allow_binding_decl", "lazy_edits"},
+		"printf":           {"funcs"},
+		"shadow":           {"strict"},
+		"testinggoroutine": {"subtest"},
+		"unusedresult":     {"funcs", "stringmethods"},
+	}
+})
 
 // GovetFlags validates a golangci-lint govet.settings entry for the pass named name and returns the flag values it sets.
 func GovetFlags(name string, settings map[string]any) (map[string]string, error) {
@@ -24,7 +27,7 @@ func GovetFlags(name string, settings map[string]any) (map[string]string, error)
 	}
 	out := make(map[string]string, len(settings))
 	for k, v := range settings {
-		if !slices.Contains(GovetSettings[name], k) {
+		if !slices.Contains(GovetSettings()[name], k) {
 			return nil, fmt.Errorf("govet analyzer %s has no setting %s", name, k)
 		}
 		out[k] = flagValue(v)

@@ -9,6 +9,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func TestForeignTestDependencyKeepsItsCgoSources(t *testing.T) {
@@ -46,7 +47,7 @@ func Check() { os.Chdir(".") }
 	}) {
 		t.Fatal("fixture did not create a cgo dependency in another package's test variant")
 	}
-	analyzers, err := typed.Select([]string{"errcheck", "govet"})
+	analyzers, err := full.Select([]string{"errcheck", "govet"})
 	if err != nil {
 		t.Fatal(err)
 	}

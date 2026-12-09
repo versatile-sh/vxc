@@ -18,6 +18,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/app"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 var (
@@ -217,7 +218,7 @@ func golangci(t *testing.T, dir, linter, settings string) []string {
 
 func engine(t *testing.T, dir string, names []string) []string {
 	t.Helper()
-	as, err := typed.Select(names)
+	as, err := full.Select(names)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -329,5 +330,5 @@ func TestTypedVlintAnalyzersMatchVlint(t *testing.T) {
 }
 
 func saChecks() []string {
-	return slices.DeleteFunc(slices.Clone(typed.Members["staticcheck"]), func(n string) bool { return !strings.HasPrefix(n, "SA") })
+	return slices.DeleteFunc(slices.Clone(full.Members["staticcheck"]), func(n string) bool { return !strings.HasPrefix(n, "SA") })
 }

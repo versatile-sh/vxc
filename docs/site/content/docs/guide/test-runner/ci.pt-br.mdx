@@ -63,3 +63,17 @@ O resumo da seleção e a linha de fases vão para a saída de erro, então a sa
 ```sh
 gotestsum --raw-command -- vxtest -- -json
 ```
+
+## Relatórios para o CI
+
+Três flags transformam a execução no que o CI lê, sem uma segunda ferramenta entre o `vxtest` e o CI:
+
+```yaml
+      - run: vxtest --base origin/${{ github.base_ref }} --junit report/junit.xml --summary "$GITHUB_STEP_SUMMARY"
+```
+
+- `--junit report/junit.xml` é o arquivo JUnit XML da execução, uma suíte por pacote; envie-o com a action de relatório de testes do seu CI.
+- `--summary "$GITHUB_STEP_SUMMARY"` acrescenta o resumo em Markdown ao resumo do passo do job: o veredito, quantos pacotes a mudança selecionou e sua fatia do tempo de teste registrado, os testes que falharam com as primeiras linhas da saída e os mais lentos.
+- `--annotations` imprime `::error file=...,line=...,title=<teste>::<saída>` na saída de erro para cada teste que falhou, e o GitHub mostra isso na linha do pull request. Vem ligado por padrão no GitHub Actions (`auto`) e desligado nos outros; `--annotations none` desliga.
+
+A saída padrão e o status de saída continuam os do `go test`. Os arquivos são gravados também quando a execução falha, e uma execução que não seleciona nada não grava o arquivo JUnit, a menos que `--junit-always` seja dado.

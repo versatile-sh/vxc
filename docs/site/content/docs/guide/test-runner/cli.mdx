@@ -24,13 +24,22 @@ vxtest -version
 | `-ignore glob` | Changed files that select nothing, relative to the repository root; repeatable, `dir/**` for a tree |
 | `-outside none\|all` | What a changed file outside every package selects: `none` (default) only the tests that read it, by a literal path or in a recorded run, and the tested packages with no recorded run; `all` every package |
 | `-granularity package\|test` | `test` narrows a selected package to the tests that reach a changed declaration, see [Test granularity](/docs/guide/test-runner#test-granularity) (default `package`) |
+| `-build go\|native` | `native` builds each test binary itself (test main, `go tool compile`, `go tool link`) instead of `go test -c`; a package it cannot build yet (cgo with C++, Objective-C, Fortran, SWIG, assembly, pkg-config, coverage or a `#cgo` flag outside a short allow-list, a `//go:embed` pattern go would reject or that names an unusual path, a quoted `GOFLAGS`, a `GOFLAGS` build flag other than `-tags`, `-race`, `-mod`, `-modcacherw`, `-buildvcs`, `-gcflags`, `-asmflags`, `-ldflags`, `-trimpath` or `-pgo`, cgo with `-trimpath`, fuzzing with `-gcflags`, a dependency that imports the tested package, unless the package has only external tests and is not `main`, cgo, covered or fuzzed) is built by `go test -c`; packages with assembly (`.s`, with `go_asm.h`, and `.syso`), cgo packages in C (the cgo tool and the C compiler, as go runs them), `//go:embed` (an embedcfg resolved as go resolves the patterns) and coverage, fuzzing, `-race`, `-tags`, `-vet`, profile flags, `-gcflags`, `-asmflags` and `-ldflags` (per-package patterns resolved as go resolves them, last match wins), `-trimpath` and `-pgo` (a profile file, or `auto` with a tested `main` package's `default.pgo`) build natively; a compile error in a tested package or its tests is reported as go reports it (the `# pkg [pkg.test]` header, paths relative to the working directory, `FAIL pkg [build failed]`, the `-json` build events; a syntax error after the imports of a test file as go's `[setup failed]`) without `go test -c`, while a dependency that does not compile still goes to `go test -c`; vet runs go test's analyzers (default set, `-vet=<list>`, `-vet=all`, `-vet=off`) in process with vxlint's typed engine, alongside the build (each package runs as soon as its own vet finishes), and a finding fails the package as go does (`# pkg` lines on stderr, `FAIL pkg [build failed]`) (default `native`) |
+
+## Benchmarks, fuzzing and profiles
+
+`-bench`, `-benchmem`, `-fuzz`, `-fuzztime`, `-fuzzminimizetime`, `-cpuprofile`, `-memprofile`, `-memprofilerate`, `-blockprofile`, `-blockprofilerate`, `-mutexprofile`, `-mutexprofilefraction` and `-trace`, after `--` or in `GOFLAGS` (also from the go env file, and with the `-test.` prefix), select every package of the patterns: their result is a measurement or a file, not a verdict on the change. vxtest builds the test binaries and runs them itself, as go test does: benchmarks one package at a time with their output as it comes, fuzzing on one package with its corpus in `testdata/fuzz` and `$GOCACHE/fuzz`, a profile on one package with the binary kept as `<pkg>.test` (none for `-trace`, as go test keeps none) and relative paths under `-outputdir`. A streamed run ends as go test ends one: its `ok` line carries no note and no coverage, and a failure prints the exit status before its `FAIL` line. It refuses what go test refuses, with go's message and exit code 1 (`cannot use -cpuprofile flag with multiple packages`). None of these runs is cached, as go test caches none.
+
+## Coverage
+
+`-cover`, `-covermode`, `-coverpkg` and `-coverprofile`, after `--` or in `GOFLAGS` (`-coverprofile` also as `-test.coverprofile`), select every package of the patterns: a coverage number measures the whole package, not the tests a change reaches. vxtest builds instrumented test binaries and runs each with its own `-test.gocoverdir` and `GOCOVERDIR`, prints go's `coverage:` note on the `ok` line, and merges each package's profile into the `-coverprofile` file under one `mode:` line, relative to `-outputdir`. A package without test files that has statements gets its `coverage: 0.0% of statements` line and profile fragment from `go tool cover` and `go tool covdata`, as go test makes them. With `-coverpkg`, each binary also gets the meta-data of every matched package the tests reach (`metafiles.txt` in its coverage dir), so the percentage counts the packages it does not link, and a change to any of them reruns the tests. The mode defaults to `set`, or `atomic` with `-race`. Unchanged packages come from the result cache.
 
 ## Cache
 
 | Flag | Does |
 |---|---|
 | `-cache dir` | Directory of the content-addressed result cache (default `vxc/test` under the user cache directory) |
-| `-no-cache` | Run plain `go test`, with only go test's own cache |
+| `-no-cache` | Run every test again through vxtest's own path, reading and writing no result cache; unlike `go test`, which still serves `(cached)` from Go's test cache, nothing is ever cached |
 | `-remote url` | Remote cache for go's build outputs and the test results: `http(s)://host/path` or `s3://bucket/prefix` |
 
 ## Resources
@@ -48,6 +57,17 @@ vxtest -version
 | `-trace file` | Write the run's phases per package as JSON to this file |
 
 Flags take one dash or two. v0.3.0 has the selection flags; the others ship in the next release.
+
+## Reports
+
+| Flag | Does |
+|---|---|
+| `-junit file` | Write a JUnit XML report of the run to this file: one suite per package, one case per test and subtest with its time, `<failure>` with the test's output, `<skipped>`, and an `<error>` named `[build failed]` for a package that does not build |
+| `-junit-always` | Write the `-junit` file also when no package ran (default: only when a package ran) |
+| `-summary file` | Write a Markdown summary of the run to this file: verdict, selection (selected of all packages and the share of recorded test time), packages and tests counted, packages from the cache, the failed tests with the first lines of their output, the ten slowest tests; a file named by `$GITHUB_STEP_SUMMARY` is appended to, any other is replaced |
+| `-annotations github\|none\|auto` | Print one `::error` annotation per failed test on standard error, with `file` and `line` taken from the failure output when it names one (default `auto`: `github` when `GITHUB_ACTIONS` is `true`) |
+
+The reports are built from the events the run already decodes, so a run without these flags does no extra work. Standard output and the exit status stay what `go test` gives. A run that ends before the selection (a bad flag, packages that do not load) writes no report, and a run that selects nothing writes the summary but no JUnit file unless `-junit-always` is given.
 
 ## Config file
 
