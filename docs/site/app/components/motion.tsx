@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import Lenis from 'lenis';
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { aimIris, canIris, pageLink, pointOf } from '@/lib/iris';
 
@@ -22,16 +23,41 @@ function anchorOf(hash: string): HTMLElement | null {
   }
 }
 
-/** Takes a same-page link as one scroll to its place, smooth unless the visitor asks for less motion; the scroll margin of the target keeps it under the sticky header. */
-export function AnchorScroll() {
+/** Elements that scroll on their own: the wheel over them scrolls them, never the page. */
+export const OWN_SCROLL = '[data-lenis-prevent], #nd-sidebar, #nd-sidebar-mobile, #nd-toc, pre, .table-scroll, .tools-popover, .site-menu, [role="dialog"]';
+
+/** Whether Lenis must leave a wheel or touch event on node to the browser. */
+export function ownScroll(node: HTMLElement): boolean {
+  return typeof node.closest === 'function' && node.closest(OWN_SCROLL) !== null;
+}
+
+/** Eases wheel scrolling, takes same-page links as one smooth scroll and opens linked pages at their top: versatile.sh's smooth-scroll.tsx at a0c3c7f. */
+export function SmoothScroll() {
+  const { pathname } = useLocation();
+  const lenis = useRef<Lenis | null>(null);
+  const arrived = useRef(false);
+  const offset = useRef(0);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header')) * 16 || 76;
+    offset.current = -(header + 16);
+    const instance = new Lenis({ autoRaf: true, lerp: 0.09, prevent: ownScroll });
+    lenis.current = instance;
+    return () => {
+      instance.destroy();
+      lenis.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     function toPlace(event: MouseEvent) {
       const hash = samePageHash(event);
       if (hash === null) return;
-      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
       if (hash === '') {
         event.preventDefault();
-        window.scrollTo({ top: 0, behavior });
+        if (lenis.current) lenis.current.scrollTo(0, { duration: 1.3 });
+        else window.scrollTo(0, 0);
         return;
       }
       const target = anchorOf(hash);
@@ -40,11 +66,22 @@ export function AnchorScroll() {
       window.history.replaceState(window.history.state, '', hash);
       if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
       target.focus({ preventScroll: true });
-      target.scrollIntoView({ behavior, block: 'start' });
+      if (lenis.current) lenis.current.scrollTo(target, { offset: offset.current });
+      else target.scrollIntoView();
     }
     document.addEventListener('click', toPlace, true);
     return () => document.removeEventListener('click', toPlace, true);
   }, []);
+
+  useEffect(() => {
+    if (!arrived.current) {
+      arrived.current = true;
+      return;
+    }
+    if (window.location.hash) return;
+    window.scrollTo(0, 0);
+    lenis.current?.scrollTo(0, { immediate: true, force: true });
+  }, [pathname]);
 
   return null;
 }

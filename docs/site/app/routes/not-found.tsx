@@ -2,9 +2,6 @@ import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { Link, useParams } from 'react-router';
 import { baseOptions } from '@/lib/layout.shared';
 import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
-import { PageShell } from '@/components/page-shell';
-import { Platypus } from '@/components/platypus';
 import { langOf, prefix } from '@/lib/i18n';
 import { ui } from '@/lib/ui';
 
@@ -16,15 +13,14 @@ export default function NotFound() {
   const lang = langOf(useParams().lang);
   const t = ui[lang].notFound;
   return (
-    <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader, container: PageShell }}>
-      <main id="main" className="not-found">
-        <Platypus stage={1} className="not-found-platypus" />
+    <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader }}>
+      <main className="not-found">
+        <img src="/mascot/hat-01.png" alt="" width={160} height={138} />
         <h1>{t.title}</h1>
         <Link className="button primary" to={`${prefix(lang)}/docs/guide`}>
           {t.back}
         </Link>
       </main>
-      <SiteFooter lang={lang} />
     </HomeLayout>
   );
 }

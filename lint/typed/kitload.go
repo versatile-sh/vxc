@@ -7,12 +7,13 @@ import (
 	"github.com/versatile-sh/vxc/kit/load"
 )
 
-// KitLoad is the Loader that lists packages with kit/load instead of go list; it runs go env once, and falls back to
-// go list for what kit/load does not support (GOPATH mode, the all, std and cmd patterns) and whenever a package fails.
+// KitLoad is the Loader that lists packages with kit/load, running go env once and falling back to go list where kit/load cannot answer.
+// BeforeStandardCgo, when set, runs before the standard-library cgo packages are preprocessed.
 type KitLoad struct {
-	Tags     []string
-	Environ  []string
-	CacheDir string
+	Tags              []string
+	Environ           []string
+	CacheDir          string
+	BeforeStandardCgo func(ctx context.Context)
 }
 
 // Load lists the packages of patterns in dir.
@@ -49,6 +50,9 @@ func (k KitLoad) ExportImports(ctx context.Context, dir string, paths []string) 
 
 // CompileStandard preprocesses standard-library cgo packages without asking Go for export data.
 func (k KitLoad) CompileStandard(ctx context.Context, dir string, paths []string, tests bool) (map[string][]string, error) {
+	if k.BeforeStandardCgo != nil {
+		k.BeforeStandardCgo(ctx)
+	}
 	return k.goList().CompileStandard(ctx, dir, paths, tests)
 }
 

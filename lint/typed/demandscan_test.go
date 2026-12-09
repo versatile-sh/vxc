@@ -79,7 +79,7 @@ outer:
 
 func scanBoth(t *testing.T, dir string, files []string, std bool) (ref, fast []byte, refOK, fastOK bool) {
 	t.Helper()
-	n := &node{g: &graph{}, pkg: &Package{Dir: dir, GoFiles: files, Standard: std}}
+	n := &node{g: &graph{ext: hosted}, pkg: &Package{Dir: dir, GoFiles: files, Standard: std}}
 	r, refOK := n.parseScan()
 	f, fastOK := n.fastScan()
 	var err error
@@ -152,7 +152,7 @@ func BenchmarkDemandScan(b *testing.B) {
 			files = append(files, filepath.Base(m))
 		}
 	}
-	n := &node{g: &graph{}, pkg: &Package{Dir: dir, GoFiles: files, Standard: true}}
+	n := &node{g: &graph{ext: hosted}, pkg: &Package{Dir: dir, GoFiles: files, Standard: true}}
 	for _, c := range []struct {
 		name string
 		scan func() (demandScan, bool)

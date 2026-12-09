@@ -1,6 +1,7 @@
 package resultcache_test
 
 import (
+	"bytes"
 	"go/build"
 	"os"
 	"path/filepath"
@@ -57,5 +58,37 @@ func TestEveryTestBinaryGetsASourceKey(t *testing.T) {
 	again := src.Keys(res.Packages)
 	if again["example.com/k/a"] == keys["example.com/k/a"] || again["example.com/k/b"] == keys["example.com/k/b"] {
 		t.Fatal("a changed source of a must change the keys of a and of b, which imports it")
+	}
+}
+
+func TestTheSameSourcesInAnotherDirectoryGetTheSameKeys(t *testing.T) {
+	files := map[string]string{
+		"go.mod":      "module example.com/k\n\ngo 1.22\n",
+		"a/a.go":      "package a\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {}\n",
+	}
+	keys := func() map[string][]byte {
+		dir := t.TempDir()
+		for name, body := range files {
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		res, err := load.Load(load.Config{Dir: dir, GOROOT: build.Default.GOROOT, GOMODCACHE: t.TempDir(), GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, GOWORK: "off", Tests: true, Workers: 2}, "./...")
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string][]byte{}
+		for p, k := range (resultcache.Sources{Salt: []string{"s"}}).Keys(res.Packages) {
+			out[p] = []byte(k.String())
+		}
+		return out
+	}
+	first, second := keys(), keys()
+	if len(first) != 1 || !bytes.Equal(first["example.com/k/a"], second["example.com/k/a"]) {
+		t.Fatalf("the key of the same sources depends on the directory: %q against %q", first, second)
 	}
 }

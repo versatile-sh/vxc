@@ -40,7 +40,7 @@ export function productionPackages(root: string): Pkg[] {
 export function thirdPartyLicences(root: string): string {
   const parts = [
     "Third-party software served with this site. Each package is listed with the licence texts it ships.",
-    "The fonts (Space Grotesk, Noto Sans, JetBrains Mono) are served under the SIL Open Font License 1.1.",
+    "The fonts (Geist, JetBrains Mono, Instrument Serif) are served under the SIL Open Font License 1.1.",
   ];
   for (const pkg of productionPackages(root)) {
     const texts = readdirSync(pkg.dir)

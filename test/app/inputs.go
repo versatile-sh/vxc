@@ -11,8 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"golang.org/x/mod/modfile"
-
+	"github.com/versatile-sh/vxc/kit/gomod"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/gitdiff"
 )
@@ -160,20 +159,19 @@ func bumps(ctx context.Context, diff gitdiff.Diff) map[string][]string {
 }
 
 func requireOnly(before, after []byte) ([]string, bool) {
-	a, errA := modfile.Parse("go.mod", before, nil)
-	b, errB := modfile.Parse("go.mod", after, nil)
-	if errA != nil || errB != nil || a.Module == nil || b.Module == nil || a.Go == nil || b.Go == nil {
+	a, errA := gomod.Parse("go.mod", before)
+	b, errB := gomod.Parse("go.mod", after)
+	if errA != nil || errB != nil || a.Module == nil || b.Module == nil || a.Go == "" || b.Go == "" {
 		return nil, false
 	}
-	minor, err := strconv.Atoi(strings.Split(strings.TrimPrefix(b.Go.Version, "1."), ".")[0])
-	if err != nil || minor < minPruned || a.Module.Mod != b.Module.Mod || a.Go.Version != b.Go.Version || toolchain(a) != toolchain(b) {
+	minor, err := strconv.Atoi(strings.Split(strings.TrimPrefix(b.Go, "1."), ".")[0])
+	if err != nil || minor < minPruned || a.Module.Path != b.Module.Path || a.Go != b.Go || a.Toolchain != b.Toolchain {
 		return nil, false
 	}
-	if !slices.EqualFunc(a.Replace, b.Replace, func(x, y *modfile.Replace) bool { return x.Old == y.Old && x.New == y.New }) ||
-		!slices.EqualFunc(a.Exclude, b.Exclude, func(x, y *modfile.Exclude) bool { return x.Mod == y.Mod }) {
+	if !slices.Equal(a.Replace, b.Replace) || !slices.Equal(a.Exclude, b.Exclude) {
 		return nil, false
 	}
-	versions := func(f *modfile.File) map[string]string {
+	versions := func(f *gomod.File) map[string]string {
 		m := map[string]string{}
 		for _, r := range f.Require {
 			m[r.Mod.Path] = r.Mod.Version
@@ -193,11 +191,4 @@ func requireOnly(before, after []byte) ([]string, bool) {
 		}
 	}
 	return changed, true
-}
-
-func toolchain(f *modfile.File) string {
-	if f.Toolchain == nil {
-		return ""
-	}
-	return f.Toolchain.Name
 }
