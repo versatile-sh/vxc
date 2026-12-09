@@ -1,0 +1,41 @@
+name: diag
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  oracle:
+    if: github.event.label.name == 'diag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: diag
+      - name: record the printf fixture under go test
+        run: |
+          cd lint
+          mise exec -- go test -count=1 -timeout 35m -run 'TestPortedChecksMatchTheHostedOnesOnTestData/fixtures/upstream/printf' ./typed/native -update > "$RUNNER_TEMP/up.txt" 2>&1 || true
+          cd "$GITHUB_WORKSPACE"
+          git status --short | head
+          git diff -- lint/typed/native/testdata/recorded | head -80 | cut -c1-600
+          git diff -- lint/typed/native/testdata/recorded | base64 -w0 > "$RUNNER_TEMP/rec.b64"
+          echo "PATCHB64-BEGIN"; fold -w 200 "$RUNNER_TEMP/rec.b64"; echo; echo "PATCHB64-END"
+      - name: verify
+        run: |
+          cd lint
+          mise exec -- go test -count=1 -v -timeout 35m -run 'TestPortedChecksMatchTheHostedOnesOnTestData/fixtures/upstream/printf' ./typed/native > "$RUNNER_TEMP/out.txt" 2>&1 || true
+          grep -E '^\s*--- (FAIL|PASS)' "$RUNNER_TEMP/out.txt" | head -20
+          grep -E 'oracle_test.go:[0-9]+: ' "$RUNNER_TEMP/out.txt" | grep -v 'diagnostics compared\|reported nothing' | cut -c1-300 | head -20

@@ -20,6 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/clickhouselint"
 	"github.com/versatile-sh/vxc/lint/typed/native/composite"
 	"github.com/versatile-sh/vxc/lint/typed/native/containedctx"
+	"github.com/versatile-sh/vxc/lint/typed/native/copylock"
 	"github.com/versatile-sh/vxc/lint/typed/native/cyclop"
 	"github.com/versatile-sh/vxc/lint/typed/native/deepequalerrors"
 	"github.com/versatile-sh/vxc/lint/typed/native/defers"
@@ -56,6 +57,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/nlreturn"
 	"github.com/versatile-sh/vxc/lint/typed/native/noctx"
 	"github.com/versatile-sh/vxc/lint/typed/native/noinlineerr"
+	"github.com/versatile-sh/vxc/lint/typed/native/printf"
 	"github.com/versatile-sh/vxc/lint/typed/native/promlinter"
 	"github.com/versatile-sh/vxc/lint/typed/native/protogetter"
 	"github.com/versatile-sh/vxc/lint/typed/native/qf1001"
@@ -244,6 +246,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/unparam"
 	"github.com/versatile-sh/vxc/lint/typed/native/unqueryvet"
 	"github.com/versatile-sh/vxc/lint/typed/native/unreachable"
+	"github.com/versatile-sh/vxc/lint/typed/native/unsafeptr"
 	"github.com/versatile-sh/vxc/lint/typed/native/unused"
 	"github.com/versatile-sh/vxc/lint/typed/native/unusedresult"
 	"github.com/versatile-sh/vxc/lint/typed/native/usetesting"
@@ -270,6 +273,7 @@ var Checks = []*analysis.Analyzer{
 	bools.Analyzer,
 	buildtag.Analyzer,
 	cgocall.Analyzer,
+	copylock.Analyzer,
 	deepequalerrors.Analyzer,
 	defers.Analyzer,
 	directive.Analyzer,
@@ -298,6 +302,7 @@ var Checks = []*analysis.Analyzer{
 	timeformat.Analyzer,
 	unmarshal.Analyzer,
 	unreachable.Analyzer,
+	unsafeptr.Analyzer,
 	waitgroup.Analyzer,
 	noinlineerr.Analyzer,
 	qf1001.Analyzer,
@@ -505,6 +510,7 @@ var Linters = []Linter{
 	{Analyzer: shadow.Analyzer, Configure: govetflag.For(shadow.Analyzer)},
 	{Analyzer: spancheck.Analyzer, Configure: spancheck.Configure},
 	{Analyzer: testinggoroutine.Analyzer, Configure: govetflag.For(testinggoroutine.Analyzer)},
+	{Analyzer: printf.Analyzer, Configure: govetflag.For(printf.Analyzer)},
 	{Analyzer: unusedresult.Analyzer, Configure: govetflag.For(unusedresult.Analyzer)},
 	{Analyzer: unparam.Analyzer, Configure: unparam.Configure},
 	{Analyzer: misspell.Analyzer, Configure: misspell.Configure},

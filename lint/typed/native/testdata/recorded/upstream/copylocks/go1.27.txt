@@ -1,0 +1,2 @@
+copylocks unfortunate/local_go124.go:15:7..312: "Bad passes lock by value: example.com/unfortunate.LocalOnce contains sync.noCopy" category="" url=""
+copylocks unfortunate/local_go124.go:19:7..447: "Bad passes lock by value: example.com/unfortunate.LocalMutex contains sync.noCopy" category="" url=""
