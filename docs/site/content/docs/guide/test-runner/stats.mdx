@@ -27,4 +27,4 @@ vxtest stats --phases                # the last run's phases, costliest packages
 vxtest stats --phases --from run.json --html phases.html
 ```
 
-Test binaries run under `go tool test2json`, so every test's time and outcome go into the cost book. `vxtest stats` lists the slowest packages and tests and the tests that have both passed and failed (flaky candidates). `--phases` prints the last run's phases; `--from FILE` reads a trace file instead, and `--html PAGE` writes a self-contained page with stacked phase bars per package, cache hits and tests run and skipped.
+Test binaries run with `-test.v=test2json` and vxtest converts their output to events in its own process (with Go releases other than the one its converter reproduces it starts `go tool test2json`), so every test's time and outcome go into the cost book. `vxtest stats` lists the slowest packages and tests and the tests that have both passed and failed (flaky candidates). `--phases` prints the last run's phases; `--from FILE` reads a trace file instead, and `--html PAGE` writes a self-contained page with stacked phase bars per package, cache hits and tests run and skipped.
