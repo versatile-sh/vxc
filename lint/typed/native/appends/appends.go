@@ -13,7 +13,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/typeutil"
 )
 
 const docText = `check for missing values after append
