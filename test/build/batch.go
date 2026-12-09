@@ -19,8 +19,8 @@ type Batch struct {
 	tests func() (map[string]listed, error)
 }
 
-// Resolve runs go env, go list -export -deps over the union of the roots and go list -test once for pkgs, from dir;
-// it returns once the dependencies are listed; the -test answer, with go's own test archives, is awaited when used.
+// Resolve runs go env and, from dir, one go list -test -export -deps over pkgs, or, under coverage or fuzzing, go list
+// -export -deps over the union of the roots with go list -test awaited when used.
 func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs []Package) (*Batch, error) {
 	vals, err := goEnv(ctx, dir, env, toolEnv...)
 	if err != nil {
@@ -42,12 +42,19 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 	if err != nil {
 		return nil, err
 	}
-	testArgs := []string{"-test", in.tagFlag()}
 	if in.Cover == nil && !in.Fuzz {
-		testArgs = slices.Concat([]string{"-test", "-export"}, flags)
+		all, err := list(ctx, dir, env, slices.Concat([]string{"-test", "-export", "-deps"}, flags, tested))
+		if err != nil {
+			return nil, err
+		}
+		for _, l := range all {
+			b.deps[l.ImportPath] = l
+		}
+		b.tests = func() (map[string]listed, error) { return b.deps, nil }
+		return b, nil
 	}
 	b.tests = sync.OnceValues(func() (map[string]listed, error) {
-		all, err := list(ctx, dir, env, slices.Concat(testArgs, tested))
+		all, err := list(ctx, dir, env, slices.Concat([]string{"-test", in.tagFlag()}, tested))
 		if err != nil {
 			return nil, err
 		}
