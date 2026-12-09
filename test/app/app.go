@@ -374,7 +374,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		store = &s
 	}
 	var recs map[string]cache.Key
-	spawns := resultcache.Spawners(ld.res.Packages)
+	spawns := spawnersOf(ld.res.Packages)
 	if store != nil {
 		rf := flagsFrom(ld.env, o.goFlags)
 		recs = recordKeys(rf, ld, ld.universe)
