@@ -67,6 +67,36 @@ func TestSpawnerResultIsReusedWhileWhatItsSubprocessesCanReadIsUnchanged(t *test
 	}
 }
 
+var gated = map[string]string{
+	"go.mod":           "module example.com/g\n\ngo 1.22\n",
+	"g/g.go":           "package g\n\nconst Base = 7\n\nfunc F() int {\n\treturn Base\n}\n",
+	"g/testdata/ok.sh": "exit 0\n",
+	"g/g_test.go":      "package g\n\nimport (\n\t\"os\"\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestScript(t *testing.T) {\n\tif F() != 7 {\n\t\tt.Fatal(F())\n\t}\n\tif os.Getenv(\"VXTEST_FIXTURE_MODE\") != \"script\" {\n\t\treturn\n\t}\n\tif err := exec.Command(\"sh\", \"testdata/ok.sh\").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n",
+}
+
+func TestASpawnerNeverReplaysThroughTheLinkedBinaryKey(t *testing.T) {
+	env(t)
+	t.Setenv("VXTEST_SPAWNTRACE", "off")
+	t.Setenv("VXTEST_FIXTURE_MODE", "script")
+	dir := t.TempDir()
+	write(t, dir, gated)
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	args := []string{"-all", "-cache", t.TempDir()}
+	if code, out, errOut := run(t, dir, args...); code != 0 {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	write(t, dir, map[string]string{"g/g.go": "package g\n\nconst Base = 7\n\nfunc F() int {\n\treturn 0*3 + Base\n}\n"})
+	if code, out, errOut := run(t, dir, args...); code != 0 {
+		t.Fatalf("a code-neutral edit: code %d out %q err %q", code, out, errOut)
+	}
+	write(t, dir, map[string]string{"g/testdata/ok.sh": "exit 1\n"})
+	if code, out, _ := run(t, dir, args...); code != 1 || !strings.Contains(out, "FAIL\texample.com/g/g") || strings.Contains(out, "(cached)") {
+		t.Fatalf("the script its subprocess runs now fails: the same linked binary must not replay the stored pass: code %d out %q", code, out)
+	}
+}
+
 var traced = map[string]string{
 	"go.mod":                "module example.com/s\n\ngo 1.22\n",
 	"s/s.go":                "package s\n",
