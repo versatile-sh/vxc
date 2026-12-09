@@ -118,7 +118,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	wg.Wait()
 	ldflags := rf.linkArgs(ld.env["GOFLAGS"], rf.profile() != "")
-	o.vetting = nativeVet(ctx, dir, o, rf, ldflags, pkgs, found, stderr)
+	o.vetting = nativeVet(ctx, dir, o, rf, ldflags, pkgs, found, tools, stderr)
 	at := map[*load.Package]int{}
 	var missed []*load.Package
 	var vetWait sync.WaitGroup
