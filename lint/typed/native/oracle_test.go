@@ -110,7 +110,6 @@ type verdict struct {
 	facts    int
 	hosted   []string
 	diffs    []string
-	seen     map[string]bool
 }
 
 func (v *verdict) count(facts int) {
@@ -122,22 +121,9 @@ func (v *verdict) count(facts int) {
 func (v *verdict) add(hosted, diffs []string) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.seen == nil {
-		v.seen = map[string]bool{}
-	}
-	for _, h := range hosted {
-		if !v.seen[h] {
-			v.seen[h] = true
-			v.compared++
-			v.hosted = append(v.hosted, h)
-		}
-	}
-	for _, d := range diffs {
-		if !v.seen["\x00"+d] {
-			v.seen["\x00"+d] = true
-			v.diffs = append(v.diffs, d)
-		}
-	}
+	v.compared += len(hosted)
+	v.hosted = append(v.hosted, hosted...)
+	v.diffs = append(v.diffs, diffs...)
 }
 
 func oracle(p pair, v *verdict) typed.Analyzer {
@@ -154,7 +140,7 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 		Requires:  requires,
 		FactTypes: append(slices.Clone(want.FactTypes), got.FactTypes...),
 		Run: func(pass *analysis.Pass) (any, error) {
-			if p := pass.Pkg.Path(); p != fixtureModule && !strings.HasPrefix(p, fixtureModule+"/") {
+			if pass.Module == nil || pass.Module.Version != "" {
 				return nil, nil
 			}
 			theirs, err := diagnose(pass, want)
@@ -498,8 +484,7 @@ func annotated(t *testing.T, dir, check string, res typed.Result) {
 			continue
 		}
 		k := line{f.Pos.Filename, f.Pos.Line}
-		msg := strings.ReplaceAll(f.Message, fixtureModule+"/", "")
-		i := slices.IndexFunc(want[k], func(e expectation) bool { return e.matches(msg) })
+		i := slices.IndexFunc(want[k], func(e expectation) bool { return e.matches(f.Message) })
 		if i < 0 {
 			t.Errorf("%s: the test data of upstream expects no such diagnostic", f)
 			continue
@@ -1117,7 +1102,7 @@ func (f fixture) loader(tb testing.TB, dir string) typed.Loader {
 func TestRecordedPositionsDoNotDependOnTheBuildCacheName(t *testing.T) {
 	const line = `ST1000 %s/60/60047a4d-d:5:1..5:12: "at least one file"`
 	want := fmt.Sprintf(line, "go-build")
-	for _, cache := range []string{"/home/user/.cache/go-build/", "/work/gocache/", "/x/y/vxc-cache-123/"} {
+	for _, cache := range []string{"/home/u/.cache/go-build/", "/work/gocache/", "/x/y/vxc-cache-123/"} {
 		got := withoutCache(fmt.Sprintf(line, strings.TrimSuffix(cache, "/")), "/mod", cache)
 		if got != want {
 			t.Errorf("cache %q: got %q, want %q", cache, got, want)
@@ -1130,9 +1115,9 @@ func TestRecordedPositionsDoNotDependOnTheCgoBuild(t *testing.T) {
 	want := fmt.Sprintf(line, "go-build/cgo-d", "_cgo_X_")
 	for _, build := range []struct{ file, prefix string }{
 		{"go-build/89/898786416e1c96b74ec1116e37aa6b166afae889007e02a92b4abc343b32bc9c-d", "_cgo_83840d5da9b9_"},
-		{"/home/user/.cache/go-build/51/51e1aa0c7c3f3d6a1c1e7c1b0b1a0f4e5d6c7b8a9f0e1d2c3b4a5968778695a4-d", "_cgo_0123456789ab_"},
+		{"/home/u/.cache/go-build/51/51e1aa0c7c3f3d6a1c1e7c1b0b1a0f4e5d6c7b8a9f0e1d2c3b4a5968778695a4-d", "_cgo_0123456789ab_"},
 	} {
-		got := withoutCache(fmt.Sprintf(line, build.file, build.prefix), "/mod", "/home/user/.cache/go-build/")
+		got := withoutCache(fmt.Sprintf(line, build.file, build.prefix), "/mod", "/home/u/.cache/go-build/")
 		if got != want {
 			t.Errorf("%s: got %q, want %q", build.file, got, want)
 		}
