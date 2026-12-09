@@ -6,6 +6,7 @@ import (
 	"go/build"
 	"os/exec"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -33,6 +34,19 @@ func NeedsGo1Point(tb testing.TB, x int) {
 	tb.Helper()
 	if Go1Point() < x {
 		tb.Fatalf("running Go version %q is older than the required 1.%d", runtime.Version(), x)
+	}
+}
+
+// NeedsGoCommand1Point fails the test when the go command on the path is older than 1.x.
+func NeedsGoCommand1Point(tb testing.TB, x int) {
+	tb.Helper()
+	out, err := exec.Command("go", "env", "GOVERSION").Output()
+	if err != nil {
+		tb.Fatalf("the go command is not available: %v", err)
+	}
+	n, ok := releasePoint([]string{strings.TrimSpace(string(out))})
+	if !ok || n < x {
+		tb.Fatalf("go command version %q is older than the required 1.%d", strings.TrimSpace(string(out)), x)
 	}
 }
 

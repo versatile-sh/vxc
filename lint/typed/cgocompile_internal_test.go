@@ -16,7 +16,7 @@ func TestCgoCompilationDoesNotRequestTestsOfPlainDependencies(t *testing.T) {
 		&Package{ID: "example.com/root [example.com/root.test]", ForTest: "example.com/root", CgoFiles: []string{"c.go"}},
 		&Package{ID: "example.com/dependency", CgoFiles: []string{"c.go"}, DepOnly: true},
 		&Package{ID: "example.com/external", CgoFiles: []string{"c.go"}, DepOnly: true}
-	g := &graph{opts: Options{Loader: c}, nodes: []*node{
+	g := &graph{ext: hosted, opts: Options{Loader: c}, nodes: []*node{
 		{pkg: root, root: true, mode: modeFull},
 		{pkg: variant, root: true, mode: modeFull},
 		{pkg: dependency, mode: modeFacts},
@@ -42,7 +42,7 @@ func TestCgoCompilationDoesNotRequestTestsOfPlainDependencies(t *testing.T) {
 func TestCgoDependencyCompilerErrorDoesNotHideFailureOfMixedGraph(t *testing.T) {
 	sentinel := errors.New("compiler invocation failed")
 	c := &recordedCgoCompiler{depErr: sentinel}
-	g := &graph{opts: Options{Loader: c}, nodes: []*node{
+	g := &graph{ext: hosted, opts: Options{Loader: c}, nodes: []*node{
 		{pkg: &Package{ID: "example.com/root", CgoFiles: []string{"c.go"}}, root: true, mode: modeFull},
 		{pkg: &Package{ID: "example.com/dep", CgoFiles: []string{"c.go"}, DepOnly: true}, mode: modeFacts},
 	}}
@@ -65,7 +65,7 @@ func TestLazyStandardCgoOnlyRequestsTestsForTestedPaths(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			c := &recordedCgoCompiler{}
 			dep := &node{pkg: &Package{ID: "net", Standard: true, DepOnly: !tc.root, CgoFiles: []string{"c.go"}}, mode: modeFacts, root: tc.root}
-			g := &graph{opts: Options{Loader: c}, nodes: []*node{dep}}
+			g := &graph{ext: hosted, opts: Options{Loader: c}, nodes: []*node{dep}}
 			if tc.forTest != "" {
 				g.nodes = append(g.nodes, &node{pkg: &Package{ID: tc.forTest + "_test", ForTest: tc.forTest}, root: true, mode: modeFull})
 			}
@@ -108,7 +108,7 @@ printf '%s\n' '{"ImportPath":"net","Dir":".","CompiledGoFiles":["net.go"]}'
 				t.Fatal(err)
 			}
 			dep := &node{pkg: &Package{ID: "net", Standard: true, DepOnly: true, CgoFiles: []string{"c.go"}}, mode: modeFacts}
-			g := &graph{opts: Options{Dir: dir, Loader: CachedList{List: GoList{}}}, nodes: []*node{dep}}
+			g := &graph{ext: hosted, opts: Options{Dir: dir, Loader: CachedList{List: GoList{}}}, nodes: []*node{dep}}
 			if tc.forTest != "" {
 				g.nodes = append(g.nodes, &node{pkg: &Package{ID: tc.forTest + "_test", ForTest: tc.forTest}, root: true, mode: modeFull})
 			}
