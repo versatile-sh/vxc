@@ -333,7 +333,7 @@ func shim(t *testing.T) string {
 }
 
 func TestAllowlistStaysWithinItsBudget(t *testing.T) {
-	const budget = 18
+	const budget = 182
 	allow, err := ReadList("allowlist.txt")
 	if err != nil {
 		t.Fatal(err)

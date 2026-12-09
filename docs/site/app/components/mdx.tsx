@@ -9,6 +9,7 @@ import { SectionBoundary } from './boundary';
 import { CodeTabTrigger } from './code-tabs';
 import { CorpusAnchor } from './corpus-link';
 import { OssCiMonth } from './oss-ci-month';
+import { AcceptanceRun } from './acceptance-board';
 
 function PageLink(props: React.ComponentProps<'a'>) {
   const lang = langOf(useParams().lang);
@@ -31,6 +32,7 @@ const GuardedToolBenchmarks = Guarded(ToolBenchmarks);
 const GuardedUseCases = Guarded(UseCases);
 const GuardedBenchGrid = Guarded(BenchGrid);
 const GuardedOssCiMonth = Guarded(OssCiMonth);
+const GuardedAcceptanceRun = Guarded(AcceptanceRun);
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -42,6 +44,7 @@ export function getMDXComponents(components?: MDXComponents) {
     UseCases: GuardedUseCases,
     BenchGrid: GuardedBenchGrid,
     OssCiMonth: GuardedOssCiMonth,
+    AcceptanceRun: GuardedAcceptanceRun,
     ...components,
   } satisfies MDXComponents;
 }

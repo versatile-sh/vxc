@@ -76,7 +76,7 @@ Todo número mostrado, comparado ou usado como veredito (uma razão, um melhor o
 - `src/current.mjs` decide, e todo consumidor o lê: `verdicts.mjs` (o piso de 10x, os vereditos, `results.md`, a linha do README) e o site da documentação (o destaque da página inicial, a calculadora de economia, a grade de benchmarks). Um par só conta quando os seus dois registros são atuais. No piso, um par obsoleto aparece à parte com o motivo e conta como não medido: nunca atingido, nunca abaixo. No site ele aparece como "remedindo", sem número.
 - `verdicts.mjs` escreve `src/current.json`, os ids dos registros atuais, para um build sem git (a imagem de contêiner do site); `verdicts.mjs --check` falha quando ele está desatualizado.
 
-{/* i18n-section:bfa68144687a */}
+{/* i18n-section:eb12a891bd26 */}
 
 ## Decisões do piso
 
@@ -92,7 +92,7 @@ Sete linhas do piso de 10x não chegam a 10x nos termos em que foram medidas pri
 
 Um cenário com `pending` está definido mas ainda não é mensurável: o executor de cenários o recusa com o motivo, e o piso o lista como sem medição.
 
-{/* i18n-section:7557ad940137 */}
+{/* i18n-section:d07051744565 */}
 
 ## Metas do veredito
 
@@ -158,15 +158,17 @@ Cada execução é isolada da mesma forma:
 | Uma de cada vez | Um bloqueio de medição; uma execução que sobrepôs outro trabalho pesado é descartada e repetida | Dois benchmarks na mesma máquina se atrapalham |
 | Entradas fixadas | Cada corpus em um commit registrado; cada ferramenta em uma versão registrada | O resultado pode ser reproduzido |
 
-{/* i18n-section:721b222555ca */}
+{/* i18n-section:5a5c28b738a7 */}
 
 ## A execução de 100 repositórios: o que ela cobre
 
-A execução de CI em 100 repositórios Go públicos publica razões para 67 deles. Um repositório só conta quando as duas ferramentas fizeram o mesmo trabalho nele: os mesmos achados, conferidos antes de qualquer medição, e execuções pareadas suficientes no mesmo tipo de runner.
+A execução de CI em 100 repositórios Go públicos cronometra o golangci-lint e o vxlint em commits fixados, cada repositório com a própria config (ou nenhuma, e então os linters padrão do golangci-lint e as mesmas regras no vxlint). A execução de 2026-12-08 é a execução de CI 48100731112, vxc `9ccb1ec9`, golangci-lint 2.15.0 compilado com Go 1.27.3; todos os números dela estão commitados em `acceptance/2026-12-08/bench-summary.json`, o relatório em `bench-report.md` da mesma pasta, e a execução de paridade da mesma versão (execução de CI 48100708524) em `accept/results/2026-12-08-gha/`.
 
-Os outros 33 ficam fora das razões, sem serem escondidos: 27 diferem no trabalho feito e 6 não têm registros. Os motivos registrados para os 27 são que o golangci-lint reportou um diagnóstico de typecheck que a execução de aceitação não tratou como o mesmo trabalho (24 repositórios, incluindo pingcap/tidb), uma diferença nos diagnósticos normalizados entre as ferramentas (1), uma execução de paridade que falhou (1) e um veredito de paridade já registrado como conhecido (1). Os 6 sem registros não produziram resultado para nenhuma das ferramentas. Um repositório fora dos 67 não mostra razão, a mesma regra de uma linha sem razão em outras partes desta página.
+Cada job roda as duas ferramentas num runner hospedado do GitHub (4 vCPU; a execução pegou 7 modelos de CPU), em três fases: **cold**, com o cache de build do Go, os caches dos dois linters e o `XDG_CACHE_HOME` esvaziados, como num runner de CI novo; **edit**, caches quentes, depois de acrescentar `const _ = 0` a um arquivo Go; **noop**, uma nova execução sem mudança respondida pelos caches. A execução repete cada job em três ondas. Uma razão é golangci-lint sobre vxlint em tempo de parede, tempo de CPU (usuário mais sistema) ou pico de memória, tomada dentro de um job para que as duas ferramentas dividam a máquina, e a razão publicada de um repositório é a mediana das suas ondas.
 
-Um resultado do cenário `noop` (uma reexecução sem mudança, respondida pelo cache) é julgado contra a faixa de ruído A/A da sua ferramenta e métrica: a mesma ferramenta executada duas vezes no mesmo job, cujo maior desvio observado define a faixa, com piso de 5%. Uma razão de noop dentro da faixa é um empate, não uma vitória, seja qual for a sua mediana.
+A execução publica razões para 67 de 100 repositórios. Um repositório só conta quando as duas ferramentas fizeram o mesmo trabalho nele: os mesmos achados, conferidos antes de qualquer cronômetro. Os outros 33 ficam fora das razões, não escondidos: o golangci-lint apontou um diagnóstico de checagem de tipos no runner que a checagem de paridade não tratou como o mesmo trabalho (24, incluindo pingcap/tidb), uma config da versão 1, que o benchmark só cronometra depois de uma checagem separada de mesmo trabalho da migração (6), os diagnósticos normalizados das ferramentas diferem (1, v2fly/v2ray-core), o próprio golangci-lint falha na árvore e o vxc falha do mesmo jeito (1, mudler/LocalAI), e um veredito de paridade conhecido só por uma diferença documentada (1, Tencent/WeKnora). Um repositório fora dos 67 não mostra razão, a mesma regra de uma linha sem razão em outro ponto desta página.
+
+Toda razão é avaliada contra a faixa de ruído A/A da sua fase e métrica: a mesma ferramenta rodada duas vezes no mesmo job, cujo maior desvio observado define a faixa, com piso de 5%. Uma razão dentro da faixa é um empate, não uma vitória, diga o que disser a mediana. A execução mediu a faixa nos jobs do Go 1.27.3; os 15 repositórios que rodaram no Go 1.27.4 têm as razões sem avaliação; a execução também deixa sem avaliação as razões de parede e de memória do noop do k3s-io/k3s e do hashicorp/consul. Nesta execução, cada um dos 67 tem o vxlint à frente em tempo de parede e de CPU, a frio e depois de uma edição, com a menor razão sem avaliação (2,71x a frio, 1,57x depois de uma edição) acima da faixa. A nova execução sem mudança e o pico de memória não pendem para um lado só: 27 das 50 razões de parede do noop avaliadas são empates, e o vxlint usou mais memória que o golangci-lint em 11 repositórios na fase noop.
 
 {/* i18n-section:01b9181cfe16 */}
 

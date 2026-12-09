@@ -27,20 +27,21 @@ vxlint
 
 Ele ignora módulos aninhados, `testdata`, `vendor` e nomes que começam com `.` ou `_`: [Ignorar arquivos](/docs/guide/linter/ignore-files).
 
-{/* i18n-section:59dda19de4ea */}
+{/* i18n-section:e63696766bfb */}
 
 ## O que ele verifica
 
-[Nove regras](/docs/guide/linter/rules), cada uma com uma categoria:
+[18 regras](/docs/guide/linter/rules), cada uma com uma categoria:
 
 | Categoria | Regras |
 |---|---|
 | `suspicious` | `clock-seam`, `env-root` |
-| `style` | `doc-comment` |
-| `restriction` | `layout`, `no-init`, `forbid-call`, `deny-import` |
-| `pedantic` | `adr-ref`, `nolint-unused` |
+| `style` | `doc-comment`, `named-result`, `file-header`, `decl-groups` |
+| `restriction` | `layout`, `no-init`, `forbid-call`, `deny-import`, `import-policy` |
+| `pedantic` | `adr-ref`, `nolint-unused`, `blank-assign`, `max-line-length` |
+| `perf` | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 
-`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard` do golangci-lint. Sem arquivo de configuração, toda regra roda em `error`, exceto `nolint-unused`.
+`no-init`, `forbid-call` e `deny-import` reportam os mesmos achados que `gochecknoinits`, `forbidigo` e `depguard` do golangci-lint. Com um `.vxlint.yml` ou `-rules`, toda regra roda em `error`, exceto `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` e as regras `perf`. Sem nenhum arquivo de configuração, o vxlint roda o conjunto padrão do golangci-lint e nenhuma regra própria: [Configuração](/docs/guide/linter/configuration).
 
 {/* i18n-section:6b7db149768b */}
 

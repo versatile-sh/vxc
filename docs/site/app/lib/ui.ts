@@ -1,33 +1,41 @@
 import type { Lang } from './i18n';
-import { isToolShown } from '../../src/visibility';
+import { isToolListed, isToolShown } from '../../src/visibility';
 import type { Status } from './source';
+import { org, repoUrl } from './shared';
 
 type Tool = { id: string; name: string; what: string; status: Status; href: string };
 
 type Strings = {
-  nav: { guide: string; tools: string; learn: string; contribute: string; benchmarks: string };
+  nav: { guide: string; tools: string; learn: string; contribute: string; benchmarks: string; resources: string; sponsor: string; playground: string };
   sidebar: { introduction: string; configure: string; features: string; migration: string; reference: string; resources: string; contribute: string; overview: string; rules: string; linters: string; results: string };
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
-  hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; by: string; copy: string; copied: string; install: string; scroll: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string };
+  hero: { lines: [string, string]; lead: string; note: string; start: string; numbers: string; github: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew', string>; coming: string; tower: string };
   race: { lines: [string, string]; lead: string; report: string; method: string; gridLink: string };
   savings: { lines: [string, string]; lead: string };
-  suite: { lines: [string, string]; lead: string; rail: string; same: string; guide: string; bench: string; cpu: string; cpuUnit: string };
+  acceptance: { lines: [string, string]; fallback: [string, string]; lead: string; leadFallback: string };
+  suite: { lines: [string, string]; lead: string; same: string; guide: string; bench: string };
+  strip: { lines: [string, string]; lead: string; scenario: Record<'cold' | 'edit' | 'runs', string>; median: string; range: string; faster: string; pending: string; vs: string; axis: string; all: string };
   parity: { lines: [string, string]; lead: string; tool: string; peer: string; on: string; proof: string; partial: string };
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
   faq: { lines: [string, string]; items: { q: string; a: string; tool?: string }[] };
   close: { lines: [string, string]; lead: string; start: string; discord: string };
-  footer: { docs: string; tools: string; project: string; by: string; changelog: string; license: string; security: string };
+  footer: { docs: string; tools: string; resources: string; project: string; by: string; changelog: string; license: string; security: string };
   notFound: { title: string; back: string };
+  family: { more: string; items: { id: string; name: string; what: string; href: string; preview: boolean }[] };
+  resources: { title: string; description: string; lines: [string, string]; lead: string; groups: { title: string; items: { name: string; what: string; href: string }[] }[]; repositories: { title: string; what: string }; external: string };
+  sponsor: { title: string; description: string; lines: [string, string]; lead: string; why: { title: string; text: string }[]; ask: string; wall: string; empty: string; slot: string };
+  preview: string;
 };
 
 const en: Strings = {
-  nav: { guide: 'Guide', tools: 'Tools', learn: 'Learn', contribute: 'Contribute', benchmarks: 'Benchmarks' },
+  nav: { guide: 'Guide', tools: 'Tools', learn: 'Learn', contribute: 'Contribute', benchmarks: 'Benchmarks', resources: 'Resources', sponsor: 'Sponsor', playground: 'Playground' },
   sidebar: { introduction: 'Introduction', configure: 'Configure and integrate', features: 'Features', migration: 'Migration', reference: 'Reference', resources: 'Resources', contribute: 'Contribute', overview: 'Overview', rules: 'Rules', linters: 'Linters', results: 'All benchmark results' },
   status: {
     available: 'Available',
+    preview: 'Preview',
     developer: 'Developer tool',
     internal: 'Inside vxlint',
     planned: 'Planned',
@@ -36,8 +44,8 @@ const en: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports and gci in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'coming-soon', href: '/docs/guide/test-runner' },
+    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports, gci and golines in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
     title: 'vxc: high-performance Go tools',
@@ -46,18 +54,17 @@ const en: Strings = {
   },
   hero: {
     lines: ['High-performance Go tools.', 'Lint and format. Same output.'],
-    lead: 'Lint and format Go on one parser and one package loader. Put {vxlint} or {vxfmt} beside the tools you run today, or run either through the vxc command. Every bar of the chart is one recorded run, and its caption names the record.',
+    lead: 'Lint and format Go on one parser and one package loader. Put {vxlint} or {vxfmt} beside the tools you run today.',
     note: 'Installing needs Go {go} or later (an older Go fetches the toolchain by itself); the code you check can target any Go version.',
     start: 'Get started',
     numbers: 'See the benchmarks',
     github: 'GitHub',
-    by: 'by versatile.sh',
     copy: 'Copy the command',
     copied: 'Copied',
-    scroll: 'Scroll down',
     install: 'Install',
     tabs: { go: 'go install', mise: 'mise', script: 'Install script', brew: 'Homebrew' },
     coming: 'Coming with the first release that ships prebuilt binaries, which need no Go at all. Until then, use go install.',
+    tower: 'The layers of vxc as hats on the platypus: the shared foundation at the bottom, the tools on top. Each hat opens its page.',
   },
   race: {
     lines: ['Same work, same findings.', 'A fraction of the time.'],
@@ -66,19 +73,34 @@ const en: Strings = {
     method: 'How it is measured',
     gridLink: 'Benchmark grid',
   },
+  acceptance: {
+    lines: ['{total} public repositories, their own config.', 'Faster on {faster} of {comparable}, slower on none.'],
+    fallback: ['{total} public repositories, their own config.', 'Timed where the findings match.'],
+    lead: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. With empty caches and after a one-file edit, vxlint used less wall and CPU time on {faster} of them beyond the noise band and more on none; the other {unjudged} ran on a toolchain with no noise band and are not judged. The rerun row and the memory column show where it is not ahead.',
+    leadFallback: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. Each cell gives the median ratio and how the repositories split.',
+  },
   savings: {
     lines: ['A month of waiting on CI,', 'given back.'],
-    lead: 'Put in your team. Every second below comes from a recorded run of the tool and its peer, named with its repository and record ids; change the scenario of a step to see another recorded case.',
+    lead: 'Put in your team. Every second below comes from a recorded run of the tool and its peer, named with its repository and its record ids or CI run; change the scenario of a step to see another recorded case.',
   },
   suite: {
     lines: ['Two tools, one install.', 'Use one, or both.'],
     lead: 'Each tool is its own binary and runs beside the tools you have, so you can start with the slowest step of your pipeline. The vxc command runs any of them.',
-    rail: 'Tools',
     same: 'Same output as',
     guide: 'Read the guide',
     bench: 'Benchmarks',
-    cpu: 'CPU time of the same runs',
-    cpuUnit: 'user plus system, lower is better',
+  },
+  strip: {
+    lines: ['Faster, measured.', 'Same findings, less time.'],
+    lead: 'Median wall-time speedup over the tool you run today, on pinned public repositories with the same findings on both sides.',
+    scenario: { cold: 'empty caches', edit: 'after a one-file edit', runs: 'recorded runs' },
+    median: 'median of {n} repositories',
+    range: '{lo} to {hi}',
+    faster: 'faster',
+    pending: 'Re-measuring on the current binary',
+    vs: 'vs',
+    axis: 'Speedup, log scale',
+    all: 'All the numbers',
   },
   parity: {
     lines: ['Same output,', 'proven before any number.'],
@@ -98,7 +120,7 @@ const en: Strings = {
     steps: [
       { title: 'Walk', text: 'Lists the files go list ./... would see, stops at nested modules and skips testdata, vendor and hidden folders.' },
       { title: 'Parse', text: 'One worker per core loads each file under the build constraints of the platform and parses it once.' },
-      { title: 'Check', text: 'Every syntax rule runs on that tree. A syntax rule never sees types, so nothing is compiled; typed analyzers run only with -typed.' },
+      { title: 'Check', text: 'Every syntax rule runs on that tree. A syntax rule never sees types, so nothing is compiled; typed analyzers run with -typed or, with no config file, as the golangci-lint default set.' },
       { title: 'Report', text: 'Findings are sorted by file, line and column, so the output is the same on every run.' },
     ],
     output: 'On cobra, 576 findings and a summary on standard error:',
@@ -121,7 +143,7 @@ const en: Strings = {
       {
         tool: 'vxtest',
         q: 'How does vxtest pick the tests to run?',
-        a: 'It lists the files changed since the merge base with --base (origin/main by default), loads the package graph, and runs go test on every package that owns a changed file and every package whose tests import one. When it cannot be sure (no git history, a go.mod change, a module that fails to load) it runs every package and says why.',
+        a: 'It lists the files changed since the merge base with --base (origin/main by default), loads the package graph, and runs go test on every package that owns a changed file and every package whose tests import one. When it cannot be sure (no git history, a go.mod or go.sum change beyond a version bump, a module that fails to load) it runs every package and says why.',
       },
       {
         q: 'Is it safe to switch?',
@@ -137,11 +159,11 @@ const en: Strings = {
       },
       {
         q: 'Why is it so much faster?',
-        a: 'A syntax rule needs one parsed file, not loaded packages. A default vxlint run never type-checks, so it never compiles a dependency, and it skips function bodies no rule reads. With -typed, packages are checked one at a time against a persistent cache.',
+        a: "A syntax rule needs one parsed file, not loaded packages. A run of the syntax rules never type-checks, so it never compiles a dependency, and it skips function bodies no rule reads. The typed analyzers run with -typed, or as golangci-lint's default set when no config file exists, and check packages one at a time against a persistent cache.",
       },
       {
         q: 'How do I run it in CI?',
-        a: 'Run vxlint -full-parse, so a syntax error inside a function body is reported, and pick -format github for annotations or -format sarif for code scanning. Exit 1 means error findings; exit 2 means a failure.',
+        a: 'Run vxlint, which reports a syntax error inside a function body with or without -full-parse, and pick -format github for annotations or -format sarif for code scanning. Exit 1 means error findings; exit 2 means a failure, and 3, 4, 5 and 7 follow golangci-lint.',
       },
     ],
   },
@@ -154,6 +176,7 @@ const en: Strings = {
   footer: {
     docs: 'Docs',
     tools: 'Tools',
+    resources: 'Resources',
     project: 'Project',
     by: 'vxc is built by versatile.sh.',
     changelog: 'Releases',
@@ -161,13 +184,90 @@ const en: Strings = {
     security: 'Security',
   },
   notFound: { title: 'Page not found', back: 'Back to the docs' },
+  family: {
+    more: 'More from versatile.sh',
+    items: [
+      { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', href: '/docs/guide/test-runner', preview: true },
+      { id: 'vtc', name: 'vtc', what: 'Test orchestrator', href: 'https://github.com/versatile-sh/vtc', preview: true },
+      { id: 'shinsoku', name: 'shinsoku', what: 'Task runner', href: 'https://github.com/versatile-sh/shinsoku', preview: true },
+      { id: 'versatile', name: 'versatile.sh', what: 'The team and everything it builds', href: 'https://versatile.sh', preview: false },
+    ],
+  },
+  resources: {
+    title: 'Resources',
+    description: 'The proof behind every number, the guides for your editor and CI, the changelog, the logos and the community of vxc.',
+    lines: ['Everything around the tools.', 'In one place.'],
+    lead: 'The proof behind each number, the setup guides for your editor and your CI, the releases, the artwork, and where to talk to us.',
+    groups: [
+      {
+        title: 'Benchmarks',
+        items: [
+          { name: 'Benchmark methodology', what: 'How every run is set up, timed and compared.', href: '/docs/learn/benchmark-methodology' },
+          { name: 'The 100-repository run', what: 'What the acceptance run over public repositories covers.', href: '/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers' },
+          { name: 'Benchmark grid', what: 'Every recorded comparison in one table.', href: '/docs/guide/benchmark-grid' },
+          { name: 'vxlint benchmarks', what: 'The linter against golangci-lint, with its records.', href: '/docs/guide/linter/benchmarks' },
+        ],
+      },
+      {
+        title: 'Editors, CI and agents',
+        items: [
+          { name: 'vxlint in your editor', what: 'Diagnostics and fixes as you type.', href: '/docs/guide/linter/editors' },
+          { name: 'vxlint in CI', what: 'Run the linter in your pipeline and read its exit codes.', href: '/docs/guide/linter/ci' },
+          { name: 'vxfmt in your editor', what: 'Format on save with the same output as the tools you use.', href: '/docs/guide/formatter/editors' },
+          { name: 'vxfmt in CI', what: 'Check the formatting of every pull request.', href: '/docs/guide/formatter/ci' },
+          { name: 'Coding agents', what: 'Let an agent run the linter and read its findings.', href: '/docs/guide/linter/coding-agents' },
+          { name: 'Migrate from golangci-lint', what: 'Move your configuration over, step by step.', href: '/docs/guide/linter/migrate-from-golangci-lint' },
+        ],
+      },
+      {
+        title: 'Releases',
+        items: [
+          { name: 'Changelog', what: 'What changed in each release.', href: '/docs/guide/releases' },
+          { name: 'Versioning', what: 'What counts as a breaking change and how to pin a version.', href: '/docs/guide/linter/versioning' },
+        ],
+      },
+      {
+        title: 'Logos and mascot',
+        items: [{ name: 'Logo and mascot art', what: 'The wordmark, the banners and the platypus, as they are in the repository.', href: `${repoUrl}/tree/main/docs/assets` }],
+      },
+      {
+        title: 'Community',
+        items: [
+          { name: 'GitHub', what: 'The source, the issues and the releases.', href: repoUrl },
+          { name: 'Discord', what: 'Ask a question or share a result.', href: org.discord },
+          { name: 'X', what: 'News from versatile.sh.', href: org.x },
+          { name: 'Bluesky', what: 'News from versatile.sh.', href: org.bluesky },
+          { name: 'Security reports', what: 'How to report a vulnerability privately.', href: '/docs/contribute/security' },
+        ],
+      },
+    ],
+    repositories: { title: 'Benchmark repositories', what: 'The public Go projects every run is measured on. Each link opens the project on GitHub.' },
+    external: 'opens in a new tab',
+  },
+  sponsor: {
+    title: 'Sponsor vxc',
+    description: 'vxc is built in the open and stays MIT. Sponsoring pays for the maintenance and the benchmark hardware.',
+    lines: ['Keep vxc fast.', 'Keep it open.'],
+    lead: 'vxc is built in the open and stays MIT. If your team runs Go in CI and wants faster lint, format and test runs, sponsoring pays for the maintenance and the benchmark hardware, and puts your logo here.',
+    why: [
+      { title: 'Why sponsor', text: 'Your pipeline runs a linter and a formatter on every pull request. A sponsor keeps both maintained and measured, and keeps them open under the MIT licence.' },
+      { title: 'What it funds', text: 'The maintenance of the tools, and the hardware the benchmarks run on, so that every number on this site stays a recorded run.' },
+      { title: 'How to sponsor today', text: 'There is no sponsor programme page yet. Open an issue titled "Sponsor" on GitHub and tell us what your team needs.' },
+    ],
+    ask: 'Open an issue titled "Sponsor"',
+    wall: 'Sponsors',
+    empty: 'vxc has no sponsors yet.',
+    slot: 'your logo here',
+  },
+  preview: 'Its flags, configuration and output can change between releases, and it has no published benchmark.',
 };
 
 const ptBr: Strings = {
-  nav: { guide: 'Guia', tools: 'Ferramentas', learn: 'Aprender', contribute: 'Contribuir', benchmarks: 'Benchmarks' },
+  nav: { guide: 'Guia', tools: 'Ferramentas', learn: 'Aprender', contribute: 'Contribuir', benchmarks: 'Benchmarks', resources: 'Recursos', sponsor: 'Patrocínio', playground: 'Playground' },
   sidebar: { introduction: 'Introdução', configure: 'Configurar e integrar', features: 'Funcionalidades', migration: 'Migração', reference: 'Referência', resources: 'Recursos', contribute: 'Contribuir', overview: 'Visão geral', rules: 'Regras', linters: 'Linters', results: 'Todos os resultados' },
   status: {
     available: 'Disponível',
+    preview: 'Prévia',
     developer: 'Ferramenta de desenvolvimento',
     internal: 'Dentro do vxlint',
     planned: 'Planejado',
@@ -176,8 +276,8 @@ const ptBr: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports e gci em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
-    { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'coming-soon', href: '/docs/guide/test-runner' },
+    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports, gci e golines em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
     title: 'vxc: ferramentas Go de alto desempenho',
@@ -186,18 +286,17 @@ const ptBr: Strings = {
   },
   hero: {
     lines: ['Ferramentas Go de alto desempenho.', 'Lint e formatação. Mesma saída.'],
-    lead: 'Lint e formatação de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint} ou o {vxfmt} ao lado das ferramentas que você já roda, ou rode qualquer um pelo comando vxc. Cada barra do gráfico é uma execução registrada, e a legenda nomeia o registro.',
+    lead: 'Lint e formatação de Go sobre um parser e um carregador de pacotes. Coloque o {vxlint} ou o {vxfmt} ao lado das ferramentas que você já roda.',
     note: 'Instalar pede Go {go} ou mais novo (um Go mais antigo baixa a toolchain sozinho); o código que você checa pode mirar qualquer versão do Go.',
     start: 'Começar',
     numbers: 'Ver os benchmarks',
     github: 'GitHub',
-    by: 'por versatile.sh',
     copy: 'Copiar o comando',
     copied: 'Copiado',
-    scroll: 'Rolar para baixo',
     install: 'Instalar',
     tabs: { go: 'go install', mise: 'mise', script: 'Script de instalação', brew: 'Homebrew' },
     coming: 'Chega com a primeira versão que publicar binários prontos, que não precisam de Go. Até lá, use go install.',
+    tower: 'As camadas do vxc como chapéus no ornitorrinco: a base compartilhada embaixo, as ferramentas em cima. Cada chapéu abre a sua página.',
   },
   race: {
     lines: ['Mesmo trabalho, mesmos achados.', 'Uma fração do tempo.'],
@@ -206,19 +305,34 @@ const ptBr: Strings = {
     gridLink: 'Grade de benchmarks',
     method: 'Como é medido',
   },
+  acceptance: {
+    lines: ['{total} repositórios públicos, com a própria config.', 'Mais rápido em {faster} de {comparable}, mais lento em nenhum.'],
+    fallback: ['{total} repositórios públicos, com a própria config.', 'Medidos onde os achados batem.'],
+    lead: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Com caches vazios e depois de editar um arquivo, o vxlint gastou menos tempo de parede e de CPU em {faster} deles além da faixa de ruído e mais em nenhum; os outros {unjudged} rodaram num toolchain sem faixa de ruído e não são julgados. A linha da nova execução e a coluna de memória mostram onde ele não fica à frente.',
+    leadFallback: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Cada célula traz a razão mediana e como os repositórios se dividem.',
+  },
   savings: {
     lines: ['Um mês esperando o CI,', 'de volta para o time.'],
-    lead: 'Coloque o seu time. Cada segundo abaixo vem de uma execução registrada da ferramenta e do par, citada com o repositório e os ids dos registros; troque o cenário de uma etapa para ver outro caso registrado.',
+    lead: 'Coloque o seu time. Cada segundo abaixo vem de uma execução registrada da ferramenta e do par, citada com o repositório e os ids dos registros ou a execução de CI; troque o cenário de uma etapa para ver outro caso registrado.',
   },
   suite: {
     lines: ['Duas ferramentas, uma instalação.', 'Use uma, ou as duas.'],
     lead: 'Cada ferramenta é um binário próprio e roda ao lado das ferramentas que você já tem, então você pode começar pelo passo mais lento do seu pipeline. O comando vxc roda qualquer uma.',
-    rail: 'Ferramentas',
     same: 'Mesma saída que',
     guide: 'Ler o guia',
     bench: 'Benchmarks',
-    cpu: 'Tempo de CPU das mesmas execuções',
-    cpuUnit: 'usuário mais sistema, menor é melhor',
+  },
+  strip: {
+    lines: ['Mais rápido, medido.', 'Mesmos achados, menos tempo.'],
+    lead: 'Ganho mediano de tempo de parede sobre a ferramenta que você roda hoje, em repositórios públicos fixos com os mesmos achados dos dois lados.',
+    scenario: { cold: 'caches vazios', edit: 'depois de editar um arquivo', runs: 'execuções registradas' },
+    median: 'mediana de {n} repositórios',
+    range: '{lo} a {hi}',
+    faster: 'mais rápido',
+    pending: 'Medindo de novo no binário atual',
+    vs: 'contra',
+    axis: 'Ganho, escala logarítmica',
+    all: 'Todos os números',
   },
   parity: {
     lines: ['Mesma saída,', 'provada antes de qualquer número.'],
@@ -238,7 +352,7 @@ const ptBr: Strings = {
     steps: [
       { title: 'Percorrer', text: 'Lista os arquivos que go list ./... veria, para em módulos aninhados e pula testdata, vendor e pastas ocultas.' },
       { title: 'Ler', text: 'Um worker por núcleo carrega cada arquivo sob as restrições de build da plataforma e faz o parse uma vez.' },
-      { title: 'Checar', text: 'Cada regra de sintaxe roda nessa árvore. Uma regra de sintaxe nunca vê tipos, então nada é compilado; os analisadores tipados rodam só com -typed.' },
+      { title: 'Checar', text: 'Cada regra de sintaxe roda nessa árvore. Uma regra de sintaxe nunca vê tipos, então nada é compilado; os analisadores tipados rodam com -typed ou, sem arquivo de configuração, como o conjunto padrão do golangci-lint.' },
       { title: 'Relatar', text: 'Os achados são ordenados por arquivo, linha e coluna, então a saída é a mesma em toda execução.' },
     ],
     output: 'No cobra, 576 achados e um resumo na saída de erro:',
@@ -261,7 +375,7 @@ const ptBr: Strings = {
       {
         tool: 'vxtest',
         q: 'Como o vxtest escolhe os testes?',
-        a: 'Ele lista os arquivos alterados desde a base de merge com --base (origin/main por padrão), carrega o grafo de pacotes e roda go test em cada pacote dono de um arquivo alterado e em cada pacote cujos testes importam um deles. Quando não tem certeza (sem histórico git, mudança no go.mod, módulo que não carrega), roda todos os pacotes e diz por quê.',
+        a: 'Ele lista os arquivos alterados desde a base de merge com --base (origin/main por padrão), carrega o grafo de pacotes e roda go test em cada pacote dono de um arquivo alterado e em cada pacote cujos testes importam um deles. Quando não tem certeza (sem histórico git, mudança no go.mod ou no go.sum além de uma troca de versão, módulo que não carrega), roda todos os pacotes e diz por quê.',
       },
       {
         q: 'É seguro trocar?',
@@ -277,11 +391,11 @@ const ptBr: Strings = {
       },
       {
         q: 'Por que é tão mais rápido?',
-        a: 'Uma regra de sintaxe precisa de um arquivo lido, não de pacotes carregados. Uma execução padrão do vxlint nunca checa tipos, então nunca compila uma dependência, e pula corpos de função que nenhuma regra lê. Com -typed, os pacotes são checados um por vez contra um cache persistente.',
+        a: 'Uma regra de sintaxe precisa de um arquivo lido, não de pacotes carregados. Uma execução das regras de sintaxe nunca checa tipos, então nunca compila uma dependência, e pula corpos de função que nenhuma regra lê. Os analisadores tipados rodam com -typed, ou como o conjunto padrão do golangci-lint quando não há arquivo de configuração, e checam os pacotes um por vez contra um cache persistente.',
       },
       {
         q: 'Como rodo no CI?',
-        a: 'Rode vxlint -full-parse, para que um erro de sintaxe dentro de um corpo de função seja relatado, e escolha -format github para anotações ou -format sarif para code scanning. Saída 1 quer dizer achados de erro; saída 2, uma falha.',
+        a: 'Rode vxlint, que relata um erro de sintaxe dentro de um corpo de função com ou sem -full-parse, e escolha -format github para anotações ou -format sarif para code scanning. Saída 1 quer dizer achados de erro; saída 2, uma falha, e 3, 4, 5 e 7 seguem o golangci-lint.',
       },
     ],
   },
@@ -294,6 +408,7 @@ const ptBr: Strings = {
   footer: {
     docs: 'Docs',
     tools: 'Ferramentas',
+    resources: 'Recursos',
     project: 'Projeto',
     by: 'O vxc é feito pela versatile.sh.',
     changelog: 'Versões',
@@ -301,13 +416,89 @@ const ptBr: Strings = {
     security: 'Segurança',
   },
   notFound: { title: 'Página não encontrada', back: 'Voltar para a documentação' },
+  family: {
+    more: 'Mais da versatile.sh',
+    items: [
+      { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', href: '/docs/guide/test-runner', preview: true },
+      { id: 'vtc', name: 'vtc', what: 'Orquestrador de testes', href: 'https://github.com/versatile-sh/vtc', preview: true },
+      { id: 'shinsoku', name: 'shinsoku', what: 'Executor de tarefas', href: 'https://github.com/versatile-sh/shinsoku', preview: true },
+      { id: 'versatile', name: 'versatile.sh', what: 'O time e tudo o que ele constrói', href: 'https://versatile.sh', preview: false },
+    ],
+  },
+  resources: {
+    title: 'Recursos',
+    description: 'A prova por trás de cada número, os guias para o seu editor e o seu CI, o changelog, os logos e a comunidade do vxc.',
+    lines: ['Tudo em volta das ferramentas.', 'Num só lugar.'],
+    lead: 'A prova por trás de cada número, os guias de configuração do seu editor e do seu CI, as versões, a arte e onde falar com a gente.',
+    groups: [
+      {
+        title: 'Benchmarks',
+        items: [
+          { name: 'Metodologia dos benchmarks', what: 'Como cada execução é montada, medida e comparada.', href: '/docs/learn/benchmark-methodology' },
+          { name: 'A execução de 100 repositórios', what: 'O que a execução de aceitação sobre repositórios públicos cobre.', href: '/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers' },
+          { name: 'Grade de benchmarks', what: 'Cada comparação registrada numa só tabela.', href: '/docs/guide/benchmark-grid' },
+          { name: 'Benchmarks do vxlint', what: 'O linter contra o golangci-lint, com os seus registros.', href: '/docs/guide/linter/benchmarks' },
+        ],
+      },
+      {
+        title: 'Editores, CI e agentes',
+        items: [
+          { name: 'vxlint no seu editor', what: 'Diagnósticos e correções enquanto você digita.', href: '/docs/guide/linter/editors' },
+          { name: 'vxlint no CI', what: 'Rode o linter no seu pipeline e leia os códigos de saída.', href: '/docs/guide/linter/ci' },
+          { name: 'vxfmt no seu editor', what: 'Formate ao salvar, com a mesma saída das ferramentas que você usa.', href: '/docs/guide/formatter/editors' },
+          { name: 'vxfmt no CI', what: 'Confira a formatação de cada pull request.', href: '/docs/guide/formatter/ci' },
+          { name: 'Agentes de código', what: 'Deixe um agente rodar o linter e ler os achados.', href: '/docs/guide/linter/coding-agents' },
+          { name: 'Migrar do golangci-lint', what: 'Leve a sua configuração, passo a passo.', href: '/docs/guide/linter/migrate-from-golangci-lint' },
+        ],
+      },
+      {
+        title: 'Versões',
+        items: [
+          { name: 'Changelog', what: 'O que mudou em cada versão.', href: '/docs/guide/releases' },
+          { name: 'Versionamento', what: 'O que é uma mudança incompatível e como fixar uma versão.', href: '/docs/guide/linter/versioning' },
+        ],
+      },
+      {
+        title: 'Logos e mascote',
+        items: [{ name: 'Arte do logo e do mascote', what: 'O wordmark, os banners e o ornitorrinco, como estão no repositório.', href: `${repoUrl}/tree/main/docs/assets` }],
+      },
+      {
+        title: 'Comunidade',
+        items: [
+          { name: 'GitHub', what: 'O código, as issues e as versões.', href: repoUrl },
+          { name: 'Discord', what: 'Tire uma dúvida ou compartilhe um resultado.', href: org.discord },
+          { name: 'X', what: 'Novidades da versatile.sh.', href: org.x },
+          { name: 'Bluesky', what: 'Novidades da versatile.sh.', href: org.bluesky },
+          { name: 'Relatos de segurança', what: 'Como relatar uma vulnerabilidade em privado.', href: '/docs/contribute/security' },
+        ],
+      },
+    ],
+    repositories: { title: 'Repositórios dos benchmarks', what: 'Os projetos Go públicos em que toda execução é medida. Cada link abre o projeto no GitHub.' },
+    external: 'abre em nova aba',
+  },
+  sponsor: {
+    title: 'Patrocine o vxc',
+    description: 'O vxc é feito em aberto e continua MIT. O patrocínio paga a manutenção e o hardware dos benchmarks.',
+    lines: ['Mantenha o vxc rápido.', 'Mantenha aberto.'],
+    lead: 'O vxc é feito em aberto e continua MIT. Se o seu time roda Go no CI e quer lint, formatação e testes mais rápidos, patrocinar paga a manutenção e o hardware dos benchmarks, e coloca o seu logo aqui.',
+    why: [
+      { title: 'Por que patrocinar', text: 'O seu pipeline roda um linter e um formatador em cada pull request. Um patrocinador mantém os dois cuidados e medidos, e abertos sob a licença MIT.' },
+      { title: 'O que o patrocínio paga', text: 'A manutenção das ferramentas e o hardware em que os benchmarks rodam, para que cada número deste site continue sendo uma execução registrada.' },
+      { title: 'Como patrocinar hoje', text: 'Ainda não há uma página de programa de patrocínio. Abra uma issue com o título "Sponsor" no GitHub e conte o que o seu time precisa.' },
+    ],
+    ask: 'Abrir uma issue "Sponsor"',
+    wall: 'Patrocinadores',
+    empty: 'O vxc ainda não tem patrocinadores.',
+    slot: 'seu logo aqui',
+  },
+  preview: 'As flags, a configuração e a saída podem mudar entre versões, e ele não tem benchmark publicado.',
 };
 
-/** The strings of a language without the tools that are not shown yet (src/visibility.ts hiddenTools): menu entries and questions about them are left out. */
+/** The strings of a language without the hidden tools (src/visibility.ts): the menu keeps a tool in preview, and questions about a hidden tool are left out. */
 function shown(strings: Strings): Strings {
   return {
     ...strings,
-    tools: strings.tools.filter((tool) => isToolShown(tool.id)),
+    tools: strings.tools.filter((tool) => isToolListed(tool.id)),
     faq: { ...strings.faq, items: strings.faq.items.filter((item) => !item.tool || isToolShown(item.tool)) },
   };
 }

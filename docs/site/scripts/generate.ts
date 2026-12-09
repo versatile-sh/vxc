@@ -26,13 +26,7 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
   "guide/linter/configuration": [
     ["up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root.", "up to the module root and vxfmt from the current directory up to the filesystem root."],
     ["test:\n  granularity: test\n  vet: auto\n  ignore: [docs/**, '*.md']\n", ""],
-  ],  "contribute/index": [
-    ["It builds `vxfmt`, `vxlint` and `vxtest` from the checkout", "It builds `vxfmt` and `vxlint` from the checkout"],
-    ["), `vxlint` on every module and `vxtest --all` for the race tests (the full suite, no selection). It also runs", ") and `vxlint` on every module. It also runs"],
-    ["for 10 minutes each (vxtest has no fuzz target).", "for 10 minutes each."],
-    ["`vxlint`, `vxfmt` and `vxtest`, reads each module's", "`vxlint` and `vxfmt`, reads each module's"],
-    ["says what a vxfmt, vxlint or vxtest flag does is a row of `TestDocClaims` in `fmt/app`, `lint/app` or `test/app`:", "says what a vxfmt or vxlint flag does is a row of `TestDocClaims` in `fmt/app` or `lint/app`:"],
-  ],
+  ],  "contribute/index": [],
   "guide/benchmarks": [
     ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
     ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
@@ -48,7 +42,7 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
     ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
     ["The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship", "The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass"],
     ["its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.", "its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md."],
-    ["shown), and vxtest's as its own process against the go command, test binaries excluded (owner decisions I1 and I6, 2026-11-22).", "shown; owner decision I1, 2026-11-22)."],
+    ["shown), and vxtest's as its own process against the go command, test binaries excluded (design decisions I1 and I6, 2026-11-22).", "shown; design decisions I1, 2026-11-22)."],
   ],
 };
 
@@ -227,11 +221,15 @@ page(
       "",
       session("shop", "internal/quiet"),
       "",
-      "With `nolint-unused` on, the useless directive is reported too:",
+      "With `nolint-unused` on, a directive that silences nothing is reported. The one in `Log` is not while `clock-seam` reports on its line, so this run prints the same two findings:",
       "",
       shown("shop", "unused.yml", "yaml"),
       "",
       session("shop", "-config unused.yml internal/quiet"),
+      "",
+      "Leave `clock-seam` out of the run with `-rules`, and the directive is reported:",
+      "",
+      session("shop", "-config unused.yml -rules env-root,nolint-unused internal/quiet"),
       "",
       "## What a directive cannot do",
       "",
@@ -449,7 +447,7 @@ page(
 const results = sections(goOnly(stripTitle(read("docs/benchmarks/results.md"))), 2);
 /** Which tool each results.md section belongs to; a section not listed lands under "Across tools" so nothing measured is dropped. */
 const benchTools: { id: string; lead: string; component: string; sections: RegExp }[] = [
-  { id: "vxlint", lead: "vxlint against golangci-lint and the other Go linters: the same rules, the same findings, then the time.", component: '<ToolBenchmarks tool="vxlint" compact />', sections: /^(Same work as golangci-lint|Preliminary scoreboard|Go: the same rule|vxlint performance|Market use cases)/ },
+  { id: "vxlint", lead: "vxlint against golangci-lint and the other Go linters: the same rules, the same findings, then the time.", component: '<AcceptanceRun />\n\n<ToolBenchmarks tool="vxlint" compact />', sections: /^(Same work as golangci-lint|Preliminary scoreboard|Go: the same rule|vxlint performance|Market use cases)/ },
   { id: "vxfmt", lead: "vxfmt against gofmt, gofumpt, goimports, gci and golangci-lint fmt: the same profile, the same unformatted files, then the time.", component: '<ToolBenchmarks tool="vxfmt" />', sections: /^vxfmt/ },
   { id: "vxtest", lead: "vxtest against go test and gotestsum on real etcd commits: the same test results, then the CPU.", component: '<ToolBenchmarks tool="vxtest" />', sections: /^vxtest/ },
   { id: "Parser", lead: "The parser inside vxlint, against go/parser on the same files. Its rows come from the preliminary scoreboard above (row 5).", component: '<ToolBenchmarks tool="parser" />', sections: /^$^/ },
@@ -485,8 +483,8 @@ page(
         "| `Nx, 95% CI [low, high]` | The ratio of the medians, and the range the true ratio falls in with 95% confidence |",
         "| `p` | How likely a difference this large is from noise alone (two-sided Mann–Whitney); below 0.05 counts |",
         "| A row with no ratio | Different work: context, not a speedup |",
-        "| Scope of the 100-repository run | 67 of 100 repositories carry a ratio: both tools did the same work there. The other 33 do not (27 differ in work done, 6 have no records); see [the 100-repository run](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |",
-        "| Noop inside the noise band | A rerun with no change whose ratio lies inside the A/A noise band is a tie, not a win |",
+        "| Scope of the 100-repository run | 67 of 100 repositories carry a ratio: both tools did the same work there. The other 33 do not (27 did not give the same findings or failed the same way, 6 have a version 1 config the run does not time); see [the 100-repository run](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |",
+        "| Inside the noise band | A ratio inside the A/A noise band of its phase and metric is a tie, not a win; a ratio of a toolchain with no measured band is not judged |",
       ].join("\n"),
     ),
     ...benchOf(/^Verdicts$/),
@@ -556,8 +554,8 @@ page(
       "| Task | Flags |",
       "|---|---|",
       "| Choose the rules | `-rules` beats the config file for one run; levels and options still come from the file |",
-      "| Choose the config file | `-config path`, `-no-config`; with neither, the nearest `.vxlint.yml` up to the module root |",
-      "| Report syntax errors everywhere | `-full-parse`, or `full-parse: true` in the file; use it in CI |",
+      "| Choose the config file | `-config path`, `-no-config`; with neither, the nearest `vxc.yml` with a `lint:` section, else the nearest `.vxlint.yml`, else a `.golangci.yml`, up to the module root |",
+      "| Build every function body into the tree | `-full-parse`, or `full-parse: true` in the file; syntax errors are reported either way |",
       "| Change the output | `-format`, `-count` |",
       "| Lint files behind a build tag | `-tags` |",
       "| Tune the run | `-workers`: findings are the same for every value |",
@@ -882,7 +880,7 @@ page(
       "",
       session("shop", "-config unused.yml internal/quiet"),
       "",
-      "Line 35 holds `_ = time.Now() //nolint:env-root`: `env-root` reports nothing there, so the directive is reported, and the `clock-seam` finding it was meant to hide is reported too. The file: [Inline ignore comments](/docs/guide/linter/ignore-comments#example).",
+      "Line 35 holds `_ = time.Now() //nolint:env-root`: `env-root` reports nothing there and the directive does not name `clock-seam`, so the `clock-seam` finding is reported. The directive itself is not reported in this run, because `clock-seam` reports on the same line; with `-rules env-root,nolint-unused` it is. The file: [Inline ignore comments](/docs/guide/linter/ignore-comments#example).",
       "",
       "## How to use",
       "",
@@ -906,7 +904,7 @@ page(
   fromRepo(
     "lint/rules",
     [
-      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With no configuration file every rule runs at \`error\` except \`nolint-unused\`, \`max-line-length\`, \`blank-assign\`, \`named-result\`, \`import-policy\`, \`file-header\`, \`decl-groups\` and the \`perf\` rules, which a file or \`-rules\` turns on. No rule has an automatic fix.`,
+      `vxlint ships ${ordered.length + 1} rules. Each one reads one parsed file and never sees types, so a run needs no build and no cache. With a \`.vxlint.yml\` or \`-rules\`, every rule runs at \`error\` except \`nolint-unused\`, \`max-line-length\`, \`blank-assign\`, \`named-result\`, \`import-policy\`, \`file-header\`, \`decl-groups\` and the \`perf\` rules, which a file or \`-rules\` turns on. With no configuration file at all, vxlint runs golangci-lint's default set and none of these rules. No rule has an automatic fix.`,
       "",
       "| Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |",
       "|---|---|---|---|---|---|---|",

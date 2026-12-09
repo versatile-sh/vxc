@@ -1,21 +1,20 @@
 ---
 title: "CI e outras configurações"
-description: "Rode o vxlint no GitHub Actions com a action do vxc, no GitLab CI e em hooks do git, com -full-parse, anotações ou SARIF."
+description: "Rode o vxlint no GitHub Actions com a action do vxc, no GitLab CI e em hooks do git, com anotações ou SARIF."
 status: available
 ---
 
-{/* i18n-meta:36a76370cef3 */}
+{/* i18n-meta:a1169a6fc5f6 */}
 
 {/* i18n-section:7cafd1d18935 */}
 
 Um job de CI instala uma versão fixada, roda e falha com qualquer código de saída diferente de 0. As regras de sintaxe só leem o código-fonte; os analisadores tipados também precisam de um comando `go` e das dependências do módulo, como o `go vet`.
 
-{/* i18n-section:93f1da35f216 */}
+{/* i18n-section:ba7be9fb8cf5 */}
 
-## Duas regras para todo job de CI
+## Uma regra para todo job de CI
 
-- Passe `-full-parse`, ou defina `full-parse: true` em `.vxlint.yml`. Sem isso, o vxlint pula corpos de função que nenhuma regra lê, e um erro de sintaxe dentro de um deles passa na etapa de lint.
-- Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como um `.vxlint.yml` inválido ou um arquivo ilegível, e 3, 4, 5 e 7 os códigos que o golangci-lint 2.15.0 dá (um `.golangci.yml` inválido, um timeout, nenhum arquivo Go para analisar, um pacote que não carrega). Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. [Códigos de saída](/docs/guide/linter/exit-codes).
+Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como um `.vxlint.yml` inválido ou um arquivo ilegível, e 3, 4, 5 e 7 os códigos que o golangci-lint 2.15.0 dá (um `.golangci.yml` inválido, um timeout, nenhum arquivo Go para analisar, um pacote que não carrega). Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. Um erro de sintaxe dentro de um corpo de função é reportado com ou sem `-full-parse`. [Códigos de saída](/docs/guide/linter/exit-codes).
 
 {/* i18n-section:f712a8225c8a */}
 
@@ -29,7 +28,7 @@ go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1
 
 O build leva alguns segundos e precisa do Go 1.21 ou mais recente, que baixa o toolchain Go 1.27.3 com que o vxc é compilado. O `vxc lint` aceita as flags do vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v1.0.0` instala só o vxlint.
 
-{/* i18n-section:6deafb075733 */}
+{/* i18n-section:2c5bba677baf */}
 
 ## GitHub Actions
 
@@ -81,12 +80,11 @@ Sem a action, o mesmo job com `go install`:
 ```text
 $ vxlint -config recommended.yml -format github .
 ::warning file=internal/quiet/quiet.go,line=35,col=11,title=clock-seam::time.Now: read time through the injected clock port
-::warning file=internal/quiet/quiet.go,line=35,col=17,title=nolint-unused::directive `//nolint:env-root` is unused for linter "env-root"
 ::error file=internal/store/store.go,line=17,col=1,title=no-init::don't use `init` function
 ::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
 ::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
 ::warning file=internal/store/store.go,line=31,col=6,title=doc-comment::exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
+files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
 ```
 
 O vxlint não detecta o GitHub Actions: sem `-format github` ele imprime texto simples. Fixe cada action em um SHA de commit no seu próprio workflow.
@@ -133,7 +131,7 @@ Compile como em [Instalar na CI](#install-in-ci), depois rode `vxlint -full-pars
 
 O vxlint analisa um módulo inteiro em bem menos de um segundo na maioria dos módulos, então o hook o executa no módulo e não nos arquivos em stage.
 
-{/* i18n-section:6aaa98b12570 */}
+{/* i18n-section:b30211e06955 */}
 
 ### lefthook
 
@@ -152,7 +150,7 @@ pre-commit:
 ```text
 internal/store/store.go:31:6: exported Save has no doc comment
 internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 
 exit status 1
 ```

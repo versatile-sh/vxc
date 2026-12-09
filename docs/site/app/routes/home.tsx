@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { Link } from 'react-router';
 import type { Route } from './+types/home';
@@ -13,7 +13,14 @@ import { buildBench } from '@/lib/bench';
 import { buildRace, buildSavings } from '@/lib/race';
 import { SavingsCalculator } from '@/components/savings';
 import { HeroRace } from '@/components/hero-race';
-import { ToolTiles } from '@/components/tool-tiles';
+import { ToolCards } from '@/components/tool-cards';
+import { BenchStrip } from '@/components/bench-strip';
+import { Band } from '@/components/band';
+import { HatTower } from '@/components/hat-tower';
+import { PageShell } from '@/components/page-shell';
+import { Platypus } from '@/components/platypus';
+import { towerLayers } from '@/lib/tower';
+import { SiteFooter } from '@/components/site-footer';
 import { ParityTable } from '@/components/parity-table';
 import { CopyCommand } from '@/components/copy';
 import { corpusTitle, corpusUrl, opensInNewTab } from '@/lib/corpora';
@@ -24,14 +31,18 @@ import { SectionBoundary } from '@/components/boundary';
 import { InstallTabs } from '@/components/install-tabs';
 import { DiscordMark, GitHubMark } from '@/components/logo';
 import { DrawnLine } from '@/components/drawn-line';
-import { FooterWordmark } from '@/components/footer-wordmark';
 import { noOrphan } from '@/lib/headline';
 import { HEADLINE_FIT } from '@/lib/headline-fit';
+import { readAcceptance } from '@/lib/acceptance';
+import { fill, provenAhead, runTokens } from '@/lib/acceptance-model';
+import { AcceptanceBoard, AcceptanceParity } from '@/components/acceptance-board';
+import { buildStrip } from '@/lib/strip';
+import { isToolListed, isToolShown } from '../../src/visibility';
 
 export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
   const lang = langOf(params.lang);
-  return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang), savings: buildSavings(undefined, lang) };
+  return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang), savings: buildSavings(undefined, lang), acceptance: readAcceptance() };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -55,20 +66,6 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
       },
     ],
   });
-}
-
-function Mascot({ stage, eager = false }: { stage: number; eager?: boolean }) {
-  return (
-    <img
-      className="mascot"
-      src={`/mascot/hat-0${stage}.png`}
-      alt=""
-      width={512}
-      height={441}
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
-    />
-  );
 }
 
 function Headline({ lines }: { lines: [string, string] }) {
@@ -101,7 +98,7 @@ function HeroTitle({ lang }: { lang: Lang }) {
   const starts = answer.map((_, index) => answer.slice(0, index).reduce((sum, outline) => sum + outline.letters.length, 0));
   const step = `${Math.min(0.09, WRITE_SECONDS / Math.max(1, letters - 1))}s`;
   return (
-    <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow, '--step': step } as React.CSSProperties}>
+    <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow, '--step': step } as CSSProperties}>
       <span className="roman">{noOrphan(lines[0])}</span>
       <span className="answer">
         {answer.map((outline, index) => (
@@ -117,22 +114,27 @@ function HeroTitle({ lang }: { lang: Lang }) {
   );
 }
 
+
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { lang, bench, race, savings } = loaderData;
+  const { lang, bench, race, savings, acceptance } = loaderData;
   const t = ui[lang];
   const p = prefix(lang);
+  const tools = t.tools.filter((tool) => isToolShown(tool.id));
+  const ahead = provenAhead(acceptance);
+  const measuredViews = bench.verdicts.some((v) => v.status === 'measured');
+  const savingSteps = savings.steps.some((s) => s.options.length);
+  const tokens = runTokens(acceptance);
+  const accLines = (ahead ? t.acceptance.lines : t.acceptance.fallback).map((line) => fill(line, tokens)) as [string, string];
+  const strip = buildStrip({ acceptance, race, shown: isToolShown });
 
   return (
-    <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader }} className="landing">
-      <main>
-        <section className="hero band">
+    <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader, container: PageShell }} className="landing">
+      <main id="main">
+        <Band className="hero">
           <div className="hero-copy lit-by">
-            <a className="by" href={org.url}>
-              {t.hero.by}
-            </a>
             <HeroTitle lang={lang} />
             <p className="lead">
-              <ToolText text={t.hero.lead} tools={t.tools} p={p} />
+              <ToolText text={t.hero.lead} tools={tools} p={p} />
             </p>
             <InstallTabs label={t.hero.install} tabs={t.hero.tabs} coming={t.hero.coming} copy={t.hero.copy} copied={t.hero.copied} />
             <div className="actions hero-actions">
@@ -149,69 +151,89 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <p className="note">{withGo(t.hero.note)}</p>
           </div>
-          <div className="hero-seat">
-            <Mascot stage={1} eager />
-            <HeroRace tabs={race} refs={bench.refs} lang={lang} method={`${p}/docs/guide/benchmarks`} grid={`${p}/docs/guide/benchmark-grid`} />
+          <div className="hero-visual">
+            <HatTower layers={towerLayers(t.tools.filter((tool) => isToolListed(tool.id)), p)} label={t.hero.tower} previewLabel={t.status.preview} />
           </div>
-          <a className="scroll-cue" href="#savings" aria-label={t.hero.scroll}>
-            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3.5 6l4.5 4.5L12.5 6" />
-            </svg>
-          </a>
-        </section>
+        </Band>
 
-        <section className="band" id="savings" aria-labelledby="savings-title">
-          <div className="band-head suite-head">
-            <div id="savings-title">
-              <Headline lines={t.savings.lines} />
-            </div>
-            <p className="lead">{t.savings.lead}</p>
-          </div>
-          <SavingsCalculator data={savings} lang={lang} />
-        </section>
-
-        <section className="band" id="tools" aria-labelledby="tools-title">
+        <Band id="tools" labelledBy="tools-title">
           <div className="band-head suite-head">
             <div id="tools-title">
               <Headline lines={t.suite.lines} />
             </div>
             <p className="lead">{t.suite.lead}</p>
           </div>
-          <ToolTiles tools={t.tools} race={race} verdicts={bench.verdicts} lang={lang} p={p} t={t.suite} />
-        </section>
+          <ToolCards tools={tools} family={t.family.items} verdicts={bench.verdicts} lang={lang} p={p} t={{ ...t.suite, more: t.family.more, preview: t.status.preview }} />
+        </Band>
 
-        <section className="band split reverse" aria-labelledby="how-title">
-          <div className="band-head">
-            <div id="how-title">
-              <Headline lines={t.how.lines} />
+        <Band id="speed" labelledBy="speed-title">
+          <div className="band-head suite-head">
+            <div id="speed-title">
+              <Headline lines={t.strip.lines} />
             </div>
-            <ol className="steps">
-              {t.how.steps.map((step) => (
-                <li key={step.title}>
-                  <strong>{step.title}</strong>
-                  <span>{step.text}</span>
-                </li>
-              ))}
-            </ol>
-            <Mascot stage={7} />
+            <p className="lead">{t.strip.lead}</p>
           </div>
-          <div className="terminal" role="figure" aria-label={t.how.output}>
-            <p>
-              <CorpusText refs={bench.refs} lang={lang} text={t.how.output} />
-            </p>
-            <pre>
-              <code>
-                <span className="prompt">$ </span>
-                {'vxlint\n'}
-                {'args.go:22:6: exported PositionalArgs has no doc comment\n'}
-                {'…\n'}
-                <span className="stderr">files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0</span>
-              </code>
-            </pre>
-          </div>
-        </section>
+          <BenchStrip strip={strip} lang={lang} t={t.strip} p={p} all={`${p}/docs/guide/benchmarks`} stage={1} />
+        </Band>
 
-        <section className="band" id="parity" aria-labelledby="parity-title">
+        <Band id="repositories" labelledBy="repositories-title">
+          <div className="band-head suite-head">
+            <div id="repositories-title">
+              <Headline lines={accLines} />
+            </div>
+            <p className="lead">{fill(ahead ? t.acceptance.lead : t.acceptance.leadFallback, tokens)}</p>
+          </div>
+          <SectionBoundary lang={lang}>
+            <AcceptanceBoard data={acceptance} lang={lang} method={`${p}/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers`} />
+          </SectionBoundary>
+        </Band>
+
+        {savingSteps ? (
+          <Band id="savings" labelledBy="savings-title">
+            <div className="band-head suite-head">
+              <div id="savings-title">
+                <Headline lines={t.savings.lines} />
+              </div>
+              <p className="lead">{t.savings.lead}</p>
+            </div>
+            <SavingsCalculator data={savings} lang={lang} />
+          </Band>
+        ) : null}
+
+        <Band labelledBy="how-title">
+          <div className="split reverse">
+            <div className="band-head">
+              <div id="how-title">
+                <Headline lines={t.how.lines} />
+              </div>
+              <ol className="steps">
+                {t.how.steps.map((step) => (
+                  <li key={step.title}>
+                    <strong>{step.title}</strong>
+                    <span>{step.text}</span>
+                  </li>
+                ))}
+              </ol>
+              <Platypus stage={2} className="band-platypus" />
+            </div>
+            <div className="terminal" role="figure" aria-label={t.how.output}>
+              <p>
+                <CorpusText refs={bench.refs} lang={lang} text={t.how.output} />
+              </p>
+              <pre>
+                <code>
+                  <span className="prompt">$ </span>
+                  {'vxlint\n'}
+                  {'args.go:22:6: exported PositionalArgs has no doc comment\n'}
+                  {'…\n'}
+                  <span className="stderr">files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0</span>
+                </code>
+              </pre>
+            </div>
+          </div>
+        </Band>
+
+        <Band id="parity" labelledBy="parity-title">
           <div className="band-head suite-head">
             <div id="parity-title">
               <Headline lines={t.parity.lines} />
@@ -219,71 +241,78 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <p className="lead">{t.parity.lead}</p>
           </div>
           <ParityTable verdicts={bench.verdicts} refs={bench.refs} lang={lang} t={t.parity} />
-        </section>
+          <SectionBoundary lang={lang}>
+            <AcceptanceParity data={acceptance} lang={lang} />
+          </SectionBoundary>
+        </Band>
 
-        <section className="band" id="numbers" aria-labelledby="numbers-title">
-          <div className="band-head bench-head">
-            <div>
+        {measuredViews ? (
+          <Band id="numbers" labelledBy="numbers-title">
+            <div className="band-head suite-head">
               <div id="numbers-title">
                 <Headline lines={t.race.lines} />
               </div>
               <p className="lead">{t.race.lead}</p>
             </div>
-            <Mascot stage={3} />
-          </div>
-          <SectionBoundary lang={lang}>
-            {bench.verdicts.some((v) => v.status === 'measured') ? <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} /> : <p className="lead">{viewsCopy[lang].remeasuring}</p>}
-          </SectionBoundary>
-          <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
-            {bench.corpora.map((c) => (
-              <li key={c.id}>
-                <a href={corpusUrl(bench.refs[c.id]!)} title={corpusTitle(bench.refs[c.id]!, lang)} target="_blank" rel="noopener noreferrer">
-                  <span className="corpus-name">
-                    {c.name}
-                    <ExternalLink className="corpus-link-icon" aria-hidden="true" />
-                    <span className="sr-only"> ({opensInNewTab[lang]})</span>
-                  </span>
-                  <span className="corpus-what">{viewsCopy[lang].corpora[c.id]}</span>
-                  <span className="corpus-facts">
-                    {[c.size, c.files ? `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR').format(c.files)} ${viewsCopy[lang].goFiles}` : null, c.pin ? `${viewsCopy[lang].commit} ${c.pin}` : null].filter(Boolean).join(' · ')}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <div className="actions">
-            <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
-              {t.race.report}
-            </Link>
-            <Link className="quiet" to={`${p}/docs/guide/benchmark-grid`}>
-              {t.race.gridLink}
-            </Link>
-            <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
-              {t.race.method}
-            </Link>
-          </div>
-        </section>
+            <HeroRace tabs={race} refs={bench.refs} lang={lang} method={`${p}/docs/guide/benchmarks`} grid={`${p}/docs/guide/benchmark-grid`} />
+            <SectionBoundary lang={lang}>
+              <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} />
+            </SectionBoundary>
+            <ul className="corpora" aria-label={viewsCopy[lang].corpus}>
+              {bench.corpora.map((c) => (
+                <li key={c.id}>
+                  <a href={corpusUrl(bench.refs[c.id]!)} title={corpusTitle(bench.refs[c.id]!, lang)} target="_blank" rel="noopener noreferrer">
+                    <span className="corpus-name">
+                      {c.name}
+                      <ExternalLink className="corpus-link-icon" aria-hidden="true" />
+                      <span className="sr-only"> ({opensInNewTab[lang]})</span>
+                    </span>
+                    <span className="corpus-what">{viewsCopy[lang].corpora[c.id]}</span>
+                    <span className="corpus-facts">
+                      {[c.size, c.files ? `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR').format(c.files)} ${viewsCopy[lang].goFiles}` : null, c.pin ? `${viewsCopy[lang].commit} ${c.pin}` : null].filter(Boolean).join(' · ')}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="actions">
+              <Link className="button secondary" to={`${p}/docs/guide/linter/benchmarks`}>
+                {t.race.report}
+              </Link>
+              <Link className="quiet" to={`${p}/docs/guide/benchmark-grid`}>
+                {t.race.gridLink}
+              </Link>
+              <Link className="quiet" to={`${p}/docs/guide/benchmarks`}>
+                {t.race.method}
+              </Link>
+            </div>
+          </Band>
+        ) : null}
 
-        <section className="band faq" aria-labelledby="faq-title">
-          <div id="faq-title">
-            <Headline lines={t.faq.lines} />
+        <Band labelledBy="faq-title">
+          <div className="faq">
+            <div className="band-head">
+              <div id="faq-title">
+                <Headline lines={t.faq.lines} />
+              </div>
+              <Platypus stage={3} className="band-platypus" />
+            </div>
+            <div className="faq-list">
+              {t.faq.items.map((item) => (
+                <details key={item.q}>
+                  <summary>{item.q}</summary>
+                  <p>
+                    <CorpusText refs={bench.refs} lang={lang} text={withGo(item.a)} />
+                  </p>
+                </details>
+              ))}
+            </div>
           </div>
-          <div className="faq-list">
-            {t.faq.items.map((item) => (
-              <details key={item.q}>
-                <summary>{item.q}</summary>
-                <p>
-                  <CorpusText refs={bench.refs} lang={lang} text={withGo(item.a)} />
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
+        </Band>
 
-        <section className="band closing">
-          <div className="light-beam" aria-hidden="true" />
+        <Band className="closing" before={<div className="light-beam" aria-hidden="true" />}>
           <div className="closing-copy lit-by">
-            <Mascot stage={9} />
+            <Platypus stage={4} className="closing-platypus" />
             <Headline lines={t.close.lines} />
             <p className="lead">{t.close.lead}</p>
             <CopyCommand command={installCommand} label={t.hero.copy} done={t.hero.copied} />
@@ -297,50 +326,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               </a>
             </div>
           </div>
-        </section>
+        </Band>
       </main>
 
-      <footer className="site-footer">
-        <div className="footer-grid">
-          <div>
-            <p className="footer-by">
-              {t.footer.by}{' '}
-              <a href={org.url}>versatile.sh</a>
-            </p>
-            <div className="socials">
-              <a href={org.github} aria-label="GitHub" title="GitHub">
-                <GitHubMark />
-              </a>
-              <a href={org.discord} aria-label="Discord" title="Discord">
-                <DiscordMark />
-              </a>
-            </div>
-          </div>
-          <nav aria-label={t.footer.docs}>
-            <p>{t.footer.docs}</p>
-            <Link to={`${p}/docs/guide`}>{t.nav.guide}</Link>
-            <Link to={`${p}/docs/learn`}>{t.nav.learn}</Link>
-            <Link to={`${p}/docs/contribute`}>{t.nav.contribute}</Link>
-            <Link to={`${p}/docs/guide/benchmarks`}>{t.nav.benchmarks}</Link>
-          </nav>
-          <nav aria-label={t.footer.tools}>
-            <p>{t.footer.tools}</p>
-            {t.tools.map((tool) => (
-              <Link key={tool.id} to={`${p}${tool.href}`}>
-                {tool.name}
-              </Link>
-            ))}
-          </nav>
-          <nav aria-label={t.footer.project}>
-            <p>{t.footer.project}</p>
-            <a href={repoUrl}>GitHub</a>
-            <Link to={`${p}/docs/guide/releases`}>{t.footer.changelog}</Link>
-            <Link to={`${p}/docs/contribute/security`}>{t.footer.security}</Link>
-            <a href={`${repoUrl}/blob/main/LICENSE`}>{t.footer.license}</a>
-          </nav>
-        </div>
-        <FooterWordmark />
-      </footer>
+      <SiteFooter lang={lang} wordmark />
     </HomeLayout>
   );
 }

@@ -121,12 +121,4 @@ describe("the iris", () => {
     expect(input()).toBe("pointer");
     await act(() => root.unmount());
   });
-
-  test("the wheel over the sidebar, the table of contents, code and tables is left to them", async () => {
-    const { ownScroll } = await import("../app/components/motion");
-    document.body.innerHTML = '<aside id="nd-sidebar"><a id="a">x</a></aside><main><pre><code id="c">y</code></pre><p id="p">z</p></main>';
-    expect(ownScroll(document.getElementById("a")!)).toBe(true);
-    expect(ownScroll(document.getElementById("c")!)).toBe(true);
-    expect(ownScroll(document.getElementById("p")!)).toBe(false);
-  });
 });

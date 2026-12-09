@@ -104,7 +104,7 @@ vxc migrate -strict  # exit 3 and write nothing when vxc.yml would not carry eve
 
 O `vxc migrate` nunca edita nem apaga o `.golangci.yml`. Quando o relatório cita um linter que o vxc não roda, mantenha o golangci-lint para ele. Todos os mapeamentos: [Migrar](/docs/guide/linter/migrate).
 
-{/* i18n-section:579682ff6635 */}
+{/* i18n-section:777c49911fe8 */}
 
 ## Executar
 
@@ -112,6 +112,8 @@ O `vxc migrate` nunca edita nem apaga o `.golangci.yml`. Quando o relatório cit
 cd your-module
 vxlint
 ```
+
+O resultado abaixo vem do módulo de exemplo deste guia, que tem um `.vxlint.yml` com `rules: {}`. Em um módulo sem arquivo de configuração, o `vxlint` roda o conjunto padrão do golangci-lint e nenhuma regra própria do vxlint: [Configuração](/docs/guide/linter/configuration).
 
 O vxlint analisa a pasta atual e todos os pacotes abaixo dela, como `go list ./...` os enxergaria, sob as restrições de build da sua plataforma. Cada achado é uma linha na saída padrão, e os totais vão para a saída de erro. Em um módulo de exemplo:
 
@@ -125,10 +127,10 @@ internal/store/store.go:23:37: time.Now: read time through the injected clock po
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
 internal/store/store.go:31:6: exported Save has no doc comment
 internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 ```
 
-{/* i18n-section:116ef9bbbf5e */}
+{/* i18n-section:75865f2e5985 */}
 
 ## Leia o código de saída
 
@@ -136,7 +138,7 @@ files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
 |---|---|
 | 0 | Nenhum achado de severidade `error` |
 | 1 | Pelo menos um achado `error` |
-| 2 | Uma falha: flag inválida, `.vxlint.yml` inválido, ou arquivo que não pode ser lido |
+| 2 | Uma falha: flag inválida, arquivo de configuração inválido, ou arquivo que não pode ser lido |
 | 3, 4, 5, 7 | Como no golangci-lint 2.15.0: `.golangci.yml` inválido, timeout, nenhum arquivo Go para analisar, um pacote que não carrega |
 
 Detalhes: [Códigos de saída](/docs/guide/linter/exit-codes).

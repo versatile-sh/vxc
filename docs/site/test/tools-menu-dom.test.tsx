@@ -32,6 +32,14 @@ describe("the Tools menu of the site header", () => {
     });
   }
 
+  test("labels vxtest as a preview", async () => {
+    const { host, click, unmount } = await mount();
+    await click(host.querySelector(".site-nav .tools-menu button")!);
+    const link = host.querySelector('.site-nav .tools-popover a[href="/docs/guide/test-runner"]');
+    expect(link?.querySelector(".status-badge")?.textContent).toBe("Preview");
+    await unmount();
+  });
+
   describe("when picked from the phone menu", () => {
     test("navigates and closes the menu", async () => {
       const { host, router, click, unmount } = await mount();

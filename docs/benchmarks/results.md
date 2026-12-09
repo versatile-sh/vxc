@@ -2,6 +2,14 @@
 
 Measured on 2026-11-21 on an 8-core AMD Ryzen 7 5700X with 48 GB of RAM installed (the kernel reports a MemTotal of about 46 GiB because of reserved memory), Linux, following [methodology.md](methodology.md): four physical cores, `nice 19`, one warm-up and five runs, median (minimum). A desktop session was running on the machine.
 
+## Same work as golangci-lint on 100 repositories (GitHub Actions, 2026-12-08)
+
+golangci-lint 2.15.0 (built with Go 1.27.3) and vxlint at vxc `9ccb1ec9` on pinned commits of 100 public Go repositories, each on its own config, in CI run 48100731112 on GitHub-hosted 4-vCPU runners: both tools in the same job, three waves, a ratio of golangci-lint over vxlint per job and the median of the waves per repository, judged against the A/A noise band of its phase and metric. How it runs and what is left out: [the 100-repository run](methodology.md#the-100-repository-run-what-it-covers). Every number is in [`acceptance/2026-12-08/bench-summary.json`](acceptance/2026-12-08/bench-summary.json); the per-repository table is in [`acceptance/2026-12-08/bench-report.md`](acceptance/2026-12-08/bench-report.md). The parity run of the same release, CI run 48100708524, is committed in [`accept/results/2026-12-08-gha/`](../../accept/results/2026-12-08-gha/report.md).
+
+67 of 100 repositories carry a ratio, because both tools gave the same findings there; the other 33 are listed with the reason in the methodology. With empty caches and after a one-file edit, vxlint used less wall time and less CPU time than golangci-lint on 52 of the 67 beyond the noise band, and more on none; the other 15 ran on Go 1.27.4, which has no band, and are not judged. The median wall ratio is 6.80x cold (lowest 1.32x, highest 41.46x) and 2.57x after an edit (lowest 1.27x). On kubernetes (13,980 Go files, no config), golangci-lint took a median 865.2 s cold and vxlint 45.3 s, a median same-job ratio of 19.0x; after an edit, 40.9 s and 10.7 s, 3.66x.
+
+The unchanged rerun and memory are mixed. The median noop wall ratio is 1.97x, but 27 of the 50 judged repositories are ties inside its band (±100%). The median peak-memory ratio is 3.55x cold, 1.98x after an edit and 1.18x on the rerun, where vxlint used more memory than golangci-lint on 11 repositories beyond the band.
+
 ## Preliminary scoreboard (2026-11-22, load average 50-75)
 
 PRELIMINARY. Measured on vxc main at 62aa088, outside the measurement lock, on a machine running other heavy work (load average 50 to 75 on 16 threads, other benchmark jobs on the same cores 12-15). Every command ran under `systemd-run --user --scope -p CPUQuota=400% -p MemoryMax=6G -p MemorySwapMax=0` with `nice -n 19 taskset -c 12-15`. CPU-s is user plus system of the whole process tree and peak RSS is the largest of the tree, both from `wait4` (the same numbers as GNU `time -f '%U %S %M'`, which this machine lacks); both stay meaningful under load. Wall time is reported but is noisy and must not be ranked. The clock behind CPU-s ticks at 10 ms, so a ratio over a vxc CPU under 0.015 s is a lower bound. Medians of n runs (n is in each table; less than 5 where the machine was too slow to finish in the time box). No p-values, no confidence intervals. Corpora at their pinned commits, read-only, with `-no-cache` and private caches (copies for the rows that edit or check out). Peers at the mise pins (golangci-lint 2.15.0, go 1.27.3). The medians are in `history.jsonl` under session `preliminary-2026-11-22` (marked `preliminary`); they are legacy records without raw per-run samples, on the re-measure list. A ratio to a vxc CPU under 0.015 s is a lower bound (the clock ticks at 10 ms); a vxc CPU of 0.00 gives no ratio.
@@ -294,8 +302,8 @@ Stale (recorded on an older binary or peer version; re-measuring):
 <!-- generated: verdicts.mjs -->
 | Pair | Corpus | Scenario | Why |
 |---|---|---|---|
-| vxlint vs golangci-lint | cobra | typed-sa-cobra-warm-vxlint | vxlint 6ce18ab01a: cmd/vxc changed since 4bb7d468 |
-| vxlint vs golangci-lint | cobra | typed-govet-cobra-warm-vxlint | vxlint 65063b5ad4: cmd/vxc changed since 4bb7d468 |
+| vxlint vs golangci-lint | cobra | typed-sa-cobra-warm-vxlint | vxlint dfe638f0ea: cmd/vxc changed since 0d16f069 |
+| vxlint vs golangci-lint | cobra | typed-govet-cobra-warm-vxlint | vxlint 2f7afa18f5: cmd/vxc changed since 0d16f069 |
 | vxlint vs golangci-lint | etcd | warm | gvlint 5bd27e2015: commit 4240f68 unknown or without cmd/vxc |
 | vxlint vs golangci-lint | prometheus | warm | gvlint de3e204bcb: commit 4240f68 unknown or without cmd/vxc |
 | vxlint vs golangci-lint | cobra | cold | gvlint e90f8ddf2f: commit 4240f68 unknown or without cmd/vxc |
@@ -366,21 +374,21 @@ Stale (recorded on an older binary or peer version; re-measuring):
 | vxfmt vs golangci-lint fmt | hugo | rerun | vxfmt e4daca5081: no commit recorded |
 | vxfmt vs golangci-lint fmt | kubernetes | rerun | vxfmt b783989f82: no commit recorded |
 | vxfmt vs golangci-lint fmt | prometheus | rerun | vxfmt 570cc256ed: no commit recorded |
-| kit/load vs go list | cobra | warm | vxbench probe load 1271a92735: bench changed since eac27a1 |
-| kit/load vs go list | etcd | warm | vxbench probe load a80fed47a1: bench changed since eac27a1; go list d5b6a8067b: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list | prometheus | warm | vxbench probe load bb965f0b69: bench changed since eac27a1 |
-| kit/load vs go list | hugo | warm | vxbench probe load 936e2ebfaf: bench changed since eac27a1 |
-| kit/load vs go list | kubernetes | warm | vxbench probe load c29b895aea: bench changed since eac27a1 |
-| kit/load vs go list | cobra | cold | vxbench probe load 8d6692021a: bench changed since eac27a1 |
-| kit/load vs go list | etcd | cold | vxbench probe load 33fdfd7c63: bench changed since eac27a1; go list 2870298ec1: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list | prometheus | cold | vxbench probe load cbea83e691: bench changed since eac27a1 |
-| kit/load vs go list | hugo | cold | vxbench probe load a40437de5b: bench changed since eac27a1 |
-| kit/load vs go list | kubernetes | cold | vxbench probe load d98fb1e122: bench changed since eac27a1 |
-| kit/load vs go list (all fields) | cobra | warm | vxbench probe load e5384d4e5a: bench changed since eac27a1 |
-| kit/load vs go list (all fields) | etcd | warm | vxbench probe load 140ff70029: bench changed since eac27a1; go list 667c796b57: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list (all fields) | prometheus | warm | vxbench probe load b80063972f: bench changed since eac27a1 |
-| kit/load vs go list (all fields) | hugo | warm | vxbench probe load 2143d87f41: bench changed since eac27a1 |
-| kit/load vs go list (all fields) | kubernetes | warm | vxbench probe load de63623495: bench changed since eac27a1 |
+| kit/load vs go list | cobra | warm | vxbench probe load 1271a92735: commit eac27a1 unknown or without bench |
+| kit/load vs go list | etcd | warm | vxbench probe load a80fed47a1: commit eac27a1 unknown or without bench; go list d5b6a8067b: go 1.27.4, pin 1.27.3 |
+| kit/load vs go list | prometheus | warm | vxbench probe load bb965f0b69: commit eac27a1 unknown or without bench |
+| kit/load vs go list | hugo | warm | vxbench probe load 936e2ebfaf: commit eac27a1 unknown or without bench |
+| kit/load vs go list | kubernetes | warm | vxbench probe load c29b895aea: commit eac27a1 unknown or without bench |
+| kit/load vs go list | cobra | cold | vxbench probe load 8d6692021a: commit eac27a1 unknown or without bench |
+| kit/load vs go list | etcd | cold | vxbench probe load 33fdfd7c63: commit eac27a1 unknown or without bench; go list 2870298ec1: go 1.27.4, pin 1.27.3 |
+| kit/load vs go list | prometheus | cold | vxbench probe load cbea83e691: commit eac27a1 unknown or without bench |
+| kit/load vs go list | hugo | cold | vxbench probe load a40437de5b: commit eac27a1 unknown or without bench |
+| kit/load vs go list | kubernetes | cold | vxbench probe load d98fb1e122: commit eac27a1 unknown or without bench |
+| kit/load vs go list (all fields) | cobra | warm | vxbench probe load e5384d4e5a: commit eac27a1 unknown or without bench |
+| kit/load vs go list (all fields) | etcd | warm | vxbench probe load 140ff70029: commit eac27a1 unknown or without bench; go list 667c796b57: go 1.27.4, pin 1.27.3 |
+| kit/load vs go list (all fields) | prometheus | warm | vxbench probe load b80063972f: commit eac27a1 unknown or without bench |
+| kit/load vs go list (all fields) | hugo | warm | vxbench probe load 2143d87f41: commit eac27a1 unknown or without bench |
+| kit/load vs go list (all fields) | kubernetes | warm | vxbench probe load de63623495: commit eac27a1 unknown or without bench |
 
 ## Measurement backlog
 

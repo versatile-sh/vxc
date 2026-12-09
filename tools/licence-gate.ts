@@ -14,6 +14,7 @@ const LICENCE_NAME = /^(licen[cs]e|copying|unlicense)([-._].*)?$/i;
 const isLicenceFile = (name: string) => LICENCE_NAME.test(name) && !SOURCE_EXT.test(name);
 const NOTICE_FILE = /^notice([-._].*)?$/i;
 const SKIP_DIRS = new Set([".git", "node_modules", ".bin", "target", "build"]);
+const FRAGMENTS = "changes";
 
 const norm = (s: string) => s.replace(/^[\s>#*/]+/gm, "").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -119,7 +120,7 @@ function copiedFolders(root: string): string[] {
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       if (e.isDirectory()) {
-        if (!SKIP_DIRS.has(e.name)) walk(join(dir, e.name));
+        if (!SKIP_DIRS.has(e.name) && !(dir === root && e.name === FRAGMENTS)) walk(join(dir, e.name));
       } else if (e.isFile() && dir !== root && isLicenceFile(e.name)) {
         dirs.push(relative(root, dir));
       }

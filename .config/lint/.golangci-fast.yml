@@ -114,7 +114,7 @@ linters:
       - path: '(^|/)(conformance/gen_hosted_test|typed/native/misspell/misspell_test)\.go$'
         linters: [misspell]
       # importas is the name of a linter, not a misspelling of imports.
-      - path: '(^|/)(host/(host|importas(_test)?)|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
+      - path: '(^|/)(host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
         linters: [misspell]
         text: '`importas` is a misspelling'
       # A nil pattern means no pattern, a nil check result means nothing to check, and a nil staticcheck config means the run keeps reading staticcheck.conf files.

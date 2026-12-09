@@ -12,7 +12,7 @@ Todos os resultados abaixo foram medidos como descreve a [Metodologia de benchma
 
 Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM instalados (o kernel informa um MemTotal de cerca de 46 GiB por causa da memória reservada), Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
 
-{/* i18n-section:2ae1e1b73275 */}
+{/* i18n-section:9cabfc84a4b2 */}
 
 ## Como ler as tabelas
 
@@ -25,8 +25,8 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | `Nx, 95% CI [low, high]` | A razão das medianas e a faixa em que a razão verdadeira cai com 95% de confiança |
 | `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
 | Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
-| Escopo da execução de 100 repositórios | 67 de 100 repositórios trazem razão: nesses, as duas ferramentas fizeram o mesmo trabalho. Os outros 33 não (27 diferem no trabalho feito, 6 não têm registros); veja [a execução de 100 repositórios](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |
-| Noop dentro da faixa de ruído | Uma reexecução sem mudança cuja razão fica dentro da faixa de ruído A/A é um empate, não uma vitória |
+| Escopo da execução de 100 repositórios | 67 de 100 repositórios trazem razão: nesses, as duas ferramentas fizeram o mesmo trabalho. Os outros 33 não (27 não deram os mesmos achados ou falharam do mesmo jeito, 6 têm uma config da versão 1 que a execução não cronometra); veja [a execução de 100 repositórios](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |
+| Dentro da faixa de ruído | Uma razão dentro da faixa de ruído A/A da sua fase e métrica é um empate, não uma vitória; uma razão de um toolchain sem faixa medida não é avaliada |
 
 {/* i18n-section:6c92dbdf0d2f */}
 
@@ -71,13 +71,25 @@ Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado �
 
 Razões de CPU abaixo de 0,05 s de tempo de CPU do vxc são grosseiras: o relógio que as registra avança de 10 em 10 ms. O custo fica vazio até a economia dos casos de uso ser incorporada.
 
-{/* i18n-section:e42a520fc74b */}
+{/* i18n-section:e1adeb90ed7f */}
 
 ## vxlint
 
 O vxlint contra o golangci-lint e os outros linters de Go: as mesmas regras, os mesmos achados, depois o tempo.
 
+<AcceptanceRun />
+
 <ToolBenchmarks tool="vxlint" compact />
+
+{/* i18n-section:7343da0fec82 */}
+
+## Mesmo trabalho que o golangci-lint em 100 repositórios (GitHub Actions, 2026-12-08)
+
+golangci-lint 2.15.0 (compilado com Go 1.27.3) e vxlint no vxc `9ccb1ec9` em commits fixados de 100 repositórios Go públicos, cada um com a própria config, na execução de CI 48100731112 em runners hospedados do GitHub com 4 vCPU: as duas ferramentas no mesmo job, três ondas, uma razão de golangci-lint sobre vxlint por job e a mediana das ondas por repositório, avaliada contra a faixa de ruído A/A da sua fase e métrica. Como roda e o que fica de fora: [a execução de 100 repositórios](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers). Todos os números estão em [`acceptance/2026-12-08/bench-summary.json`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/acceptance/2026-12-08/bench-summary.json); a tabela por repositório está em [`acceptance/2026-12-08/bench-report.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/acceptance/2026-12-08/bench-report.md). A execução de paridade da mesma versão, execução de CI 48100708524, está commitada em [`accept/results/2026-12-08-gha/`](https://github.com/versatile-sh/vxc/blob/main/accept/results/2026-12-08-gha/report.md).
+
+67 de 100 repositórios têm razão, porque as duas ferramentas deram os mesmos achados ali; os outros 33 estão listados com o motivo na metodologia. Com caches vazios e depois de editar um arquivo, o vxlint gastou menos tempo de parede e menos tempo de CPU que o golangci-lint em 52 dos 67 além da faixa de ruído, e mais em nenhum; os outros 15 rodaram no Go 1.27.4, que não tem faixa, e não são avaliados. A razão mediana de parede é 6,80x a frio (menor 1,32x, maior 41,46x) e 2,57x depois de uma edição (menor 1,27x). No kubernetes (13.980 arquivos Go, sem config), o golangci-lint levou uma mediana de 865,2 s a frio e o vxlint 45,3 s, uma razão mediana no mesmo job de 19,0x; depois de uma edição, 40,9 s e 10,7 s, 3,66x.
+
+A nova execução sem mudança e a memória são mistas. A razão mediana de parede no noop é 1,97x, mas 27 dos 50 repositórios avaliados são empates dentro da faixa (±100%). A razão mediana de pico de memória é 3,55x a frio, 1,98x depois de uma edição e 1,18x na nova execução, em que o vxlint usou mais memória que o golangci-lint em 11 repositórios além da faixa.
 
 {/* i18n-section:2695b55b7923 */}
 
@@ -420,7 +432,7 @@ Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de rep
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 \<!-- /table --\>
 
-{/* i18n-section:d12c40a34c5a */}
+{/* i18n-section:0b0bc0fcb5a4 */}
 
 ### Nova execução sem mudanças (cache do vxfmt contra o peer, que não tem)
 
@@ -456,7 +468,7 @@ Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de rep
 
 As razões, o tempo de CPU e a memória de pico dos mesmos pares, como intervalos sobre os cinco corpora, estão na tabela de Veredictos. Os valores de memória de pico desta tabela vêm de binários anteriores ao limite de memória do a separate change; a re-medição pareada abaixo os substitui (kubernetes: vxfmt de 72 a 145 MB contra 89 a 148 MB dos peers).
 
-{/* i18n-section:1ca0055f0c2b */}
+{/* i18n-section:6e9c9310067d */}
 
 ## Nova medição pareada do vxfmt (kubernetes, main 9f847f0)
 
@@ -499,7 +511,7 @@ O corte é menor que o orçamento do ADR (400 instruções por token para um arq
 
 Onde uma execução do vxfmt gasta seu tempo, por perfil, e quanto custa o ciclo de desenvolvimento. kubernetes 43cbb94ee84: 13,927 arquivos, 151.6 MB, 4.22 M linhas, 23.27 M tokens (go/scanner, comentários incluídos). A frio significa `-no-cache -l`, a lista explícita de arquivos da seleção do golangci-lint, `GOMAXPROCS=4`, núcleos 12-15, `CPUQuota=200%`, `nice 19`, binário construído a partir da main em a59a5d7 mais uma chave de perfil de CPU que não está no repositório; instruções do `perf stat`, segundos de CPU e RSS de pico do getrusage. A máquina era compartilhada (load average 35 em 16 threads), então os tempos de parede não são comparáveis entre as linhas e são dados apenas como faixas; instruções e segundos de CPU são. Uma execução por célula. Sessão `vxfmt-breakdown-2026-11-22`, importada dos arquivos brutos de `perf stat` e do ciclo de desenvolvimento daquela execução. A linha do perfil gofmt (123.0 G, 15.0 CPU s, 73 MB na primeira versão desta seção) não tem linha bruta e está na lista de remedição.
 
-{/* i18n-section:46a8ec634875 */}
+{/* i18n-section:304f0521b4e1 */}
 
 ### Instruções por perfil
 
@@ -552,7 +564,7 @@ Todos os 13,927 arquivos, uma passada cada, instruções do `perf stat` de um bi
 | vxc_parser, todo corpo analisado | 12.95 G | 510 |
 | vxc_parser e o conversor para go/ast | 21.92 G | 900 |
 
-{/* i18n-section:454a13446a25 */}
+{/* i18n-section:317e73849ad2 */}
 
 ### Ponto fixo do gofumpt
 
@@ -564,7 +576,7 @@ Todos os 13,927 arquivos, uma passada cada, instruções do `perf stat` de um bi
 
 Idêntico byte a byte à main pelo hash de `-d` em cobra, etcd, prometheus, hugo, kubernetes e GOROOT/src; `FuzzPipeline` 90 s, 190,738 execuções. Paridade contra o ponto fixo: desde o a separate change, `mise run fmt-parity` executa o gofumpt v0.12.0 isolado até ele não listar nada (no máximo três passadas); perfil `gofumpt`, entradas como estão, 0 arquivos diferentes em cobra (36 arquivos, 9 alterados pela referência), etcd (1,096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13,936, 2,729) e a suíte de quebra (13, 10). Os 270 G são o piso do ponto fixo (duas passadas por arquivo não formatado); menos que isso exige o printer do ADR.
 
-{/* i18n-section:5363082f1a04 */}
+{/* i18n-section:9a1420b9dc42 */}
 
 ### Ciclo de desenvolvimento (cache ligado, kubernetes)
 
@@ -677,7 +689,7 @@ O kit/load lê cada diretório com o `go/build` e gasta a maior parte de uma exe
 
 ## Entre ferramentas
 
-{/* i18n-section:bc5976965257 */}
+{/* i18n-section:4423c03736dd */}
 
 ## vxlint, nível tipado: alavancas do motor (preliminar)
 

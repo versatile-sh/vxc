@@ -1,14 +1,12 @@
 ---
 title: "vxtest"
 description: "Roda go test só nos pacotes que a sua mudança pode afetar, com o motivo de cada um, um cache de resultados por conteúdo e controles de núcleos, memória e shards."
-status: coming-soon
+status: preview
 ---
 
 {/* i18n-meta:7f3b47e49ed1 */}
 
-{/* i18n-section:d17d580e92c6 */}
-
-<ToolBenchmarks tool="vxtest" compact />
+{/* i18n-section:4599951111ed */}
 
 O vxtest roda `go test` nos pacotes que uma mudança pode afetar, e em nenhum outro. As flags depois de `--` vão para o `go test` sem mudança, a saída padrão continua sendo o que o `go test` imprime, e o código de saída é o do `go test`.
 
@@ -18,17 +16,17 @@ vxtest --dry-run --explain      # the selection and the reason for each package,
 vxtest --all ./...              # no selection
 ```
 
-{/* i18n-section:3420cc4b4a0d */}
+{/* i18n-section:1844279af25a */}
 
 ## O que ele faz
 
-| Recurso | Página | Versão |
-|---|---|---|
-| Seleção a partir do diff do git, com um motivo por pacote | [Seleção](/docs/guide/test-runner/selection) | v0.3.0 |
-| Um cache de resultados por conteúdo, compartilhável entre máquinas, e um cache remoto para as saídas de build do Go | [Cache de resultados](/docs/guide/test-runner/result-cache) | na `main`, próxima versão |
-| Núcleos, threads, afinidade de CPU, um orçamento de memória e prioridade para a execução inteira | [Controles de recursos](/docs/guide/test-runner/resources) | na `main`, próxima versão |
-| Shards de CI balanceados pelo tempo de execução registrado | [Sharding](/docs/guide/test-runner/sharding) | na `main`, próxima versão |
-| Um resumo de fases depois de cada execução, um arquivo de trace, estatísticas por teste e candidatos a teste instável | [Estatísticas e fases](/docs/guide/test-runner/stats) | na `main`, próxima versão |
+| Recurso | Página |
+|---|---|
+| Seleção a partir do diff do git, com um motivo por pacote | [Seleção](/docs/guide/test-runner/selection) |
+| Um cache de resultados por conteúdo, compartilhável entre máquinas, e um cache remoto para as saídas de build do Go | [Cache de resultados](/docs/guide/test-runner/result-cache) |
+| Núcleos, threads, afinidade de CPU, um orçamento de memória e prioridade para a execução inteira | [Controles de recursos](/docs/guide/test-runner/resources) |
+| Shards de CI balanceados pelo tempo de execução registrado | [Sharding](/docs/guide/test-runner/sharding) |
+| Um resumo de fases depois de cada execução, um arquivo de trace, estatísticas por teste e candidatos a teste instável | [Estatísticas e fases](/docs/guide/test-runner/stats) |
 
 {/* i18n-section:eaf2bc07a5e7 */}
 
@@ -51,14 +49,8 @@ Limites conhecidos: um método chamado por um nome escolhido em tempo de execuç
 
 A seleção lê código e arquivos, não o ambiente. Um teste que depende de uma variável de ambiente, da rede, do relógio, ou de outro GOOS ou conjunto de tags pode falhar sem nenhuma mudança que o vxtest veja. Toda empresa que seleciona testes em produção também roda a suíte inteira de forma agendada ou depois do merge. Faça o mesmo: por exemplo `vxtest --all -- -count=1` toda noite ou no `main` (`-count=1` impede o cache de resultados de responder).
 
-{/* i18n-section:d772a5053105 */}
+{/* i18n-section:06048baca9f4 */}
 
 ## Prova
 
-No etcd e no prometheus, todo pacote que falhou numa execução completa de `go test` depois de uma falha injetada num arquivo de biblioteca (10 falhas, até 59 pacotes falhando) foi selecionado. Uma mudança no binário do servidor do etcd seleciona os testes ponta a ponta que o executam. A repetição de 13 commits gravados também passa, mas cada uma dessas execuções completas tinha um pacote falhando, o mesmo em todos os commits do repositório, então mostra pouco. Nos últimos 200 commits do etcd e do prometheus, o padrão roda todos os pacotes em 22 e 5 commits e seleciona em média 22% e 14% dos pacotes. Em três commits reais do etcd, o vxtest usou de 1,9 a 21,7 vezes menos CPU que o `go test` na suíte inteira, com o mesmo resultado para cada teste que rodou e para cada pacote que pulou (9.216 resultados de teste comparados, 0 divergências); três execuções por lado, então nenhuma linha é significativa a 0,05 ainda. As tabelas estão na página de [benchmarks](/docs/guide/benchmarks#vxtest).
-
-{/* i18n-section:85333751be61 */}
-
-## Veredito
-
-O veredito do vxtest contra cada par que faz o mesmo trabalho é uma linha da tabela [Vereditos](/docs/guide/benchmarks#vereditos): se o resultado é o mesmo, depois o tempo a quente e a frio, o tempo de CPU e o pico de memória como o par sobre o vxtest, o custo por 1.000 pull requests e a meta. Um par sem resultado igual comprovado não tem razão.
+No etcd e no prometheus, todo pacote que falhou numa execução completa de `go test` depois de uma falha injetada num arquivo de biblioteca (10 falhas, até 59 pacotes falhando) foi selecionado. Uma mudança no binário do servidor do etcd seleciona os testes ponta a ponta que o executam. A repetição de 13 commits gravados também passa, mas cada uma dessas execuções completas tinha um pacote falhando, o mesmo em todos os commits do repositório, então mostra pouco. Nos últimos 200 commits do etcd e do prometheus, o padrão roda todos os pacotes em 22 e 5 commits e seleciona em média 22% e 14% dos pacotes. Em três commits reais do etcd, o vxtest deu o mesmo resultado que o `go test` na suíte inteira para cada teste que rodou e para cada pacote que pulou (9.216 resultados de teste comparados, 0 divergências).

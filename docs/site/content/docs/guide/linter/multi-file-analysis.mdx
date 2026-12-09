@@ -4,7 +4,7 @@ description: "What a vxlint rule knows beyond its file today, what it cannot kno
 status: available
 ---
 
-Every vxlint rule reads one parsed file. No rule sees another file's declarations, types or the import graph. That is why a run needs no package loading and no build cache, and also the limit of what vxlint checks.
+Every vxlint syntax rule reads one parsed file. No rule sees another file's declarations, types or the import graph. That is why a run of the syntax rules needs no package loading and no build cache, and also the limit of what those rules check.
 
 ## What a rule knows besides its file
 
@@ -23,8 +23,8 @@ A finding true of a whole package, such as a banned folder name, is reported onc
 
 ## What it cannot check
 
-- Anything that needs types: an unchecked error, a misuse of a method set, a call through an interface.
+- Anything that needs types, for a syntax rule: an unchecked error, a misuse of a method set, a call through an interface.
 - Anything that needs another file: an unused export, an import cycle, a duplicate declaration.
 - A qualified name resolved by type: `forbid-call` resolves `fmt.Println` through the file's imports, so a value of a type that has a `Println` method is not matched.
 
-Use golangci-lint, `go vet` or staticcheck for these, after vxlint. A typed tier on packages kept in memory is planned and has no release date.
+The typed analyzers (`-typed`, or `typed:` in the config file) read types for these: [Configuration](/docs/guide/linter/configuration). They need a `go` command and the module's dependencies, so a run that uses them is no longer source-only.
