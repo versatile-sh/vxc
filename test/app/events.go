@@ -6,14 +6,18 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/internal/testjson"
 	"github.com/versatile-sh/vxc/test/trace"
 )
 
@@ -44,6 +48,80 @@ func test2jsonTool(ctx context.Context, root string, env map[string]string) func
 		}
 		return path, err
 	})
+}
+
+var test2jsonStarts atomic.Int64
+
+type startConv func(out *bytes.Buffer) (in io.Writer, finish func() error, err error)
+
+type jsonConv struct {
+	tool func() (string, error)
+}
+
+func newJSONConv(ctx context.Context, root string, env map[string]string) jsonConv {
+	if goMinor(env["GOVERSION"]) == testjson.GoVersion {
+		return jsonConv{}
+	}
+	return jsonConv{tool: test2jsonTool(ctx, root, env)}
+}
+
+func goMinor(version string) string {
+	if !strings.HasPrefix(version, "go") {
+		return ""
+	}
+	parts := strings.SplitN(version, ".", 3)
+	if len(parts) < 2 {
+		return ""
+	}
+	return parts[0] + "." + strings.TrimRightFunc(parts[1], func(r rune) bool { return r < '0' || r > '9' })
+}
+
+func (c jsonConv) prefetch() {
+	if c.tool != nil {
+		go func() { _, _ = c.tool() }()
+	}
+}
+
+func (c jsonConv) ready() error {
+	if c.tool == nil {
+		return nil
+	}
+	_, err := c.tool()
+	return err
+}
+
+func (c jsonConv) starter(ctx context.Context, pkg string) startConv {
+	if c.tool == nil {
+		return func(out *bytes.Buffer) (io.Writer, func() error, error) {
+			cv := testjson.New(out, pkg, time.Now)
+			return cv, cv.Close, nil
+		}
+	}
+	return func(out *bytes.Buffer) (io.Writer, func() error, error) {
+		path, err := c.tool()
+		if err != nil {
+			return nil, nil, err
+		}
+		return toolConv(exec.CommandContext(ctx, path, "-t", "-p", pkg))(out)
+	}
+}
+
+func toolConv(conv *exec.Cmd) startConv {
+	return func(out *bytes.Buffer) (io.Writer, func() error, error) {
+		in, err := conv.StdinPipe()
+		if err != nil {
+			return nil, nil, err
+		}
+		conv.Stdout, conv.Stderr = out, out
+		if err := conv.Start(); err != nil {
+			return nil, nil, err
+		}
+		test2jsonStarts.Add(1)
+		return in, func() error {
+			in.Close()
+			return conv.Wait()
+		}, nil
+	}
 }
 
 func events(stream []byte) []event {

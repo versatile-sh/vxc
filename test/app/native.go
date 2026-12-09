@@ -176,6 +176,8 @@ type nativeRun struct {
 	env   []string
 	cwd   string
 	fails *compileFails
+	known map[string]string
+	root  string
 }
 
 type compileFails struct {
@@ -253,7 +255,11 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, in build
 	var wg sync.WaitGroup
 	for key, members := range groups {
 		wg.Go(func() {
-			b, err := build.Resolve(ctx, members[0].Dir, env, ins[key], members)
+			var known map[string]string
+			if nr.root != "" && strings.HasPrefix(members[0].Dir+string(filepath.Separator), nr.root+string(filepath.Separator)) {
+				known = nr.known
+			}
+			b, err := build.ResolveWith(ctx, members[0].Dir, env, known, ins[key], members)
 			mu.Lock()
 			resolved[key], failed[key] = b, err
 			mu.Unlock()
