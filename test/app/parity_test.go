@@ -192,7 +192,22 @@ func TestParallelFast(t *testing.T) {
 }
 `
 
-var goTestTimes = regexp.MustCompile(`\(\d+\.\d+s\)|\t\d+\.\d+s\n`)
+var goTestTimes = regexp.MustCompile(`\(\d+\.\d+s\)|\t\d+\.\d+s[\n\t]`)
+
+func TestGoTestTimesMasksEveryTimeGoTestPrints(t *testing.T) {
+	for _, tc := range []struct{ a, b string }{
+		{"ok  \texample.com/m/a\t1.011s\n", "ok  \texample.com/m/a\t1.013s\n"},
+		{"ok  \texample.com/m/a\t1.011s\tcoverage: 0.0% of statements\n", "ok  \texample.com/m/a\t1.013s\tcoverage: 0.0% of statements\n"},
+		{"--- PASS: TestA (0.01s)\n", "--- PASS: TestA (0.02s)\n"},
+	} {
+		if a, b := goTestTimes.ReplaceAllString(tc.a, "T"), goTestTimes.ReplaceAllString(tc.b, "T"); a != b {
+			t.Errorf("%q and %q mask to %q and %q", tc.a, tc.b, a, b)
+		}
+	}
+	if a, b := goTestTimes.ReplaceAllString("ok  \ta\t1.0s\tcoverage: 1.0% of statements\n", "T"), goTestTimes.ReplaceAllString("ok  \ta\t1.0s\tcoverage: 2.0% of statements\n", "T"); a == b {
+		t.Errorf("coverage figures masked: %q", a)
+	}
+}
 
 func TestFailingTextOutputMatchesGoTestByteForByte(t *testing.T) {
 	dir := repo(t)
