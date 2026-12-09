@@ -1,5 +1,5 @@
 import { createContext, use, useId, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, Check, Info, Minus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronsUpDown, Info, Minus, X, Zap } from 'lucide-react';
 import type { Bench } from '@/lib/bench-model';
 import { viewsCopy } from '@/lib/bench-copy';
 import { gridCopy, type GridCopy } from '@/lib/grid-copy';
@@ -8,7 +8,9 @@ import {
   filterRows,
   firstDirection,
   floorRatio,
-  noFilters,
+  isFastestFirst,
+  modes,
+  barOrders,
   organize,
   sortKeys,
   takeaway,
@@ -16,12 +18,17 @@ import {
   type Filters,
   type Grid,
   type GridRow,
+  type OrderKey,
   type Sort,
   type SortKey,
   type Summary,
 } from '@/lib/grid-model';
+import { defaultQuery, isDefaultQuery, readQuery, writeQuery, type GridChoices, type GridQuery } from '@/lib/grid-query';
 import type { Lang } from '@/lib/i18n';
-import { PillTabs } from './pill-tabs';
+import { useHydrated } from '@/lib/use-hydrated';
+import { useSearch } from '@/lib/use-search';
+import { Segmented } from './segmented';
+import { badge, button, iconButton } from '@/lib/skin';
 import { CorpusLink } from './corpus-link';
 import { repoUrl } from '@/lib/shared';
 
@@ -54,7 +61,7 @@ function CorpusName({ id, bench, lang, plain = false }: { id: string; bench: Ben
 
 function Tip({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <span role="tooltip" id={id} className="grid-tip">
+    <span role="tooltip" id={id} className="grid-tip bubble-word">
       {children}
     </span>
   );
@@ -68,7 +75,7 @@ function Head({ k, sort, onSort, t, last }: { k: SortKey; sort: Sort; onSort: (k
     <th scope="col" data-k={k} data-edge={last || undefined} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button type="button" className="grid-sort" aria-describedby={tip} onClick={() => onSort(k)}>
         <span>{t.heads[k].label}</span>
-        {on ? sort.dir === 'asc' ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" /> : null}
+        {on ? sort.dir === 'asc' ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" /> : <ChevronsUpDown aria-hidden="true" data-idle="" />}
       </button>
       {metric ? (
         <span className="grid-sub" aria-hidden="true">
@@ -152,7 +159,7 @@ function Row({ r, bench, lang, t, maxRatio, selectedId, onSelect, dock }: { r: G
         )}
       </td>
       <td className="grid-rank">
-        <span data-first={r.rank.place === 1 || undefined}>
+        <span className={badge('outline')} data-first={r.rank.place === 1 || undefined}>
           {r.rank.place}/{r.rank.of}
         </span>
       </td>
@@ -161,18 +168,19 @@ function Row({ r, bench, lang, t, maxRatio, selectedId, onSelect, dock }: { r: G
         {r.equal_output === true ? <Check aria-hidden="true" /> : r.equal_output === false ? <X aria-hidden="true" /> : <Minus aria-hidden="true" />}
         <span className="sr-only">{eq}</span>
         {r.prelim ? (
-          <span className="grid-chip" title={t.prelimHelp}>
+          <span className={`${badge('planned')} grid-chip`} title={t.prelimHelp}>
             {t.prelim}
           </span>
         ) : null}
       </td>
       <td className="num">{r.economics ? <Pair ours={usd(r.economics.usd_saved_1k, lang)} peer={minutes(r.economics.ci_min_saved_1k, lang)} /> : none(t.heads.saved.tip)}</td>
       <td className="grid-record" data-backing={r.backing}>
-        <span className="grid-backing" title={t.backing[r.backing].help}>
+        <span className={`${badge('outline')} grid-backing`} title={t.backing[r.backing].help}>
           {t.backing[r.backing].label}
         </span>
         <button
           type="button"
+          className={iconButton({ size: 'xs' })}
           aria-expanded={selected}
           aria-controls={dock}
           aria-label={`${t.method.open}: ${corpusName(r.corpus, bench)}, ${r.peer}, ${where}`}
@@ -239,7 +247,7 @@ function Card({ id, info, rows, bench, lang, t }: { id: string; info: CaseInfo |
               <p>{info.finds[lang]}</p>
               <figure>
                 <figcaption>{t.card.example}</figcaption>
-                <pre>
+                <pre className="bubble">
                   {info.example.map((e) => (
                     <code key={e.rule}>
                       <span>{e.code}</span>
@@ -317,11 +325,11 @@ function Strip({ s, t, lang, price }: { s: Summary; t: GridCopy; lang: Lang; pri
     { key: 'usd', label: t.strip.usd, saved: usd(s.usd_per_month.peer - s.usd_per_month.ours, lang), from: usd(s.usd_per_month.peer, lang), to: usd(s.usd_per_month.ours, lang) },
   ];
   return (
-    <section className="grid-strip" aria-label={t.strip.title}>
+    <section className="grid-strip bubble" aria-label={t.strip.title}>
       <h2>
         {t.strip.title}
         {s.unbacked ? (
-          <span className="grid-chip" title={s.unbacked}>
+          <span className={`${badge('planned')} grid-chip`} title={s.unbacked}>
             {t.backing.unbacked.label}
           </span>
         ) : null}
@@ -376,14 +384,14 @@ function Dock({ id, r, bench, lang, t, price, onClose }: { id: string; r: GridRo
     : [];
   return (
     <div className="grid-dock">
-      <aside id={id} className="grid-method" data-open={r ? '' : undefined} inert={!r} aria-label={t.method.title}>
+      <aside id={id} className="grid-method bubble-sent" data-open={r ? '' : undefined} inert={!r} aria-label={t.method.title}>
         {r ? (
           <>
             <div className="grid-method-head">
               <strong>
                 <CorpusName id={r.corpus} bench={bench} lang={lang} plain /> · {[r.scope, t.modes[r.mode].name].filter(Boolean).join(' · ')}
               </strong>
-              <button type="button" onClick={onClose} aria-label={t.method.close}>
+              <button type="button" className={iconButton({ size: 'xs' })} onClick={onClose} aria-label={t.method.close}>
                 <X aria-hidden="true" />
               </button>
             </div>
@@ -412,7 +420,7 @@ function Filter({ name, label, value, options, names, onChange, mono }: { name: 
   return (
     <div className="grid-filter" data-group={name}>
       <span className="grid-filter-label">{label}</span>
-      <PillTabs label={label} value={value} options={options} names={names} onChange={onChange} mono={mono} />
+      <Segmented label={label} value={value} options={options} names={names} onChange={onChange} mono={mono} />
     </div>
   );
 }
@@ -421,35 +429,67 @@ function Filter({ name, label, value, options, names, onChange, mono }: { name: 
 export function BenchGrid() {
   const ctx = use(GridContext);
   const dock = useId();
-  const [filters, setFilters] = useState<Filters>(noFilters);
-  const [sort, setSort] = useState<Sort>(defaultSort);
+  const [search, setSearch] = useSearch();
   const [selected, setSelected] = useState<string | null>(null);
+  const ready = useHydrated();
   if (!ctx) return null;
   const { grid, bench, lang } = ctx;
   const t = gridCopy[lang];
   if (!grid.rows.length) return grid.remeasuring ? <p className="grid-empty not-prose">{t.remeasuring(grid.remeasuring)}</p> : null;
   const distinct = (pick: (r: GridRow) => string) => ['all', ...new Set(grid.rows.map(pick))];
-  const names = (values: string[], f: (v: string) => string) => ({ all: t.filters.all, ...Object.fromEntries(values.map((v) => [v, f(v)])) });
+  const names = (values: string[], f: (v: string) => string) => ({ ...Object.fromEntries(values.map((v) => [v, f(v)])), all: t.filters.all });
   const tools = distinct((r) => r.tool);
   const tierOptions = distinct((r) => r.tier);
   const useCases = distinct((r) => r.use_case);
   const corpora = distinct((r) => r.corpus);
+  const scenarios = ['all', ...modes.filter((m) => grid.rows.some((r) => r.mode === m))];
+  const choices: GridChoices = { tool: tools, tier: tierOptions, useCase: useCases, corpus: corpora, mode: scenarios };
+  const { filters, sort } = readQuery(search, choices);
   const maxRatio = Math.max(10, ...grid.rows.flatMap((r) => (r.ratio === null ? [] : [r.ratio])));
   const visible = filterRows(grid.rows, filters);
   const blocks = organize(visible, sort);
-  const set = (key: keyof Filters) => (v: string) => setFilters((f) => ({ ...f, [key]: v }));
-  const onSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: firstDirection[key] }));
+  const update = (next: Partial<GridQuery>) => setSearch(writeQuery(search, { filters, sort, ...next }));
+  const set = (key: keyof Filters) => (v: string) => update({ filters: { ...filters, [key]: v } });
+  const order = (next: Sort) => update({ sort: next });
+  const onSort = (key: SortKey) => order(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: firstDirection[key] });
+  const fastest = isFastestFirst(sort);
+  const orders: OrderKey[] = [...barOrders, ...((barOrders as readonly OrderKey[]).includes(sort.key) ? [] : [sort.key])];
+  const orderNames: Record<string, string> = { ...Object.fromEntries(sortKeys.map((k) => [k, t.heads[k].label])), ratio: t.sort.speedup, tool: t.sort.tool, scenario: t.sort.scenario };
+  const filtered = !isDefaultQuery({ filters, sort: defaultSort });
   const current = grid.rows.find((r) => r.id === selected);
   return (
-    <section className="bench-grid not-prose" aria-label={t.label} onKeyDown={(e) => e.key === 'Escape' && setSelected(null)}>
+    <section className="bench-grid not-prose" aria-label={t.label} data-ready={ready || undefined} onKeyDown={(e) => e.key === 'Escape' && setSelected(null)}>
       {grid.summary ? <Strip s={grid.summary} t={t} lang={lang} price={grid.prices} /> : null}
       <div className="grid-filters">
         <Filter name="tool" label={t.filters.tool} value={filters.tool} options={tools} names={names(tools, (v) => v)} onChange={set('tool')} mono />
         <Filter name="tier" label={t.filters.tier} value={filters.tier} options={tierOptions} names={names(tierOptions, (v) => t.filters.tierName[v] ?? v)} onChange={set('tier')} />
         <Filter name="use-case" label={t.filters.useCase} value={filters.useCase} options={useCases} names={names(useCases, (v) => t.filters.useCases[v] ?? v)} onChange={set('useCase')} />
         <Filter name="corpus" label={t.filters.corpus} value={filters.corpus} options={corpora} names={names(corpora, (v) => bench.corpora.find((c) => c.id === v)?.name ?? v)} onChange={set('corpus')} mono />
+        <Filter name="scenario" label={t.filters.mode} value={filters.mode} options={scenarios} names={names(scenarios, (v) => t.modes[v as keyof typeof t.modes]?.name ?? v)} onChange={set('mode')} />
       </div>
-      {blocks.length === 0 ? <p className="grid-empty">{t.empty}</p> : null}
+      <div className="grid-sortbar">
+        <div className="grid-filter" data-group="sort">
+          <span className="grid-filter-label">{t.sort.label}</span>
+          <Segmented label={t.sort.label} value={sort.key} options={orders} names={orderNames} onChange={(key) => order({ key, dir: firstDirection[key] })} />
+        </div>
+        <button type="button" className={`${button({ variant: 'secondary', size: 'md' })} grid-fastest`} aria-pressed={fastest} onClick={() => order(fastest ? { key: defaultSort.key, dir: 'asc' } : defaultSort)}>
+          {fastest ? <Check aria-hidden="true" /> : <Zap aria-hidden="true" />}
+          {t.sort.fastest}
+        </button>
+        <p className="grid-count" role="status">
+          {t.sort.count(visible.length, grid.rows.length)}
+        </p>
+      </div>
+      {blocks.length === 0 ? (
+        <p className="grid-empty">
+          {t.empty}
+          {filtered ? (
+            <button type="button" className={`${button({ variant: 'quiet', size: 'sm' })} grid-reset`} onClick={() => update({ filters: defaultQuery.filters })}>
+              {t.sort.reset}
+            </button>
+          ) : null}
+        </p>
+      ) : null}
       {blocks.map((b) => (
         <section key={b.group} className="grid-group" data-group-kind={b.group} aria-labelledby={`${dock}-${b.group}`}>
           <h2 id={`${dock}-${b.group}`}>{t.groups[b.group].title}</h2>

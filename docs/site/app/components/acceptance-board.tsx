@@ -185,7 +185,7 @@ export function AcceptanceBoard({ data, lang, method }: { data: Acceptance; lang
   const cpus = data.run.cpus.length;
   return (
     <div className="acc">
-      <div className="acc-frame">
+      <div className="acc-frame bubble">
         <table className="acc-summary">
           <caption>{t.caption}</caption>
           <thead>
@@ -218,7 +218,7 @@ export function AcceptanceBoard({ data, lang, method }: { data: Acceptance; lang
         {t.bands}: {phases.map((p) => `${t.phase[p].name} ${metrics.map((m) => band(p, m)).join(' / ')}`).join(' · ')}. {t.legend}
       </p>
 
-      <div className="acc-scroll" tabIndex={0} role="region" aria-label={t.repos}>
+      <div className="acc-scroll bubble" tabIndex={0} role="region" aria-label={t.repos}>
         <table className="acc-table">
           <caption className="sr-only">{t.repos}</caption>
           <thead>
@@ -297,7 +297,7 @@ export function AcceptanceBoard({ data, lang, method }: { data: Acceptance; lang
 export function AcceptanceParity({ data, lang }: { data: Acceptance; lang: Lang }) {
   const t = copy[lang].parity;
   return (
-    <div className="parity-frame acc-parity">
+    <div className="parity-frame acc-parity bubble">
       <table className="parity-table">
         <caption>{t.caption}</caption>
         <thead>

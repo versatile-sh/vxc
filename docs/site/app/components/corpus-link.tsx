@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { corpusTitle, corpusUrl, mentions, opensInNewTab, refOf, type Refs } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
+import { button } from '@/lib/skin';
 
 type Props = { href: string; title: string; lang: Lang; children: ReactNode };
 
@@ -45,7 +46,7 @@ export function CorpusButton({ refs, id, lang, commit }: { refs: Refs; id: strin
   if (!ref) return null;
   const at = commit === undefined ? ref.commit : commit;
   return (
-    <a className="corpus-button" href={corpusUrl(ref, at)} title={corpusTitle(ref, lang, at)} target="_blank" rel="noopener noreferrer">
+    <a className={`${button({ variant: 'secondary', size: 'xs' })} corpus-button`} href={corpusUrl(ref, at)} title={corpusTitle(ref, lang, at)} target="_blank" rel="noopener noreferrer">
       <span className="corpus-button-name">{ref.name}</span>
       <ExternalLink className="corpus-link-icon" aria-hidden="true" />
       <span className="corpus-button-path">

@@ -99,7 +99,7 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
         <p className="metric-name">{t.title}</p>
         <ul>
           {list.map((v) => (
-            <li key={`${v.tool}-${v.peer}`}>
+            <li key={`${v.tool}-${v.peer}`} className="bubble">
               <span className="verdict-peer">
                 vs <b>{v.peer}</b> {v.peerVersion ? <span className="ranked-setup">{v.peerVersion}</span> : null}
               </span>
@@ -121,7 +121,7 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
   return (
     <section className="verdicts-full" aria-label={t.title}>
       <h3 className="ranked-title">{t.title}</h3>
-      <div className="table-scroll">
+      <div className="table-scroll bubble">
         <table className="rank-table text-table verdict-table">
           <thead>
             <tr>

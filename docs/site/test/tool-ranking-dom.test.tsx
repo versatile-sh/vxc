@@ -23,7 +23,7 @@ test("every tool ranking renders every repository × scenario in both languages,
       const host = document.createElement("div");
       const root = createRoot(host);
       await act(() => root.render(React.createElement(MemoryRouter, null, React.createElement(ToolRanking, { bench, lang, tool }))));
-      const groups = () => [...host.querySelectorAll<HTMLElement>(".results-controls .pill-tabs")];
+      const groups = () => [...host.querySelectorAll<HTMLElement>(".results-controls .segmented")];
       for (const f of [...groups()[0]!.querySelectorAll<HTMLElement>("[data-value]")].map((b) => b.dataset.value!)) {
         await act(() => groups()[0]!.querySelector<HTMLElement>(`[data-value="${f}"]`)!.click());
         const scenarios = groups()[1] ? [...groups()[1]!.querySelectorAll<HTMLElement>("[data-value]")].map((b) => b.dataset.value!) : [""];

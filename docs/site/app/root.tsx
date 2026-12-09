@@ -6,6 +6,7 @@ import type { Route } from './+types/root';
 import './app.css';
 import displayLatin from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
 import bodyLatin from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?url';
+import bodyBoldLatin from '@fontsource/noto-sans/files/noto-sans-latin-600-normal.woff2?url';
 import { SkipLink } from '@/components/skip-link';
 import SearchDialog from '@/components/search';
 import { searchHotKey } from '@/components/hotkey';
@@ -18,7 +19,7 @@ export const links: Route.LinksFunction = () => [
   { rel: 'icon', href: '/icon-32.png', type: 'image/png', sizes: '32x32' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
   { rel: 'manifest', href: '/site.webmanifest' },
-  ...[displayLatin, bodyLatin].map((href) => ({
+  ...[displayLatin, bodyLatin, bodyBoldLatin].map((href) => ({
     rel: 'preload',
     href,
     as: 'font',

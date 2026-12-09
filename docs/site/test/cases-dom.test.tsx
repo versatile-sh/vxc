@@ -31,7 +31,7 @@ describe("the cases view", () => {
       const caseGroup = "case";
       const cases = values(caseGroup);
       expect(cases.length).toBe(bench.cases.length);
-      expect([...group(caseGroup)!.querySelectorAll(".pill-label")].map((l) => l.textContent)).toEqual(cases.map((_, i) => `${lang === "en" ? "Case" : "Caso"} ${i + 1}`));
+      expect([...group(caseGroup)!.querySelectorAll(".segmented-label")].map((l) => l.textContent)).toEqual(cases.map((_, i) => `${lang === "en" ? "Case" : "Caso"} ${i + 1}`));
       let seen = 0;
       for (const c of cases) {
         await click(caseGroup, c);
@@ -85,12 +85,35 @@ describe("the install tabs", () => {
     const { InstallTabs } = await import("../app/components/install-tabs");
     const host = document.createElement("div");
     const root = createRoot(host);
-    const tabs = { go: "go install", mise: "mise", script: "Install script", brew: "Homebrew" };
-    await act(() => root.render(React.createElement(InstallTabs, { label: "Install", tabs, coming: "Coming soon.", copy: "Copy", copied: "Copied" })));
-    expect(host.querySelector(".command code")?.textContent).toContain("go install vxc.versatile.sh/cmd/vxc@latest");
+    const tabs = { go: "go install", mise: "mise", script: "Install script", brew: "Homebrew", agent: "Agent" };
+    await act(() => root.render(React.createElement(InstallTabs, { lang: "en", label: "Install", tabs, coming: "Coming soon.", copy: "Copy", copied: "Copied" })));
+    expect(host.querySelector(".install-panel[data-on] .command code")?.textContent).toContain("go install vxc.versatile.sh/cmd/vxc@latest");
     await act(() => host.querySelector<HTMLElement>('[data-value="brew"]')!.click());
-    expect(host.querySelector(".command")).toBeNull();
-    expect(host.querySelector(".install-coming")?.textContent).toBe("Coming soon.");
+    expect(host.querySelector(".install-panel[data-on] .command code")).toBeNull();
+    expect(host.querySelector(".install-panel[data-on] .install-coming")?.textContent).toBe("Coming soon.");
+    await act(() => root.unmount());
+  });
+
+  test("offer the prompt for a coding agent as the last choice, in the same box, shown short until the reader opens it", async () => {
+    const React = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { act } = await import("react");
+    const { InstallTabs } = await import("../app/components/install-tabs");
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const tabs = { go: "go install", mise: "mise", script: "Install script", brew: "Homebrew", agent: "Agent" };
+    await act(() => root.render(React.createElement(InstallTabs, { lang: "en", label: "Install", tabs, coming: "Coming soon.", copy: "Copy", copied: "Copied" })));
+    const names = [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.getAttribute("data-value"));
+    expect(names).toEqual(["go", "mise", "script", "brew", "agent"]);
+    await act(() => host.querySelector<HTMLElement>('[data-value="agent"]')!.click());
+    expect(host.querySelector(".command-agent .agent-text")?.textContent).toContain("go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest");
+    expect(host.querySelector(".command-agent .swap .idle")?.textContent).toBe("Copy the prompt");
+    expect(host.querySelector('.command-agent [role="status"]')?.textContent).toBe("");
+    const more = host.querySelector<HTMLElement>(".command-agent .agent-more")!;
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    await act(() => more.click());
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(host.querySelector(".command-agent")?.hasAttribute("data-open")).toBe(true);
     await act(() => root.unmount());
   });
 });

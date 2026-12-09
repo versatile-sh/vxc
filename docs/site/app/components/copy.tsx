@@ -1,16 +1,12 @@
-import { useState } from 'react';
+import { button } from '@/lib/skin';
+import { useCopy } from '@/lib/use-copy';
 
 /** A command with its copy button; typed, it types itself in once when the page opens, after the hero headline, as versatile.sh's hero bar does. */
 export function CopyCommand({ command, label, done, typed = false }: { command: string; label: string; done: string; typed?: boolean }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    void navigator.clipboard.writeText(command).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    });
-  };
+  const { state, copy } = useCopy(command, 1600);
+  const copied = state === 'copied';
   return (
-    <div className="command">
+    <div className="command bubble">
       <code>
         <span className="prompt" aria-hidden="true">
           ${' '}
@@ -31,15 +27,16 @@ export function CopyCommand({ command, label, done, typed = false }: { command: 
           command
         )}
       </code>
-      <button type="button" onClick={copy} data-copied={copied || undefined}>
+      <button type="button" className={`${button({ variant: 'quiet', size: 'sm' })} swap`} onClick={copy} data-copied={copied || undefined}>
         <span className="idle">{label}</span>
-        <span className="done" aria-live="polite">
-          {copied ? done : ''}
-        </span>
+        <span className="done">{done}</span>
         <span className="sizer" aria-hidden="true">
           {done}
         </span>
       </button>
+      <span className="sr-only" role="status">
+        {copied ? done : ''}
+      </span>
     </div>
   );
 }

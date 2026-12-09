@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { org, repoUrl } from '@/lib/shared';
 import { ui } from '@/lib/ui';
+import { badge, button, iconButton } from '@/lib/skin';
 
 const words: Record<Lang, { search: string; menu: string; close: string; sidebar: string; theme: string; other: string; otherLabel: string }> = {
   en: { search: 'Search', menu: 'Open the menu', close: 'Close the menu', sidebar: 'Open the docs menu', theme: 'Switch the theme', other: 'PT', otherLabel: 'Ler em português' },
@@ -44,10 +45,11 @@ function ToolsMenu({ lang, onPick }: { lang: Lang; onPick?: () => void }) {
         {t.nav.tools}
         <ChevronDown aria-hidden="true" className="menu-chevron" />
       </button>
-      <ul className="tools-popover" hidden={!open}>
+      <ul className="tools-popover bubble" hidden={!open}>
         {t.tools.map((tool) => (
           <li key={tool.id}>
             <Link
+              className="bubble"
               to={`${prefix(lang)}${tool.href}`}
               onClick={() => {
                 setOpen(false);
@@ -56,7 +58,7 @@ function ToolsMenu({ lang, onPick }: { lang: Lang; onPick?: () => void }) {
             >
               <span className="tools-name">
                 {tool.name}
-                {tool.status === 'preview' ? <span className="status-badge">{t.status.preview}</span> : null}
+                {tool.status === 'preview' ? <span className={`${badge('planned')} status-badge`}>{t.status.preview}</span> : null}
               </span>
               <span className="tools-what">{tool.what}</span>
             </Link>
@@ -105,7 +107,7 @@ export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> 
     <header {...props} className="site-header" data-docs={docs || undefined}>
       <div className="site-header-inner">
         <div className="site-brand">
-          {docs ? <SidebarTrigger className="site-icon site-sidebar-trigger" aria-label={w.sidebar} /> : null}
+          {docs ? <SidebarTrigger className={`${iconButton()} site-icon site-sidebar-trigger`} aria-label={w.sidebar} /> : null}
           <Link to={prefix(lang) || '/'} aria-label="vxc">
             <Logo />
           </Link>
@@ -114,28 +116,28 @@ export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> 
           <NavLinks lang={lang} />
         </nav>
         <div className="site-tools">
-          <button type="button" className="site-icon" aria-label={w.search} onClick={() => setOpenSearch(true)}>
+          <button type="button" className={`${iconButton()} site-icon`} aria-label={w.search} onClick={() => setOpenSearch(true)}>
             <Search aria-hidden="true" />
           </button>
-          <a className="site-icon site-wide" href={org.discord} aria-label="Discord" title="Discord">
+          <a className={`${iconButton()} site-icon site-wide`} href={org.discord} aria-label="Discord" title="Discord">
             <DiscordMark />
           </a>
-          <a className="site-icon site-wide" href={repoUrl} aria-label="GitHub" title="GitHub">
+          <a className={`${iconButton()} site-icon site-wide`} href={repoUrl} aria-label="GitHub" title="GitHub">
             <GitHubMark />
           </a>
-          <a className="site-icon site-wide site-xl" href={org.x} aria-label="X" title="X">
+          <a className={`${iconButton()} site-icon site-wide site-xl`} href={org.x} aria-label="X" title="X">
             <XMark />
           </a>
-          <a className="site-icon site-wide site-xl" href={org.bluesky} aria-label="Bluesky" title="Bluesky">
+          <a className={`${iconButton()} site-icon site-wide site-xl`} href={org.bluesky} aria-label="Bluesky" title="Bluesky">
             <BlueskyMark />
           </a>
-          <Link className="site-lang site-wide" to={otherLanguage(pathname, lang)} hrefLang={lang === 'en' ? 'pt-BR' : 'en'} aria-label={w.otherLabel} title={w.otherLabel}>
+          <Link className={`${button({ variant: 'quiet', size: 'sm' })} site-lang site-wide`} to={otherLanguage(pathname, lang)} hrefLang={lang === 'en' ? 'pt-BR' : 'en'} aria-label={w.otherLabel} title={w.otherLabel}>
             {w.other}
           </Link>
           <span className="site-wide">
             <ThemeToggle label={w.theme} />
           </span>
-          <button type="button" className="site-icon site-menu-button" aria-expanded={menu} aria-label={menu ? w.close : w.menu} onClick={() => setMenu((v) => !v)}>
+          <button type="button" className={`${iconButton()} site-icon site-menu-button`} aria-expanded={menu} aria-label={menu ? w.close : w.menu} onClick={() => setMenu((v) => !v)}>
             {menu ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>
@@ -143,19 +145,19 @@ export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> 
       <div className="site-menu" hidden={!menu}>
         <NavLinks lang={lang} onPick={() => setMenu(false)} />
         <div className="site-menu-row">
-          <a className="site-icon" href={org.discord} aria-label="Discord">
+          <a className={`${iconButton()} site-icon`} href={org.discord} aria-label="Discord">
             <DiscordMark />
           </a>
-          <a className="site-icon" href={repoUrl} aria-label="GitHub">
+          <a className={`${iconButton()} site-icon`} href={repoUrl} aria-label="GitHub">
             <GitHubMark />
           </a>
-          <a className="site-icon" href={org.x} aria-label="X">
+          <a className={`${iconButton()} site-icon`} href={org.x} aria-label="X">
             <XMark />
           </a>
-          <a className="site-icon" href={org.bluesky} aria-label="Bluesky">
+          <a className={`${iconButton()} site-icon`} href={org.bluesky} aria-label="Bluesky">
             <BlueskyMark />
           </a>
-          <Link className="site-lang" to={otherLanguage(pathname, lang)} aria-label={w.otherLabel}>
+          <Link className={`${button({ variant: 'quiet', size: 'sm' })} site-lang`} to={otherLanguage(pathname, lang)} aria-label={w.otherLabel}>
             {w.other}
           </Link>
           <ThemeToggle label={w.theme} />

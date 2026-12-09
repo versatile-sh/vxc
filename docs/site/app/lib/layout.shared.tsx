@@ -6,6 +6,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { i18n, prefix, type Lang } from './i18n';
 import { org, repoUrl } from './shared';
 import { pick, ui } from './ui';
+import { badge } from './skin';
 
 export const translations = i18n
   .translations()
@@ -56,7 +57,7 @@ export function baseOptions(lang: Lang = 'en'): BaseLayoutProps {
             tool.status === 'preview' ? (
               <span className="tools-name">
                 {tool.name}
-                <span className="status-badge">{t.status.preview}</span>
+                <span className={`${badge('planned')} status-badge`}>{t.status.preview}</span>
               </span>
             ) : (
               tool.name
