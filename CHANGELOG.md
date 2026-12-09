@@ -4,6 +4,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- vxtest `-junit file`, `-summary file` and `-annotations github|none|auto` write a JUnit XML report (one suite per package, a case per test and subtest with its time, failures with their output, an `<error>` for a package that does not build), a Markdown summary for the CI step summary (verdict, selection, failed and slowest tests) and one `::error` annotation per failed test with the file and line from the failure output, all from the events the run already decodes: a run without them does no extra work, and standard output and the exit status stay `go test`'s. `-junit-always` writes the JUnit file when no package ran.
+
+### Changed
+
+- vxtest keys a spawner (a test binary that links `os/exec` or `plugin`) by the test log alone, as `go test` does, and no longer runs it under ptrace and seccomp; `VXTEST_SPAWN=strict` (default: unset) restores the tracer and the tree key, and `VXTEST_SPAWNTRACE=off` then keeps only the tree key; a file only a subprocess reads no longer invalidates the result, as in `go test`.
+
 ## [0.4.0] - 2026-11-27
 
 ### Changed

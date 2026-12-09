@@ -7,6 +7,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 type depRun struct {
@@ -22,7 +23,7 @@ func lintWithDeps(t *testing.T, dir string, deps cache.Store, r depRun) (typed.R
 	if len(names) == 0 {
 		names = []string{"staticcheck"}
 	}
-	as, err := typed.Select(names)
+	as, err := full.Select(names)
 	if err != nil {
 		t.Fatal(err)
 	}

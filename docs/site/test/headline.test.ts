@@ -7,16 +7,13 @@ import { noOrphan, sentences, units } from "../app/lib/headline";
 import { HEADLINE_FIT } from "../app/lib/headline-fit";
 import { ui } from "../app/lib/ui";
 
-const LAYOUT = { gutter: 20, gutterMd: 32, md: 768, outer: 16, rail: 1, frame: 1280, copyMax: 960, floor: 36, cap: 84 };
-const SPLIT = { from: 1100, gap: 48, share: 1.2 / 2.2 };
-const WIDTHS = [320, 375, 768, 1024, 1099, 1100, 1280, 1440, 1920];
+const LAYOUT = { gutter: 20, gutterMd: 32, md: 768, lg: 1024, main: 1280, gap: 56, copyShare: 1.1 / 2.1, floor: 36, cap: 84 };
+const WIDTHS = [320, 375, 768, 1024, 1280, 1440, 1920];
 
 function copyWidth(viewport: number): number {
-  const wide = viewport >= LAYOUT.md;
-  const frame = wide ? Math.min(viewport - 2 * LAYOUT.outer, LAYOUT.frame) : viewport;
-  const inner = frame - 2 * LAYOUT.rail - 2 * (wide ? LAYOUT.gutterMd : LAYOUT.gutter);
-  if (viewport >= SPLIT.from) return Math.min((inner - SPLIT.gap) * SPLIT.share, LAYOUT.copyMax);
-  return Math.min(inner, LAYOUT.copyMax);
+  if (viewport < LAYOUT.md) return viewport - 2 * LAYOUT.gutter;
+  if (viewport < LAYOUT.lg) return viewport - 2 * LAYOUT.gutterMd;
+  return (Math.min(viewport, LAYOUT.main) - 2 * LAYOUT.gutterMd - LAYOUT.gap) * LAYOUT.copyShare;
 }
 
 function fontSize(copy: number, fit: { wide: number; narrow: number }): number {

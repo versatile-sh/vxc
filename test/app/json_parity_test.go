@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"encoding/json"
 	"errors"
 	"os/exec"
 	"regexp"
@@ -23,7 +24,42 @@ var jsonNoise = []struct {
 	{regexp.MustCompile(`0x[0-9a-f]+`), `0xH`},
 }
 
+var pendingBenchmark = regexp.MustCompile(`^Benchmark[^a-z][^\t]*\t$`)
+
+func mergeBenchmarkNames(out string) string {
+	lines := strings.Split(out, "\n")
+	var kept []string
+	for i, line := range lines {
+		var e struct{ Action, Package, Test, Output string }
+		if json.Unmarshal([]byte(line), &e) != nil || e.Action != "output" || !pendingBenchmark.MatchString(e.Output) {
+			kept = append(kept, line)
+			continue
+		}
+		quoted, err := json.Marshal(e.Output)
+		if err != nil {
+			kept = append(kept, line)
+			continue
+		}
+		merged := false
+		for j := i + 1; j < len(lines) && !merged; j++ {
+			var n struct{ Action, Package, Test string }
+			if json.Unmarshal([]byte(lines[j]), &n) == nil && n.Action == "output" && n.Package == e.Package && n.Test == e.Test {
+				lines[j] = strings.Replace(lines[j], `"Output":"`, `"Output":"`+string(quoted[1:len(quoted)-1]), 1)
+				merged = true
+			}
+		}
+		if !merged {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "\n")
+}
+
 func normalizeJSON(out string) []string {
+	return normalizeEvents(mergeBenchmarkNames(out))
+}
+
+func normalizeEvents(out string) []string {
 	var got []string
 	for line := range strings.SplitSeq(out, "\n") {
 		if line == "" {
@@ -54,11 +90,13 @@ func goTestJSON(t *testing.T, dir string, args ...string) (int, string) {
 }
 
 type jsonParityRow struct {
-	name  string
-	files map[string]string
-	pkgs  []string
-	args  []string
-	slow  bool
+	name       string
+	files      map[string]string
+	pkgs       []string
+	args       []string
+	slow       bool
+	goFallback bool
+	nativeOnly bool
 }
 
 var jsonParityRows = []jsonParityRow{
@@ -69,13 +107,39 @@ var jsonParityRows = []jsonParityRow{
 		args:  []string{"-json", "-count=1"},
 	},
 	{
+		name:       "syntax-build-error",
+		files:      map[string]string{"s/s.go": "package s\n\nfunc S() int { return 1 }\n", "s/s_test.go": "package s\n\nimport \"testing\"\n\nfunc TestS(t *testing.T) { if S() != 1 +* {} }\n"},
+		pkgs:       []string{"./s"},
+		args:       []string{"-json", "-count=1"},
+		nativeOnly: true,
+	},
+	{
+		name:  "source-build-error",
+		files: map[string]string{"v/v.go": "package v\n\nfunc V() int { return missing }\n", "v/v_test.go": "package v\n\nimport \"testing\"\n\nfunc TestV(t *testing.T) {}\n"},
+		pkgs:  []string{"./v"},
+		args:  []string{"-json", "-count=1"},
+	},
+	{
+		name:  "main-build-error",
+		files: map[string]string{"mn/main.go": "package main\n\nfunc main() { _ = missing }\n", "mn/main_test.go": "package main_test\n\nimport \"testing\"\n\nfunc TestM(t *testing.T) {}\n"},
+		pkgs:  []string{"./mn"},
+		args:  []string{"-json", "-count=1"},
+	},
+	{
+		name:  "xtest-build-error",
+		files: map[string]string{"xt/xt.go": "package xt\n\nfunc X() int { return 1 }\n", "xt/xt_test.go": "package xt_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/xt\"\n)\n\nfunc TestX(t *testing.T) { var s string = xt.X(); _ = s }\n"},
+		pkgs:  []string{"./xt"},
+		args:  []string{"-json", "-count=1"},
+	},
+	{
 		name: "dependency-build-error",
 		files: map[string]string{
 			"d/d.go":      "package d\n\nvar X int = \"bad\"\n",
 			"p/p_test.go": "package p\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/d\"\n)\n\nfunc TestD(t *testing.T) { _ = d.X }\n",
 		},
-		pkgs: []string{"./p"},
-		args: []string{"-json", "-count=1"},
+		pkgs:       []string{"./p"},
+		args:       []string{"-json", "-count=1"},
+		goFallback: true,
 	},
 	{
 		name:  "vet-failure",

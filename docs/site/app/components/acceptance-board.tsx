@@ -185,7 +185,7 @@ export function AcceptanceBoard({ data, lang, method }: { data: Acceptance; lang
   const cpus = data.run.cpus.length;
   return (
     <div className="acc">
-      <div className="acc-frame">
+      <div className="acc-frame" data-lenis-prevent="">
         <table className="acc-summary">
           <caption>{t.caption}</caption>
           <thead>
@@ -218,7 +218,7 @@ export function AcceptanceBoard({ data, lang, method }: { data: Acceptance; lang
         {t.bands}: {phases.map((p) => `${t.phase[p].name} ${metrics.map((m) => band(p, m)).join(' / ')}`).join(' · ')}. {t.legend}
       </p>
 
-      <div className="acc-scroll" tabIndex={0} role="region" aria-label={t.repos}>
+      <div className="acc-scroll" data-lenis-prevent="" tabIndex={0} role="region" aria-label={t.repos}>
         <table className="acc-table">
           <caption className="sr-only">{t.repos}</caption>
           <thead>

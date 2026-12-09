@@ -10,12 +10,12 @@ import (
 	"go/ast"
 	"go/token"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/typeutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const docText = `check for common mistakes using the sync/atomic package
