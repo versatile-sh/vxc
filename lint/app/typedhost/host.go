@@ -193,8 +193,8 @@ func remoteStore(spec string, environ []string) (cache.Store, error) {
 	return cache.OpenRemote(spec, environOr(environ), cache.Context{Context: context.Background, Clock: time.Now})
 }
 
-// Serve answers typed requests on the unix socket sock, keeping the typed cache in memory, until idle passes without one
-// or a request asks it to stop.
+// Serve answers typed requests on the unix socket sock, keeping the typed cache in memory and returning freed heap to the OS
+// once idle, until idle passes without one or a request asks it to stop.
 func (Host) Serve(sock string, idle time.Duration) error {
 	if err := os.MkdirAll(filepath.Dir(sock), 0o700); err != nil {
 		return err
@@ -214,6 +214,9 @@ func (Host) Serve(sock string, idle time.Duration) error {
 	mine, _ := os.Stat(sock)
 	defer removeIfOurs(sock, mine)
 	st := state{mem: cache.NewMemory(), universe: typed.NewUniverse()}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	rel := newIdleRelease(ctx, timerAfter, debug.FreeOSMemory, &runMu)
 	timer := time.AfterFunc(idle, func() { _ = ln.Close() })
 	for {
 		conn, err := ln.Accept()
@@ -221,9 +224,11 @@ func (Host) Serve(sock string, idle time.Duration) error {
 			return nil
 		}
 		timer.Stop()
+		rel.disarm()
 		if answer(conn, st) {
 			return nil
 		}
+		rel.arm()
 		timer.Reset(idle)
 	}
 }
