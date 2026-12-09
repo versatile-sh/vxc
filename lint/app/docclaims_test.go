@@ -13,7 +13,7 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/app"
 	"github.com/versatile-sh/vxc/lint/coverage"
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 type claim struct {
@@ -278,7 +278,7 @@ func TestReadmeStaticcheckCounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	count := map[string]int{}
-	for name := range typed.Registry {
+	for name := range full.Registry {
 		if m := regexp.MustCompile(`^(SA|S|ST|QF)\d+$`).FindStringSubmatch(name); m != nil {
 			count[m[1]]++
 		}
@@ -315,7 +315,7 @@ func TestDocsStateCoverageCounts(t *testing.T) {
 		}
 	}
 	count, total := map[string]int{}, 0
-	for name := range typed.Registry {
+	for name := range full.Registry {
 		if m := regexp.MustCompile(`^(SA|S|ST|QF)\d+$`).FindStringSubmatch(name); m != nil {
 			total++
 			count[m[1]]++

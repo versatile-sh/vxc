@@ -8,6 +8,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func skipFixture(t *testing.T, brokenSrc string) string {
@@ -21,7 +22,7 @@ func skipFixture(t *testing.T, brokenSrc string) string {
 
 func skipRun(t *testing.T, dir string, store cache.Store, skip bool) (findings []string, cut bool) {
 	t.Helper()
-	as, err := typed.Select([]string{"ineffassign"})
+	as, err := full.Select([]string{"ineffassign"})
 	if err != nil {
 		t.Fatal(err)
 	}

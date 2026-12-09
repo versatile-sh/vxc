@@ -13,7 +13,7 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/coverage"
 	"github.com/versatile-sh/vxc/lint/rules"
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 var update = flag.Bool("update", false, "rewrite docs/linters-coverage.md and checks.json")
@@ -57,7 +57,7 @@ func TestStatusMatchesCode(t *testing.T) {
 			case id == "" || l.Status == coverage.Vxfmt:
 			case strings.HasPrefix(id, "typed "):
 				n := strings.TrimPrefix(id, "typed ")
-				if _, ok := typed.Registry[n]; !ok && typed.Groups()[n] == nil {
+				if _, ok := full.Registry[n]; !ok && full.Groups()[n] == nil {
 					t.Errorf("%s: typed analyzer or group %q is not registered", l.Name, n)
 				}
 			case !slices.Contains(native, id):

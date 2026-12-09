@@ -7,10 +7,11 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/ctrlflow"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/cfg"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/ctrlflow"
 )
 
 // Analyzer reports a context cancel function that is not called on every path.
