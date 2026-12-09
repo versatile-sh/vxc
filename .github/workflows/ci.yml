@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       full:
@@ -58,6 +59,7 @@ jobs:
             pull_request) range="$BASE...$HEAD" race=$RACE_LABEL ;;
             push)
               race=false
+              case "$REF" in refs/tags/v*) race=true ;; esac
               if [ "$REF" = refs/heads/main ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
                 range="$BEFORE..$AFTER"
               fi ;;
