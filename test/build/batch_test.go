@@ -66,7 +66,38 @@ func TestOneBatchBuildsEachPackageAsItsOwnResolveDoes(t *testing.T) {
 	}
 }
 
-func TestABatchAsksGoOnceForEnvAndTwiceForLists(t *testing.T) {
+func TestATestWhoseDependencyImportsItLinksGosRecompiledVariants(t *testing.T) {
+	environ := env(t)
+	dir := setup(t, fixture{goVersion: "1.27", files: map[string]string{
+		"p/p.go":      "package p\n\nfunc Base() int { return 1 }\n",
+		"p/p_test.go": "package p\n\nfunc inner() int { return Base() + 1 }\n",
+		"q/q.go":      "package q\n\nimport \"example.com/m/p\"\n\nfunc Twice() int { return 2 * p.Base() }\n",
+		"p/x_test.go": "package p_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/q\"\n)\n\nfunc TestTwice(t *testing.T) {\n\tif q.Twice() != 2 {\n\t\tt.Fatal(\"twice\")\n\t}\n}\n",
+		"p/y_test.go": "package p\n\nimport \"testing\"\n\nfunc TestInner(t *testing.T) {\n\tif inner() != 2 {\n\t\tt.Fatal(\"inner\")\n\t}\n}\n",
+	}})
+	p := build.Package{ImportPath: "example.com/m/p", Dir: filepath.Join(dir, "p"), ModulePath: "example.com/m", GoVersion: "1.27", GoFiles: []string{"p.go"}, TestGoFiles: []string{"p_test.go", "y_test.go"}, XTestGoFiles: []string{"x_test.go"}}
+	batch, err := build.Resolve(t.Context(), dir, environ, build.Instrument{}, []build.Package{p})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "p.test")
+	if err := build.Build(t.Context(), build.Request{Package: p, Binary: bin, Work: t.TempDir(), Env: environ, Batch: batch}); err != nil {
+		t.Fatalf("q imports p and p's tests import q: got %v, want go's recompiled q [p.test] linked natively (a go test -c fallback starts after the whole batch)", err)
+	}
+	if code, out := runBinary(t, bin, p.Dir, "-test.v"); code != 0 || !strings.Contains(out, "--- PASS: TestTwice") || !strings.Contains(out, "--- PASS: TestInner") {
+		t.Fatalf("code %d out %q", code, out)
+	}
+	cover := build.Instrument{Cover: &build.Cover{Mode: "set"}}
+	covered, err := build.Resolve(t.Context(), dir, environ, cover, []build.Package{p})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := build.Build(t.Context(), build.Request{Package: p, Binary: bin, Work: t.TempDir(), Env: environ, Instrument: cover, Batch: covered}); !errors.Is(err, build.ErrUnsupported) {
+		t.Fatalf("p under -cover: got %v, want ErrUnsupported (no prebuilt archives to match)", err)
+	}
+}
+
+func TestABatchAsksGoOnceForEnvAndOnceForItsList(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the go shim is a shell script")
 	}
@@ -98,8 +129,8 @@ func TestABatchAsksGoOnceForEnvAndTwiceForLists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Fields(string(calls)); slices.Compare(sorted(got), []string{"env", "list", "list"}) != 0 {
-		t.Fatalf("go calls for 4 packages: %v, want env once and list twice", got)
+	if got := strings.Fields(string(calls)); slices.Compare(sorted(got), []string{"env", "list"}) != 0 {
+		t.Fatalf("go calls for 4 packages: %v, want env once and list once (two lists compile the same packages twice)", got)
 	}
 }
 

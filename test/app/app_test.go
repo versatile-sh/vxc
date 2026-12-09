@@ -114,6 +114,7 @@ var goTestAllowed = []string{
 	"native build: unsupported: build flag pattern ",
 	"native build: unsupported: unterminated quote",
 	"native build: unsupported: vendored dependency ",
+	"native build: unsupported: a dependency imports the package under test and go's test archives are not usable",
 }
 
 var goTestNeedsFailure = []string{"compile error: ", "native build: unsupported: go list: "}

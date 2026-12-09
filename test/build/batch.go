@@ -19,8 +19,8 @@ type Batch struct {
 	tests func() (map[string]listed, error)
 }
 
-// Resolve runs go env, go list -export -deps over the union of the roots and go list -test once for pkgs, from dir;
-// it returns once the dependencies are listed; the -test answer, with go's own test archives, is awaited when used.
+// Resolve runs go env and, from dir, one go list -test -export -deps over pkgs, or, under coverage or fuzzing, go list
+// -export -deps over the union of the roots with go list -test awaited when used.
 func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs []Package) (*Batch, error) {
 	vals, err := goEnv(ctx, dir, env, toolEnv...)
 	if err != nil {
@@ -42,12 +42,19 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 	if err != nil {
 		return nil, err
 	}
-	testArgs := []string{"-test", in.tagFlag()}
 	if in.Cover == nil && !in.Fuzz {
-		testArgs = slices.Concat([]string{"-test", "-export"}, flags)
+		all, err := list(ctx, dir, env, slices.Concat([]string{"-test", "-export", "-deps"}, flags, tested))
+		if err != nil {
+			return nil, err
+		}
+		for _, l := range all {
+			b.deps[l.ImportPath] = l
+		}
+		b.tests = func() (map[string]listed, error) { return b.deps, nil }
+		return b, nil
 	}
 	b.tests = sync.OnceValues(func() (map[string]listed, error) {
-		all, err := list(ctx, dir, env, slices.Concat(testArgs, tested))
+		all, err := list(ctx, dir, env, slices.Concat([]string{"-test", in.tagFlag()}, tested))
 		if err != nil {
 			return nil, err
 		}
@@ -105,42 +112,56 @@ func testRoots(pkg string, imported []string, in Instrument, own bool) []string 
 	return slices.DeleteFunc(slices.Compact(sorted(roots)), func(s string) bool { return s == pkg })
 }
 
-func (b *Batch) importcfg(pkg string, roots []string) (importcfg, error) {
+func (b *Batch) importcfg(pkg string, roots []string) (importcfg, bool, error) {
 	cfg := importcfg{}
 	seen := map[string]bool{}
 	own := slices.Contains(roots, pkg)
+	recompiled := false
 	for _, r := range roots {
-		d, ok := b.deps[r]
+		d, _, ok := b.entry(pkg, r)
 		if !ok {
-			return nil, fmt.Errorf("%w: dependency %s was not listed", ErrUnsupported, r)
+			return nil, false, fmt.Errorf("%w: dependency %s was not listed", ErrUnsupported, r)
 		}
 		for _, name := range append([]string{r}, d.Deps...) {
-			if seen[name] {
+			path, _, _ := strings.Cut(name, " [")
+			if seen[path] {
 				continue
 			}
-			seen[name] = true
-			if err := b.add(cfg, pkg, name, own); err != nil {
-				return nil, err
+			seen[path] = true
+			variant, err := b.add(cfg, pkg, path, own)
+			if err != nil {
+				return nil, false, err
 			}
+			recompiled = recompiled || variant
 		}
 	}
-	return cfg, nil
+	return cfg, recompiled, nil
 }
 
-func (b *Batch) add(cfg importcfg, pkg, name string, own bool) error {
-	d, ok := b.deps[name]
-	switch {
-	case name == "unsafe":
-		return nil
-	case !ok || d.Error != nil || d.Export == "":
-		return fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, name)
-	case !own && slices.Contains(d.Deps, pkg):
-		return fmt.Errorf("%w: dependency %s imports the package under test", ErrUnsupported, name)
-	case strings.Contains(name, "/vendor/"):
-		return fmt.Errorf("%w: vendored dependency %s", ErrUnsupported, name)
+func (b *Batch) entry(pkg, path string) (d listed, variant, ok bool) {
+	if path != pkg {
+		if v, ok := b.deps[path+" ["+pkg+".test]"]; ok {
+			return v, true, true
+		}
 	}
-	cfg[name] = d.Export
-	return nil
+	d, ok = b.deps[path]
+	return d, false, ok
+}
+
+func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (bool, error) {
+	d, variant, ok := b.entry(pkg, path)
+	switch {
+	case path == "unsafe":
+		return false, nil
+	case !ok || d.Error != nil || d.Export == "":
+		return false, fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, path)
+	case !own && !variant && slices.Contains(d.Deps, pkg):
+		return false, fmt.Errorf("%w: dependency %s imports the package under test", ErrUnsupported, path)
+	case strings.Contains(path, "/vendor/"):
+		return false, fmt.Errorf("%w: vendored dependency %s", ErrUnsupported, path)
+	}
+	cfg[path] = d.Export
+	return variant, nil
 }
 
 func (b *Batch) godebug(pkg string) (string, error) {
