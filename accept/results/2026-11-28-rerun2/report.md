@@ -26,19 +26,19 @@ Every difference that is not known, grouped by the first line of `accept/causes.
 
 | # | Cause | Issue | Repos | readthrough / migrate | Differences | Example |
 | ---: | --- | --- | ---: | --- | ---: | --- |
-| 1 | `typecheck-unloadable`: a package does not load at the pinned commit (embed pattern of a build output, cgo header, generated package missing): golangci-lint reports a typecheck find... | [a separate change](a separate change) | 10 | 10 / 10 | 34 | fatedier/frp (vxc-readthrough): `web/frpc/embed.go:11:12` typecheck (vxc-readthrough only): "pattern dist: no matching files found" |
-| 2 | `fmt-no-section-files`: the files golangci-lint fmt (gofmt) changes where vxfmt did not run, for the same missing fmt: section | [a separate change](a separate change) | 3 | 0 / 3 | 110 | robertkrimen/otto (vxc-migrate): `parser/comments_test.go`: golangci-lint fmt changes it, vxfmt does not |
+| 1 | `typecheck-unloadable`: a package does not load at the pinned commit (embed pattern of a build output, cgo header, generated package missing): golangci-lint reports a typecheck find... | [#1083](https://github.com/versatile-sh/vxc/issues/1083) | 10 | 10 / 10 | 34 | fatedier/frp (vxc-readthrough): `web/frpc/embed.go:11:12` typecheck (vxc-readthrough only): "pattern dist: no matching files found" |
+| 2 | `fmt-no-section-files`: the files golangci-lint fmt (gofmt) changes where vxfmt did not run, for the same missing fmt: section | [#1061](https://github.com/versatile-sh/vxc/issues/1061) | 3 | 0 / 3 | 110 | robertkrimen/otto (vxc-migrate): `parser/comments_test.go`: golangci-lint fmt changes it, vxfmt does not |
 | 3 | `auto/formatter`: formatter: the formatters change other files or produce other content (no cause line matched) |  | 2 | 1 / 1 | 5 | robertkrimen/otto (vxc-readthrough): `parser/comments_test.go:62:1` gofumpt (golangci only): "File is not properly formatted" |
-| 4 | `migrate-house-doc-comment`: vxc migrate maps revive's exported rule to doc-comment with its house checks on (inline and trailing comments, line limit) | [a separate change](a separate change) | 1 | 0 / 1 | 31645 | tailscale/tailscale (vxc-migrate): `appc/appconnector.go:4:1` doc-comment (vxc-migrate only): "doc comment has 6 lines, the limit is 2" |
-| 5 | `migrate-not-ported`: vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing | [a separate change](a separate change) | 1 | 0 / 1 | 1845 | robertkrimen/otto (vxc-migrate): `ast/comments.go:111:15` exhaustruct_v5 (golangci only): "ast.Comments is missing fields Comments, Current, future, wasLineB... |
+| 4 | `migrate-house-doc-comment`: vxc migrate maps revive's exported rule to doc-comment with its house checks on (inline and trailing comments, line limit) | [#1034](https://github.com/versatile-sh/vxc/issues/1034) | 1 | 0 / 1 | 31645 | tailscale/tailscale (vxc-migrate): `appc/appconnector.go:4:1` doc-comment (vxc-migrate only): "doc comment has 6 lines, the limit is 2" |
+| 5 | `migrate-not-ported`: vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing | [#1034](https://github.com/versatile-sh/vxc/issues/1034) | 1 | 0 / 1 | 1845 | robertkrimen/otto (vxc-migrate): `ast/comments.go:111:15` exhaustruct_v5 (golangci only): "ast.Comments is missing fields Comments, Current, future, wasLineB... |
 | 6 | `auto/missing-finding/wsl_v5`: missing-finding/wsl_v5 (no cause line matched) |  | 1 | 1 / 0 | 1651 | robertkrimen/otto (vxc-readthrough): `ast/comments.go:183:2` wsl_v5 (golangci only): "missing whitespace above this line (invalid statement above range)" |
 | 7 | `auto/extra-finding/revive/unhandled-error`: extra-finding/revive/unhandled-error (no cause line matched) |  | 1 | 1 / 1 | 296 | k3s-io/k3s (vxc-readthrough): `cmd/k3s/main.go:188:4` revive (vxc-readthrough only): "unhandled-error: Unhandled error in call to function os.Setenv" |
 | 8 | `auto/missing-finding/exhaustruct_v5`: missing-finding/exhaustruct_v5 (no cause line matched) |  | 1 | 1 / 0 | 194 | robertkrimen/otto (vxc-readthrough): `ast/comments.go:111:15` exhaustruct_v5 (golangci only): "ast.Comments is missing fields Comments, Current, future, wasL... |
 | 9 | `auto/exit-code`: exit-code: a side failed or the exit codes differ (no cause line matched) |  | 1 | 1 / 1 | 2 | mudler/LocalAI (vxc-readthrough): vxc-readthrough failed: lint exited 7 ; level=warning msg="Can't process result by diff processor: git merge-base origin/ma... |
-| 10 | `base-fails`: golangci-lint itself fails on the tree (typecheck of generated sources that are not built): the base side failed, so the comparison cannot be identical | [a separate change](a separate change) | 1 | 1 / 1 | 2 | mudler/LocalAI (vxc-readthrough): golangci failed: lint exited 7 ; level=error msg="[linters_context] typechecking error: no non-test Go files in $ACCEPT_CAC... |
-| 11 | `no-config-default-set`: no golangci-lint config: vxlint's defaults do not run golangci-lint's default set (errcheck, govet, ineffassign, staticcheck, unused), so its findings are mi... | [a separate change](a separate change) | 1 | 1 / 1 | 2 | kubernetes/kubernetes (vxc-readthrough): `test/integration/controlplane/transformation/kms_transformation_test.go:180:73` staticcheck (golangci only): "SA101... |
-| 12 | `no-config-house-rules`: no golangci-lint config: vxlint runs its built-in house rules (doc-comment, forbid-call, clock-seam, env-root, layout, no-init, deny-import one-logger) inste... | [a separate change](a separate change) | 1 | 1 / 1 | 2 | kubernetes/kubernetes (vxc-readthrough): `test/integration/controlplane/transformation/kms_transformation_test.go:180:51` staticcheck (vxc-readthrough only):... |
-| 13 | `file-go-version`: typed analyzers ignore the file's Go version: govet inline and staticcheck SA1019 differ on modules with an older go directive | [a separate change](a separate change) | 1 | 0 / 1 | 1 | tailscale/tailscale (vxc-migrate): `util/syspolicy/setting/snapshot.go:238:12` govet (golangci only): "inline: cannot inline: type parameter inference is not... |
+| 10 | `base-fails`: golangci-lint itself fails on the tree (typecheck of generated sources that are not built): the base side failed, so the comparison cannot be identical | [#1061](https://github.com/versatile-sh/vxc/issues/1061) | 1 | 1 / 1 | 2 | mudler/LocalAI (vxc-readthrough): golangci failed: lint exited 7 ; level=error msg="[linters_context] typechecking error: no non-test Go files in $ACCEPT_CAC... |
+| 11 | `no-config-default-set`: no golangci-lint config: vxlint's defaults do not run golangci-lint's default set (errcheck, govet, ineffassign, staticcheck, unused), so its findings are mi... | [#1079](https://github.com/versatile-sh/vxc/issues/1079) | 1 | 1 / 1 | 2 | kubernetes/kubernetes (vxc-readthrough): `test/integration/controlplane/transformation/kms_transformation_test.go:180:73` staticcheck (golangci only): "SA101... |
+| 12 | `no-config-house-rules`: no golangci-lint config: vxlint runs its built-in house rules (doc-comment, forbid-call, clock-seam, env-root, layout, no-init, deny-import one-logger) inste... | [#1079](https://github.com/versatile-sh/vxc/issues/1079) | 1 | 1 / 1 | 2 | kubernetes/kubernetes (vxc-readthrough): `test/integration/controlplane/transformation/kms_transformation_test.go:180:51` staticcheck (vxc-readthrough only):... |
+| 13 | `file-go-version`: typed analyzers ignore the file's Go version: govet inline and staticcheck SA1019 differ on modules with an older go directive | [#1048](https://github.com/versatile-sh/vxc/issues/1048) | 1 | 0 / 1 | 1 | tailscale/tailscale (vxc-migrate): `util/syspolicy/setting/snapshot.go:238:12` govet (golangci only): "inline: cannot inline: type parameter inference is not... |
 
 ## Excluded
 
@@ -269,7 +269,7 @@ Largest differences (class/linter: count):
 Samples:
 
 - known: `promql/estimate.go:378:2` revive (vxc-readthrough only): "time-naming: var histogramSampleWindowMin is of type time.Duration; don't use unit-specific suffix...
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1148: the lint exit follows from the finding it tracks
 
 ## prometheus/prometheus, vxc-migrate
 
@@ -283,7 +283,7 @@ Largest differences (class/linter: count):
 Samples:
 
 - known: `promql/estimate.go:378:2` revive (vxc-migrate only): "time-naming: var histogramSampleWindowMin is of type time.Duration; don't use unit-specific suffix \"M...
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1148: the lint exit follows from the finding it tracks
 
 Configuration gaps reported by migrate:
 
@@ -777,7 +777,7 @@ Samples:
 
 - known: `server/api/attachment_service.go:441:2` revive (vxc-readthrough only): "epoch-naming: var now should have one of these suffixes: Sec, Second, Seconds"
 - known: `server/api/test/memo_export_test.go:229:2` revive (vxc-readthrough only): "epoch-naming: var baseTime should have one of these suffixes: Sec, Second, Seconds"
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1147: the lint exit follows from the finding it tracks
 
 ## usememos/memos, vxc-migrate
 
@@ -792,7 +792,7 @@ Samples:
 
 - known: `server/api/attachment_service.go:441:2` revive (vxc-migrate only): "epoch-naming: var now should have one of these suffixes: Sec, Second, Seconds"
 - known: `server/api/test/memo_export_test.go:229:2` revive (vxc-migrate only): "epoch-naming: var baseTime should have one of these suffixes: Sec, Second, Seconds"
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1147: the lint exit follows from the finding it tracks
 
 Configuration gaps reported by migrate:
 
@@ -1220,7 +1220,7 @@ Samples:
 
 - known: `cmd/internal/app_store_connect/main.go:652:58` modernize (vxc-readthrough only): "newexpr: call of Ptr(x) can be simplified to new(x)"
 - known: `common/dialer/default.go:136:24` modernize (vxc-readthrough only): "newexpr: call of Ptr(x) can be simplified to new(x)"
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks
 
 ## SagerNet/sing-box, vxc-migrate
 
@@ -1235,7 +1235,7 @@ Samples:
 
 - known: `cmd/internal/app_store_connect/main.go:652:58` modernize (vxc-migrate only): "newexpr: call of Ptr(x) can be simplified to new(x)"
 - known: `common/dialer/default.go:136:24` modernize (vxc-migrate only): "newexpr: call of Ptr(x) can be simplified to new(x)"
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks
 
 Configuration gaps reported by migrate:
 

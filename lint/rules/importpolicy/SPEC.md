@@ -1,8 +1,8 @@
 # depguard: black-box specification of golangci-lint 2.15.0
 
-Issue a separate change (task `gpl-depguard-spec`). The peer is the `depguard` linter ("Go linter that checks if package imports are in a list of acceptable packages") as golangci-lint 2.15.0 runs it, built with Go 1.27.3 and run with Go 1.27.3 as the toolchain. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading golangci-lint's documentation and `.golangci.reference.yml`. The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
+Issue #431 (task `gpl-depguard-spec`). The peer is the `depguard` linter ("Go linter that checks if package imports are in a list of acceptable packages") as golangci-lint 2.15.0 runs it, built with Go 1.27.3 and run with Go 1.27.3 as the toolchain. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading golangci-lint's documentation and `.golangci.reference.yml`. The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
 
-Decisions of a separate change applied: the target is what `golangci-lint run` does (CI runs `run`), and a golangci configuration is decoded as loosely as the peer decodes it (numbers become strings, one string becomes a one-item list, unknown keys are dropped, rule and mode names are lower-cased).
+Decisions of #440 applied: the target is what `golangci-lint run` does (CI runs `run`), and a golangci configuration is decoded as loosely as the peer decodes it (numbers become strings, one string becomes a one-item list, unknown keys are dropped, rule and mode names are lower-cased).
 
 ## Fixtures
 
@@ -125,7 +125,7 @@ Issues are sorted by file path compared bytewise as a whole string (`B.go`, `a.b
 
 - Packages: files excluded by build constraints are not analysed (`//go:build`, `_windows` suffix, `ignore`); `--build-tags` brings them back (cases 79, 80). `testdata`, `vendor`, directories starting with `.` or `_` and non-Go files are never walked (case 83). `run.tests: false` removes every `_test.go` file, external test packages included (case 77); the default lints them (case 78).
 - Generated files: `exclusions.generated` `lax`, `strict` and the default (unset, which is `lax` in 2.15.0) skip a file marked `Code generated ... DO NOT EDIT.`; `disable` lints it (cases 72 to 75).
-- `//nolint`: a trailing `//nolint:depguard`, `//nolint`, `//nolint:all` and `// nolint: depguard // reason` silence the spec on that line; an own-line directive silences the next spec only (`b` silenced, `c` not); an own-line directive before an `import` declaration or group silences all of it; a directive for another linter silences nothing; `package m //nolint:depguard` silences nothing, an own-line directive above the `package` clause silenced the file's imports (case 76). This is the area of a separate change.
+- `//nolint`: a trailing `//nolint:depguard`, `//nolint`, `//nolint:all` and `// nolint: depguard // reason` silence the spec on that line; an own-line directive silences the next spec only (`b` silenced, `c` not); an own-line directive before an `import` declaration or group silences all of it; a directive for another linter silences nothing; `package m //nolint:depguard` silences nothing, an own-line directive above the `package` clause silenced the file's imports (case 76). This is the area of #335.
 - `exclusions.rules` (text and path) remove depguard issues after the fact (case 86).
 - Default limits (50 per linter, `uniq-by-line`) apply when `issues` is unset (case 85).
 - Type errors in function bodies do not stop depguard and are not printed (case 69); an unresolved import is reported like any other (case 70). A syntax error anywhere stops all linters, only the error is printed as a `typecheck` issue (case 71), and so does a load error such as importing an `internal` package of the standard library (case 97). cgo: `import "C"` is a spec like any other and is refused by the default rule; the other imports of the file are checked (case 81).
@@ -175,7 +175,7 @@ Differences, by cause:
 4. Configuration read strictly where the peer is loose: a single-string `files` is rejected (`files must be a list`, exit 2, case 54) where the peer reads it as a one-item list, and rule names, numeric `pkg` and `list-mode`, and unknown keys differ (cases 55, 58 to 60, 62, 63); the peer's panics and decoding errors (cases 49 to 53, 56, 57, 61) become exit 1 or 2 with vxlint's own wording, or pass with exit 0 (cases 22, 52, 66, 104, 105).
 5. Generated files: `exclusions.generated: disable` lints a generated file, as the peer does (case 72, identical since the host reads `exclusions.generated`).
 6. Host differences shared with the other linters: after a syntax error vxlint still reports the healthy package, counts `1 files failed to load or parse` and exits 2, where the peer prints only the syntax error as a `typecheck` issue (case 71); an `internal` import that the loader rejects is not noticed (case 97); `--build-tags` is not honoured natively (case 80); cgo `import "C"` is not reported (case 81); `exclusions.rules` is "not covered in full" for depguard and leaves one finding more (case 86); a run from a sub-directory with the config above it fails when delegated (case 87).
-7. Exit codes: a run or configuration error of the peer is exit 3, vxlint exits 3 as well since a separate change (cases 18, 21, 49 to 51, 53, 55 to 57, 61, 94, 95) or 1 (case 67), or 0 when it ignores the error (cases 22, 52, 66, 104, 105); a package that does not load is exit 1 for the peer and 2 for vxlint (case 71). With delegation, exit 0 where the peer exits 1 in 15 cases (the findings it misses above).
+7. Exit codes: a run or configuration error of the peer is exit 3, vxlint exits 3 as well since #485 (cases 18, 21, 49 to 51, 53, 55 to 57, 61, 94, 95) or 1 (case 67), or 0 when it ignores the error (cases 22, 52, 66, 104, 105); a package that does not load is exit 1 for the peer and 2 for vxlint (case 71). With delegation, exit 0 where the peer exits 1 in 15 cases (the findings it misses above).
 8. The ` (depguard)` suffix is not printed by vxlint's text format.
 
 ## The native rule
@@ -184,7 +184,7 @@ Differences, by cause:
 
 Choices where the spec leaves room: two rule names that differ only by case keep the definition whose name sorts first bytewise (`Alpha` before `alpha`, as in cases 62 and 63); an entry that makes depguard panic (an empty `allow` entry, a null `allow` item, a deny entry with no `pkg`) is a configuration error; a description is trimmed of surrounding blanks (case 30); `$gostd` reads `GOROOT` from the environment, else `go env GOROOT`, when the first file is checked; a version 1 file with a `rules` map is read like a version 2 one.
 
-The 2 cases that differ are host behaviour, each with its reason and issue in the table `divergences` of `lint/app/importpolicy_golden_test.go`: 67 (a version 1 file is read, a separate change) and 97 (an import the loader rejects, a separate change). An earlier version of this note listed 91 and 92 as differing too: with a fresh golangci-lint cache both match their goldens (a warm cache replayed a stale result for 91 and the run for 92 printed nothing); the other cases of the earlier list were not re-checked. A configuration error is exit 3 here too, and the cases 49 to 51 and 61 that panic in the peer end in a configuration error.
+The 2 cases that differ are host behaviour, each with its reason and issue in the table `divergences` of `lint/app/importpolicy_golden_test.go`: 67 (a version 1 file is read, #517) and 97 (an import the loader rejects, #334). An earlier version of this note listed 91 and 92 as differing too: with a fresh golangci-lint cache both match their goldens (a warm cache replayed a stale result for 91 and the run for 92 printed nothing); the other cases of the earlier list were not re-checked. A configuration error is exit 3 here too (#485), and the cases 49 to 51 and 61 that panic in the peer end in a configuration error.
 
 ## Open questions
 
@@ -197,10 +197,10 @@ The 2 cases that differ are host behaviour, each with its reason and issue in th
 - The reference file describes `files` globs as relative to the run directory; relative patterns never matched in 2.15.0. Whether that is an intended contract or a bug fixed later is unknown.
 - The neighbour rule looks like an upstream defect (the documentation promises prefix matching); the spec records the peer, parity map first.
 
-## Open decisions
+## Decisions for the owner
 
 - Whether the rewrite reproduces the neighbour rule of the sorted lists, the `$gostd` dot rule and the panic on empty entries exactly (identical findings and exit codes) or answers the defects more gracefully; the spec records the peer.
-- Whether exit 3 (run or configuration error) replaces vxlint's exit 2 for depguard configuration errors read through a golangci config (same question as a separate change and a separate change).
+- Whether exit 3 (run or configuration error) replaces vxlint's exit 2 for depguard configuration errors read through a golangci config (same question as #455 and #456).
 - Whether vxc keeps the native `deny-import` rule next to a faithful `depguard` (see "vxc today": the two disagree on defaults, messages and matching).
 
 ## Case index

@@ -1,0 +1,862 @@
+{"module": "go.dev/goroot/src", "version": "go1.27.3", "why": "Go's own src/", "go": "1.27", "zip_bytes": 164626432}
+{"module": "go.dev/goroot/test", "version": "go1.27.3", "why": "Go's own test/ (parser and formatter edge cases, many deliberately invalid)", "go": "", "zip_bytes": 20971520}
+{"module": "github.com/valyala/fastjson", "version": "v1.6.10", "why": "most imported: 741 importing modules, required by 9 of the seed graph", "go": "1.24", "zip_bytes": 737914, "importers": 741}
+{"module": "github.com/gobuffalo/packr/v2", "version": "v2.8.3", "why": "kind: generated", "go": "1.16", "zip_bytes": 96034}
+{"module": "github.com/gorilla/sessions", "version": "v1.4.0", "why": "kind: web", "go": "1.23", "zip_bytes": 20668}
+{"module": "github.com/mmcloughlin/avo", "version": "v0.6.0", "why": "kind: assembly", "go": "1.18", "zip_bytes": 1062533}
+{"module": "golang.org/x/crypto", "version": "v0.59.0", "why": "kind: assembly", "go": "1.26.0", "zip_bytes": 2166031}
+{"module": "github.com/lufia/plan9stats", "version": "v0.0.0-20261101121723-be84dd9509a0", "why": "kind: buildtag", "go": "1.21", "zip_bytes": 26702}
+{"module": "github.com/open-policy-agent/opa", "version": "v1.22.4", "why": "kind: cli", "go": "1.26.0", "zip_bytes": 45676293}
+{"module": "github.com/urfave/cli", "version": "v1.22.17", "why": "most imported: 10543 importing modules, required by 11 of the seed graph", "go": "1.11", "zip_bytes": 111811, "importers": 10543}
+{"module": "github.com/kubernetes-sigs/descheduler", "version": "v0.37.0", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 922590}
+{"module": "github.com/muesli/termenv", "version": "v0.16.0", "why": "most imported: 1850 importing modules, required by 12 of the seed graph", "go": "1.17", "zip_bytes": 433551, "importers": 1850}
+{"module": "k8s.io/klog/v2", "version": "v2.140.0", "why": "most imported: 4861 importing modules, required by 74 of the seed graph", "go": "1.21", "zip_bytes": 152306, "importers": 4861}
+{"module": "github.com/gofrs/flock", "version": "v0.13.2", "why": "most imported: 2011 importing modules, required by 33 of the seed graph", "go": "1.26.0", "zip_bytes": 24096, "importers": 2011}
+{"module": "github.com/mitchellh/go-homedir", "version": "v1.1.0", "why": "most imported: 13618 importing modules, required by 69 of the seed graph", "go": "", "zip_bytes": 4163, "importers": 13618}
+{"module": "github.com/jpillora/backoff", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.13", "zip_bytes": 4359, "importers": 1119}
+{"module": "github.com/jackc/pgtype", "version": "v1.14.4", "why": "most imported: 722 importing modules, required by 7 of the seed graph", "go": "1.13", "zip_bytes": 320886, "importers": 722}
+{"module": "github.com/philhofer/fwd", "version": "v1.2.1", "why": "most imported: 94 importing modules, required by 20 of the seed graph", "go": "1.20", "zip_bytes": 16495, "importers": 94}
+{"module": "github.com/mitchellh/go-ps", "version": "v1.0.0", "why": "kind: buildtag", "go": "1.13", "zip_bytes": 11977}
+{"module": "go.mongodb.org/mongo-driver", "version": "v1.17.10", "why": "kind: database", "go": "1.18", "zip_bytes": 6600739}
+{"module": "github.com/vishvananda/netlink", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 160183, "importers": 3647}
+{"module": "github.com/dolthub/dolt/go", "version": "v0.40.4", "why": "kind: database", "go": "1.18", "zip_bytes": 3755825}
+{"module": "github.com/clbanning/mxj/v2", "version": "v2.7.0", "why": "most imported: 191 importing modules, required by 8 of the seed graph", "go": "1.15", "zip_bytes": 1158376, "importers": 191}
+{"module": "github.com/aws/aws-sdk-go-v2/service/ec2", "version": "v1.350.0", "why": "most imported: 1566 importing modules, required by 8 of the seed graph", "go": "1.24", "zip_bytes": 3606983, "importers": 1566}
+{"module": "github.com/ant0ine/go-json-rest", "version": "v3.3.2+incompatible", "why": "kind: web", "go": "", "zip_bytes": 63954}
+{"module": "github.com/Azure/azure-sdk-for-go/sdk/storage/azblob", "version": "v1.8.3", "why": "most imported: 978 importing modules, required by 12 of the seed graph", "go": "1.25.0", "zip_bytes": 459357, "importers": 978}
+{"module": "github.com/zalando/go-keyring", "version": "v0.2.8", "why": "kind: crypto", "go": "1.18", "zip_bytes": 21658}
+{"module": "github.com/aws/aws-sdk-go-v2/service/ssooidc", "version": "v1.44.5", "why": "most imported: 74 importing modules, required by 41 of the seed graph", "go": "1.24", "zip_bytes": 83044, "importers": 74}
+{"module": "go.uber.org/atomic", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 12363, "importers": 3006}
+{"module": "gocv.io/x/gocv", "version": "v0.43.0", "why": "kind: cgo", "go": "1.21", "zip_bytes": 8063780}
+{"module": "github.com/fluxcd/kustomize-controller", "version": "v1.10.2", "why": "kind: k8s", "go": "1.27.0", "zip_bytes": 789676}
+{"module": "github.com/google/btree", "version": "v1.1.3", "why": "most imported: 1789 importing modules, required by 24 of the seed graph", "go": "1.18", "zip_bytes": 31297, "importers": 1789}
+{"module": "github.com/swaggo/swag", "version": "v1.16.6", "why": "kind: generated", "go": "1.18", "zip_bytes": 349192}
+{"module": "sigs.k8s.io/yaml", "version": "v1.6.0", "why": "most imported: 6258 importing modules, required by 76 of the seed graph", "go": "1.22", "zip_bytes": 60719, "importers": 6258}
+{"module": "github.com/godbus/dbus/v5", "version": "v5.2.4", "why": "most imported: 1608 importing modules, required by 18 of the seed graph", "go": "1.20", "zip_bytes": 118479, "importers": 1608}
+{"module": "github.com/go-openapi/spec", "version": "v0.17.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 268526, "importers": 2813}
+{"module": "github.com/Azure/go-autorest/autorest", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 99067, "importers": 2293}
+{"module": "go.opentelemetry.io/otel/metric", "version": "v1.47.0", "why": "most imported: 4976 importing modules, required by 198 of the seed graph", "go": "1.26.0", "zip_bytes": 37911, "importers": 4976}
+{"module": "github.com/kirsle/configdir", "version": "v0.0.0-20170128060238-e45d2f54772f", "why": "kind: buildtag", "go": "", "zip_bytes": 10180}
+{"module": "gopkg.in/check.v1", "version": "v1.0.0-20201130134442-10cb98267c6c", "why": "most imported: 1498 importing modules, required by 76 of the seed graph", "go": "1.11", "zip_bytes": 42835, "importers": 1498}
+{"module": "github.com/getlantern/systray", "version": "v1.2.2", "why": "kind: cgo", "go": "1.13", "zip_bytes": 6119985}
+{"module": "github.com/u-root/u-root", "version": "v0.16.0", "why": "kind: buildtag", "go": "1.24.0", "zip_bytes": 51728697}
+{"module": "go.opentelemetry.io/otel", "version": "v1.47.0", "why": "most imported: 13498 importing modules, required by 211 of the seed graph", "go": "1.26.0", "zip_bytes": 4304206, "importers": 13498}
+{"module": "filippo.io/edwards25519", "version": "v1.2.0", "why": "most imported: 536 importing modules, required by 19 of the seed graph", "go": "1.24.0", "zip_bytes": 56057, "importers": 536}
+{"module": "github.com/aws/aws-sdk-go-v2/config", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 41982, "importers": 11684}
+{"module": "github.com/cloudflare/circl", "version": "v1.6.5", "why": "kind: assembly", "go": "1.25.0", "zip_bytes": 48653330}
+{"module": "github.com/atotto/clipboard", "version": "v0.1.4", "why": "kind: cgo", "go": "", "zip_bytes": 8606}
+{"module": "github.com/skeema/knownhosts", "version": "v1.3.3", "why": "most imported: 73 importing modules, required by 9 of the seed graph", "go": "1.25.0", "zip_bytes": 23968, "importers": 73}
+{"module": "github.com/disintegration/imaging", "version": "v1.6.2", "why": "kind: cgo", "go": "", "zip_bytes": 2229742}
+{"module": "github.com/golang/snappy", "version": "v1.0.0", "why": "most imported: 5528 importing modules, required by 56 of the seed graph", "go": "", "zip_bytes": 79639, "importers": 5528}
+{"module": "github.com/flosch/pongo2/v6", "version": "v6.1.0", "why": "kind: web", "go": "1.18", "zip_bytes": 132374}
+{"module": "github.com/dimfeld/httptreemux/v5", "version": "v5.5.0", "why": "kind: web", "go": "1.9", "zip_bytes": 44403}
+{"module": "github.com/tidwall/gjson", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 41220, "importers": 7535}
+{"module": "github.com/fyne-io/fyne/v2", "version": "v2.8.2", "why": "kind: cgo", "go": "1.22.0", "zip_bytes": 11677380}
+{"module": "github.com/gofrs/uuid", "version": "v4.4.0+incompatible", "why": "kind: web", "go": "", "zip_bytes": 43737}
+{"module": "github.com/dmarkham/enumer", "version": "v1.7.2", "why": "kind: generated", "go": "1.25.0", "zip_bytes": 68913}
+{"module": "google.golang.org/genproto/googleapis/rpc", "version": "v0.0.0-20261118221215-c8830f628b3f", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 40889}
+{"module": "github.com/go-openapi/swag", "version": "v0.29.2", "why": "most imported: 2361 importing modules, required by 54 of the seed graph", "go": "1.26.0", "zip_bytes": 56360, "importers": 2361}
+{"module": "github.com/tailscale/wireguard-go", "version": "v0.0.0-20261121000637-a8c4fbf26d6c", "why": "kind: buildtag", "go": "1.26.0", "zip_bytes": 392979}
+{"module": "github.com/gordonklaus/portaudio", "version": "v0.0.0-20261121085658-afc58c9e4446", "why": "kind: cgo", "go": "1.18", "zip_bytes": 19350}
+{"module": "github.com/aws/aws-sdk-go-v2/credentials", "version": "v1.21.3", "why": "most imported: 4555 importing modules, required by 43 of the seed graph", "go": "1.24", "zip_bytes": 80562, "importers": 4555}
+{"module": "github.com/open-telemetry/opentelemetry-operator", "version": "v0.163.0", "why": "kind: k8s", "go": "1.26.3", "zip_bytes": 2697413}
+{"module": "github.com/kevinburke/nacl", "version": "v0.9.0", "why": "kind: crypto", "go": "1.23.0", "zip_bytes": 88383}
+{"module": "github.com/bcicen/ctop", "version": "v0.7.7", "why": "kind: cli", "go": "1.15", "zip_bytes": 1460532}
+{"module": "github.com/go-logr/zapr", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 8618, "importers": 1050}
+{"module": "cloud.google.com/go/longrunning", "version": "v1.5.0", "why": "most imported: 222 importing modules, required by 34 of the seed graph", "go": "1.26.0", "zip_bytes": 62374, "importers": 222}
+{"module": "github.com/kataras/iris/v12", "version": "v12.2.12", "why": "kind: web", "go": "1.26.0", "zip_bytes": 1923379}
+{"module": "github.com/zeebo/errs", "version": "v1.4.0", "why": "most imported: 101 importing modules, required by 10 of the seed graph", "go": "1.12", "zip_bytes": 12543, "importers": 101}
+{"module": "github.com/jonboulle/clockwork", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 8857, "importers": 1048}
+{"module": "github.com/decred/dcrd/dcrec/secp256k1/v4", "version": "v4.4.1", "why": "most imported: 859 importing modules, required by 21 of the seed graph", "go": "1.17", "zip_bytes": 702393, "importers": 859}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc", "version": "v1.47.0", "why": "most imported: 4739 importing modules, required by 36 of the seed graph", "go": "1.26.0", "zip_bytes": 73753, "importers": 4739}
+{"module": "github.com/blevesearch/bleve/v2", "version": "v2.6.3", "why": "kind: database", "go": "1.25.0", "zip_bytes": 3645861}
+{"module": "github.com/valyala/fasthttp", "version": "v1.79.0", "why": "kind: web", "go": "1.26.0", "zip_bytes": 726606}
+{"module": "github.com/jinzhu/gorm", "version": "v1.9.16", "why": "kind: generated", "go": "1.12", "zip_bytes": 123341}
+{"module": "github.com/jackc/pgproto3/v2", "version": "v2.3.3", "why": "most imported: 165 importing modules, required by 9 of the seed graph", "go": "1.12", "zip_bytes": 63859, "importers": 165}
+{"module": "google.golang.org/grpc", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 295713, "importers": 87092}
+{"module": "github.com/mattn/go-isatty", "version": "v0.0.24", "why": "most imported: 7180 importing modules, required by 157 of the seed graph", "go": "1.20", "zip_bytes": 9195, "importers": 7180}
+{"module": "github.com/direnv/direnv/v2", "version": "v2.38.2", "why": "kind: cli", "go": "1.26.0", "zip_bytes": 190473}
+{"module": "github.com/petermattis/goid", "version": "v0.0.0-20261120131106-3f141f74aebc", "why": "most imported: 390 importing modules, required by 28 of the seed graph", "go": "1.17", "zip_bytes": 23113, "importers": 390}
+{"module": "github.com/distribution/reference", "version": "v0.6.0", "why": "most imported: 738 importing modules, required by 36 of the seed graph", "go": "1.20", "zip_bytes": 42756, "importers": 738}
+{"module": "github.com/gobwas/glob", "version": "v1.1.0", "why": "most imported: 2395 importing modules, required by 24 of the seed graph", "go": "1.24.0", "zip_bytes": 43487, "importers": 2395}
+{"module": "github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric", "version": "v0.63.0", "why": "most imported: 63 importing modules, required by 20 of the seed graph", "go": "1.26.0", "zip_bytes": 37932, "importers": 63}
+{"module": "golang.org/x/sys", "version": "v0.50.0", "why": "kind: assembly", "go": "1.26.0", "zip_bytes": 2120584}
+{"module": "github.com/spf13/pflag", "version": "v1.1.0", "why": "most imported: 27790 importing modules, required by 119 of the seed graph", "go": "1.12", "zip_bytes": 121523, "importers": 27790}
+{"module": "github.com/peterbourgon/ff/v3", "version": "v3.4.0", "why": "kind: cli", "go": "1.18", "zip_bytes": 52396}
+{"module": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc", "version": "v0.72.0", "why": "most imported: 2077 importing modules, required by 77 of the seed graph", "go": "1.26.0", "zip_bytes": 54516, "importers": 2077}
+{"module": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp", "version": "v0.72.0", "why": "most imported: 3282 importing modules, required by 118 of the seed graph", "go": "1.26.0", "zip_bytes": 74977, "importers": 3282}
+{"module": "github.com/Masterminds/semver/v3", "version": "v3.5.0", "why": "most imported: 2701 importing modules, required by 45 of the seed graph", "go": "1.21", "zip_bytes": 39348, "importers": 2701}
+{"module": "github.com/sasha-s/go-deadlock", "version": "v0.3.9", "why": "most imported: 213 importing modules, required by 20 of the seed graph", "go": "", "zip_bytes": 35038, "importers": 213}
+{"module": "github.com/julienschmidt/httprouter", "version": "v1.3.0", "why": "kind: web", "go": "1.7", "zip_bytes": 28212}
+{"module": "github.com/onsi/ginkgo/v2", "version": "v2.34.0", "why": "most imported: 2489 importing modules, required by 20 of the seed graph", "go": "1.25.0", "zip_bytes": 1172366, "importers": 2489}
+{"module": "tailscale.com", "version": "v1.104.7", "why": "kind: buildtag", "go": "1.27.4", "zip_bytes": 7559278}
+{"module": "github.com/valyala/quicktemplate", "version": "v1.8.0", "why": "kind: generated", "go": "1.17", "zip_bytes": 72609}
+{"module": "github.com/santhosh-tekuri/jsonschema/v6", "version": "v6.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.21", "zip_bytes": 87421, "importers": 1245}
+{"module": "github.com/go-jose/go-jose/v4", "version": "v4.1.9", "why": "most imported: 889 importing modules, required by 72 of the seed graph", "go": "1.24.0", "zip_bytes": 422278, "importers": 889}
+{"module": "github.com/rs/cors", "version": "v1.11.1", "why": "most imported: 9469 importing modules, required by 11 of the seed graph", "go": "1.13", "zip_bytes": 18453, "importers": 9469}
+{"module": "github.com/inconshreveable/mousetrap", "version": "v1.1.0", "why": "most imported: 439 importing modules, required by 85 of the seed graph", "go": "1.18", "zip_bytes": 6350, "importers": 439}
+{"module": "github.com/slack-go/slack", "version": "v0.36.0", "why": "kind: generated", "go": "1.26", "zip_bytes": 922069}
+{"module": "github.com/knadh/koanf/maps", "version": "v0.1.3", "why": "most imported: 140 importing modules, required by 10 of the seed graph", "go": "1.18", "zip_bytes": 4276, "importers": 140}
+{"module": "github.com/linkerd/linkerd2", "version": "v18.9.1+incompatible", "why": "kind: k8s", "go": "", "zip_bytes": 529141}
+{"module": "github.com/mitchellh/go-wordwrap", "version": "v1.0.1", "why": "most imported: 896 importing modules, required by 26 of the seed graph", "go": "1.14", "zip_bytes": 3740, "importers": 896}
+{"module": "github.com/pion/ice/v4", "version": "v4.4.9", "why": "kind: buildtag", "go": "1.24.0", "zip_bytes": 326782}
+{"module": "github.com/moby/moby", "version": "v28.5.2+incompatible", "why": "kind: buildtag", "go": "", "zip_bytes": 7094412}
+{"module": "github.com/aws/aws-sdk-go-v2/service/sts", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 49947, "importers": 1810}
+{"module": "go.yaml.in/yaml/v2", "version": "v2.4.5", "why": "most imported: 175 importing modules, required by 74 of the seed graph", "go": "1.15", "zip_bytes": 85159, "importers": 175}
+{"module": "github.com/evanphx/json-patch/v5", "version": "v5.9.11", "why": "most imported: 440 importing modules, required by 25 of the seed graph", "go": "1.18", "zip_bytes": 219703, "importers": 440}
+{"module": "github.com/zeebo/xxh3", "version": "v1.1.0", "why": "most imported: 579 importing modules, required by 20 of the seed graph", "go": "1.22", "zip_bytes": 276050, "importers": 579}
+{"module": "go.uber.org/automaxprocs", "version": "v1.6.0", "why": "most imported: 1062 importing modules, required by 10 of the seed graph", "go": "1.20", "zip_bytes": 55231, "importers": 1062}
+{"module": "github.com/hashicorp/raft", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 84902, "importers": 1553}
+{"module": "github.com/go-vgo/robotgo", "version": "v1.3.8", "why": "kind: cgo", "go": "1.26.0", "zip_bytes": 491119}
+{"module": "github.com/prometheus/procfs", "version": "v0.23.0", "why": "most imported: 1364 importing modules, required by 92 of the seed graph", "go": "1.26.0", "zip_bytes": 513538, "importers": 1364}
+{"module": "github.com/go-openapi/errors", "version": "v0.17.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 26077, "importers": 2328}
+{"module": "github.com/Azure/go-autorest/tracing", "version": "v0.6.1", "why": "most imported: 482 importing modules, required by 16 of the seed graph", "go": "1.15", "zip_bytes": 7486, "importers": 482}
+{"module": "github.com/hashicorp/hcl", "version": "v1.0.0", "why": "most imported: 1691 importing modules, required by 41 of the seed graph", "go": "", "zip_bytes": 121655, "importers": 1691}
+{"module": "go.etcd.io/etcd/client/v3", "version": "v3.7.4", "why": "most imported: 3301 importing modules, required by 23 of the seed graph", "go": "1.26.0", "zip_bytes": 171053, "importers": 3301}
+{"module": "github.com/google/wire", "version": "v0.7.0", "why": "kind: generated", "go": "1.19", "zip_bytes": 256665}
+{"module": "github.com/tidwall/gjson", "version": "v1.20.6", "why": "most imported: 7535 importing modules, required by 11 of the seed graph", "go": "1.23", "zip_bytes": 84482, "importers": 7535}
+{"module": "github.com/jackc/pgx/v5", "version": "v5.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.18", "zip_bytes": 438618, "importers": 12108}
+{"module": "github.com/vektah/gqlparser/v2", "version": "v2.5.64", "why": "most imported: 3825 importing modules, required by 6 of the seed graph", "go": "1.25", "zip_bytes": 500628, "importers": 3825}
+{"module": "github.com/xeipuuv/gojsonschema", "version": "v1.2.0", "why": "most imported: 2420 importing modules, required by 9 of the seed graph", "go": "", "zip_bytes": 138176, "importers": 2420}
+{"module": "github.com/docker/docker", "version": "v28.5.2+incompatible", "why": "kind: buildtag", "go": "", "zip_bytes": 7116652}
+{"module": "k8s.io/client-go", "version": "v0.37.2", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 4707332, "importers": 4}
+{"module": "sigs.k8s.io/metrics-server", "version": "v0.9.1", "why": "kind: k8s", "go": "1.26.10", "zip_bytes": 214572}
+{"module": "github.com/gorilla/mux", "version": "v1.8.1", "why": "most imported: 65201 importing modules, required by 8 of the seed graph", "go": "1.20", "zip_bytes": 60113, "importers": 65201}
+{"module": "github.com/kr/pty", "version": "v1.1.8", "why": "kind: buildtag", "go": "1.12", "zip_bytes": 2820}
+{"module": "github.com/tidwall/buntdb", "version": "v1.4.0", "why": "kind: database", "go": "1.18", "zip_bytes": 137463}
+{"module": "github.com/spf13/cast", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 11020, "importers": 7248}
+{"module": "github.com/google/uuid", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 20693, "importers": 93657}
+{"module": "github.com/rivo/uniseg", "version": "v0.4.7", "why": "most imported: 963 importing modules, required by 40 of the seed graph", "go": "1.18", "zip_bytes": 481951, "importers": 963}
+{"module": "github.com/influxdata/influxdb", "version": "v1.13.2", "why": "kind: database", "go": "1.26", "zip_bytes": 13149758}
+{"module": "github.com/go-redis/redis/v8", "version": "v8.11.5", "why": "kind: database", "go": "1.17", "zip_bytes": 176032}
+{"module": "go.opentelemetry.io/otel/sdk", "version": "v1.47.0", "why": "most imported: 73 importing modules, required by 107 of the seed graph", "go": "1.26.0", "zip_bytes": 185089, "importers": 73}
+{"module": "github.com/pkg/errors", "version": "v0.9.1", "why": "most imported: 75687 importing modules, required by 120 of the seed graph", "go": "", "zip_bytes": 17866, "importers": 75687}
+{"module": "github.com/kr/pretty", "version": "v0.3.1", "why": "most imported: 2352 importing modules, required by 96 of the seed graph", "go": "1.12", "zip_bytes": 13388, "importers": 2352}
+{"module": "github.com/NYTimes/gziphandler", "version": "v1.1.1", "why": "most imported: 1345 importing modules, required by 7 of the seed graph", "go": "1.11", "zip_bytes": 55401, "importers": 1345}
+{"module": "github.com/Azure/go-autorest/autorest/date", "version": "v0.3.1", "why": "most imported: 615 importing modules, required by 16 of the seed graph", "go": "1.15", "zip_bytes": 18349, "importers": 615}
+{"module": "github.com/muesli/ansi", "version": "v0.0.0-20230316100256-276c6243b2f6", "why": "most imported: 96 importing modules, required by 7 of the seed graph", "go": "1.17", "zip_bytes": 10404, "importers": 96}
+{"module": "github.com/xeipuuv/gojsonreference", "version": "v0.0.0-20180127040603-bd5ef7bd5415", "why": "most imported: 100 importing modules, required by 14 of the seed graph", "go": "", "zip_bytes": 8632, "importers": 100}
+{"module": "github.com/shirou/gopsutil/v4", "version": "v4.26.10", "why": "kind: buildtag", "go": "1.26.0", "zip_bytes": 437185}
+{"module": "github.com/go-chi/chi/v5", "version": "v5.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.16", "zip_bytes": 112534, "importers": 17260}
+{"module": "github.com/hashicorp/vault", "version": "v1.21.4", "why": "kind: crypto", "go": "1.25.3", "zip_bytes": 11492065}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 25215, "importers": 3254}
+{"module": "github.com/dgraph-io/badger/v4", "version": "v4.9.6", "why": "kind: database", "go": "1.24.0", "zip_bytes": 511796}
+{"module": "github.com/tetratelabs/wazero", "version": "v1.12.0", "why": "most imported: 1070 importing modules, required by 9 of the seed graph", "go": "1.25.0", "zip_bytes": 8045923, "importers": 1070}
+{"module": "github.com/minio/minio-go/v7", "version": "v7.4.1", "why": "most imported: 3544 importing modules, required by 8 of the seed graph", "go": "1.26.0", "zip_bytes": 637819, "importers": 3544}
+{"module": "github.com/stretchr/objx", "version": "v0.8.0", "why": "most imported: 1093 importing modules, required by 48 of the seed graph", "go": "1.25", "zip_bytes": 52461, "importers": 1093}
+{"module": "github.com/youmark/pkcs8", "version": "v0.0.0-20240726163527-a2c0da244d78", "why": "most imported: 235 importing modules, required by 28 of the seed graph", "go": "1.17", "zip_bytes": 18519, "importers": 235}
+{"module": "fyne.io/fyne/v2", "version": "v2.8.2", "why": "kind: cgo", "go": "1.22.0", "zip_bytes": 11630058}
+{"module": "github.com/spotahome/redis-operator", "version": "v1.2.4", "why": "kind: k8s", "go": "1.19", "zip_bytes": 476038}
+{"module": "cloud.google.com/go/compute/metadata", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.19", "zip_bytes": 20223, "importers": 1757}
+{"module": "github.com/tsenart/vegeta/v12", "version": "v12.13.0", "why": "kind: cli", "go": "1.22", "zip_bytes": 703791}
+{"module": "github.com/rs/curlie", "version": "v1.8.2", "why": "kind: cli", "go": "1.24.0", "zip_bytes": 447112}
+{"module": "github.com/go-ldap/ldap/v3", "version": "v3.4.15", "why": "most imported: 1031 importing modules, required by 10 of the seed graph", "go": "1.26.0", "zip_bytes": 138686, "importers": 1031}
+{"module": "github.com/alecthomas/kong", "version": "v1.17.0", "why": "kind: cli", "go": "1.20", "zip_bytes": 352353}
+{"module": "github.com/urfave/cli/v2", "version": "v2.27.7", "why": "kind: cli", "go": "1.18", "zip_bytes": 3553436}
+{"module": "github.com/lestrrat-go/jwx/v2", "version": "v2.1.7", "why": "kind: crypto", "go": "1.25.0", "zip_bytes": 486242}
+{"module": "github.com/mmcloughlin/md4", "version": "v0.1.2", "why": "kind: assembly", "go": "1.17", "zip_bytes": 12081}
+{"module": "github.com/liggitt/tabwriter", "version": "v0.0.0-20181228230101-89fcab3d43de", "why": "most imported: 64 importing modules, required by 8 of the seed graph", "go": "", "zip_bytes": 14370, "importers": 64}
+{"module": "github.com/peterbourgon/diskv", "version": "v2.0.1+incompatible", "why": "most imported: 639 importing modules, required by 10 of the seed graph", "go": "", "zip_bytes": 22487, "importers": 639}
+{"module": "github.com/ulikunitz/xz", "version": "v0.3.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 469097, "importers": 1408}
+{"module": "github.com/gostaticanalysis/analysisutil", "version": "v0.7.1", "why": "most imported: 81 importing modules, required by 10 of the seed graph", "go": "1.16", "zip_bytes": 23001, "importers": 81}
+{"module": "github.com/gtank/ristretto255", "version": "v0.2.0", "why": "kind: crypto", "go": "1.23", "zip_bytes": 13118}
+{"module": "github.com/sigstore/sigstore", "version": "v1.11.3", "why": "kind: crypto", "go": "1.27", "zip_bytes": 285027}
+{"module": "github.com/google/grpc-go/cmd/protoc-gen-go-grpc", "version": "v0.0.0-20200627230533-68098483a7af", "why": "age stratum: go 1.9", "go": "1.9", "zip_bytes": 11213}
+{"module": "github.com/moby/term", "version": "v0.5.2", "why": "most imported: 698 importing modules, required by 25 of the seed graph", "go": "1.18", "zip_bytes": 22625, "importers": 698}
+{"module": "github.com/golang/glog", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.11", "zip_bytes": 22434, "importers": 9269}
+{"module": "github.com/go-jose/go-jose/v3", "version": "v3.0.5", "why": "most imported: 341 importing modules, required by 7 of the seed graph", "go": "1.12", "zip_bytes": 352559, "importers": 341}
+{"module": "github.com/OneOfOne/xxhash", "version": "v1.2.8", "why": "kind: assembly", "go": "1.11", "zip_bytes": 16587}
+{"module": "github.com/xanzy/ssh-agent", "version": "v0.3.3", "why": "most imported: 499 importing modules, required by 12 of the seed graph", "go": "1.16", "zip_bytes": 11274, "importers": 499}
+{"module": "github.com/valyala/bytebufferpool", "version": "v1.0.0", "why": "most imported: 921 importing modules, required by 13 of the seed graph", "go": "", "zip_bytes": 7534, "importers": 921}
+{"module": "github.com/moby/patternmatcher", "version": "v0.6.1", "why": "most imported: 301 importing modules, required by 9 of the seed graph", "go": "1.19", "zip_bytes": 15517, "importers": 301}
+{"module": "golang.org/x/oauth2", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.17", "zip_bytes": 153847, "importers": 28557}
+{"module": "github.com/cenkalti/backoff/v4", "version": "v4.3.0", "why": "most imported: 2767 importing modules, required by 46 of the seed graph", "go": "1.18", "zip_bytes": 16773, "importers": 2767}
+{"module": "github.com/99designs/gqlgen", "version": "v0.17.98", "why": "kind: web", "go": "1.26.0", "zip_bytes": 2153022}
+{"module": "github.com/x448/float16", "version": "v0.8.4", "why": "most imported: 112 importing modules, required by 56 of the seed graph", "go": "1.11", "zip_bytes": 14960, "importers": 112}
+{"module": "github.com/go-chi/chi/v5", "version": "v5.5.0", "why": "most imported: 17260 importing modules, required by 13 of the seed graph", "go": "1.24", "zip_bytes": 146908, "importers": 17260}
+{"module": "github.com/go-test/deep", "version": "v1.1.2", "why": "most imported: 287 importing modules, required by 18 of the seed graph", "go": "1.24", "zip_bytes": 18092, "importers": 287}
+{"module": "github.com/valyala/gozstd", "version": "v1.27.0", "why": "kind: assembly", "go": "1.12", "zip_bytes": 17559602}
+{"module": "github.com/googleapis/gax-go/v2", "version": "v2.27.0", "why": "most imported: 673 importing modules, required by 95 of the seed graph", "go": "1.26.0", "zip_bytes": 122229, "importers": 673}
+{"module": "github.com/go-playground/locales", "version": "v0.14.2", "why": "most imported: 363 importing modules, required by 11 of the seed graph", "go": "1.17", "zip_bytes": 5246936, "importers": 363}
+{"module": "github.com/buger/jsonparser", "version": "v1.6.1", "why": "most imported: 1553 importing modules, required by 14 of the seed graph", "go": "1.13", "zip_bytes": 571951, "importers": 1553}
+{"module": "github.com/go-openapi/swag/conv", "version": "v0.29.2", "why": "most imported: 58 importing modules, required by 56 of the seed graph", "go": "1.26.0", "zip_bytes": 15664, "importers": 58}
+{"module": "github.com/alvaroloes/enumer", "version": "v1.1.2", "why": "kind: generated", "go": "1.12", "zip_bytes": 27064}
+{"module": "github.com/go-playground/universal-translator", "version": "v0.18.2", "why": "most imported: 3652 importing modules, required by 10 of the seed graph", "go": "1.26", "zip_bytes": 52739, "importers": 3652}
+{"module": "github.com/hashicorp/nomad", "version": "v1.11.3", "why": "kind: cli", "go": "1.25.8", "zip_bytes": 41842934}
+{"module": "github.com/dustin/go-humanize", "version": "v1.1.0", "why": "most imported: 8540 importing modules, required by 60 of the seed graph", "go": "1.21", "zip_bytes": 37052, "importers": 8540}
+{"module": "gopkg.in/inf.v0", "version": "v0.9.1", "why": "most imported: 627 importing modules, required by 61 of the seed graph", "go": "", "zip_bytes": 15882, "importers": 627}
+{"module": "go.opentelemetry.io/otel/log", "version": "v1.47.0", "why": "most imported: 637 importing modules, required by 106 of the seed graph", "go": "1.26.0", "zip_bytes": 33274, "importers": 637}
+{"module": "github.com/herumi/bls-eth-go-binary", "version": "v1.38.0", "why": "kind: crypto", "go": "1.21", "zip_bytes": 14305180}
+{"module": "github.com/goccy/go-yaml", "version": "v1.19.2", "why": "most imported: 2652 importing modules, required by 16 of the seed graph", "go": "1.21.0", "zip_bytes": 490954, "importers": 2652}
+{"module": "github.com/uber-go/fx", "version": "v1.24.0", "why": "kind: generated", "go": "1.22", "zip_bytes": 202236}
+{"module": "github.com/lxc/lxd", "version": "v0.7.0", "why": "kind: cgo", "go": "1.21", "zip_bytes": 5049527}
+{"module": "github.com/bufbuild/connect-go", "version": "v1.10.0", "why": "kind: generated", "go": "1.19", "zip_bytes": 179984}
+{"module": "sigs.k8s.io/json", "version": "v0.0.0-20260909141634-11ed52e25bc5", "why": "most imported: 56 importing modules, required by 58 of the seed graph", "go": "1.23", "zip_bytes": 230386, "importers": 56}
+{"module": "github.com/soheilhy/cmux", "version": "v0.1.5", "why": "most imported: 1283 importing modules, required by 10 of the seed graph", "go": "1.11", "zip_bytes": 23712, "importers": 1283}
+{"module": "github.com/kubernetes-sigs/kind", "version": "v0.33.0", "why": "kind: k8s", "go": "1.17", "zip_bytes": 589758}
+{"module": "github.com/jmespath/go-jmespath", "version": "v0.4.0", "why": "most imported: 744 importing modules, required by 19 of the seed graph", "go": "1.14", "zip_bytes": 195725, "importers": 744}
+{"module": "gopkg.in/yaml.v3", "version": "v3.0.1", "why": "most imported: 42641 importing modules, required by 367 of the seed graph", "go": "", "zip_bytes": 104623, "importers": 42641}
+{"module": "dario.cat/mergo", "version": "v1.0.2", "why": "most imported: 1278 importing modules, required by 34 of the seed graph", "go": "1.13", "zip_bytes": 50059, "importers": 1278}
+{"module": "github.com/gofiber/fiber/v2", "version": "v2.52.16", "why": "kind: web", "go": "1.20", "zip_bytes": 1023734}
+{"module": "golang.zx2c4.com/wireguard", "version": "v0.0.0-20261024220952-b3bc704ef0ee", "why": "kind: buildtag", "go": "1.23.1", "zip_bytes": 178375}
+{"module": "github.com/adrg/xdg", "version": "v0.5.3", "why": "kind: buildtag", "go": "1.19", "zip_bytes": 37913}
+{"module": "github.com/frankban/quicktest", "version": "v1.14.6", "why": "most imported: 79 importing modules, required by 17 of the seed graph", "go": "1.13", "zip_bytes": 56279, "importers": 79}
+{"module": "github.com/gogo/protobuf", "version": "v1.3.2", "why": "kind: assembly", "go": "1.15", "zip_bytes": 2700673}
+{"module": "github.com/sigstore/cosign/v2", "version": "v2.6.5", "why": "kind: crypto", "go": "1.25.0", "zip_bytes": 1349357}
+{"module": "golang.org/x/term", "version": "v0.48.0", "why": "most imported: 13972 importing modules, required by 102 of the seed graph", "go": "1.26.0", "zip_bytes": 22601, "importers": 13972}
+{"module": "github.com/go-openapi/runtime", "version": "v0.33.5", "why": "most imported: 2343 importing modules, required by 17 of the seed graph", "go": "1.26.0", "zip_bytes": 490019, "importers": 2343}
+{"module": "github.com/go-gl/gl", "version": "v0.0.0-20260331235117-4566fea9a276", "why": "kind: cgo", "go": "1.12", "zip_bytes": 4323675}
+{"module": "github.com/golang-migrate/migrate/v4", "version": "v4.20.1", "why": "kind: cli", "go": "1.25.11", "zip_bytes": 384035}
+{"module": "github.com/moby/go-archive", "version": "v0.3.3", "why": "most imported: 176 importing modules, required by 8 of the seed graph", "go": "1.25", "zip_bytes": 136422, "importers": 176}
+{"module": "github.com/elastic/go-elasticsearch/v8", "version": "v8.19.7", "why": "kind: database", "go": "1.21", "zip_bytes": 9572426}
+{"module": "github.com/emicklei/go-restful/v3", "version": "v3.14.0", "why": "most imported: 518 importing modules, required by 49 of the seed graph", "go": "1.13", "zip_bytes": 93778, "importers": 518}
+{"module": "github.com/clipperhouse/displaywidth", "version": "v0.11.0", "why": "most imported: 78 importing modules, required by 30 of the seed graph", "go": "1.18", "zip_bytes": 79386, "importers": 78}
+{"module": "github.com/jonboulle/clockwork", "version": "v0.5.0", "why": "most imported: 1048 importing modules, required by 11 of the seed graph", "go": "1.21", "zip_bytes": 23546, "importers": 1048}
+{"module": "github.com/xiang90/probing", "version": "v0.0.0-20221125231312-a49e3df8f510", "why": "most imported: 149 importing modules, required by 9 of the seed graph", "go": "", "zip_bytes": 5295, "importers": 149}
+{"module": "github.com/google/gvisor", "version": "v0.0.0-20261121110941-eb263e1f414d", "why": "kind: buildtag", "go": "1.27.3", "zip_bytes": 50664883}
+{"module": "github.com/BurntSushi/toml", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 46547, "importers": 18879}
+{"module": "github.com/klauspost/compress", "version": "v1.20.5", "why": "kind: assembly", "go": "1.25", "zip_bytes": 40582210, "importers": 21}
+{"module": "github.com/revel/revel", "version": "v1.1.0", "why": "kind: web", "go": "1.17", "zip_bytes": 219038}
+{"module": "github.com/deepmap/oapi-codegen", "version": "v1.16.3", "why": "kind: generated", "go": "1.20", "zip_bytes": 221764}
+{"module": "github.com/jfrog/jfrog-cli-core/v2", "version": "v2.60.0", "why": "kind: cli", "go": "1.24.6", "zip_bytes": 21875794}
+{"module": "github.com/bmatcuk/doublestar/v4", "version": "v4.10.4", "why": "most imported: 1632 importing modules, required by 7 of the seed graph", "go": "1.16", "zip_bytes": 41749, "importers": 1632}
+{"module": "github.com/containerd/errdefs", "version": "v1.0.0", "why": "most imported: 643 importing modules, required by 33 of the seed graph", "go": "1.20", "zip_bytes": 13290, "importers": 643}
+{"module": "github.com/charmbracelet/ultraviolet", "version": "v0.0.0-20261119151026-8ecbcf0e188c", "why": "most imported: 261 importing modules, required by 10 of the seed graph", "go": "1.26.0", "zip_bytes": 248093, "importers": 261}
+{"module": "github.com/go-bindata/go-bindata", "version": "v1.0.0", "why": "kind: generated", "go": "", "zip_bytes": 40477}
+{"module": "github.com/hashicorp/go-bexpr", "version": "v0.1.17", "why": "kind: generated", "go": "1.23", "zip_bytes": 61843}
+{"module": "github.com/etcd-io/etcd", "version": "v2.3.8+incompatible", "why": "kind: database", "go": "", "zip_bytes": 3321962}
+{"module": "entgo.io/ent", "version": "v0.14.6", "why": "kind: database", "go": "1.24", "zip_bytes": 1347213}
+{"module": "github.com/matthewhartstonge/argon2", "version": "v1.6.5", "why": "kind: crypto", "go": "1.26.0", "zip_bytes": 35535}
+{"module": "github.com/containerd/ttrpc", "version": "v1.2.10", "why": "most imported: 162 importing modules, required by 8 of the seed graph", "go": "1.25.0", "zip_bytes": 85897, "importers": 162}
+{"module": "go.etcd.io/etcd/client/v3", "version": "v3.5.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.16", "zip_bytes": 147297, "importers": 3301}
+{"module": "gonum.org/v1/gonum", "version": "v0.17.0", "why": "kind: assembly", "go": "1.24.0", "zip_bytes": 4678507, "importers": 3}
+{"module": "github.com/soheilhy/cmux", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 24321, "importers": 1283}
+{"module": "shylinux.com/x/golang-story/src/project", "version": "v0.5.4", "why": "age stratum: go 1.11", "go": "1.11", "zip_bytes": 8053960}
+{"module": "github.com/mailru/easyjson", "version": "v0.7.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 68804, "importers": 1775}
+{"module": "go.opentelemetry.io/otel/trace", "version": "v1.47.0", "why": "most imported: 13730 importing modules, required by 206 of the seed graph", "go": "1.26.0", "zip_bytes": 77902, "importers": 13730}
+{"module": "github.com/goccy/go-json", "version": "v0.12.0", "why": "most imported: 2636 importing modules, required by 39 of the seed graph", "go": "1.23", "zip_bytes": 1412344, "importers": 2636}
+{"module": "github.com/go-openapi/strfmt", "version": "v0.17.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 45502, "importers": 3100}
+{"module": "golang.org/x/term", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.17", "zip_bytes": 19993, "importers": 13972}
+{"module": "k8s.io/apiserver", "version": "v0.37.2", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 3041223, "importers": 2}
+{"module": "github.com/tebeka/selenium", "version": "v0.9.9", "why": "kind: cgo", "go": "1.12", "zip_bytes": 65805}
+{"module": "github.com/yuin/goldmark", "version": "v1.8.7", "why": "most imported: 3420 importing modules, required by 18 of the seed graph", "go": "1.22", "zip_bytes": 275041, "importers": 3420}
+{"module": "github.com/dgryski/go-farm", "version": "v0.0.0-20240924180020-3414d57e47da", "why": "most imported: 466 importing modules, required by 8 of the seed graph", "go": "", "zip_bytes": 32465, "importers": 466}
+{"module": "github.com/mitchellh/copystructure", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 11210, "importers": 1167}
+{"module": "github.com/go-playground/validator/v10", "version": "v10.30.6", "why": "most imported: 22871 importing modules, required by 9 of the seed graph", "go": "1.26.0", "zip_bytes": 390268, "importers": 22871}
+{"module": "github.com/DataDog/zstd", "version": "v1.5.7", "why": "most imported: 293 importing modules, required by 8 of the seed graph", "go": "1.14", "zip_bytes": 793070, "importers": 293}
+{"module": "golang.org/x/text", "version": "v0.44.0", "why": "kind: buildtag", "go": "1.26.0", "zip_bytes": 7338565, "importers": 18}
+{"module": "github.com/fatih/structs", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 17900, "importers": 3149}
+{"module": "github.com/mattn/go-colorable", "version": "v0.1.16", "why": "most imported: 5605 importing modules, required by 138 of the seed graph", "go": "1.18", "zip_bytes": 25735, "importers": 5605}
+{"module": "go.uber.org/fx", "version": "v1.24.0", "why": "kind: generated", "go": "1.22", "zip_bytes": 200948}
+{"module": "github.com/olivere/elastic/v7", "version": "v7.0.32", "why": "kind: database", "go": "1.17", "zip_bytes": 939256}
+{"module": "github.com/mitchellh/go-testing-interface", "version": "v1.14.1", "why": "most imported: 250 importing modules, required by 14 of the seed graph", "go": "1.14", "zip_bytes": 3866, "importers": 250}
+{"module": "sigs.k8s.io/descheduler", "version": "v0.37.0", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 912540}
+{"module": "github.com/lestrrat-go/httprc/v3", "version": "v3.0.6", "why": "most imported: 82 importing modules, required by 9 of the seed graph", "go": "1.23.0", "zip_bytes": 64066, "importers": 82}
+{"module": "github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream", "version": "v1.7.27", "why": "most imported: 66 importing modules, required by 20 of the seed graph", "go": "1.24", "zip_bytes": 36302, "importers": 66}
+{"module": "github.com/kelseyhightower/envconfig", "version": "v1.4.0", "why": "most imported: 7809 importing modules, required by 7 of the seed graph", "go": "", "zip_bytes": 20038, "importers": 7809}
+{"module": "github.com/hashicorp/go-hclog", "version": "v1.6.3", "why": "most imported: 3009 importing modules, required by 68 of the seed graph", "go": "1.13", "zip_bytes": 39280, "importers": 3009}
+{"module": "github.com/pkg/term", "version": "v1.1.0", "why": "kind: buildtag", "go": "1.14", "zip_bytes": 25515}
+{"module": "github.com/uber-go/atomic", "version": "v1.12.0", "why": "kind: buildtag", "go": "1.18", "zip_bytes": 79709}
+{"module": "github.com/otiai10/gosseract/v2", "version": "v2.4.1", "why": "kind: cgo", "go": "1.18", "zip_bytes": 118219}
+{"module": "go.uber.org/multierr", "version": "v1.11.0", "why": "most imported: 3062 importing modules, required by 99 of the seed graph", "go": "1.19", "zip_bytes": 25681, "importers": 3062}
+{"module": "github.com/hashicorp/go-rootcerts", "version": "v1.1.0", "why": "most imported: 396 importing modules, required by 41 of the seed graph", "go": "1.26", "zip_bytes": 19593, "importers": 396}
+{"module": "github.com/hashicorp/go-kms-wrapping/v2", "version": "v2.0.26", "why": "most imported: 58 importing modules, required by 22 of the seed graph", "go": "1.24.0", "zip_bytes": 77876, "importers": 58}
+{"module": "github.com/Masterminds/semver", "version": "v1.5.0", "why": "most imported: 2415 importing modules, required by 6 of the seed graph", "go": "", "zip_bytes": 38193, "importers": 2415}
+{"module": "cloud.google.com/go/cloudsqlconn", "version": "v1.27.0", "why": "most imported: 142 importing modules, required by 17 of the seed graph", "go": "1.26.0", "zip_bytes": 784126, "importers": 142}
+{"module": "github.com/ko-build/ko", "version": "v0.19.1", "why": "kind: cli", "go": "1.26.3", "zip_bytes": 598703}
+{"module": "github.com/segmentio/asm", "version": "v1.2.1", "why": "kind: assembly", "go": "1.18", "zip_bytes": 109929}
+{"module": "github.com/mattn/go-oci8", "version": "v0.1.1", "why": "kind: cgo", "go": "1.13", "zip_bytes": 72396}
+{"module": "go.opentelemetry.io/otel/metric", "version": "v0.17.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.14", "zip_bytes": 35703, "importers": 4976}
+{"module": "sigs.k8s.io/gateway-api", "version": "v1.7.0", "why": "kind: k8s", "go": "1.27.0", "zip_bytes": 3351917}
+{"module": "github.com/google/gofuzz", "version": "v1.2.0", "why": "most imported: 974 importing modules, required by 24 of the seed graph", "go": "1.12", "zip_bytes": 22166, "importers": 974}
+{"module": "golang.org/x/oauth2", "version": "v0.38.0", "why": "most imported: 28557 importing modules, required by 170 of the seed graph", "go": "1.26.0", "zip_bytes": 159123, "importers": 28557}
+{"module": "github.com/wasmerio/wasmer-go", "version": "v1.0.4", "why": "kind: cgo", "go": "1.14", "zip_bytes": 15696828}
+{"module": "go.opentelemetry.io/collector/component", "version": "v1.71.0", "why": "most imported: 1866 importing modules, required by 14 of the seed graph", "go": "1.26.0", "zip_bytes": 20150, "importers": 1866}
+{"module": "golang.org/x/tools", "version": "v0.53.0", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 2922439}
+{"module": "github.com/hashicorp/go-version", "version": "v1.9.0", "why": "most imported: 4278 importing modules, required by 87 of the seed graph", "go": "", "zip_bytes": 24132, "importers": 4278}
+{"module": "github.com/jmoiron/sqlx", "version": "v1.4.0", "why": "kind: database", "go": "1.10", "zip_bytes": 66134}
+{"module": "github.com/bradfitz/gomemcache", "version": "v0.0.0-20260422231931-4d751bb6e37c", "why": "kind: database", "go": "1.18", "zip_bytes": 26055}
+{"module": "github.com/containerd/console", "version": "v1.0.5", "why": "most imported: 495 importing modules, required by 10 of the seed graph", "go": "1.13", "zip_bytes": 29781, "importers": 495}
+{"module": "github.com/Azure/azure-sdk-for-go/sdk/azcore", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.13", "zip_bytes": 37134, "importers": 2312}
+{"module": "github.com/kubernetes-csi/external-provisioner", "version": "v1.6.1", "why": "kind: k8s", "go": "1.12", "zip_bytes": 154995}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp", "version": "v1.47.0", "why": "most imported: 3254 importing modules, required by 15 of the seed graph", "go": "1.26.0", "zip_bytes": 84956, "importers": 3254}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc", "version": "v1.47.0", "why": "most imported: 1848 importing modules, required by 11 of the seed graph", "go": "1.26.0", "zip_bytes": 91721, "importers": 1848}
+{"module": "github.com/twmb/murmur3", "version": "v1.2.2", "why": "kind: assembly", "go": "1.26", "zip_bytes": 20337}
+{"module": "github.com/grpc-ecosystem/go-grpc-middleware", "version": "v1.4.0", "why": "most imported: 4160 importing modules, required by 10 of the seed graph", "go": "1.14", "zip_bytes": 167856, "importers": 4160}
+{"module": "google.golang.org/genproto/googleapis/api", "version": "v0.0.0-20261118221215-c8830f628b3f", "why": "most imported: 59 importing modules, required by 143 of the seed graph", "go": "1.26.0", "zip_bytes": 239820, "importers": 59}
+{"module": "go.opentelemetry.io/otel/exporters/stdout/stdoutmetric", "version": "v1.47.0", "why": "most imported: 549 importing modules, required by 8 of the seed graph", "go": "1.26.0", "zip_bytes": 28627, "importers": 549}
+{"module": "github.com/shurcooL/vfsgen", "version": "v0.0.0-20230704071429-0000e147ea92", "why": "kind: generated", "go": "1.19", "zip_bytes": 21516}
+{"module": "github.com/aws/aws-sdk-go-v2/credentials", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 33499, "importers": 4555}
+{"module": "github.com/aws/smithy-go", "version": "v1.28.9", "why": "most imported: 2792 importing modules, required by 83 of the seed graph", "go": "1.24", "zip_bytes": 546462, "importers": 2792}
+{"module": "github.com/gin-contrib/cors", "version": "v1.7.11", "why": "kind: web", "go": "1.26.10", "zip_bytes": 69299}
+{"module": "github.com/rs/xid", "version": "v1.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 12569, "importers": 3717}
+{"module": "github.com/rqlite/rqlite/v8", "version": "v8.43.4", "why": "kind: database", "go": "1.24.0", "zip_bytes": 983760}
+{"module": "github.com/cert-manager/cert-manager", "version": "v1.21.3", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 4167352}
+{"module": "github.com/mitchellh/reflectwalk", "version": "v1.0.2", "why": "most imported: 664 importing modules, required by 58 of the seed graph", "go": "", "zip_bytes": 8412, "importers": 664}
+{"module": "github.com/golang/mock", "version": "v1.6.0", "why": "kind: generated", "go": "1.11", "zip_bytes": 124156}
+{"module": "github.com/stretchr/testify", "version": "v1.12.1", "why": "kind: generated", "go": "1.17", "zip_bytes": 208461, "importers": 15}
+{"module": "github.com/jackc/pgconn", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 47174, "importers": 2532}
+{"module": "github.com/mwitkow/go-conntrack", "version": "v0.0.0-20190716064945-2f068394615f", "why": "most imported: 328 importing modules, required by 7 of the seed graph", "go": "", "zip_bytes": 24595, "importers": 328}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp", "version": "v1.47.0", "why": "most imported: 1207 importing modules, required by 10 of the seed graph", "go": "1.26.0", "zip_bytes": 95312, "importers": 1207}
+{"module": "github.com/json-iterator/go", "version": "v1.1.12", "why": "most imported: 8933 importing modules, required by 101 of the seed graph", "go": "1.12", "zip_bytes": 139706, "importers": 8933}
+{"module": "github.com/onsi/gomega", "version": "v1.44.0", "why": "most imported: 4451 importing modules, required by 32 of the seed graph", "go": "1.25.0", "zip_bytes": 420482, "importers": 4451}
+{"module": "github.com/BurntSushi/toml", "version": "v1.6.0", "why": "most imported: 18879 importing modules, required by 33 of the seed graph", "go": "1.18", "zip_bytes": 462127, "importers": 18879}
+{"module": "github.com/tidwall/pretty", "version": "v1.3.0", "why": "most imported: 814 importing modules, required by 12 of the seed graph", "go": "1.16", "zip_bytes": 13301, "importers": 814}
+{"module": "github.com/ryanuber/go-glob", "version": "v1.0.0", "why": "most imported: 694 importing modules, required by 42 of the seed graph", "go": "", "zip_bytes": 3875, "importers": 694}
+{"module": "github.com/spf13/jwalterweatherman", "version": "v1.1.0", "why": "most imported: 573 importing modules, required by 8 of the seed graph", "go": "", "zip_bytes": 9825, "importers": 573}
+{"module": "github.com/gopasspw/gopass", "version": "v1.17.4", "why": "kind: buildtag", "go": "1.26.0", "zip_bytes": 3028657}
+{"module": "github.com/hashicorp/vault/api", "version": "v1.23.0", "why": "most imported: 3042 importing modules, required by 27 of the seed graph", "go": "1.24.0", "zip_bytes": 163847, "importers": 3042}
+{"module": "modernc.org/mathutil", "version": "v1.7.1", "why": "most imported: 126 importing modules, required by 11 of the seed graph", "go": "1.21", "zip_bytes": 133068, "importers": 126}
+{"module": "github.com/benknigge/sqly", "version": "v0.0.0-20230805114459-d85737270c4e", "why": "age stratum: go 1.10", "go": "1.10", "zip_bytes": 67455}
+{"module": "github.com/dchest/blake2b", "version": "v1.0.0", "why": "kind: crypto", "go": "", "zip_bytes": 42694}
+{"module": "github.com/jackc/pgio", "version": "v1.0.0", "why": "most imported: 63 importing modules, required by 10 of the seed graph", "go": "1.12", "zip_bytes": 2948, "importers": 63}
+{"module": "github.com/boltdb/bolt", "version": "v1.3.1", "why": "kind: cgo", "go": "", "zip_bytes": 99852}
+{"module": "github.com/containerd/cgroups/v3", "version": "v3.1.3", "why": "kind: buildtag", "go": "1.22.0", "zip_bytes": 143455}
+{"module": "github.com/mailru/easyjson", "version": "v0.9.2", "why": "most imported: 1775 importing modules, required by 25 of the seed graph", "go": "1.20", "zip_bytes": 88420, "importers": 1775}
+{"module": "golang.org/x/net", "version": "v0.63.0", "why": "kind: buildtag", "go": "1.26.0", "zip_bytes": 1876456}
+{"module": "github.com/go-playground/universal-translator", "version": "v0.9.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 28521, "importers": 3652}
+{"module": "github.com/xyproto/simpleredis", "version": "v0.0.0-20201022085703-3a953105e79c", "why": "age stratum: go 1.8", "go": "1.8", "zip_bytes": 12855}
+{"module": "github.com/felixge/httpsnoop", "version": "v1.1.0", "why": "most imported: 832 importing modules, required by 118 of the seed graph", "go": "1.25", "zip_bytes": 56330, "importers": 832}
+{"module": "github.com/minio/operator", "version": "v0.4.0", "why": "kind: k8s", "go": "1.13", "zip_bytes": 393134}
+{"module": "github.com/gorilla/handlers", "version": "v1.5.2", "why": "kind: web", "go": "1.20", "zip_bytes": 31381}
+{"module": "github.com/shopspring/decimal", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 22196, "importers": 7120}
+{"module": "github.com/go-errors/errors", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 10234, "importers": 1490}
+{"module": "github.com/hashicorp/raft", "version": "v1.8.0", "why": "most imported: 1553 importing modules, required by 9 of the seed graph", "go": "1.25.0", "zip_bytes": 189235, "importers": 1553}
+{"module": "github.com/mimoo/disco", "version": "v0.0.0-20201211021159-467bb609019e", "why": "kind: crypto", "go": "", "zip_bytes": 2228602}
+{"module": "github.com/go-resty/resty/v2", "version": "v2.17.2", "why": "kind: web", "go": "1.23.0", "zip_bytes": 2682809}
+{"module": "github.com/mattn/go-sqlite3", "version": "v1.14.53", "why": "most imported: 22593 importing modules, required by 9 of the seed graph", "go": "1.21", "zip_bytes": 2987031, "importers": 22593}
+{"module": "github.com/veandco/go-sdl2", "version": "v0.4.40", "why": "kind: cgo", "go": "1.15", "zip_bytes": 33338875}
+{"module": "cloud.google.com/go/storage", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.9", "zip_bytes": 393806, "importers": 5666}
+{"module": "github.com/Azure/azure-sdk-for-go/sdk/azcore", "version": "v1.24.0", "why": "most imported: 2312 importing modules, required by 57 of the seed graph", "go": "1.26.0", "zip_bytes": 283416, "importers": 2312}
+{"module": "github.com/zyedidia/micro/v2", "version": "v2.0.15", "why": "kind: cli", "go": "1.19", "zip_bytes": 728679}
+{"module": "github.com/opencontainers/runc", "version": "v1.5.3", "why": "kind: buildtag", "go": "1.25.0", "zip_bytes": 817269, "importers": 2}
+{"module": "github.com/ddworken/hishtory", "version": "v0.0.0-20260318231845-95aa6b0980dd", "why": "kind: cli", "go": "1.24.0", "zip_bytes": 1629721}
+{"module": "github.com/otiai10/copy", "version": "v1.14.1", "why": "most imported: 1288 importing modules, required by 8 of the seed graph", "go": "1.18", "zip_bytes": 45792, "importers": 1288}
+{"module": "github.com/aws/aws-sdk-go-v2/service/sts", "version": "v1.53.0", "why": "most imported: 1810 importing modules, required by 42 of the seed graph", "go": "1.24", "zip_bytes": 148737, "importers": 1810}
+{"module": "github.com/go-logr/zapr", "version": "v1.3.0", "why": "most imported: 1050 importing modules, required by 11 of the seed graph", "go": "1.18", "zip_bytes": 32393, "importers": 1050}
+{"module": "github.com/prometheus/procfs", "version": "v0.0.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 131857, "importers": 1364}
+{"module": "github.com/cloudwego/hertz", "version": "v0.10.6", "why": "kind: web", "go": "1.20", "zip_bytes": 1897038}
+{"module": "go.uber.org/zap", "version": "v1.28.0", "why": "most imported: 46751 importing modules, required by 84 of the seed graph", "go": "1.19", "zip_bytes": 290595, "importers": 46751}
+{"module": "github.com/vmihailenco/msgpack/v5", "version": "v5.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.11", "zip_bytes": 48031, "importers": 1848}
+{"module": "github.com/consensys/gnark-crypto", "version": "v0.22.0", "why": "kind: crypto", "go": "1.26.8", "zip_bytes": 5515921}
+{"module": "go.opentelemetry.io/collector/featuregate", "version": "v1.71.0", "why": "most imported: 143 importing modules, required by 27 of the seed graph", "go": "1.26.0", "zip_bytes": 18810, "importers": 143}
+{"module": "sigs.k8s.io/kind", "version": "v0.33.0", "why": "kind: k8s", "go": "1.17", "zip_bytes": 579738}
+{"module": "github.com/lni/dragonboat/v4", "version": "v4.0.0-20250723143628-076c7f6497dc", "why": "kind: database", "go": "1.23.0", "zip_bytes": 851538}
+{"module": "github.com/huandu/xstrings", "version": "v1.6.4", "why": "most imported: 453 importing modules, required by 28 of the seed graph", "go": "1.12", "zip_bytes": 36162, "importers": 453}
+{"module": "github.com/Azure/go-ansiterm", "version": "v0.0.0-20261013165250-51075c6ea6bc", "why": "most imported: 283 importing modules, required by 27 of the seed graph", "go": "1.25.0", "zip_bytes": 35354, "importers": 283}
+{"module": "github.com/mongodb/mongo-go-driver", "version": "v1.17.10", "why": "kind: database", "go": "1.18", "zip_bytes": 6638021}
+{"module": "github.com/junegunn/fzf", "version": "v0.75.0", "why": "kind: cli", "go": "1.23.0", "zip_bytes": 582147}
+{"module": "github.com/a-h/templ", "version": "v0.3.1118", "why": "kind: web", "go": "1.26.0", "zip_bytes": 2426378}
+{"module": "github.com/patrickmn/go-cache", "version": "v2.1.0+incompatible", "why": "most imported: 5729 importing modules, required by 8 of the seed graph", "go": "", "zip_bytes": 15715, "importers": 5729}
+{"module": "github.com/twitchtv/twirp", "version": "v8.1.3+incompatible", "why": "kind: generated", "go": "", "zip_bytes": 853519}
+{"module": "github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/azkeys", "version": "v1.6.0", "why": "most imported: 120 importing modules, required by 10 of the seed graph", "go": "1.26.0", "zip_bytes": 71251, "importers": 120}
+{"module": "github.com/hertz-contrib/cors", "version": "v0.1.0", "why": "kind: web", "go": "1.16", "zip_bytes": 30068}
+{"module": "github.com/google/flatbuffers", "version": "v25.12.19+incompatible", "why": "kind: assembly", "go": "", "zip_bytes": 3393909}
+{"module": "github.com/hashicorp/go-sockaddr", "version": "v1.0.7", "why": "most imported: 277 importing modules, required by 44 of the seed graph", "go": "1.19", "zip_bytes": 137026, "importers": 277}
+{"module": "github.com/lib/pq", "version": "v1.12.3", "why": "most imported: 47675 importing modules, required by 24 of the seed graph", "go": "1.21", "zip_bytes": 197333, "importers": 47675}
+{"module": "github.com/jesseduffield/lazydocker", "version": "v0.25.2", "why": "kind: cli", "go": "1.22", "zip_bytes": 9796998}
+{"module": "github.com/prometheus/client_golang", "version": "v1.25.0", "why": "kind: buildtag", "go": "1.26.0", "zip_bytes": 440089}
+{"module": "cloud.google.com/go/iam", "version": "v1.15.1", "why": "most imported: 181 importing modules, required by 45 of the seed graph", "go": "1.26.0", "zip_bytes": 407305, "importers": 181}
+{"module": "github.com/tikv/client-go/v2", "version": "v2.0.7", "why": "kind: database", "go": "1.19", "zip_bytes": 468942}
+{"module": "github.com/nats-io/nuid", "version": "v1.0.1", "why": "most imported: 391 importing modules, required by 7 of the seed graph", "go": "", "zip_bytes": 10281, "importers": 391}
+{"module": "github.com/itchyny/gojq", "version": "v0.12.20", "why": "kind: cli", "go": "1.24.0", "zip_bytes": 175521}
+{"module": "github.com/Azure/go-ntlmssp", "version": "v0.1.1", "why": "most imported: 308 importing modules, required by 13 of the seed graph", "go": "1.24", "zip_bytes": 44801, "importers": 308}
+{"module": "github.com/btcsuite/btcd", "version": "v0.27.0", "why": "kind: crypto", "go": "1.26.10", "zip_bytes": 3541419}
+{"module": "github.com/golang/groupcache", "version": "v0.0.0-20241129210726-2c02b8208cf8", "why": "most imported: 155 importing modules, required by 49 of the seed graph", "go": "1.20", "zip_bytes": 40748, "importers": 155}
+{"module": "github.com/MakeNowJust/heredoc", "version": "v1.0.0", "why": "most imported: 685 importing modules, required by 9 of the seed graph", "go": "1.12", "zip_bytes": 5490, "importers": 685}
+{"module": "github.com/moby/sys/sequential", "version": "v0.7.0", "why": "most imported: 178 importing modules, required by 10 of the seed graph", "go": "1.24.0", "zip_bytes": 8314, "importers": 178}
+{"module": "github.com/rakyll/statik", "version": "v0.1.8", "why": "kind: generated", "go": "1.12", "zip_bytes": 181249}
+{"module": "github.com/google/shlex", "version": "v0.0.0-20191202100458-e7afc7fbc510", "why": "most imported: 1506 importing modules, required by 18 of the seed graph", "go": "1.13", "zip_bytes": 8977, "importers": 1506}
+{"module": "cloud.google.com/go/storage", "version": "v1.71.0", "why": "most imported: 5666 importing modules, required by 20 of the seed graph", "go": "1.26.0", "zip_bytes": 1106090, "importers": 5666}
+{"module": "github.com/cheggaaa/pb/v3", "version": "v3.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 24183, "importers": 1299}
+{"module": "github.com/kyleconroy/sqlc", "version": "v1.31.1", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 946703}
+{"module": "github.com/munnerz/goautoneg", "version": "v0.0.0-20191010083416-a7dc8b61c822", "why": "most imported: 68 importing modules, required by 94 of the seed graph", "go": "", "zip_bytes": 5674, "importers": 68}
+{"module": "github.com/redis/go-redis/v9", "version": "v9.23.0", "why": "most imported: 16692 importing modules, required by 9 of the seed graph", "go": "1.26.0", "zip_bytes": 1859882, "importers": 16692}
+{"module": "go.opentelemetry.io/collector/pipeline", "version": "v1.71.0", "why": "most imported: 94 importing modules, required by 7 of the seed graph", "go": "1.26.0", "zip_bytes": 9862, "importers": 94}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc", "version": "v0.23.0", "why": "most imported: 666 importing modules, required by 8 of the seed graph", "go": "1.26.0", "zip_bytes": 67017, "importers": 666}
+{"module": "github.com/ncruces/go-sqlite3", "version": "v0.38.0", "why": "kind: cgo", "go": "1.26.0", "zip_bytes": 417842}
+{"module": "github.com/Masterminds/semver", "version": "v1.1.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 16041, "importers": 2415}
+{"module": "github.com/couchbase/gocb/v2", "version": "v2.13.0", "why": "kind: database", "go": "1.26.0", "zip_bytes": 505617}
+{"module": "github.com/spf13/afero", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 63910, "importers": 3985}
+{"module": "github.com/volatiletech/sqlboiler/v4", "version": "v4.19.7", "why": "kind: generated", "go": "1.24.0", "zip_bytes": 380574}
+{"module": "github.com/gobuffalo/buffalo", "version": "v1.1.4", "why": "kind: web", "go": "1.25.0", "zip_bytes": 186193}
+{"module": "github.com/jpillora/backoff", "version": "v1.1.0", "why": "most imported: 1119 importing modules, required by 7 of the seed graph", "go": "1.19", "zip_bytes": 5106, "importers": 1119}
+{"module": "github.com/go-openapi/swag", "version": "v0.17.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 42350, "importers": 2361}
+{"module": "github.com/awnumar/memguard", "version": "v0.23.0", "why": "kind: crypto", "go": "1.23.1", "zip_bytes": 91606}
+{"module": "github.com/elastic/gosigar", "version": "v0.14.4", "why": "kind: buildtag", "go": "1.22.9", "zip_bytes": 118898}
+{"module": "github.com/lucasb-eyer/go-colorful", "version": "v1.4.1", "why": "most imported: 1330 importing modules, required by 27 of the seed graph", "go": "1.12", "zip_bytes": 1006604, "importers": 1330}
+{"module": "github.com/gruntwork-io/terragrunt", "version": "v1.2.2", "why": "kind: cli", "go": "1.27.4", "zip_bytes": 14659213}
+{"module": "github.com/nektos/act", "version": "v0.2.98", "why": "kind: cli", "go": "1.26.10", "zip_bytes": 1425553}
+{"module": "github.com/zimmski/go-mutesting", "version": "v0.0.0-20210610104036-6d9217011a00", "why": "kind: generated", "go": "1.10", "zip_bytes": 59044}
+{"module": "github.com/hashicorp/yamux", "version": "v0.1.2", "why": "most imported: 1194 importing modules, required by 26 of the seed graph", "go": "1.20", "zip_bytes": 36992, "importers": 1194}
+{"module": "github.com/cheggaaa/pb/v3", "version": "v3.3.0", "why": "most imported: 1299 importing modules, required by 7 of the seed graph", "go": "1.26.0", "zip_bytes": 36005, "importers": 1299}
+{"module": "k8s.io/kubectl", "version": "v0.37.2", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 3824110}
+{"module": "github.com/Azure/azure-sdk-for-go/sdk/azidentity", "version": "v1.15.0", "why": "most imported: 1806 importing modules, required by 47 of the seed graph", "go": "1.25.0", "zip_bytes": 203988, "importers": 1806}
+{"module": "github.com/choleraehyq/pid", "version": "v0.0.20", "why": "age stratum: go 1.10", "go": "1.10", "zip_bytes": 25182}
+{"module": "github.com/charmbracelet/x/term", "version": "v0.2.2", "why": "most imported: 975 importing modules, required by 21 of the seed graph", "go": "1.24.0", "zip_bytes": 8201, "importers": 975}
+{"module": "github.com/Masterminds/goutils", "version": "v1.1.1", "why": "most imported: 141 importing modules, required by 25 of the seed graph", "go": "", "zip_bytes": 21693, "importers": 141}
+{"module": "github.com/spf13/cobra", "version": "v1.10.2", "why": "most imported: 99323 importing modules, required by 88 of the seed graph", "go": "1.15", "zip_bytes": 241429, "importers": 99323}
+{"module": "github.com/bytedance/sonic", "version": "v1.15.5", "why": "kind: assembly", "go": "1.18", "zip_bytes": 3602665}
+{"module": "github.com/abice/go-enum", "version": "v0.9.5", "why": "kind: generated", "go": "1.25.0", "zip_bytes": 298789}
+{"module": "github.com/mdlayher/vsock", "version": "v1.4.0", "why": "most imported: 183 importing modules, required by 13 of the seed graph", "go": "1.26.0", "zip_bytes": 27481, "importers": 183}
+{"module": "github.com/mattn/go-runewidth", "version": "v0.0.31", "why": "most imported: 4303 importing modules, required by 69 of the seed graph", "go": "1.23", "zip_bytes": 44011, "importers": 4303}
+{"module": "github.com/cockroachdb/errors", "version": "v1.14.0", "why": "kind: database", "go": "1.25.0", "zip_bytes": 383970}
+{"module": "github.com/santhosh-tekuri/jsonschema/v6", "version": "v6.0.3", "why": "most imported: 1245 importing modules, required by 14 of the seed graph", "go": "1.21", "zip_bytes": 94453, "importers": 1245}
+{"module": "github.com/go-openapi/jsonreference", "version": "v1.0.3", "why": "most imported: 129 importing modules, required by 69 of the seed graph", "go": "1.26.0", "zip_bytes": 43566, "importers": 129}
+{"module": "github.com/creack/pty", "version": "v1.1.24", "why": "most imported: 2256 importing modules, required by 14 of the seed graph", "go": "1.18", "zip_bytes": 40880, "importers": 2256}
+{"module": "github.com/docker/go-units", "version": "v0.5.0", "why": "most imported: 2856 importing modules, required by 46 of the seed graph", "go": "", "zip_bytes": 14824, "importers": 2856}
+{"module": "github.com/openconfig/gnmi", "version": "v0.14.1", "why": "kind: generated", "go": "1.22.0", "zip_bytes": 328067}
+{"module": "github.com/hashicorp/go-metrics", "version": "v0.7.0", "why": "most imported: 253 importing modules, required by 33 of the seed graph", "go": "1.25.0", "zip_bytes": 60871, "importers": 253}
+{"module": "github.com/pierrec/lz4", "version": "v2.6.1+incompatible", "why": "most imported: 804 importing modules, required by 21 of the seed graph", "go": "", "zip_bytes": 41522747, "importers": 804}
+{"module": "github.com/ghodss/yaml", "version": "v1.0.0", "why": "most imported: 7225 importing modules, required by 7 of the seed graph", "go": "", "zip_bytes": 13436, "importers": 7225}
+{"module": "github.com/go-sql-driver/mysql", "version": "v0.0.0-20191001060945-14bb9c0fc20f", "why": "age stratum: go 1.9", "go": "1.9", "zip_bytes": 115636}
+{"module": "github.com/jordanlewis/gcassert", "version": "v0.0.0-20260313214104-ad3fae17affe", "why": "kind: cli", "go": "1.22.0", "zip_bytes": 14530}
+{"module": "connectrpc.com/connect", "version": "v1.21.1", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 283102}
+{"module": "github.com/klauspost/reedsolomon", "version": "v1.14.2", "why": "kind: assembly", "go": "1.24", "zip_bytes": 676498}
+{"module": "github.com/hashicorp/go-uuid", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 7792, "importers": 1332}
+{"module": "gopkg.in/natefinch/lumberjack.v2", "version": "v2.2.1", "why": "most imported: 10115 importing modules, required by 18 of the seed graph", "go": "1.13", "zip_bytes": 18115, "importers": 10115}
+{"module": "github.com/containerd/platforms", "version": "v0.2.1", "why": "most imported: 286 importing modules, required by 8 of the seed graph", "go": "1.20", "zip_bytes": 37662, "importers": 286}
+{"module": "github.com/ory/fosite", "version": "v0.49.0", "why": "kind: web", "go": "1.22", "zip_bytes": 1712417}
+{"module": "github.com/benbjohnson/ego", "version": "v0.4.3", "why": "kind: generated", "go": "1.13", "zip_bytes": 15951}
+{"module": "github.com/evanphx/json-patch", "version": "v0.5.2", "why": "most imported: 1898 importing modules, required by 8 of the seed graph", "go": "1.14", "zip_bytes": 20727, "importers": 1898}
+{"module": "github.com/danieljoos/wincred", "version": "v1.2.3", "why": "most imported: 83 importing modules, required by 9 of the seed graph", "go": "1.18", "zip_bytes": 16121, "importers": 83}
+{"module": "github.com/elastic/go-sysinfo", "version": "v1.15.5", "why": "kind: buildtag", "go": "1.23.0", "zip_bytes": 182569}
+{"module": "github.com/go-openapi/jsonpointer", "version": "v1.0.3", "why": "most imported: 127 importing modules, required by 77 of the seed graph", "go": "1.26.0", "zip_bytes": 72270, "importers": 127}
+{"module": "github.com/fatih/structtag", "version": "v1.2.0", "why": "most imported: 667 importing modules, required by 8 of the seed graph", "go": "1.12", "zip_bytes": 6770, "importers": 667}
+{"module": "github.com/hashicorp/go-multierror", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 14840, "importers": 5782}
+{"module": "github.com/pingcap/tidb", "version": "v1.0.9", "why": "kind: database", "go": "", "zip_bytes": 4898896}
+{"module": "github.com/bufbuild/buf", "version": "v1.75.0", "why": "kind: generated", "go": "1.26.7", "zip_bytes": 3758085}
+{"module": "github.com/kardianos/service", "version": "v1.3.0", "why": "kind: buildtag", "go": "1.23.0", "zip_bytes": 64135}
+{"module": "github.com/graph-gophers/graphql-go", "version": "v1.11.1", "why": "kind: web", "go": "1.26.0", "zip_bytes": 376199}
+{"module": "go.opentelemetry.io/otel/sdk/log", "version": "v1.47.0", "why": "most imported: 1291 importing modules, required by 12 of the seed graph", "go": "1.26.0", "zip_bytes": 108945, "importers": 1291}
+{"module": "go.opentelemetry.io/otel/sdk/metric", "version": "v1.47.0", "why": "most imported: 3783 importing modules, required by 65 of the seed graph", "go": "1.26.0", "zip_bytes": 232556, "importers": 3783}
+{"module": "github.com/ebitengine/purego", "version": "v0.11.3", "why": "most imported: 572 importing modules, required by 24 of the seed graph", "go": "1.25.0", "zip_bytes": 263166, "importers": 572}
+{"module": "github.com/Masterminds/squirrel", "version": "v1.5.4", "why": "kind: database", "go": "1.14", "zip_bytes": 46729}
+{"module": "github.com/hashicorp/vault/api", "version": "v0.4.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.13", "zip_bytes": 96880, "importers": 3042}
+{"module": "github.com/spf13/viper", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 35581, "importers": 65655}
+{"module": "github.com/go-asn1-ber/asn1-ber", "version": "v1.5.8", "why": "most imported: 96 importing modules, required by 12 of the seed graph", "go": "1.13", "zip_bytes": 39389, "importers": 96}
+{"module": "github.com/vishvananda/netns", "version": "v0.0.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 10763, "importers": 916}
+{"module": "github.com/charmbracelet/glow", "version": "v1.5.1", "why": "kind: cli", "go": "1.16", "zip_bytes": 566958}
+{"module": "github.com/armon/go-radix", "version": "v1.0.0", "why": "most imported: 923 importing modules, required by 27 of the seed graph", "go": "", "zip_bytes": 7144, "importers": 923}
+{"module": "sigs.k8s.io/controller-runtime", "version": "v0.25.3", "why": "most imported: 9812 importing modules, required by 7 of the seed graph", "go": "1.26.0", "zip_bytes": 914508, "importers": 9812}
+{"module": "github.com/gorilla/websocket", "version": "v1.5.3", "why": "most imported: 36405 importing modules, required by 43 of the seed graph", "go": "1.12", "zip_bytes": 78401, "importers": 36405}
+{"module": "github.com/googleapis/google-cloud-go", "version": "v0.44.4-0.20190816194306-84cf8946faca", "why": "age stratum: go 1.9", "go": "1.9", "zip_bytes": 2353635}
+{"module": "github.com/hashicorp/go-secure-stdlib/parseutil", "version": "v0.2.0", "why": "most imported: 62 importing modules, required by 38 of the seed graph", "go": "1.20", "zip_bytes": 21147, "importers": 62}
+{"module": "go.opentelemetry.io/contrib/detectors/gcp", "version": "v1.47.0", "why": "most imported: 157 importing modules, required by 21 of the seed graph", "go": "1.26.0", "zip_bytes": 42222, "importers": 157}
+{"module": "github.com/pressly/goose/v3", "version": "v3.30.1", "why": "kind: database", "go": "1.26.0", "zip_bytes": 401049}
+{"module": "github.com/locusts-r-us/locusts", "version": "v0.0.0-20260701222540-2852ca8912d4", "why": "age stratum: go 1.0", "go": "1.0", "zip_bytes": 242292}
+{"module": "github.com/xeipuuv/gojsonpointer", "version": "v0.0.0-20190905194746-02993c407bfb", "why": "most imported: 52 importing modules, required by 16 of the seed graph", "go": "", "zip_bytes": 9404, "importers": 52}
+{"module": "github.com/moby/sys/mountinfo", "version": "v0.7.3", "why": "most imported: 356 importing modules, required by 13 of the seed graph", "go": "1.18", "zip_bytes": 40916, "importers": 356}
+{"module": "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus", "version": "v1.1.1", "why": "most imported: 314 importing modules, required by 17 of the seed graph", "go": "1.23.0", "zip_bytes": 41449, "importers": 314}
+{"module": "github.com/bmatcuk/doublestar/v4", "version": "v4.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.16", "zip_bytes": 22620, "importers": 1632}
+{"module": "github.com/leodido/go-urn", "version": "v1.5.0", "why": "most imported: 189 importing modules, required by 10 of the seed graph", "go": "1.24.0", "zip_bytes": 2195458, "importers": 189}
+{"module": "sigs.k8s.io/cluster-api", "version": "v1.14.4", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 11789200}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 22435, "importers": 4739}
+{"module": "github.com/grpc-ecosystem/go-grpc-middleware/v2", "version": "v2.3.4", "why": "most imported: 107 importing modules, required by 21 of the seed graph", "go": "1.24.0", "zip_bytes": 145486, "importers": 107}
+{"module": "github.com/ClickHouse/clickhouse-go/v2", "version": "v2.51.0", "why": "kind: database", "go": "1.26.0", "zip_bytes": 1450195}
+{"module": "github.com/containerd/fifo", "version": "v1.1.0", "why": "kind: buildtag", "go": "1.18", "zip_bytes": 22238}
+{"module": "github.com/olekukonko/tablewriter", "version": "v1.1.5", "why": "most imported: 8510 importing modules, required by 25 of the seed graph", "go": "1.21", "zip_bytes": 482384, "importers": 8510}
+{"module": "github.com/dundee/gdu/v5", "version": "v5.39.0", "why": "kind: cli", "go": "1.26.0", "zip_bytes": 784826}
+{"module": "github.com/rs/xid", "version": "v1.6.0", "why": "most imported: 3717 importing modules, required by 12 of the seed graph", "go": "1.16", "zip_bytes": 16953, "importers": 3717}
+{"module": "github.com/zeebo/blake3", "version": "v0.2.4", "why": "most imported: 456 importing modules, required by 7 of the seed graph", "go": "1.18", "zip_bytes": 111107, "importers": 456}
+{"module": "go.etcd.io/etcd/v3", "version": "v3.7.4", "why": "kind: database", "go": "1.26.0", "zip_bytes": 3895020}
+{"module": "github.com/fxamacker/cbor/v2", "version": "v2.10.0", "why": "most imported: 1207 importing modules, required by 55 of the seed graph", "go": "1.24", "zip_bytes": 250038, "importers": 1207}
+{"module": "github.com/moby/sys/userns", "version": "v0.2.1", "why": "most imported: 80 importing modules, required by 19 of the seed graph", "go": "1.21", "zip_bytes": 7815, "importers": 80}
+{"module": "github.com/spaolacci/murmur3", "version": "v1.1.0", "why": "kind: assembly", "go": "", "zip_bytes": 9830}
+{"module": "github.com/metallb/metallb", "version": "v0.16.2", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 1588531}
+{"module": "github.com/minio/minio-go/v7", "version": "v7.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 395538, "importers": 3544}
+{"module": "github.com/wagoodman/dive", "version": "v0.13.1", "why": "kind: cli", "go": "1.24", "zip_bytes": 6032567}
+{"module": "github.com/memcachier/mc", "version": "v2.0.1+incompatible", "why": "kind: database", "go": "", "zip_bytes": 26507}
+{"module": "github.com/kubevela/kubevela", "version": "v1.11.2", "why": "kind: k8s", "go": "1.23.8", "zip_bytes": 8724471}
+{"module": "github.com/redis/go-redis/v9", "version": "v9.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.17", "zip_bytes": 182539, "importers": 16692}
+{"module": "golang.org/x/xerrors", "version": "v0.0.0-20240903120638-7835f813f4da", "why": "most imported: 2577 importing modules, required by 27 of the seed graph", "go": "1.18", "zip_bytes": 21783, "importers": 2577}
+{"module": "k8s.io/component-base", "version": "v0.37.2", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 379671, "importers": 2}
+{"module": "github.com/supranational/blst", "version": "v0.3.17", "why": "kind: crypto", "go": "1.11", "zip_bytes": 755268}
+{"module": "github.com/go-errors/errors", "version": "v1.5.1", "why": "most imported: 1490 importing modules, required by 18 of the seed graph", "go": "1.14", "zip_bytes": 15069, "importers": 1490}
+{"module": "github.com/jgautheron/goconst", "version": "v1.11.0", "why": "most imported: 64 importing modules, required by 6 of the seed graph", "go": "1.23", "zip_bytes": 60198, "importers": 64}
+{"module": "github.com/go-openapi/swag/jsonutils", "version": "v0.29.2", "why": "most imported: 51 importing modules, required by 54 of the seed graph", "go": "1.26.0", "zip_bytes": 47968, "importers": 51}
+{"module": "github.com/go-openapi/analysis", "version": "v1.0.2", "why": "most imported: 110 importing modules, required by 22 of the seed graph", "go": "1.26.0", "zip_bytes": 328405, "importers": 110}
+{"module": "github.com/microsoft/kiota-http-go", "version": "v1.7.0", "why": "most imported: 53 importing modules, required by 7 of the seed graph", "go": "1.26.0", "zip_bytes": 88432, "importers": 53}
+{"module": "github.com/mikefarah/yq/v4", "version": "v4.54.3", "why": "kind: cli", "go": "1.26.0", "zip_bytes": 638273}
+{"module": "github.com/hashicorp/go-cleanhttp", "version": "v0.5.2", "why": "most imported: 1804 importing modules, required by 80 of the seed graph", "go": "1.13", "zip_bytes": 9586, "importers": 1804}
+{"module": "github.com/bgentry/speakeasy", "version": "v0.2.0", "why": "most imported: 532 importing modules, required by 16 of the seed graph", "go": "", "zip_bytes": 9316, "importers": 532}
+{"module": "github.com/go-openapi/errors", "version": "v0.22.9", "why": "most imported: 2328 importing modules, required by 26 of the seed graph", "go": "1.26.0", "zip_bytes": 45330, "importers": 2328}
+{"module": "github.com/golang/glog", "version": "v1.2.5", "why": "most imported: 9269 importing modules, required by 7 of the seed graph", "go": "1.19", "zip_bytes": 47992, "importers": 9269}
+{"module": "github.com/sirupsen/logrus", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 12138, "importers": 69229}
+{"module": "github.com/golang/protobuf", "version": "v1.5.4", "why": "kind: generated", "go": "1.17", "zip_bytes": 208060}
+{"module": "github.com/spf13/viper", "version": "v1.21.0", "why": "most imported: 65655 importing modules, required by 23 of the seed graph", "go": "1.23.0", "zip_bytes": 119764, "importers": 65655}
+{"module": "gopkg.in/yaml.v2", "version": "v2.4.0", "why": "most imported: 43006 importing modules, required by 80 of the seed graph", "go": "1.15", "zip_bytes": 81183, "importers": 43006}
+{"module": "github.com/Azure/go-autorest/autorest", "version": "v0.11.30", "why": "most imported: 2293 importing modules, required by 15 of the seed graph", "go": "1.15", "zip_bytes": 114878, "importers": 2293}
+{"module": "github.com/tetratelabs/wazero", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.18", "zip_bytes": 6973423, "importers": 1070}
+{"module": "github.com/pkg/browser", "version": "v0.0.0-20240102092130-5ac0b6a4141c", "why": "most imported: 2252 importing modules, required by 58 of the seed graph", "go": "1.14", "zip_bytes": 7927, "importers": 2252}
+{"module": "github.com/uudashr/gocognit", "version": "v1.3.0", "why": "most imported: 46 importing modules, required by 6 of the seed graph", "go": "1.24.0", "zip_bytes": 31144, "importers": 46}
+{"module": "github.com/quic-go/qpack", "version": "v0.6.0", "why": "most imported: 104 importing modules, required by 7 of the seed graph", "go": "1.24", "zip_bytes": 48205, "importers": 104}
+{"module": "github.com/go-swagger/go-swagger", "version": "v0.36.8", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 3649690}
+{"module": "github.com/gabriel-vasile/mimetype", "version": "v1.4.16", "why": "most imported: 1554 importing modules, required by 14 of the seed graph", "go": "1.24", "zip_bytes": 930365, "importers": 1554}
+{"module": "github.com/go-ole/go-ole", "version": "v1.3.0", "why": "most imported: 659 importing modules, required by 36 of the seed graph", "go": "1.12", "zip_bytes": 83920, "importers": 659}
+{"module": "gopkg.in/yaml.v3", "version": "v3.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 104597, "importers": 42641}
+{"module": "github.com/xtaci/kcp-go", "version": "v4.3.4+incompatible", "why": "kind: buildtag", "go": "", "zip_bytes": 81168}
+{"module": "github.com/ogen-go/ogen", "version": "v1.25.0", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 3940310}
+{"module": "github.com/chzyer/readline", "version": "v1.5.1", "why": "most imported: 2291 importing modules, required by 9 of the seed graph", "go": "1.15", "zip_bytes": 55151, "importers": 2291}
+{"module": "github.com/bazil/fuse", "version": "v0.0.0-20230120002735-62a210ff1fd5", "why": "kind: buildtag", "go": "1.19", "zip_bytes": 165101}
+{"module": "github.com/charmbracelet/bubbletea", "version": "v1.3.10", "why": "most imported: 11886 importing modules, required by 6 of the seed graph", "go": "1.24.0", "zip_bytes": 78208, "importers": 11886}
+{"module": "github.com/posener/complete", "version": "v1.2.3", "why": "most imported: 331 importing modules, required by 16 of the seed graph", "go": "1.13", "zip_bytes": 33879, "importers": 331}
+{"module": "gvisor.dev/gvisor", "version": "v0.0.0-20261121110941-eb263e1f414d", "why": "kind: buildtag", "go": "1.27.3", "zip_bytes": 50599027}
+{"module": "github.com/labstack/gommon", "version": "v0.5.0", "why": "kind: web", "go": "1.23.0", "zip_bytes": 22085}
+{"module": "github.com/VictoriaMetrics/VictoriaMetrics", "version": "v1.156.0", "why": "kind: database", "go": "1.27.3", "zip_bytes": 32498760}
+{"module": "github.com/patrickmn/go-cache", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 14321, "importers": 5729}
+{"module": "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common", "version": "v1.0.173", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.14", "zip_bytes": 15590, "importers": 1015}
+{"module": "github.com/go-git/go-git/v5", "version": "v5.19.3", "why": "most imported: 5162 importing modules, required by 8 of the seed graph", "go": "1.26.0", "zip_bytes": 891038, "importers": 5162}
+{"module": "go.opentelemetry.io/collector/consumer", "version": "v0.65.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.18", "zip_bytes": 33577, "importers": 1317}
+{"module": "github.com/xeipuuv/gojsonschema", "version": "v1.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 135372, "importers": 2420}
+{"module": "github.com/moznion/go-sqletch", "version": "v0.0.0-20260819135723-0ce464a8996c", "why": "age stratum: go 1.27rc3", "go": "1.27rc3", "zip_bytes": 16043188}
+{"module": "github.com/hajimehoshi/oto/v3", "version": "v3.5.1", "why": "kind: cgo", "go": "1.25.0", "zip_bytes": 341479}
+{"module": "github.com/mr-tron/base58", "version": "v1.3.0", "why": "kind: crypto", "go": "1.11", "zip_bytes": 16727}
+{"module": "github.com/strimzi/strimzi-kafka-operator", "version": "v0.2.0-rc1", "why": "kind: k8s", "go": "", "zip_bytes": 739046}
+{"module": "github.com/cenkalti/backoff", "version": "v2.2.1+incompatible", "why": "most imported: 2670 importing modules, required by 7 of the seed graph", "go": "", "zip_bytes": 14190, "importers": 2670}
+{"module": "github.com/maxbrunsfeld/counterfeiter/v6", "version": "v6.14.0", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 177123}
+{"module": "github.com/cli/cli/v2", "version": "v2.105.0", "why": "kind: cli", "go": "1.27.0", "zip_bytes": 16666611}
+{"module": "github.com/dchest/siphash", "version": "v1.2.3", "why": "kind: assembly", "go": "1.16", "zip_bytes": 20098}
+{"module": "github.com/coder/websocket", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 28396, "importers": 2102}
+{"module": "github.com/traefik/traefik/v3", "version": "v3.7.19", "why": "kind: k8s", "go": "1.27.0", "zip_bytes": 15412818}
+{"module": "github.com/dimchansky/utfbom", "version": "v1.2.0", "why": "most imported: 147 importing modules, required by 9 of the seed graph", "go": "1.19", "zip_bytes": 16313, "importers": 147}
+{"module": "github.com/kyverno/kyverno", "version": "v1.20.0", "why": "kind: k8s", "go": "1.27.3", "zip_bytes": 8900122}
+{"module": "github.com/Azure/azure-sdk-for-go/sdk/azidentity", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.13", "zip_bytes": 60363, "importers": 1806}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp", "version": "v0.23.0", "why": "most imported: 653 importing modules, required by 8 of the seed graph", "go": "1.26.0", "zip_bytes": 69009, "importers": 653}
+{"module": "github.com/charmbracelet/x/ansi", "version": "v0.11.10", "why": "most imported: 2563 importing modules, required by 21 of the seed graph", "go": "1.24.2", "zip_bytes": 178325, "importers": 2563}
+{"module": "github.com/muesli/cancelreader", "version": "v0.2.2", "why": "most imported: 119 importing modules, required by 18 of the seed graph", "go": "1.17", "zip_bytes": 17969, "importers": 119}
+{"module": "github.com/kelindar/simd", "version": "v1.2.0", "why": "kind: assembly", "go": "1.18", "zip_bytes": 97582}
+{"module": "github.com/magiconair/properties", "version": "v1.18.13", "why": "most imported: 842 importing modules, required by 16 of the seed graph", "go": "1.19", "zip_bytes": 40608, "importers": 842}
+{"module": "github.com/hashicorp/go-multierror", "version": "v1.1.1", "why": "most imported: 5782 importing modules, required by 76 of the seed graph", "go": "1.13", "zip_bytes": 19419, "importers": 5782}
+{"module": "github.com/zeromicro/go-zero", "version": "v1.11.0", "why": "kind: web", "go": "1.25.0", "zip_bytes": 848549}
+{"module": "github.com/tjfoc/gmsm", "version": "v1.4.1", "why": "kind: crypto", "go": "1.14", "zip_bytes": 287473}
+{"module": "github.com/tklauser/go-sysconf", "version": "v0.4.0", "why": "most imported: 193 importing modules, required by 33 of the seed graph", "go": "1.25.0", "zip_bytes": 95745, "importers": 193}
+{"module": "go.opentelemetry.io/otel/sdk/log", "version": "v0.3.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.21", "zip_bytes": 50143, "importers": 1291}
+{"module": "github.com/goreleaser/goreleaser/v2", "version": "v2.20.3", "why": "kind: cli", "go": "1.27.4", "zip_bytes": 1285509}
+{"module": "sigs.k8s.io/kubebuilder/v4", "version": "v4.16.0", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 1895067}
+{"module": "github.com/mitchellh/mapstructure", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 23571, "importers": 11937}
+{"module": "github.com/gocql/gocql", "version": "v1.7.0", "why": "kind: database", "go": "1.13", "zip_bytes": 335938}
+{"module": "github.com/fatih/color", "version": "v1.19.0", "why": "most imported: 23908 importing modules, required by 122 of the seed graph", "go": "1.25.0", "zip_bytes": 15646, "importers": 23908}
+{"module": "github.com/go-macaron/macaron", "version": "v1.5.1", "why": "kind: web", "go": "1.24", "zip_bytes": 151458}
+{"module": "github.com/quasilyte/go-ruleguard/dsl", "version": "v0.3.23", "why": "most imported: 100 importing modules, required by 9 of the seed graph", "go": "1.15", "zip_bytes": 9740, "importers": 100}
+{"module": "github.com/fatih/color", "version": "v0.2.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 9085, "importers": 23908}
+{"module": "github.com/prometheus/otlptranslator", "version": "v1.0.0", "why": "most imported: 61 importing modules, required by 11 of the seed graph", "go": "1.23.0", "zip_bytes": 33425, "importers": 61}
+{"module": "k8s.io/kube-openapi", "version": "v0.0.0-20261104182252-5bee61fc5225", "why": "kind: k8s", "go": "1.27.0", "zip_bytes": 2002321}
+{"module": "github.com/cilium/ebpf", "version": "v0.22.0", "why": "most imported: 791 importing modules, required by 10 of the seed graph", "go": "1.25.0", "zip_bytes": 2633132, "importers": 791}
+{"module": "github.com/natefinch/atomic", "version": "v1.0.1", "why": "most imported: 161 importing modules, required by 7 of the seed graph", "go": "1.12", "zip_bytes": 4983, "importers": 161}
+{"module": "gomodules.xyz/jsonpatch/v2", "version": "v2.5.0", "why": "most imported: 177 importing modules, required by 9 of the seed graph", "go": "1.20", "zip_bytes": 13242, "importers": 177}
+{"module": "filippo.io/mkcert", "version": "v1.4.4", "why": "kind: crypto", "go": "1.18", "zip_bytes": 23867}
+{"module": "github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources", "version": "v1.2.0", "why": "most imported: 315 importing modules, required by 10 of the seed graph", "go": "1.18", "zip_bytes": 118788, "importers": 315}
+{"module": "github.com/charmbracelet/x/term", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.18", "zip_bytes": 9096, "importers": 975}
+{"module": "github.com/containerd/continuity", "version": "v0.5.0", "why": "most imported: 83 importing modules, required by 10 of the seed graph", "go": "1.21", "zip_bytes": 152566, "importers": 83}
+{"module": "go.opentelemetry.io/collector/consumer/xconsumer", "version": "v0.165.0", "why": "most imported: 54 importing modules, required by 7 of the seed graph", "go": "1.26.0", "zip_bytes": 8948, "importers": 54}
+{"module": "github.com/shopspring/decimal", "version": "v1.6.0", "why": "most imported: 7120 importing modules, required by 36 of the seed graph", "go": "1.10", "zip_bytes": 84746, "importers": 7120}
+{"module": "github.com/tmthrgd/go-hex", "version": "v0.0.0-20190904060850-447a3041c3bc", "why": "kind: assembly", "go": "", "zip_bytes": 13712}
+{"module": "go.uber.org/goleak", "version": "v1.3.0", "why": "most imported: 172 importing modules, required by 45 of the seed graph", "go": "1.20", "zip_bytes": 37573, "importers": 172}
+{"module": "github.com/spf13/afero", "version": "v1.15.0", "why": "most imported: 3985 importing modules, required by 40 of the seed graph", "go": "1.23.0", "zip_bytes": 90220, "importers": 3985}
+{"module": "github.com/zalando/postgres-operator", "version": "v1.15.0", "why": "kind: k8s", "go": "1.25.3", "zip_bytes": 4520290}
+{"module": "github.com/charmbracelet/lipgloss", "version": "v1.1.0", "why": "most imported: 12752 importing modules, required by 8 of the seed graph", "go": "1.18", "zip_bytes": 118462, "importers": 12752}
+{"module": "github.com/dave/jennifer", "version": "v1.7.1", "why": "kind: generated", "go": "1.20", "zip_bytes": 57334}
+{"module": "github.com/containerd/log", "version": "v0.2.0", "why": "most imported: 215 importing modules, required by 21 of the seed graph", "go": "1.23", "zip_bytes": 17720, "importers": 215}
+{"module": "gopkg.in/ini.v1", "version": "v1.68.0", "why": "most imported: 4338 importing modules, required by 36 of the seed graph", "go": "1.13", "zip_bytes": 84490, "importers": 4338}
+{"module": "go.opentelemetry.io/otel/exporters/prometheus", "version": "v0.69.0", "why": "most imported: 1262 importing modules, required by 9 of the seed graph", "go": "1.26.0", "zip_bytes": 71400, "importers": 1262}
+{"module": "github.com/mattn/go-colorable", "version": "v0.0.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 7193, "importers": 5605}
+{"module": "github.com/jaypipes/ghw", "version": "v0.27.0", "why": "kind: buildtag", "go": "1.21", "zip_bytes": 730728}
+{"module": "shylinux.com/x/golang-story/src/project/server/infrastructure/tests", "version": "v0.5.6", "why": "age stratum: go 1.11", "go": "1.11", "zip_bytes": 8057488}
+{"module": "github.com/gotk3/gotk3", "version": "v0.6.4", "why": "kind: cgo", "go": "1.14", "zip_bytes": 412553}
+{"module": "mvdan.cc/sh/v3", "version": "v3.14.1", "why": "kind: cli", "go": "1.26.0", "zip_bytes": 347003}
+{"module": "github.com/dgryski/go-bits", "version": "v0.0.0-20180113010104-bd8a69a71dc2", "why": "kind: assembly", "go": "", "zip_bytes": 5421}
+{"module": "github.com/mgutz/ansi", "version": "v0.0.0-20200706080929-d51e80ef957d", "why": "most imported: 1455 importing modules, required by 8 of the seed graph", "go": "", "zip_bytes": 7713, "importers": 1455}
+{"module": "k8s.io/apimachinery", "version": "v0.37.2", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 1271121, "importers": 5}
+{"module": "github.com/jackc/pgpassfile", "version": "v1.0.0", "why": "most imported: 46 importing modules, required by 30 of the seed graph", "go": "1.12", "zip_bytes": 4375, "importers": 46}
+{"module": "github.com/cenkalti/backoff/v5", "version": "v5.0.3", "why": "most imported: 415 importing modules, required by 48 of the seed graph", "go": "1.23", "zip_bytes": 15764, "importers": 415}
+{"module": "github.com/aws/aws-sdk-go-v2/service/kms", "version": "v1.63.0", "why": "most imported: 618 importing modules, required by 12 of the seed graph", "go": "1.24", "zip_bytes": 426845, "importers": 618}
+{"module": "go.opentelemetry.io/collector/pdata/pprofile", "version": "v0.165.0", "why": "most imported: 85 importing modules, required by 14 of the seed graph", "go": "1.26.0", "zip_bytes": 173009, "importers": 85}
+{"module": "github.com/tink-crypto/tink-go/v2", "version": "v2.9.0", "why": "kind: crypto", "go": "1.25.0", "zip_bytes": 5329292}
+{"module": "cloud.google.com/go/auth", "version": "v0.24.4", "why": "most imported: 83 importing modules, required by 88 of the seed graph", "go": "1.26.0", "zip_bytes": 388175, "importers": 83}
+{"module": "github.com/microsoft/kiota-serialization-text-go", "version": "v1.1.8", "why": "most imported: 59 importing modules, required by 6 of the seed graph", "go": "1.26.0", "zip_bytes": 40005, "importers": 59}
+{"module": "github.com/emmansun/gmsm", "version": "v0.45.4", "why": "kind: crypto", "go": "1.26.0", "zip_bytes": 3965663}
+{"module": "github.com/grpc-ecosystem/grpc-gateway/v2", "version": "v2.34.0", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 832258}
+{"module": "github.com/dustin/go-humanize", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 26356, "importers": 8540}
+{"module": "github.com/mattn/go-shellwords", "version": "v1.0.17", "why": "kind: cgo", "go": "1.13", "zip_bytes": 17694}
+{"module": "github.com/prometheus-operator/prometheus-operator", "version": "v0.95.2", "why": "kind: k8s", "go": "1.26.10", "zip_bytes": 4741895}
+{"module": "github.com/samber/lo", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.18", "zip_bytes": 18710, "importers": 5011}
+{"module": "github.com/fluxcd/source-controller", "version": "v1.10.2", "why": "kind: k8s", "go": "1.27.0", "zip_bytes": 895309}
+{"module": "github.com/viterin/vek", "version": "v0.4.3", "why": "kind: assembly", "go": "1.19", "zip_bytes": 82083}
+{"module": "github.com/hashicorp/golang-lru/v2", "version": "v2.0.7", "why": "most imported: 1365 importing modules, required by 29 of the seed graph", "go": "1.18", "zip_bytes": 29453, "importers": 1365}
+{"module": "github.com/hashicorp/go-immutable-radix/v2", "version": "v2.1.0", "why": "most imported: 63 importing modules, required by 8 of the seed graph", "go": "1.18", "zip_bytes": 36732, "importers": 63}
+{"module": "github.com/lib/pq", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 109027, "importers": 47675}
+{"module": "github.com/hashicorp/errwrap", "version": "v1.1.0", "why": "most imported: 852 importing modules, required by 76 of the seed graph", "go": "", "zip_bytes": 9497, "importers": 852}
+{"module": "github.com/dolthub/go-mysql-server", "version": "v0.20.0", "why": "kind: database", "go": "1.23.3", "zip_bytes": 39034175}
+{"module": "github.com/go-openapi/loads", "version": "v0.25.4", "why": "most imported: 1277 importing modules, required by 21 of the seed graph", "go": "1.26.0", "zip_bytes": 189153, "importers": 1277}
+{"module": "github.com/mattn/go-xmlrpc", "version": "v0.0.1", "why": "age stratum: go 1.10", "go": "1.10", "zip_bytes": 6484}
+{"module": "github.com/go-sql-driver/mysql", "version": "v1.5.1-0.20200529085006-d2e52fca0b65", "why": "age stratum: go 1.10", "go": "1.10", "zip_bytes": 118545}
+{"module": "github.com/Azure/go-autorest/autorest/azure/auth", "version": "v0.5.13", "why": "most imported: 1006 importing modules, required by 7 of the seed graph", "go": "1.15", "zip_bytes": 20740, "importers": 1006}
+{"module": "github.com/Azure/go-autorest/autorest/azure/cli", "version": "v0.4.7", "why": "most imported: 138 importing modules, required by 8 of the seed graph", "go": "1.15", "zip_bytes": 12498, "importers": 138}
+{"module": "github.com/quic-go/quic-go", "version": "v0.65.0", "why": "most imported: 1233 importing modules, required by 8 of the seed graph", "go": "1.26.0", "zip_bytes": 1064664, "importers": 1233}
+{"module": "github.com/minio/sha256-simd", "version": "v1.0.1", "why": "kind: assembly", "go": "1.17", "zip_bytes": 64168}
+{"module": "github.com/rcrowley/go-metrics", "version": "v0.0.0-20250401214520-65e299d6c5c9", "why": "most imported: 3744 importing modules, required by 10 of the seed graph", "go": "", "zip_bytes": 59029, "importers": 3744}
+{"module": "github.com/eh-steve/goloader", "version": "v0.0.0-20220927112338-7bfa72f95ac3", "why": "age stratum: go 1.8", "go": "1.8", "zip_bytes": 83106}
+{"module": "github.com/gen2brain/malgo", "version": "v0.11.28", "why": "kind: cgo", "go": "1.21", "zip_bytes": 725976}
+{"module": "sigs.k8s.io/randfill", "version": "v1.0.0", "why": "most imported: 54 importing modules, required by 49 of the seed graph", "go": "1.18", "zip_bytes": 26386, "importers": 54}
+{"module": "github.com/go-git/go-billy/v5", "version": "v5.9.2", "why": "most imported: 592 importing modules, required by 11 of the seed graph", "go": "1.25.0", "zip_bytes": 75232, "importers": 592}
+{"module": "github.com/doug-martin/goqu/v9", "version": "v9.27.0", "why": "kind: database", "go": "1.26.0", "zip_bytes": 381563}
+{"module": "github.com/quic-go/quic-go", "version": "v0.5.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 369354, "importers": 1233}
+{"module": "github.com/gorilla/websocket", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 47667, "importers": 36405}
+{"module": "github.com/mitchellh/mapstructure", "version": "v1.5.0", "why": "most imported: 11937 importing modules, required by 77 of the seed graph", "go": "1.14", "zip_bytes": 35272, "importers": 11937}
+{"module": "github.com/onsi/gomega", "version": "v1.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 131046, "importers": 4451}
+{"module": "github.com/oapi-codegen/oapi-codegen/v2", "version": "v2.9.0", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 660077}
+{"module": "k8s.io/code-generator", "version": "v0.37.2", "why": "most imported: 138 importing modules, required by 10 of the seed graph", "go": "1.26.0", "zip_bytes": 1109132, "importers": 138}
+{"module": "github.com/hashicorp/go-retryablehttp", "version": "v0.7.8", "why": "most imported: 2589 importing modules, required by 61 of the seed graph", "go": "1.23", "zip_bytes": 33384, "importers": 2589}
+{"module": "github.com/cyphar/filepath-securejoin", "version": "v0.7.0", "why": "most imported: 552 importing modules, required by 23 of the seed graph", "go": "1.18", "zip_bytes": 141080, "importers": 552}
+{"module": "github.com/hashicorp/golang-lru", "version": "v1.0.2", "why": "most imported: 4342 importing modules, required by 47 of the seed graph", "go": "1.12", "zip_bytes": 21801, "importers": 4342}
+{"module": "github.com/monochromegane/go-gitignore", "version": "v0.0.0-20200626010858-205db1a8cc00", "why": "most imported: 84 importing modules, required by 12 of the seed graph", "go": "", "zip_bytes": 9064, "importers": 84}
+{"module": "github.com/go-openapi/runtime", "version": "v0.9.17", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.13", "zip_bytes": 194013, "importers": 2343}
+{"module": "github.com/aws/smithy-go", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.14", "zip_bytes": 314076, "importers": 2792}
+{"module": "github.com/gokcehan/lf", "version": "v0.0.0-20261119225106-8b8780299a83", "why": "kind: cli", "go": "1.26.0", "zip_bytes": 246848}
+{"module": "github.com/rs/cors", "version": "v1.3.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 16362, "importers": 9469}
+{"module": "github.com/Azure/go-autorest/autorest/adal", "version": "v0.9.24", "why": "most imported: 1395 importing modules, required by 17 of the seed graph", "go": "1.15", "zip_bytes": 51225, "importers": 1395}
+{"module": "github.com/open-policy-agent/gatekeeper/v3", "version": "v3.23.1", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 11220212}
+{"module": "github.com/cockroachdb/apd/v3", "version": "v3.2.3", "why": "most imported: 122 importing modules, required by 6 of the seed graph", "go": "1.17", "zip_bytes": 360268, "importers": 122}
+{"module": "go.uber.org/atomic", "version": "v1.12.0", "why": "most imported: 3006 importing modules, required by 58 of the seed graph", "go": "1.18", "zip_bytes": 78855, "importers": 3006}
+{"module": "github.com/nats-io/nkeys", "version": "v0.4.17", "why": "most imported: 282 importing modules, required by 7 of the seed graph", "go": "1.25.0", "zip_bytes": 41423, "importers": 282}
+{"module": "go.yaml.in/yaml/v4", "version": "v4.0.0", "why": "most imported: 541 importing modules, required by 7 of the seed graph", "go": "1.18", "zip_bytes": 680219, "importers": 541}
+{"module": "github.com/xlab/treeprint", "version": "v1.2.0", "why": "most imported: 390 importing modules, required by 16 of the seed graph", "go": "1.13", "zip_bytes": 11028, "importers": 390}
+{"module": "github.com/modern-go/reflect2", "version": "v1.0.2", "why": "most imported: 664 importing modules, required by 100 of the seed graph", "go": "1.12", "zip_bytes": 25186, "importers": 664}
+{"module": "github.com/containerd/typeurl/v2", "version": "v2.3.0", "why": "most imported: 159 importing modules, required by 8 of the seed graph", "go": "1.21", "zip_bytes": 13852, "importers": 159}
+{"module": "github.com/microsoft/go-winio", "version": "v0.6.4", "why": "kind: buildtag", "go": "1.26.0", "zip_bytes": 166813}
+{"module": "github.com/go-openapi/strfmt", "version": "v0.27.4", "why": "most imported: 3100 importing modules, required by 25 of the seed graph", "go": "1.26.0", "zip_bytes": 141321, "importers": 3100}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc", "version": "v0.21.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 24181, "importers": 1848}
+{"module": "github.com/spf13/cobra", "version": "v0.0.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 140262, "importers": 99323}
+{"module": "google.golang.org/grpc", "version": "v1.85.0", "why": "most imported: 87092 importing modules, required by 219 of the seed graph", "go": "1.26.0", "zip_bytes": 3165341, "importers": 87092}
+{"module": "github.com/aws/aws-sdk-go-v2/service/s3", "version": "v1.116.0", "why": "most imported: 6357 importing modules, required by 19 of the seed graph", "go": "1.24", "zip_bytes": 889031, "importers": 6357}
+{"module": "github.com/google/go-github/v66", "version": "v66.0.0", "why": "kind: generated", "go": "1.21", "zip_bytes": 935984}
+{"module": "github.com/miekg/dns", "version": "v1.1.73", "why": "most imported: 8877 importing modules, required by 31 of the seed graph", "go": "1.25.0", "zip_bytes": 265362, "importers": 8877}
+{"module": "github.com/microsoft/kiota-abstractions-go", "version": "v1.12.2", "why": "most imported: 130 importing modules, required by 13 of the seed graph", "go": "1.26.0", "zip_bytes": 118324, "importers": 130}
+{"module": "github.com/mattn/go-ieproxy", "version": "v0.0.12", "why": "kind: cgo", "go": "1.17", "zip_bytes": 23822}
+{"module": "github.com/minio/highwayhash", "version": "v1.0.4", "why": "kind: assembly", "go": "1.15", "zip_bytes": 33713}
+{"module": "github.com/campoy/jsonenums", "version": "v0.0.0-20201009151607-0f0230183423", "why": "kind: generated", "go": "", "zip_bytes": 20333}
+{"module": "github.com/cespare/xxhash/v2", "version": "v2.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 12886, "importers": 1560}
+{"module": "go.etcd.io/bbolt", "version": "v1.5.0", "why": "most imported: 4250 importing modules, required by 23 of the seed graph", "go": "1.25.0", "zip_bytes": 255081, "importers": 4250}
+{"module": "github.com/subosito/gotenv", "version": "v1.6.0", "why": "most imported: 832 importing modules, required by 21 of the seed graph", "go": "1.18", "zip_bytes": 17070, "importers": 832}
+{"module": "github.com/rook/rook", "version": "v1.21.2", "why": "kind: k8s", "go": "1.26.4", "zip_bytes": 4240802}
+{"module": "github.com/xo/terminfo", "version": "v1.3.1", "why": "most imported: 52 importing modules, required by 22 of the seed graph", "go": "1.25", "zip_bytes": 124379, "importers": 52}
+{"module": "github.com/go-martini/martini", "version": "v0.0.0-20170121215854-22fa46961aab", "why": "kind: web", "go": "", "zip_bytes": 93913}
+{"module": "github.com/cockroachdb/pebble", "version": "v1.1.5", "why": "kind: database", "go": "1.20", "zip_bytes": 5325884}
+{"module": "github.com/hashicorp/yamux", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 30689, "importers": 1194}
+{"module": "github.com/sony/gobreaker/v2", "version": "v2.4.0", "why": "most imported: 210 importing modules, required by 8 of the seed graph", "go": "1.22.0", "zip_bytes": 18526, "importers": 210}
+{"module": "github.com/ethereum/go-ethereum", "version": "v1.17.10", "why": "kind: crypto", "go": "1.25.0", "zip_bytes": 24356549}
+{"module": "github.com/argoproj/argo-workflows/v3", "version": "v3.7.18", "why": "kind: k8s", "go": "1.25.7", "zip_bytes": 10106110}
+{"module": "github.com/Azure/go-autorest/autorest/adal", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 41507, "importers": 1395}
+{"module": "github.com/samber/lo", "version": "v1.53.0", "why": "most imported: 5011 importing modules, required by 8 of the seed graph", "go": "1.18", "zip_bytes": 126677, "importers": 5011}
+{"module": "github.com/hashicorp/golang-lru/v2", "version": "v2.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.18", "zip_bytes": 24612, "importers": 1365}
+{"module": "github.com/bits-and-blooms/bitset", "version": "v1.30.0", "why": "kind: assembly", "go": "1.16", "zip_bytes": 141208}
+{"module": "github.com/oklog/ulid/v2", "version": "v2.1.2", "why": "most imported: 1903 importing modules, required by 22 of the seed graph", "go": "1.15", "zip_bytes": 24351, "importers": 1903}
+{"module": "google.golang.org/appengine", "version": "v1.6.8", "why": "most imported: 1776 importing modules, required by 22 of the seed graph", "go": "1.11", "zip_bytes": 423191, "importers": 1776}
+{"module": "github.com/pierrec/lz4/v4", "version": "v4.1.34", "why": "most imported: 824 importing modules, required by 24 of the seed graph", "go": "1.22", "zip_bytes": 41788357, "importers": 824}
+{"module": "charm.land/lipgloss/v2", "version": "v2.1.1", "why": "most imported: 2704 importing modules, required by 8 of the seed graph", "go": "1.26.0", "zip_bytes": 221247, "importers": 2704}
+{"module": "github.com/bits-and-blooms/bloom/v3", "version": "v3.7.2", "why": "kind: assembly", "go": "1.16", "zip_bytes": 36117}
+{"module": "github.com/ProtonMail/go-crypto", "version": "v1.5.2", "why": "kind: crypto", "go": "1.23.0", "zip_bytes": 1092214}
+{"module": "github.com/robfig/cron/v3", "version": "v3.0.1", "why": "most imported: 6557 importing modules, required by 19 of the seed graph", "go": "1.12", "zip_bytes": 32161, "importers": 6557}
+{"module": "go.opentelemetry.io/collector/consumer", "version": "v1.71.0", "why": "most imported: 1317 importing modules, required by 9 of the seed graph", "go": "1.26.0", "zip_bytes": 14522, "importers": 1317}
+{"module": "github.com/btcsuite/btcd/btcec/v2", "version": "v2.5.1", "why": "kind: crypto", "go": "1.26.10", "zip_bytes": 127903}
+{"module": "github.com/containers/image/v5", "version": "v5.36.2", "why": "kind: cgo", "go": "1.23.3", "zip_bytes": 1080071}
+{"module": "github.com/labstack/echo/v4", "version": "v4.16.6", "why": "kind: web", "go": "1.26.0", "zip_bytes": 547871}
+{"module": "github.com/ettle/strcase", "version": "v0.2.0", "why": "most imported: 230 importing modules, required by 9 of the seed graph", "go": "1.12", "zip_bytes": 28153, "importers": 230}
+{"module": "github.com/andybalholm/brotli", "version": "v1.3.0", "why": "most imported: 1810 importing modules, required by 12 of the seed graph", "go": "1.22", "zip_bytes": 1954808, "importers": 1810}
+{"module": "github.com/docker/go-units", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 8192, "importers": 2856}
+{"module": "k8s.io/api", "version": "v0.37.2", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 5557970, "importers": 7}
+{"module": "github.com/jesseduffield/lazygit", "version": "v0.66.3", "why": "kind: cli", "go": "1.26.0", "zip_bytes": 2488442}
+{"module": "github.com/sourcegraph/conc", "version": "v0.3.0", "why": "most imported: 139 importing modules, required by 11 of the seed graph", "go": "1.19", "zip_bytes": 38489, "importers": 139}
+{"module": "github.com/microsoft/kiota-serialization-json-go", "version": "v1.1.5", "why": "most imported: 66 importing modules, required by 8 of the seed graph", "go": "1.25.0", "zip_bytes": 68068, "importers": 66}
+{"module": "github.com/blang/semver/v4", "version": "v4.0.0", "why": "most imported: 782 importing modules, required by 34 of the seed graph", "go": "1.14", "zip_bytes": 17076, "importers": 782}
+{"module": "github.com/jackc/pgx/v5", "version": "v5.13.0", "why": "most imported: 12108 importing modules, required by 24 of the seed graph", "go": "1.25.0", "zip_bytes": 819704, "importers": 12108}
+{"module": "github.com/jellydator/ttlcache/v3", "version": "v3.4.1", "why": "most imported: 501 importing modules, required by 12 of the seed graph", "go": "1.23.0", "zip_bytes": 26886, "importers": 501}
+{"module": "github.com/vmware-tanzu/velero", "version": "v1.18.4", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 41977594}
+{"module": "github.com/jackc/pgx/v4", "version": "v4.18.3", "why": "most imported: 3886 importing modules, required by 7 of the seed graph", "go": "1.17", "zip_bytes": 143849, "importers": 3886}
+{"module": "github.com/pelletier/go-toml/v2", "version": "v2.4.3", "why": "most imported: 3940 importing modules, required by 27 of the seed graph", "go": "1.21.0", "zip_bytes": 1025455, "importers": 3940}
+{"module": "go.etcd.io/raft/v3", "version": "v3.7.0", "why": "most imported: 55 importing modules, required by 9 of the seed graph", "go": "1.26", "zip_bytes": 412055, "importers": 55}
+{"module": "github.com/VividCortex/ewma", "version": "v1.2.0", "why": "most imported: 298 importing modules, required by 11 of the seed graph", "go": "1.12", "zip_bytes": 9548, "importers": 298}
+{"module": "github.com/syndtr/goleveldb", "version": "v1.0.0", "why": "kind: database", "go": "", "zip_bytes": 194781}
+{"module": "github.com/sean-/seed", "version": "v0.0.0-20170313163322-e2103e2c3529", "why": "most imported: 94 importing modules, required by 7 of the seed graph", "go": "", "zip_bytes": 4415, "importers": 94}
+{"module": "github.com/modern-go/concurrent", "version": "v0.0.0-20180306012644-bacd9c7ef1dd", "why": "most imported: 149 importing modules, required by 101 of the seed graph", "go": "", "zip_bytes": 10936, "importers": 149}
+{"module": "github.com/charmbracelet/colorprofile", "version": "v0.4.3", "why": "most imported: 491 importing modules, required by 18 of the seed graph", "go": "1.25.0", "zip_bytes": 21845, "importers": 491}
+{"module": "github.com/google/uuid", "version": "v1.6.0", "why": "most imported: 93657 importing modules, required by 277 of the seed graph", "go": "", "zip_bytes": 31981, "importers": 93657}
+{"module": "k8s.io/ingress-nginx", "version": "v0.0.0-20260319212031-dbb11b92ddb7", "why": "kind: k8s", "go": "1.26.1", "zip_bytes": 4563464}
+{"module": "github.com/rs/zerolog", "version": "v1.35.1", "why": "most imported: 18428 importing modules, required by 7 of the seed graph", "go": "1.23", "zip_bytes": 282257, "importers": 18428}
+{"module": "github.com/hashicorp/packer", "version": "v1.16.2", "why": "kind: cli", "go": "1.26.10", "zip_bytes": 1198011}
+{"module": "github.com/ogham/exa", "version": "v0.10.1", "why": "kind: cli", "go": "", "zip_bytes": 664262}
+{"module": "google.golang.org/protobuf", "version": "v1.36.12", "why": "kind: generated", "go": "1.23", "zip_bytes": 2354385}
+{"module": "github.com/cncf/xds/go", "version": "v0.0.0-20260202195803-dba9d589def2", "why": "kind: generated", "go": "1.24.6", "zip_bytes": 143789}
+{"module": "cloud.google.com/go/compute/metadata", "version": "v0.10.0", "why": "most imported: 1757 importing modules, required by 102 of the seed graph", "go": "1.26.0", "zip_bytes": 32856, "importers": 1757}
+{"module": "github.com/go-task/slim-sprig/v3", "version": "v3.0.0", "why": "most imported: 73 importing modules, required by 16 of the seed graph", "go": "1.20", "zip_bytes": 57927, "importers": 73}
+{"module": "github.com/go-openapi/spec", "version": "v1.0.1", "why": "most imported: 2813 importing modules, required by 23 of the seed graph", "go": "1.26.0", "zip_bytes": 480149, "importers": 2813}
+{"module": "github.com/digitorus/timestamp", "version": "v0.0.0-20260914073129-b4b58b92aa51", "why": "most imported: 62 importing modules, required by 8 of the seed graph", "go": "1.27", "zip_bytes": 33247, "importers": 62}
+{"module": "github.com/prometheus/tsdb", "version": "v0.10.0", "why": "kind: database", "go": "", "zip_bytes": 2454494}
+{"module": "github.com/miekg/pkcs11", "version": "v1.1.2", "why": "most imported: 651 importing modules, required by 19 of the seed graph", "go": "1.12", "zip_bytes": 74671, "importers": 651}
+{"module": "filippo.io/age", "version": "v1.3.2", "why": "kind: crypto", "go": "1.25.0", "zip_bytes": 305919}
+{"module": "github.com/gliderlabs/ssh", "version": "v0.3.8", "why": "kind: buildtag", "go": "1.17", "zip_bytes": 38336}
+{"module": "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common", "version": "v1.3.217", "why": "most imported: 1015 importing modules, required by 9 of the seed graph", "go": "1.11", "zip_bytes": 143815, "importers": 1015}
+{"module": "github.com/glebarez/go-sqlite", "version": "v1.23.0", "why": "kind: database", "go": "1.25.0", "zip_bytes": 48943}
+{"module": "github.com/urfave/cli", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 8429, "importers": 10543}
+{"module": "github.com/derailed/k9s", "version": "v0.51.0", "why": "kind: cli", "go": "1.25.8", "zip_bytes": 7538606}
+{"module": "github.com/aws/aws-sdk-go-v2/service/ec2", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 1001761, "importers": 1566}
+{"module": "software.sslmate.com/src/go-pkcs12", "version": "v0.7.4", "why": "most imported: 507 importing modules, required by 9 of the seed graph", "go": "1.19", "zip_bytes": 72366, "importers": 507}
+{"module": "github.com/gin-gonic/gin", "version": "v1.12.0", "why": "kind: web", "go": "1.25.0", "zip_bytes": 257239}
+{"module": "github.com/hexops/gotextdiff", "version": "v1.0.3", "why": "most imported: 225 importing modules, required by 11 of the seed graph", "go": "1.16", "zip_bytes": 33608, "importers": 225}
+{"module": "github.com/uptrace/bunrouter", "version": "v1.0.23", "why": "kind: web", "go": "1.22", "zip_bytes": 33133}
+{"module": "github.com/hashicorp/go-secure-stdlib/strutil", "version": "v0.1.2", "why": "most imported: 77 importing modules, required by 40 of the seed graph", "go": "1.16", "zip_bytes": 13822, "importers": 77}
+{"module": "github.com/karalabe/hid", "version": "v1.0.0", "why": "kind: cgo", "go": "1.12", "zip_bytes": 336210}
+{"module": "github.com/go-sql-driver/mysql", "version": "v1.10.2", "why": "most imported: 44141 importing modules, required by 22 of the seed graph", "go": "1.24.0", "zip_bytes": 167956, "importers": 44141}
+{"module": "github.com/opentracing/opentracing-go", "version": "v1.2.0", "why": "most imported: 7665 importing modules, required by 15 of the seed graph", "go": "1.14", "zip_bytes": 49529, "importers": 7665}
+{"module": "github.com/knative/serving", "version": "v0.51.0", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 2559534}
+{"module": "github.com/chzyer/readline", "version": "v1.5.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 54825, "importers": 2291}
+{"module": "github.com/go-sql-driver/mysql", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 38938, "importers": 44141}
+{"module": "github.com/opentracing/opentracing-go", "version": "v0.9.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 26913, "importers": 7665}
+{"module": "github.com/jessevdk/go-flags", "version": "v1.6.1", "why": "kind: cli", "go": "1.20", "zip_bytes": 78585}
+{"module": "go.opentelemetry.io/otel/exporters/prometheus", "version": "v0.21.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.15", "zip_bytes": 18641, "importers": 1262}
+{"module": "github.com/crossplane/crossplane", "version": "v1.20.14", "why": "kind: k8s", "go": "1.26.10", "zip_bytes": 16066332}
+{"module": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds", "version": "v1.20.9", "why": "most imported: 372 importing modules, required by 41 of the seed graph", "go": "1.24", "zip_bytes": 45794, "importers": 372}
+{"module": "go.opentelemetry.io/collector/component", "version": "v0.65.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.18", "zip_bytes": 68675, "importers": 1866}
+{"module": "github.com/jackc/pgx/v4", "version": "v4.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 106355, "importers": 3886}
+{"module": "github.com/jedisct1/go-minisign", "version": "v0.0.0-20260527172527-a09352b57a22", "why": "most imported: 375 importing modules, required by 9 of the seed graph", "go": "1.25.0", "zip_bytes": 11921, "importers": 375}
+{"module": "github.com/go-logr/logr", "version": "v1.4.4", "why": "most imported: 7401 importing modules, required by 241 of the seed graph", "go": "1.18", "zip_bytes": 91231, "importers": 7401}
+{"module": "github.com/charmbracelet/x/ansi", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.18", "zip_bytes": 67301, "importers": 2563}
+{"module": "go.opentelemetry.io/otel/exporters/otlp/otlptrace", "version": "v1.47.0", "why": "most imported: 2075 importing modules, required by 38 of the seed graph", "go": "1.26.0", "zip_bytes": 24511, "importers": 2075}
+{"module": "github.com/fluxcd/flux2/v2", "version": "v2.10.1", "why": "kind: k8s", "go": "1.27.0", "zip_bytes": 1989226}
+{"module": "k8s.io/klog/v2", "version": "v2.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.13", "zip_bytes": 42276, "importers": 4861}
+{"module": "github.com/mislav/hub", "version": "v1.12.4", "why": "kind: cli", "go": "", "zip_bytes": 104752}
+{"module": "github.com/canonical/go-dqlite", "version": "v0.9.4", "why": "kind: cgo", "go": "", "zip_bytes": 60046}
+{"module": "github.com/russross/blackfriday/v2", "version": "v2.1.0", "why": "most imported: 758 importing modules, required by 33 of the seed graph", "go": "", "zip_bytes": 122358, "importers": 758}
+{"module": "github.com/danielgtaylor/huma/v2", "version": "v2.41.0", "why": "kind: web", "go": "1.26.10", "zip_bytes": 9063831}
+{"module": "github.com/hashicorp/go-plugin", "version": "v1.8.0", "why": "most imported: 1922 importing modules, required by 22 of the seed graph", "go": "1.24", "zip_bytes": 179811, "importers": 1922}
+{"module": "github.com/matryer/moq", "version": "v0.8.1", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 764949}
+{"module": "github.com/Azure/azure-sdk-for-go/sdk/storage/azblob", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.16", "zip_bytes": 840511, "importers": 978}
+{"module": "github.com/hashicorp/go-hclog", "version": "v0.7.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 31573, "importers": 3009}
+{"module": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc", "version": "v0.12.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.14", "zip_bytes": 22088, "importers": 2077}
+{"module": "github.com/jackc/pgconn", "version": "v1.14.3", "why": "most imported: 2532 importing modules, required by 9 of the seed graph", "go": "1.17", "zip_bytes": 75153, "importers": 2532}
+{"module": "github.com/xo/xo", "version": "v1.2.0", "why": "kind: database", "go": "1.26", "zip_bytes": 731981}
+{"module": "github.com/go-viper/mapstructure/v2", "version": "v2.5.0", "why": "most imported: 1343 importing modules, required by 56 of the seed graph", "go": "1.18", "zip_bytes": 67553, "importers": 1343}
+{"module": "github.com/letsencrypt/boulder", "version": "v0.20261117.0", "why": "kind: crypto", "go": "1.27.0", "zip_bytes": 1929832}
+{"module": "github.com/unrolled/secure", "version": "v1.18.0", "why": "kind: web", "go": "1.13", "zip_bytes": 26779}
+{"module": "github.com/pocketbase/pocketbase", "version": "v0.40.6", "why": "kind: web", "go": "1.27", "zip_bytes": 5331285}
+{"module": "github.com/sqlc-dev/sqlc", "version": "v1.31.1", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 943427}
+{"module": "github.com/google/certificate-transparency-go", "version": "v1.4.0", "why": "most imported: 237 importing modules, required by 31 of the seed graph", "go": "1.24.0", "zip_bytes": 1662971, "importers": 237}
+{"module": "github.com/vmihailenco/msgpack/v5", "version": "v5.4.1", "why": "most imported: 1848 importing modules, required by 14 of the seed graph", "go": "1.19", "zip_bytes": 53493, "importers": 1848}
+{"module": "github.com/agnivade/levenshtein", "version": "v1.2.2", "why": "most imported: 330 importing modules, required by 8 of the seed graph", "go": "1.21", "zip_bytes": 7667, "importers": 330}
+{"module": "github.com/alecthomas/units", "version": "v0.0.0-20240927000941-0f3dac36c52b", "why": "most imported: 442 importing modules, required by 10 of the seed graph", "go": "1.15", "zip_bytes": 8965, "importers": 442}
+{"module": "github.com/tidwall/match", "version": "v1.2.0", "why": "most imported: 146 importing modules, required by 12 of the seed graph", "go": "1.15", "zip_bytes": 7160, "importers": 146}
+{"module": "github.com/vishvananda/netlink", "version": "v1.3.1", "why": "most imported: 3647 importing modules, required by 11 of the seed graph", "go": "1.12", "zip_bytes": 303001, "importers": 3647}
+{"module": "github.com/mdlayher/netlink", "version": "v1.11.2", "why": "most imported: 405 importing modules, required by 9 of the seed graph", "go": "1.25.0", "zip_bytes": 75541, "importers": 405}
+{"module": "github.com/go-openapi/validate", "version": "v1.0.3", "why": "most imported: 1969 importing modules, required by 20 of the seed graph", "go": "1.26.0", "zip_bytes": 890114, "importers": 1969}
+{"module": "github.com/aymanbagabas/go-osc52/v2", "version": "v2.0.1", "why": "most imported: 94 importing modules, required by 13 of the seed graph", "go": "1.16", "zip_bytes": 7855, "importers": 94}
+{"module": "github.com/antlr4-go/antlr/v4", "version": "v4.13.1", "why": "most imported: 480 importing modules, required by 20 of the seed graph", "go": "1.22", "zip_bytes": 148628, "importers": 480}
+{"module": "github.com/lxc/incus/v6", "version": "v6.23.0", "why": "kind: buildtag", "go": "1.25.6", "zip_bytes": 6116722}
+{"module": "github.com/pquerna/otp", "version": "v1.5.0", "why": "kind: crypto", "go": "1.12", "zip_bytes": 22886}
+{"module": "go.yaml.in/yaml/v3", "version": "v3.0.6", "why": "most imported: 1658 importing modules, required by 279 of the seed graph", "go": "1.16", "zip_bytes": 112444, "importers": 1658}
+{"module": "github.com/rakyll/hey", "version": "v0.1.5", "why": "kind: cli", "go": "1.24.0", "zip_bytes": 23091}
+{"module": "github.com/hashicorp/go-immutable-radix", "version": "v1.3.1", "why": "most imported: 423 importing modules, required by 42 of the seed graph", "go": "", "zip_bytes": 34460, "importers": 423}
+{"module": "github.com/vektra/mockery/v2", "version": "v2.53.8", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 1236096}
+{"module": "github.com/hajimehoshi/ebiten/v2", "version": "v2.10.6", "why": "kind: cgo", "go": "1.25.0", "zip_bytes": 13196899}
+{"module": "go.uber.org/mock", "version": "v0.6.0", "why": "kind: generated", "go": "1.23.0", "zip_bytes": 170920}
+{"module": "github.com/pkg/errors", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 5845, "importers": 75687}
+{"module": "github.com/pelletier/go-toml/v2", "version": "v2.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.16", "zip_bytes": 916272, "importers": 3940}
+{"module": "github.com/aws/aws-sdk-go-v2/config", "version": "v1.33.21", "why": "most imported: 11684 importing modules, required by 39 of the seed graph", "go": "1.24", "zip_bytes": 132933, "importers": 11684}
+{"module": "github.com/tinylib/msgp", "version": "v1.6.5", "why": "kind: generated", "go": "1.24", "zip_bytes": 335792}
+{"module": "github.com/FiloSottile/sunlight", "version": "v0.10.3", "why": "kind: crypto", "go": "1.27.0", "zip_bytes": 716182}
+{"module": "github.com/kelseyhightower/envconfig", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 4218, "importers": 7809}
+{"module": "github.com/minio/md5-simd", "version": "v1.1.2", "why": "most imported: 70 importing modules, required by 9 of the seed graph", "go": "1.14", "zip_bytes": 109171, "importers": 70}
+{"module": "github.com/common-nighthawk/go-figure", "version": "v0.0.0-20210622060536-734e95fb86be", "why": "most imported: 786 importing modules, required by 8 of the seed graph", "go": "", "zip_bytes": 1789123, "importers": 786}
+{"module": "github.com/hanwen/go-fuse/v2", "version": "v2.12.1", "why": "kind: buildtag", "go": "1.21", "zip_bytes": 453448}
+{"module": "github.com/creack/pty", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 11995, "importers": 2256}
+{"module": "modernc.org/sqlite", "version": "v1.62.0", "why": "kind: database", "go": "1.26.0", "zip_bytes": 24272937}
+{"module": "github.com/moby/sys/user", "version": "v0.5.0", "why": "most imported: 119 importing modules, required by 17 of the seed graph", "go": "1.24", "zip_bytes": 24659, "importers": 119}
+{"module": "google.golang.org/grpc/cmd/protoc-gen-go-grpc", "version": "v1.6.2", "why": "most imported: 124 importing modules, required by 7 of the seed graph", "go": "1.25.0", "zip_bytes": 15629, "importers": 124}
+{"module": "sigs.k8s.io/kustomize/api", "version": "v0.21.3", "why": "kind: k8s", "go": "1.27.0", "zip_bytes": 518401}
+{"module": "github.com/rs/zerolog", "version": "v1.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 25044, "importers": 18428}
+{"module": "github.com/gobwas/glob", "version": "v0.2.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 47595, "importers": 2395}
+{"module": "github.com/libp2p/go-libp2p", "version": "v0.52.0", "why": "kind: cgo", "go": "1.26.0", "zip_bytes": 1173512}
+{"module": "go.etcd.io/bbolt", "version": "v1.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 90539, "importers": 4250}
+{"module": "github.com/hashicorp/consul/api", "version": "v1.35.0", "why": "most imported: 15044 importing modules, required by 11 of the seed graph", "go": "1.26.9", "zip_bytes": 256017, "importers": 15044}
+{"module": "github.com/mitchellh/cli", "version": "v1.1.5", "why": "kind: cli", "go": "1.11", "zip_bytes": 32851}
+{"module": "github.com/mvdan/sh/v3", "version": "v3.14.1", "why": "kind: cli", "go": "1.26.0", "zip_bytes": 348827}
+{"module": "github.com/golang-jwt/jwt/v5", "version": "v5.3.1", "why": "most imported: 19155 importing modules, required by 62 of the seed graph", "go": "1.21", "zip_bytes": 91789, "importers": 19155}
+{"module": "github.com/pkg/sftp", "version": "v1.13.12", "why": "kind: buildtag", "go": "1.25.0", "zip_bytes": 187408}
+{"module": "github.com/aws/aws-sdk-go-v2/feature/s3/manager", "version": "v1.23.28", "why": "most imported: 1243 importing modules, required by 10 of the seed graph", "go": "1.24", "zip_bytes": 83530, "importers": 1243}
+{"module": "github.com/go-gl/glfw/v3.3/glfw", "version": "v0.0.0-20260823155953-d41da22a9587", "why": "kind: cgo", "go": "1.19", "zip_bytes": 773910}
+{"module": "github.com/vishvananda/netns", "version": "v0.0.5", "why": "most imported: 916 importing modules, required by 15 of the seed graph", "go": "1.17", "zip_bytes": 13843, "importers": 916}
+{"module": "github.com/dgryski/go-groupvarint", "version": "v0.0.0-20230630160417-2bfb7969fb3c", "why": "kind: assembly", "go": "", "zip_bytes": 8499}
+{"module": "github.com/go-logr/stdr", "version": "v1.2.2", "why": "most imported: 287 importing modules, required by 192 of the seed graph", "go": "1.16", "zip_bytes": 12533, "importers": 287}
+{"module": "github.com/golang-jwt/jwt/v4", "version": "v4.5.2", "why": "most imported: 8433 importing modules, required by 33 of the seed graph", "go": "1.16", "zip_bytes": 78336, "importers": 8433}
+{"module": "github.com/hashicorp/go-uuid", "version": "v1.0.4", "why": "most imported: 1332 importing modules, required by 64 of the seed graph", "go": "1.25.13", "zip_bytes": 11594, "importers": 1332}
+{"module": "github.com/lucasb-eyer/go-colorful", "version": "v1.0.1", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.9", "zip_bytes": 442744, "importers": 1330}
+{"module": "gorm.io/gorm", "version": "v1.31.2", "why": "kind: database", "go": "1.18", "zip_bytes": 179360}
+{"module": "github.com/mattn/go-gtk", "version": "v0.0.0-20240119050609-48574e312fac", "why": "kind: cgo", "go": "", "zip_bytes": 300090}
+{"module": "github.com/google/gopacket", "version": "v1.1.19", "why": "kind: buildtag", "go": "1.12", "zip_bytes": 1104735}
+{"module": "github.com/klauspost/cpuid/v2", "version": "v2.4.2", "why": "most imported: 359 importing modules, required by 52 of the seed graph", "go": "1.24.0", "zip_bytes": 88474, "importers": 359}
+{"module": "github.com/nutsdb/nutsdb", "version": "v1.1.0", "why": "kind: database", "go": "1.18", "zip_bytes": 335671}
+{"module": "github.com/ulikunitz/xz", "version": "v0.5.17", "why": "most imported: 1408 importing modules, required by 10 of the seed graph", "go": "1.20", "zip_bytes": 4379875, "importers": 1408}
+{"module": "github.com/mitchellh/copystructure", "version": "v1.2.0", "why": "most imported: 1167 importing modules, required by 57 of the seed graph", "go": "1.15", "zip_bytes": 12351, "importers": 1167}
+{"module": "github.com/envoyproxy/go-control-plane", "version": "v0.14.0", "why": "kind: generated", "go": "1.23.0", "zip_bytes": 174268}
+{"module": "github.com/seccomp/libseccomp-golang", "version": "v0.12.0", "why": "kind: cgo", "go": "1.19", "zip_bytes": 45951}
+{"module": "github.com/agl/ed25519", "version": "v0.0.0-20200225211852-fd4d107ace12", "why": "kind: crypto", "go": "", "zip_bytes": 512}
+{"module": "github.com/petewall/device-service", "version": "v0.0.0-20230301153736-6e89006b5aae", "why": "age stratum: go 1.9", "go": "1.9", "zip_bytes": 72057}
+{"module": "github.com/alecthomas/chroma/v2", "version": "v2.27.0", "why": "most imported: 992 importing modules, required by 11 of the seed graph", "go": "1.25", "zip_bytes": 1777523, "importers": 992}
+{"module": "github.com/xhit/go-str2duration/v2", "version": "v2.2.0", "why": "most imported: 186 importing modules, required by 8 of the seed graph", "go": "1.13", "zip_bytes": 7939, "importers": 186}
+{"module": "github.com/opencontainers/go-digest", "version": "v1.0.0", "why": "most imported: 2324 importing modules, required by 73 of the seed graph", "go": "1.13", "zip_bytes": 34573, "importers": 2324}
+{"module": "github.com/beego/beego/v2", "version": "v2.3.10", "why": "kind: web", "go": "1.24.2", "zip_bytes": 716357}
+{"module": "github.com/hashicorp/terraform-svchost", "version": "v0.2.1", "why": "most imported: 64 importing modules, required by 9 of the seed graph", "go": "1.24.0", "zip_bytes": 49042, "importers": 64}
+{"module": "github.com/dlclark/regexp2", "version": "v1.12.0", "why": "most imported: 1097 importing modules, required by 13 of the seed graph", "go": "1.13", "zip_bytes": 704800, "importers": 1097}
+{"module": "github.com/spf13/cast", "version": "v1.10.0", "why": "most imported: 7248 importing modules, required by 48 of the seed graph", "go": "1.21.0", "zip_bytes": 34484, "importers": 7248}
+{"module": "google.golang.org/genproto", "version": "v0.0.0-20261118221215-c8830f628b3f", "why": "kind: generated", "go": "1.26.0", "zip_bytes": 6103845}
+{"module": "github.com/projectcalico/calico", "version": "v1.45.0-0.dev-operator", "why": "kind: k8s", "go": "1.26.5", "zip_bytes": 3145602}
+{"module": "github.com/blackjack/webcam", "version": "v0.6.2", "why": "kind: cgo", "go": "1.18", "zip_bytes": 18276}
+{"module": "github.com/dgryski/go-metro", "version": "v0.0.0-20261008173524-5059e0b1da03", "why": "kind: assembly", "go": "1.24", "zip_bytes": 10744}
+{"module": "github.com/uptrace/bun", "version": "v1.3.0", "why": "kind: database", "go": "1.24.0", "zip_bytes": 204647}
+{"module": "github.com/pelletier/go-toml", "version": "v1.9.5", "why": "most imported: 3175 importing modules, required by 15 of the seed graph", "go": "1.12", "zip_bytes": 127514, "importers": 3175}
+{"module": "github.com/gonum/gonum", "version": "v0.17.0", "why": "kind: cgo", "go": "1.24.0", "zip_bytes": 4693323}
+{"module": "github.com/pion/webrtc/v4", "version": "v4.2.29", "why": "kind: cgo", "go": "1.24.0", "zip_bytes": 812417}
+{"module": "github.com/cenkalti/backoff/v4", "version": "v4.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 15167, "importers": 2767}
+{"module": "github.com/onsi/ginkgo", "version": "v1.16.5", "why": "most imported: 2814 importing modules, required by 11 of the seed graph", "go": "1.16", "zip_bytes": 288498, "importers": 2814}
+{"module": "github.com/cloudfoundry/gosigar", "version": "v1.3.133", "why": "kind: buildtag", "go": "1.26.11", "zip_bytes": 70354}
+{"module": "github.com/kedacore/keda/v2", "version": "v2.21.1", "why": "kind: k8s", "go": "1.27.4", "zip_bytes": 2997209}
+{"module": "github.com/goccy/go-json", "version": "v0.1.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.12", "zip_bytes": 46971, "importers": 2636}
+{"module": "github.com/cheat/cheat", "version": "v0.0.0-20260216134545-b8098dc1b9de", "why": "kind: cli", "go": "1.26", "zip_bytes": 147465}
+{"module": "github.com/pbnjay/memory", "version": "v0.0.0-20210728143218-7b4eea64cf58", "why": "most imported: 276 importing modules, required by 6 of the seed graph", "go": "1.16", "zip_bytes": 6805, "importers": 276}
+{"module": "github.com/Masterminds/sprig/v3", "version": "v3.3.0", "why": "most imported: 1959 importing modules, required by 23 of the seed graph", "go": "1.21", "zip_bytes": 75394, "importers": 1959}
+{"module": "github.com/flynn/hid", "version": "v0.0.0-20190502022136-f1b9b6cc019a", "why": "kind: cgo", "go": "", "zip_bytes": 14621}
+{"module": "github.com/Microsoft/hcsshim", "version": "v0.15.0", "why": "kind: buildtag", "go": "1.26.8", "zip_bytes": 2198609}
+{"module": "github.com/jcmturner/goidentity/v6", "version": "v6.0.1", "why": "most imported: 52 importing modules, required by 10 of the seed graph", "go": "1.13", "zip_bytes": 8102, "importers": 52}
+{"module": "github.com/prometheus/node_exporter", "version": "v1.13.1", "why": "kind: buildtag", "go": "1.26.0", "zip_bytes": 720885}
+{"module": "github.com/planetscale/vtprotobuf", "version": "v0.6.0", "why": "kind: generated", "go": "1.20", "zip_bytes": 272093}
+{"module": "github.com/ahmetb/kubectx", "version": "v0.11.0", "why": "kind: cli", "go": "1.25.0", "zip_bytes": 581521}
+{"module": "sigs.k8s.io/external-dns", "version": "v0.24.0", "why": "kind: k8s", "go": "1.27.3", "zip_bytes": 1945745}
+{"module": "github.com/sirupsen/logrus", "version": "v1.10.2", "why": "most imported: 69229 importing modules, required by 96 of the seed graph", "go": "1.23", "zip_bytes": 99228, "importers": 69229}
+{"module": "github.com/smallstep/certificates", "version": "v0.30.2", "why": "kind: crypto", "go": "1.25.0", "zip_bytes": 1186952}
+{"module": "github.com/fsnotify/fsnotify", "version": "v1.10.1", "why": "most imported: 15530 importing modules, required by 59 of the seed graph", "go": "1.23", "zip_bytes": 120092, "importers": 15530}
+{"module": "github.com/cespare/xxhash/v2", "version": "v2.3.0", "why": "most imported: 1560 importing modules, required by 247 of the seed graph", "go": "1.11", "zip_bytes": 17573, "importers": 1560}
+{"module": "github.com/picmonkey/google-cloud-go/spanner", "version": "v1.0.1-0.20191003234305-ba844df33a7c", "why": "age stratum: go 1.9", "go": "1.9", "zip_bytes": 284975}
+{"module": "github.com/agext/levenshtein", "version": "v1.2.3", "why": "most imported: 127 importing modules, required by 12 of the seed graph", "go": "", "zip_bytes": 18170, "importers": 127}
+{"module": "github.com/kevinburke/ssh_config", "version": "v1.6.0", "why": "most imported: 634 importing modules, required by 11 of the seed graph", "go": "1.18", "zip_bytes": 41592, "importers": 634}
+{"module": "github.com/operator-framework/operator-sdk", "version": "v1.42.3", "why": "kind: k8s", "go": "1.26.3", "zip_bytes": 2904315}
+{"module": "github.com/aws/aws-sdk-go", "version": "v1.55.8", "why": "kind: generated", "go": "1.19", "zip_bytes": 36066350, "importers": 11}
+{"module": "github.com/go-git/go-git/v5", "version": "v5.0.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "1.13", "zip_bytes": 616042, "importers": 5162}
+{"module": "github.com/argoproj/argo-rollouts", "version": "v1.10.2", "why": "kind: k8s", "go": "1.26.10", "zip_bytes": 10385337}
+{"module": "github.com/kballard/go-shellquote", "version": "v0.0.0-20180428030007-95032a82bc51", "why": "most imported: 1178 importing modules, required by 10 of the seed graph", "go": "", "zip_bytes": 7034, "importers": 1178}
+{"module": "github.com/kr/text", "version": "v0.2.0", "why": "most imported: 750 importing modules, required by 77 of the seed graph", "go": "", "zip_bytes": 12607, "importers": 750}
+{"module": "github.com/aws/aws-sdk-go-v2/service/sso", "version": "v1.39.5", "why": "most imported: 86 importing modules, required by 41 of the seed graph", "go": "1.24", "zip_bytes": 69837, "importers": 86}
+{"module": "github.com/DataDog/datadog-agent/pkg/util/log", "version": "v0.85.5", "why": "most imported: 65 importing modules, required by 11 of the seed graph", "go": "1.26.0", "zip_bytes": 120874, "importers": 65}
+{"module": "github.com/fatih/structs", "version": "v1.1.0", "why": "most imported: 3149 importing modules, required by 11 of the seed graph", "go": "", "zip_bytes": 17890, "importers": 3149}
+{"module": "github.com/moby/moby/client", "version": "v0.6.3", "why": "most imported: 655 importing modules, required by 24 of the seed graph", "go": "1.24", "zip_bytes": 293207, "importers": 655}
+{"module": "github.com/aead/chacha20poly1305", "version": "v0.0.0-20201124145622-1a5aba2a8b29", "why": "kind: crypto", "go": "", "zip_bytes": 14832}
+{"module": "github.com/prometheus-community/pro-bing", "version": "v0.9.1", "why": "kind: cgo", "go": "1.25.0", "zip_bytes": 45751}
+{"module": "github.com/hashicorp/golang-lru", "version": "v0.5.0", "why": "oldest release of a most imported module (pre-modules or early go directive)", "go": "", "zip_bytes": 19501, "importers": 4342}
+{"module": "github.com/aymanbagabas/go-udiff", "version": "v0.4.2", "why": "most imported: 195 importing modules, required by 7 of the seed graph", "go": "1.24", "zip_bytes": 48470, "importers": 195}
+{"module": "github.com/oklog/run", "version": "v1.2.0", "why": "most imported: 911 importing modules, required by 25 of the seed graph", "go": "1.20", "zip_bytes": 11460, "importers": 911}
+{"module": "knative.dev/serving", "version": "v0.51.0", "why": "kind: k8s", "go": "1.26.0", "zip_bytes": 2544722}
+{"module": "github.com/asaskevich/govalidator", "version": "v0.0.0-20230301143203-a9d515a09cc2", "why": "most imported: 4782 importing modules, required by 18 of the seed graph", "go": "1.13", "zip_bytes": 75967, "importers": 4782}
+{"module": "github.com/Microsoft/go-winio", "version": "v0.6.4", "why": "most imported: 532 importing modules, required by 71 of the seed graph", "go": "1.26.0", "zip_bytes": 166813, "importers": 532}
+{"module": "github.com/stripe/stripe-go/v79", "version": "v79.12.0", "why": "kind: generated", "go": "1.13", "zip_bytes": 1024435}
+{"module": "github.com/jackc/puddle/v2", "version": "v2.2.4", "why": "most imported: 101 importing modules, required by 24 of the seed graph", "go": "1.19", "zip_bytes": 25884, "importers": 101}
+{"module": "github.com/coder/websocket", "version": "v1.8.15", "why": "most imported: 2102 importing modules, required by 6 of the seed graph", "go": "1.23", "zip_bytes": 81554, "importers": 2102}
+{"module": "github.com/gopherjs/gopherjs", "version": "v1.21.0", "why": "kind: buildtag", "go": "1.21", "zip_bytes": 490376}

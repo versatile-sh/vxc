@@ -32,7 +32,7 @@ import (
 // TestingContextAnalyzer is the testingcontext sub-analyzer of the modernize suite.
 var TestingContextAnalyzer = &analysis.Analyzer{
 	Name: "testingcontext",
-	Doc:  analyzerutil.MustExtractDoc(doc, "testingcontext"),
+	Doc:  analyzerDoc("testingcontext"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

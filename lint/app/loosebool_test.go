@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/migrate"
 )
 
@@ -41,7 +42,7 @@ func looseBoolDir(t *testing.T, key, value string) string {
 	if section, name, ok := strings.Cut(key, "."); ok {
 		body = "version: \"2\"\nlinters:\n  default: none\n  enable: [nolintlint]\n" + section + ":\n  " + name + ": " + value + "\n"
 	}
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".golangci.yml": body, "a.go": "package a\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".golangci.yml": body, "a.go": "package a\n"})
 	return dir
 }
 

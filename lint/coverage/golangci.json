@@ -856,7 +856,7 @@
    "uses": 67,
    "status": "native",
    "vxlint": "file-header",
-   "note": "template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as golangci-lint decodes strings; the first difference is reported with the same words and position as golangci-lint 2.15.0; no suggested fix, vxlint has no fixer; an invalid regexp, a value cycle or an unreadable template-path is a configuration error where golangci-lint fails while linting; generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
+   "note": "template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as golangci-lint decodes strings; the first difference is reported with the same words and position as golangci-lint 2.15.0; no suggested fix, vxlint has no fixer (#409); an invalid regexp, a value cycle or an unreadable template-path is a configuration error where golangci-lint fails while linting (#531); generated files follow exclusions.generated (lax, strict or disable), as for every native rule; upstream is GPL-3.0, so reimplemented from a black-box specification, not hosted"
   },
   {
    "name": "mnd",
@@ -2167,7 +2167,7 @@
    "uses": 46,
    "status": "native",
    "vxlint": "typed zerologlint",
-   "note": "no settings; ported from github.com/ykadowak/zerologlint v0.1.5 (MIT) without its module graph, which reaches github.com/hashicorp/go-version (MPL-2.0); SSA is built only for a package with an expression of type github.com/rs/zerolog.Event; findings are sorted by position, so under the default max-same-issues cap vxlint keeps the first ones where golangci-lint keeps those its map order emits first"
+   "note": "no settings; ported from github.com/ykadowak/zerologlint v0.1.5 (MIT) without its module graph, which reaches github.com/hashicorp/go-version (MPL-2.0); SSA is built only for a package with an expression of type github.com/rs/zerolog.Event; findings are sorted by position, so under the default max-same-issues cap vxlint keeps the first ones where golangci-lint keeps those its map order emits first (#849)"
   },
   {
    "name": "nolintlint",

@@ -107,7 +107,7 @@ Apague o job e a config antigos, converta a config com `vxc migrate -write .` se
 
 A prova de cada ferramenta, com a contagem de cenários, está em [Conformidade](/docs/learn/conformance); o método dos números de velocidade está em [Metodologia de benchmark](/docs/learn/benchmark-methodology).
 
-{/* i18n-section:202855a5a72b */}
+{/* i18n-section:fe2b4f9ae2ef */}
 
 ## Versões
 
@@ -116,7 +116,7 @@ A prova de cada ferramenta, com a contagem de cenários, está em [Conformidade]
 - Fixe uma versão exata no CI e no hook de pre-commit, para que uma regra nova nunca chegue a um build sozinha, e atualize-a em um pull request como qualquer outra dependência.
 - O código que você analisa pode declarar qualquer versão de `go`; só compilar as ferramentas exige o Go 1.27.3, que o `go install` baixa sozinho (`GOTOOLCHAIN=auto`).
 
-Até o lançamento da v0.1.0, o comportamento atual descrito neste site vem da `main`; fixe um commit se você adotar antes disso.
+Até o primeiro release depois da v0.3.0, o comportamento atual descrito neste site vem da `main`; fixe um commit se você adotar antes disso.
 
 {/* i18n-section:e03f646e4b0f */}
 

@@ -23,6 +23,7 @@ func main() {
 }
 
 func run() int {
+	app.TakeTraceEnv()
 	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
 		fmt.Println("vxtest", moduleVersion())
 		return 0

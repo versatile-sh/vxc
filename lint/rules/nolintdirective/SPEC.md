@@ -1,6 +1,6 @@
 # nolint-directive (golangci-lint `nolintlint`): black-box specification of golangci-lint 2.15.0
 
-The native rule is `nolint-directive`, mapped from golangci-lint's `nolintlint` (decision 3 of a separate change); this directory is `lint/rules/nolintdirective/` so the rule lands here. It covers more than the unused directives of today's `nolint-unused`. Findings read through a golangci config keep the peer's linter name `nolintlint`. The native name is a proposal until it is confirmed.
+The native rule is `nolint-directive`, mapped from golangci-lint's `nolintlint` (decision 3 of #440); this directory is `lint/rules/nolintdirective/` so the rule lands here. It covers more than the unused directives of today's `nolint-unused`. Findings read through a golangci config keep the peer's linter name `nolintlint`. The native name is a proposal until the owner confirms it.
 
 Source of truth: the output of `golangci-lint` 2.15.0 on the fixtures in `testdata/spec/`, plus the linter's public documentation and golangci-lint's reference config. The linter's source code was never opened. Every claim below is backed by a case (named in backticks), is marked "observed by hand" (probed with the binary but not kept as a fixture) or is listed under "Open questions".
 
@@ -278,7 +278,7 @@ The deletion does not take the blanks before the comment; an own-line directive 
 
 `vxlint` runs the rule `nolint-unused` as nolintlint (listed `native` in `docs/linters-coverage.md`). `kit/nolint` reads every candidate comment, `Suppress` credits the directives per finding (an inline directive that covers a finding is credited alone, else every covering own-line one) and `Judge` produces the findings once per file after the syntax, typed and delegated passes (`lint/app/directives.go`). `lint/app/nolintdirective_golden_test.go` runs vxlint on every case here and compares the findings and the exit code with the goldens.
 
-Known differences, each pinned in that test: `syntax-error` and `type-error` (the run of a package that does not compile ends with the `typecheck` finding in golangci-lint's wording, a separate change). A bare or `all` directive is called unused only when no enabled linter is delegated to golangci-lint (its suppressions are then unseen). Suggested fixes (`edits.golden`) are not produced. The unknown-linter stderr warning is not printed.
+Known differences, each pinned in that test: `syntax-error` and `type-error` (the run of a package that does not compile ends with the `typecheck` finding in golangci-lint's wording, #586). A bare or `all` directive is called unused only when no enabled linter is delegated to golangci-lint (its suppressions are then unseen). Suggested fixes (`edits.golden`) are not produced. The unknown-linter stderr warning is not printed.
 
 Cases added with the implementation, all observed on golangci-lint 2.15.0:
 

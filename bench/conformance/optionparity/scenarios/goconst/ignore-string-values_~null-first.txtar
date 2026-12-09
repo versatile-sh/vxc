@@ -1,0 +1,76 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity goconst
+summary: goconst ignore-string-values[] decoded as golangci-lint does: [null, needconst]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      ignore-string-values:
+          - null
+          - needconst
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-goconst/goconst.go --
+//golangcitest:args -Egoconst
+package testdata
+
+import "fmt"
+
+func GoconstA() {
+	a := "needconst" // want "string `needconst` has 5 occurrences, make it a constant"
+	fmt.Print(a)
+	b := "needconst"
+	fmt.Print(b)
+	c := "needconst"
+	fmt.Print(c)
+}
+
+func GoconstB() {
+	a := "needconst"
+	fmt.Print(a)
+	b := "needconst"
+	fmt.Print(b)
+}
+
+const AlreadyHasConst = "alreadyhasconst"
+
+func GoconstC() {
+	a := "alreadyhasconst" // want "string `alreadyhasconst` has 3 occurrences, but such constant `AlreadyHasConst` already exists"
+	fmt.Print(a)
+	b := "alreadyhasconst"
+	fmt.Print(b)
+	c := "alreadyhasconst"
+	fmt.Print(c)
+	fmt.Print("alreadyhasconst")
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-goconst/goconst.go:7:7: string `needconst` has 5 occurrences, make it a constant (goconst)
+	a := "needconst" // want "string `needconst` has 5 occurrences, make it a constant"
+	     ^
+up-goconst/goconst.go:25:7: string `alreadyhasconst` has 3 occurrences, but such constant `AlreadyHasConst` already exists (goconst)
+	a := "alreadyhasconst" // want "string `alreadyhasconst` has 3 occurrences, but such constant `AlreadyHasConst` already exists"
+	     ^
+2 issues:
+* goconst: 2

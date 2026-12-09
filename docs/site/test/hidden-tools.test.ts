@@ -31,7 +31,7 @@ describe("a tool that does not ship yet", () => {
         });
 
         test("states no speed, ratio or benchmark on its pages, in either language", () => {
-          const claim = /\b\d+([.,]\d+)?\s*(x|×|times|vezes)\b|\b(faster|slower|sooner|quicker)\b|mais (rápido|lento|cedo)|\b(less|more) (cpu|time|memory)\b|menos (cpu|tempo|memória)|<ToolBenchmarks|\/docs\/guide\/benchmarks#/i;
+          const claim = /\b\d+([.,]\d+)?\s*(x|×|times|vezes)\b|\b(faster|slower|sooner|quicker)\b|mais (rápid[oa]|lent[oa]|cedo)\b|\b(less|more) (cpu|time|memory)\b|menos (cpu|tempo|memória)|<ToolBenchmarks|\/docs\/guide\/benchmarks#/i;
           const found: string[] = [];
           for (const page of readdirSync(join(content, folders[tool]!)).filter((f) => /\.mdx$/.test(f))) {
             readFileSync(join(content, folders[tool]!, page), "utf8").split("\n").forEach((line, i) => {

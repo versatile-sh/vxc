@@ -1189,7 +1189,7 @@
             "message": "ast.Comments is missing fields Comments, Current, future, wasLineBreak, primary, afterBlock"
           },
           "detail": "would be missing-finding: exhaustruct_v5 is a golangci-lint v2 linter that v1 configs never enabled and vxlint does not run: its findings are missing",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1034"
         },
         {
           "class": "known",
@@ -1202,7 +1202,7 @@
             "message": "missing whitespace above this line (invalid statement above range)"
           },
           "detail": "would be missing-finding: wsl_v5 is a golangci-lint v2 linter that v1 configs never enabled and vxlint does not run: its findings are missing",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1034"
         },
         {
           "class": "known",
@@ -1215,7 +1215,7 @@
             "message": "missing whitespace above this line (invalid statement above assign)"
           },
           "detail": "would be missing-finding: wsl_v5 is a golangci-lint v2 linter that v1 configs never enabled and vxlint does not run: its findings are missing",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1034"
         }
       ],
       "gaps": [],
@@ -1329,7 +1329,7 @@
             "message": "ast.Comments is missing fields Comments, Current, future, wasLineBreak, primary, afterBlock"
           },
           "detail": "would be missing-linter: vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1034"
         },
         {
           "class": "known",
@@ -1342,7 +1342,7 @@
             "message": "missing whitespace above this line (invalid statement above range)"
           },
           "detail": "would be missing-linter: vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1034"
         },
         {
           "class": "known",
@@ -1355,7 +1355,7 @@
             "message": "missing whitespace above this line (invalid statement above assign)"
           },
           "detail": "would be missing-linter: vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1034"
         }
       ],
       "gaps": [
@@ -4632,13 +4632,13 @@
           "class": "known",
           "side": "both",
           "detail": "would be exit-code: golangci-lint and the vxc side fail the same way (the same steps exit with the same status): no side completed, so there is nothing to compare, and the failure is the tree's, not vxc's",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1061"
         },
         {
           "class": "known",
           "side": "both",
           "detail": "would be exit-code: golangci-lint and the vxc side fail the same way (the same steps exit with the same status): no side completed, so there is nothing to compare, and the failure is the tree's, not vxc's",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1061"
         }
       ],
       "gaps": [],
@@ -4712,13 +4712,13 @@
           "class": "known",
           "side": "both",
           "detail": "would be exit-code: golangci-lint and the vxc side fail the same way (the same steps exit with the same status): no side completed, so there is nothing to compare, and the failure is the tree's, not vxc's",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1061"
         },
         {
           "class": "known",
           "side": "both",
           "detail": "would be exit-code: golangci-lint and the vxc side fail the same way (the same steps exit with the same status): no side completed, so there is nothing to compare, and the failure is the tree's, not vxc's",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1061"
         }
       ],
       "gaps": [],
@@ -6339,7 +6339,7 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -6353,13 +6353,13 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -6445,7 +6445,7 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -6459,13 +6459,13 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],

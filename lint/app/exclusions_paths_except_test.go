@@ -6,12 +6,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func initTree(t *testing.T, exclusions string) string {
 	t.Helper()
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.24\n",
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n  exclusions:\n" + exclusions,
 		"a/a.go":        "package a\n\nfunc init() {}\n",
@@ -57,7 +59,7 @@ func TestLinterExclusionsPathsExceptMatchesGolangciLint(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			dir := initTree(t, c.exclusions)
 			out, errOut, err := lintIn(dir, "-no-cache", "-delegate=false", "-typed-engine", "off", "-format", "json")
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			if got := reportedFiles(t, dir, out); !slices.Equal(got, c.want) {
@@ -89,7 +91,7 @@ func TestWarnUnusedMatchesGolangciLint(t *testing.T) {
 			cache := t.TempDir()
 			for run := range 2 {
 				_, errOut, err := lintIn(dir, "-cache-dir", cache, "-delegate=false", "-typed-engine", "off")
-				if failed(err) {
+				if vxlinttest.Failed(err) {
 					t.Fatalf("%v: %s", err, errOut)
 				}
 				var got []string
@@ -112,7 +114,7 @@ func TestWarnUnusedMatchesGolangciLint(t *testing.T) {
 // replays it without adding an entry, and both warn about the same exclusions, a used rule included.
 func TestWarnUnusedKeepsTheTypedCache(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.24\n",
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [ineffassign]\n  exclusions:\n    warn-unused: true\n    rules:\n" +
 			"      - linters: [ineffassign]\n        path: \"^a/\"\n      - linters: [ineffassign]\n        text: nomatch\n",
@@ -136,7 +138,7 @@ func TestWarnUnusedKeepsTheTypedCache(t *testing.T) {
 	filled := 0
 	for run := range 2 {
 		out, errOut, err := lintIn(dir, "-cache-dir", cache, "-delegate=false", "-typed-executable", exe)
-		if failed(err) {
+		if vxlinttest.Failed(err) {
 			t.Fatalf("run %d: %v: %s", run+1, err, errOut)
 		}
 		if !strings.Contains(out, "b/b.go") || strings.Contains(out, "a/a.go") {

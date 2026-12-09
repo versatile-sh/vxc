@@ -1,0 +1,76 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity varnamelen
+summary: varnamelen ignore-names[] decoded as golangci-lint does: "fn,i"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+  settings:
+    varnamelen:
+      ignore-names: fn,i
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-varnamelen_configuration/varnamelen_configuration.go --
+//golangcitest:args -Evarnamelen
+//golangcitest:config_path testdata/varnamelen_configuration.yml
+//golangcitest:expected_exitcode 0
+package testdata
+
+import "fmt"
+
+func _() {
+	ok := foo()
+
+	fmt.Println("a")
+	fmt.Println("b")
+	fmt.Println("c")
+	fmt.Println("d")
+	println(ok)
+}
+
+func _() {
+	fn := foo()
+
+	fmt.Println("a")
+	fmt.Println("b")
+	fmt.Println("c")
+	fmt.Println("d")
+	println(fn)
+}
+
+func foo() bool {
+	return true
+}
+-- @recorded --
+exit: 1
+up-varnamelen_configuration/varnamelen_configuration.go:9:2: variable name 'ok' is too short for the scope of its usage (varnamelen)
+	ok := foo()
+	^
+1 issues:
+* varnamelen: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-varnamelen_configuration/varnamelen_configuration.go:9:2: variable name 'ok' is too short for the scope of its usage (varnamelen)
+	ok := foo()
+	^
+up-varnamelen_configuration/varnamelen_configuration.go:19:2: variable name 'fn' is too short for the scope of its usage (varnamelen)
+	fn := foo()
+	^
+2 issues:
+* varnamelen: 2

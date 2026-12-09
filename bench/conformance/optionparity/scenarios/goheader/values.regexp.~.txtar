@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity goheader
+summary: goheader values.regexp.* is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goheader]
+  settings:
+    goheader:
+      template: MY {{title}}
+      values:
+          regexp:
+              title: TITLE\.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _header.tmpl --
+MY TITLE.
+-- up-goheader_good/goheader_good.go --
+/*MY TITLE.*/
+
+//golangcitest:args -Egoheader
+//golangcitest:config_path testdata/goheader.yml
+//golangcitest:expected_exitcode 0
+package testdata
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goheader]
+  settings:
+    goheader:
+      template: MY {{title}}
+      values:
+          regexp: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-goheader_good/goheader_good.go:1:1: Template has unknown value: title (goheader)
+/*MY TITLE.*/
+^
+1 issues:
+* goheader: 1

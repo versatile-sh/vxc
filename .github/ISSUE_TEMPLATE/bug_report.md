@@ -10,10 +10,10 @@ labels: bug
 
 ## How to reproduce
 
-Commands, a minimal module or config, and the output.
+Smallest input and the exact command.
 
 ## Environment
 
-- vxc version (`vxc version`):
-- Go version (`go version`):
+- vxc version (`vxfmt -version`, `vxlint -version`):
 - OS and architecture:
+- Go version:

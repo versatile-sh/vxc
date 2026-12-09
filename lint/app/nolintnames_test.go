@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
@@ -129,7 +130,7 @@ func TestGolangciNolintNamesMatchThePeer(t *testing.T) {
 			for k, v := range c.files {
 				files[k] = v
 			}
-			write(t, dir, files)
+			vxlinttest.Write(t, dir, files)
 			t.Chdir(dir)
 			cache := t.TempDir()
 			for _, run := range []string{"cold", "warm"} {
@@ -157,7 +158,7 @@ func TestGolangciNolintNamesMatchThePeer(t *testing.T) {
 
 func TestNativeConfigReadsVxlintIDsInNolint(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {no-init: error}\n", "a.go": "package m\n\nfunc init() {} //nolint:no-init\n\nfunc init() {} //nolint:gochecknoinits\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {no-init: error}\n", "a.go": "package m\n\nfunc init() {} //nolint:no-init\n\nfunc init() {} //nolint:gochecknoinits\n"})
 	if out, errOut, err := lintIn(dir, "-rules", "no-init"); err != nil || out != "" || strings.Contains(errOut, "unknown linters") {
 		t.Fatalf("got %q %q %v", out, errOut, err)
 	}

@@ -1030,7 +1030,7 @@ Samples:
 
 - known: `cmd/internal/app_store_connect/main.go:652:58` modernize (vxc-readthrough only): "newexpr: call of Ptr(x) can be simplified to new(x)"
 - known: `common/dialer/default.go:136:24` modernize (vxc-readthrough only): "newexpr: call of Ptr(x) can be simplified to new(x)"
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks
 
 ## SagerNet/sing-box, vxc-migrate
 
@@ -1045,7 +1045,7 @@ Samples:
 
 - known: `cmd/internal/app_store_connect/main.go:652:58` modernize (vxc-migrate only): "newexpr: call of Ptr(x) can be simplified to new(x)"
 - known: `common/dialer/default.go:136:24` modernize (vxc-migrate only): "newexpr: call of Ptr(x) can be simplified to new(x)"
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks
 
 Configuration gaps reported by migrate:
 

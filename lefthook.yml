@@ -22,5 +22,19 @@ pre-commit:
 pre-push:
   piped: true
   jobs:
+    - name: no direct push to main
+      use_stdin: true
+      run: while read -r _ _ ref _; do if [ "$ref" = refs/heads/main ]; then echo "open a PR; direct pushes to main are not allowed" >&2; exit 1; fi; done
     - name: check
+      skip:
+        - ref: turbo/*
       run: mise run check
+    - name: turbo gate
+      only:
+        - ref: turbo/*
+      run: mise run fmt:check && mise run lint:vx && mise run lint:complexity && mise run conform:fast && go build ./kit/... ./lint/... ./fmt/... ./parser/... ./test/... && (cd bench && go build ./...) && mise run vet
+    - name: turbo i18n
+      only:
+        - ref: turbo/*
+      glob: "docs/site/content/**"
+      run: cd docs/site && bun scripts/i18n.ts check

@@ -1,86 +1,150 @@
 ---
 title: "Contribuindo"
-description: "O toolchain, as checagens de cada mudança, o estilo de commit e como um pull request é mergeado."
+description: "O toolchain, a verificação que toda mudança passa, as regras de código e como um pull request é mesclado."
 source: "CONTRIBUTING.md"
 ---
 
 {/* i18n-meta:e23f723a4747 */}
 
-{/* i18n-section:49f26526cbe4 */}
+{/* i18n-section:49ebc360a48b */}
 
-Obrigado por ajudar. Este guia cobre o toolchain, as checagens que uma mudança passa, o estilo de commit e como um pull request é mergeado. Ao participar, você concorda com o [Código de Conduta](https://github.com/versatile-sh/vxc/blob/main/CODE_OF_CONDUCT.md).
+## Requisitos
 
-{/* i18n-section:3d2a8f4584f1 */}
-
-## Toolchain
-
-O [mise](https://mise.jdx.dev) instala o toolchain fixado em `mise.toml` (Go, golangci-lint, revive e os formatadores com que os testes de conformidade comparam). O repositório é um workspace Go (`go.work`) com os módulos `kit`, `lint`, `fmt`, `parser`, `test`, `cmd/vxc` e `tools/staticcheck`; `bench` tem o próprio `bench/go.work`.
+[mise](https://mise.jdx.dev) instala o toolchain fixado em `mise.toml`: Go, golangci-lint, as ferramentas de lint do repositório e revive. O repositório é um workspace Go com cinco módulos (`kit`, `lint`, `bench`, `fmt`, `parser`); `GOPRIVATE=github.com/versatile-sh/*` é definido pelo `mise.toml`, e a configuração de lint gerada fica em `.config/lint/` (regere-a com as ferramentas de lint, como a tarefa `lint` do `mise.toml` verifica). A sonda em Rust precisa de um toolchain estável do Rust com `rustfmt` e `clippy`. O lint do README precisa de Node.js. O Semgrep roda pelo PATH.
 
 ```sh
 mise install
 lefthook install
 ```
 
-`lefthook install` liga os hooks de `lefthook.yml`: formatação e lint rápido antes do commit, a checagem completa antes do push.
+{/* i18n-section:a13cdba32508 */}
 
-{/* i18n-section:34458caa64ac */}
+## O check
 
-## Build, testes e lint
+```sh
+mise run check
+```
 
-| Tarefa | Comando |
-| --- | --- |
-| Compilar as ferramentas em `.bin/` | `mise run tools` |
-| Compilar todos os módulos | `mise run build:all` |
-| Formatar | `mise run fmt` (só checar: `mise run fmt:check`) |
-| Lint | `mise run lint` |
-| Vet | `mise run vet` |
-| Testes | `mise run test` |
-| Tudo o que um pull request precisa | `mise run check` |
+Ele compila `vxfmt` e `vxlint` a partir do checkout em `.bin` e os usa no próprio repositório: `vxfmt` (gofmt -s e goimports, conforme a seção `fmt:` do `vxc.yml`; `mise run fmt` corrige) e `vxlint` em cada módulo. Ele também roda `go vet` (com e sem a tag `parity`), a verificação de drift da configuração gerada do golangci, as ferramentas de lint do repositório com todos os analisadores, o golangci-lint em cada módulo, o gate de comentários de diretiva (nenhum `//nolint` ou `//nosemgrep` em código), o corpus de fuzz versionado da regra doccomment, do scanner, do pipeline do vxfmt e do parser (sem exploração aleatória: `mise run fuzz` faz isso, fora do gate), o fmt, o clippy e o build do probe em Rust, o lint do README e o Semgrep em achados novos. O lefthook o executa antes de cada push.
 
-Durante o trabalho, rode um pacote só, por exemplo `cd lint && go test ./rules/...`. Um teste que precisa de uma ferramenta externa ou de um corpus fica atrás de uma build tag e falha, nunca pula, quando a entrada falta.
+{/* i18n-section:0c532f909153 */}
 
-{/* i18n-section:37956fd40928 */}
+## Trabalhando em uma regra
 
-## Estilo de código
+`go test ./typed/native -oracle.rules=X[,Y]` em `lint` roda todo teste do pacote parametrizado por regra só para essas regras (o oráculo nas fixtures delas, as correções golden, as variantes de settings, as arquiteturas do asmdecl, os facts, a alavanca e o despacho compartilhado de chamadas nas fixtures delas); `-update -oracle.rules=X` regrava só as linhas de X. O teste da cópia da IR não pertence a nenhuma regra e continua rodando; acrescente `-skip TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData` enquanto itera. Uma gravação em `testdata/recorded` guarda só as linhas da regra dona da sua fixture (todas as linhas para `config` e para as variantes de settings do staticcheck), enquanto a execução padrão continua rodando todas as regras em toda fixture: uma mudança em outra regra só aparece ali quando o analyzer nativo e o hospedado dela divergem, então é o merge check, não este laço, que diz se uma mudança pode entrar no `main`.
 
-- Sem comentários inline. Todo símbolo exportado tem um doc comment de no máximo duas linhas, sempre atual.
-- Nenhuma leitura de relógio fora de `app/`, `cmd/` e testes: receba um `kit/port.Clock`.
-- Nenhum `context.Background` fora de `app/` e `cmd/`.
-- As dependências apontam para dentro: veja a tabela de camadas em [ARCHITECTURE.md](https://github.com/versatile-sh/vxc/blob/main/ARCHITECTURE.md).
-- Saída que precisa bater com uma ferramenta de referência (golangci-lint, gofmt, gofumpt) é comparada byte a byte; uma diferença deliberada fica listada no `DIVERGENCES.md` da ferramenta.
+{/* i18n-section:49eaf0a07974 */}
 
-{/* i18n-section:ca62ea11c651 */}
+## Fuzzing
 
-## Commits
+`mise run check` roda cada alvo de fuzz apenas sobre o seu corpus versionado (as sementes e `testdata/fuzz`), então uma verificação verde nunca depende de sorte. A exploração aleatória é `mise run fuzz` (`FUZZTIME=<duração>` por alvo, 60s por padrão). Um crash que ela encontra vira um arquivo de corpus em `testdata/fuzz` do alvo, no mesmo pull request da sua correção, e a verificação o impede de voltar. Quando o formatador de referência (gofmt, gofumpt) imprime Go que não faz parse, o `FuzzPipeline` exige que o vxfmt imprima os mesmos bytes, e o caso é listado em `fmt/DIVERGENCES.md`.
 
-Use [Conventional Commits](https://www.conventionalcommits.org): `type(scope): resumo`, no imperativo, com no máximo 72 caracteres, sendo `type` um de `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`. Um assunto por commit, e todo commit compila.
+{/* i18n-section:2716d5558729 */}
 
-{/* i18n-section:425a36bec7b0 */}
+## Versões dos pares
+
+[kit/peers/peers.toml](https://github.com/versatile-sh/vxc/blob/main/kit/peers/peers.toml) fixa todo par: Go, golangci-lint, gofumpt, goimports, gci, golines, revive, staticcheck, forbidigo, gotestsum e o linter anterior, e registra as versões que o golangci-lint embute (o gci e o x/tools dele são mais antigos que os avulsos, então a conformidade executa `goimports` e `goimports-embedded` e o golines pelo golangci-lint). O `mise.toml` instala as mesmas versões e um teste falha quando os dois arquivos diferem. A conformidade, os testes de paridade e o o executor de suítes e `compare` falham quando um par instalado não é a sua versão fixada, e toda linha do histórico registra as versões fixadas em `peers`. Para mover um par, mude `peers.toml` e `mise.toml` juntos e execute `mise run conform`.
+
+{/* i18n-section:e3baee0e1de7 */}
+
+## Varredura noturna
+
+`vxc-sweep.timer` (uma unit de usuário, `mise run sweep:install`) executa `tools/sweep/vxc-sweep.sh` toda noite por volta das 03:00 dentro de `CPUQuota=200%`, `MemoryMax=4G`, `Nice=19`, núcleos 12-15. Cada noite pega os próximos 100 módulos de `tools/sweep/manifest.jsonl` (um cursor em `~/.cache/vxc-sweep/cursor` percorre o manifesto inteiro), roda o `vxcorpus run` neles um de cada vez e apaga os downloads depois de cada um, e então faz fuzz do parser, do vxfmt e da regra de doc-comment do vxlint por 10 minutos cada. O relatório, o `results.jsonl` e os repros de fuzz vão para `~/.cache/vxc-sweep/reports/YYYY-MM-DD/`. Toda diferença ainda não conhecida abre uma issue no GitHub com o rótulo `sweep`, intitulada com uma impressão digital `[fp:...]`; uma issue aberta com a impressão digital, ou a impressão digital em `tools/sweep/known-differences.txt`, a silencia. Corrija a diferença ou liste-a no `DIVERGENCES.md` da ferramenta e depois adicione a impressão digital ao arquivo de conhecidas. `mise run sweep:test` testa o script com um `gh` simulado; `tools/sweep/vxc-sweep.sh --dry-run` mostra o recorte sem executar nada.
+
+{/* i18n-section:73f6d53e31cf */}
+
+## Afirmações da documentação são testes
+
+Uma frase da documentação que diz o que uma flag do vxfmt ou do vxlint faz é uma linha de `TestDocClaims` em `fmt/app` ou `lint/app`: a linha cita a frase, o teste falha quando a documentação deixa de dizê-la e, em seguida, executa a ferramenta e falha quando ela faz outra coisa. Altere a frase e sua linha juntas; adicione uma linha quando adicionar uma frase assim.
+
+{/* i18n-section:d63a784c4dec */}
+
+### Branches turbo
+
+Toda mudança chega à `main` por um pull request. O pre-push do lefthook recusa um push cuja ref remota é `refs/heads/main` com "open a PR; direct pushes to main are not allowed", e roda antes do check.
+
+Uma branch `turbo/*` pula o `mise run check` no push, mas nunca o gate de conformidade: antes de qualquer merge, turbo incluído, `mise run conform:fast` tem que passar. O pre-push do lefthook para `turbo/*` roda `mise run fmt:check`, `mise run lint:vx`, `mise run conform:fast`, `go build` e `go vet` em cada módulo e, quando um commit enviado toca `docs/site/content`, `bun scripts/i18n.ts check` em `docs/site`, e nada mais. Um pull request turbo não é mergeado com `conform:fast` vermelho ou pulado.
+
+Os hooks de pre-push só rodam onde `lefthook install` foi rodado, e checam a branch, não o que a `main` vira. Antes de qualquer merge, rode `mise run merge-check -- <pr>`: ele mergeia o pull request na ponta atual da base numa worktree temporária e roda ali `mise run lint` quando ele toca um arquivo Go, `mise.toml` ou `.config/lint` (o gate que deixou um G115 do gosec chegar à `main`), e roda ali o gate do site de docs (páginas geradas em dia, pt-BR completo, testes, tipos, build, links) quando o pull request toca `docs/site` ou uma fonte listada em `docs/site/scripts/generate.inputs`. Numa mudança em um arquivo Go de `kit`, `lint`, `bench`, `fmt`, `parser` ou `test`, ele também roda, no resultado do merge, o golangci-lint com `.config/lint/.golangci.yml` e `--new-from-rev <base>` em cada módulo tocado e o linter anterior nos pacotes tocados; uma mudança em `.config/lint`, num `go.mod`, `go.sum` ou `go.work`, ou numa linha do `mise.toml` que fixa a versão do linter anterior ou do golangci-lint roda os dois em todos os módulos. Ele sempre roda `mise run semgrep` com a base como baseline. Cada um grava `ok` ou `FAIL` com os primeiros achados no relatório. O merge roda com o rerere desligado, como no GitHub, e um erro do git que não é conflito aparece como o git o imprimiu. Ele sempre confere que os arquivos gerados dos benchmarks estão em dia no resultado do merge (`node docs/benchmarks/src/verdicts.mjs --check` e o relatório `docs/benchmarks/index.html`): as contagens deles mudam com a maioria dos pull requests. Um pull request que muda a interface do site (`docs/site/app`, `src`, `public`, qualquer CSS) também precisa de `mise run site:verify` na sua cabeça: o site é construído, servido e aberto num navegador real com o [agent-browser](https://github.com/vercel-labs/agent-browser), em 375 e 1440 pixels de largura, claro e escuro, rolado até o fim, cada aba clicada, e nenhum erro de console permitido. Os dois gravam o relatório no diretório do git (`merge-check/<head>.json`, `site-verify/<head>/`), nunca na árvore. `mise run merge-check -- --full <pr>` roda ali o `mise run check:gate` (o `mise run check` inteiro menos o piso de 10x, que o `tools/release.sh` continua exigindo) no lugar dos testes dos pacotes afetados e grava `"full":true` no relatório; o gate de merge exige isso numa cabeça `train/*` para a `main`. O merge check fica velho assim que a base anda; rode de novo.
+
+Uma correção leva o teste que falha sem ela: `tools/fix-has-test.sh` (no `conform:fast`, um aviso; `--strict` falha) aponta uma branch de fix ou um commit `fix:` que não adiciona nem muda nenhum teste, cenário ou check.
+
+{/* i18n-section:23e99d778c45 */}
+
+## Regras de código
+
+- Sem comentários inline. Todo símbolo exportado tem um comentário de documentação de no máximo duas linhas; nada mais é comentário. A execução do lint faz essa verificação.
+- Sem leituras de relógio fora de `app/`, `cmd/` e testes: receba um `kit/port.Clock`.
+- Sem `context.Background` fora de `app/` e `cmd/`.
+- Um teste nunca pula em silêncio. Um teste que precisa de uma ferramenta externa ou de um corpus fica atrás de uma build tag e falha quando sua entrada está ausente.
+- As dependências apontam para dentro: veja a tabela de layout em [ARCHITECTURE.md](/docs/learn/architecture).
+
+{/* i18n-section:54a736df11e6 */}
+
+## Mudanças de performance
+
+Uma mudança que afirma um ganho carrega seus números no pull request, medidos como [docs/benchmarks/methodology.md](/docs/learn/benchmark-methodology) descreve: mesmos achados, quatro núcleos, aquecimento mais cinco execuções, mediana e mínimo.
+
+{/* i18n-section:959819a06ee2 */}
+
+## Manutenção do relatório
+
+Toda mudança no engine, na performance ou nos padrões de design atualiza o log do relatório, as decisões de design e as táticas de otimização no mesmo pull request.
+
+Toda execução de benchmark que altera um número publicado acrescenta suas linhas a [docs/benchmarks/history.jsonl](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/history.jsonl) com `-history docs/benchmarks/history.jsonl` em o executor de suítes ou a comparação pareada, no mesmo commit do novo número. Nunca edite nem apague uma linha existente; o schema está em [docs/benchmarks/README.md](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/README.md).
+
+{/* i18n-section:dfae424c4050 */}
 
 ## Pull requests
 
-Abra o pull request contra a `main`. Ele é mergeado com um merge commit quando o CI está verde e um mantenedor aprovou.
+Um assunto por commit, cada commit compilando. Abra o pull request contra `main`; ele é mesclado com um merge commit depois que a verificação fica verde.
 
-- [ ] `mise run check` passa localmente.
-- [ ] Uma correção traz o teste que falha sem ela.
-- [ ] Uma mudança que promete ganho de velocidade traz os números de antes e depois, medidos como descreve [docs/benchmarks/methodology.md](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md).
-- [ ] Mudanças visíveis ao usuário adicionam um fragmento em `changes/`; a documentação acompanha o comportamento.
-- [ ] Nenhum segredo, caminho pessoal ou nome de host no diff.
+A verificação de merge (`tools/merge-check.sh`) roda todo `go test` com `-timeout 30m`, então uma máquina carregada dá um portão lento, não um vermelho falso no limite padrão de 10 minutos do Go. `tools/merge-check.test.sh` (em `mise run guards:test`) falha quando uma linha `go test` do script não tem a flag.
 
-{/* i18n-section:0ad69e5585a8 */}
-
-## Fragmentos de changelog
-
-Um pull request adiciona um fragmento, `changes/<tema>.md`, em vez de editar o [CHANGELOG.md](https://github.com/versatile-sh/vxc/blob/main/CHANGELOG.md). `section` é `Added`, `Changed`, `Removed` ou `Fixed`, com uma seção `## en` e uma `## pt-br`. `mise run changes:check` valida os fragmentos.
-
-{/* i18n-section:71c1c56bb615 */}
+{/* i18n-section:8366657b7ed1 */}
 
 ## Licenças
 
-O vxc é licenciado sob MIT e só inclui código com licença permissiva (MIT, BSD, Apache-2.0, ISC). `mise run licence` falha quando um módulo incluído traz outra licença. Código copiado de outro projeto mantém o arquivo de licença e é citado em [NOTICE](https://github.com/versatile-sh/vxc/blob/main/NOTICE).
+`mise run licence` (parte de `mise run check:gate`, e do merge check quando muda um `go.mod`, `go.sum`, `go.work`, o `NOTICE`, um arquivo de licença ou `tools/licence-*`) mantém a release permissiva. `tools/licence-gate.ts` lista, com `go list -deps` em Linux, macOS e Windows, cada módulo linkado em `vxc`, `vxc-typed`, `vxlint` e `vxfmt`, lê o texto `LICENSE`, `COPYING` ou `UNLICENSE` de cada módulo e falha a menos que seja MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, Unlicense ou 0BSD. Um módulo com outra licença (ou nenhuma) só entra por uma entrada de `tools/licence-exceptions.json` com o módulo, a versão, a licença e o motivo de ser aceitável; uma entrada de que nenhum módulo linkado precisa é recusada, então uma troca de versão é revisada de novo. O gate também falha quando o arquivo `NOTICE` de um módulo linkado (Apache-2.0, seção 4(d)) não está reproduzido no `NOTICE` da raiz, e quando uma pasta com um arquivo de licença de código copiado não aparece no `NOTICE`; um caminho, uma lista `{a,b}` ou o caminho do arquivo de licença contam como citação. O site da documentação serve `/third-party-licences.txt`, os textos de licença dos pacotes npm de produção e das fontes, gerado por `docs/site/scripts/postbuild.ts`. `tools/licence-gate.test.ts` tem os testes que falham primeiro: um módulo GPL, um módulo sem licença, uma pasta copiada que falta no `NOTICE` e um `NOTICE` não reproduzido fazem o gate falhar.
 
-{/* i18n-section:0d0be87a073d */}
+{/* i18n-section:1a8214d34e95 */}
 
-## Segurança
+## Releases
 
-Não abra uma issue pública para uma vulnerabilidade; siga a [política de segurança](https://github.com/versatile-sh/vxc/blob/main/SECURITY.md).
+As versões seguem o [Versionamento Semântico](https://semver.org). Cada release tem uma entrada em [CHANGELOG.md](/docs/guide/releases) e uma tag anotada `vX.Y.Z` em `main`. Antes da 1.0.0, uma versão menor pode mudar a linha de comando ou a interface de regras; o changelog explica como migrar.
+
+Uma release sai em três passos (`tools/release.sh`):
+
+1. No pull request da release, por último, depois do rebase: `mise run release -- prepare X.Y.Z` fixa cada require interno em `vX.Y.Z` e escreve as linhas do go.sum que as tags vão ter.
+2. Na `main`, depois do merge: `mise run release -- publish X.Y.Z` cria as tags `vX.Y.Z` e `<dir>/vX.Y.Z` para cada módulo do `go.work` e do `bench`, confere com `tools/module-tags.sh` que toda versão de módulo interno pedida por um go.mod tem sua tag antes de enviá-las, envia, cria a release no GitHub e instala os comandos a partir das tags.
+3. Depois de publicar: `mise run module-tags -- --remote origin` passa. Enquanto alguma tag pedida não estiver no remoto, `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@<commit>` falha com `unknown revision <dir>/vX.Y.Z`.
+
+Uma versão que já foi para o proxy de módulos do Go não pode ser reusada: a próxima release usa uma versão acima da tag mais nova.
+
+{/* i18n-section:b0321f10af4c */}
+
+## Changelog
+
+Um pull request adiciona um fragmento, `changes/<issue>-<topic>.md`, e não edita o [CHANGELOG.md](/docs/guide/releases) nem as páginas de versões:
+
+```markdown
+---
+section: Added
+---
+
+## en
+
+- What changed for a user, in one or two sentences.
+
+## pt-br
+
+- O mesmo texto em português.
+```
+
+`section` é `Added`, `Changed`, `Removed` ou `Fixed`. `bun scripts/changes.ts check` em `docs/site` (rodado por `mise run check`) falha quando um pull request edita a seção Unreleased do CHANGELOG.md ou as páginas de versões. Uma versão roda `bun docs/site/scripts/changes.ts release X.Y.Z AAAA-MM-DD`, que incorpora os fragmentos ao CHANGELOG.md, traduz as páginas de versões e apaga os fragmentos.
+
+{/* i18n-section:6405a44b598f */}
+
+## Identidade de saída dos linters hospedados
+
+`lint/app/testdata/identity/<linter>.txtar` guarda um módulo (um `go.mod` e um diretório por caso, cada um com um arquivo sinalizado e um limpo) e uma seção `expected` que `bun tools/hosted-identity.ts [linter...]` gera a partir do golangci-lint fixado (configurações padrão, `exclusions.generated: disable`, `uniq-by-line: false`, sem limites). `TestHostedIdentity` roda o vxlint com `-delegate=false` no mesmo módulo e compara byte a byte, sem golangci-lint na hora do teste; `TestEveryHostedLinterHasAnIdentityCase` falha quando um linter com status `hosted` em `lint/coverage/golangci.json` não tem txtar. Quando um linter passa a ser hospedado (#502, #505, #514), adicione o txtar dele, gere-o de novo com o golangci-lint fixado no `PATH` e faça o commit. Um caso com configurações é `<linter>.<caso>.txtar` com uma seção `-- settings --` (o YAML sob `linters.settings.<linter>`, indentado seis espaços); quando o peer sai com um código que não é 0 nem 1, o gerador o registra numa seção `-- exit --` e o teste compara o código de saída. Um caso em que o vxlint difere do peer entra em `knownDivergences` com a issue que o acompanha, nunca em um skip.

@@ -1,17 +1,17 @@
 ---
 name: Feature request
-about: Suggest a new capability or a change in behaviour
+about: Suggest an improvement or a new capability
 labels: enhancement
 ---
 
 ## Problem
 
-What you are trying to do and what stops you.
+What you are trying to do and what blocks you.
 
 ## Proposal
 
-The behaviour you would like.
+What you would like to see.
 
 ## Alternatives
 
-Other ways you considered.
+What you tried or considered instead.

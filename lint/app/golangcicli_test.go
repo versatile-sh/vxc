@@ -6,12 +6,13 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func cliModule(t *testing.T) string {
 	t.Helper()
 	dir := module(t)
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"x.go":     "//go:build x\n\npackage m\n\nfunc TaggedX() {}\n",
 		"c.go":     "//go:build c\n\npackage m\n\nfunc TaggedC() {}\n",
 		"run/r.go": "// Package run is a fixture.\npackage run\n\nfunc InRun() {}\n",

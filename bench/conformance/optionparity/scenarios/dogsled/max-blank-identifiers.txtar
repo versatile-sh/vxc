@@ -1,0 +1,77 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity dogsled
+summary: dogsled max-blank-identifiers is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dogsled]
+  settings:
+    dogsled:
+      max-blank-identifiers: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-dogsled/dogsled.go --
+//golangcitest:args -Edogsled
+package testdata
+
+func Dogsled() {
+	_ = ret1()
+	_, _ = ret2()
+	_, _, _ = ret3()    // want "declaration has 3 blank identifiers"
+	_, _, _, _ = ret4() // want "declaration has 4 blank identifiers"
+}
+
+func ret1() (a int) {
+	return 1
+}
+
+func ret2() (a, b int) {
+	return 1, 2
+}
+
+func ret3() (a, b, c int) {
+	return 1, 2, 3
+}
+
+func ret4() (a, b, c, d int) {
+	return 1, 2, 3, 4
+}
+-- @recorded --
+exit: 1
+up-dogsled/dogsled.go:6:2: declaration has 2 blank identifiers (dogsled)
+	_, _ = ret2()
+	^
+up-dogsled/dogsled.go:7:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = ret3()    // want "declaration has 3 blank identifiers"
+	^
+up-dogsled/dogsled.go:8:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = ret4() // want "declaration has 4 blank identifiers"
+	^
+3 issues:
+* dogsled: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dogsled]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-dogsled/dogsled.go:7:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = ret3()    // want "declaration has 3 blank identifiers"
+	^
+up-dogsled/dogsled.go:8:2: declaration has 4 blank identifiers (dogsled)
+	_, _, _, _ = ret4() // want "declaration has 4 blank identifiers"
+	^
+2 issues:
+* dogsled: 2

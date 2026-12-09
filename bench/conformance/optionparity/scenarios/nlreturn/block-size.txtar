@@ -1,0 +1,68 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity nlreturn
+summary: nlreturn block-size is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nlreturn]
+  settings:
+    nlreturn:
+      block-size: 2
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-nlreturn-block-size/nlreturn-block-size.go --
+//golangcitest:args -Enlreturn
+//golangcitest:config_path testdata/nlreturn-block-size.yml
+package testdata
+
+func foo0(n int) int {
+	if n == 1 {
+		n2 := n * n
+		return n2
+	}
+
+	return 1
+}
+
+func foo1(n int) int {
+	if n == 1 {
+		n2 := n * n
+		n3 := n2 * n
+		return n3 // want "return with no blank line before"
+	}
+
+	return 1
+}
+-- @recorded --
+exit: 1
+up-nlreturn-block-size/nlreturn-block-size.go:18:3: return with no blank line before (nlreturn)
+		return n3 // want "return with no blank line before"
+		^
+1 issues:
+* nlreturn: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nlreturn]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-nlreturn-block-size/nlreturn-block-size.go:8:3: return with no blank line before (nlreturn)
+		return n2
+		^
+up-nlreturn-block-size/nlreturn-block-size.go:18:3: return with no blank line before (nlreturn)
+		return n3 // want "return with no blank line before"
+		^
+2 issues:
+* nlreturn: 2

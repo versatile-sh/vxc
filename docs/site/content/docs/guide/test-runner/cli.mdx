@@ -46,12 +46,13 @@ vxtest -version
 | `-shard i/n` | Run only shard `i` of `n`, balanced by recorded run time |
 | `-vet on\|off\|auto` | go test's vet: `on` (default) leaves it unchanged, `off` turns it off, `auto` drops the analyzers that the `typed:` list of the vxlint config already runs, see [Resource controls](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Write the run's phases per package as JSON to this file |
+| `-trace-spans file` | Append a span trace of the run as JSON lines to this file: every phase (startup, git, go env, load, select, cache, build, link, test, decode, report, remote) and every child process, with wall, CPU and peak memory; three summary lines on stderr at the end; the arguments of a child process are recorded by allowlist: package and file paths, the known go, git and test flags with values of the shape each flag takes, and every flag name; any other value, including URL userinfo, token-like path segments, query values and fragments, is replaced by `redacted` |
 
 Flags take one dash or two.
 
 ## Config file
 
-Every flag above can be set in a file, under the flag's name: the `test:` section of `vxc.yml`, or a `.vxtest.yml` (also `.vxtest.yaml`), the nearest one from the run directory up to the repository root. A flag on the command line beats the file, and so do `VXTEST_CACHE` and `VXTEST_REMOTE`; `ignore` takes a list. An unknown key is an error that names the closest flag.
+Every flag above can be set in a file, under the flag's name: the `test:` section of `vxc.yml`, or a `.vxtest.yml` (also `.vxtest.yaml`), the nearest one from the run directory up to the repository root. A flag on the command line beats the file, and so do `VXTEST_CACHE`, `VXTEST_REMOTE` and `VXTEST_TRACE`; `ignore` takes a list. An unknown key is an error that names the closest flag.
 
 ```yaml title="vxc.yml"
 test:
@@ -75,6 +76,7 @@ The precedence of every vxc tool: [One file for the suite](/docs/guide/linter/co
 |---|---|
 | `VXTEST_CACHE` | Moves the result cache, as `-cache`; an absolute path, as Go requires of `GOCACHE` |
 | `VXTEST_REMOTE` | Sets the remote cache, as `-remote` |
+| `VXTEST_TRACE` | Turns on the span trace, as `-trace-spans`; vxtest removes it from the environment of every command it runs |
 
 ## Exit codes
 

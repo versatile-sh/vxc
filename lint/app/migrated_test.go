@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 	"github.com/versatile-sh/vxc/lint/migrate"
 )
@@ -34,17 +35,17 @@ func TestAMigratedConfigKeepsTheGeneratedModeOfGolangciLint(t *testing.T) {
 				}
 				files[name] = string(b)
 			}
-			write(t, dir, files)
+			vxlinttest.Write(t, dir, files)
 			res, err := migrate.Migrate(dir, dir)
 			if err != nil {
 				t.Fatal(err)
 			}
-			write(t, dir, map[string]string{".vxlint.yml": res.Config})
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": res.Config})
 			if err := os.Remove(filepath.Join(dir, ".golangci.yml")); err != nil {
 				t.Fatal(err)
 			}
 			var out, errOut bytes.Buffer
-			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", dir}, &out, &errOut); failed(err) {
+			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", dir}, &out, &errOut); vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut.String())
 			}
 			recorded, err := os.ReadFile(filepath.Join("testdata", "generated", "golangci-"+mode+".txt"))
@@ -61,7 +62,7 @@ func TestAMigratedConfigKeepsTheGeneratedModeOfGolangciLint(t *testing.T) {
 
 func TestTheNewCodeKeysOfAConfigFilterTheRun(t *testing.T) {
 	dir := module(t)
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"change.patch": "--- a/m.go\n+++ b/m.go\n@@ -6,0 +7,1 @@\n+func Missing() {}\n",
 		".vxlint.yml":  "new-from-patch: change.patch\n",
 	})
@@ -71,12 +72,12 @@ func TestTheNewCodeKeysOfAConfigFilterTheRun(t *testing.T) {
 	if !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "m.go:7:6") || strings.Contains(out.String(), "use.go") {
 		t.Fatalf("new-from-patch in the config: err=%v out=%q", err, out.String())
 	}
-	write(t, dir, map[string]string{"other.patch": "--- a/m.go\n+++ b/m.go\n@@ -1,0 +2,1 @@\n+package m\n"})
+	vxlinttest.Write(t, dir, map[string]string{"other.patch": "--- a/m.go\n+++ b/m.go\n@@ -1,0 +2,1 @@\n+package m\n"})
 	out.Reset()
 	if err := app.Lint([]string{"-new-from-patch", "other.patch", "."}, &out, &bytes.Buffer{}); err != nil || out.Len() > 0 {
 		t.Fatalf("a -new flag must replace the config's filter: err=%v out=%q", err, out.String())
 	}
-	write(t, dir, map[string]string{".vxlint.yml": "new-from-patch: other.patch\nwhole-files: true\n"})
+	vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "new-from-patch: other.patch\nwhole-files: true\n"})
 	out.Reset()
 	if err := app.Lint([]string{"."}, &out, &bytes.Buffer{}); !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "m.go:7:6") {
 		t.Fatalf("whole-files in the config: err=%v out=%q", err, out.String())
@@ -85,7 +86,7 @@ func TestTheNewCodeKeysOfAConfigFilterTheRun(t *testing.T) {
 
 func TestAMigratedV1DepguardWithoutSettingsDeniesWhatGolangciLintDenies(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module example.com/dg\n\ngo 1.24\n",
 		"sub/s.go":      "// Package sub is sub.\npackage sub\n\n// X is x.\nconst X = 1\n",
 		"a.go":          "// Package dg is dg.\npackage dg\n\nimport (\n\t\"fmt\"\n\n\t\"example.com/dg/sub\"\n)\n\n// F is f.\nfunc F() { fmt.Println(sub.X) }\n",
@@ -95,7 +96,7 @@ func TestAMigratedV1DepguardWithoutSettingsDeniesWhatGolangciLintDenies(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	write(t, dir, map[string]string{".vxlint.yml": res.Config})
+	vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": res.Config})
 	if err := os.Remove(filepath.Join(dir, ".golangci.yml")); err != nil {
 		t.Fatal(err)
 	}

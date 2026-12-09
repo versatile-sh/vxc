@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity grouper
+summary: grouper import-require-grouping is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+  settings:
+    grouper:
+      import-require-grouping: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-grouper/grouper.go --
+//golangcitest:args -Egrouper
+//golangcitest:config_path testdata/grouper.yml
+package testdata
+
+import "fmt" // want "should only use grouped 'import' declarations"
+
+func dummy() { fmt.Println("dummy") }
+-- @recorded --
+exit: 1
+up-grouper/grouper.go:5:1: should only use grouped 'import' declarations (grouper)
+import "fmt" // want "should only use grouped 'import' declarations"
+^
+1 issues:
+* grouper: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [grouper]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

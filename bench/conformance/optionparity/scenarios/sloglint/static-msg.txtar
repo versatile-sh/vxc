@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint static-msg is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      static-msg: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-sloglint_static_msg/sloglint_static_msg.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_static_msg.yml
+package testdata
+
+import (
+	"log/slog"
+)
+
+func test() {
+	slog.Info("msg")
+
+	const msg1 = "msg"
+	slog.Info(msg1)
+
+	msg2 := "msg"
+	slog.Info(msg2) // want `message should be a string literal or a constant`
+}
+-- @recorded --
+exit: 1
+up-sloglint_static_msg/sloglint_static_msg.go:18:12: message should be a string literal or a constant (sloglint)
+	slog.Info(msg2) // want `message should be a string literal or a constant`
+	          ^
+1 issues:
+* sloglint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

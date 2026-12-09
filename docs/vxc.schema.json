@@ -356,6 +356,10 @@
           "description": "Write the run's phases per package as JSON to this file. Configurable; a string.",
           "type": "string"
         },
+        "trace-spans": {
+          "description": "Append a span trace of the run (every phase and child process, with wall, CPU and peak memory) as JSON lines to this file. Default: $VXTEST_TRACE. Configurable; a string.",
+          "type": "string"
+        },
         "no-cache": {
           "description": "Run plain go test, with only go test's own cache. Default: false. Configurable; true or false.",
           "type": "boolean"

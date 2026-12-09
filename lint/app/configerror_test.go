@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 type configCase struct {
@@ -85,7 +86,7 @@ func TestGolangciConfigErrorsExitAsGolangciLint(t *testing.T) {
 			name := ".golangci" + filepath.Ext(c.file)
 			for _, args := range [][]string{nil, {"-config", name}} {
 				dir := t.TempDir()
-				write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "init.go": "package m\n\nfunc init() {}\n", name: string(body)})
+				vxlinttest.Write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "init.go": "package m\n\nfunc init() {}\n", name: string(body)})
 				if c.file == "unreadable.yml" {
 					if err := os.Chmod(filepath.Join(dir, name), 0); err != nil {
 						t.Fatal(err)
@@ -109,7 +110,7 @@ func TestGolangciConfigErrorsExitAsGolangciLint(t *testing.T) {
 
 func TestGolangciConfigErrorAtTheModuleRootExits3(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module m\n\ngo 1.24\n",
 		"sub/init.go":   "package sub\n\nfunc init() {}\n",
 		".golangci.yml": "version: \"2\"\nrun:\n  timeout: abc\n",
@@ -122,7 +123,7 @@ func TestGolangciConfigErrorAtTheModuleRootExits3(t *testing.T) {
 
 func TestVxlintConfigErrorStillExits2(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "m.go": "package m\n", ".vxlint.yml": "rules: [\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "m.go": "package m\n", ".vxlint.yml": "rules: [\n"})
 	if got := (app.Tool{}).Main("vxlint", []string{dir}, &strings.Builder{}, &strings.Builder{}); got != 2 {
 		t.Fatalf("exit status %d, want 2", got)
 	}
@@ -130,7 +131,7 @@ func TestVxlintConfigErrorStillExits2(t *testing.T) {
 
 func TestBrokenYAMLUnderAnotherNameExits3AsGolangciLint(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "init.go": "package m\n\nfunc init() {}\n", "custom.yml": "linters: [\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "init.go": "package m\n\nfunc init() {}\n", "custom.yml": "linters: [\n"})
 	var errOut strings.Builder
 	if got := (app.Tool{}).Main("vxlint", []string{"-config", filepath.Join(dir, "custom.yml"), "-typed-engine", "off", dir}, &strings.Builder{}, &errOut); got != 3 {
 		t.Fatalf("exit status %d, want 3 (golangci-lint 2.15.0 exits 3): %s", got, errOut.String())

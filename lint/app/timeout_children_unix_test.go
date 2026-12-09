@@ -16,6 +16,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func slowGolangci(t *testing.T) (pids string) {
@@ -41,7 +42,7 @@ func running(pid int) bool {
 func TestATimeoutKillsTheDelegatedChildAndItsDescendants(t *testing.T) {
 	pids := slowGolangci(t)
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": formatterConfig})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": formatterConfig})
 	tool := app.Tool{
 		Reproduced: func(root, config string) []string { return []string{"gci", "gofmt", "goimports"} },
 		Format:     func(root, config, name, generated string) ([]port.Finding, error) { return nil, nil },

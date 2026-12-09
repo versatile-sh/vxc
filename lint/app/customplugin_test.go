@@ -9,11 +9,12 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func TestACustomPluginLinterStopsTheRunWithAClearMessage(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, customlint]\n  settings:\n    custom:\n      customlint:\n        type: module\n",
 		"a.go":          "package m\n",
@@ -33,7 +34,7 @@ func TestACustomPluginLinterStopsTheRunWithAClearMessage(t *testing.T) {
 
 func TestACustomPluginLinterRunsThroughGolangciLintThatLoadsIt(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [customlint]\n  settings:\n    custom:\n      customlint:\n        type: module\n",
 		"a.go":          "package m\n",
@@ -57,7 +58,7 @@ func TestACustomPluginLinterRunsThroughGolangciLintThatLoadsIt(t *testing.T) {
 
 func TestADelegatedV1ConfigCarriesNeitherRenamedNorRemovedLinters(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
 		".golangci.yml": "linters:\n  disable-all: true\n  enable:\n    - exportloopref\n    - gomnd\n    - gofumpt\n    - wrapcheck\nlinters-settings:\n  wrapcheck:\n    ignoreSigRegexps: ['(']\n",
 		"a.go":          "package m\n",
@@ -102,7 +103,7 @@ exit 1
 
 func TestADelegatedV1ConfigNamingOnlyRemovedLintersRunsNothingDelegated(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
 		".golangci.yml": "linters:\n  enable:\n    - exportloopref\n",
 		"a.go":          "package m\n",
@@ -124,7 +125,7 @@ func TestADelegatedV1ConfigNamingOnlyRemovedLintersRunsNothingDelegated(t *testi
 
 func TestADelegatedIssueWithALineRangePrintsEveryLineOfIt(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [customlint]\n  settings:\n    custom:\n      customlint:\n        type: module\n",
 		"a.go":          "package m\n\nfunc F() {\n}\n",

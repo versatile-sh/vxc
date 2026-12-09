@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
@@ -45,9 +46,9 @@ func TestExclusionPresetsMatchGolangciLint(t *testing.T) {
 				t.Fatal(err)
 			}
 			dir := t.TempDir()
-			write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": string(src), ".golangci.yml": string(cfg)})
+			vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": string(src), ".golangci.yml": string(cfg)})
 			var out, errOut bytes.Buffer
-			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", "-delegate=false", dir}, &out, &errOut); failed(err) {
+			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", "-delegate=false", dir}, &out, &errOut); vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut.String())
 			}
 			if got, want := presetLines(out.String(), dir), presetLines(string(recorded), ""); !slices.Equal(got, want) {
@@ -59,9 +60,9 @@ func TestExclusionPresetsMatchGolangciLint(t *testing.T) {
 
 func TestAnUnknownExclusionPresetIsAConfigError(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n", ".golangci.yml": "version: \"2\"\nlinters:\n  exclusions:\n    presets: [nope]\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n", ".golangci.yml": "version: \"2\"\nlinters:\n  exclusions:\n    presets: [nope]\n"})
 	_, errOut, err := lintIn(dir, "-no-cache", "-delegate=false")
-	if !failed(err) || !strings.Contains(errOut+err.Error(), "invalid preset: nope") {
+	if !vxlinttest.Failed(err) || !strings.Contains(errOut+err.Error(), "invalid preset: nope") {
 		t.Fatalf("err %v, stderr %q, want the config error golangci-lint gives", err, errOut)
 	}
 }

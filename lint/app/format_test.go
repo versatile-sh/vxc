@@ -10,6 +10,7 @@ import (
 	fmtapp "github.com/versatile-sh/vxc/fmt/app"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 const formatterConfig = "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci, gofmt, gofumpt, goimports]\n"
@@ -41,7 +42,7 @@ func recordingGolangci(t *testing.T) (config string) {
 func TestNativeFormattersStartNoGolangciLintChild(t *testing.T) {
 	marker := fakeGolangci(t)
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": formatterConfig})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": formatterConfig})
 	var asked []string
 	tool := app.Tool{Format: func(root, config, name, generated string) ([]port.Finding, error) {
 		asked = append(asked, name)
@@ -51,7 +52,7 @@ func TestNativeFormattersStartNoGolangciLintChild(t *testing.T) {
 	}}
 	var out, errOut bytes.Buffer
 	err := tool.Lint([]string{dir}, &out, &errOut)
-	if failed(err) {
+	if vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut.String())
 	}
 	if _, statErr := os.Stat(marker); statErr == nil {
@@ -68,7 +69,7 @@ func TestNativeFormattersStartNoGolangciLintChild(t *testing.T) {
 func TestFormattersStayDelegatedWithoutANativeFormatter(t *testing.T) {
 	marker := fakeGolangci(t)
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": formatterConfig})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": formatterConfig})
 	var out, errOut bytes.Buffer
 	_ = app.Tool{}.Lint([]string{dir}, &out, &errOut)
 	if _, err := os.Stat(marker); err != nil && !strings.Contains(errOut.String(), "gofmt, goimports") {
@@ -82,7 +83,7 @@ func TestFormatterFindingsSkipTestFilesWhenRunTestsIsFalse(t *testing.T) {
 		want     bool
 	}{{"", true}, {"run:\n  tests: false\n", false}} {
 		dir := module(t)
-		write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\n" + tc.runTests + "linters:\n  default: none\nformatters:\n  enable: [gofmt]\n"})
+		vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\n" + tc.runTests + "linters:\n  default: none\nformatters:\n  enable: [gofmt]\n"})
 		tool := app.Tool{Format: func(root, config, name, _ string) ([]port.Finding, error) {
 			var out []port.Finding
 			for _, file := range []string{"m.go", "m_test.go"} {
@@ -93,7 +94,7 @@ func TestFormatterFindingsSkipTestFilesWhenRunTestsIsFalse(t *testing.T) {
 			return out, nil
 		}}
 		var out, errOut bytes.Buffer
-		if err := tool.Lint([]string{dir}, &out, &errOut); failed(err) {
+		if err := tool.Lint([]string{dir}, &out, &errOut); vxlinttest.Failed(err) {
 			t.Fatalf("%v: %s", err, errOut.String())
 		}
 		if got := strings.Contains(out.String(), "m_test.go:7:1"); got != tc.want || !strings.Contains(out.String(), "m.go:7:1") {
@@ -110,7 +111,7 @@ func TestFormatterFindingsHonourLintersExclusions(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  exclusions:\n" + tc.exclusions + "formatters:\n  enable: [gofmt]\n"})
+			vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  exclusions:\n" + tc.exclusions + "formatters:\n  enable: [gofmt]\n"})
 			tool := app.Tool{Format: func(root, config, name, _ string) ([]port.Finding, error) {
 				var out []port.Finding
 				for _, file := range []string{"m.go", "m_test.go"} {
@@ -121,7 +122,7 @@ func TestFormatterFindingsHonourLintersExclusions(t *testing.T) {
 				return out, nil
 			}}
 			var out, errOut bytes.Buffer
-			if err := tool.Lint([]string{dir}, &out, &errOut); failed(err) {
+			if err := tool.Lint([]string{dir}, &out, &errOut); vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut.String())
 			}
 			if strings.Contains(out.String(), "m_test.go:7:1") || !strings.Contains(out.String(), "m.go:7:1") {
@@ -147,12 +148,12 @@ func TestFormatterFindingsHonourNolintDirectives(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, map[string]string{
+			vxlinttest.Write(t, dir, map[string]string{
 				".golangci.yml": cfg,
 				"m.go":          "// Package m is a fixture.\npackage m\n\n// Documented is fine.\nfunc Documented() error { return nil }\n\nfunc Missing() {} " + tc.directive + "\n",
 			})
 			var out, errOut bytes.Buffer
-			if err := formatterTool().Lint([]string{dir}, &out, &errOut); failed(err) {
+			if err := formatterTool().Lint([]string{dir}, &out, &errOut); vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut.String())
 			}
 			if strings.Contains(out.String(), "m.go:7:1") || strings.Contains(out.String(), "nolintlint") {
@@ -161,9 +162,9 @@ func TestFormatterFindingsHonourNolintDirectives(t *testing.T) {
 		})
 	}
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": cfg})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": cfg})
 	var out, errOut bytes.Buffer
-	if err := formatterTool().Lint([]string{dir}, &out, &errOut); failed(err) {
+	if err := formatterTool().Lint([]string{dir}, &out, &errOut); vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut.String())
 	}
 	if !strings.Contains(out.String(), "m.go:7:1") {
@@ -173,9 +174,9 @@ func TestFormatterFindingsHonourNolintDirectives(t *testing.T) {
 
 func TestFormatterFindingsFollowSeverityRules(t *testing.T) {
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\nseverity:\n  default: error\n  rules:\n    - linters: [gofmt]\n      severity: warning\n"})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\nseverity:\n  default: error\n  rules:\n    - linters: [gofmt]\n      severity: warning\n"})
 	var out, errOut bytes.Buffer
-	if err := formatterTool().Lint([]string{"-format", "json", dir}, &out, &errOut); failed(err) {
+	if err := formatterTool().Lint([]string{"-format", "json", dir}, &out, &errOut); vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut.String())
 	}
 	if !strings.Contains(out.String(), `"severity": "warning"`) && !strings.Contains(out.String(), `"severity":"warning"`) {
@@ -186,7 +187,7 @@ func TestFormatterFindingsFollowSeverityRules(t *testing.T) {
 func TestOneFormatterTheToolDoesNotReproduceDelegatesThemAll(t *testing.T) {
 	received := recordingGolangci(t)
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": formatterConfig})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": formatterConfig})
 	var asked []string
 	tool := app.Tool{
 		Reproduced: func(root, config string) []string { return []string{"gci", "gofmt", "goimports"} },
@@ -212,7 +213,7 @@ func TestOneFormatterTheToolDoesNotReproduceDelegatesThemAll(t *testing.T) {
 func TestEachFormatterReportsOnlyItsFirstFindingInAFile(t *testing.T) {
 	marker := fakeGolangci(t)
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofumpt, gci]\n"})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofumpt, gci]\n"})
 	tool := app.Tool{Format: func(root, config, name, _ string) ([]port.Finding, error) {
 		var out []port.Finding
 		for _, line := range []int{9, 3, 5} {
@@ -223,7 +224,7 @@ func TestEachFormatterReportsOnlyItsFirstFindingInAFile(t *testing.T) {
 		return out, nil
 	}}
 	var out, errOut bytes.Buffer
-	if err := tool.Lint([]string{dir}, &out, &errOut); failed(err) {
+	if err := tool.Lint([]string{dir}, &out, &errOut); vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut.String())
 	}
 	if _, err := os.Stat(marker); err == nil {
@@ -237,7 +238,7 @@ func TestEachFormatterReportsOnlyItsFirstFindingInAFile(t *testing.T) {
 func TestAGciSectionGolangciLintCannotParseStopsNativelyAsGolangciLintRun(t *testing.T) {
 	marker := fakeGolangci(t)
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci]\n  settings:\n    gci:\n      sections: [true]\n"})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci]\n  settings:\n    gci:\n      sections: [true]\n"})
 	var out, errOut bytes.Buffer
 	code := app.Tool{Format: fmtapp.Check, Reproduced: fmtapp.Reproduced}.Main("vxlint", []string{dir}, &out, &errOut)
 	if _, err := os.Stat(marker); err == nil {

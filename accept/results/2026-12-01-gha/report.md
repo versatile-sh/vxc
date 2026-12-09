@@ -26,12 +26,12 @@ Every difference that is not known, grouped by the first line of `accept/causes.
 
 | # | Cause | Issue | Repos | readthrough / migrate | Differences | Example |
 | ---: | --- | --- | ---: | --- | ---: | --- |
-| 1 | `typecheck-unloadable`: a package does not load at the pinned commit (embed pattern of a build output, cgo header, generated package missing): golangci-lint reports a typecheck find... | [a separate change](a separate change) | 2 | 2 / 2 | 6 | ehang-io/nps (vxc-readthrough): `gui/npc/npc.go:10:2` typecheck (golangci only): "could not import fyne.io/fyne/v2/app (~/go/pkg/mod/fyne.io/fyne/... |
-| 2 | `migrate-not-ported`: vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing | [a separate change](a separate change) | 1 | 0 / 1 | 1845 | robertkrimen/otto (vxc-migrate): `ast/comments.go:111:15` exhaustruct_v5 (golangci only): "ast.Comments is missing fields Comments, Current, future, wasLineB... |
+| 1 | `typecheck-unloadable`: a package does not load at the pinned commit (embed pattern of a build output, cgo header, generated package missing): golangci-lint reports a typecheck find... | [#1083](https://github.com/versatile-sh/vxc/issues/1083) | 2 | 2 / 2 | 6 | ehang-io/nps (vxc-readthrough): `gui/npc/npc.go:10:2` typecheck (golangci only): "could not import fyne.io/fyne/v2/app (~/go/pkg/mod/fyne.io/fyne/... |
+| 2 | `migrate-not-ported`: vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing | [#1034](https://github.com/versatile-sh/vxc/issues/1034) | 1 | 0 / 1 | 1845 | robertkrimen/otto (vxc-migrate): `ast/comments.go:111:15` exhaustruct_v5 (golangci only): "ast.Comments is missing fields Comments, Current, future, wasLineB... |
 | 3 | `auto/missing-finding/wsl_v5`: missing-finding/wsl_v5 (no cause line matched) |  | 1 | 1 / 0 | 1651 | robertkrimen/otto (vxc-readthrough): `ast/comments.go:183:2` wsl_v5 (golangci only): "missing whitespace above this line (invalid statement above range)" |
 | 4 | `auto/missing-finding/exhaustruct_v5`: missing-finding/exhaustruct_v5 (no cause line matched) |  | 1 | 1 / 0 | 194 | robertkrimen/otto (vxc-readthrough): `ast/comments.go:111:15` exhaustruct_v5 (golangci only): "ast.Comments is missing fields Comments, Current, future, wasL... |
 | 5 | `auto/exit-code`: exit-code: a side failed or the exit codes differ (no cause line matched) |  | 1 | 1 / 1 | 2 | mudler/LocalAI (vxc-readthrough): vxc-readthrough failed: lint exited 7 ; level=warning msg="Can't process result by diff processor: git merge-base origin/ma... |
-| 6 | `base-fails`: golangci-lint itself fails on the tree (typecheck of generated sources that are not built): the base side failed, so the comparison cannot be identical | [a separate change](a separate change) | 1 | 1 / 1 | 2 | mudler/LocalAI (vxc-readthrough): golangci failed: lint exited 7 ; level=error msg="[linters_context] typechecking error: no non-test Go files in $ACCEPT_CAC... |
+| 6 | `base-fails`: golangci-lint itself fails on the tree (typecheck of generated sources that are not built): the base side failed, so the comparison cannot be identical | [#1061](https://github.com/versatile-sh/vxc/issues/1061) | 1 | 1 / 1 | 2 | mudler/LocalAI (vxc-readthrough): golangci failed: lint exited 7 ; level=error msg="[linters_context] typechecking error: no non-test Go files in $ACCEPT_CAC... |
 
 ## Excluded
 
@@ -1076,7 +1076,7 @@ Samples:
 
 - known: `cmd/internal/app_store_connect/main.go:652:58` modernize (vxc-readthrough only): "newexpr: call of Ptr(x) can be simplified to new(x)"
 - known: `common/dialer/default.go:136:24` modernize (vxc-readthrough only): "newexpr: call of Ptr(x) can be simplified to new(x)"
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks
 
 ## SagerNet/sing-box, vxc-migrate
 
@@ -1091,7 +1091,7 @@ Samples:
 
 - known: `cmd/internal/app_store_connect/main.go:652:58` modernize (vxc-migrate only): "newexpr: call of Ptr(x) can be simplified to new(x)"
 - known: `common/dialer/default.go:136:24` modernize (vxc-migrate only): "newexpr: call of Ptr(x) can be simplified to new(x)"
-- known: would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks
+- known: would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks
 
 Configuration gaps reported by migrate:
 

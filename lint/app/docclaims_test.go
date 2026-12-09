@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/coverage"
 	"github.com/versatile-sh/vxc/lint/typed"
 )
@@ -48,8 +49,6 @@ func lintIn(dir string, args ...string) (string, string, error) {
 
 func found(err error) bool { return errors.Is(err, app.ErrFindings) }
 
-func failed(err error) bool { return err != nil && !found(err) }
-
 const brokenFile = "package m\n\nfunc {\n"
 
 func claims() []claim {
@@ -58,29 +57,29 @@ func claims() []claim {
 		{doc, "`-config path` uses that file and skips the search. `-no-config` ignores any file and runs golangci-lint's default set, as `golangci-lint run --no-config` does. Giving both is an error.", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
-			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: off}\n", "on.yml": "rules: {doc-comment: error}\n"})
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: off}\n", "on.yml": "rules: {doc-comment: error}\n"})
 			if _, _, err := lintIn(dir); err != nil {
 				t.Fatalf("the found file: %v", err)
 			}
-			write(t, dir, map[string]string{".vxlint.yml": "rules:\n  nope: off\n"})
-			if _, _, err := lintIn(dir); !failed(err) {
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "rules:\n  nope: off\n"})
+			if _, _, err := lintIn(dir); !vxlinttest.Failed(err) {
 				t.Fatalf("a bad file: %v", err)
 			}
 			if _, _, err := lintIn(dir, "-no-config", "-rules", "none"); err != nil {
 				t.Fatalf("-no-config: %v", err)
 			}
-			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: off}\n"})
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: off}\n"})
 			if _, _, err := lintIn(dir, "-config", filepath.Join(dir, "on.yml")); !found(err) {
 				t.Fatalf("-config: %v", err)
 			}
-			if _, _, err := lintIn(dir, "-config", filepath.Join(dir, "on.yml"), "-no-config"); !failed(err) {
+			if _, _, err := lintIn(dir, "-config", filepath.Join(dir, "on.yml"), "-no-config"); !vxlinttest.Failed(err) {
 				t.Fatalf("both: %v", err)
 			}
 		}},
 		{doc, "`-rules a,b` runs exactly the named rules, even when the file turns one off at the top level", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
-			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: off}\n"})
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: off}\n"})
 			out, _, err := lintIn(dir, "-rules", "doc-comment")
 			if !found(err) || !strings.Contains(out, "m.go:7:6") {
 				t.Fatalf("got %q %v", out, err)
@@ -89,13 +88,13 @@ func claims() []claim {
 		{doc, "| 0 | No finding of severity `error` (warnings may exist); with a golangci-lint config read directly, no finding |", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
-			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: warn}\n"})
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: warn}\n"})
 			out, _, err := lintIn(dir)
 			if err != nil || !strings.Contains(out, "m.go:7:6") {
 				t.Fatalf("got %q %v", out, err)
 			}
 			golangci := t.TempDir()
-			write(t, golangci, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nfunc init() {}\n",
+			vxlinttest.Write(t, golangci, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nfunc init() {}\n",
 				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nseverity:\n  default: warning\n"})
 			if out, _, err := lintIn(golangci); !found(err) || !strings.Contains(out, "a.go:3:1") {
 				t.Fatalf("a warning under a golangci-lint config: got %q %v, want exit 1", out, err)
@@ -104,14 +103,14 @@ func claims() []claim {
 		{doc, "| 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
-			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: warn}\n"})
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: warn}\n"})
 			if _, _, err := lintIn(dir, "-max-warnings", "1"); err != nil {
 				t.Fatalf("one warning under 1: %v", err)
 			}
 			if _, _, err := lintIn(dir, "-max-warnings", "0"); !found(err) {
 				t.Fatalf("one warning over 0: %v", err)
 			}
-			write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: error}\n"})
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "rules: {doc-comment: error}\n"})
 			if _, _, err := lintIn(dir); !found(err) {
 				t.Fatalf("an error finding: %v", err)
 			}
@@ -123,7 +122,7 @@ func claims() []claim {
 				t.Fatal(err)
 			}
 			out, errOut, err := lintIn(dir)
-			if !failed(err) || !strings.Contains(out, "m.go:7:6") || !strings.Contains(errOut, "broken.go") {
+			if !vxlinttest.Failed(err) || !strings.Contains(out, "m.go:7:6") || !strings.Contains(errOut, "broken.go") {
 				t.Fatalf("got %q %q %v", out, errOut, err)
 			}
 		}},
@@ -131,36 +130,36 @@ func claims() []claim {
 			t.Helper()
 			cases := map[string]func(dir string){
 				"unreadable file": func(dir string) {
-					write(t, dir, map[string]string{"x.go": "package m\n"})
+					vxlinttest.Write(t, dir, map[string]string{"x.go": "package m\n"})
 					_ = os.Chmod(filepath.Join(dir, "x.go"), 0)
 				},
 				"dangling link": func(dir string) { _ = os.Symlink("nowhere.go", filepath.Join(dir, "x.go")) },
 				"looping link":  func(dir string) { _ = os.Symlink("x.go", filepath.Join(dir, "x.go")) },
 				"unreadable dir": func(dir string) {
-					write(t, dir, map[string]string{"locked/x.go": "package m\n"})
+					vxlinttest.Write(t, dir, map[string]string{"locked/x.go": "package m\n"})
 					_ = os.Chmod(filepath.Join(dir, "locked"), 0)
 				},
-				"malformed build line": func(dir string) { write(t, dir, map[string]string{"x.go": "//go:build (\n\npackage m\n"}) },
+				"malformed build line": func(dir string) { vxlinttest.Write(t, dir, map[string]string{"x.go": "//go:build (\n\npackage m\n"}) },
 			}
 			for name, setup := range cases {
 				dir := module(t)
 				setup(dir)
 				t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "locked"), 0o755) })
-				if _, _, err := lintIn(dir, "-fail-unreadable"); !failed(err) {
+				if _, _, err := lintIn(dir, "-fail-unreadable"); !vxlinttest.Failed(err) {
 					t.Errorf("%s: %v", name, err)
 				}
 			}
 			skip := module(t)
-			write(t, skip, map[string]string{"x.go": "package m\n"})
+			vxlinttest.Write(t, skip, map[string]string{"x.go": "package m\n"})
 			_ = os.Chmod(filepath.Join(skip, "x.go"), 0)
-			if _, _, err := lintIn(skip); failed(err) {
+			if _, _, err := lintIn(skip); vxlinttest.Failed(err) {
 				t.Errorf("an unreadable file fails the run by default: %v", err)
 			}
 		}},
 		{doc, "A file that does not parse (or holds invalid UTF-8) is not a failure but a finding, as in golangci-lint 2.15.0: the run prints only the `typecheck` findings, on standard output, and exits 1.", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
-			write(t, dir, map[string]string{"broken.go": brokenFile})
+			vxlinttest.Write(t, dir, map[string]string{"broken.go": brokenFile})
 			out, errOut, err := lintIn(dir)
 			if !found(err) || !strings.Contains(out, "broken.go:3") || strings.Contains(out, "m.go:7:6") || strings.Contains(errOut, "broken.go") {
 				t.Fatalf("got %q %q %v", out, errOut, err)
@@ -169,7 +168,7 @@ func claims() []claim {
 		{doc, "What does not fail: a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped).", func(t *testing.T) {
 			t.Helper()
 			dir := t.TempDir()
-			write(t, dir, map[string]string{
+			vxlinttest.Write(t, dir, map[string]string{
 				"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {}\n", "m.go": "// Package m is a fixture.\npackage m\n",
 				"bom.go": "\xef\xbb\xbf// Package m is a fixture.\npackage m\n", "nolint.go": "package m\n\n// F is documented.\nfunc F() {} //nolint\n",
 				"nested/go.mod": "module example.com/n\n\ngo 1.22\n", "nested/n.go": brokenFile,
@@ -208,7 +207,7 @@ func claims() []claim {
 		{doc, "| `exclude` | Globs of files that are not linted at all, anchored at the folder of the config |", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
-			write(t, dir, map[string]string{".vxlint.yml": "exclude: [m.go]\n"})
+			vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "exclude: [m.go]\n"})
 			if out, _, err := lintIn(dir, "-rules", "doc-comment"); err != nil {
 				t.Fatalf("got %q %v", out, err)
 			}
@@ -217,7 +216,7 @@ func claims() []claim {
 			t.Helper()
 			dir := t.TempDir()
 			call := "package m\n\nimport \"fmt\"\n\nfunc F() { fmt.Println() }\n"
-			write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": call, "a_test.go": call, "gen.go": "// Code generated by hand. DO NOT EDIT.\n\n" + call})
+			vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "a.go": call, "a_test.go": call, "gen.go": "// Code generated by hand. DO NOT EDIT.\n\n" + call})
 			out, _, err := lintIn(dir, "-rules", "forbid-call")
 			if !found(err) || !strings.Contains(out, "a.go:") || !strings.Contains(out, "a_test.go") || strings.Contains(out, "gen.go") {
 				t.Fatalf("got %q %v", out, err)
@@ -226,7 +225,7 @@ func claims() []claim {
 		{doc, "A bare `//nolint` or `//nolint:all` is reported as unused only when the run sees every linter it enables, that is when a `.golangci.yml` is read and none of its linters is delegated to golangci-lint; otherwise vxlint cannot see what it silences and never reports it.", func(t *testing.T) {
 			t.Helper()
 			dir := t.TempDir()
-			write(t, dir, map[string]string{
+			vxlinttest.Write(t, dir, map[string]string{
 				"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {nolint-unused: warn}\n",
 				"a.go": "package m\n\nfunc A() {} //nolint\n\nfunc B() {} //nolint:all\n",
 			})
@@ -249,11 +248,11 @@ func claims() []claim {
 			t.Helper()
 			for _, name := range []string{"gochecknoinits", "no-init"} {
 				dir := t.TempDir()
-				write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {no-init: error}\n", "a.go": "package m\n\nfunc init() {} //nolint:" + name + "\n"})
+				vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {no-init: error}\n", "a.go": "package m\n\nfunc init() {} //nolint:" + name + "\n"})
 				if out, _, err := lintIn(dir, "-rules", "no-init"); err != nil || out != "" {
 					t.Fatalf("%s under .vxlint.yml: got %q %v", name, out, err)
 				}
-				write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"})
+				vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n"})
 				out, errOut, err := lintIn(dir)
 				if kept := found(err) && strings.Contains(out, "a.go:3:1"); kept != (name == "no-init") || strings.Contains(errOut, "unknown linters") != (name == "no-init") {
 					t.Fatalf("%s under .golangci.yml: got %q %q %v", name, out, errOut, err)

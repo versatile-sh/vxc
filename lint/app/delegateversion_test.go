@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func lintWithGolangci(t *testing.T, version, run string) (string, error) {
@@ -24,7 +25,7 @@ func lintWithGolangci(t *testing.T, version, run string) (string, error) {
 	if strings.HasPrefix(version, "1.") {
 		config = "linters:\n  disable-all: true\n  enable: [customlint]\nlinters-settings:\n  custom:\n    customlint:\n      path: x.so\n"
 	}
-	write(t, dir, map[string]string{".golangci.yml": config})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": config})
 	t.Chdir(dir)
 	var out, errOut bytes.Buffer
 	err := app.Tool{}.Lint([]string{"-no-cache", "-config", ".golangci.yml", "./..."}, &out, &errOut)
@@ -48,7 +49,7 @@ func TestDelegateWarnsWhenGolangciLintIsNotThePinnedVersion(t *testing.T) {
 	} {
 		t.Run(c.version, func(t *testing.T) {
 			stderr, err := lintWithGolangci(t, c.version, "echo '{\"Issues\":[]}'\n")
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, stderr)
 			}
 			warned := strings.Contains(stderr, "vxlint: golangci-lint "+strings.TrimPrefix(c.version, "v")+" "+versionWarning)
@@ -66,7 +67,7 @@ func TestDelegateWarnsOnTheVersionWhenGolangciLintFails(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			stderr, err := lintWithGolangci(t, "2.14.1", c.run)
-			if err == nil || !failed(err) {
+			if err == nil || !vxlinttest.Failed(err) {
 				t.Fatalf("err = %v, want a failure; stderr %s", err, stderr)
 			}
 			if !strings.Contains(stderr, "vxlint: golangci-lint 2.14.1 "+versionWarning) {

@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gosmopolitan
+summary: gosmopolitan escape-hatches[] decoded as golangci-lint does: [null, fmt.Println]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+  settings:
+    gosmopolitan:
+      escape-hatches:
+          - null
+          - fmt.Println
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-gosmopolitan_scripts/gosmopolitan_scripts.go --
+//golangcitest:args -Egosmopolitan
+//golangcitest:config_path testdata/gosmopolitan_scripts.yml
+package testdata
+
+import (
+	"fmt"
+)
+
+func main() {
+	fmt.Println("hello world")                 // want `string literal contains rune in Latin script`
+	fmt.Println("should not report this line") //nolint:gosmopolitan
+	fmt.Println("你好，世界")
+	fmt.Println("こんにちは、セカイ") // want `string literal contains rune in Hiragana script`
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-gosmopolitan_scripts/gosmopolitan_scripts.go:12:15: string literal contains rune in Han script (gosmopolitan)
+	fmt.Println("你好，世界")
+	             ^
+1 issues:
+* gosmopolitan: 1

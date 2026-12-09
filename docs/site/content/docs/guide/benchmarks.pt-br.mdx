@@ -432,7 +432,7 @@ Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de rep
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 \<!-- /table --\>
 
-{/* i18n-section:0b0bc0fcb5a4 */}
+{/* i18n-section:d12c40a34c5a */}
 
 ### Nova execução sem mudanças (cache do vxfmt contra o peer, que não tem)
 
@@ -466,13 +466,13 @@ Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de rep
 
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas ou pins), na lista de re-medição.
 
-As razões, o tempo de CPU e a memória de pico dos mesmos pares, como intervalos sobre os cinco corpora, estão na tabela de Veredictos. Os valores de memória de pico desta tabela vêm de binários anteriores ao limite de memória do a separate change; a re-medição pareada abaixo os substitui (kubernetes: vxfmt de 72 a 145 MB contra 89 a 148 MB dos peers).
+As razões, o tempo de CPU e a memória de pico dos mesmos pares, como intervalos sobre os cinco corpora, estão na tabela de Veredictos. Os valores de memória de pico desta tabela vêm de binários anteriores ao limite de memória do PR #142; a re-medição pareada abaixo os substitui (kubernetes: vxfmt de 72 a 145 MB contra 89 a 148 MB dos peers).
 
-{/* i18n-section:6e9c9310067d */}
+{/* i18n-section:1ca0055f0c2b */}
 
 ## Nova medição pareada do vxfmt (kubernetes, main 9f847f0)
 
-As linhas pareadas anteriores (237-490 MB de RSS no kubernetes) vinham de um binário 0.1.x anterior ao limite de memória do a separate change. Medido de novo com o vxfmt compilado da main em 9f847f0, com a mesma lista explícita de 13.923 arquivos para as duas ferramentas (todo `.go` fora de `vendor/`, `testdata/`, diretórios ocultos e `_`), `-no-cache -l`, `exclusions.generated: disable`, as duas ferramentas nas mesmas quatro CPUs (wrapper `measure`), sem forçar o cache de páginas frio; de uma a três execuções, em faixas. Os arquivos listados são idênticos aos do par em todas as linhas.
+As linhas pareadas anteriores (237-490 MB de RSS no kubernetes) vinham de um binário 0.1.x anterior ao limite de memória do PR #142. Medido de novo com o vxfmt compilado da main em 9f847f0, com a mesma lista explícita de 13.923 arquivos para as duas ferramentas (todo `.go` fora de `vendor/`, `testdata/`, diretórios ocultos e `_`), `-no-cache -l`, `exclusions.generated: disable`, as duas ferramentas nas mesmas quatro CPUs (wrapper `measure`), sem forçar o cache de páginas frio; de uma a três execuções, em faixas. Os arquivos listados são idênticos aos do par em todas as linhas.
 
 | Perfil | Par | RSS do par MB | RSS do vxfmt MB | CPU do par s | CPU do vxfmt s | Tempo real do par s | Tempo real do vxfmt s | Listados |
 |---|---|---|---|---|---|---|---|---|
@@ -511,7 +511,7 @@ O corte é menor que o orçamento do ADR (400 instruções por token para um arq
 
 Onde uma execução do vxfmt gasta seu tempo, por perfil, e quanto custa o ciclo de desenvolvimento. kubernetes 43cbb94ee84: 13,927 arquivos, 151.6 MB, 4.22 M linhas, 23.27 M tokens (go/scanner, comentários incluídos). A frio significa `-no-cache -l`, a lista explícita de arquivos da seleção do golangci-lint, `GOMAXPROCS=4`, núcleos 12-15, `CPUQuota=200%`, `nice 19`, binário construído a partir da main em a59a5d7 mais uma chave de perfil de CPU que não está no repositório; instruções do `perf stat`, segundos de CPU e RSS de pico do getrusage. A máquina era compartilhada (load average 35 em 16 threads), então os tempos de parede não são comparáveis entre as linhas e são dados apenas como faixas; instruções e segundos de CPU são. Uma execução por célula. Sessão `vxfmt-breakdown-2026-11-22`, importada dos arquivos brutos de `perf stat` e do ciclo de desenvolvimento daquela execução. A linha do perfil gofmt (123.0 G, 15.0 CPU s, 73 MB na primeira versão desta seção) não tem linha bruta e está na lista de remedição.
 
-{/* i18n-section:304f0521b4e1 */}
+{/* i18n-section:46a8ec634875 */}
 
 ### Instruções por perfil
 
@@ -525,7 +525,7 @@ Onde uma execução do vxfmt gasta seu tempo, por perfil, e quanto custa o ciclo
 
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
-O perfil gofumpt era 165.5 G no a separate change e é 379.2 G na main em a59a5d7 sem a correção abaixo: o commit 19ed5a6 (o gofumpt roda até um ponto fixo, correto para a issue 365 do gofumpt) tirou o caminho rápido impresso do perfil só-gofumpt, então cada um dos 3,118 arquivos não formatados era analisado, reescrito e impresso de novo na cadeia. Construída a partir do pai de 19ed5a6, a mesma execução dá 162.4 G, 15.3 CPU s.
+O perfil gofumpt era 165.5 G no PR #142 e é 379.2 G na main em a59a5d7 sem a correção abaixo: o commit 19ed5a6 (o gofumpt roda até um ponto fixo, correto para a issue 365 do gofumpt) tirou o caminho rápido impresso do perfil só-gofumpt, então cada um dos 3,118 arquivos não formatados era analisado, reescrito e impresso de novo na cadeia. Construída a partir do pai de 19ed5a6, a mesma execução dá 162.4 G, 15.3 CPU s.
 
 {/* i18n-section:8943856630da */}
 
@@ -564,7 +564,7 @@ Todos os 13,927 arquivos, uma passada cada, instruções do `perf stat` de um bi
 | vxc_parser, todo corpo analisado | 12.95 G | 510 |
 | vxc_parser e o conversor para go/ast | 21.92 G | 900 |
 
-{/* i18n-section:317e73849ad2 */}
+{/* i18n-section:454a13446a25 */}
 
 ### Ponto fixo do gofumpt
 
@@ -572,15 +572,15 @@ Todos os 13,927 arquivos, uma passada cada, instruções do `perf stat` de um bi
 |---|---|---|
 | Antes de 19ed5a6 (uma passada, não idempotente) | 162.4 G | 15.3 |
 | main (ponto fixo, mais duas análises) | 374.8 G | 35.2 |
-| a separate change: a passada do caminho rápido é a primeira passada do ponto fixo | 269.5 G | 25.4 |
+| PR #167: a passada do caminho rápido é a primeira passada do ponto fixo | 269.5 G | 25.4 |
 
-Idêntico byte a byte à main pelo hash de `-d` em cobra, etcd, prometheus, hugo, kubernetes e GOROOT/src; `FuzzPipeline` 90 s, 190,738 execuções. Paridade contra o ponto fixo: desde o a separate change, `mise run fmt-parity` executa o gofumpt v0.12.0 isolado até ele não listar nada (no máximo três passadas); perfil `gofumpt`, entradas como estão, 0 arquivos diferentes em cobra (36 arquivos, 9 alterados pela referência), etcd (1,096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13,936, 2,729) e a suíte de quebra (13, 10). Os 270 G são o piso do ponto fixo (duas passadas por arquivo não formatado); menos que isso exige o printer do ADR.
+Idêntico byte a byte à main pelo hash de `-d` em cobra, etcd, prometheus, hugo, kubernetes e GOROOT/src; `FuzzPipeline` 90 s, 190,738 execuções. Paridade contra o ponto fixo: desde o PR #185, `mise run fmt-parity` executa o gofumpt v0.12.0 isolado até ele não listar nada (no máximo três passadas); perfil `gofumpt`, entradas como estão, 0 arquivos diferentes em cobra (36 arquivos, 9 alterados pela referência), etcd (1,096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13,936, 2,729) e a suíte de quebra (13, 10). Os 270 G são o piso do ponto fixo (duas passadas por arquivo não formatado); menos que isso exige o printer do ADR.
 
-{/* i18n-section:9a1420b9dc42 */}
+{/* i18n-section:5363082f1a04 */}
 
 ### Ciclo de desenvolvimento (cache ligado, kubernetes)
 
-O cache é preenchido por uma execução; depois vêm: a reexecução sem mudança (nada tocado) e uma edição de um arquivo (`pkg/kubelet/kubelet.go`, uma linha em branco e um comentário acrescentados, código formatado). Os segundos de CPU e de parede são a faixa sobre as execuções, cada execução guardada no seu registro; o tempo de parede vem de uma máquina carregada. "Antes" é a main em 19ed5a6 e posteriores; "depois" soma o a separate change (o cache também registra os arquivos que a configuração muda, usado pelas execuções de listagem `-l` e `-check`, que respondem a partir dele sem ler o arquivo).
+O cache é preenchido por uma execução; depois vêm: a reexecução sem mudança (nada tocado) e uma edição de um arquivo (`pkg/kubelet/kubelet.go`, uma linha em branco e um comentário acrescentados, código formatado). Os segundos de CPU e de parede são a faixa sobre as execuções, cada execução guardada no seu registro; o tempo de parede vem de uma máquina carregada. "Antes" é a main em 19ed5a6 e posteriores; "depois" soma o PR #172 (o cache também registra os arquivos que a configuração muda, usado pelas execuções de listagem `-l` e `-check`, que respondem a partir dele sem ler o arquivo).
 
 | Perfil | Cenário | CPU s, cada execução | Parede s, cada execução | Execuções | O que rodou | Registro |
 |---|---|---|---|---|---|---|
@@ -613,7 +613,7 @@ O cache é preenchido por uma execução; depois vêm: a reexecução sem mudan�
 
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
-Antes do a separate change, um arquivo que o perfil altera nunca era colocado em cache, então no kubernetes toda reexecução de gofumpt, gci, goimports, golines e `all` formatava de novo os mesmos milhares de arquivos; o perfil gofmt (4 arquivos) já estava no piso. O piso é de 100-200 ms de CPU: stat de 13,927 arquivos, a carga do cache e a varredura do módulo. A edição de um arquivo custa mais que o piso para goimports, gci, golines e `all` porque o resultado deles lê os arquivos vizinhos, então todo arquivo do diretório editado é formatado de novo (15 a 39 arquivos em `pkg/kubelet`). Mesma medição antes, edição de um arquivo com código formatado: gofmt 130-140 ms de CPU, goimports 4.3-4.7 s.
+Antes do PR #172, um arquivo que o perfil altera nunca era colocado em cache, então no kubernetes toda reexecução de gofumpt, gci, goimports, golines e `all` formatava de novo os mesmos milhares de arquivos; o perfil gofmt (4 arquivos) já estava no piso. O piso é de 100-200 ms de CPU: stat de 13,927 arquivos, a carga do cache e a varredura do módulo. A edição de um arquivo custa mais que o piso para goimports, gci, golines e `all` porque o resultado deles lê os arquivos vizinhos, então todo arquivo do diretório editado é formatado de novo (15 a 39 arquivos em `pkg/kubelet`). Mesma medição antes, edição de um arquivo com código formatado: gofmt 130-140 ms de CPU, goimports 4.3-4.7 s.
 
 {/* i18n-section:715edc709333 */}
 
@@ -689,7 +689,7 @@ O kit/load lê cada diretório com o `go/build` e gasta a maior parte de uma exe
 
 ## Entre ferramentas
 
-{/* i18n-section:4423c03736dd */}
+{/* i18n-section:bc5976965257 */}
 
 ## vxlint, nível tipado: alavancas do motor (preliminar)
 
@@ -697,14 +697,14 @@ PRELIMINAR. 2026-11-22, Go 1.27.3, analisadores SA do staticcheck (`-typed stati
 
 | Alavanca (PR) | Cenário | Antes | Depois |
 |---|---|---|---|
-| Listagem com chave nos cabeçalhos dos arquivos | prometheus, edição de corpo, store em memória aquecido: listagem / execução inteira | 166-198 ms / 323-367 ms | 19-24 ms / 196-212 ms |
-| Listagem com chave nos cabeçalhos dos arquivos | prometheus, reexecução sem edição, processo novo | 109-117 ms | 94-109 ms |
-| Uma decodificação por dependência por execução | prometheus, sem cache, SA / 5 analisadores do go vet | 64,8 / 34,6 CPU-s, 1919 / 1224 MB | 60,3 / 29,1 CPU-s, 1637 / 1196 MB |
-| Uma decodificação por dependência por execução | cobra, sem cache, SA / 5 analisadores do go vet | 3,11 / 1,66 CPU-s | 2,73 / 1,44 CPU-s |
+| Listagem com chave nos cabeçalhos dos arquivos (#188) | prometheus, edição de corpo, store em memória aquecido: listagem / execução inteira | 166-198 ms / 323-367 ms | 19-24 ms / 196-212 ms |
+| Listagem com chave nos cabeçalhos dos arquivos (#188) | prometheus, reexecução sem edição, processo novo | 109-117 ms | 94-109 ms |
+| Uma decodificação por dependência por execução (#190) | prometheus, sem cache, SA / 5 analisadores do go vet | 64,8 / 34,6 CPU-s, 1919 / 1224 MB | 60,3 / 29,1 CPU-s, 1637 / 1196 MB |
+| Uma decodificação por dependência por execução (#190) | cobra, sem cache, SA / 5 analisadores do go vet | 3,11 / 1,66 CPU-s | 2,73 / 1,44 CPU-s |
 | Codec binário da entrada, um stream gob de fatos por pacote | prometheus, edição de corpo em `model/labels`, CPU por execução pelo rusage, 8 execuções, 2 CPUs | mediana 0,432 s (0,416-0,473) | mediana 0,333 s (0,278-0,377) |
-| O universo do daemon mantém tipos e fatos decodificados (a separate change e esta alavanca) | o mesmo ciclo de edição, com o universo mantido entre execuções como o daemon faz | 0,333 s sem ele | mediana em torno de 0,36 s (0,253-0,556): nenhum ganho de CPU aparece com este ruído. A decodificação de export e de fatos sumiu do perfil. O suspeito é o trabalho do GC sobre o heap retido, não medido |
+| O universo do daemon mantém tipos e fatos decodificados (#190 e esta alavanca) | o mesmo ciclo de edição, com o universo mantido entre execuções como o daemon faz | 0,333 s sem ele | mediana em torno de 0,36 s (0,253-0,556): nenhum ganho de CPU aparece com este ruído. A decodificação de export e de fatos sumiu do perfil. O suspeito é o trabalho do GC sobre o heap retido, não medido |
 
-Contra os pares no cobra, com o binário deste PR (a pilha até a separate change mais o codec), 2 CPUs (`CPUQuota=200%`), load average em torno de 30, mediana de CPU-s (n=5, frio n=2). Os cenários são os de `tiert/m/measure.py`: frio esvazia o GOCACHE e todo cache das ferramentas; aquecido mantém o GOCACHE e esvazia os caches de resultado (vxlint `-no-cache`); reexecução mantém todos os caches; edição de corpo é uma instrução adicionada a `command.go` antes de cada execução.
+Contra os pares no cobra, com o binário deste PR (a pilha até #190 mais o codec), 2 CPUs (`CPUQuota=200%`), load average em torno de 30, mediana de CPU-s (n=5, frio n=2). Os cenários são os de `tiert/m/measure.py`: frio esvazia o GOCACHE e todo cache das ferramentas; aquecido mantém o GOCACHE e esvazia os caches de resultado (vxlint `-no-cache`); reexecução mantém todos os caches; edição de corpo é uma instrução adicionada a `command.go` antes de cada execução.
 
 | Analisadores | Cenário | vxlint | go vet ou staticcheck | golangci-lint |
 |---|---|---|---|---|
@@ -721,7 +721,7 @@ Aquecido é o cenário que o vxlint não vence: com o próprio cache desligado, 
 
 Onde a CPU vai:
 
-- **Sem cache, prometheus SA:** o build de IR do staticcheck (`buildir`) 25%, go/types 26%, decodificação de export data 9,5% antes do a separate change, coleta de lixo em torno de 14%, go/parser 5,5%, escrita de export data 3%. Toda dependência roda em modo de fatos para SA e para o conjunto do go vet (fatos do printf), então o parse só de assinaturas (item 3 da lista) quase nunca se aplica ali.
+- **Sem cache, prometheus SA:** o build de IR do staticcheck (`buildir`) 25%, go/types 26%, decodificação de export data 9,5% antes do #190, coleta de lixo em torno de 14%, go/parser 5,5%, escrita de export data 3%. Toda dependência roda em modo de fatos para SA e para o conjunto do go vet (fatos do printf), então o parse só de assinaturas (item 3 da lista) quase nunca se aplica ali.
 - **Edição de corpo:** só o pacote editado e sua variante de teste são verificados. O que sobra depois do codec é a verificação de tipos e os analisadores deles.
 
 {/* i18n-section:614d77dfb7a0 */}

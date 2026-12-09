@@ -1,6 +1,6 @@
 # gosmopolitan: black-box specification of golangci-lint 2.15.0
 
-Issue a separate change (task `gpl-gosmopolitan-spec`). The peer is the `gosmopolitan` linter ("Report certain i18n/l10n anti-patterns in your Go codebase") as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading the public documentation (the linter's README and golangci-lint's `.golangci.reference.yml`). The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
+Issue #431 (task `gpl-gosmopolitan-spec`). The peer is the `gosmopolitan` linter ("Report certain i18n/l10n anti-patterns in your Go codebase") as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading the public documentation (the linter's README and golangci-lint's `.golangci.reference.yml`). The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
 
 vxc has no native `gosmopolitan` under `lint/rules/`; `docs/linters-coverage.md` lists it as `missing`. "vxc today" below compares the peer with what `vxlint` does at origin/main (2cda5089).
 
@@ -93,7 +93,7 @@ Native (`-delegate=false`): `gosmopolitan` is not run. Every fixture gives 0 fin
 Delegated (default): vxlint runs golangci-lint for `gosmopolitan` and reprints the findings. Differences from the peer:
 
 1. The ` (gosmopolitan)` and ` (typecheck)` suffixes are not printed. Apart from that, texts, positions, counts and order are identical in every case that exits 1, the type-error cases 38, 50 and 51 included.
-2. Exit codes: a run or configuration error of the peer (exit 3) is exit 3 here too since a separate change; a syntax error is exit 1 for the peer and exit 2 for vxlint, which adds its own parse error line and `1 files failed to load or parse` (case 37).
+2. Exit codes: a run or configuration error of the peer (exit 3) is exit 3 here too since #485; a syntax error is exit 1 for the peer and exit 2 for vxlint, which adds its own parse error line and `1 files failed to load or parse` (case 37).
 3. Case 39 (not enabled): the peer fails with `Running error: no linters enabled`, exit 3; vxlint exits 0.
 4. The peer's stderr is wrapped as `golangci-lint for gosmopolitan: exit status 3: ...`.
 
@@ -103,7 +103,7 @@ Delegated (default): vxlint runs golangci-lint for `gosmopolitan` and reprints t
 - Whether `Inherited` and other special script names behave like `Common` (only `Common` and `Latin` among the broad scripts were run).
 - Windows paths and CRLF-on-disk checkouts were not run (Linux only).
 
-## Open decisions
+## Decisions for the owner
 
 - Whether a native `gosmopolitan` keeps the peer's surprising cases (the `time.Time.Local` method reported as `usage of time.Local`; escapes not decoded; `watch-for-scripts: []` meaning Han; no issue at all in a package with a type error), the parity map says yes.
 - Whether an invalid script name stays a run error (exit 3 at analysis time) or becomes a configuration error at load time; the exit code is the same.

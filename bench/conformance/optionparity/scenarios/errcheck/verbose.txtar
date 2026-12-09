@@ -1,0 +1,61 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity errcheck
+summary: errcheck verbose is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+  settings:
+    errcheck:
+      verbose: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-errcheck_exclude_functions/errcheck_exclude_functions.go --
+//golangcitest:args -Eerrcheck
+//golangcitest:config_path testdata/errcheck_exclude_functions.yml
+package testdata
+
+import (
+	"io/ioutil"
+)
+
+func TestErrcheckExcludeFunctions() []byte {
+	ret, _ := ioutil.ReadFile("f.txt")
+	ioutil.ReadDir("dir")
+	return ret
+}
+
+func TestErrcheckNoExcludeFunctions() []byte {
+	ret, _ := ioutil.ReadAll(nil) // want "Error return value of `ioutil.ReadAll` is not checked"
+	return ret
+}
+-- @recorded --
+exit: 1
+up-errcheck_exclude_functions/errcheck_exclude_functions.go:11:16: Error return value of `io/ioutil.ReadDir` is not checked (errcheck)
+	ioutil.ReadDir("dir")
+	              ^
+1 issues:
+* errcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-errcheck_exclude_functions/errcheck_exclude_functions.go:11:16: Error return value of `ioutil.ReadDir` is not checked (errcheck)
+	ioutil.ReadDir("dir")
+	              ^
+1 issues:
+* errcheck: 1

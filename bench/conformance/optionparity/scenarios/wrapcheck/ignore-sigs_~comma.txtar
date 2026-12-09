@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wrapcheck
+summary: wrapcheck ignore-sigs[] decoded as golangci-lint does: ".Marshal(,.Open("
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+  settings:
+    wrapcheck:
+      ignore-sigs: .Marshal(,.Open(
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-wrapcheck/wrapcheck.go --
+//golangcitest:args -Ewrapcheck
+package testdata
+
+import (
+	"encoding/json"
+)
+
+func do() error {
+	_, err := json.Marshal(struct{}{})
+	if err != nil {
+		return err // want "error returned from external package is unwrapped"
+	}
+
+	return nil
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wrapcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-wrapcheck/wrapcheck.go:11:10: error returned from external package is unwrapped: sig: func encoding/json.Marshal(v any) ([]byte, error) (wrapcheck)
+		return err // want "error returned from external package is unwrapped"
+		       ^
+1 issues:
+* wrapcheck: 1

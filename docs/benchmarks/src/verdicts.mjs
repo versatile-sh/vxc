@@ -285,7 +285,7 @@ const floorSection = [
   "|---|---|---|---|",
   ...unmeasured.map((u) => `| ${cell(u.pair)} | ${u.corpus ?? "all"} | ${u.scenario ?? u.mode ?? "all"} | ${u.metric ?? "all"} |`),
   "",
-  "Bounded (the design decisions I4 and I5 of the path-to-100x spec: listed with the arithmetic, not judged):",
+  "Bounded (the owner's decisions I4 and I5 of the path-to-100x spec: listed with the arithmetic, not judged):",
   "",
   "<!-- generated: verdicts.mjs -->",
   "| Pair | Corpus | Scenario | Why |",

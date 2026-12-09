@@ -1,0 +1,242 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity maintidx
+summary: maintidx under is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [maintidx]
+  settings:
+    maintidx:
+      under: 100
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-maintidx/maintidx.go --
+//golangcitest:args -Emaintidx
+package testdata
+
+func over20() {
+}
+
+func under20() { // want "Function name: under20, Cyclomatic Complexity: 76, Halstead Volume: 1636.00, Maintainability Index: 17"
+	for true {
+		if false {
+			if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			}
+		} else if false {
+			if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			}
+		} else if false {
+			if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			}
+		} else if false {
+			if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			}
+		} else {
+			if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else if false {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			} else {
+				n := 0
+				switch n {
+				case 0:
+				case 1:
+				default:
+				}
+			}
+		}
+	}
+}
+-- @recorded --
+exit: 1
+up-maintidx/maintidx.go:4:1: Function name: over20, Cyclomatic Complexity: 1, Halstead Volume: 8.00, Maintainability Index: 86 (maintidx)
+func over20() {
+^
+up-maintidx/maintidx.go:7:1: Function name: under20, Cyclomatic Complexity: 76, Halstead Volume: 1636.00, Maintainability Index: 17 (maintidx)
+func under20() { // want "Function name: under20, Cyclomatic Complexity: 76, Halstead Volume: 1636.00, Maintainability Index: 17"
+^
+2 issues:
+* maintidx: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [maintidx]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-maintidx/maintidx.go:7:1: Function name: under20, Cyclomatic Complexity: 76, Halstead Volume: 1636.00, Maintainability Index: 17 (maintidx)
+func under20() { // want "Function name: under20, Cyclomatic Complexity: 76, Halstead Volume: 1636.00, Maintainability Index: 17"
+^
+1 issues:
+* maintidx: 1

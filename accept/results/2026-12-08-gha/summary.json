@@ -3916,13 +3916,13 @@
           "class": "known",
           "side": "both",
           "detail": "would be exit-code: golangci-lint and the vxc side fail the same way (the same steps exit with the same status): no side completed, so there is nothing to compare, and the failure is the tree's, not vxc's",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1061"
         },
         {
           "class": "known",
           "side": "both",
           "detail": "would be exit-code: golangci-lint and the vxc side fail the same way (the same steps exit with the same status): no side completed, so there is nothing to compare, and the failure is the tree's, not vxc's",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1061"
         }
       ],
       "gaps": [],
@@ -3998,13 +3998,13 @@
           "class": "known",
           "side": "both",
           "detail": "would be exit-code: golangci-lint and the vxc side fail the same way (the same steps exit with the same status): no side completed, so there is nothing to compare, and the failure is the tree's, not vxc's",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1061"
         },
         {
           "class": "known",
           "side": "both",
           "detail": "would be exit-code: golangci-lint and the vxc side fail the same way (the same steps exit with the same status): no side completed, so there is nothing to compare, and the failure is the tree's, not vxc's",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1061"
         }
       ],
       "gaps": [],
@@ -8298,7 +8298,7 @@
             "message": "could not import fyne.io/fyne/v2/app (~/go/pkg/mod/fyne.io/fyne/v2@v2.0.2/app/app_gl.go:7:2: could not import fyne.io/fyne/v2/internal/driver/glfw (~/go/pkg/mod/fyne.io/fyne/v2@v2.0.2/internal/driver/glfw/canvas.go:14:2: could not import fyne.io/fyne/v2/internal/painter/gl (~/go/pkg/mod/fyne.io/fyne/v2@v2.0.2/internal/painter/gl/gl_core.go:11:2: could not import github.com/go-gl/gl/v3.2-core/gl (-: # github.com/go-gl/gl/v3.2-core/gl\n# [pkg-config --cflags  -- gl gl]\nPackage gl was not found in the pkg-config search path.\nPerhaps you should add the directory containing `gl.pc'\nto the PKG_CONFIG_PATH environment variable\nPackage 'gl' not found\nPackage 'gl' not found))))"
           },
           "detail": "would be missing-finding: a package does not load on the runner (cgo header or pkg-config library the image lacks): golangci-lint reports a typecheck finding for it and vxlint none",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1083"
         }
       ],
       "gaps": [],
@@ -8375,7 +8375,7 @@
             "message": "could not import fyne.io/fyne/v2/app (~/go/pkg/mod/fyne.io/fyne/v2@v2.0.2/app/app_gl.go:7:2: could not import fyne.io/fyne/v2/internal/driver/glfw (~/go/pkg/mod/fyne.io/fyne/v2@v2.0.2/internal/driver/glfw/canvas.go:14:2: could not import fyne.io/fyne/v2/internal/painter/gl (~/go/pkg/mod/fyne.io/fyne/v2@v2.0.2/internal/painter/gl/gl_core.go:11:2: could not import github.com/go-gl/gl/v3.2-core/gl (-: # github.com/go-gl/gl/v3.2-core/gl\n# [pkg-config --cflags  -- gl gl]\nPackage gl was not found in the pkg-config search path.\nPerhaps you should add the directory containing `gl.pc'\nto the PKG_CONFIG_PATH environment variable\nPackage 'gl' not found\nPackage 'gl' not found))))"
           },
           "detail": "would be missing-finding: a package does not load on the runner (cgo header or pkg-config library the image lacks): golangci-lint reports a typecheck finding for it and vxlint none",
-          "known": "a separate change"
+          "known": "https://github.com/versatile-sh/vxc/issues/1083"
         }
       ],
       "gaps": [],

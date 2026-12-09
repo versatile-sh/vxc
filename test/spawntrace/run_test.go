@@ -179,3 +179,29 @@ func running(t *testing.T, pid int) bool {
 	state := b[bytes.LastIndexByte(b, ')')+2]
 	return state != 'Z' && state != 'X'
 }
+
+func TestRunReturnsWhenAThreadEndsAMultiThreadedProgramWhileOthersAreStopped(t *testing.T) {
+	dir := fixture(t)
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 300 {
+		cmd := exec.Command(self)
+		cmd.Env = append(os.Environ(), exiterEnv+"="+dir)
+		done := make(chan error, 1)
+		go func() {
+			_, err := Run(cmd, []string{dir})
+			done <- err
+		}()
+		select {
+		case err := <-done:
+			if errors.Is(err, ErrUnsupported) {
+				t.Skip("ptrace unavailable here")
+			}
+		case <-time.After(20 * time.Second):
+			_ = cmd.Process.Kill()
+			t.Fatalf("run %d did not return within 20s", i)
+		}
+	}
+}

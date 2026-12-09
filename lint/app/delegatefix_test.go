@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func TestDelegatedGolangciLintNeverRewritesFilesWithIssuesFix(t *testing.T) {
@@ -20,7 +21,7 @@ func TestDelegatedGolangciLintNeverRewritesFilesWithIssuesFix(t *testing.T) {
 	}
 	const unformatted = "package m\n\nfunc F()  {\n}\n"
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.22\n",
 		"a.go":          unformatted,
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\nissues:\n  fix: true\n",
@@ -28,7 +29,7 @@ func TestDelegatedGolangciLintNeverRewritesFilesWithIssuesFix(t *testing.T) {
 	t.Chdir(dir)
 	var out, errOut bytes.Buffer
 	err := app.Tool{}.Lint([]string{"-no-cache", "-config", ".golangci.yml", "./..."}, &out, &errOut)
-	if failed(err) {
+	if vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut.String())
 	}
 	got, rerr := os.ReadFile(filepath.Join(dir, "a.go"))

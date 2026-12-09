@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity goheader
+summary: goheader template is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goheader]
+  settings:
+    goheader:
+      template: MY TITLE.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _header.tmpl --
+MY TITLE.
+-- up-goheader_bad/goheader_bad.go --
+/*MY TITLE!*/ // want `Expected:TITLE\., Actual: TITLE!`
+
+//golangcitest:args -Egoheader
+//golangcitest:config_path testdata/goheader.yml
+package testdata
+-- @recorded --
+exit: 1
+up-goheader_bad/goheader_bad.go:1:10: Actual: !
+Expected:. (goheader)
+/*MY TITLE!*/ // want `Expected:TITLE\., Actual: TITLE!`
+         ^
+1 issues:
+* goheader: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goheader]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

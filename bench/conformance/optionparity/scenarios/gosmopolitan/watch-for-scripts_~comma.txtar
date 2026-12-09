@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gosmopolitan
+summary: gosmopolitan watch-for-scripts[] decoded as golangci-lint does: "Hiragana,Latin"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+  settings:
+    gosmopolitan:
+      watch-for-scripts: Hiragana,Latin
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-gosmopolitan_dont_ignore_test/gosmopolitan_dont_ignore_test.go --
+//golangcitest:args -Egosmopolitan
+package testdata
+
+import (
+	"time"
+)
+
+func main() {
+	_ = "开启检查测试文件" // want `string literal contains rune in Han script`
+	_ = time.Local         // want `usage of time.Local`
+}
+-- @recorded --
+exit: 1
+up-gosmopolitan_dont_ignore_test/gosmopolitan_dont_ignore_test.go:10:11: usage of time.Local (gosmopolitan)
+	_ = time.Local         // want `usage of time.Local`
+	         ^
+1 issues:
+* gosmopolitan: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-gosmopolitan_dont_ignore_test/gosmopolitan_dont_ignore_test.go:9:7: string literal contains rune in Han script (gosmopolitan)
+	_ = "开启检查测试文件" // want `string literal contains rune in Han script`
+	     ^
+up-gosmopolitan_dont_ignore_test/gosmopolitan_dont_ignore_test.go:10:11: usage of time.Local (gosmopolitan)
+	_ = time.Local         // want `usage of time.Local`
+	         ^
+2 issues:
+* gosmopolitan: 2

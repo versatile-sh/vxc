@@ -1,0 +1,100 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gci
+summary: gci sections[]=localmodule is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      sections:
+          - localmodule
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-gci/gci.go --
+//golangcitest:config_path testdata/gci.yml
+package testdata
+
+import (
+	"golang.org/x/tools/go/analysis" // want "File is not properly formatted"
+	"github.com/golangci/golangci-lint/v2/pkg/config"
+	"fmt"
+	"errors"
+	gcicfg "github.com/daixiang0/gci/pkg/config"
+)
+
+func GoimportsLocalTest() {
+	fmt.Print(errors.New("x"))
+	_ = config.Config{}
+	_ = analysis.Analyzer{}
+	_ = gcicfg.BoolConfig{}
+}
+-- @recorded --
+exit: 1
+up-gci/gci.go:5:1: File is not properly formatted (gci)
+	"golang.org/x/tools/go/analysis" // want "File is not properly formatted"
+^
+1 issues:
+* gci: 1
+-- @recorded/fmt/up-gci/gci.go --
+//golangcitest:config_path testdata/gci.yml
+package testdata
+
+import (
+	"errors"
+	"fmt"
+	gcicfg "github.com/daixiang0/gci/pkg/config"
+	"github.com/golangci/golangci-lint/v2/pkg/config"
+	"golang.org/x/tools/go/analysis" // want "File is not properly formatted"
+)
+
+func GoimportsLocalTest() {
+	fmt.Print(errors.New("x"))
+	_ = config.Config{}
+	_ = analysis.Analyzer{}
+	_ = gcicfg.BoolConfig{}
+}
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-gci/gci.go:5:1: File is not properly formatted (gci)
+	"golang.org/x/tools/go/analysis" // want "File is not properly formatted"
+^
+1 issues:
+* gci: 1
+-- @base/fmt/up-gci/gci.go --
+//golangcitest:config_path testdata/gci.yml
+package testdata
+
+import (
+	"errors"
+	"fmt"
+
+	gcicfg "github.com/daixiang0/gci/pkg/config"
+	"github.com/golangci/golangci-lint/v2/pkg/config"
+	"golang.org/x/tools/go/analysis" // want "File is not properly formatted"
+)
+
+func GoimportsLocalTest() {
+	fmt.Print(errors.New("x"))
+	_ = config.Config{}
+	_ = analysis.Analyzer{}
+	_ = gcicfg.BoolConfig{}
+}

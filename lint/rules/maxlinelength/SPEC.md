@@ -1,8 +1,8 @@
 # max-line-length (golangci-lint `lll`): black-box specification of golangci-lint 2.15.0
 
-The native rule is `max-line-length`, mapped from golangci-lint's `lll` (decision 3 of a separate change); this directory is `lint/rules/maxlinelength/` so the rule lands here. Findings read through a golangci config keep the peer's linter name `lll`. The native name is a proposal until it is confirmed.
+The native rule is `max-line-length`, mapped from golangci-lint's `lll` (decision 3 of #440); this directory is `lint/rules/maxlinelength/` so the rule lands here. Findings read through a golangci config keep the peer's linter name `lll`. The native name is a proposal until the owner confirms it.
 
-Issue a separate change (task `gpl-lll-spec`). The peer is the `lll` linter ("Reports long lines") as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading golangci-lint's documentation. The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
+Issue #339 (task `gpl-lll-spec`). The peer is the `lll` linter ("Reports long lines") as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading golangci-lint's documentation. The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
 
 Premise correction: vxc has no native `lll` under `lint/rules/` (the directory holds adrref, clockseam, denyimport, doccomment, envroot, forbidcall, layout, noinit). `docs/linters-coverage.md` lists `lll` as `missing`. "vxc today" below therefore compares the peer with what `vxlint` does at origin/main (1ebd260a).
 
@@ -98,7 +98,7 @@ Issues are sorted by file path compared bytewise as a whole string, then line, t
 
 ### `//nolint` (case 20)
 
-Shared golangci-lint behaviour, listed because it decides what `lll` prints. For the fixture (`a.go`, max 10), reported lines are 19, 27 and 29; silenced are 3 to 6, 8, 12 and 13, 18, and the doc comment of `h`. Observations: a trailing `//nolint:lll`, `//nolint` or `//nolint:all` on a top-level `var` covers its line and also the next line when that begins another declaration (line 6, a `nolint:govet`, is silenced by the directive on line 5); an own-line `//nolint:lll` before a `func` covers the whole function; inside a function it covers the next statement only; a trailing directive in a composite literal covers its own line only; `package p //nolint:lll` and an own-line directive above `package` do not silence the file; a directive for another linter (`govet`) silences nothing on its own. This is the area of a separate change (`kit/nolint`).
+Shared golangci-lint behaviour, listed because it decides what `lll` prints. For the fixture (`a.go`, max 10), reported lines are 19, 27 and 29; silenced are 3 to 6, 8, 12 and 13, 18, and the doc comment of `h`. Observations: a trailing `//nolint:lll`, `//nolint` or `//nolint:all` on a top-level `var` covers its line and also the next line when that begins another declaration (line 6, a `nolint:govet`, is silenced by the directive on line 5); an own-line `//nolint:lll` before a `func` covers the whole function; inside a function it covers the next statement only; a trailing directive in a composite literal covers its own line only; `package p //nolint:lll` and an own-line directive above `package` do not silence the file; a directive for another linter (`govet`) silences nothing on its own. This is the area of #335 (`kit/nolint`).
 
 ### `exclusions.generated` (cases 21 to 23)
 
@@ -146,14 +146,14 @@ Delegated (default): vxlint runs golangci-lint for `lll` and reprints the findin
 
 ## Open questions
 
-- The exact rule that makes a trailing `//nolint` on a top-level declaration also cover the next line (observation only, owned by a separate change).
+- The exact rule that makes a trailing `//nolint` on a top-level declaration also cover the next line (observation only, owned by #335).
 - Whether `lll` sees cgo-generated files: only the original files appeared in case 29, with `import "C"` preamble lines measured; no `_cgo_gotypes.go` line was reported.
 - `//line` handling of a directive naming a file and line 0, and of enormous line numbers: line 0 is a load error (`invalid line number: 0 (typecheck)`) before `lll` runs.
 - The 65536-byte buffer: whether it is a property of this golangci-lint build or fixed upstream was not established (the documentation says nothing); the behaviour above is the contract for 2.15.0.
 - Whether vxc's text format should print ` (lll)` is a vxlint decision, not part of this linter's behaviour.
 - Windows paths and CRLF-on-disk checkouts were not run (Linux only).
 
-## Open decisions
+## Decisions for the owner
 
 - Whether `lll` stays a faithful port including the 65536 scan limit and the line-0 panic (exit 3), or answers those two cases more gracefully; the spec records the peer, parity map first.
 - Whether exit 3 (run error) should replace vxlint's exit 2 for delegated and native `lll` configuration errors.

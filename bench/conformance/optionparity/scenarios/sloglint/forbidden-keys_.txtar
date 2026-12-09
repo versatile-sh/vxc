@@ -1,0 +1,56 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint forbidden-keys[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      forbidden-keys:
+          - foo
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-sloglint_kv_only/sloglint_kv_only.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_kv_only.yml
+package testdata
+
+import "log/slog"
+
+func test() {
+	slog.Info("msg", "foo", 1, "bar", 2)
+
+	slog.Info("msg", slog.Int("foo", 1), slog.Int("bar", 2)) // want `attributes should not be used`
+}
+-- @recorded --
+exit: 1
+up-sloglint_kv_only/sloglint_kv_only.go:10:19: the "foo" key is forbidden and should not be used (sloglint)
+	slog.Info("msg", "foo", 1, "bar", 2)
+	                 ^
+up-sloglint_kv_only/sloglint_kv_only.go:12:28: the "foo" key is forbidden and should not be used (sloglint)
+	slog.Info("msg", slog.Int("foo", 1), slog.Int("bar", 2)) // want `attributes should not be used`
+	                          ^
+2 issues:
+* sloglint: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

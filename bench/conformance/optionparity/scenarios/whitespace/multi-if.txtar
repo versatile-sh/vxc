@@ -1,0 +1,161 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity whitespace
+summary: whitespace multi-if is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [whitespace]
+  settings:
+    whitespace:
+      multi-if: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-whitespace/whitespace.go --
+//golangcitest:args -Ewhitespace
+//golangcitest:config_path testdata/whitespace.yml
+package testdata
+
+import "fmt"
+
+func oneLeadingNewline() { // want "unnecessary leading newline"
+
+	fmt.Println("Hello world")
+}
+
+func oneNewlineAtBothEnds() { // want "unnecessary leading newline"
+
+	fmt.Println("Hello world")
+
+} // want "unnecessary trailing newline"
+
+func noNewlineFunc() {
+}
+
+func oneNewlineFunc() {
+
+}
+
+func twoNewlinesFunc() {
+
+
+}
+
+func noNewlineWithCommentFunc() {
+	// some comment
+}
+
+func oneTrailingNewlineWithCommentFunc() {
+	// some comment
+
+}
+
+func oneLeadingNewlineWithCommentFunc() {
+
+	// some comment
+}
+
+func twoLeadingNewlines() { // want "unnecessary leading newline"
+
+
+	fmt.Println("Hello world")
+}
+
+func multiFuncFunc(a int,
+	b int) { // want "multi-line statement should be followed by a newline"
+	fmt.Println("Hello world")
+}
+
+func multiIfFunc() {
+	if 1 == 1 &&
+		2 == 2 { // want "multi-line statement should be followed by a newline"
+		fmt.Println("Hello multi-line world")
+	}
+
+	if true {
+		if true {
+			if true {
+				if 1 == 1 &&
+					2 == 2 { // want "multi-line statement should be followed by a newline"
+						fmt.Println("Hello nested multi-line world")
+				}
+			}
+		}
+	}
+}
+
+func notGoFmted() { // want "unnecessary leading newline"
+
+
+
+
+         fmt.Println("Hello world")
+
+
+
+} // want "unnecessary trailing newline"
+-- @recorded --
+exit: 1
+up-whitespace/whitespace.go:7:65: unnecessary leading newline (whitespace)
+func oneLeadingNewline() { // want "unnecessary leading newline"
+                                                                ^
+up-whitespace/whitespace.go:12:68: unnecessary leading newline (whitespace)
+func oneNewlineAtBothEnds() { // want "unnecessary leading newline"
+                                                                   ^
+up-whitespace/whitespace.go:16:1: unnecessary trailing newline (whitespace)
+} // want "unnecessary trailing newline"
+^
+up-whitespace/whitespace.go:44:66: unnecessary leading newline (whitespace)
+func twoLeadingNewlines() { // want "unnecessary leading newline"
+                                                                 ^
+up-whitespace/whitespace.go:57:11: multi-line statement should be followed by a newline (whitespace)
+		2 == 2 { // want "multi-line statement should be followed by a newline"
+		        ^
+up-whitespace/whitespace.go:65:14: multi-line statement should be followed by a newline (whitespace)
+					2 == 2 { // want "multi-line statement should be followed by a newline"
+					        ^
+up-whitespace/whitespace.go:73:58: unnecessary leading newline (whitespace)
+func notGoFmted() { // want "unnecessary leading newline"
+                                                         ^
+up-whitespace/whitespace.go:82:1: unnecessary trailing newline (whitespace)
+} // want "unnecessary trailing newline"
+^
+8 issues:
+* whitespace: 8
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [whitespace]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-whitespace/whitespace.go:7:65: unnecessary leading newline (whitespace)
+func oneLeadingNewline() { // want "unnecessary leading newline"
+                                                                ^
+up-whitespace/whitespace.go:12:68: unnecessary leading newline (whitespace)
+func oneNewlineAtBothEnds() { // want "unnecessary leading newline"
+                                                                   ^
+up-whitespace/whitespace.go:16:1: unnecessary trailing newline (whitespace)
+} // want "unnecessary trailing newline"
+^
+up-whitespace/whitespace.go:44:66: unnecessary leading newline (whitespace)
+func twoLeadingNewlines() { // want "unnecessary leading newline"
+                                                                 ^
+up-whitespace/whitespace.go:73:58: unnecessary leading newline (whitespace)
+func notGoFmted() { // want "unnecessary leading newline"
+                                                         ^
+up-whitespace/whitespace.go:82:1: unnecessary trailing newline (whitespace)
+} // want "unnecessary trailing newline"
+^
+6 issues:
+* whitespace: 6

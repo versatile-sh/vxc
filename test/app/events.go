@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/spans"
 	"github.com/versatile-sh/vxc/test/trace"
 )
 
@@ -31,7 +32,7 @@ func test2jsonTool(ctx context.Context, root string, env map[string]string) func
 				}
 			}
 		}
-		out, err := exec.CommandContext(ctx, "go", "tool", "-n", "test2json").Output()
+		out, err := spans.Output(ctx, exec.CommandContext(ctx, "go", "tool", "-n", "test2json"))
 		path := strings.TrimSpace(string(out))
 		if err == nil && file != "" && os.MkdirAll(root, 0o750) == nil {
 			if tmp, err := os.CreateTemp(root, ".test2json-"); err == nil {

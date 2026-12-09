@@ -5,6 +5,7 @@
 *.test
 *.out
 /testdata/fuzz/
+/.claude/
 /vxfmt
 /cmd/vxc/vxc
 /.bin/

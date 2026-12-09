@@ -99,13 +99,13 @@
             "rule": "time-naming",
             "message": "time-naming: var histogramSampleWindowMin is of type time.Duration; don't use unit-specific suffix \"Min\""
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports time-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1148: vxlint reports time-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1148: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -191,13 +191,13 @@
             "rule": "time-naming",
             "message": "time-naming: var histogramSampleWindowMin is of type time.Duration; don't use unit-specific suffix \"Min\""
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports time-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1148: vxlint reports time-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1148: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -3894,7 +3894,7 @@
             "rule": "epoch-naming",
             "message": "epoch-naming: var now should have one of these suffixes: Sec, Second, Seconds"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports epoch-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1147: vxlint reports epoch-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -3908,13 +3908,13 @@
             "rule": "epoch-naming",
             "message": "epoch-naming: var baseTime should have one of these suffixes: Sec, Second, Seconds"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports epoch-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1147: vxlint reports epoch-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1147: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -4000,7 +4000,7 @@
             "rule": "epoch-naming",
             "message": "epoch-naming: var now should have one of these suffixes: Sec, Second, Seconds"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports epoch-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1147: vxlint reports epoch-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -4014,13 +4014,13 @@
             "rule": "epoch-naming",
             "message": "epoch-naming: var baseTime should have one of these suffixes: Sec, Second, Seconds"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports epoch-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1147: vxlint reports epoch-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1147: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -5854,7 +5854,7 @@
             "rule": "ST1016",
             "message": "ST1016: methods on the same type should have the same receiver name (seen 1x \"l\", 1x \"u\")"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports ST1016, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1149: vxlint reports ST1016, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -5868,7 +5868,7 @@
             "rule": "ST1016",
             "message": "ST1016: methods on the same type should have the same receiver name (seen 1x \"u\", 1x \"usage\")"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports ST1016, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1149: vxlint reports ST1016, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -5882,7 +5882,7 @@
             "rule": "ST1016",
             "message": "ST1016: methods on the same type should have the same receiver name (seen 1x \"req\", 4x \"r\")"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports ST1016, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1149: vxlint reports ST1016, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -5959,7 +5959,7 @@
             "rule": "ST1016",
             "message": "ST1016: methods on the same type should have the same receiver name (seen 1x \"l\", 1x \"u\")"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports ST1016, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1149: vxlint reports ST1016, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -5973,7 +5973,7 @@
             "rule": "ST1016",
             "message": "ST1016: methods on the same type should have the same receiver name (seen 1x \"u\", 1x \"usage\")"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports ST1016, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1149: vxlint reports ST1016, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -5987,7 +5987,7 @@
             "rule": "ST1016",
             "message": "ST1016: methods on the same type should have the same receiver name (seen 1x \"req\", 4x \"r\")"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports ST1016, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1149: vxlint reports ST1016, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -7249,7 +7249,7 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -7263,13 +7263,13 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -7355,7 +7355,7 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -7369,13 +7369,13 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -7844,7 +7844,7 @@
             "rule": "time-equal",
             "message": "time-equal: use !monitor.lastErrorLog.Equal(now) instead of \"!=\" operator"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports time-equal, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1151: vxlint reports time-equal, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -7858,7 +7858,7 @@
             "rule": "time-equal",
             "message": "time-equal: use !ww.LastUsed.Equal(time1) instead of \"!=\" operator"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports time-equal, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1151: vxlint reports time-equal, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -7872,7 +7872,7 @@
             "rule": "time-equal",
             "message": "time-equal: use !ww.LastUsed.Equal(time2) instead of \"!=\" operator"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports time-equal, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1151: vxlint reports time-equal, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -7962,7 +7962,7 @@
             "linter": "misspell",
             "message": "`hardlinked` is a misspelling of `hardline`"
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxc migrate misses the misspell findings",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1157: vxc migrate misses the misspell findings",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -7987,7 +7987,7 @@
             "linter": "misspell",
             "message": "`currenly` is a misspelling of `currently`"
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxc migrate misses the misspell findings",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1157: vxc migrate misses the misspell findings",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -8034,7 +8034,7 @@
             "rule": "time-equal",
             "message": "time-equal: use !monitor.lastErrorLog.Equal(now) instead of \"!=\" operator"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports time-equal, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1151: vxlint reports time-equal, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -8526,7 +8526,7 @@
             "rule": "ST1023",
             "message": "ST1023: should omit type error from declaration; it will be inferred from the right-hand side"
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxlint does not report ST1023 at one site",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1154: vxlint does not report ST1023 at one site",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -8540,7 +8540,7 @@
             "rule": "unexported-return",
             "message": "unexported-return: exported func NewWikiFlagIssueTool returns unexported type *tools.wikiFlagIssueTool, which can be annoying to use"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports unexported-return, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1152: vxlint reports unexported-return, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -8554,7 +8554,7 @@
             "rule": "unexported-return",
             "message": "unexported-return: exported func NewWikiReplaceTextTool returns unexported type *tools.wikiReplaceTextTool, which can be annoying to use"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports unexported-return, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1152: vxlint reports unexported-return, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -8656,7 +8656,7 @@
             "rule": "ST1023",
             "message": "ST1023: should omit type error from declaration; it will be inferred from the right-hand side"
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxlint does not report ST1023 at one site",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1154: vxlint does not report ST1023 at one site",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -8670,7 +8670,7 @@
             "rule": "unexported-return",
             "message": "unexported-return: exported func NewWikiFlagIssueTool returns unexported type *tools.wikiFlagIssueTool, which can be annoying to use"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports unexported-return, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1152: vxlint reports unexported-return, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -8684,7 +8684,7 @@
             "rule": "unexported-return",
             "message": "unexported-return: exported func NewWikiReplaceTextTool returns unexported type *tools.wikiReplaceTextTool, which can be annoying to use"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports unexported-return, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1152: vxlint reports unexported-return, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -10007,7 +10007,7 @@
             "rule": "epoch-naming",
             "message": "epoch-naming: var ts should have one of these suffixes: Sec, Second, Seconds"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports epoch-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1147: vxlint reports epoch-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -10021,7 +10021,7 @@
             "rule": "epoch-naming",
             "message": "epoch-naming: var ts should have one of these suffixes: Sec, Second, Seconds"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports epoch-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1147: vxlint reports epoch-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -10146,7 +10146,7 @@
             "rule": "epoch-naming",
             "message": "epoch-naming: var ts should have one of these suffixes: Sec, Second, Seconds"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports epoch-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1147: vxlint reports epoch-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -10160,7 +10160,7 @@
             "rule": "epoch-naming",
             "message": "epoch-naming: var ts should have one of these suffixes: Sec, Second, Seconds"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports epoch-naming, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1147: vxlint reports epoch-naming, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -12190,7 +12190,7 @@
             "linter": "nolintlint",
             "message": "directive `//nolint:revive` is unused for linter \"revive\""
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxlint does not report the unused //nolint:revive directives",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1150: vxlint does not report the unused //nolint:revive directives",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -12203,7 +12203,7 @@
             "linter": "nolintlint",
             "message": "directive `//nolint:revive` is unused for linter \"revive\""
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxlint does not report the unused //nolint:revive directives",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1150: vxlint does not report the unused //nolint:revive directives",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -12216,7 +12216,7 @@
             "linter": "nolintlint",
             "message": "directive `//nolint:revive` is unused for linter \"revive\""
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxlint does not report the unused //nolint:revive directives",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1150: vxlint does not report the unused //nolint:revive directives",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -12300,7 +12300,7 @@
             "linter": "nolintlint",
             "message": "directive `//nolint:revive` is unused for linter \"revive\""
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxlint does not report the unused //nolint:revive directives",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1150: vxlint does not report the unused //nolint:revive directives",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -12313,7 +12313,7 @@
             "linter": "nolintlint",
             "message": "directive `//nolint:revive` is unused for linter \"revive\""
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxlint does not report the unused //nolint:revive directives",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1150: vxlint does not report the unused //nolint:revive directives",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -12326,7 +12326,7 @@
             "linter": "nolintlint",
             "message": "directive `//nolint:revive` is unused for linter \"revive\""
           },
-          "detail": "would be missing-finding: open single-repository cause tracked separately: vxlint does not report the unused //nolint:revive directives",
+          "detail": "would be missing-finding: open single-repository cause tracked in #1150: vxlint does not report the unused //nolint:revive directives",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -13010,7 +13010,7 @@
     {
       "id": "typecheck-unloadable",
       "title": "a package does not load at the pinned commit (embed pattern of a build output, cgo header, generated package missing): golangci-lint reports a typecheck finding, vxlint none or another one",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1083",
       "repos": 10,
       "differences": 34,
       "pathRepos": {
@@ -13026,7 +13026,7 @@
     {
       "id": "fmt-no-section-files",
       "title": "the files golangci-lint fmt (gofmt) changes where vxfmt did not run, for the same missing fmt: section",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1061",
       "repos": 3,
       "differences": 110,
       "pathRepos": {
@@ -13056,7 +13056,7 @@
     {
       "id": "migrate-house-doc-comment",
       "title": "vxc migrate maps revive's exported rule to doc-comment with its house checks on (inline and trailing comments, line limit)",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 1,
       "differences": 31645,
       "pathRepos": {
@@ -13069,7 +13069,7 @@
     {
       "id": "migrate-not-ported",
       "title": "vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 1,
       "differences": 1845,
       "pathRepos": {
@@ -13136,7 +13136,7 @@
     {
       "id": "base-fails",
       "title": "golangci-lint itself fails on the tree (typecheck of generated sources that are not built): the base side failed, so the comparison cannot be identical",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1061",
       "repos": 1,
       "differences": 2,
       "pathRepos": {
@@ -13150,7 +13150,7 @@
     {
       "id": "no-config-default-set",
       "title": "no golangci-lint config: vxlint's defaults do not run golangci-lint's default set (errcheck, govet, ineffassign, staticcheck, unused), so its findings are missing",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1079",
       "repos": 1,
       "differences": 2,
       "pathRepos": {
@@ -13164,7 +13164,7 @@
     {
       "id": "no-config-house-rules",
       "title": "no golangci-lint config: vxlint runs its built-in house rules (doc-comment, forbid-call, clock-seam, env-root, layout, no-init, deny-import one-logger) instead of golangci-lint's default set",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1079",
       "repos": 1,
       "differences": 2,
       "pathRepos": {
@@ -13178,7 +13178,7 @@
     {
       "id": "file-go-version",
       "title": "typed analyzers ignore the file's Go version: govet inline and staticcheck SA1019 differ on modules with an older go directive",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1048",
       "repos": 1,
       "differences": 1,
       "pathRepos": {

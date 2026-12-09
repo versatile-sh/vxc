@@ -2,11 +2,12 @@ package app_test
 
 import (
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func TestGolangciReadThrough(t *testing.T) {
@@ -20,9 +21,9 @@ func TestGolangciReadThrough(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, map[string]string{".golangci.yml": c.config, "init.go": "package m\n\nfunc init() {}\n"})
+			vxlinttest.Write(t, dir, map[string]string{".golangci.yml": c.config, "init.go": "package m\n\nfunc init() {}\n"})
 			out, errOut, err := lintIn(dir, "-delegate=false")
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			if c.want == "" && out != "" || !strings.Contains(out, c.want) {
@@ -43,13 +44,13 @@ func TestGolangciDelegation(t *testing.T) {
 		t.Skip("golangci-lint is not installed")
 	}
 	dir := module(t)
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [swaggo]\n",
 		"init.go":       "package m\n\nfunc init() {}\n",
 		"api.go":        "package m\n\n// Get godoc\n// @Summary   Get one\n// @Param  id   path  int  true  \"ID\"\n// @Router /x [get]\nfunc Get() {}\n",
 	})
 	out, errOut, err := lintIn(dir)
-	if failed(err) {
+	if vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut)
 	}
 	for _, want := range []string{"init.go:3:1:", "api.go:3:1: File is not properly formatted"} {
@@ -61,12 +62,12 @@ func TestGolangciDelegation(t *testing.T) {
 
 func TestGolangciNotReadWithExplicitRules(t *testing.T) {
 	dir := module(t)
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [swaggo]\n",
 		"init.go":       "package m\n\nfunc init() {}\n",
 	})
 	out, errOut, err := lintIn(dir, "-rules", "no-init")
-	if failed(err) {
+	if vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut)
 	}
 	if !strings.Contains(out, "init.go:3:1:") || strings.Contains(errOut, "not covered") {
@@ -85,9 +86,9 @@ func TestGolangciFormattersAndV1Delegated(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, map[string]string{".golangci.yml": c.config, "dot.go": "package m\n\nimport \"encoding/json\"\n\ntype S struct{ A int }\n\nfunc f()  ([]byte, error) {\n\treturn json.Marshal(S{A: 1})\n}\n\nfunc init() {}\n"})
+			vxlinttest.Write(t, dir, map[string]string{".golangci.yml": c.config, "dot.go": "package m\n\nimport \"encoding/json\"\n\ntype S struct{ A int }\n\nfunc f()  ([]byte, error) {\n\treturn json.Marshal(S{A: 1})\n}\n\nfunc init() {}\n"})
 			out, errOut, err := lintIn(dir)
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			if !strings.Contains(out, c.want) {
@@ -114,10 +115,10 @@ func TestGolangciReadThroughCapsSameMessagesAndReadsBuildTags(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, files)
-			write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n" + c.extra})
+			vxlinttest.Write(t, dir, files)
+			vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n" + c.extra})
 			out, errOut, err := lintIn(dir, "-delegate=false")
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			if got := strings.Count(out, "don't use `init` function"); got != c.want {
@@ -129,12 +130,12 @@ func TestGolangciReadThroughCapsSameMessagesAndReadsBuildTags(t *testing.T) {
 
 func TestADirectoryMayBeGivenAsAGoPackagePattern(t *testing.T) {
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go": "package m\n\nfunc init() {}\n"})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n", "init.go": "package m\n\nfunc init() {}\n"})
 	t.Chdir(dir)
 	var want string
 	for _, arg := range []string{".", "./...", "..."} {
 		out, errOut, err := lintIn(arg, "-delegate=false")
-		if failed(err) {
+		if vxlinttest.Failed(err) {
 			t.Fatalf("%s: %v: %s", arg, err, errOut)
 		}
 		if want == "" {
@@ -168,11 +169,11 @@ func TestGolangciReadThroughCapsEachLinterAndMatchesThePeer(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, files)
+			vxlinttest.Write(t, dir, files)
 			cfg := "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nissues:\n" + sameLimit(c.extra) + c.extra
-			write(t, dir, map[string]string{".golangci.yml": cfg})
+			vxlinttest.Write(t, dir, map[string]string{".golangci.yml": cfg})
 			out, errOut, err := lintIn(dir, "-delegate=false")
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			if got := strings.Count(out, "don't use `init` function"); got != c.want {
@@ -181,7 +182,7 @@ func TestGolangciReadThroughCapsEachLinterAndMatchesThePeer(t *testing.T) {
 			if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
 				return
 			}
-			peer := peerRun(t, dir)
+			peer := vxlinttest.PeerRun(t, dir)
 			if got := strings.Count(peer, "(gochecknoinits)"); got != c.want {
 				t.Fatalf("golangci-lint reports %d, want %d", got, c.want)
 			}
@@ -201,10 +202,10 @@ func TestGolangciReadThroughCapKeepsThePeersSurvivorsAcrossPackages(t *testing.T
 		}
 	}
 	dir := module(t)
-	write(t, dir, files)
-	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nissues:\n  max-same-issues: 0\n"})
+	vxlinttest.Write(t, dir, files)
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nissues:\n  max-same-issues: 0\n"})
 	out, errOut, err := lintIn(dir, "-delegate=false")
-	if failed(err) {
+	if vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut)
 	}
 	got := survivorsByDir(dir, out)
@@ -215,19 +216,10 @@ func TestGolangciReadThroughCapKeepsThePeersSurvivorsAcrossPackages(t *testing.T
 	if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
 		return
 	}
-	peer := peerRun(t, dir)
+	peer := vxlinttest.PeerRun(t, dir)
 	if fmt.Sprint(survivorsByDir(dir, peer)) != fmt.Sprint(got) {
 		t.Fatalf("golangci-lint keeps %v, vxc keeps %v", survivorsByDir(dir, peer), got)
 	}
-}
-
-func peerRun(t *testing.T, dir string) string {
-	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "--allow-parallel-runners")
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOLANGCI_LINT_CACHE="+t.TempDir())
-	peer, _ := cmd.Output()
-	return string(peer)
 }
 
 func TestGolangciReadThroughCapKeepsThePeersAnalyzerOrder(t *testing.T) {
@@ -242,16 +234,16 @@ func TestGolangciReadThroughCapKeepsThePeersAnalyzerOrder(t *testing.T) {
 				files[fmt.Sprintf("f%02d.go", i)] = fmt.Sprintf(c.body, i)
 			}
 			dir := module(t)
-			write(t, dir, files)
-			write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [" + c.linter + "]\nissues:\n  max-same-issues: 0\n"})
+			vxlinttest.Write(t, dir, files)
+			vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [" + c.linter + "]\nissues:\n  max-same-issues: 0\n"})
 			out, errOut, err := lint("-delegate=false", "-no-cache", dir)
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			if _, err := exec.LookPath("golangci-lint"); testing.Short() || err != nil {
 				return
 			}
-			got, want := analyzerCounts(out), analyzerCounts(peerRun(t, dir))
+			got, want := analyzerCounts(out), analyzerCounts(vxlinttest.PeerRun(t, dir))
 			if fmt.Sprint(got) != fmt.Sprint(want) {
 				t.Fatalf("golangci-lint keeps %v, vxc keeps %v", want, got)
 			}
@@ -312,13 +304,13 @@ func TestGolangciDelegationIgnoresUserOutputFormats(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			dir := module(t)
-			write(t, dir, map[string]string{
+			vxlinttest.Write(t, dir, map[string]string{
 				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [nlreturn]\n" + c.output,
 				"d.go":          src,
 			})
 			out, errOut, err := lintIn(dir, "-typed-executable", nolintTypedExe(t))
 			out = strings.ReplaceAll(out, dir, "")
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			if !strings.Contains(out, "d.go:6:3: return with no blank line before") {

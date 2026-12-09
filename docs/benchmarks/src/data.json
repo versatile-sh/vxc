@@ -5585,7 +5585,7 @@
      "corpora": 0,
      "met": null,
      "gap": null,
-     "why": "Warm is GOCACHE warm with whatever each tool keeps there (design decision I3, 2026-11-22): go vet replays its verdicts from GOCACHE and vxlint keeps its typed results with the build cache's lifetime. A release blocker for the typed tier."
+     "why": "Warm is GOCACHE warm with whatever each tool keeps there (I3, owner, 2026-11-22): go vet replays its verdicts from GOCACHE and vxlint keeps its typed results with the build cache's lifetime. A release blocker for the typed tier."
     },
     {
      "metric": "ram",

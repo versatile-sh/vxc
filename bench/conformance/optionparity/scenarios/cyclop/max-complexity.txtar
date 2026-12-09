@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity cyclop
+summary: cyclop max-complexity is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [cyclop]
+  settings:
+    cyclop:
+      max-complexity: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-cyclop/cyclop.go --
+//golangcitest:args -Ecyclop
+//golangcitest:config_path testdata/cyclop.yml
+package testdata
+
+func cyclopComplexFunc(s string) { // want "calculated cyclomatic complexity for function cyclopComplexFunc is 22, max is 15"
+	if s == "1" || s == "2" || s == "3" || s == "4" || s == "5" || s == "6" || s == "7" {
+		return
+	}
+	if s == "1" || s == "2" || s == "3" || s == "4" || s == "5" || s == "6" || s == "7" {
+		return
+	}
+	if s == "1" || s == "2" || s == "3" || s == "4" || s == "5" || s == "6" || s == "7" {
+		return
+	}
+}
+-- @recorded --
+exit: 1
+up-cyclop/cyclop.go:5:1: calculated cyclomatic complexity for function cyclopComplexFunc is 22, max is 1 (cyclop)
+func cyclopComplexFunc(s string) { // want "calculated cyclomatic complexity for function cyclopComplexFunc is 22, max is 15"
+^
+1 issues:
+* cyclop: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [cyclop]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-cyclop/cyclop.go:5:1: calculated cyclomatic complexity for function cyclopComplexFunc is 22, max is 10 (cyclop)
+func cyclopComplexFunc(s string) { // want "calculated cyclomatic complexity for function cyclopComplexFunc is 22, max is 15"
+^
+1 issues:
+* cyclop: 1

@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity makezero
+summary: makezero always is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [makezero]
+  settings:
+    makezero:
+      always: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-makezero_always/makezero_always.go --
+//golangcitest:args -Emakezero
+//golangcitest:config_path testdata/makezero_always.yml
+package testdata
+
+import "math"
+
+func MakezeroAlways() []int {
+	x := make([]int, math.MaxInt8) // want "slice `x` does not have non-zero initial length"
+	return x
+}
+
+func MakezeroAlwaysNolint() []int {
+	x := make([]int, math.MaxInt8) //nolint:makezero // ok that this is not initialized
+	return x
+}
+-- @recorded --
+exit: 1
+up-makezero_always/makezero_always.go:8:2: slice `x` does not have non-zero initial length (makezero)
+	x := make([]int, math.MaxInt8) // want "slice `x` does not have non-zero initial length"
+	^
+1 issues:
+* makezero: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [makezero]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

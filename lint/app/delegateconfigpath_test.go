@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func TestDelegatedConfigPathResolvesFromTheLinterWorkingDirectory(t *testing.T) {
@@ -21,7 +22,7 @@ func TestDelegatedConfigPathResolvesFromTheLinterWorkingDirectory(t *testing.T) 
 	}
 	t.Setenv("PATH", bin)
 	dir := module(t)
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		".golangci.yml":  "version: \"2\"\nlinters:\n  default: none\n  enable: [customlint]\n  settings:\n    custom:\n      customlint:\n        type: module\n",
 		"sub/sub.go":     "package sub\n",
 		"sub/sub_two.go": "package sub\n",
@@ -29,7 +30,7 @@ func TestDelegatedConfigPathResolvesFromTheLinterWorkingDirectory(t *testing.T) 
 	t.Chdir(dir)
 	var out, errOut bytes.Buffer
 	err := app.Tool{}.Lint([]string{"-no-cache", "-config", ".golangci.yml", "./sub/..."}, &out, &errOut)
-	if strings.Contains(errOut.String(), "can't read viper config") || failed(err) {
+	if strings.Contains(errOut.String(), "can't read viper config") || vxlinttest.Failed(err) {
 		t.Fatalf("%v: %s", err, errOut.String())
 	}
 }

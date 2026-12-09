@@ -1,0 +1,63 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity exhaustive
+summary: exhaustive default-signifies-exhaustive is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+  settings:
+    exhaustive:
+      default-signifies-exhaustive: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-exhaustive_default/exhaustive_default.go --
+//golangcitest:args -Eexhaustive
+//golangcitest:config_path testdata/exhaustive_default.yml
+//golangcitest:expected_exitcode 0
+package testdata
+
+type Direction int
+
+const (
+	North Direction = iota
+	East
+	South
+	West
+)
+
+// Should not report missing cases in the switch statement below even though
+// some enum members (East, West) are not listed, because the switch statement
+// has a 'default' case and the default-signifies-exhaustive setting is true.
+
+func processDirectionDefault(d Direction) {
+	switch d {
+	case North, South:
+	default:
+	}
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-exhaustive_default/exhaustive_default.go:20:2: missing cases in expression switch: East, West (exhaustive)
+	switch d {
+	^
+1 issues:
+* exhaustive: 1

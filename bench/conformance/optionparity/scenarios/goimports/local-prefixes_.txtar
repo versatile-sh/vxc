@@ -1,0 +1,74 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity goimports
+summary: goimports local-prefixes[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [goimports]
+  settings:
+    goimports:
+      local-prefixes:
+          - github.com/golangci/golangci-lint
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-goimports_local/goimports_local.go --
+//golangcitest:config_path testdata/goimports_local.yml
+package testdata
+
+import (
+	"fmt"
+
+	"github.com/golangci/golangci-lint/v2/pkg/config" // want "File is not properly formatted"
+	"golang.org/x/tools/go/analysis"
+)
+
+func GoimportsLocalPrefixTest() {
+	fmt.Print("x")
+	_ = config.Config{}
+	_ = analysis.Analyzer{}
+}
+-- @recorded --
+exit: 1
+up-goimports_local/goimports_local.go:7:1: File is not properly formatted (goimports)
+	"github.com/golangci/golangci-lint/v2/pkg/config" // want "File is not properly formatted"
+^
+1 issues:
+* goimports: 1
+-- @recorded/fmt/up-goimports_local/goimports_local.go --
+//golangcitest:config_path testdata/goimports_local.yml
+package testdata
+
+import (
+	"fmt"
+
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/golangci/golangci-lint/v2/pkg/config" // want "File is not properly formatted"
+)
+
+func GoimportsLocalPrefixTest() {
+	fmt.Print("x")
+	_ = config.Config{}
+	_ = analysis.Analyzer{}
+}
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [goimports]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

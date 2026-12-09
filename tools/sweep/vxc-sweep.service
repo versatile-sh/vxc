@@ -1,0 +1,14 @@
+[Unit]
+Description=vxc nightly sweep: rotating corpus slice, fuzz, report, issues
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/Versatile/vxc/tools/sweep/vxc-sweep.sh
+CPUQuota=200%
+MemoryMax=4G
+MemorySwapMax=0
+Nice=19
+CPUAffinity=12-15
+TimeoutStartSec=6h
+Environment=GOTMPDIR=%h/.cache/gvl-bench/gotmp
+Environment=GOTOOLCHAIN=local

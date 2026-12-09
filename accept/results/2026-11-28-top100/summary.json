@@ -37212,7 +37212,7 @@
     {
       "id": "no-config-house-rules",
       "title": "no golangci-lint config: vxlint runs its built-in house rules (doc-comment, forbid-call, clock-seam, env-root, layout, no-init, deny-import one-logger) instead of golangci-lint's default set",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1079",
       "repos": 38,
       "differences": 1381664,
       "pathRepos": {
@@ -37228,7 +37228,7 @@
     {
       "id": "migrate-generated",
       "title": "vxc migrate does not carry exclusions.generated: findings in generated files that golangci-lint drops (lax rule)",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 28,
       "differences": 5163,
       "pathRepos": {
@@ -37243,7 +37243,7 @@
     {
       "id": "no-config-default-set",
       "title": "no golangci-lint config: vxlint's defaults do not run golangci-lint's default set (errcheck, govet, ineffassign, staticcheck, unused), so its findings are missing",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1079",
       "repos": 27,
       "differences": 51884,
       "pathRepos": {
@@ -37259,7 +37259,7 @@
     {
       "id": "typecheck-unloadable",
       "title": "a package does not load at the pinned commit (embed pattern of a build output, cgo header, generated package missing): golangci-lint reports a typecheck finding, vxlint none or another one",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1083",
       "repos": 22,
       "differences": 7459,
       "pathRepos": {
@@ -37275,7 +37275,7 @@
     {
       "id": "fmt-no-section",
       "title": "config enables no formatter: vxc migrate writes no fmt: section (vxfmt migrate: nothing to migrate) and vxfmt -config vxc.yml exits 2, while golangci-lint fmt runs gofmt",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1061",
       "repos": 16,
       "differences": 33,
       "pathRepos": {
@@ -37290,7 +37290,7 @@
     {
       "id": "exit-follows-findings",
       "title": "lint exit 0 against 1: follows from the finding differences of the other causes, not a cause of its own",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/434",
       "repos": 13,
       "differences": 21,
       "pathRepos": {
@@ -37306,7 +37306,7 @@
     {
       "id": "readthrough-generated",
       "title": "vxlint reading the .golangci.yml reports findings in generated files that golangci-lint's lax rule drops",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 10,
       "differences": 518,
       "pathRepos": {
@@ -37321,7 +37321,7 @@
     {
       "id": "fmt-no-section-files",
       "title": "the files golangci-lint fmt (gofmt) changes where vxfmt did not run, for the same missing fmt: section",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1061",
       "repos": 9,
       "differences": 218,
       "pathRepos": {
@@ -37336,7 +37336,7 @@
     {
       "id": "no-config-formatter",
       "title": "no golangci-lint config: vxfmt's default formatters are not golangci-lint fmt's default (gofmt)",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1079",
       "repos": 8,
       "differences": 99,
       "pathRepos": {
@@ -37351,7 +37351,7 @@
     {
       "id": "forbidigo-nolint",
       "title": "forbidigo: vxlint reports calls on lines with //nolint:forbidigo (the directive does not cover vxlint's forbid-call) and calls the config's exclusion rules drop",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1082",
       "repos": 7,
       "differences": 116,
       "pathRepos": {
@@ -37367,7 +37367,7 @@
     {
       "id": "contextcheck-extra",
       "title": "contextcheck reports calls golangci-lint does not, most of them chains that end in a dependency or the standard library (Function a-\u003eb-\u003esetRequestCancel should pass the context parameter)",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1081",
       "repos": 6,
       "differences": 558,
       "pathRepos": {
@@ -37383,7 +37383,7 @@
     {
       "id": "file-go-version",
       "title": "typed analyzers ignore the file's Go version: govet inline and staticcheck SA1019 differ on modules with an older go directive",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1048",
       "repos": 6,
       "differences": 163,
       "pathRepos": {
@@ -37399,7 +37399,7 @@
     {
       "id": "unused-same-line",
       "title": "unused: one object per file, line and name like golangci-lint's wrapper",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1049",
       "repos": 4,
       "differences": 264,
       "pathRepos": {
@@ -37415,7 +37415,7 @@
     {
       "id": "migrate-exclusion-presets",
       "title": "vxc migrate does not carry the exclusion presets (or the v1 default exclusions), so vxlint reports what golangci-lint drops",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 4,
       "differences": 95,
       "pathRepos": {
@@ -37430,7 +37430,7 @@
     {
       "id": "forbidigo-pkg-nolintlint",
       "title": "nolintlint flags //nolint:forbidigo directives as unused where vxlint's forbidigo misses the call (pkg and analyze-types)",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1047",
       "repos": 4,
       "differences": 14,
       "pathRepos": {
@@ -37493,7 +37493,7 @@
     {
       "id": "readthrough-presets",
       "title": "vxlint reading the .golangci.yml does not apply an exclusion preset golangci-lint applies",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 3,
       "differences": 38,
       "pathRepos": {
@@ -37718,7 +37718,7 @@
     {
       "id": "delegation-v1-names",
       "title": "vxlint reading a v1 .golangci.yml hands linters golangci-lint 2.15.0 no longer has (exportloopref, typecheck) to the delegated run, which exits 3",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1046",
       "repos": 2,
       "differences": 4,
       "pathRepos": {
@@ -37732,7 +37732,7 @@
     {
       "id": "migrate-house-doc-comment",
       "title": "vxc migrate maps revive's exported rule to doc-comment with its house checks on (inline and trailing comments, line limit)",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 1,
       "differences": 31645,
       "pathRepos": {
@@ -37759,7 +37759,7 @@
     {
       "id": "migrate-not-ported",
       "title": "vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 1,
       "differences": 1845,
       "pathRepos": {
@@ -37841,7 +37841,7 @@
     {
       "id": "migrate-depguard-default",
       "title": "depguard enabled with no rules: golangci-lint applies its default Main list, vxc migrate does not",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 1,
       "differences": 228,
       "pathRepos": {
@@ -38854,7 +38854,7 @@
     {
       "id": "base-fails",
       "title": "golangci-lint itself fails on the tree (typecheck of generated sources that are not built): the base side failed, so the comparison cannot be identical",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1061",
       "repos": 1,
       "differences": 4,
       "pathRepos": {
@@ -38868,7 +38868,7 @@
     {
       "id": "typed-ir-panic",
       "title": "vxlint's native IR builder panics (nil type in emitConv), so the lint step exits 3 and most findings are lost",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1080",
       "repos": 1,
       "differences": 4,
       "pathRepos": {
@@ -39463,7 +39463,7 @@
     {
       "id": "no-config-exit",
       "title": "no golangci-lint config: the lint exit codes differ because the default sets differ",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1079",
       "repos": 1,
       "differences": 2,
       "pathRepos": {

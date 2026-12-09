@@ -1,15 +1,14 @@
 ## Summary
 
-What changes and why.
+What changes and why. Link the issue: `Closes #N`.
 
 ## Evidence
 
-Before and after, with the commands you ran. Say what you did not verify.
+Before and after, with the command you ran. Say what you did not verify.
 
 ## Checklist
 
 - [ ] `mise run check` passes locally
-- [ ] A fix ships the test that fails without it
-- [ ] User-visible changes add a fragment under `changes/`
+- [ ] Tests cover the change (a fix ships its regression test)
 - [ ] Docs are updated where behaviour changed
-- [ ] No secrets, personal paths or host names in the diff
+- [ ] No secrets, personal paths or private hostnames in the diff

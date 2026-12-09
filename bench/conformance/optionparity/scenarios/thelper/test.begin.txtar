@@ -1,0 +1,74 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity thelper
+summary: thelper test.begin is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [thelper]
+  settings:
+    thelper:
+      test:
+          begin: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-thelper_with_options/thelper_with_options.go --
+//golangcitest:args -Ethelper
+//golangcitest:config_path testdata/thelper.yml
+package testdata
+
+import "testing"
+
+func thelperWithHelperAfterAssignmentWO(t *testing.T) { // want "test helper function should start from t.Helper()"
+	_ = 0
+	t.Helper()
+}
+
+func thelperWithNotFirstWO(s string, t *testing.T, i int) { // want `parameter \*testing.T should be the first`
+	t.Helper()
+}
+
+func thelperWithIncorrectNameWO(o *testing.T) {
+	o.Helper()
+}
+-- @recorded --
+exit: 1
+up-thelper_with_options/thelper_with_options.go:12:6: parameter *testing.T should be the first or after context.Context (thelper)
+func thelperWithNotFirstWO(s string, t *testing.T, i int) { // want `parameter \*testing.T should be the first`
+     ^
+up-thelper_with_options/thelper_with_options.go:16:6: parameter *testing.T should have name t (thelper)
+func thelperWithIncorrectNameWO(o *testing.T) {
+     ^
+2 issues:
+* thelper: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [thelper]
+  settings:
+    thelper:
+      test: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-thelper_with_options/thelper_with_options.go:7:6: test helper function should start from t.Helper() (thelper)
+func thelperWithHelperAfterAssignmentWO(t *testing.T) { // want "test helper function should start from t.Helper()"
+     ^
+up-thelper_with_options/thelper_with_options.go:12:6: parameter *testing.T should be the first or after context.Context (thelper)
+func thelperWithNotFirstWO(s string, t *testing.T, i int) { // want `parameter \*testing.T should be the first`
+     ^
+up-thelper_with_options/thelper_with_options.go:16:6: parameter *testing.T should have name t (thelper)
+func thelperWithIncorrectNameWO(o *testing.T) {
+     ^
+3 issues:
+* thelper: 3

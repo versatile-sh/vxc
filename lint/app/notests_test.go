@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 const rangeIndexSource = `package m
@@ -73,7 +74,7 @@ func TestRunTestsToggleOnOneCacheKeepsEachAnswer(t *testing.T) {
 	dir := fixture(t, map[string]string{"a.go": rangeIndexSource, "a_test.go": rangeIndexTest, ".golangci.yml": g602Config})
 	cache := t.TempDir()
 	for i, run := range []string{"", "run:\n  tests: false\n", "", "run:\n  tests: false\n"} {
-		write(t, dir, map[string]string{".golangci.yml": run + g602Config})
+		vxlinttest.Write(t, dir, map[string]string{".golangci.yml": run + g602Config})
 		if got, want := reportsG602(t, "-cache-dir", cache, dir), run == ""; got != want {
 			t.Errorf("run %d (%q): G602 reported = %v, want %v", i, run, got, want)
 		}

@@ -8,19 +8,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "vxlint-app-cache")
-	if err != nil {
-		panic(err)
-	}
-	if err := os.Setenv("XDG_CACHE_HOME", dir); err != nil {
-		panic(err)
-	}
-	code := m.Run()
-	os.RemoveAll(dir)
-	os.Exit(code)
+	os.Exit(vxlinttest.RunWithPrivateCache(m))
 }
 
 var cachedCount = regexp.MustCompile(`cached=(\d+)`)

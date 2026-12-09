@@ -1,4 +1,88 @@
 {
+ "bodyclose": {
+  "check-consumption": {
+   "status": "live",
+   "scenario": "bodyclose/check-consumption"
+  }
+ },
+ "canonicalheader": {
+  "exclusions[]": {
+   "status": "live",
+   "scenario": "canonicalheader/exclusions_"
+  },
+  "use-default-exclusions": {
+   "status": "live",
+   "scenario": "canonicalheader/use-default-exclusions"
+  }
+ },
+ "cyclop": {
+  "max-complexity": {
+   "status": "live",
+   "scenario": "cyclop/max-complexity"
+  },
+  "package-average": {
+   "status": "live",
+   "scenario": "cyclop/package-average"
+  }
+ },
+ "depguard": {
+  "rules.*.allow[]": {
+   "status": "live",
+   "scenario": "depguard/rules.~.allow_"
+  },
+  "rules.*.deny[].desc": {
+   "status": "live",
+   "scenario": "depguard/rules.~.deny_.desc"
+  },
+  "rules.*.deny[].pkg": {
+   "status": "live",
+   "scenario": "depguard/rules.~.deny_.desc"
+  },
+  "rules.*.files[]": {
+   "status": "live",
+   "scenario": "depguard/rules.~.files_"
+  },
+  "rules.*.list-mode=lax": {
+   "status": "live",
+   "scenario": "depguard/rules.~.list-mode=lax"
+  },
+  "rules.*.list-mode=original": {
+   "status": "default",
+   "scenario": "depguard/rules.~.list-mode=original"
+  },
+  "rules.*.list-mode=strict": {
+   "status": "live",
+   "scenario": "depguard/rules.~.list-mode=strict"
+  }
+ },
+ "dogsled": {
+  "max-blank-identifiers": {
+   "status": "live",
+   "scenario": "dogsled/max-blank-identifiers"
+  }
+ },
+ "errcheck": {
+  "check-blank": {
+   "status": "live",
+   "scenario": "errcheck/check-blank"
+  },
+  "check-type-assertions": {
+   "status": "live",
+   "scenario": "errcheck/check-type-assertions"
+  },
+  "disable-default-exclusions": {
+   "status": "live",
+   "scenario": "errcheck/disable-default-exclusions"
+  },
+  "exclude-functions[]": {
+   "status": "live",
+   "scenario": "errcheck/exclude-functions_"
+  },
+  "verbose": {
+   "status": "live",
+   "scenario": "errcheck/verbose"
+  }
+ },
  "exhaustive": {
   "check[]": {
    "status": "live",
@@ -7,6 +91,10 @@
   "default-case-required": {
    "status": "live",
    "scenario": "exhaustive/default-case-required"
+  },
+  "default-signifies-exhaustive": {
+   "status": "live",
+   "scenario": "exhaustive/default-signifies-exhaustive"
   },
   "explicit-exhaustive": {
    "status": "live",
@@ -19,6 +107,22 @@
   "explicit-exhaustive-switch": {
    "status": "live",
    "scenario": "exhaustive/explicit-exhaustive-switch"
+  },
+  "ignore-constants[]": {
+   "status": "live",
+   "scenario": "exhaustive/ignore-constants_"
+  },
+  "ignore-enum-members": {
+   "status": "live",
+   "scenario": "exhaustive/ignore-enum-members"
+  },
+  "ignore-enum-types": {
+   "status": "live",
+   "scenario": "exhaustive/ignore-enum-types"
+  },
+  "ignore-types[]": {
+   "status": "live",
+   "scenario": "exhaustive/ignore-types_"
   },
   "only-types[]": {
    "status": "live",
@@ -50,9 +154,35 @@
    "status": "live",
    "scenario": "exhaustruct_v5/allow-empty-returns"
   },
+  "enforce-patterns[]": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/enforce-patterns_"
+  },
   "explicit-mode": {
    "status": "live",
    "scenario": "exhaustruct_v5/explicit-mode"
+  },
+  "ignore-patterns[]": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/ignore-patterns_"
+  },
+  "optional-patterns[]": {
+   "status": "live",
+   "scenario": "exhaustruct_v5/optional-patterns_"
+  }
+ },
+ "funlen": {
+  "ignore-comments": {
+   "status": "live",
+   "scenario": "funlen/ignore-comments"
+  },
+  "lines": {
+   "status": "live",
+   "scenario": "funlen/lines"
+  },
+  "statements": {
+   "status": "live",
+   "scenario": "funlen/statements"
   }
  },
  "gci": {
@@ -63,6 +193,10 @@
   "no-lex-order": {
    "status": "live",
    "scenario": "gci/no-lex-order"
+  },
+  "sections[]": {
+   "status": "live",
+   "scenario": "gci/sections_"
   },
   "sections[]=alias": {
    "status": "live",
@@ -79,6 +213,16 @@
   "sections[]=dot": {
    "status": "live",
    "scenario": "gci/sections_=dot"
+  },
+  "sections[]=localmodule": {
+   "status": "live",
+   "scenario": "gci/sections_=localmodule"
+  }
+ },
+ "gocognit": {
+  "min-complexity": {
+   "status": "live",
+   "scenario": "gocognit/min-complexity"
   }
  },
  "goconst": {
@@ -110,6 +254,10 @@
    "status": "live",
    "scenario": "goconst/exclude-types_=Return"
   },
+  "find-duplicates": {
+   "status": "live",
+   "scenario": "goconst/find-duplicates"
+  },
   "ignore-calls": {
    "status": "live",
    "scenario": "goconst/ignore-calls"
@@ -121,6 +269,14 @@
   "ignore-map-keys": {
    "status": "live",
    "scenario": "goconst/ignore-map-keys"
+  },
+  "ignore-string-values[]": {
+   "status": "live",
+   "scenario": "goconst/ignore-string-values_"
+  },
+  "ignore-strings": {
+   "status": "live",
+   "scenario": "goconst/ignore-strings"
   },
   "ignore-tests": {
    "status": "live",
@@ -159,6 +315,10 @@
   "rewrite-rules[].replacement": {
    "status": "live",
    "scenario": "gofmt/rewrite-rules_.pattern"
+  },
+  "simplify": {
+   "status": "live",
+   "scenario": "gofmt/simplify"
   }
  },
  "gofumpt": {
@@ -183,6 +343,30 @@
    "scenario": "gofumpt/module-path"
   }
  },
+ "goheader": {
+  "template": {
+   "status": "live",
+   "scenario": "goheader/template"
+  },
+  "template-path": {
+   "status": "live",
+   "scenario": "goheader/template-path"
+  },
+  "values.const.*": {
+   "status": "live",
+   "scenario": "goheader/values.const.~"
+  },
+  "values.regexp.*": {
+   "status": "live",
+   "scenario": "goheader/values.regexp.~"
+  }
+ },
+ "goimports": {
+  "local-prefixes[]": {
+   "status": "live",
+   "scenario": "goimports/local-prefixes_"
+  }
+ },
  "golines": {
   "chain-split-dots": {
    "status": "live",
@@ -205,6 +389,20 @@
    "scenario": "golines/tab-len"
   }
  },
+ "gosmopolitan": {
+  "allow-time-local": {
+   "status": "live",
+   "scenario": "gosmopolitan/allow-time-local"
+  },
+  "escape-hatches[]": {
+   "status": "live",
+   "scenario": "gosmopolitan/escape-hatches_"
+  },
+  "watch-for-scripts[]": {
+   "status": "live",
+   "scenario": "gosmopolitan/watch-for-scripts_"
+  }
+ },
  "grouper": {
   "const-require-grouping": {
    "status": "live",
@@ -213,6 +411,10 @@
   "const-require-single-const": {
    "status": "live",
    "scenario": "grouper/const-require-single-const"
+  },
+  "import-require-grouping": {
+   "status": "live",
+   "scenario": "grouper/import-require-grouping"
   },
   "import-require-single-import": {
    "status": "live",
@@ -233,6 +435,22 @@
   "var-require-single-var": {
    "status": "live",
    "scenario": "grouper/var-require-single-var"
+  }
+ },
+ "interfacebloat": {
+  "max": {
+   "status": "live",
+   "scenario": "interfacebloat/max"
+  }
+ },
+ "lll": {
+  "line-length": {
+   "status": "live",
+   "scenario": "lll/line-length"
+  },
+  "tab-width": {
+   "status": "live",
+   "scenario": "lll/tab-width"
   }
  },
  "loggercheck": {
@@ -267,6 +485,18 @@
   "zap": {
    "status": "live",
    "scenario": "loggercheck/zap"
+  }
+ },
+ "maintidx": {
+  "under": {
+   "status": "live",
+   "scenario": "maintidx/under"
+  }
+ },
+ "makezero": {
+  "always": {
+   "status": "live",
+   "scenario": "makezero/always"
   }
  },
  "misspell": {
@@ -304,6 +534,10 @@
   }
  },
  "modernize": {
+  "disable[]=any": {
+   "status": "live",
+   "scenario": "modernize/disable_=any"
+  },
   "disable[]=atomictypes": {
    "status": "live",
    "scenario": "modernize/disable_=atomictypes"
@@ -417,6 +651,12 @@
   "functions[].tag": {
    "status": "live",
    "scenario": "musttag/functions_.tag"
+  }
+ },
+ "nlreturn": {
+  "block-size": {
+   "status": "live",
+   "scenario": "nlreturn/block-size"
   }
  },
  "nolintlint": {
@@ -955,7 +1195,29 @@
    "scenario": "protogetter/skip-generated-by_"
   }
  },
+ "rowserrcheck": {
+  "packages[]": {
+   "status": "live",
+   "scenario": "rowserrcheck/packages_"
+  }
+ },
  "sloglint": {
+  "allowed-keys[]": {
+   "status": "live",
+   "scenario": "sloglint/allowed-keys_"
+  },
+  "args-on-sep-lines": {
+   "status": "live",
+   "scenario": "sloglint/args-on-sep-lines"
+  },
+  "attr-only": {
+   "status": "live",
+   "scenario": "sloglint/attr-only"
+  },
+  "context=": {
+   "status": "default",
+   "scenario": "sloglint/context="
+  },
   "context=all": {
    "status": "live",
    "scenario": "sloglint/context=all"
@@ -963,6 +1225,46 @@
   "context=scope": {
    "status": "live",
    "scenario": "sloglint/context=scope"
+  },
+  "custom-funcs[].args-pos": {
+   "status": "live",
+   "scenario": "sloglint/custom-funcs_.args-pos"
+  },
+  "custom-funcs[].msg-pos": {
+   "status": "live",
+   "scenario": "sloglint/custom-funcs_.msg-pos"
+  },
+  "custom-funcs[].name": {
+   "status": "live",
+   "scenario": "sloglint/custom-funcs_.name"
+  },
+  "forbidden-keys[]": {
+   "status": "live",
+   "scenario": "sloglint/forbidden-keys_"
+  },
+  "key-naming-case=camel": {
+   "status": "live",
+   "scenario": "sloglint/key-naming-case=camel"
+  },
+  "key-naming-case=kebab": {
+   "status": "live",
+   "scenario": "sloglint/key-naming-case=kebab"
+  },
+  "key-naming-case=pascal": {
+   "status": "live",
+   "scenario": "sloglint/key-naming-case=pascal"
+  },
+  "key-naming-case=snake": {
+   "status": "live",
+   "scenario": "sloglint/key-naming-case=snake"
+  },
+  "kv-only": {
+   "status": "live",
+   "scenario": "sloglint/kv-only"
+  },
+  "msg-style=": {
+   "status": "default",
+   "scenario": "sloglint/msg-style="
   },
   "msg-style=capitalized": {
    "status": "live",
@@ -972,6 +1274,10 @@
    "status": "live",
    "scenario": "sloglint/msg-style=lowercased"
   },
+  "no-global=": {
+   "status": "default",
+   "scenario": "sloglint/no-global="
+  },
   "no-global=all": {
    "status": "live",
    "scenario": "sloglint/no-global=all"
@@ -979,6 +1285,18 @@
   "no-global=default": {
    "status": "live",
    "scenario": "sloglint/no-global=default"
+  },
+  "no-mixed-args": {
+   "status": "live",
+   "scenario": "sloglint/no-mixed-args"
+  },
+  "no-raw-keys": {
+   "status": "live",
+   "scenario": "sloglint/no-raw-keys"
+  },
+  "static-msg": {
+   "status": "live",
+   "scenario": "sloglint/static-msg"
   }
  },
  "spancheck": {
@@ -1001,6 +1319,256 @@
   "ignore-check-signatures[]": {
    "status": "live",
    "scenario": "spancheck/ignore-check-signatures_"
+  }
+ },
+ "tagliatelle": {
+  "case.extended-rules.*.case=": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case="
+  },
+  "case.extended-rules.*.case=camel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=camel"
+  },
+  "case.extended-rules.*.case=goCamel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=goCamel"
+  },
+  "case.extended-rules.*.case=goKebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=goKebab"
+  },
+  "case.extended-rules.*.case=goPascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=goPascal"
+  },
+  "case.extended-rules.*.case=goSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=goSnake"
+  },
+  "case.extended-rules.*.case=header": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=header"
+  },
+  "case.extended-rules.*.case=kebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=kebab"
+  },
+  "case.extended-rules.*.case=lower": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=lower"
+  },
+  "case.extended-rules.*.case=pascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=pascal"
+  },
+  "case.extended-rules.*.case=snake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=snake"
+  },
+  "case.extended-rules.*.case=upper": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=upper"
+  },
+  "case.extended-rules.*.case=upperSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.case=upperSnake"
+  },
+  "case.extended-rules.*.extra-initialisms": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.extra-initialisms"
+  },
+  "case.extended-rules.*.initialism-overrides.*": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.initialism-overrides.~"
+  },
+  "case.ignored-fields[]": {
+   "status": "live",
+   "scenario": "tagliatelle/case.ignored-fields_"
+  },
+  "case.overrides[].extended-rules.*.case=": {
+   "status": "default",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case="
+  },
+  "case.overrides[].extended-rules.*.case=camel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=camel"
+  },
+  "case.overrides[].extended-rules.*.case=goCamel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=goCamel"
+  },
+  "case.overrides[].extended-rules.*.case=goKebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=goKebab"
+  },
+  "case.overrides[].extended-rules.*.case=goPascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=goPascal"
+  },
+  "case.overrides[].extended-rules.*.case=goSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=goSnake"
+  },
+  "case.overrides[].extended-rules.*.case=header": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=header"
+  },
+  "case.overrides[].extended-rules.*.case=kebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=kebab"
+  },
+  "case.overrides[].extended-rules.*.case=lower": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=lower"
+  },
+  "case.overrides[].extended-rules.*.case=pascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=pascal"
+  },
+  "case.overrides[].extended-rules.*.case=snake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=snake"
+  },
+  "case.overrides[].extended-rules.*.case=upper": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=upper"
+  },
+  "case.overrides[].extended-rules.*.case=upperSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=upperSnake"
+  },
+  "case.overrides[].extended-rules.*.extra-initialisms": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.extra-initialisms"
+  },
+  "case.overrides[].extended-rules.*.initialism-overrides.*": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.initialism-overrides.~"
+  },
+  "case.overrides[].ignore": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.ignore"
+  },
+  "case.overrides[].ignored-fields[]": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.ignored-fields_"
+  },
+  "case.overrides[].pkg": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.pkg"
+  },
+  "case.overrides[].rules.*=": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~="
+  },
+  "case.overrides[].rules.*=camel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=camel"
+  },
+  "case.overrides[].rules.*=goCamel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=goCamel"
+  },
+  "case.overrides[].rules.*=goKebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=goKebab"
+  },
+  "case.overrides[].rules.*=goPascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=goPascal"
+  },
+  "case.overrides[].rules.*=goSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=goSnake"
+  },
+  "case.overrides[].rules.*=header": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=header"
+  },
+  "case.overrides[].rules.*=kebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=kebab"
+  },
+  "case.overrides[].rules.*=lower": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=lower"
+  },
+  "case.overrides[].rules.*=pascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=pascal"
+  },
+  "case.overrides[].rules.*=snake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=snake"
+  },
+  "case.overrides[].rules.*=upper": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=upper"
+  },
+  "case.overrides[].rules.*=upperSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.rules.~=upperSnake"
+  },
+  "case.overrides[].use-field-name": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.use-field-name"
+  },
+  "case.rules.*=": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~="
+  },
+  "case.rules.*=camel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=camel"
+  },
+  "case.rules.*=goCamel": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=goCamel"
+  },
+  "case.rules.*=goKebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=goKebab"
+  },
+  "case.rules.*=goPascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=goPascal"
+  },
+  "case.rules.*=goSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=goSnake"
+  },
+  "case.rules.*=header": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=header"
+  },
+  "case.rules.*=kebab": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=kebab"
+  },
+  "case.rules.*=lower": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=lower"
+  },
+  "case.rules.*=pascal": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=pascal"
+  },
+  "case.rules.*=snake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=snake"
+  },
+  "case.rules.*=upper": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=upper"
+  },
+  "case.rules.*=upperSnake": {
+   "status": "live",
+   "scenario": "tagliatelle/case.rules.~=upperSnake"
+  },
+  "case.use-field-name": {
+   "status": "live",
+   "scenario": "tagliatelle/case.use-field-name"
   }
  },
  "testifylint": {
@@ -1224,6 +1792,10 @@
    "status": "live",
    "scenario": "testifylint/formatter.check-format-string"
   },
+  "formatter.require-f-funcs": {
+   "status": "live",
+   "scenario": "testifylint/formatter.require-f-funcs"
+  },
   "formatter.require-string-msg": {
    "status": "live",
    "scenario": "testifylint/formatter.require-string-msg"
@@ -1243,6 +1815,76 @@
   "suite-extra-assert-call.mode=require": {
    "status": "live",
    "scenario": "testifylint/suite-extra-assert-call.mode=require"
+  }
+ },
+ "testpackage": {
+  "allow-packages[]": {
+   "status": "live",
+   "scenario": "testpackage/allow-packages_"
+  },
+  "skip-regexp": {
+   "status": "live",
+   "scenario": "testpackage/skip-regexp"
+  }
+ },
+ "thelper": {
+  "benchmark.begin": {
+   "status": "live",
+   "scenario": "thelper/benchmark.begin"
+  },
+  "benchmark.first": {
+   "status": "live",
+   "scenario": "thelper/benchmark.first"
+  },
+  "benchmark.name": {
+   "status": "live",
+   "scenario": "thelper/benchmark.name"
+  },
+  "fuzz.begin": {
+   "status": "live",
+   "scenario": "thelper/fuzz.begin"
+  },
+  "fuzz.first": {
+   "status": "live",
+   "scenario": "thelper/fuzz.first"
+  },
+  "fuzz.name": {
+   "status": "live",
+   "scenario": "thelper/fuzz.name"
+  },
+  "tb.begin": {
+   "status": "live",
+   "scenario": "thelper/tb.begin"
+  },
+  "tb.first": {
+   "status": "live",
+   "scenario": "thelper/tb.first"
+  },
+  "tb.name": {
+   "status": "live",
+   "scenario": "thelper/tb.name"
+  },
+  "test.begin": {
+   "status": "live",
+   "scenario": "thelper/test.begin"
+  },
+  "test.first": {
+   "status": "live",
+   "scenario": "thelper/test.first"
+  },
+  "test.name": {
+   "status": "live",
+   "scenario": "thelper/test.name"
+  }
+ },
+ "unconvert": {
+  "fast-math": {
+   "status": "live",
+   "scenario": "unconvert/fast-math"
+  },
+  "safe": {
+   "status": "live",
+   "scenario": "unconvert/safe"
   }
  },
  "unparam": {
@@ -1351,6 +1993,36 @@
    "scenario": "unused/post-statements-are-reads"
   }
  },
+ "usetesting": {
+  "context-background": {
+   "status": "live",
+   "scenario": "usetesting/context-background"
+  },
+  "context-todo": {
+   "status": "live",
+   "scenario": "usetesting/context-todo"
+  },
+  "os-chdir": {
+   "status": "live",
+   "scenario": "usetesting/os-chdir"
+  },
+  "os-create-temp": {
+   "status": "live",
+   "scenario": "usetesting/os-create-temp"
+  },
+  "os-mkdir-temp": {
+   "status": "live",
+   "scenario": "usetesting/os-mkdir-temp"
+  },
+  "os-setenv": {
+   "status": "live",
+   "scenario": "usetesting/os-setenv"
+  },
+  "os-temp-dir": {
+   "status": "live",
+   "scenario": "usetesting/os-temp-dir"
+  }
+ },
  "varnamelen": {
   "check-receiver": {
    "status": "live",
@@ -1376,6 +2048,10 @@
    "status": "live",
    "scenario": "varnamelen/ignore-map-index-ok"
   },
+  "ignore-names[]": {
+   "status": "live",
+   "scenario": "varnamelen/ignore-names_"
+  },
   "ignore-type-assert-ok": {
    "status": "live",
    "scenario": "varnamelen/ignore-type-assert-ok"
@@ -1389,10 +2065,36 @@
    "scenario": "varnamelen/min-name-length"
   }
  },
+ "whitespace": {
+  "multi-func": {
+   "status": "live",
+   "scenario": "whitespace/multi-func"
+  },
+  "multi-if": {
+   "status": "live",
+   "scenario": "whitespace/multi-if"
+  }
+ },
  "wrapcheck": {
+  "extra-ignore-sigs[]": {
+   "status": "live",
+   "scenario": "wrapcheck/extra-ignore-sigs_"
+  },
   "ignore-interface-regexps[]": {
    "status": "live",
    "scenario": "wrapcheck/ignore-interface-regexps_"
+  },
+  "ignore-package-globs[]": {
+   "status": "live",
+   "scenario": "wrapcheck/ignore-package-globs_"
+  },
+  "ignore-sig-regexps[]": {
+   "status": "live",
+   "scenario": "wrapcheck/ignore-sig-regexps_"
+  },
+  "ignore-sigs[]": {
+   "status": "live",
+   "scenario": "wrapcheck/ignore-sigs_"
   },
   "report-internal-errors": {
    "status": "live",

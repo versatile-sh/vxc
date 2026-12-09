@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity tagliatelle
+summary: tagliatelle case.overrides[].use-field-name is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          overrides:
+              - pkg: up-tagliatelle
+                use-field-name: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-tagliatelle_initialism_overrides/tagliatelle_initialism_overrides.go --
+//golangcitest:args -Etagliatelle
+//golangcitest:config_path testdata/tagliatelle_initialism_overrides.yml
+package testdata
+
+type Foo struct {
+	UserAMQP   string `json:"useAmqp"` // want `json\(camel\): got 'useAmqp' want 'useAMQP'`
+	FooLHS     string `json:"fooLhs"`
+	FooRHS     string `json:"fooRhs"`     // want `json\(camel\): got 'fooRhs' want 'fooRHS'`
+	SomeAWSKey string `json:"someAwsKey"` // want `json\(camel\): got 'someAwsKey' want 'someAWSKey'`
+}
+-- @recorded --
+exit: 1
+up-tagliatelle_initialism_overrides/tagliatelle_initialism_overrides.go:6:20: json(camel): got 'useAmqp' want 'userAmqp' (tagliatelle)
+	UserAMQP   string `json:"useAmqp"` // want `json\(camel\): got 'useAmqp' want 'useAMQP'`
+	                  ^
+1 issues:
+* tagliatelle: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          overrides:
+              - pkg: up-tagliatelle
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

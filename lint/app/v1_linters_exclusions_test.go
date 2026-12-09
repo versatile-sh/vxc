@@ -4,6 +4,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 // TestV1LintersExclusionsMatchGolangciLint compares the files vxlint reports with the ones golangci-lint 1.64.8 reported
@@ -30,15 +32,15 @@ func TestV1LintersExclusionsMatchGolangciLint(t *testing.T) {
 			for _, d := range []string{"a", "b", "c"} {
 				files[d+"/f.go"] = "package p\n\nfunc init() {}\n"
 			}
-			write(t, dir, files)
+			vxlinttest.Write(t, dir, files)
 			out, errOut, err := lintIn(dir, "-no-cache", "-delegate=false", "-typed-engine", "off", "-format", "json")
 			if tc.invalid {
-				if !failed(err) || !strings.Contains(err.Error()+errOut, "at least 2 of (text, source, path[-except], linters) should be set") {
+				if !vxlinttest.Failed(err) || !strings.Contains(err.Error()+errOut, "at least 2 of (text, source, path[-except], linters) should be set") {
 					t.Fatalf("want the golangci-lint config error, got %v: %s", err, errOut)
 				}
 				return
 			}
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			got := reportedFiles(t, dir, out)

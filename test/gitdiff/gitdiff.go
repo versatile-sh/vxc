@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/test/selection"
+	"github.com/versatile-sh/vxc/test/spans"
 )
 
 // Diff is the change set of a work tree: its top-level directory, the revision it is compared with and the files.
@@ -158,7 +159,7 @@ func git(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd.Dir = dir
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	out, err := spans.Output(ctx, cmd)
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) && stderr.Len() > 0 {

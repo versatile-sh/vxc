@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
@@ -27,7 +28,7 @@ func vendoredReplace(t *testing.T, mode string) string {
 	} else {
 		files[".golangci.yml"] = "version: \"2\"\nlinters:\n  default: none\n  enable: [unused]\n"
 	}
-	write(t, dir, files)
+	vxlinttest.Write(t, dir, files)
 	return dir
 }
 
@@ -66,7 +67,7 @@ func deprecatedVendored(t *testing.T, mode string) string {
 	if mode != "" {
 		cfg = "version: \"2\"\nrun:\n  modules-download-mode: " + mode + "\nlinters:\n  default: none\n  enable: [staticcheck]\n"
 	}
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		".golangci.yml":                         cfg,
 		"go.mod":                                "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v1.0.0\n\nreplace example.com/dep => ./dep\n",
 		"app/app.go":                            "package app\n\nimport \"example.com/dep/store\"\n\nvar N = store.Name()\n",
@@ -108,7 +109,7 @@ func TestModulesDownloadModeModOnAWorkspaceFailsLikeGolangciLint(t *testing.T) {
 	for _, loader := range []string{"kit", "go-list"} {
 		t.Run(loader, func(t *testing.T) {
 			dir := t.TempDir()
-			write(t, dir, map[string]string{
+			vxlinttest.Write(t, dir, map[string]string{
 				"go.work":           "go 1.22\n\nuse ./app\n",
 				"app/go.mod":        "module example.com/app\n\ngo 1.22\n",
 				"app/main.go":       "package main\n\nfunc main() {}\n",
@@ -126,7 +127,7 @@ func TestModulesDownloadModeModOnAWorkspaceFailsLikeGolangciLint(t *testing.T) {
 
 func TestModulesDownloadModeVendorWithoutAVendorFolderFailsLikeGolangciLint(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":             "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v1.0.0\n\nreplace example.com/dep => ./dep\n",
 		"app/app.go":         "package app\n\nimport _ \"example.com/dep/store\"\n",
 		"dep/go.mod":         "module example.com/dep\n\ngo 1.22\n",

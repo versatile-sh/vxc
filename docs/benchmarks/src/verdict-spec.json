@@ -1,5 +1,5 @@
 {
- "floor": { "min_ratio": 10, "metrics": ["wall", "cpu", "rss", "instructions"], "why": "vxc's target: at least 10x against every peer in every scenario, on wall time, CPU time, peak memory and, where both records hold them, instructions. A pair or metric with no record is unmeasured, which is not met. Peak memory is judged as the working set above each side's own idle process (idle_rss_mb, the same binary doing no work, measured in the same record; raw RSS stays recorded and shown), and vxtest's as its own process against the go command, test binaries excluded (design decisions I1 and I6, 2026-11-22).",
+ "floor": { "min_ratio": 10, "metrics": ["wall", "cpu", "rss", "instructions"], "why": "vxc's target: at least 10x against every peer in every scenario, on wall time, CPU time, peak memory and, where both records hold them, instructions. A pair or metric with no record is unmeasured, which is not met. Peak memory is judged as the working set above each side's own idle process (idle_rss_mb, the same binary doing no work, measured in the same record; raw RSS stays recorded and shown), and vxtest's as its own process against the go command, test binaries excluded (owner decisions I1 and I6, 2026-11-22).",
   "bounded": [
    { "scenario": "^tier-t-", "mode": "cold", "sizes": ["large"], "why": "I4 (owner, 2026-11-22): once peers run Go 1.28, go list -export type-checks dependencies without compiling them and both sides check the targets fully, so R_max = (D + T + A_peer) / (T + A), about 2-3x on a kubernetes-class module; the cold floor applies to small and medium modules, and the CI headline is PR CI with a shared cache from main." }
   ] },
@@ -45,7 +45,7 @@
    "work": "the staticcheck checks the typed tier implements, with identical findings",
    "more": [], "less": [],
    "targets": [
-    { "metric": "warm", "min": 5, "scope": "all", "blocker": true, "why": "Warm is GOCACHE warm with whatever each tool keeps there (design decision I3, 2026-11-22): go vet replays its verdicts from GOCACHE and vxlint keeps its typed results with the build cache's lifetime. A release blocker for the typed tier." },
+    { "metric": "warm", "min": 5, "scope": "all", "blocker": true, "why": "Warm is GOCACHE warm with whatever each tool keeps there (I3, owner, 2026-11-22): go vet replays its verdicts from GOCACHE and vxlint keeps its typed results with the build cache's lifetime. A release blocker for the typed tier." },
     { "metric": "ram", "min": 1, "scope": "all", "blocker": true, "why": "Peak memory at or below staticcheck's, so the typed tier fits wherever staticcheck runs today. A release blocker." }
    ]
   },

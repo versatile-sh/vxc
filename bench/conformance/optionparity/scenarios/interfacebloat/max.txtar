@@ -1,0 +1,205 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity interfacebloat
+summary: interfacebloat max is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [interfacebloat]
+  settings:
+    interfacebloat:
+      max: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-interfacebloat/interfacebloat.go --
+//golangcitest:args -Einterfacebloat
+package testdata
+
+import "time"
+
+type InterfaceBloatExample01 interface { // want "the interface has more than 10 methods: 11"
+	a01() time.Duration
+	a02()
+	a03()
+	a04()
+	a05()
+	a06()
+	a07()
+	a08()
+	a09()
+	a10()
+	a11()
+}
+
+func InterfaceBloatExample02() {
+	var _ interface { // want "the interface has more than 10 methods: 11"
+		a01() time.Duration
+		a02()
+		a03()
+		a04()
+		a05()
+		a06()
+		a07()
+		a08()
+		a09()
+		a10()
+		a11()
+	}
+}
+
+func InterfaceBloatExample03() interface { // want "the interface has more than 10 methods: 11"
+	a01() time.Duration
+	a02()
+	a03()
+	a04()
+	a05()
+	a06()
+	a07()
+	a08()
+	a09()
+	a10()
+	a11()
+} {
+	return nil
+}
+
+type InterfaceBloatExample04 struct {
+	Foo interface { // want "the interface has more than 10 methods: 11"
+		a01() time.Duration
+		a02()
+		a03()
+		a04()
+		a05()
+		a06()
+		a07()
+		a08()
+		a09()
+		a10()
+		a11()
+	}
+}
+
+type InterfaceBloatSmall01 interface {
+	a01() time.Duration
+	a02()
+	a03()
+	a04()
+	a05()
+}
+
+type InterfaceBloatSmall02 interface {
+	a06()
+	a07()
+	a08()
+	a09()
+	a10()
+	a11()
+}
+
+type InterfaceBloatExample05 interface {
+	InterfaceBloatSmall01
+	InterfaceBloatSmall02
+}
+
+type InterfaceBloatExample06 interface {
+	interface { // want "the interface has more than 10 methods: 11"
+		a01() time.Duration
+		a02()
+		a03()
+		a04()
+		a05()
+		a06()
+		a07()
+		a08()
+		a09()
+		a10()
+		a11()
+	}
+}
+
+type InterfaceBloatTypeGeneric interface {
+	~uint8 | ~uint16 | ~uint32 | ~uint64 | uint |
+		~int8 | ~int16 | ~int32 | ~int64 | int |
+		~float32 | ~float64 |
+		~string
+}
+
+func InterfaceBloatExampleNoProblem() interface {
+	a01() time.Duration
+	a02()
+	a03()
+	a04()
+	a05()
+	a06()
+	a07()
+	a08()
+	a09()
+	a10()
+} {
+	return nil
+}
+-- @recorded --
+exit: 1
+up-interfacebloat/interfacebloat.go:6:30: the interface has more than 1 methods: 11 (interfacebloat)
+type InterfaceBloatExample01 interface { // want "the interface has more than 10 methods: 11"
+                             ^
+up-interfacebloat/interfacebloat.go:21:8: the interface has more than 1 methods: 11 (interfacebloat)
+	var _ interface { // want "the interface has more than 10 methods: 11"
+	      ^
+up-interfacebloat/interfacebloat.go:36:32: the interface has more than 1 methods: 11 (interfacebloat)
+func InterfaceBloatExample03() interface { // want "the interface has more than 10 methods: 11"
+                               ^
+up-interfacebloat/interfacebloat.go:53:6: the interface has more than 1 methods: 11 (interfacebloat)
+	Foo interface { // want "the interface has more than 10 methods: 11"
+	    ^
+up-interfacebloat/interfacebloat.go:68:28: the interface has more than 1 methods: 5 (interfacebloat)
+type InterfaceBloatSmall01 interface {
+                           ^
+up-interfacebloat/interfacebloat.go:76:28: the interface has more than 1 methods: 6 (interfacebloat)
+type InterfaceBloatSmall02 interface {
+                           ^
+up-interfacebloat/interfacebloat.go:85:30: the interface has more than 1 methods: 2 (interfacebloat)
+type InterfaceBloatExample05 interface {
+                             ^
+up-interfacebloat/interfacebloat.go:91:2: the interface has more than 1 methods: 11 (interfacebloat)
+	interface { // want "the interface has more than 10 methods: 11"
+	^
+up-interfacebloat/interfacebloat.go:113:39: the interface has more than 1 methods: 10 (interfacebloat)
+func InterfaceBloatExampleNoProblem() interface {
+                                      ^
+9 issues:
+* interfacebloat: 9
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [interfacebloat]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-interfacebloat/interfacebloat.go:6:30: the interface has more than 10 methods: 11 (interfacebloat)
+type InterfaceBloatExample01 interface { // want "the interface has more than 10 methods: 11"
+                             ^
+up-interfacebloat/interfacebloat.go:21:8: the interface has more than 10 methods: 11 (interfacebloat)
+	var _ interface { // want "the interface has more than 10 methods: 11"
+	      ^
+up-interfacebloat/interfacebloat.go:36:32: the interface has more than 10 methods: 11 (interfacebloat)
+func InterfaceBloatExample03() interface { // want "the interface has more than 10 methods: 11"
+                               ^
+up-interfacebloat/interfacebloat.go:53:6: the interface has more than 10 methods: 11 (interfacebloat)
+	Foo interface { // want "the interface has more than 10 methods: 11"
+	    ^
+up-interfacebloat/interfacebloat.go:91:2: the interface has more than 10 methods: 11 (interfacebloat)
+	interface { // want "the interface has more than 10 methods: 11"
+	^
+5 issues:
+* interfacebloat: 5

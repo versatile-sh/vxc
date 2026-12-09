@@ -1,6 +1,6 @@
 # nonamedreturns: black-box specification of golangci-lint 2.15.0
 
-Issue a separate change (task `gpl-nonamedreturns-spec`). The peer is the `nonamedreturns` linter ("Reports all named returns") as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading the public documentation (the linter's README and golangci-lint's `.golangci.reference.yml`). The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
+Issue #431 (task `gpl-nonamedreturns-spec`). The peer is the `nonamedreturns` linter ("Reports all named returns") as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading the public documentation (the linter's README and golangci-lint's `.golangci.reference.yml`). The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
 
 vxc has no native `nonamedreturns` under `lint/rules/`; `docs/linters-coverage.md` lists it as `missing`. "vxc today" below compares the peer with what `vxlint` does at origin/main (2cda5089).
 
@@ -98,6 +98,6 @@ Delegated (default): vxlint runs golangci-lint for `nonamedreturns` and reprints
 - Whether a reference through a pointer taken outside any defer (`p := &err`) counts as "assigned" for the exemption.
 - Windows paths were not run (Linux only).
 
-## Open decisions
+## Decisions for the owner
 
 - Whether a native `nonamedreturns` keeps the peer's silence on packages with type errors, as the parity map says.

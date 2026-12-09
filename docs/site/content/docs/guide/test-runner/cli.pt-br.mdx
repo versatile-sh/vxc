@@ -56,6 +56,7 @@ vxtest -version
 | `-shard i/n` | Roda só o shard `i` de `n`, balanceado pelo tempo de execução registrado |
 | `-vet on\|off\|auto` | O vet do go test: `on` (padrão) o deixa como está, `off` o desliga, `auto` tira os analisadores que a lista `typed:` da configuração do vxlint já roda, veja [Controles de recursos](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Grava as fases da execução por pacote em JSON nesse arquivo |
+| `-trace-spans file` | Acrescenta um trace de spans da execução em linhas JSON nesse arquivo: cada fase (startup, git, go env, load, select, cache, build, link, test, decode, report, remote) e cada processo filho, com wall, CPU e pico de memória; três linhas de resumo no stderr ao final; os argumentos de um processo filho são gravados por lista de permissão: caminhos de pacote e de arquivo, flags conhecidas de go, git e testes com valores do formato de cada flag, e todo nome de flag; qualquer outro valor, inclusive userinfo de URL, segmentos de caminho que parecem token, valores de query e fragmentos, é trocado por `redacted` |
 
 As flags aceitam um traço ou dois.
 
@@ -63,7 +64,7 @@ As flags aceitam um traço ou dois.
 
 ## Arquivo de configuração
 
-Toda flag acima pode ser definida em um arquivo, sob o nome da flag: a seção `test:` do `vxc.yml`, ou um `.vxtest.yml` (também `.vxtest.yaml`), o mais próximo do diretório de execução até a raiz do repositório. Uma flag na linha de comando vence o arquivo, assim como `VXTEST_CACHE` e `VXTEST_REMOTE`; `ignore` aceita uma lista. Uma chave desconhecida é um erro que nomeia a flag mais próxima.
+Toda flag acima pode ser definida em um arquivo, sob o nome da flag: a seção `test:` do `vxc.yml`, ou um `.vxtest.yml` (também `.vxtest.yaml`), o mais próximo do diretório de execução até a raiz do repositório. Uma flag na linha de comando vence o arquivo, assim como `VXTEST_CACHE`, `VXTEST_REMOTE` e `VXTEST_TRACE`; `ignore` aceita uma lista. Uma chave desconhecida é um erro que nomeia a flag mais próxima.
 
 ```yaml title="vxc.yml"
 test:
@@ -89,6 +90,7 @@ A precedência de toda ferramenta do vxc: [Um arquivo para a suíte](/docs/guide
 |---|---|
 | `VXTEST_CACHE` | Muda o lugar do cache de resultados, como `-cache`; um caminho absoluto, como o Go exige do `GOCACHE` |
 | `VXTEST_REMOTE` | Define o cache remoto, como `-remote` |
+| `VXTEST_TRACE` | Liga o trace de spans, como `-trace-spans`; o vxtest o remove do ambiente de todo comando que roda |
 
 {/* i18n-section:60339e5b5c96 */}
 

@@ -1,12 +1,12 @@
 # fileheader: black-box specification of golangci-lint 2.15.0's `goheader`
 
-Issue a separate change (task `gpl-goheader-spec`). The peer is the `goheader` linter ("Check if file header matches to pattern", `github.com/denis-tingaikin/go-header` v0.5.0, GPL-3.0) as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading golangci-lint's documentation (`.golangci.reference.yml`, the JSON schema) and the linter's v0.5.0 README. The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
+Issue #431 (task `gpl-goheader-spec`). The peer is the `goheader` linter ("Check if file header matches to pattern", `github.com/denis-tingaikin/go-header` v0.5.0, GPL-3.0) as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading golangci-lint's documentation (`.golangci.reference.yml`, the JSON schema) and the linter's v0.5.0 README. The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
 
 vxc has no native `goheader` under `lint/rules/`; `docs/linters-coverage.md` lists it as `missing`. "vxc today" compares the peer with what `vxlint` does at origin/main (2cda5089).
 
 ## Fixtures
 
-`testdata/spec/<NN-case>/` holds one run of golangci-lint each, in the layout of the `lll` spec:
+`testdata/spec/<NN-case>/` holds one run of golangci-lint each, in the layout of the `lll` spec (#455):
 
 | File | Meaning |
 | --- | --- |
@@ -178,7 +178,7 @@ Delegated: vxlint runs golangci-lint for `goheader` and reprints its findings. I
 - Whether the peer reads more than the first comment group in any layout (none found).
 - Windows paths were not run (Linux only).
 
-## Open decisions
+## Decisions for the owner
 
 - Whether the rewrite reproduces the two crashes (stack overflow on a value cycle, exit 2; panic on an invalid regexp, exit 3) or turns them into configuration errors.
 - Whether the rewrite keeps the unanchored regexp search and the "anything after an unknown placeholder" rule (which also makes a `null` value a wildcard), both of which accept headers a user would reject.

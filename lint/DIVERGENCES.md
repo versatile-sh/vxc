@@ -10,13 +10,13 @@ Comparison note: on a non-compiling package without `-typed`, vxlint reports its
 
 ## parse-error-finding
 
-Status: proposed, pending a decision.
+Status: proposed, waiting for the owner.
 
 A file that does not parse is a `typecheck` finding in `vxlint`, on stdout with exit 1, and the run reports nothing else, as golangci-lint 2.15.0 does. vlint fails the load instead: the parse error on stderr and an exit other than its findings code. Scenario `syntax-error-vlint` pins both classes.
 
 ## rule-name-directive
 
-Status: accepted: a vxc feature on top of behaviour that is otherwise identical.
+Status: accepted by the owner: a vxc feature on top of behaviour that is otherwise identical.
 
 Under a native config (`vxc.yml`, `.vxlint.yml`), a `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`, `import-policy`); `//nolint:depguard` silences both `deny-import` and `import-policy`. When a `.golangci.yml` drives the run there is no divergence: a vxlint id is an unknown linter name, as in golangci-lint 2.15.0, so `//nolint:no-init` keeps the finding, nolintlint does not report it as unused, and the `Found unknown linters in //nolint directives` warning names it (`TestGolangciNolintNamesMatchThePeer`).
 
@@ -83,23 +83,23 @@ Status: no difference in findings; recorded because vxlint builds the G101 rule 
 Builds from this repository vendor `github.com/ccojocar/zxcvbn-go` v1.0.4 (MIT) under `lint/host/internal/upstream/ccojocar/zxcvbn-go` with `tools/zxcvbn-lazy-init.patch`: the frequency lists, the keyboard graphs and the keypad figures of the entropy calculator are built on first use instead of at init, and the matchers load once through `sync.OnceFunc`. `PasswordStrength` returns the same entropy, score, crack time and matches, except for the order of equal-scoring matches, which the upstream copy already varies between runs because it ranges over Go maps. Covered by `TestPasswordStrengthEntropyUnchangedOnConcurrentFirstUse` and by `TestStartupInitWorkStaysInBudget`.
 ## syntax-error-load-failure
 
-A file that does not parse ends the whole run, as golangci-lint 2.15.0 does: vxlint prints the parse error as a `typecheck` finding, runs no rule anywhere and exits 1, the same lines and exit status golangci-lint gives. vlint treats the same file as a load failure: it prints the error on stderr and exits with an error, so its observation is the error class where vxlint's is findings. vxlint follows golangci-lint here, the peer whose behaviour its output and exit codes track; vlint is the one that differs. Conformance scenario: `syntax-error-vlint`.
+A file that does not parse ends the whole run, as golangci-lint 2.15.0 does: vxlint prints the parse error as a `typecheck` finding, runs no rule anywhere and exits 1, the same lines and exit status golangci-lint gives (#498, #504). vlint treats the same file as a load failure: it prints the error on stderr and exits with an error, so its observation is the error class where vxlint's is findings. vxlint follows golangci-lint here, the peer whose behaviour its output and exit codes track; vlint is the one that differs. Conformance scenario: `syntax-error-vlint`.
 
 ## fileheader-22-value-cycle
 
-Status: documented in the goheader golden test (`lint/app/fileheader_golden_test.go`), tracked separately and a separate change.
+Status: documented in the goheader golden test (`lint/app/fileheader_golden_test.go`), tracked in #531 and #489.
 
 Two `values` that refer to each other are a configuration error naming the cycle: vxlint exits 3 with `values refer to themselves: A -> B -> A`. golangci-lint 2.15.0 overflows the stack while expanding them and the Go runtime exits 2. The spec case `22-value-cycle` pins the exit of each side.
 
 ## importpolicy-67-cfg-v1-config
 
-Status: documented in the depguard golden test (`lint/app/importpolicy_golden_test.go`), tracked separately.
+Status: documented in the depguard golden test (`lint/app/importpolicy_golden_test.go`), tracked in #517.
 
 golangci-lint 2.15.0 rejects a version 1 configuration (`linters-settings.depguard`) with exit 3. vxlint reads it, so the findings print and the exit is 1.
 
 ## importpolicy-97-host-loader-error
 
-Status: documented in the depguard golden test (`lint/app/importpolicy_golden_test.go`), tracked separately.
+Status: documented in the depguard golden test (`lint/app/importpolicy_golden_test.go`), tracked in #334.
 
 An import the loader rejects (an internal package of the standard library) is not noticed by vxlint. golangci-lint prints a `typecheck` issue for the package instead, and the depguard findings of the other files are not reported by it.
 
@@ -127,18 +127,18 @@ The `makezero` and `spancheck` ports warn about an unusable option or an unresol
 
 ## typecheck-package-race
 
-Status: accepted on 2026-11-28. A nondeterminism of the baseline: golangci-lint 2.15.0 gives different outputs for the same input, and vxlint gives one of them, always.
+Status: accepted by the owner on 2026-11-28. A nondeterminism of the baseline: golangci-lint 2.15.0 gives different outputs for the same input, and vxlint gives one of them, always.
 
 When several packages fail to load, golangci-lint 2.15.0 reports only the packages whose analysis fails before the first failure cancels the run. In `pkg/goanalysis/runner.go` (`runner.analyze`), every initial package starts in its own goroutine over the `loadingPackages` map, under a semaphore of `GOMAXPROCS` slots. `loadingPackage.analyzeRecursive` in `pkg/goanalysis/runner_loadingpackage.go` waits for all imports, again in a goroutine per entry of the `imports` map. `loadingPackage.analyze` then runs the package's actions. An ill-typed package's action returns `analysis skipped: IllTypedError` (`runner_checker.go`), the `errgroup` returns it, and `analyze` calls the run-wide `cancel()`. Every package not analyzed yet returns at `<-ctx.Done()` without an error, before it takes a slot or before its actions run, so its type errors are never reported. Which packages finish first depends on goroutine scheduling and on Go's random map iteration order, so it changes from run to run. With `-j 1` or `GOMAXPROCS=1`, one slot means exactly one failing package is reported: the first to take the slot, random among tied packages (imp4) and the shallow one when it is ready long before the others (t4). The code is unchanged on golangci-lint's `main` as of 2026-11-28, and no upstream issue reports it.
 
-Measured over 30 runs each (`golangci-lint run --allow-parallel-runners ./...`, a fresh `GOLANGCI_LINT_CACHE` per run, govet only, 32 CPUs; fixtures of a separate change):
+Measured over 30 runs each (`golangci-lint run --allow-parallel-runners ./...`, a fresh `GOLANGCI_LINT_CACHE` per run, govet only, 32 CPUs; fixtures of #1083):
 
 | Fixture | Default | 8 runs at once (`xargs -P 8`) | `-j 1` or `GOMAXPROCS=1` |
 | --- | --- | --- | --- |
 | t4 (`p1` imports only leaves, `p2` a chain of four) | `p1` 28, `p1`+`p2` 2 (a second series: `p1` 27, `p2` 2, both 1) | `p1` 29, `p2` 1 | `p1` 30 |
 | imp4 (`a`, `c`, `e` tied) | all four lines 23, then four other sets (7) | all four 13, then four other sets (17) | `a` 19, `c` 11 (`-j 1`: `c` 18, `a` 12) |
 
-`vxlint` reports a fixed answer: the failing packages with the lowest import height in the go/packages import graph (the longest chain of imports down to a package with none, standard library included, cycle edges dropped as go/packages drops them), and every failing package tied at that height. That is the set golangci-lint reports when the packages of one height finish together, its most frequent output on the a separate change fixtures with the default concurrency. A golangci-lint run that lost a tie, ran with one slot, or let a deeper package finish first, reports a subset or a different package. Pinned by the tests of `lint/app/illtyped_run_test.go`. Only that height is reported, so `go list -export` compiles the packages at or below the height of a failure the run already knows (a type error or a cgo failure of the typed engine, a load error of the plain listing) and no package above it; it compiles every package when the run knows none, when the listing has an import cycle or a load error without a position, when a load error reads differently in the narrower listing, or when no package fails at or below that height (`lint/app/narrowexport_test.go`).
+`vxlint` reports a fixed answer: the failing packages with the lowest import height in the go/packages import graph (the longest chain of imports down to a package with none, standard library included, cycle edges dropped as go/packages drops them), and every failing package tied at that height. That is the set golangci-lint reports when the packages of one height finish together, its most frequent output on the #1083 fixtures with the default concurrency. A golangci-lint run that lost a tie, ran with one slot, or let a deeper package finish first, reports a subset or a different package. Pinned by the tests of `lint/app/illtyped/illtyped_run_test.go`. Only that height is reported, so `go list -export` compiles the packages at or below the height of a failure the run already knows (a type error or a cgo failure of the typed engine, a load error of the plain listing) and no package above it; it compiles every package when the run knows none, when the listing has an import cycle or a load error without a position, when a load error reads differently in the narrower listing, or when no package fails at or below that height (`lint/app/narrowexport_test.go`).
 
 Once a root fails to type-check, the typed engine stops running analyzers (`Options.SkipOnIllTyped`), because that finding replaces every other finding of the run; it still type-checks the remaining packages, which the selection above needs, and writes none of the skipped analysis to the cache. If the peer `go list` does not confirm the failure, `lint/app` runs the whole command again with the full analysis. An analyzer crash in a healthy package of such a run no longer reaches the exit status.
 
@@ -166,11 +166,11 @@ golangci-lint 2.15.0 types the standard library, and a package outside any modul
 
 Status: open bugs, each in one or two repositories, listed so that the acceptance run keeps showing what is left.
 
-The acceptance harness (`accept/`) found findings that vxlint reports and golangci-lint 2.15.0 does not (revive `epoch-naming` and `time-equal`; staticcheck `ST1016`; modernize `newexpr` and `reflecttypefor`), and findings it misses (staticcheck `ST1023`, `misspell` on the migrate path). Each one is a single-cause entry of `accept/known-differences.jsonl` limited to its repository, linter and message, with an issue that tracks the fix: a separate change, a separate change, a separate change and a separate change to a separate change. Remove an entry when its issue closes. A cause that reaches three repositories does not belong here. Revive `time-naming`, `unexported-return` and `var-declaration`, `epoch-naming` on k3s-io/k3s, and nolintlint on unused `//nolint:revive` were not vxlint differences: they came from the release binary of [`golangci-release-export-data`](#golangci-release-export-data) and went away with the rebuilt reference.
+The acceptance harness (`accept/`) found findings that vxlint reports and golangci-lint 2.15.0 does not (revive `epoch-naming` and `time-equal`; staticcheck `ST1016`; modernize `newexpr` and `reflecttypefor`), and findings it misses (staticcheck `ST1023`, `misspell` on the migrate path). Each one is a single-cause entry of `accept/known-differences.jsonl` limited to its repository, linter and message, with an issue that tracks the fix: #1147, #1149, #1151 and #1154 to #1157. Remove an entry when its issue closes. A cause that reaches three repositories does not belong here. Revive `time-naming`, `unexported-return` and `var-declaration`, `epoch-naming` on k3s-io/k3s, and nolintlint on unused `//nolint:revive` (#1148, #1150, #1152, #1153) were not vxlint differences: they came from the release binary of [`golangci-release-export-data`](#golangci-release-export-data) and went away with the rebuilt reference.
 
 ## revive-rule-order
 
-Status: a nondeterminism of the baseline, not of vxlint; seen by the acceptance harness on Tencent/WeKnora.
+Status: a nondeterminism of the baseline, not of vxlint; seen by the acceptance harness on Tencent/WeKnora (#1177).
 
 When two revive rules report on one line, golangci-lint's `uniq-by-line` keeps the first issue revive emits, and that order changes from run to run. revive v1.17.1 builds its rule list in `config.GetLintingRules` by ranging over `config.Rules`, a Go map, so the rule order is random in each process. `lint.File.lint` applies the rules in that order and sends their failures in turn, golangci-lint's revive wrapper turns them into issues in that order, and no processor sorts them before `uniq_by_line`. On WeKnora, 27 lines hold both `exported` (column 1) and `unused-parameter`. Four runs of golangci-lint on `./internal/im/dingtalk/` with fresh caches kept `exported` twice and `unused-parameter` twice. vxlint always keeps `exported`, one of the two outputs. The run of the same day on vxc 497e946e shows a third rule: `receiver-naming` (column 1) and `unused-parameter` on Tencent/WeKnora `internal/types/mcp.go:238`, where golangci-lint kept `unused-parameter` and vxlint `receiver-naming`; eleven of fourteen fresh-cache runs of golangci-lint 2.15.0 on a method with both kept `receiver-naming`, three kept `unused-parameter`. There is no fixed order for vxlint to follow. The acceptance run of 2026-12-01 shows it on the same sha (c3786353): golangci-lint kept `unused-parameter` on 28 lines in run 46683695705 (28 `missing-finding` against 28 `extra-finding`, on both vxc paths) and `exported` on all of them in run 46648212785, where both paths were identical. `accept/known-differences.jsonl` lists Tencent/WeKnora as known under the class `rule`, which pairs only a golangci-lint finding and a vxlint finding of revive on the same file and line as `exported` on one side and `unused-parameter` on the other, or `receiver-naming` against either; a line that only one side reports, or a pair of another linter, stays `different`. Acceptance run 47475409247 (vxaccept-3e5a24ca) shows a fourth rule: on an exported ALL_CAPS const (`internal/application/service/agent_service.go:37`, `internal/types/chat_manage.go:397`) golangci-lint kept `var-naming` and vxlint `exported`, at the same column, so the harness pairs them as class `message`; a second line lists Tencent/WeKnora as known under `message` for exactly the golangci-lint text `var-naming: don't use ALL_CAPS in Go names; use CamelCase`, and any other message difference stays `different`.
 
@@ -181,11 +181,11 @@ Status: golangci-lint's own non-determinism; no code change. Two `SA4005` findin
 
 ## tagliatelle-wsl-v5-same-line-ties
 
-Status: golangci-lint's own non-determinism; no code change. When two findings of one linter share a line, `uniq-by-line` keeps the first one, and that order changes from run to run in golangci-lint 2.15.0. tagliatelle v0.8.0 ranges over its rules map, so a field tagged `json:"a_b" yaml:"a_b"` reports `json(camel)` or `yaml(camel)` by run; wsl v5.9.0 collects its issues in a `map[token.Pos]issue`, so two findings on one line print in either order. On k6 `api/v1/status.go:24:15`, golangci-lint kept `yaml(camel)` once and `json(camel)` nine times in twelve runs. vxlint reports tagliatelle's extended rules first and then the simple ones, each in key order, and keeps one of the possible outputs every time. vxlint's wsl_v5 port (`lint/typed/native/wslv5`, a separate change) reports a file's issues in position order, so it always keeps the finding with the lowest column; on the upstream test data of wsl with `default: all`, three golangci-lint runs gave three outputs with the same set of lines, and vxlint matched each line's kept finding to one of them. With `uniq-by-line: false` the output is byte-identical. Compare the set of lines, not the finding kept per line.
+Status: golangci-lint's own non-determinism; no code change. When two findings of one linter share a line, `uniq-by-line` keeps the first one, and that order changes from run to run in golangci-lint 2.15.0. tagliatelle v0.8.0 ranges over its rules map, so a field tagged `json:"a_b" yaml:"a_b"` reports `json(camel)` or `yaml(camel)` by run; wsl v5.9.0 collects its issues in a `map[token.Pos]issue`, so two findings on one line print in either order. On k6 `api/v1/status.go:24:15`, golangci-lint kept `yaml(camel)` once and `json(camel)` nine times in twelve runs. vxlint reports tagliatelle's extended rules first and then the simple ones, each in key order, and keeps one of the possible outputs every time. vxlint's wsl_v5 port (`lint/typed/native/wslv5`, #1311) reports a file's issues in position order, so it always keeps the finding with the lowest column; on the upstream test data of wsl with `default: all`, three golangci-lint runs gave three outputs with the same set of lines, and vxlint matched each line's kept finding to one of them. With `uniq-by-line: false` the output is byte-identical. Compare the set of lines, not the finding kept per line.
 
 ## zerologlint-same-text-cap
 
-Status: golangci-lint's own non-determinism; no code change.
+Status: golangci-lint's own non-determinism (#849); no code change.
 
 Every zerologlint finding has the same text, `must be dispatched by Msg or Send method`, so the default `issues.max-same-issues: 3` keeps three of them. github.com/ykadowak/zerologlint v0.1.5 reports a package's undispatched events by ranging over a Go map, and golangci-lint 2.15.0 applies `max-same-issues` before it sorts, so when one package holds more than three, which three survive changes from run to run: on a package with six events at lines 6 to 11, ten golangci-lint runs with fresh caches kept lines 6, 7, 8 six times, 6, 7, 11 twice and 8, 9, 10 twice. The vxc port reports a package's events sorted by position, so vxlint keeps 6, 7, 8 in every run, golangci-lint's most frequent answer. With `max-same-issues: 0` both report every event and agree byte for byte (`lint/app/testdata/identity/zerologlint.txtar`). Compare the uncapped sets.
 
@@ -197,55 +197,55 @@ When a native analyzer fails on a package (it returns an error or panics), `vxli
 
 ## golangci-version-twins
 
-Status: random in golangci-lint; pinned.
+Status: random in golangci-lint; pinned (#1414).
 
 viper 1.12 folds the keys of a golangci-lint config to lower case in map-iteration order. With one lowercase `version` and one other spelling (`Version`, `VERSION`), the other spelling always wins, and vxlint and vxfmt read the version the same way. With two spellings and no lowercase one that disagree (`Version: "1"` and `VERSION: "2"`), golangci-lint 2.15.0 takes either value from run to run. It decodes the whole file as version 2 before it checks the version, so a value it refuses stops it every time, and vxlint and vxfmt refuse it with the same message. When every value decodes, golangci-lint loads the file as version 2 in most runs and refuses `unsupported version of the configuration: "1"` in the others; vxlint and vxfmt read it as version 2 every time. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 
 ## golangci-empty-literal-collision
 
-Status: deterministic on both sides, an exotic case; pinned.
+Status: deterministic on both sides, an exotic case; pinned (#1415).
 
 When a literal empty mapping collides with a nested leaf, such as `linters.settings.dupl.threshold: 5` next to `dupl.threshold: {}` under `settings`, viper 1.12 takes the key path from the nested leaf and its value from the longest literal prefix, the empty mapping, so golangci-lint 2.15.0 refuses the config every time (`expected type 'int', got unconvertible type 'map[string]interface {}', value: 'map[]'`, exit 3). vxlint drops the empty mapping and loads `threshold: 5`. The same holds through a YAML merge key and through a TOML quoted dotted key next to a table. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 
 ## golangci-mixed-key-mapping
 
-Status: deterministic on both sides, an exotic case already on the main branch before a separate change; pinned.
+Status: deterministic on both sides, an exotic case already on the main branch before #1365; pinned (#1416).
 
 viper 1.12 casts a YAML mapping with a key that is not a string, such as `settings: {17: ignored, dupl.threshold: 5}`, to a mapping of string keys, so golangci-lint 2.15.0 loads it and names the setting when its value is wrong. vxlint refuses it with `settings must be a mapping`, exit 3. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 
 ## golangci-case-twins-without-lowercase
 
-Status: random in golangci-lint; pinned.
+Status: random in golangci-lint; pinned (#1417).
 
 Two spellings of one settings key in other cases and no lowercase one, such as `Dupl: {threshold: 5}` and `DUPL: {threshold: nope}`, are folded by viper 1.12 in random order: golangci-lint 2.15.0 refused `nope` in 36 of 40 runs and loaded `threshold: 5` in 4. vxlint keeps the spelling last in byte order, `Dupl`, every time. With a lowercase twin, the other spelling wins on both sides. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 
 ## golangci-scalar-and-dotted-key
 
-Status: random in golangci-lint; pinned.
+Status: random in golangci-lint; pinned (#1418).
 
 A scalar and a dotted key under it, such as `dupl: 5` and `dupl.threshold: 9` under `linters.settings`, are merged by viper 1.12 in random order: golangci-lint 2.15.0 loaded the nested value in 19 of 30 runs and refused the scalar (`'linters.settings.dupl' expected a map, got 'int'`) in 11. vxlint lets the longer key win every time, the common outcome. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 
 ## golangci-toml-dotted-key-table
 
-Status: deterministic on both sides, an exotic case; pinned.
+Status: deterministic on both sides, an exotic case; pinned (#1419).
 
 golangci-lint 2.15.0 parses TOML with pelletier/go-toml v2, which refuses a table header over a table that a dotted key already created (`dupl.threshold = 80` under `[linters.settings]`, then `[linters.settings.dupl]`): `toml: table dupl already exists as defined by a dotted key`, exit 3. vxlint and vxfmt parse TOML with BurntSushi/toml, which merges the two, and load the file. A header for another table, such as `[linters.settings.lll]`, loads on both sides. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 
 ## golangci-v1-schema
 
-Status: deterministic on both sides; pinned.
+Status: deterministic on both sides; pinned (#1433).
 
 `golangci-lint migrate` 2.15.0 checks a version 1 config against golangci-lint's v1 JSON Schema after decoding it. The schema refuses any root key it does not list, and its names are case-sensitive, so `LINTERS-SETTINGS`, alone or next to `linters-settings`, stops it with `jsonschema: "" does not validate with "/additionalProperties": additional properties 'LINTERS-SETTINGS' not allowed` and `the configuration contains invalid elements`, exit 3. vxlint does not run that schema: it folds the spelling as viper does and loads the file. The same holds for `version: null` (or an empty `version:`): the schema refuses the `version` key and any v2 key next to it, `golangci-lint migrate --skip-validation` reads the file as version 1, and so does vxlint; golangci-lint run, on the file as it is, refuses `unsupported version of the configuration: ""`. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 
 ## golangci-toml-time-precision
 
-Status: deterministic on both sides, an exotic case; pinned.
+Status: deterministic on both sides, an exotic case; pinned (#1440).
 
 golangci-lint 2.15.0 prints a TOML local date-time in a decoding message with its fraction as each literal spells it: `dupl.threshold = 2020-01-01T03:00:00.050` and `lll.line-length = 2020-01-02T03:00:00.05` print `.050` and `.05`. vxlint and vxfmt keep one precision per clock value, read from the raw text, so both print `.050`; a comment that spells the clock, or a `.0` literal, also changes it. The refusal, the exit code and the order of the messages are the same. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 
 ## golangci-v1-dotted-root-key
 
-Status: deterministic on both sides, an exotic case; pinned.
+Status: deterministic on both sides, an exotic case; pinned (#1441).
 
 A version 1 config with a literal dotted root key, such as `run.tests: nope`, is refused by `golangci-lint migrate` 2.15.0 through its v1 JSON Schema; `golangci-lint migrate --skip-validation` accepts it and the migrated file runs clean. vxlint, vxfmt and `vxc migrate` decode the dotted key as viper does for version 2 and refuse it with the boolean decode error, exit 3. The guard pins the `--skip-validation` path. Guard: `lint/cmd/vxlint/testdata/loaderrors-pinned.json`.
 

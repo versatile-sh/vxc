@@ -1,0 +1,52 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity lll
+summary: lll line-length is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [lll]
+  settings:
+    lll:
+      line-length: 40
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-lll_import_single/lll_import_single.go --
+//golangcitest:args -Elll
+//golangcitest:config_path testdata/lll_import.yml
+//golangcitest:expected_exitcode 0
+package testdata
+
+import veryLongImportAliasNameForTest "github.com/golangci/golangci-lint/v2/internal/golinters"
+
+func LllSingleImport() {
+	_ = veryLongImportAliasNameForTest.NewLLL(nil)
+}
+-- @recorded --
+exit: 1
+up-lll_import_single/lll_import_single.go:2:1: The line is 50 characters long, which exceeds the maximum of 40 characters. (lll)
+//golangcitest:config_path testdata/lll_import.yml
+^
+up-lll_import_single/lll_import_single.go:9:1: The line is 47 characters long, which exceeds the maximum of 40 characters. (lll)
+	_ = veryLongImportAliasNameForTest.NewLLL(nil)
+^
+2 issues:
+* lll: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [lll]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

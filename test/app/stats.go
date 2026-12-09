@@ -47,7 +47,7 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 		}
 		return 2
 	}
-	if v, ok := configValue(dir, "cache"); ok && os.Getenv(envOf["cache"]) == "" && !isSet(fs, "cache") {
+	if v, ok := configValue(dir, "cache"); ok && !fromEnv("cache") && !isSet(fs, "cache") {
 		*dirFlag = v
 	}
 	if *phases {

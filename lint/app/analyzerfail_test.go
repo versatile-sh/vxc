@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -30,7 +31,7 @@ func TestAFailingAnalyzerExitsLikeGolangciLintsRunningError(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			write(t, dir, map[string]string{"go.mod": "module example.com/f\n\ngo 1.22\n", "p/a.go": "package p\n"})
+			vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/f\n\ngo 1.22\n", "p/a.go": "package p\n"})
 			t.Chdir(dir)
 			var out, errOut strings.Builder
 			code := app.Tool{Host: failingHost{c.out}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-typed", "govet", "."}, &out, &errOut)
@@ -43,7 +44,7 @@ func TestAFailingAnalyzerExitsLikeGolangciLintsRunningError(t *testing.T) {
 
 func TestAnAnalyzerPanicIsPrintedWhenTheWideTypecheckAlsoFails(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/f\n\ngo 1.22\n", "p/a.go": "package p\n\nvar X int = \"s\"\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/f\n\ngo 1.22\n", "p/a.go": "package p\n\nvar X int = \"s\"\n"})
 	t.Chdir(dir)
 	panicked := "example.com/f/p: wrapcheck: panic: boom\ngoroutine 7 [running]:"
 	host := failingHost{typedapi.Outcome{Errors: []string{panicked}, AnalyzerErrors: []string{panicked}}}

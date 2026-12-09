@@ -6,17 +6,19 @@ import (
 	"io"
 	"os"
 	"slices"
+	"sync"
 
 	"go.yaml.in/yaml/v3"
 
 	"github.com/versatile-sh/vxc/kit/config"
+	"github.com/versatile-sh/vxc/test/spans"
 )
 
 // FileNames are the two spellings of vxtest's own configuration file; its keys are the flag names.
 var FileNames = []string{".vxtest.yml", ".vxtest.yaml"}
 
 var (
-	envOf     = map[string]string{"remote": "VXTEST_REMOTE", "cache": "VXTEST_CACHE"}
+	envOf     = map[string]func() string{"remote": envVar("VXTEST_REMOTE"), "cache": envVar("VXTEST_CACHE"), "trace-spans": TakeTraceEnv}
 	notInFile = []string{"config", "no-config", "explain-config"}
 )
 
@@ -57,7 +59,7 @@ func applyConfig(fs *flag.FlagSet, dir string, c configFlags, warn io.Writer) er
 	}
 	for i := 0; i+1 < len(sec.Node.Content); i += 2 {
 		k, v := sec.Node.Content[i], sec.Node.Content[i+1]
-		if !slices.Contains(known, k.Value) || isSet(fs, k.Value) || os.Getenv(envOf[k.Value]) != "" {
+		if !slices.Contains(known, k.Value) || isSet(fs, k.Value) || fromEnv(k.Value) {
 			continue
 		}
 		values := []*yaml.Node{v}
@@ -104,6 +106,22 @@ func configValue(dir, key string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+var takenTrace = sync.OnceValue(func() string {
+	v := os.Getenv(spans.Var)
+	_ = os.Unsetenv(spans.Var)
+	return v
+})
+
+// TakeTraceEnv returns the value VXTEST_TRACE had at its first call and removes it from the environment, so no child sees it.
+func TakeTraceEnv() string { return takenTrace() }
+
+func envVar(name string) func() string { return func() string { return os.Getenv(name) } }
+
+func fromEnv(flag string) bool {
+	get, ok := envOf[flag]
+	return ok && get() != ""
 }
 
 func isSet(fs *flag.FlagSet, name string) bool {

@@ -1,0 +1,60 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity exhaustive
+summary: exhaustive ignore-constants[] decoded as golangci-lint does: "West$,Zero$"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+  settings:
+    exhaustive:
+      ignore-constants: West$,Zero$
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-exhaustive/exhaustive.go --
+//golangcitest:args -Eexhaustive
+package testdata
+
+type Direction int
+
+const (
+	North Direction = iota
+	East
+	South
+	West
+)
+
+func processDirection(d Direction) {
+	switch d { // want "missing cases in expression switch: East, West"
+	case North, South:
+	}
+}
+-- @recorded --
+exit: 1
+up-exhaustive/exhaustive.go:14:2: missing cases in expression switch: East (exhaustive)
+	switch d { // want "missing cases in expression switch: East, West"
+	^
+1 issues:
+* exhaustive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-exhaustive/exhaustive.go:14:2: missing cases in expression switch: East, West (exhaustive)
+	switch d { // want "missing cases in expression switch: East, West"
+	^
+1 issues:
+* exhaustive: 1

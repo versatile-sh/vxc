@@ -280,15 +280,22 @@ func (t *tracer) serve(pid, tid int) {
 		if exited && (p == pid || p == tid) {
 			return
 		}
-		var ws unix.WaitStatus
-		if _, err := unix.Wait4(p, &ws, unix.WALL, nil); err != nil {
-			if err != unix.EINTR {
-				t.fail(pid)
+		if p == pid || p == tid {
+			if q, c, err := peekOne(p); err == nil && q == p && (c == cldExited || c == cldKilled || c == cldDumped) {
 				return
 			}
-			continue
 		}
-		t.handle(p, ws)
+		var ws unix.WaitStatus
+		switch wpid, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); {
+		case err == nil && wpid == p:
+			t.handle(p, ws)
+		case err == nil, errors.Is(err, unix.ECHILD):
+			time.Sleep(drainTick)
+		case errors.Is(err, unix.EINTR):
+		default:
+			t.fail(pid)
+			return
+		}
 	}
 }
 
@@ -330,8 +337,16 @@ func (t *tracer) reap() {
 }
 
 func peek() (pid int, code int32, err error) {
+	return waitInfo(unix.P_ALL, 0, 0)
+}
+
+func peekOne(p int) (pid int, code int32, err error) {
+	return waitInfo(unix.P_PID, p, unix.WNOHANG)
+}
+
+func waitInfo(which int, id int, extra uintptr) (pid int, code int32, err error) {
 	var si [128]byte
-	_, _, e := unix.Syscall6(unix.SYS_WAITID, unix.P_ALL, 0, uintptr(unsafe.Pointer(&si[0])), unix.WEXITED|unix.WSTOPPED|unix.WNOWAIT|unix.WALL|unix.WNOTHREAD, 0, 0)
+	_, _, e := unix.Syscall6(unix.SYS_WAITID, uintptr(which), uintptr(id), uintptr(unsafe.Pointer(&si[0])), unix.WEXITED|unix.WSTOPPED|unix.WNOWAIT|unix.WALL|unix.WNOTHREAD|extra, 0, 0)
 	if e != 0 {
 		return 0, 0, e
 	}

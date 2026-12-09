@@ -424,11 +424,11 @@ Generated from `history.jsonl`. `legacy`: recorded before the reproduction field
 
 Generated from `history.jsonl`. `legacy`: recorded before the reproduction fields (no scenario, raw samples or pins), on the re-measure list.
 
-The ratios, CPU time and peak memory of the same pairs, as ranges over the five corpora, are in the Verdicts table. The peak-memory figures in this table come from binaries before the memory cap of a separate change; the paired re-measure below supersedes them (kubernetes: vxfmt 72 to 145 MB against 89 to 148 MB for the peers).
+The ratios, CPU time and peak memory of the same pairs, as ranges over the five corpora, are in the Verdicts table. The peak-memory figures in this table come from binaries before the memory cap of PR #142; the paired re-measure below supersedes them (kubernetes: vxfmt 72 to 145 MB against 89 to 148 MB for the peers).
 
 ## vxfmt paired re-measure (kubernetes, main 9f847f0)
 
-The earlier paired rows (237-490 MB RSS on kubernetes) came from a 0.1.x binary before the memory cap of a separate change. Re-measured with vxfmt built from main at 9f847f0, the same explicit list of 13,923 files for both tools (every `.go` outside `vendor/`, `testdata/`, hidden and `_` directories), `-no-cache -l`, `exclusions.generated: disable`, both tools on the same four CPUs (`measure` wrapper), cold page cache not forced; one to three runs, ranges. The listed files are identical to the peer's in every row.
+The earlier paired rows (237-490 MB RSS on kubernetes) came from a 0.1.x binary before the memory cap of PR #142. Re-measured with vxfmt built from main at 9f847f0, the same explicit list of 13,923 files for both tools (every `.go` outside `vendor/`, `testdata/`, hidden and `_` directories), `-no-cache -l`, `exclusions.generated: disable`, both tools on the same four CPUs (`measure` wrapper), cold page cache not forced; one to three runs, ranges. The listed files are identical to the peer's in every row.
 
 | Profile | Peer | Peer RSS MB | vxfmt RSS MB | Peer CPU s | vxfmt CPU s | Peer wall s | vxfmt wall s | Listed |
 |---|---|---|---|---|---|---|---|---|
@@ -475,7 +475,7 @@ Where a vxfmt run spends its time, per profile, and what the dev loop costs. kub
 
 Generated from `history.jsonl`. `legacy`: recorded before the reproduction fields (no scenario, raw samples or pins), on the re-measure list.
 
-The gofumpt profile was 165.5 G in a separate change and is 379.2 G on main at a59a5d7 minus the fix below: commit 19ed5a6 (gofumpt runs to a fixed point, correct for gofumpt issue 365) took the printed fast path away from gofumpt-only, so each of the 3,118 unformatted files was parsed, rewritten and printed again in the chain. Built from the parent of 19ed5a6 the same run is 162.4 G, 15.3 CPU s.
+The gofumpt profile was 165.5 G in PR #142 and is 379.2 G on main at a59a5d7 minus the fix below: commit 19ed5a6 (gofumpt runs to a fixed point, correct for gofumpt issue 365) took the printed fast path away from gofumpt-only, so each of the 3,118 unformatted files was parsed, rewritten and printed again in the chain. Built from the parent of 19ed5a6 the same run is 162.4 G, 15.3 CPU s.
 
 ### Phase breakdown
 
@@ -516,13 +516,13 @@ All 13,927 files, one pass each, instructions from `perf stat` of a test binary,
 |---|---|---|
 | Before 19ed5a6 (one pass, not idempotent) | 162.4 G | 15.3 |
 | main (fixed point, parse twice more) | 374.8 G | 35.2 |
-| a separate change: the fast path's pass is the first pass of the fixed point | 269.5 G | 25.4 |
+| PR #167: the fast path's pass is the first pass of the fixed point | 269.5 G | 25.4 |
 
-Byte-identical to main by the hash of `-d` on cobra, etcd, prometheus, hugo, kubernetes and GOROOT/src; `FuzzPipeline` 90 s, 190,738 executions. Parity against the fixed point: since a separate change `mise run fmt-parity` runs the standalone gofumpt v0.12.0 until it lists nothing (at most three passes); profile `gofumpt`, inputs as they are, 0 differing files on cobra (36 files, 9 changed by the reference), etcd (1,096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13,936, 2,729) and the breaking suite (13, 10). The 270 G is the floor of the fixed point (two passes per unformatted file); lower needs the printer of the ADR.
+Byte-identical to main by the hash of `-d` on cobra, etcd, prometheus, hugo, kubernetes and GOROOT/src; `FuzzPipeline` 90 s, 190,738 executions. Parity against the fixed point: since PR #185 `mise run fmt-parity` runs the standalone gofumpt v0.12.0 until it lists nothing (at most three passes); profile `gofumpt`, inputs as they are, 0 differing files on cobra (36 files, 9 changed by the reference), etcd (1,096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13,936, 2,729) and the breaking suite (13, 10). The 270 G is the floor of the fixed point (two passes per unformatted file); lower needs the printer of the ADR.
 
 ### Dev loop (cache on, kubernetes)
 
-The cache is filled by one run, then: no-change rerun (nothing touched), and a one-file edit (`pkg/kubelet/kubelet.go`, a blank line and a comment appended, formatted code). CPU and wall seconds are the range over the runs, each run stored in its record; wall time is from a loaded machine. "Before" is main at 19ed5a6 and later; "after" adds a separate change (the cache also records files the configuration changes, used by listing runs `-l` and `-check`, which answer from it without reading the file).
+The cache is filled by one run, then: no-change rerun (nothing touched), and a one-file edit (`pkg/kubelet/kubelet.go`, a blank line and a comment appended, formatted code). CPU and wall seconds are the range over the runs, each run stored in its record; wall time is from a loaded machine. "Before" is main at 19ed5a6 and later; "after" adds PR #172 (the cache also records files the configuration changes, used by listing runs `-l` and `-check`, which answer from it without reading the file).
 
 | Profile | Scenario | CPU s, each run | Wall s, each run | Runs | What ran | Record |
 |---|---|---|---|---|---|---|
@@ -555,7 +555,7 @@ The cache is filled by one run, then: no-change rerun (nothing touched), and a o
 
 Generated from `history.jsonl`. `legacy`: recorded before the reproduction fields (no scenario, raw samples or pins), on the re-measure list.
 
-Before a separate change a file the profile changes was never cached, so on kubernetes every rerun of gofumpt, gci, goimports, golines and `all` formatted the same thousands of files again; the gofmt profile (4 files) was already at the floor. The floor is 100-200 ms CPU: stat of 13,927 files, the cache load and the module scan. The one-file edit costs more than the floor for goimports, gci, golines and `all` because their result reads the sibling files, so every file of the edited directory is formatted again (15 to 39 files in `pkg/kubelet`). Same measurement before, one-file edit with formatted code: gofmt 130-140 ms CPU, goimports 4.3-4.7 s.
+Before PR #172 a file the profile changes was never cached, so on kubernetes every rerun of gofumpt, gci, goimports, golines and `all` formatted the same thousands of files again; the gofmt profile (4 files) was already at the floor. The floor is 100-200 ms CPU: stat of 13,927 files, the cache load and the module scan. The one-file edit costs more than the floor for goimports, gci, golines and `all` because their result reads the sibling files, so every file of the edited directory is formatted again (15 to 39 files in `pkg/kubelet`). Same measurement before, one-file edit with formatted code: gofmt 130-140 ms CPU, goimports 4.3-4.7 s.
 
 ### What this says
 
@@ -627,14 +627,14 @@ PRELIMINARY. 2026-11-22, Go 1.27.3, staticcheck SA analyzers (`-typed staticchec
 
 | Lever (PR) | Scenario | Before | After |
 |---|---|---|---|
-| Listing keyed on file headers | prometheus, body edit, warm in-memory store: listing / whole run | 166-198 ms / 323-367 ms | 19-24 ms / 196-212 ms |
-| Listing keyed on file headers | prometheus, no-edit rerun, fresh process | 109-117 ms | 94-109 ms |
-| One decode per dependency per run | prometheus, no cache, SA / 5 go vet analyzers | 64.8 / 34.6 CPU-s, 1919 / 1224 MB | 60.3 / 29.1 CPU-s, 1637 / 1196 MB |
-| One decode per dependency per run | cobra, no cache, SA / 5 go vet analyzers | 3.11 / 1.66 CPU-s | 2.73 / 1.44 CPU-s |
+| Listing keyed on file headers (#188) | prometheus, body edit, warm in-memory store: listing / whole run | 166-198 ms / 323-367 ms | 19-24 ms / 196-212 ms |
+| Listing keyed on file headers (#188) | prometheus, no-edit rerun, fresh process | 109-117 ms | 94-109 ms |
+| One decode per dependency per run (#190) | prometheus, no cache, SA / 5 go vet analyzers | 64.8 / 34.6 CPU-s, 1919 / 1224 MB | 60.3 / 29.1 CPU-s, 1637 / 1196 MB |
+| One decode per dependency per run (#190) | cobra, no cache, SA / 5 go vet analyzers | 3.11 / 1.66 CPU-s | 2.73 / 1.44 CPU-s |
 | Binary entry codec, one gob stream of facts per package | prometheus, body edit in `model/labels`, rusage CPU per run, 8 runs, 2 CPUs | median 0.432 s (0.416-0.473) | median 0.333 s (0.278-0.377) |
-| The daemon's universe keeps decoded types and facts (a separate change and this lever) | same edit loop, the universe kept across runs as the daemon does | 0.333 s without it | median about 0.36 s (0.253-0.556): no CPU gain shown at this noise. Export and fact decoding are gone from its profile. The suspect is GC work over the retained heap, not measured |
+| The daemon's universe keeps decoded types and facts (#190 and this lever) | same edit loop, the universe kept across runs as the daemon does | 0.333 s without it | median about 0.36 s (0.253-0.556): no CPU gain shown at this noise. Export and fact decoding are gone from its profile. The suspect is GC work over the retained heap, not measured |
 
-Against the peers on cobra, with this PR's binary (stack through a separate change plus the codec), 2 CPUs (`CPUQuota=200%`), load average about 30, median CPU-s (n=5, cold n=2). The scenarios are those of `tiert/m/measure.py`: cold empties GOCACHE and every tool cache; warm keeps GOCACHE and empties the result caches (vxlint `-no-cache`); rerun keeps every cache; body edit is one statement added to `command.go` before each run.
+Against the peers on cobra, with this PR's binary (stack through #190 plus the codec), 2 CPUs (`CPUQuota=200%`), load average about 30, median CPU-s (n=5, cold n=2). The scenarios are those of `tiert/m/measure.py`: cold empties GOCACHE and every tool cache; warm keeps GOCACHE and empties the result caches (vxlint `-no-cache`); rerun keeps every cache; body edit is one statement added to `command.go` before each run.
 
 | Analyzers | Scenario | vxlint | go vet or staticcheck | golangci-lint |
 |---|---|---|---|---|
@@ -651,7 +651,7 @@ Warm is the scenario vxlint does not win: with its own cache off, it type-checks
 
 Where the CPU goes:
 
-- **No cache, prometheus SA:** staticcheck's IR build (`buildir`) 25%, go/types 26%, export data decode 9.5% before a separate change, garbage collection about 14%, go/parser 5.5%, export data write 3%. Every dependency runs in facts mode for SA and for the go vet set (printf facts), so signature-only parsing (steal item 3) seldom applies there.
+- **No cache, prometheus SA:** staticcheck's IR build (`buildir`) 25%, go/types 26%, export data decode 9.5% before #190, garbage collection about 14%, go/parser 5.5%, export data write 3%. Every dependency runs in facts mode for SA and for the go vet set (printf facts), so signature-only parsing (steal item 3) seldom applies there.
 - **Body edit:** only the edited package and its test variant are checked. What is left after the codec is their type check and analyzers.
 
 ## Lint result cache

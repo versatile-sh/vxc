@@ -4,6 +4,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 // TestV1ExcludeDirsUseDefaultMatchesGolangciLint compares the files vxlint reports with the ones golangci-lint 1.64.8 reported on the same tree.
@@ -27,10 +29,10 @@ func TestV1ExcludeDirsUseDefaultMatchesGolangciLint(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			write(t, dir, files)
-			write(t, dir, map[string]string{".golangci.yml": head + tc.issues})
+			vxlinttest.Write(t, dir, files)
+			vxlinttest.Write(t, dir, map[string]string{".golangci.yml": head + tc.issues})
 			out, errOut, err := lintIn(dir, "-no-cache", "-delegate=false", "-typed-engine", "off", "-format", "json")
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			got := reportedFiles(t, dir, out)

@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint no-raw-keys is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      no-raw-keys: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-sloglint_no_raw_keys/sloglint_no_raw_keys.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_no_raw_keys.yml
+package testdata
+
+import "log/slog"
+
+const foo = "foo"
+
+func test() {
+	slog.Info("msg", foo, 1)
+	slog.Info("msg", "foo", 1)           // want `the "foo" key should be a constant`
+	slog.Info("msg", slog.Int("foo", 1)) // want `the "foo" key should be a constant`
+}
+-- @recorded --
+exit: 1
+up-sloglint_no_raw_keys/sloglint_no_raw_keys.go:13:19: the "foo" key should be a constant (sloglint)
+	slog.Info("msg", "foo", 1)           // want `the "foo" key should be a constant`
+	                 ^
+up-sloglint_no_raw_keys/sloglint_no_raw_keys.go:14:28: the "foo" key should be a constant (sloglint)
+	slog.Info("msg", slog.Int("foo", 1)) // want `the "foo" key should be a constant`
+	                          ^
+2 issues:
+* sloglint: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

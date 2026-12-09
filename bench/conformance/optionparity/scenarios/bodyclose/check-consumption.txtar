@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity bodyclose
+summary: bodyclose check-consumption is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [bodyclose]
+  settings:
+    bodyclose:
+      check-consumption: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-bodyclose/bodyclose.go --
+//golangcitest:args -Ebodyclose
+package testdata
+
+import (
+	"io/ioutil"
+	"net/http"
+)
+
+func BodycloseNotClosed() {
+	resp, _ := http.Get("https://google.com") // want "response body must be closed"
+	_, _ = ioutil.ReadAll(resp.Body)
+}
+-- @recorded --
+exit: 1
+up-bodyclose/bodyclose.go:10:21: response body must be closed and consumed (bodyclose)
+	resp, _ := http.Get("https://google.com") // want "response body must be closed"
+	                   ^
+1 issues:
+* bodyclose: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [bodyclose]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-bodyclose/bodyclose.go:10:21: response body must be closed (bodyclose)
+	resp, _ := http.Get("https://google.com") // want "response body must be closed"
+	                   ^
+1 issues:
+* bodyclose: 1

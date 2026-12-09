@@ -8,13 +8,14 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
 func memoModule(t *testing.T) (dir, cacheDir string) {
 	t.Helper()
 	dir = t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":      "module fx\n\ngo 1.22\n",
 		"a/a.go":      "package a\n\n// A is one.\nfunc A() int { return 1 }\n",
 		"a/b.go":      "package a\n\n// B is two.\nfunc B() int { return 2 }\n",
@@ -41,7 +42,7 @@ func TestANoEditRunParsesNoFileAndAnEditParsesOnlyThatFile(t *testing.T) {
 	if n, code, out := memoRun(t, dir, cacheDir); n != 0 || code != 0 {
 		t.Fatalf("no-edit rerun: %d parses, exit %d, want 0 and exit 0\n%s", n, code, out)
 	}
-	write(t, dir, map[string]string{"a/b.go": "package a\n\n// B is two.\nfunc B() int { return 9 }\n"})
+	vxlinttest.Write(t, dir, map[string]string{"a/b.go": "package a\n\n// B is two.\nfunc B() int { return 9 }\n"})
 	if n, code, out := memoRun(t, dir, cacheDir); n != 1 || code != 0 {
 		t.Fatalf("one edited file: %d parses, exit %d, want 1 and exit 0\n%s", n, code, out)
 	}
@@ -54,7 +55,7 @@ func TestASyntaxErrorIntroducedAfterACachedRunIsReplayedFromTheMemo(t *testing.T
 			t.Fatalf("clean run: exit %d\n%s", code, out)
 		}
 	}
-	write(t, dir, map[string]string{"a/b.go": "package a\n\n// B is two.\nfunc B() int { return ) }\n\n// C is three.\nfunc C() int { return ] }\n"})
+	vxlinttest.Write(t, dir, map[string]string{"a/b.go": "package a\n\n// B is two.\nfunc B() int { return ) }\n\n// C is three.\nfunc C() int { return ] }\n"})
 	memoOnly := []string{"a/b.go:4:23: expected operand, found ')'", "a/b.go:7:16: expected ';', found 'return'"}
 	n, code, first := memoRun(t, dir, cacheDir)
 	if n != 1 || code != 1 {
@@ -78,7 +79,7 @@ func TestASyntaxErrorIntroducedAfterACachedRunIsReplayedFromTheMemo(t *testing.T
 	if n != 0 || code != 1 || findings(again) != findings(first) {
 		t.Fatalf("rerun: %d parses, exit %d, want 0, exit 1 and the same output\n%s\nwant\n%s", n, code, again, first)
 	}
-	write(t, dir, map[string]string{"a/b.go": "package a\n\n// B is two.\nfunc B() int { return 2 }\n"})
+	vxlinttest.Write(t, dir, map[string]string{"a/b.go": "package a\n\n// B is two.\nfunc B() int { return 2 }\n"})
 	if _, code, out := memoRun(t, dir, cacheDir); code != 0 || strings.Contains(out, "a/b.go") {
 		t.Fatalf("fixed file still reported: exit %d\n%s", code, out)
 	}
@@ -147,7 +148,7 @@ func TestATrustedStatReadsNoFileAndASameSizeEditThatKeepsTheModTimeIsRead(t *tes
 
 func TestANoEditRunParsesNoFileWhenTheConfigWarnsOfUnusedExclusions(t *testing.T) {
 	dir, cacheDir := memoModule(t)
-	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable:\n    - govet\n  exclusions:\n    warn-unused: true\n    rules:\n      - path: _test\\.go\n        linters:\n          - govet\n"})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable:\n    - govet\n  exclusions:\n    warn-unused: true\n    rules:\n      - path: _test\\.go\n        linters:\n          - govet\n"})
 	run := func() (int64, int, string) {
 		t.Helper()
 		t.Chdir(dir)
@@ -162,7 +163,7 @@ func TestANoEditRunParsesNoFileWhenTheConfigWarnsOfUnusedExclusions(t *testing.T
 	if n, code, out := run(); n != 0 || code != 0 || !strings.Contains(out, "Skipped 0 issues by rules") {
 		t.Fatalf("no-edit rerun: %d parses, exit %d, want 0, exit 0 and the unused exclusion warning\n%s", n, code, out)
 	}
-	write(t, dir, map[string]string{"a/b.go": "package a\n\n// B is two.\nfunc B() int { return 2 \n"})
+	vxlinttest.Write(t, dir, map[string]string{"a/b.go": "package a\n\n// B is two.\nfunc B() int { return 2 \n"})
 	if n, code, out := run(); n != 1 || code != 1 || !strings.Contains(out, "a/b.go:4:") {
 		t.Fatalf("syntax error: %d parses, exit %d, want 1, exit 1 and the syntax error of a/b.go\n%s", n, code, out)
 	}

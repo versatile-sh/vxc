@@ -1,14 +1,13 @@
 package app_test
 
 import (
-	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 const (
@@ -18,31 +17,9 @@ const (
 	narrowSafe = "package safe\n\nimport \"net/http\"\n\nvar S = http.StatusOK\n"
 )
 
-func recordedCalls(t *testing.T, failOn string) (calls func() []string) {
-	t.Helper()
-	real, err := exec.LookPath("go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin := t.TempDir()
-	log := filepath.Join(bin, "calls.log")
-	script := "#!/bin/sh\necho \"$*\" >> " + log + "\n"
-	if failOn != "" {
-		script += "case \"$*\" in *-export*" + failOn + "*) ;; *-export*) exit 1 ;; esac\n"
-	}
-	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(script+"exec "+real+" \"$@\"\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	return func() []string {
-		raw, _ := os.ReadFile(log)
-		return strings.Split(strings.TrimSpace(string(raw)), "\n")
-	}
-}
-
 func recordedGo(t *testing.T, failOn string) (exports func() []string) {
 	t.Helper()
-	calls := recordedCalls(t, failOn)
+	calls := vxlinttest.RecordedCalls(t, failOn)
 	return func() []string {
 		return slices.DeleteFunc(calls(), func(l string) bool { return !strings.Contains(l, "-export") })
 	}
@@ -52,7 +29,7 @@ func narrowModule(t *testing.T, files map[string]string) (patterns []string) {
 	t.Helper()
 	dir := t.TempDir()
 	files["go.mod"] = "module example.com/m\n\ngo 1.22\n"
-	write(t, dir, files)
+	vxlinttest.Write(t, dir, files)
 	t.Chdir(dir)
 	return []string{filepath.Join(dir, "...")}
 }
@@ -112,7 +89,7 @@ func TestAHintThatMatchesNoPackageRunsTheWholeExportOnly(t *testing.T) {
 
 func TestARunWithoutAKnownFailureListsOnce(t *testing.T) {
 	patterns := narrowModule(t, map[string]string{"l0/l.go": narrowLeaf, "safe/safe.go": narrowSafe})
-	calls := recordedCalls(t, "")
+	calls := vxlinttest.RecordedCalls(t, "")
 	if issues, logged, err := app.PeerTypecheck(patterns, nil, nil, false); err != nil || len(issues)+len(logged) != 0 {
 		t.Fatalf("a clean module: %v %v %v", issues, logged, err)
 	}
@@ -192,14 +169,14 @@ func TestANarrowedExportThatFailsFallsBackToTheWholeExport(t *testing.T) {
 
 func TestAFailingCgoPackageNeverStartsAWholeModuleExport(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":       "module example.com/m\n\ngo 1.22\n",
 		"cg/cg.go":     "package cg\n\n// #include \"vxc_missing_header.h\"\nimport \"C\"\n\nconst Level = 1\n",
 		"use/use.go":   "package use\n\nimport \"example.com/m/cg\"\n\nfunc F() int { return cg.Level }\n",
 		"safe/safe.go": narrowSafe,
 	})
 	exports := recordedGo(t, "")
-	code, out, errOut := runIllTyped(t, dir)
+	code, out, errOut := vxlinttest.RunIllTyped(t, dir)
 	if code != 1 || !strings.HasPrefix(out, "cg/cg.go:1: : # example.com/m/cg\n") || !strings.Contains(out, "vxc_missing_header.h") {
 		t.Fatalf("exit %d\n%s\n%s", code, out, errOut)
 	}
@@ -210,9 +187,9 @@ func TestAFailingCgoPackageNeverStartsAWholeModuleExport(t *testing.T) {
 
 func TestATypeErrorBelowAnotherIsExportedWithoutThePackageAboveIt(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "l0/l.go": narrowLeaf, "low/low.go": narrowLow, "high/high.go": narrowHigh, "safe/safe.go": narrowSafe})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "l0/l.go": narrowLeaf, "low/low.go": narrowLow, "high/high.go": narrowHigh, "safe/safe.go": narrowSafe})
 	exports := recordedGo(t, "")
-	code, out, errOut := runIllTyped(t, dir)
+	code, out, errOut := vxlinttest.RunIllTyped(t, dir)
 	if code != 1 || !strings.HasPrefix(out, "low/low.go:1: : # example.com/m/low\nlow/low.go:5:13: ") || strings.Contains(out, "high") {
 		t.Fatalf("exit %d\n%s\n%s", code, out, errOut)
 	}

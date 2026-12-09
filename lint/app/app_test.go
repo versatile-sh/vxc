@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func module(t *testing.T) string {
@@ -62,25 +63,9 @@ func TestBadInvocationsAreErrors(t *testing.T) {
 	}
 }
 
-func write(t *testing.T, dir string, files map[string]string) {
-	t.Helper()
-	for name, body := range files {
-		p := filepath.Join(dir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if strings.HasPrefix(filepath.Base(name), ".golangci.") {
-			_ = os.Remove(filepath.Join(dir, ".vxlint.yml"))
-		}
-	}
-}
-
 func TestLintOfASubtreeUsesTheRealModuleRoot(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n", "utils/u.go": "package utils\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n", "utils/u.go": "package utils\n"})
 	var out, errOut bytes.Buffer
 	err := app.Lint([]string{"-rules", "layout", filepath.Join(dir, "utils")}, &out, &errOut)
 	if !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "utils") {
@@ -90,7 +75,7 @@ func TestLintOfASubtreeUsesTheRealModuleRoot(t *testing.T) {
 
 func TestLintRefusesAWorkspaceRoot(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.work": "go 1.22\n\nuse ./a\n", "a/go.mod": "module a\n", "a/a.go": "package a\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.work": "go 1.22\n\nuse ./a\n", "a/go.mod": "module a\n", "a/a.go": "package a\n"})
 	if err := app.Lint([]string{dir}, &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "workspace") {
 		t.Fatalf("err = %v, want a workspace error", err)
 	}
@@ -105,7 +90,7 @@ func TestLintFailsWhenNoGoFileIsFound(t *testing.T) {
 
 func TestLintFollowsASymlinkedRoot(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n", "utils/u.go": "package utils\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n", "utils/u.go": "package utils\n"})
 	link := filepath.Join(t.TempDir(), "link")
 	if err := os.Symlink(dir, link); err != nil {
 		t.Fatal(err)
@@ -118,7 +103,7 @@ func TestLintFollowsASymlinkedRoot(t *testing.T) {
 
 func TestLintHonoursTheTagsFlagAndGOFLAGS(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n", ".vxlint.yml": "rules: {}\n", "a.go": "package m\n", "t.go": "//go:build integration\n\npackage m\n\nfunc Tagged() {}\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n", ".vxlint.yml": "rules: {}\n", "a.go": "package m\n", "t.go": "//go:build integration\n\npackage m\n\nfunc Tagged() {}\n"})
 	t.Setenv("GOFLAGS", "")
 	if err := app.Lint([]string{dir}, &bytes.Buffer{}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("without the tag: %v", err)
@@ -158,7 +143,7 @@ func TestLintHelpSucceedsAndExtraArgumentsFail(t *testing.T) {
 
 func TestNolintOverAMultiLineStatementInABodyStillSuppresses(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.22\n",
 		"a.go":   "// Package m is a fixture.\npackage m\n\n// F spans lines.\nfunc F(a, b int) int {\n\t//nolint:doc-comment\n\tx := g(a, // inline\n\t\tb)\n\treturn x\n}\n\nfunc g(a, b int) int { return a + b }\n",
 		"b.go":   "package m\n\n// H has an inline comment.\nfunc H() {\n\t_ = 1 // inline\n}\n",
@@ -172,7 +157,7 @@ func TestNolintOverAMultiLineStatementInABodyStillSuppresses(t *testing.T) {
 
 func TestASyntaxErrorInABodyIsReportedByDefaultAndWithFullParse(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.22\n",
 		"a.go":   "// Package m is a fixture.\npackage m\n\n// F is broken inside.\nfunc F() {\n\tx := := 1\n}\n",
 	})
@@ -184,7 +169,7 @@ func TestASyntaxErrorInABodyIsReportedByDefaultAndWithFullParse(t *testing.T) {
 	if err := app.Lint([]string{"-full-parse", "-rules", "no-init", dir}, &out, &errOut); !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "a.go:6") {
 		t.Fatalf("err = %v, errOut = %q, want a typecheck finding at a.go:6", err, out.String())
 	}
-	write(t, dir, map[string]string{".vxlint.yml": "full-parse: true\n"})
+	vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "full-parse: true\n"})
 	errOut.Reset()
 	if err := app.Lint([]string{"-rules", "no-init", dir}, &out, &errOut); !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "a.go:6") {
 		t.Fatalf("config full-parse: err = %v, out = %q", err, out.String())
@@ -193,13 +178,13 @@ func TestASyntaxErrorInABodyIsReportedByDefaultAndWithFullParse(t *testing.T) {
 
 func TestUniqByLineKeepsOneFindingPerLineUnlessTurnedOff(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nimport \"fmt\"\n\nfunc init() { fmt.Println() }\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nimport \"fmt\"\n\nfunc init() { fmt.Println() }\n"})
 	var out bytes.Buffer
 	_ = app.Lint([]string{"-rules", "no-init,forbid-call", dir}, &out, &bytes.Buffer{})
 	if n := strings.Count(out.String(), "a.go:5"); n != 1 || !strings.Contains(out.String(), "forbidden") {
 		t.Fatalf("default out = %q", out.String())
 	}
-	write(t, dir, map[string]string{".vxlint.yml": "uniq-by-line: false\n"})
+	vxlinttest.Write(t, dir, map[string]string{".vxlint.yml": "uniq-by-line: false\n"})
 	out.Reset()
 	_ = app.Lint([]string{"-rules", "no-init,forbid-call", dir}, &out, &bytes.Buffer{})
 	if n := strings.Count(out.String(), "a.go:5"); n != 2 {
@@ -209,7 +194,7 @@ func TestUniqByLineKeepsOneFindingPerLineUnlessTurnedOff(t *testing.T) {
 
 func TestRulesFlagSelectsNolintUnused(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nvar x = 1 //nolint:gochecknoinits\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.24\n", "a.go": "package m\n\nvar x = 1 //nolint:gochecknoinits\n"})
 	var out bytes.Buffer
 	err := app.Lint([]string{"-no-config", "-rules", "no-init,nolint-unused", dir}, &out, &bytes.Buffer{})
 	if !errors.Is(err, app.ErrFindings) || !strings.Contains(out.String(), "directive `//nolint:gochecknoinits` is unused for linter \"gochecknoinits\"") {
@@ -220,7 +205,7 @@ func TestRulesFlagSelectsNolintUnused(t *testing.T) {
 func TestAGeneratedFileThatDoesNotParseFailsLikeAHandWrittenOne(t *testing.T) {
 	run := func(header string) (string, string, error) {
 		dir := t.TempDir()
-		write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {}\n", "g.go": header + "\npackage m\n\nfunc F() {\n\tx := \n}\n\nvar y = 'ab'\n"})
+		vxlinttest.Write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {}\n", "g.go": header + "\npackage m\n\nfunc F() {\n\tx := \n}\n\nvar y = 'ab'\n"})
 		var out, errOut bytes.Buffer
 		err := app.Lint([]string{dir}, &out, &errOut)
 		return strings.ReplaceAll(out.String(), dir, "."), strings.ReplaceAll(errOut.String(), dir, "."), err
@@ -235,7 +220,7 @@ func TestAGeneratedFileThatDoesNotParseFailsLikeAHandWrittenOne(t *testing.T) {
 func TestAMarkedGeneratedFileFollowsTheGeneratedMode(t *testing.T) {
 	for _, mode := range []string{"lax", "strict", "disable"} {
 		dir := t.TempDir()
-		write(t, dir, map[string]string{
+		vxlinttest.Write(t, dir, map[string]string{
 			"go.mod":        "module example.com/m\n\ngo 1.22\n",
 			".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n  exclusions:\n    generated: " + mode + "\nissues:\n  uniq-by-line: false\n",
 			"marked.go":     "// Code generated by tool. DO NOT EDIT.\n\npackage m\n\nfunc init() {}\n",
@@ -261,7 +246,7 @@ func TestAMarkedGeneratedFileFollowsTheGeneratedMode(t *testing.T) {
 func TestAdrRefReadsProtoCommentsOfTheModule(t *testing.T) {
 	dir := t.TempDir()
 	fill := strings.NewReplacer("{REF}", "AD"+"R", "{DIR}", "ad"+"r").Replace
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		"go.mod":                "module example.com/m\n\ngo 1.22\n",
 		"a.go":                  "// Package m is a fixture.\npackage m\n",
 		"api/order.proto":       fill("syntax = \"proto3\";\n\n// Order is placed per {REF}-0007.\nmessage Order {\n  string note = 1 [json_name = \"see_{DIR}_12\"];\n}\n"),

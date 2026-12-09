@@ -1,0 +1,78 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity thelper
+summary: thelper fuzz.first is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [thelper]
+  settings:
+    thelper:
+      fuzz:
+          first: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-thelper_fuzz/thelper_fuzz.go --
+//golangcitest:args -Ethelper
+package testdata
+
+import "testing"
+
+func fhelperWithHelperAfterAssignment(f *testing.F) { // want "test helper function should start from f.Helper()"
+	_ = 0
+	f.Helper()
+}
+
+func fhelperWithNotFirst(s string, f *testing.F, i int) { // want `parameter \*testing.F should be the first`
+	f.Helper()
+}
+
+func fhelperWithIncorrectName(o *testing.F) { // want `parameter \*testing.F should have name f`
+	o.Helper()
+}
+
+func FuzzSubtestShouldNotBeChecked(f *testing.F) {
+	f.Add(5, "hello")
+	f.Fuzz(func(t *testing.T, a int, b string) {})
+}
+-- @recorded --
+exit: 1
+up-thelper_fuzz/thelper_fuzz.go:6:6: test helper function should start from f.Helper() (thelper)
+func fhelperWithHelperAfterAssignment(f *testing.F) { // want "test helper function should start from f.Helper()"
+     ^
+up-thelper_fuzz/thelper_fuzz.go:15:6: parameter *testing.F should have name f (thelper)
+func fhelperWithIncorrectName(o *testing.F) { // want `parameter \*testing.F should have name f`
+     ^
+2 issues:
+* thelper: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [thelper]
+  settings:
+    thelper:
+      fuzz: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-thelper_fuzz/thelper_fuzz.go:6:6: test helper function should start from f.Helper() (thelper)
+func fhelperWithHelperAfterAssignment(f *testing.F) { // want "test helper function should start from f.Helper()"
+     ^
+up-thelper_fuzz/thelper_fuzz.go:11:6: parameter *testing.F should be the first or after context.Context (thelper)
+func fhelperWithNotFirst(s string, f *testing.F, i int) { // want `parameter \*testing.F should be the first`
+     ^
+up-thelper_fuzz/thelper_fuzz.go:15:6: parameter *testing.F should have name f (thelper)
+func fhelperWithIncorrectName(o *testing.F) { // want `parameter \*testing.F should have name f`
+     ^
+3 issues:
+* thelper: 3

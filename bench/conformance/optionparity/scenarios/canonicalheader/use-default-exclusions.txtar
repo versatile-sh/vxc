@@ -1,0 +1,65 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity canonicalheader
+summary: canonicalheader use-default-exclusions is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [canonicalheader]
+  settings:
+    canonicalheader:
+      use-default-exclusions: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-canonicalheader_custom/canonicalheader_custom.go --
+//golangcitest:args -Ecanonicalheader
+//golangcitest:config_path testdata/canonicalheader_custom.yml
+package testdata
+
+import "net/http"
+
+func _() {
+	v := http.Header{}
+
+	v.Get("Test-HEader")      // want `use "Test-Header" instead of "Test-HEader"`
+	v.Get("WWW-Authenticate") // want `Www-Authenticate" instead of "WWW-Authenticate"`
+	v.Get("XXX-XXX")
+}
+-- @recorded --
+exit: 1
+up-canonicalheader_custom/canonicalheader_custom.go:10:8: use "Test-Header" instead of "Test-HEader" (canonicalheader)
+	v.Get("Test-HEader")      // want `use "Test-Header" instead of "Test-HEader"`
+	      ^
+up-canonicalheader_custom/canonicalheader_custom.go:11:8: use "Www-Authenticate" instead of "WWW-Authenticate" (canonicalheader)
+	v.Get("WWW-Authenticate") // want `Www-Authenticate" instead of "WWW-Authenticate"`
+	      ^
+up-canonicalheader_custom/canonicalheader_custom.go:12:8: use "Xxx-Xxx" instead of "XXX-XXX" (canonicalheader)
+	v.Get("XXX-XXX")
+	      ^
+3 issues:
+* canonicalheader: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [canonicalheader]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-canonicalheader_custom/canonicalheader_custom.go:10:8: use "Test-Header" instead of "Test-HEader" (canonicalheader)
+	v.Get("Test-HEader")      // want `use "Test-Header" instead of "Test-HEader"`
+	      ^
+up-canonicalheader_custom/canonicalheader_custom.go:12:8: use "Xxx-Xxx" instead of "XXX-XXX" (canonicalheader)
+	v.Get("XXX-XXX")
+	      ^
+2 issues:
+* canonicalheader: 2

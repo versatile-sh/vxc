@@ -1,0 +1,60 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gofmt
+summary: gofmt simplify is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofmt]
+  settings:
+    gofmt:
+      simplify: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-gofmt/gofmt.go --
+//golangcitest:config_path testdata/gofmt.yml
+package testdata
+
+import "fmt"
+
+func GofmtNotSimplified() {
+	var x []string
+	fmt.Print(x[1:len(x)]) // want "File is not properly formatted"
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofmt]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-gofmt/gofmt.go:8:1: File is not properly formatted (gofmt)
+	fmt.Print(x[1:len(x)]) // want "File is not properly formatted"
+^
+1 issues:
+* gofmt: 1
+-- @base/fmt/up-gofmt/gofmt.go --
+//golangcitest:config_path testdata/gofmt.yml
+package testdata
+
+import "fmt"
+
+func GofmtNotSimplified() {
+	var x []string
+	fmt.Print(x[1:]) // want "File is not properly formatted"
+}

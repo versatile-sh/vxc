@@ -1,0 +1,101 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity tagliatelle
+summary: tagliatelle case.overrides[].ignored-fields[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          overrides:
+              - ignored-fields:
+                  - CommonServiceFooItem
+                pkg: up-tagliatelle
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-tagliatelle_ignored_fields/tagliatelle_ignored_fields.go --
+//golangcitest:args -Etagliatelle
+//golangcitest:config_path testdata/tagliatelle_ignored_fields.yml
+package testdata
+
+import "time"
+
+type TglFoo struct {
+	ID     string        `json:"ID"`     // want `json\(camel\): got 'ID' want 'id'`
+	UserID string        `json:"UserID"` // want `json\(camel\): got 'UserID' want 'userId'`
+	Name   string        `json:"name"`
+	Value  time.Duration `json:"value,omitempty"`
+	Bar    TglBar        `json:"bar"`
+	Bur    `json:"bur"`
+}
+
+type TglBar struct {
+	Name                 string  `json:"-"`
+	Value                string  `json:"value"`
+	CommonServiceFooItem *TglBir `json:"CommonServiceItem,omitempty"`
+}
+
+type TglBir struct {
+	Name             string   `json:"-"`
+	Value            string   `json:"value"`
+	ReplaceAllowList []string `mapstructure:"replace-allow-list"`
+}
+
+type Bur struct {
+	Name    string
+	Value   string `yaml:"Value"` // want `yaml\(camel\): got 'Value' want 'value'`
+	More    string `json:"-"`
+	Also    string `json:"also,omitempty"`
+	ReqPerS string `avro:"req_per_s"`
+}
+-- @recorded --
+exit: 1
+up-tagliatelle_ignored_fields/tagliatelle_ignored_fields.go:8:23: json(camel): got 'ID' want 'id' (tagliatelle)
+	ID     string        `json:"ID"`     // want `json\(camel\): got 'ID' want 'id'`
+	                     ^
+up-tagliatelle_ignored_fields/tagliatelle_ignored_fields.go:9:23: json(camel): got 'UserID' want 'userId' (tagliatelle)
+	UserID string        `json:"UserID"` // want `json\(camel\): got 'UserID' want 'userId'`
+	                     ^
+up-tagliatelle_ignored_fields/tagliatelle_ignored_fields.go:30:17: yaml(camel): got 'Value' want 'value' (tagliatelle)
+	Value   string `yaml:"Value"` // want `yaml\(camel\): got 'Value' want 'value'`
+	               ^
+3 issues:
+* tagliatelle: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          overrides:
+              - pkg: up-tagliatelle
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-tagliatelle_ignored_fields/tagliatelle_ignored_fields.go:8:23: json(camel): got 'ID' want 'id' (tagliatelle)
+	ID     string        `json:"ID"`     // want `json\(camel\): got 'ID' want 'id'`
+	                     ^
+up-tagliatelle_ignored_fields/tagliatelle_ignored_fields.go:9:23: json(camel): got 'UserID' want 'userId' (tagliatelle)
+	UserID string        `json:"UserID"` // want `json\(camel\): got 'UserID' want 'userId'`
+	                     ^
+up-tagliatelle_ignored_fields/tagliatelle_ignored_fields.go:19:31: json(camel): got 'CommonServiceItem' want 'commonServiceItem' (tagliatelle)
+	CommonServiceFooItem *TglBir `json:"CommonServiceItem,omitempty"`
+	                             ^
+up-tagliatelle_ignored_fields/tagliatelle_ignored_fields.go:30:17: yaml(camel): got 'Value' want 'value' (tagliatelle)
+	Value   string `yaml:"Value"` // want `yaml\(camel\): got 'Value' want 'value'`
+	               ^
+4 issues:
+* tagliatelle: 4

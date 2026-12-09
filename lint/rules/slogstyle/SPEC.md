@@ -1,8 +1,8 @@
 # slog style (golangci-lint `sloglint`): black-box specification of golangci-lint 2.15.0
 
-The native rule is proposed as `slog-style`, mapped from golangci-lint's `sloglint`; this directory is `lint/rules/slogstyle/` so the rule lands here. Findings read through a golangci config keep the peer's linter name `sloglint`. The native name is a proposal until it is confirmed.
+The native rule is proposed as `slog-style`, mapped from golangci-lint's `sloglint`; this directory is `lint/rules/slogstyle/` so the rule lands here. Findings read through a golangci config keep the peer's linter name `sloglint`. The native name is a proposal until the owner confirms it.
 
-Issue a separate change (task `sloglint-spec`). project ruling of 2026-11-25: vxc hosts no MPL-2.0 code, and `go-simpler.org/sloglint` is MPL-2.0, so the rule is written clean-room from this file. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading the public documentation (golangci-lint's `.golangci.reference.yml` for 2.15.0 and the linter's README). The linter's source code was never opened, copied or paraphrased. A reimplementation works from this file and from the fixtures in `testdata/spec/`; where a rule below is an inference from observed behaviour it says so, and the fixtures are the contract.
+Issue #509 (task `sloglint-spec`, part of #329). Owner ruling of 2026-11-25: vxc hosts no MPL-2.0 code, and `go-simpler.org/sloglint` is MPL-2.0, so the rule is written clean-room from this file. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading the public documentation (golangci-lint's `.golangci.reference.yml` for 2.15.0 and the linter's README). The linter's source code was never opened, copied or paraphrased. A reimplementation works from this file and from the fixtures in `testdata/spec/`; where a rule below is an inference from observed behaviour it says so, and the fixtures are the contract.
 
 ## Fixtures
 
@@ -270,8 +270,8 @@ Settings: every key of 2.15.0, each with its default and omitted/`null`/empty/wr
 The native analyzer is `typed sloglint` (this package; settings in `options/`), registered under the golangci-lint name so findings keep `sloglint`. It reproduces both quirks listed under the owner decisions (parity first): the method-expression receiver read as the message and the alias-blind `context: scope`.
 
 - `golden_test.go` `TestGoldens` runs the analyzer through `go/analysis/checker` on every case and renders golangci-lint's text: 182 of 196 cases are byte-identical, stdout and exit code, and the error text of every exit-3 case is the peer's. The other 14 are runner behaviour the analyzer does not own (generated files, `//nolint`, `run.tests`, typecheck errors, linter selection, issue limits, `//line` rendering, the unstable sort of c136); each is listed with its reason.
-- `TestGoldensThroughVxlint` runs `vxlint -delegate=false` on the case's `.golangci.yml` and renders its JSON findings: 172 of 196 match. The 24 listed divergences are shared vxlint behaviour, each with an issue: 1 case where golangci-lint's own sort is unstable across the files of one package (136, a separate change), 22 configuration errors run with default settings instead of exit 3, 1 package that does not load. Findings of one analyzer at one position keep its emission order, and the two `exclusions.generated` cases match as well. Byte-identical stderr is not claimed for any exit-3 case through vxlint.
-- On GOROOT/src, prometheus and kubernetes, with the default settings and four mixes that turn every check on (each naming case and message style), vxlint and golangci-lint 2.15.0 print the same findings as sets (`uniq-by-line: false`); exact order differs only at shared positions.
+- `TestGoldensThroughVxlint` runs `vxlint -delegate=false` on the case's `.golangci.yml` and renders its JSON findings: 172 of 196 match. The 24 listed divergences are shared vxlint behaviour, each with an issue: 1 case where golangci-lint's own sort is unstable across the files of one package (136, #518), 22 configuration errors run with default settings instead of exit 3 (#519), 1 package that does not load (#334). Findings of one analyzer at one position keep its emission order, and the two `exclusions.generated` cases match as well. Byte-identical stderr is not claimed for any exit-3 case through vxlint.
+- On GOROOT/src, prometheus and kubernetes, with the default settings and four mixes that turn every check on (each naming case and message style), vxlint and golangci-lint 2.15.0 print the same findings as sets (`uniq-by-line: false`); exact order differs only at shared positions (#518).
 
 ## Open questions
 
@@ -283,7 +283,7 @@ The native analyzer is `typed sloglint` (this package; settings in `options/`), 
 - The standalone `sloglint` binary was not run: only the golangci-lint integration is specified.
 - Windows paths and CRLF-on-disk checkouts were not run (Linux only).
 
-## Open decisions
+## Decisions for the owner
 
 - Whether the native rule keeps the peer's two reproduced quirks: a method expression counting its receiver as the message argument, and the alias-blind `context: scope` detection. Both are listed so parity is a conscious choice.
 - Whether exit 3 (run error) should replace vxlint's exit 2 for native `sloglint` configuration errors, and whether native should accept the loose decoding (`""` as false, `"T"`) of the peer or reject it.

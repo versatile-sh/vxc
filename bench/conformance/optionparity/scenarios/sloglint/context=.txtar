@@ -1,0 +1,56 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint context= is default
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      context: ""
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-sloglint/sloglint.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+package testdata
+
+import "log/slog"
+
+func test() {
+	slog.Info("msg", "foo", 1, "bar", 2)
+	slog.Info("msg", slog.Int("foo", 1), slog.Int("bar", 2))
+
+	slog.Info("msg", "foo", 1, slog.Int("bar", 2)) // want `key-value pairs and attributes should not be mixed`
+}
+-- @recorded --
+exit: 1
+up-sloglint/sloglint.go:12:29: key-value pairs and attributes should not be mixed (sloglint)
+	slog.Info("msg", "foo", 1, slog.Int("bar", 2)) // want `key-value pairs and attributes should not be mixed`
+	                           ^
+1 issues:
+* sloglint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-sloglint/sloglint.go:12:29: key-value pairs and attributes should not be mixed (sloglint)
+	slog.Info("msg", "foo", 1, slog.Int("bar", 2)) // want `key-value pairs and attributes should not be mixed`
+	                           ^
+1 issues:
+* sloglint: 1

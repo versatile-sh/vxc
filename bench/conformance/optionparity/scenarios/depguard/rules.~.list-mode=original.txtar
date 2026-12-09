@@ -1,0 +1,88 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity depguard
+summary: depguard rules.*.list-mode=original is default
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+          main:
+              allow:
+                  - compress/gzip
+              deny:
+                  - desc: nope
+                    pkg: compress
+              list-mode: original
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-depguard_ignore_file_rules/depguard_ignore_file_rules.go --
+//golangcitest:args -Edepguard
+//golangcitest:config_path testdata/depguard_ignore_file_rules.yml
+//golangcitest:expected_exitcode 0
+package testdata
+
+// NOTE - No lint errors because this file is ignored
+import (
+	"compress/gzip"
+	"log"
+
+	"golang.org/x/tools/go/analysis"
+)
+
+func SpewDebugInfo() {
+	log.Println(gzip.BestCompression)
+	_ = analysis.Analyzer{}
+}
+-- @recorded --
+exit: 1
+up-depguard_ignore_file_rules/depguard_ignore_file_rules.go:8:2: import 'compress/gzip' is not allowed from list 'main': nope (depguard)
+	"compress/gzip"
+	^
+up-depguard_ignore_file_rules/depguard_ignore_file_rules.go:9:2: import 'log' is not allowed from list 'main' (depguard)
+	"log"
+	^
+up-depguard_ignore_file_rules/depguard_ignore_file_rules.go:11:2: import 'golang.org/x/tools/go/analysis' is not allowed from list 'main' (depguard)
+	"golang.org/x/tools/go/analysis"
+	^
+3 issues:
+* depguard: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+          main:
+              allow:
+                  - compress/gzip
+              deny:
+                  - desc: nope
+                    pkg: compress
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-depguard_ignore_file_rules/depguard_ignore_file_rules.go:8:2: import 'compress/gzip' is not allowed from list 'main': nope (depguard)
+	"compress/gzip"
+	^
+up-depguard_ignore_file_rules/depguard_ignore_file_rules.go:9:2: import 'log' is not allowed from list 'main' (depguard)
+	"log"
+	^
+up-depguard_ignore_file_rules/depguard_ignore_file_rules.go:11:2: import 'golang.org/x/tools/go/analysis' is not allowed from list 'main' (depguard)
+	"golang.org/x/tools/go/analysis"
+	^
+3 issues:
+* depguard: 3

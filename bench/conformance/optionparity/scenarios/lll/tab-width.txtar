@@ -1,0 +1,64 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity lll
+summary: lll tab-width is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [lll]
+  settings:
+    lll:
+      tab-width: 4
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-lll/lll.go --
+//golangcitest:args -Elll
+//golangcitest:config_path testdata/lll.yml
+package testdata
+
+import (
+	_ "unsafe"
+)
+
+func Lll() {
+	// want +1 "line is 141 characters"
+	// In my experience, long lines are the lines with comments, not the code. So this is a long comment, a very long comment, yes very long.
+}
+
+//go:generate mockgen -source lll.go -destination a_verylong_generate_mock_my_lll_interface.go --package testdata -self_package github.com/golangci/golangci-lint/test/testdata
+type MyLllInterface interface {
+}
+
+//go:linkname VeryLongNameForTestAndLinkNameFunction github.com/golangci/golangci-lint/test/testdata.VeryLongNameForTestAndLinkedNameFunction
+func VeryLongNameForTestAndLinkNameFunction()
+
+func VeryLongNameForTestAndLinkedNameFunction() {}
+-- @recorded --
+exit: 1
+up-lll/lll.go:11:1: The line is 141 characters long, which exceeds the maximum of 120 characters. (lll)
+	// In my experience, long lines are the lines with comments, not the code. So this is a long comment, a very long comment, yes very long.
+^
+1 issues:
+* lll: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [lll]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-lll/lll.go:11:1: The line is 138 characters long, which exceeds the maximum of 120 characters. (lll)
+	// In my experience, long lines are the lines with comments, not the code. So this is a long comment, a very long comment, yes very long.
+^
+1 issues:
+* lll: 1

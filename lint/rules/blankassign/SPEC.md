@@ -1,6 +1,6 @@
 # blank-assign (golangci-lint `dogsled`): black-box specification (golangci-lint 2.15.0)
 
-The native rule is `blank-assign`, mapped from golangci-lint's `dogsled` (decision 3 of a separate change); this directory is `lint/rules/blankassign/` so the rule lands here. Findings are reported under the rule name `blank-assign`, as `no-init` is for `gochecknoinits`; the golden test renders them with the peer's ` (dogsled)` suffix.
+The native rule is `blank-assign`, mapped from golangci-lint's `dogsled` (decision 3 of #440); this directory is `lint/rules/blankassign/` so the rule lands here. Findings are reported under the rule name `blank-assign`, as `no-init` is for `gochecknoinits`; the golden test renders them with the peer's ` (dogsled)` suffix.
 
 Source of truth: the output of `golangci-lint` 2.15.0 on the fixtures in `testdata/spec/`, plus the linter's public documentation and golangci-lint's reference config. The linter's source code was never opened. Every claim below is either backed by a case (named in backticks) or marked "not observable" or "open".
 
@@ -127,10 +127,10 @@ These shape what a vxc implementation must deliver but are generic to every lint
 ## Open questions
 
 1. End position: golangci-lint 2.15.0 text and JSON expose only the start. Whether the upstream issue carries an end range internally is not observable from the binary.
-2. Negative limits: reproduce `run` (accept, report everything including 0-blank assignments) or `config verify` (reject, exit 3)? The project decides; this spec records both.
+2. Negative limits: reproduce `run` (accept, report everything including 0-blank assignments) or `config verify` (reject, exit 3)? The owner decides; this spec records both.
 3. Loose int decoding (`true` is 1, `""` is 0, `1.9` is 1, int64 overflow wraps): reproduce for drop-in parity or reject as invalid? The goldens record the behaviour; a stricter vxc would be a documented divergence.
 4. Naming: decided, native `blank-assign` mapped from `dogsled` (see the top of this file).
-5. A `//nolint` directive on the last line of a multi-line statement does not silence it; that is golangci-lint's nolint processor, owned by `kit/nolint/`, not by this rule.
+5. A `//nolint` directive on the last line of a multi-line statement does not silence it; that is golangci-lint's nolint processor, owned by `kit/nolint/` (#335), not by this rule.
 6. Not covered: cgo files (excluded by brief), `go:generate`-driven files, `GOFLAGS`/`GOOS` cross targets beyond `os_windows.go` on linux, `--fix`, `--new*` flags, `severity` rules, `uniq-by-line: true`.
 
 ## Consistency test

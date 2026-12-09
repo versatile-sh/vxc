@@ -1,0 +1,51 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gosmopolitan
+summary: gosmopolitan allow-time-local is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+  settings:
+    gosmopolitan:
+      allow-time-local: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-gosmopolitan_allow_time_local/gosmopolitan_allow_time_local.go --
+//golangcitest:args -Egosmopolitan
+//golangcitest:config_path testdata/gosmopolitan_allow_time_local.yml
+//golangcitest:expected_exitcode 0
+package testdata
+
+import (
+	"time"
+)
+
+func main() {
+	_ = time.Local
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-gosmopolitan_allow_time_local/gosmopolitan_allow_time_local.go:11:11: usage of time.Local (gosmopolitan)
+	_ = time.Local
+	         ^
+1 issues:
+* gosmopolitan: 1

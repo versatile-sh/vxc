@@ -1,0 +1,66 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity tagliatelle
+summary: tagliatelle case.extended-rules.*.case=snake is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          extended-rules:
+              json:
+                  case: snake
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-tagliatelle_initialism_overrides/tagliatelle_initialism_overrides.go --
+//golangcitest:args -Etagliatelle
+//golangcitest:config_path testdata/tagliatelle_initialism_overrides.yml
+package testdata
+
+type Foo struct {
+	UserAMQP   string `json:"useAmqp"` // want `json\(camel\): got 'useAmqp' want 'useAMQP'`
+	FooLHS     string `json:"fooLhs"`
+	FooRHS     string `json:"fooRhs"`     // want `json\(camel\): got 'fooRhs' want 'fooRHS'`
+	SomeAWSKey string `json:"someAwsKey"` // want `json\(camel\): got 'someAwsKey' want 'someAWSKey'`
+}
+-- @recorded --
+exit: 1
+up-tagliatelle_initialism_overrides/tagliatelle_initialism_overrides.go:6:20: json(snake): got 'useAmqp' want 'use_amqp' (tagliatelle)
+	UserAMQP   string `json:"useAmqp"` // want `json\(camel\): got 'useAmqp' want 'useAMQP'`
+	                  ^
+up-tagliatelle_initialism_overrides/tagliatelle_initialism_overrides.go:7:20: json(snake): got 'fooLhs' want 'foo_lhs' (tagliatelle)
+	FooLHS     string `json:"fooLhs"`
+	                  ^
+up-tagliatelle_initialism_overrides/tagliatelle_initialism_overrides.go:8:20: json(snake): got 'fooRhs' want 'foo_rhs' (tagliatelle)
+	FooRHS     string `json:"fooRhs"`     // want `json\(camel\): got 'fooRhs' want 'fooRHS'`
+	                  ^
+up-tagliatelle_initialism_overrides/tagliatelle_initialism_overrides.go:9:20: json(snake): got 'someAwsKey' want 'some_aws_key' (tagliatelle)
+	SomeAWSKey string `json:"someAwsKey"` // want `json\(camel\): got 'someAwsKey' want 'someAWSKey'`
+	                  ^
+4 issues:
+* tagliatelle: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          extended-rules:
+              json: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
@@ -48,9 +49,9 @@ func TestGeneratedModesMatchGolangciLint(t *testing.T) {
 				}
 				files[name] = string(b)
 			}
-			write(t, dir, files)
+			vxlinttest.Write(t, dir, files)
 			var out, errOut bytes.Buffer
-			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", "-delegate=false", dir}, &out, &errOut); failed(err) {
+			if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", "-delegate=false", dir}, &out, &errOut); vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut.String())
 			}
 			recorded, err := os.ReadFile(filepath.Join("testdata", "generated", "golangci-"+mode+".txt"))
@@ -81,7 +82,7 @@ func TestARunWithFindingsOnlyInGeneratedFilesPasses(t *testing.T) {
 			}
 			files[n] = string(b)
 		}
-		write(t, dir, files)
+		vxlinttest.Write(t, dir, files)
 		var out, errOut bytes.Buffer
 		if err := (app.Tool{Host: typedhost.Host{}}).Lint([]string{"-format", "text", "-no-cache", "-delegate=false", dir}, &out, &errOut); err != nil || out.Len() > 0 {
 			t.Errorf("%s: err %v, output %q, want exit 0 and no finding", mode, err, out.String())

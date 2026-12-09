@@ -1,0 +1,63 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity errcheck
+summary: errcheck disable-default-exclusions is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+  settings:
+    errcheck:
+      disable-default-exclusions: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-errcheck_ignore_default/errcheck_ignore_default.go --
+//golangcitest:args -Eerrcheck
+//golangcitest:config_path testdata/errcheck_ignore_default.yml
+package testdata
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"os"
+)
+
+func TestErrcheckIgnoreHashWriteByDefault() []byte {
+	h := sha256.New()
+	h.Write([]byte("food"))
+	return h.Sum(nil)
+}
+
+func TestErrcheckIgnoreFmtByDefault(s string) int {
+	n, _ := fmt.Println(s)
+	return n
+}
+
+func TestErrcheckNoIgnoreOs() {
+	_, _ = os.Open("f.txt") // want "Error return value of `os.Open` is not checked"
+}
+-- @recorded --
+exit: 1
+up-errcheck_ignore_default/errcheck_ignore_default.go:13:9: Error return value of `h.Write` is not checked (errcheck)
+	h.Write([]byte("food"))
+	       ^
+1 issues:
+* errcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

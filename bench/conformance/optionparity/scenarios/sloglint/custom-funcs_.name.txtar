@@ -1,0 +1,264 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint custom-funcs[].name is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      custom-funcs:
+          - args-pos: 1
+            msg-pos: 0
+            name: example.com/m/x-log.Info
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-sloglint/sloglint.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+package testdata
+
+import "log/slog"
+
+func test() {
+	slog.Info("msg", "foo", 1, "bar", 2)
+	slog.Info("msg", slog.Int("foo", 1), slog.Int("bar", 2))
+
+	slog.Info("msg", "foo", 1, slog.Int("bar", 2)) // want `key-value pairs and attributes should not be mixed`
+}
+-- up-sloglint_args_on_sep_lines/sloglint_args_on_sep_lines.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_args_on_sep_lines.yml
+package testdata
+
+import "log/slog"
+
+func test() {
+	slog.Info("msg", "foo", 1)
+	slog.Info("msg",
+		"foo", 1,
+		"bar", 2,
+	)
+
+	slog.Info("msg", "foo", 1, "bar", 2) // want `arguments should be put on separate lines`
+}
+-- up-sloglint_attr_only/sloglint_attr_only.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_attr_only.yml
+package testdata
+
+import "log/slog"
+
+func test() {
+	slog.Info("msg", slog.Int("foo", 1), slog.Int("bar", 2))
+
+	slog.Info("msg", "foo", 1, "bar", 2) // want `key-value pairs should not be used`
+}
+-- up-sloglint_context_only/sloglint_context_only.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_context_only.yml
+package testdata
+
+import (
+	"context"
+	"log/slog"
+)
+
+func test() {
+	slog.InfoContext(context.Background(), "msg")
+
+	slog.Info("msg") // want `InfoContext should be used instead`
+}
+-- up-sloglint_forbidden_keys/sloglint_forbidden_keys.go --
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_forbidden_keys.yml
+package testdata
+
+import "log/slog"
+
+const (
+	snakeKey = "foo_bar"
+)
+
+func tests() {
+	slog.Info("msg")
+	slog.Info("msg", "foo-bar", 1)
+	slog.Info("msg", "foo_bar", 1)           // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", snakeKey, 1)            // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Int("foo_bar", 1)) // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Int(snakeKey, 1))  // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{})
+	slog.Info("msg", slog.Attr{"foo_bar", slog.IntValue(1)})             // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{snakeKey, slog.IntValue(1)})              // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{Key: "foo_bar"})                          // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{Key: snakeKey})                           // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{Key: "foo_bar", Value: slog.IntValue(1)}) // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{Key: snakeKey, Value: slog.IntValue(1)})  // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{Value: slog.IntValue(1), Key: "foo_bar"}) // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{Value: slog.IntValue(1), Key: snakeKey})  // want `the "foo_bar" key is forbidden and should not be used`
+	slog.Info("msg", slog.Attr{Value: slog.IntValue(1), Key: `foo_bar`}) // want `the "foo_bar" key is forbidden and should not be used`
+}
+-- up-sloglint_key_naming_case/sloglint_key_naming_case.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_key_naming_case.yml
+package testdata
+
+import "log/slog"
+
+const (
+	snakeKey = "foo_bar"
+	kebabKey = "foo-bar"
+)
+
+func test() {
+	slog.Info("msg", "foo_bar", 1)
+	slog.Info("msg", snakeKey, 1)
+	slog.Info("msg", slog.Int("foo_bar", 1))
+	slog.Info("msg", slog.Int(snakeKey, 1))
+
+	slog.Info("msg", "foo-bar", 1)           // want `keys should be written in snake_case`
+	slog.Info("msg", kebabKey, 1)            // want `keys should be written in snake_case`
+	slog.Info("msg", slog.Int("foo-bar", 1)) // want `keys should be written in snake_case`
+	slog.Info("msg", slog.Int(kebabKey, 1))  // want `keys should be written in snake_case`
+}
+-- up-sloglint_kv_only/sloglint_kv_only.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_kv_only.yml
+package testdata
+
+import "log/slog"
+
+func test() {
+	slog.Info("msg", "foo", 1, "bar", 2)
+
+	slog.Info("msg", slog.Int("foo", 1), slog.Int("bar", 2)) // want `attributes should not be used`
+}
+-- up-sloglint_no_raw_keys/sloglint_no_raw_keys.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_no_raw_keys.yml
+package testdata
+
+import "log/slog"
+
+const foo = "foo"
+
+func test() {
+	slog.Info("msg", foo, 1)
+	slog.Info("msg", "foo", 1)           // want `the "foo" key should be a constant`
+	slog.Info("msg", slog.Int("foo", 1)) // want `the "foo" key should be a constant`
+}
+-- up-sloglint_static_msg/sloglint_static_msg.go --
+//go:build go1.21
+
+//golangcitest:args -Esloglint
+//golangcitest:config_path testdata/sloglint_static_msg.yml
+package testdata
+
+import (
+	"log/slog"
+)
+
+func test() {
+	slog.Info("msg")
+
+	const msg1 = "msg"
+	slog.Info(msg1)
+
+	msg2 := "msg"
+	slog.Info(msg2) // want `message should be a string literal or a constant`
+}
+-- x-capital/capital.go --
+package capital
+
+import "log/slog"
+
+func F() {
+	slog.Info("Msg")
+}
+-- x-custom/custom.go --
+package custom
+
+import (
+	"log/slog"
+
+	"example.com/m/x-log"
+)
+
+func F() {
+	log.Info("msg", "k", 1, slog.Int("j", 2))
+}
+-- x-custommsg/custommsg.go --
+package custommsg
+
+import "example.com/m/x-log"
+
+func F() {
+	log.Info("Msg", "k", 1)
+}
+-- x-log/log.go --
+package log
+
+func Info(msg string, args ...any) {}
+-- x-scope/scope.go --
+package scope
+
+import (
+	"context"
+	"log/slog"
+)
+
+func F(ctx context.Context) {
+	slog.Info("msg")
+	_ = ctx
+}
+-- @recorded --
+exit: 1
+up-sloglint/sloglint.go:12:29: key-value pairs and attributes should not be mixed (sloglint)
+	slog.Info("msg", "foo", 1, slog.Int("bar", 2)) // want `key-value pairs and attributes should not be mixed`
+	                           ^
+x-custom/custom.go:10:26: key-value pairs and attributes should not be mixed (sloglint)
+	log.Info("msg", "k", 1, slog.Int("j", 2))
+	                        ^
+2 issues:
+* sloglint: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      custom-funcs:
+          - args-pos: 1
+            msg-pos: 0
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-sloglint/sloglint.go:12:29: key-value pairs and attributes should not be mixed (sloglint)
+	slog.Info("msg", "foo", 1, slog.Int("bar", 2)) // want `key-value pairs and attributes should not be mixed`
+	                           ^
+1 issues:
+* sloglint: 1

@@ -28,6 +28,7 @@ import (
 	"github.com/versatile-sh/vxc/test/cover"
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/resultcache"
+	"github.com/versatile-sh/vxc/test/spans"
 	"github.com/versatile-sh/vxc/test/spawntrace"
 	"github.com/versatile-sh/vxc/test/trace"
 )
@@ -54,11 +55,11 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 	}
-	store := o.results()
+	store := o.results(ctx)
 	keys, links := resultKeys(rf, ld, pkgs)
 	spawners := resultcache.Spawners(ld.res.Packages)
 	spawns, sp := treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
-	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
+	pr := &printer{ctx: ctx, w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
 	var wg sync.WaitGroup
@@ -67,8 +68,11 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		if k, ok := keys[p.ImportPath]; ok && !rf.fresh && !spawns[p.ImportPath] && o.runs[p.ImportPath] == "" {
 			wg.Go(func() {
 				slots <- struct{}{}
+				cctx, csp := spans.Start(ctx, "cache", p.ImportPath)
 				tk, traced := sp.keys[p.ImportPath]
-				found[i] = traced && hit(store, tk, p, rf, &hits[i]) || hit(store, k, p, rf, &hits[i])
+				found[i] = traced && hit(cctx, store, tk, p, rf, &hits[i]) || hit(cctx, store, k, p, rf, &hits[i])
+				csp.Str("result", lookupResult(found[i]))
+				csp.End()
 				<-slots
 			})
 		}
@@ -112,6 +116,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 }
 
 type printer struct {
+	ctx    context.Context
 	mu     sync.Mutex
 	w      io.Writer
 	rf     goFlags
@@ -129,7 +134,9 @@ func (p *printer) done(i int, r outcome) {
 	for ; p.next < len(p.outs) && p.ready[p.next]; p.next++ {
 		if r := p.outs[p.next]; r.summary != "" {
 			p.failed = p.failed || r.failed
+			_, sp := spans.Start(p.ctx, "report", p.pkgs[p.next].ImportPath)
 			report(p.w, r, p.rf)
+			sp.End()
 		}
 	}
 }
@@ -146,7 +153,9 @@ func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache
 	if len(spawns) == 0 {
 		return spawns, sp
 	}
-	tree, err := gitdiff.Snapshot(ctx, dir)
+	gctx, gsp := spans.Start(ctx, "git", "snapshot")
+	tree, err := gitdiff.Snapshot(gctx, dir)
+	gsp.End()
 	if err != nil {
 		return spawns, sp
 	}
@@ -211,9 +220,16 @@ func testMains(all, selected []*load.Package) []*load.Package {
 	return out
 }
 
-func hit(store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, out *outcome) bool {
+func lookupResult(found bool) string {
+	if found {
+		return "hit"
+	}
+	return "miss"
+}
+
+func hit(ctx context.Context, store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, out *outcome) bool {
 	full := rf.json || rf.verbose
-	r, err := store.Get(k, full)
+	r, err := withSpans(ctx, store).Get(k, full)
 	if err != nil {
 		return false
 	}
@@ -265,6 +281,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 	ready := make(chan int, len(missed))
 	at := map[*load.Package]int{}
 	var link []*load.Package
+	_, ksp := spans.Start(ctx, "link", "kept")
 	for i, p := range missed {
 		b := filepath.Join(bins, "kept", strconv.Itoa(i), execName(p.ImportPath)+".test")
 		if k, ok := links[p.ImportPath]; ok && kept.take(p.ImportPath, k, b) {
@@ -276,6 +293,8 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		at[p] = i
 		link = append(link, p)
 	}
+	ksp.Int("kept", int64(len(missed)-len(link)))
+	ksp.End()
 	slices.SortStableFunc(link, func(a, b *load.Package) int {
 		x, _ := book.Get(a.ImportPath)
 		y, _ := book.Get(b.ImportPath)
@@ -313,7 +332,11 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 						}
 					})
 				}
-				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch)
+				bctx, bsp := spans.Start(ctx, "build", "batch")
+				bsp.Int("batch", int64(n))
+				bsp.Int("packages", int64(len(batch)))
+				batchErr, runErr := compileTests(bctx, dir, o, rf, ldflags, dst, batch)
+				bsp.End()
 				stop()
 				var rest []*load.Package
 				for name, p := range names {
@@ -357,21 +380,22 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		p := missed[i]
 		prf, ks, psp := rf, keys, sp
 		k, linked := links[p.ImportPath]
+		static := spawners[p.ImportPath] && anchored().inert(bin[i])
 		candidate := spawners[p.ImportPath] && linked
-		inert := candidate && (kept.inert(p.ImportPath, k) || anchored().inert(bin[i]))
+		inert := candidate && (kept.inert(p.ImportPath, k) || static)
 		var alt cache.Key
 		switch {
 		case inert:
-			ks, psp = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}, tracing{roots: sp.roots}
+			ks, psp = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}, tracing{roots: sp.roots, quietOnly: !static}
 		case candidate:
 			alt = resultcache.ArgsKey(k, rf.test)
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		default:
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		}
-		r := runOne(ctx, conv, store, book, o.tr, ks, recs, psp, alt, p, bin[i], prf, stderr)
+		r := runOne(ctx, conv, store, book, o.tr, ks, recs, psp, alt, !spawners[p.ImportPath] || static, p, bin[i], prf, stderr)
 		if linked {
-			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (inert || r.quiet)); err != nil {
+			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (static || r.quiet)); err != nil {
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
 			}
 		}
@@ -389,7 +413,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 	var stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stderr, cmd.Env = dir, &stderr, append(os.Environ(), o.cacheProgEnv()...)
-	err := proc.Run(cmd)
+	err := spans.Run(ctx, cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Go)
 	return strings.TrimSpace(stderr.String()), err
 }
@@ -399,7 +423,7 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-func runOne(ctx context.Context, conv func() (string, error), store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
+func runOne(ctx context.Context, conv func() (string, error), store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, cutoff bool, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
 	key, keyed := keys[p.ImportPath]
 	if run, narrowed := rf.runs[p.ImportPath]; narrowed {
 		rf.test = append(slices.Clone(rf.test), "-test.run="+run)
@@ -407,14 +431,27 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}
 	rec, sourced := recs[p.ImportPath]
 	sourced = sourced && keyed
-	if !keyed && !rf.fresh {
+	var linkedKey cache.Key
+	if !rf.fresh && (!keyed || cutoff) {
 		k, err := resultcache.BinaryKey(bin, rf.test)
-		key, keyed = k, err == nil
 		var cached outcome
-		if keyed && hit(store, key, p, rf, &cached) {
+		if err == nil && hit(ctx, store, k, p, rf, &cached) {
+			if keyed {
+				if err := promote(store, k, key); err != nil {
+					fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
+				}
+			}
 			return cached
 		}
+		switch {
+		case err == nil && !keyed:
+			key, keyed = k, true
+		case err == nil:
+			linkedKey = k
+		}
 	}
+	ctx, tsp := spans.Start(ctx, "test", p.ImportPath)
+	defer tsp.End()
 	logf := bin + ".log"
 	convPath, err := conv()
 	if err != nil {
@@ -451,10 +488,12 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	var spawned spawntrace.Trace
 	traced := false
 	var quiet bool
-	plain := observe(&quiet)
+	plain := observe(ctx, &quiet)
 	run := plain
 	if canTrace {
 		run = func(c *exec.Cmd) error {
+			path, args := c.Path, c.Args
+			m := spans.Begin(ctx)
 			t, err := spawntrace.RunObserved(c, sp.roots, func(pid int) {
 				if n, ok := waitedChildren(pid); ok {
 					quiet = n == 0
@@ -463,6 +502,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 			if errors.Is(err, spawntrace.ErrUnsupported) {
 				return errUntraced
 			}
+			m.DoneAs(path, args, c.ProcessState, err)
 			spawned, traced = t, true
 			return err
 		}
@@ -473,7 +513,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	for {
 		out.Reset()
 		start = time.Now()
-		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
+		cmd, runErr = converted(ctx, exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
 		if runErr == nil || !traced || spawned.Complete {
 			break
 		}
@@ -489,12 +529,18 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		tr.Add(trace.Test, p.ImportPath, elapsed, cpuSeconds(cmd.ProcessState), false)
 		tr.Span(trace.Test, p.ImportPath, start, start.Add(time.Duration(elapsed*float64(time.Second))))
 	}
+	_, dsp := spans.Start(ctx, "decode", p.ImportPath)
 	recordTests(book, tr, p.ImportPath, events(out.Bytes()))
 	stream := out.Bytes()
 	if runErr != nil {
 		stream = dropPass(stream)
 	}
 	output := append(stream, finishJSON(stream, p.ImportPath, runErr != nil, elapsed)...)
+	dsp.Int("bytes", int64(len(output)))
+	dsp.End()
+	wctx, wsp := spans.Start(ctx, "cache", "write")
+	defer wsp.End()
+	store = withSpans(wctx, store)
 	ins, logged := readLog(store, logf, p)
 	if sourced && logged {
 		if err := store.Record(rec, ins); err != nil {
@@ -511,7 +557,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	stored := false
 	note := noRun(output)
 	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
-	if keyed && logged && !rf.fresh {
+	if keyed && logged && !rf.fresh && (quiet || !sp.quietOnly) {
 		k, in := key, ins
 		if traced && spawned.Complete {
 			k, in = tk, tracedInputs(store, ins, spawned, sp.roots, os.Environ())
@@ -521,6 +567,11 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
 		stored = err == nil
+		if linkedKey != (cache.Key{}) {
+			if err := store.Put(linkedKey, in, result); err != nil {
+				fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
+			}
+		}
 	}
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
 		if err := store.Put(alt, ins, result); err != nil {
@@ -532,12 +583,26 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 
 var errUntraced = errors.New("spawn tracing unavailable")
 
-var plainRun = observe(nil)
+func promote(store resultcache.Results, from, to cache.Key) error {
+	ins, ok := store.Inputs(from)
+	if !ok {
+		return nil
+	}
+	r, err := store.Get(from, true)
+	if err != nil {
+		return err
+	}
+	return store.Put(to, ins, r)
+}
 
-func observe(quiet *bool) func(*exec.Cmd) error {
+var plainRun = observe(context.Background(), nil)
+
+func observe(ctx context.Context, quiet *bool) func(*exec.Cmd) error {
 	return func(cmd *exec.Cmd) error {
+		m := spans.Begin(ctx)
 		release, err := proc.Start(cmd)
 		if err != nil {
+			m.Done(cmd, err)
 			return err
 		}
 		if n, ok := waitedChildren(cmd.Process.Pid); ok && quiet != nil {
@@ -545,17 +610,20 @@ func observe(quiet *bool) func(*exec.Cmd) error {
 		}
 		err = cmd.Wait()
 		release()
+		m.Done(cmd, err)
 		return err
 	}
 }
 
-func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
+func converted(ctx context.Context, conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
 	in, err := conv.StdinPipe()
 	if err != nil {
 		return nil, err
 	}
 	conv.Stdout, conv.Stderr = out, out
+	m := spans.Begin(ctx)
 	if err := conv.Start(); err != nil {
+		m.Done(conv, err)
 		return nil, err
 	}
 	t := &tail{w: in}
@@ -588,7 +656,9 @@ func converted(conv *exec.Cmd, newCmd func() *exec.Cmd, pkg string, out *bytes.B
 		fmt.Fprintf(in, "ok  \t%s\t%.3fs%s\n", pkg, time.Since(start).Seconds(), t.norun())
 	}
 	in.Close()
-	if err := conv.Wait(); err != nil && runErr == nil {
+	err = conv.Wait()
+	m.Done(conv, err)
+	if err != nil && runErr == nil {
 		return cmd, err
 	}
 	return cmd, runErr

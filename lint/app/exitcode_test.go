@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 func peerExitCodes(t *testing.T) [][2]string {
@@ -46,7 +47,7 @@ func TestIssuesExitCodeExitsAsGolangciLint(t *testing.T) {
 			if err := os.Remove(filepath.Join(dir, ".vxlint.yml")); err != nil {
 				t.Fatal(err)
 			}
-			write(t, dir, map[string]string{
+			vxlinttest.Write(t, dir, map[string]string{
 				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: " + row[0] + "\n",
 				"init.go":       "package m\n\nfunc init() {}\n",
 			})
@@ -59,7 +60,7 @@ func TestIssuesExitCodeExitsAsGolangciLint(t *testing.T) {
 
 func TestIssuesExitCodeLeavesACleanRunAtZero(t *testing.T) {
 	dir := module(t)
-	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: 5\n"})
+	vxlinttest.Write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nrun:\n  issues-exit-code: 5\n"})
 	if got := mainIn(dir); got != 0 {
 		t.Fatalf("exit status %d, want 0", got)
 	}
@@ -67,7 +68,7 @@ func TestIssuesExitCodeLeavesACleanRunAtZero(t *testing.T) {
 
 func TestIssuesExitCodeHoldsWithoutTheDelegate(t *testing.T) {
 	dir := module(t)
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, dogsled]\nrun:\n  issues-exit-code: 5\n",
 		"init.go":       "package m\n\nfunc init() {}\n",
 	})
@@ -81,7 +82,7 @@ func TestIssuesExitCodeWithADelegatedLinterWithFindings(t *testing.T) {
 		t.Skip("golangci-lint is not installed")
 	}
 	dir := module(t)
-	write(t, dir, map[string]string{
+	vxlinttest.Write(t, dir, map[string]string{
 		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, dogsled]\nrun:\n  issues-exit-code: 5\n",
 		"init.go":       "package m\n\nfunc init() {}\n",
 		"blank.go":      "package m\n\nfunc four() (int, int, int, int) { return 1, 2, 3, 4 }\n\nfunc Blank() int { _, _, _, x := four(); return x }\n",

@@ -26,7 +26,13 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
   "guide/linter/configuration": [
     ["up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root.", "up to the module root and vxfmt from the current directory up to the filesystem root."],
     ["test:\n  granularity: test\n  vet: auto\n  ignore: [docs/**, '*.md']\n", ""],
-  ],  "contribute/index": [],
+  ],  "contribute/index": [
+    ["It builds `vxfmt`, `vxlint` and `vxtest` from the checkout", "It builds `vxfmt` and `vxlint` from the checkout"],
+    ["), `vxlint` on every module and `vxtest --all` for the race tests (the full suite, no selection). It also runs", ") and `vxlint` on every module. It also runs"],
+    ["for 10 minutes each (vxtest has no fuzz target).", "for 10 minutes each."],
+    ["`vxlint`, `vxfmt` and `vxtest`, reads each module's", "`vxlint` and `vxfmt`, reads each module's"],
+    ["says what a vxfmt, vxlint or vxtest flag does is a row of `TestDocClaims` in `fmt/app`, `lint/app` or `test/app`:", "says what a vxfmt or vxlint flag does is a row of `TestDocClaims` in `fmt/app` or `lint/app`:"],
+  ],
   "guide/benchmarks": [
     ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
     ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
@@ -42,7 +48,7 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
     ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
     ["The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship", "The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass"],
     ["its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.", "its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md."],
-    ["shown), and vxtest's as its own process against the go command, test binaries excluded (design decisions I1 and I6, 2026-11-22).", "shown; design decisions I1, 2026-11-22)."],
+    ["shown), and vxtest's as its own process against the go command, test binaries excluded (owner decisions I1 and I6, 2026-11-22).", "shown; owner decision I1, 2026-11-22)."],
   ],
 };
 

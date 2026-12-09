@@ -27,7 +27,7 @@ Reporta toda linha mais longa que line-length caracteres, cada runa contando uma
 
 ## Por quê
 
-Uma linha que não cabe no editor ou na tela de revisão é lida aos pedaços: o fim de uma condição, um segundo argumento ou um comentário no fim saem da tela. Um máximo mantém cada linha legível de uma vez.
+Uma linha que não cabe no editor ou no painel de revisão é lida aos pedaços: o fim de uma condição, um segundo argumento ou um comentário no fim saem da tela. Um máximo mantém cada linha legível de uma vez.
 
 A regra reporta o que o `lll` do golangci-lint reporta, com o mesmo texto. O comprimento é contado em runas, não em bytes ou colunas de tela: uma letra acentuada, um caractere CJK e um emoji contam um cada, e cada tab conta `tab-width` onde quer que esteja na linha. Um CR antes do line feed não conta; espaços no fim e um byte-order mark contam. Comentários, strings e código contam igual, exceto uma linha que começa com `//go:` ou `import` na coluna 1 (`//go:generate`, `import "x"`, `importantNote`: um prefixo simples, não uma palavra-chave), que nunca é reportada, e as linhas de um bloco de import (uma linha que começa com `import` e termina com `(`, até uma linha que seja exatamente `)`). Os dois prefixos são testados depois de expandir as tabs para `tab-width`, então com `tab-width: 0` uma tab no início desaparece. Arquivos gerados são pulados. Arquivos `_test.go` são verificados.
 

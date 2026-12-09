@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
@@ -283,7 +284,7 @@ func TestGolangciExclusionRuleErrorsMatchTheirPeer(t *testing.T) {
 
 func TestConfigOfUnknownTypeExits3AsGolangciLintDoes(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "a.go": "package m\n", "c.txt": "version: \"2\"\n"})
+	vxlinttest.Write(t, dir, map[string]string{"go.mod": "module m\n\ngo 1.24\n", "a.go": "package m\n", "c.txt": "version: \"2\"\n"})
 	var errOut strings.Builder
 	got := app.Tool{}.Main("vxlint", []string{"-config", filepath.Join(dir, "c.txt"), dir}, &strings.Builder{}, &errOut)
 	if got != 3 || !strings.Contains(errOut.String(), `Unsupported Config Type "txt"`) {

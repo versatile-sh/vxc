@@ -3,6 +3,7 @@ package app_test
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -10,9 +11,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/test/app"
 )
+
+const runDeadline = 3 * time.Minute
 
 var module = map[string]string{
 	"go.mod":         "module example.com/m\n\ngo 1.22\n",
@@ -74,7 +78,12 @@ func repo(t *testing.T) string {
 func run(t *testing.T, dir string, args ...string) (int, string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code := app.Test(t.Context(), dir, args, &out, &errOut)
+	ctx, stop := context.WithTimeout(t.Context(), runDeadline)
+	defer stop()
+	code := app.Test(ctx, dir, args, &out, &errOut)
+	if ctx.Err() != nil && t.Context().Err() == nil {
+		t.Fatalf("vxtest did not finish within %v: code %d out %q err %q", runDeadline, code, out.String(), errOut.String())
+	}
 	return code, out.String(), errOut.String()
 }
 

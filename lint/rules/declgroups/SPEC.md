@@ -1,12 +1,12 @@
 # declgroups: black-box specification of golangci-lint 2.15.0's `grouper`
 
-Issue a separate change (task `gpl-grouper-spec`). The peer is the `grouper` linter ("Analyze expression groups", `github.com/leonklingele/grouper` v1.1.2, GPL-3.0) as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading golangci-lint's documentation (`.golangci.reference.yml`, the JSON schema) and the linter's README. The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
+Issue #431 (task `gpl-grouper-spec`). The peer is the `grouper` linter ("Analyze expression groups", `github.com/leonklingele/grouper` v1.1.2, GPL-3.0) as golangci-lint 2.15.0 runs it. Everything here was observed by running the `golangci-lint` 2.15.0 binary on fixtures of our own and by reading golangci-lint's documentation (`.golangci.reference.yml`, the JSON schema) and the linter's README. The linter's source code was never opened. A reimplementation (vxc is MIT) works from this file and from the fixtures in `testdata/spec/`.
 
 vxc has no native `grouper` under `lint/rules/`; `docs/linters-coverage.md` lists it as `missing`. "vxc today" compares the peer with what `vxlint` does at origin/main (2cda5089).
 
 ## Fixtures
 
-`testdata/spec/<NN-case>/` holds one run of golangci-lint each, in the layout of the `lll` spec:
+`testdata/spec/<NN-case>/` holds one run of golangci-lint each, in the layout of the `lll` spec (#455):
 
 | File | Meaning |
 | --- | --- |
@@ -182,17 +182,17 @@ Delegated: vxlint runs golangci-lint for `grouper` and reprints its findings. Co
 - Whether the move of a related line in another file is done by `grouper` or by golangci-lint's conversion of related information (seen only through `grouper` here).
 - Windows paths were not run (Linux only).
 
-## Open decisions
+## Decisions for the owner
 
 - Whether the rewrite reproduces ties exactly (only possible by reproducing the peer's unstable sort) or defines a stable order (single issue before related lines) and accepts a difference from 13 issues on.
 - Whether related lines stay separate issues (peer) or become related positions of one finding in vxc's model, which changes `//nolint`, exclusions and the limits.
 
 ## Native implementation
 
-The rule is `decl-groups` (`lint/rules/declgroups/declgroups.go`), off unless a config or `-rules` turns it on; `linters.settings.grouper` maps to `options.decl-groups`, and `//nolint:grouper` names it. `lint/app/declgroups_golden_test.go` runs vxlint on every case and compares its findings with `expected.txt`: for 36 of 39 the findings (file, line, column, message and order) and the exit code are the same. The test renders vxlint's JSON output into the peer's text shape (no column when it is 0, a ` (grouper)` suffix), so it does not compare vxlint's own text format, which differs from the peer's (a `:0` column, no linter suffix; a separate change, a separate change). The other three, each listed in that test with its reason:
+The rule is `decl-groups` (`lint/rules/declgroups/declgroups.go`), off unless a config or `-rules` turns it on; `linters.settings.grouper` maps to `options.decl-groups`, and `//nolint:grouper` names it. `lint/app/declgroups_golden_test.go` runs vxlint on every case and compares its findings with `expected.txt`: for 36 of 39 the findings (file, line, column, message and order) and the exit code are the same. The test renders vxlint's JSON output into the peer's text shape (no column when it is 0, a ` (grouper)` suffix), so it does not compare vxlint's own text format, which differs from the peer's (a `:0` column, no linter suffix; #534, #533). The other three, each listed in that test with its reason:
 
 | Cases | Difference | Tracked |
 | --- | --- | --- |
 | 12, 14, 22 | The order of findings at one position from 13 findings in a run: the peer's sort is unstable there, vxlint keeps the main finding first. The test checks that the findings are otherwise identical | by design, no issue |
 
-The text of a related finding is the peer's, `grouper(related information): found here`; vxlint's sort puts a related finding right after its main finding at one position (`port.Finding.IsRelated`, a separate change), so the small runs match. A related finding whose `//line` file differs from its main finding's is reported at the main finding's position, as in case 22; a `/*line` directive is not read. The two open questions above stay open: the move is observed through `grouper` only, and Windows paths were not run.
+The text of a related finding is the peer's, `grouper(related information): found here`; vxlint's sort puts a related finding right after its main finding at one position (`port.Finding.IsRelated`, #479), so the small runs match. A related finding whose `//line` file differs from its main finding's is reported at the main finding's position, as in case 22; a `/*line` directive is not read. The two open questions above stay open: the move is observed through `grouper` only, and Windows paths were not run.

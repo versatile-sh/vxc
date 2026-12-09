@@ -2,6 +2,8 @@ package app_test
 
 import (
 	"testing"
+
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 )
 
 // TestV1ExcludeRuleCaseMatchesGolangciLint runs a v1 .golangci.yml on a module whose init function golangci-lint 1.64.8
@@ -24,9 +26,9 @@ func TestV1ExcludeRuleCaseMatchesGolangciLint(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			write(t, dir, map[string]string{"go.mod": module, "a.go": src, ".golangci.yml": head + tc.issues})
+			vxlinttest.Write(t, dir, map[string]string{"go.mod": module, "a.go": src, ".golangci.yml": head + tc.issues})
 			_, errOut, err := lintIn(dir, "-no-cache", "-delegate=false")
-			if failed(err) {
+			if vxlinttest.Failed(err) {
 				t.Fatalf("%v: %s", err, errOut)
 			}
 			if found(err) != tc.found {

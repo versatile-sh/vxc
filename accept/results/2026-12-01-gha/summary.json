@@ -6490,7 +6490,7 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -6504,13 +6504,13 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -6596,7 +6596,7 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
@@ -6610,13 +6610,13 @@
             "rule": "newexpr",
             "message": "newexpr: call of Ptr(x) can be simplified to new(x)"
           },
-          "detail": "would be extra-finding: open single-repository cause tracked separately: vxlint reports newexpr, golangci-lint does not",
+          "detail": "would be extra-finding: open single-repository cause tracked in #1155: vxlint reports newexpr, golangci-lint does not",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         },
         {
           "class": "known",
           "side": "both",
-          "detail": "would be exit-code: open single-repository cause tracked separately: the lint exit follows from the finding it tracks",
+          "detail": "would be exit-code: open single-repository cause tracked in #1155: the lint exit follows from the finding it tracks",
           "known": "https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md#acceptance-small-causes"
         }
       ],
@@ -11593,7 +11593,7 @@
     {
       "id": "typecheck-unloadable",
       "title": "a package does not load at the pinned commit (embed pattern of a build output, cgo header, generated package missing): golangci-lint reports a typecheck finding, vxlint none or another one",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1083",
       "repos": 2,
       "differences": 6,
       "pathRepos": {
@@ -11608,7 +11608,7 @@
     {
       "id": "migrate-not-ported",
       "title": "vxc migrate drops linters it cannot port (no delegation from vxc.yml), so their findings are missing",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1034",
       "repos": 1,
       "differences": 1845,
       "pathRepos": {
@@ -11661,7 +11661,7 @@
     {
       "id": "base-fails",
       "title": "golangci-lint itself fails on the tree (typecheck of generated sources that are not built): the base side failed, so the comparison cannot be identical",
-      "issue": "a separate change",
+      "issue": "https://github.com/versatile-sh/vxc/issues/1061",
       "repos": 1,
       "differences": 2,
       "pathRepos": {

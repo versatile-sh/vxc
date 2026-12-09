@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/internal/vxlinttest"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
@@ -115,7 +116,7 @@ func TestExitStatusMatchesGolangciLint(t *testing.T) {
 				t.Fatalf("want %d, golangci-lint 2.15.0 exits %d: a difference needs a note", c.want, c.golangci)
 			}
 			dir := t.TempDir()
-			write(t, dir, c.files)
+			vxlinttest.Write(t, dir, c.files)
 			t.Chdir(filepath.Join(dir, c.cwd))
 			args := c.args
 			if args == nil {

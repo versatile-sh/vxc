@@ -16,7 +16,7 @@ The text is compared with the template from its start, one difference at a time,
 
 Generated files are skipped and `_test.go` files are checked. The rule is off until a file or `-rules` turns it on, and with no template it reports nothing.
 
-The rule matches the 33 cases of its black-box specification (`lint/rules/fileheader/SPEC.md`) byte for byte in 32. The other one is a choice of vxlint: two values that refer to each other are a configuration error naming the cycle (exit 3) where golangci-lint overflows the stack and the Go runtime exits 2. golangci-lint offers a suggested fix with each finding; vxlint has no fixer yet, so this rule has none.
+The rule matches the 33 cases of its black-box specification (`lint/rules/fileheader/SPEC.md`) byte for byte in 32. The other one is a choice of vxlint: two values that refer to each other are a configuration error naming the cycle (exit 3) where golangci-lint overflows the stack and the Go runtime exits 2 (#531, #489). golangci-lint offers a suggested fix with each finding; vxlint has no fixer yet (#409), so this rule has none.
 
 ## Examples
 
