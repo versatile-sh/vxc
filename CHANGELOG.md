@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- vxtest observes a spawner's reads through seccomp user notification instead of ptrace on Linux 5.10 and later. The test binary and its subprocesses are no longer ptrace tracees: signals, forks and execs no longer stop them, `TracerPid` reads 0 as under `go test`, and a test may ptrace its own children. The reads seen are the same, and older kernels keep ptrace. A test binary run under a seccomp listener that is already installed above vxtest runs untraced.
+
 ## [0.4.0] - 2026-11-27
 
 ### Changed
