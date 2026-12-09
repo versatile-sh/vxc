@@ -323,6 +323,8 @@ func coverFailed(pkg string, err error) outcome {
 
 type coverSet struct {
 	selected []*load.Package
+	bare     []*load.Package
+	byPath   map[string]*load.Package
 	unused   []string
 	key      string
 	file     func() (string, error)
@@ -370,15 +372,17 @@ func matchPattern(pattern string) func(string) bool {
 	return reg.MatchString
 }
 
-func testPackageList(roots, all []*load.Package) []*load.Package {
+func importable(all []*load.Package) map[string]*load.Package {
 	byPath := map[string]*load.Package{}
 	for _, p := range all {
 		if p.ForTest == "" && !strings.HasSuffix(p.ImportPath, ".test") {
 			byPath[p.ImportPath] = p
 		}
 	}
-	seen := map[*load.Package]bool{}
-	var out []*load.Package
+	return byPath
+}
+
+func walkTestPackages(roots []*load.Package, byPath map[string]*load.Package, seen map[*load.Package]bool, visit func(*load.Package)) {
 	var walk func(*load.Package)
 	walk = func(p *load.Package) {
 		if p == nil || seen[p] {
@@ -388,7 +392,7 @@ func testPackageList(roots, all []*load.Package) []*load.Package {
 		for _, q := range p.Imported {
 			walk(q)
 		}
-		out = append(out, p)
+		visit(p)
 	}
 	for _, r := range roots {
 		walk(r)
@@ -396,6 +400,11 @@ func testPackageList(roots, all []*load.Package) []*load.Package {
 			walk(byPath[path])
 		}
 	}
+}
+
+func testPackageList(roots, all []*load.Package) []*load.Package {
+	var out []*load.Package
+	walkTestPackages(roots, importable(all), map[*load.Package]bool{}, func(p *load.Package) { out = append(out, p) })
 	return out
 }
 
@@ -418,6 +427,9 @@ func selectCoverPkgs(patterns []string, cwd, mode string, roots, all []*load.Pac
 		case mode == "atomic" && p.Standard && (p.ImportPath == "sync/atomic" || p.ImportPath == "internal/runtime/atomic"):
 		default:
 			set.selected = append(set.selected, p)
+			if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && p.Err == nil {
+				set.bare = append(set.bare, p)
+			}
 		}
 	}
 	for i, ok := range matched {
@@ -427,8 +439,25 @@ func selectCoverPkgs(patterns []string, cwd, mode string, roots, all []*load.Pac
 	}
 	if len(set.selected) > 0 {
 		set.key = set.salt()
+		set.byPath = importable(all)
 	}
 	return set
+}
+
+func (s *coverSet) anchors(batch []*load.Package) []*load.Package {
+	if s == nil || len(s.bare) == 0 {
+		return nil
+	}
+	reach := map[*load.Package]bool{}
+	walkTestPackages(batch, s.byPath, reach, func(*load.Package) {})
+	var out []*load.Package
+	for _, p := range s.bare {
+		if !reach[p] {
+			out = append(out, p)
+			walkTestPackages([]*load.Package{p}, s.byPath, reach, func(*load.Package) {})
+		}
+	}
+	return out
 }
 
 func (s *coverSet) has(path string) bool {

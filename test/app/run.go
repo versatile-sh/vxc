@@ -532,7 +532,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 	}
 	o.vetting.builtByGo(pkgs)
 	graph := o.actionGraph()
-	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.goBuild(), ldflags, importPaths(pkgs))
+	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.goBuild(), ldflags, importPaths(slices.Concat(pkgs, rf.coverSet.anchors(pkgs))))
 	var stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stderr, cmd.Env = dir, &stderr, append(os.Environ(), o.cacheProgEnv()...)
