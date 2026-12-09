@@ -407,12 +407,18 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}
 	rec, sourced := recs[p.ImportPath]
 	sourced = sourced && keyed
-	if !keyed && !rf.fresh {
+	var linkedKey cache.Key
+	if !rf.fresh {
 		k, err := resultcache.BinaryKey(bin, rf.test)
-		key, keyed = k, err == nil
 		var cached outcome
-		if keyed && hit(store, key, p, rf, &cached) {
+		if err == nil && hit(store, k, p, rf, &cached) {
 			return cached
+		}
+		switch {
+		case err == nil && !keyed:
+			key, keyed = k, true
+		case err == nil:
+			linkedKey = k
 		}
 	}
 	logf := bin + ".log"
@@ -521,6 +527,11 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
 		stored = err == nil
+		if linkedKey != (cache.Key{}) {
+			if err := store.Put(linkedKey, in, result); err != nil {
+				fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
+			}
+		}
 	}
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
 		if err := store.Put(alt, ins, result); err != nil {

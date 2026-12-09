@@ -44,7 +44,7 @@ func TestResultCacheHitsOnUnchangedInputsAcrossNewMtimes(t *testing.T) {
 	if code != 0 || strings.Count(out, "(cached)") != 2 {
 		t.Fatalf("a file that is not a build input must not invalidate: code %d out %q", code, out)
 	}
-	write(t, dir, map[string]string{"q/q.go": "package q\n\nconst Changed = 1\n"})
+	write(t, dir, map[string]string{"q/q_test.go": "package q\n\nimport \"testing\"\n\nfunc TestQ(t *testing.T) {}\n\nfunc TestQ2(t *testing.T) {}\n"})
 	code, out, _ = run(t, dir, args...)
 	if code != 0 || strings.Count(out, "(cached)") != 1 || !strings.Contains(out, "ok  \texample.com/r/q\t0.") {
 		t.Fatalf("a changed source file must rerun its package: code %d out %q", code, out)
@@ -63,6 +63,35 @@ func TestResultCacheHitsOnUnchangedInputsAcrossNewMtimes(t *testing.T) {
 	if code != 1 || strings.Contains(out, "FAIL\texample.com/r/r\t(cached)") {
 		t.Fatalf("a failure is never cached: code %d out %q", code, out)
 	}
+}
+
+var neutral = map[string]string{
+	"go.mod":            "module example.com/n\n\ngo 1.22\n",
+	"n/n.go":            "package n\n\nconst Base = 7\n\nfunc F() int {\n\treturn Base\n}\n",
+	"n/n_test.go":       "package n\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestF(t *testing.T) {\n\tb, err := os.ReadFile(\"testdata/in.txt\")\n\tif err != nil || F() < 7 || string(b) == \"bad\\n\" || os.Getenv(\"VXTEST_FIXTURE_MODE\") == \"fail\" {\n\t\tt.Fatal(\"bad input\")\n\t}\n}\n",
+	"n/testdata/in.txt": "good\n",
+}
+
+func TestACodeNeutralEditReplaysTheResultOfTheSameLinkedTestBinary(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, neutral)
+	git(t, dir, "init", "-q", "-b", "main")
+	args := []string{"-all", "-cache", t.TempDir()}
+	step := func(name string, files map[string]string, wantCode int, want string) {
+		t.Helper()
+		write(t, dir, files)
+		if code, out, errOut := run(t, dir, args...); code != wantCode || !strings.Contains(out, want) {
+			t.Fatalf("%s: code %d out %q err %q, want code %d and %q", name, code, out, errOut, wantCode, want)
+		}
+	}
+	step("first run", nil, 0, "ok  \texample.com/n/n\t0.")
+	step("a code-neutral edit", map[string]string{"n/n.go": "package n\n\nconst Base = 7\n\nfunc F() int {\n\treturn 0*3 + Base\n}\n"}, 0, "ok  \texample.com/n/n\t(cached)")
+	step("a changed file the test read", map[string]string{"n/testdata/in.txt": "other\n"}, 0, "ok  \texample.com/n/n\t0.")
+	t.Setenv("VXTEST_FIXTURE_MODE", "fail")
+	step("a changed environment variable the test read", nil, 1, "FAIL\texample.com/n/n")
+	t.Setenv("VXTEST_FIXTURE_MODE", "")
+	step("a code-changing edit", map[string]string{"n/n.go": "package n\n\nconst Base = 7\n\nfunc F() int {\n\treturn Base + 1\n}\n"}, 0, "ok  \texample.com/n/n\t0.")
 }
 
 func TestResultCacheJSONAndUnsupportedFlags(t *testing.T) {
