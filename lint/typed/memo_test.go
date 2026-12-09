@@ -1,6 +1,7 @@
 package typed
 
 import (
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"go/token"
 	"slices"
 	"testing"
@@ -12,7 +13,7 @@ import (
 
 func memoInputs() (Env, []*Package, Options) {
 	pkgs := []*Package{{ID: "example.com/m", Name: "m", Dir: "/src/m", GoFiles: []string{"/src/m/m.go"}, Sums: []cache.Key{{1}}}}
-	opts := Options{Dir: "/src/m", Patterns: []string{"./..."}, Analyzers: []Analyzer{{Analyzer: Registry["printf"].Analyzer}}, Version: "v", Settings: "s"}
+	opts := Options{Dir: "/src/m", Patterns: []string{"./..."}, Analyzers: []Analyzer{{Analyzer: full.Registry["printf"].Analyzer}}, Version: "v", Settings: "s"}
 	return Env{GoVersion: "go1.27"}, pkgs, opts
 }
 
@@ -27,7 +28,7 @@ func TestRunMemoKeyCoversEveryInput(t *testing.T) {
 	}
 	changes := map[string]func(*Env, []*Package, *Options){
 		"analyzer": func(_ *Env, _ []*Package, o *Options) {
-			o.Analyzers = []Analyzer{{Analyzer: Registry["lostcancel"].Analyzer}}
+			o.Analyzers = []Analyzer{{Analyzer: full.Registry["lostcancel"].Analyzer}}
 		},
 		"settings": func(_ *Env, _ []*Package, o *Options) { o.Settings = "t" },
 		"version":  func(_ *Env, _ []*Package, o *Options) { o.Version = "w" },
@@ -91,7 +92,7 @@ func TestRunMemoRoundTrips(t *testing.T) {
 
 func TestRunMemoKeyChangesWithTheRuleVersion(t *testing.T) {
 	env, pkgs, opts := memoInputs()
-	name := Registry["printf"].Name
+	name := full.Registry["printf"].Name
 	rule.Typed{Name: name, Version: "1", Run: func(*rule.Pass) error { return nil }}.Analyzer()
 	one, _ := runMemoKey(env, pkgs, opts)
 	rule.Typed{Name: name, Version: "2", Run: func(*rule.Pass) error { return nil }}.Analyzer()

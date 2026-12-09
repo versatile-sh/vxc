@@ -1,6 +1,7 @@
 package typed
 
 import (
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"go/parser"
 	"os"
 	"os/exec"
@@ -36,8 +37,8 @@ var wrappedRunOwner = map[string]string{
 
 func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 	var all []*analysis.Analyzer
-	for _, n := range Names() {
-		all = append(all, Registry[n].Analyzer)
+	for _, n := range full.Names() {
+		all = append(all, full.Registry[n].Analyzer)
 	}
 	run := closure(all)
 	pkgOf := map[*analysis.Analyzer]string{}
@@ -107,8 +108,8 @@ func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 }
 
 func TestParseModeResolvesObjectsOnlyForTheirReaders(t *testing.T) {
-	plain := []*analysis.Analyzer{Registry["SA4006"].Analyzer}
-	reader := append(plain, Registry["unreachable"].Analyzer)
+	plain := []*analysis.Analyzer{full.Registry["SA4006"].Analyzer}
+	reader := append(plain, full.Registry["unreachable"].Analyzer)
 	cases := []struct {
 		m    mode
 		run  []*analysis.Analyzer

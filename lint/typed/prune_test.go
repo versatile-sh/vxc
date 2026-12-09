@@ -1,6 +1,7 @@
 package typed
 
 import (
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"go/ast"
 	goimporter "go/importer"
 	"go/parser"
@@ -37,7 +38,7 @@ func names(as []*analysis.Analyzer) []string {
 
 func factRun(t *testing.T, reporters ...string) *node {
 	t.Helper()
-	as, err := Select([]string{"printf", "inline", "SA5012"})
+	as, err := full.Select([]string{"printf", "inline", "SA5012"})
 	if err != nil {
 		t.Fatal(err)
 	}

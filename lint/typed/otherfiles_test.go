@@ -11,6 +11,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 var otherFilesProbe = &analysis.Analyzer{
@@ -35,7 +36,7 @@ var otherFilesProbe = &analysis.Analyzer{
 
 func probe(t *testing.T, dir string, store cache.Store, loader typed.Loader) []string {
 	t.Helper()
-	as := []typed.Analyzer{{Linter: typed.Registry["buildtag"].Linter, Analyzer: otherFilesProbe}}
+	as := []typed.Analyzer{{Linter: full.Registry["buildtag"].Linter, Analyzer: otherFilesProbe}}
 	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Store: store, Workers: 2, Levers: typed.AllLevers()})
 	if err != nil {
 		t.Fatal(err)

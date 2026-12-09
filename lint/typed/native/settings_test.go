@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 	"github.com/versatile-sh/vxc/lint/typed/native/config"
 )
@@ -101,12 +102,12 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 		t.Log("-oracle.rules leaves out every check that reads the configuration")
 		return
 	}
-	as, err := typed.Select(names)
+	as, err := full.Select(names)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := typed.Configure(as, nil); err != nil {
+		if _, err := full.Configure(as, nil); err != nil {
 			t.Error(err)
 		}
 	})
@@ -116,11 +117,11 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 	}
 	for _, v := range settingsVariants {
 		t.Run(v.name, func(t *testing.T) {
-			out, err := typed.Configure(as, v.settings)
+			out, err := full.Configure(as, v.settings)
 			if err != nil {
 				t.Fatal(err)
 			}
-			sc, err := typed.StaticcheckFor(v.settings)
+			sc, err := full.StaticcheckFor(v.settings)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -129,7 +130,8 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 				if slices.Contains(a.Native.Requires, config.Analyzer) {
 					t.Fatalf("%s still reads staticcheck.conf under linters.settings", a.Name)
 				}
-				pairs = append(pairs, pair{want: a.Analyzer, got: a.Native, staticcheck: sc})
+				scc, _ := sc.(*upstream.Config)
+				pairs = append(pairs, pair{want: a.Analyzer, got: a.Native, staticcheck: scc})
 			}
 			compared := 0
 			for _, f := range fixtures(t) {
@@ -169,16 +171,16 @@ func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {
 				t.Logf("-oracle.rules leaves out %v", names)
 				return
 			}
-			as, err := typed.Select(names)
+			as, err := full.Select(names)
 			if err != nil {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() {
-				if _, err := typed.Configure(as, nil); err != nil {
+				if _, err := full.Configure(as, nil); err != nil {
 					t.Error(err)
 				}
 			})
-			out, err := typed.Configure(as, v.settings)
+			out, err := full.Configure(as, v.settings)
 			if err != nil {
 				t.Fatal(err)
 			}
