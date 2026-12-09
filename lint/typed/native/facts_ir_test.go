@@ -14,7 +14,7 @@ import (
 	uppurity "github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/purity"
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typed/native/facts/nilness"
 	"github.com/versatile-sh/vxc/lint/typed/native/facts/purity"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5012"
@@ -26,7 +26,7 @@ type hostedRun struct {
 }
 
 var hostedEvenRun, hostedEven = func() (*analysis.Analyzer, *analysis.Analyzer) {
-	up := typed.Registry["SA5012"].Analyzer
+	up := full.Registry["SA5012"].Analyzer
 	run := &analysis.Analyzer{
 		Name: up.Name, Doc: up.Doc, Requires: up.Requires, FactTypes: up.FactTypes, ResultType: reflect.TypeFor[*hostedRun](),
 		Run: func(pass *analysis.Pass) (any, error) {

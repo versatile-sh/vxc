@@ -17,6 +17,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/vet"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 	"github.com/versatile-sh/vxc/test/trace"
 )
@@ -129,7 +130,6 @@ func nativeVet(ctx context.Context, dir string, o options, rf goFlags, ldflags [
 		return nil
 	}
 	cwd := absDir(dir)
-	typed.SetWorkdir(cwd)
 	sink := &vetSink{jobs: v.jobs, names: names, cwd: cwd, local: rf.cover && rf.coverpkg == ""}
 	go func() {
 		defer close(v.finished)
@@ -206,10 +206,7 @@ func (s *vetSink) settle(ctx context.Context, findings []port.Finding, partial, 
 }
 
 func runVet(ctx context.Context, dir string, o options, tags []string, race bool, names []string, pkgs []*load.Package, roots typed.RootSink) (findings []port.Finding, partial, err error) {
-	as, err := typed.Select(names)
-	if err == nil {
-		as, err = typed.ConfigureAt(as, nil, dir)
-	}
+	as, err := vet.Select(names)
 	if err != nil {
 		return nil, nil, err
 	}
