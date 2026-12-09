@@ -20,6 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -66,8 +67,8 @@ func tune(off []string) (tuning, error) {
 	t := tuning{levers: typed.AllLevers(), listCache: true, budget: typed.BudgetFor(debug.SetMemoryLimit(-1))}
 	for _, name := range off {
 		if check, ok := strings.CutPrefix(name, typedapi.HostedPrefix); ok {
-			if typed.Registry[check].Native == nil {
-				return t, fmt.Errorf("%s is no ported check; ported checks: %s", check, strings.Join(typed.Ported(), ", "))
+			if full.Registry[check].Native == nil {
+				return t, fmt.Errorf("%s is no ported check; ported checks: %s", check, strings.Join(full.Ported(), ", "))
 			}
 			t.hosted = append(t.hosted, check)
 			continue
@@ -100,19 +101,19 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
-	typed.SetWorkdir(r.Cwd)
+	full.SetWorkdir(r.Cwd)
 	newLister, ok := loaders[r.Loader]
 	if !ok {
 		return typedapi.Outcome{}, fmt.Errorf("unknown loader %q; known loaders: %s", r.Loader, known(loaders))
 	}
-	as, err := typed.Select(r.Names)
+	as, err := full.Select(r.Names)
 	if err == nil {
-		as, err = typed.ConfigureAt(as, r.Settings, r.Cwd)
+		as, err = full.ConfigureAt(as, r.Settings, r.Cwd)
 	}
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
-	sc, err := typed.StaticcheckFor(r.Settings)
+	sc, err := full.StaticcheckFor(r.Settings)
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}

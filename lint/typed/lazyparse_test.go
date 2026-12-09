@@ -16,7 +16,7 @@ import (
 
 func keptTrees(t *testing.T, dir string, files []string, want map[string]bool) (ref, fast []*ast.File, refLines, fastLines [][]int, ok bool) {
 	t.Helper()
-	n := &node{g: &graph{want: &wantSet{m: want}}, mode: modeFacts, pkg: &Package{Dir: dir, GoFiles: files, Standard: true}}
+	n := &node{g: &graph{ext: hosted, want: &wantSet{m: want}}, mode: modeFacts, pkg: &Package{Dir: dir, GoFiles: files, Standard: true}}
 	paths := n.files()
 	rset := token.NewFileSet()
 	for _, p := range paths {

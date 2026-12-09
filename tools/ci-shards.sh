@@ -89,7 +89,7 @@ run() {
   local pkgs
   pkgs=$(cut -d' ' -f2 <<<"$rows" | awk -v d="$dir" 'd == "." { print "./" $0; next } $0 == d { print "."; next } { print "./" substr($0, length(d) + 2) }')
   echo "ci-shards: $1: $(wc -l <<<"$pkgs") packages in $dir, go test flags: $flags" >&2
-  cd "$dir" && exec "$root/.bin/vxtest" --all $pkgs -- $flags
+  cd "$dir" && exec go test $flags $pkgs
 }
 
 rest() {

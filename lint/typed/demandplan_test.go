@@ -36,7 +36,7 @@ func planGraph(t *testing.T, dir string, store cache.Store, rootSrc string) *gra
 	}
 	write("dep.go", "package dep\n\nfunc Used() int { return helper() }\n\nfunc helper() int { return 1 }\n\nfunc Unused() int { return 2 }\n")
 	write("root.go", rootSrc)
-	g := &graph{opts: Options{Store: store}}
+	g := &graph{ext: hosted, opts: Options{Store: store}}
 	dep := &node{g: g, mode: modeFacts, pkg: &Package{ID: "dep", Dir: dir, GoFiles: []string{"dep.go"}, Standard: true}}
 	root := &node{g: g, root: true, mode: modeFacts, pkg: &Package{ID: "root", Dir: dir, GoFiles: []string{"root.go"}, Sums: []cache.Key{sha256.Sum256([]byte(rootSrc))}}}
 	g.nodes = []*node{dep, root}

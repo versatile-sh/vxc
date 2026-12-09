@@ -33,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-13"
+const schema = "vxlint-typed-15"
 
 type node struct {
 	g          *graph
