@@ -16,7 +16,7 @@ import { HeroRace } from '@/components/hero-race';
 import { ToolCards } from '@/components/tool-cards';
 import { BenchStrip } from '@/components/bench-strip';
 import { Band } from '@/components/band';
-import { HatTower } from '@/components/hat-tower';
+import { HeroTower } from '@/components/hero-tower';
 import { PageShell } from '@/components/page-shell';
 import { Platypus } from '@/components/platypus';
 import { towerLayers } from '@/lib/tower';
@@ -152,7 +152,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <p className="note">{withGo(t.hero.note)}</p>
           </div>
           <div className="hero-visual">
-            <HatTower layers={towerLayers(t.tools.filter((tool) => isToolListed(tool.id)), p)} label={t.hero.tower} previewLabel={t.status.preview} />
+            <HeroTower layers={towerLayers(t.tools.filter((tool) => isToolListed(tool.id)), p)} label={t.hero.tower} previewLabel={t.status.preview} />
           </div>
         </Band>
 

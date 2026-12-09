@@ -80,6 +80,25 @@
   --hat-top-rim: #8fb212;
   --hat-top-line: rgb(14 17 22 / 0.4);
   --pool-alpha: 0.34;
+  --fedora-felt: #14171c;
+  --fedora-felt-dim: #3b414b;
+  --fedora-sheen: #6b7482;
+  --fedora-ribbon: #b9bdc6;
+  --fedora-ribbon-dim: #8d929b;
+  --fedora-accent: var(--lime);
+  --fedora-key: #fff6ea;
+  --fedora-rim: #dfe9ff;
+  --fedora-shadow: var(--ink);
+  --fedora-ground: #445066;
+  --fedora-key-gain: 2.6;
+  --fedora-rim-gain: 1.6;
+  --fedora-fill-gain: 0.55;
+  --fedora-env-gain: 0.55;
+  --fedora-glow: 0.45;
+  --fedora-shadow-alpha: 0.34;
+  --fedora-label: var(--paper);
+  --fedora-label-dim: #b4bac4;
+  --fedora-label-top: var(--lime);
 }
 
 .dark {
@@ -147,6 +166,20 @@
   --hat-top-rim: #8fb212;
   --hat-top-line: rgb(245 245 242 / 0.4);
   --pool-alpha: 0.42;
+  --fedora-felt: #1d232d;
+  --fedora-felt-dim: #353c48;
+  --fedora-sheen: #8a95a8;
+  --fedora-ribbon: #c9cdd5;
+  --fedora-ribbon-dim: #8a8f99;
+  --fedora-key: #fff1e0;
+  --fedora-rim: #c6d8ff;
+  --fedora-shadow: #000000;
+  --fedora-key-gain: 2.2;
+  --fedora-rim-gain: 3.2;
+  --fedora-fill-gain: 0.6;
+  --fedora-env-gain: 0.7;
+  --fedora-glow: 0.6;
+  --fedora-shadow-alpha: 0.5;
 }
 
 html {
