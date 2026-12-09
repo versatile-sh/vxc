@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"cmp"
 	"crypto/sha256"
+	"debug/elf"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -114,8 +115,12 @@ func (s Results) Relative(name string) (string, bool) {
 	return s.rel(name)
 }
 
-// BinaryKey is the first-level key: the content hash of the test binary and its arguments.
+// BinaryKey is the first-level key: the test binary's content ID (the last part of its Go build ID, as go test keys
+// it) or, without one, its content hash, and its arguments; a code-neutral edit that relinks the same code keeps it.
 func BinaryKey(binary string, args []string) (cache.Key, error) {
+	if id := contentID(binary); id != "" {
+		return sum(append([]string{"vxtest-bin-v2", "content=" + id}, args...)...), nil
+	}
 	f, err := os.Open(binary)
 	if err != nil {
 		return cache.Key{}, err
@@ -126,6 +131,27 @@ func BinaryKey(binary string, args []string) (cache.Key, error) {
 		return cache.Key{}, err
 	}
 	return sum(append([]string{"vxtest-bin-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
+}
+
+func contentID(binary string) string {
+	f, err := elf.Open(binary)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	sec := f.Section(".note.go.buildid")
+	if sec == nil {
+		return ""
+	}
+	note, err := sec.Data()
+	if err != nil || len(note) <= 16 || string(note[12:16]) != "Go\x00\x00" {
+		return ""
+	}
+	parts := strings.Split(string(bytes.TrimRight(note[16:], "\x00")), "/")
+	if len(parts) != 4 || slices.ContainsFunc(parts, func(s string) bool { return len(s) != 20 }) {
+		return ""
+	}
+	return parts[3]
 }
 
 // ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory;
