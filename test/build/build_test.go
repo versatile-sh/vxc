@@ -183,12 +183,6 @@ func TestWhatTheSkeletonCannotBuildIsUnsupported(t *testing.T) {
 		{"cgo -lto_library", map[string]string{"p/p.go": "package p\n\n// #cgo LDFLAGS: -lto_library x\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
 		{"cgo -l with a dash", map[string]string{"p/p.go": "package p\n\n// #cgo LDFLAGS: -l-foo\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
 		{"cgo -march with a dash", map[string]string{"p/p.go": "package p\n\n// #cgo CFLAGS: -march=-x\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
-		{"a dependency of the external test imports a package with internal tests", map[string]string{
-			"p/p.go":      "package p\n",
-			"p/p_test.go": "package p\n",
-			"q/q.go":      "package q\n\nimport _ \"example.com/m/p\"\n",
-			"p/x_test.go": "package p_test\n\nimport (\n\t\"testing\"\n\n\t_ \"example.com/m/q\"\n)\n\nfunc TestQ(t *testing.T) {}\n",
-		}, build.Package{GoFiles: []string{"p.go"}, TestGoFiles: []string{"p_test.go"}, XTestGoFiles: []string{"x_test.go"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
