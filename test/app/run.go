@@ -408,7 +408,8 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	rec, sourced := recs[p.ImportPath]
 	sourced = sourced && keyed
 	var linkedKey cache.Key
-	if !rf.fresh {
+	_, treeKeyed := sp.keys[p.ImportPath]
+	if !rf.fresh && (!keyed || !treeKeyed) {
 		k, err := resultcache.BinaryKey(bin, rf.test)
 		var cached outcome
 		if err == nil && hit(store, k, p, rf, &cached) {

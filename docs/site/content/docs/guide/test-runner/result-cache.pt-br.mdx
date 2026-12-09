@@ -10,13 +10,13 @@ status: coming-soon
 
 Na `main`; sai na próxima versão.
 
-{/* i18n-section:f752b9c009c2 */}
+{/* i18n-section:c5e33452f943 */}
 
 ## O cache de resultados
 
 O vxtest guarda os resultados aprovados em `vxc/test` dentro da pasta de cache do usuário. `--cache dir` ou `VXTEST_CACHE` muda o lugar; `--no-cache` roda o `go test` puro.
 
-Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelos bytes. Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução. Quando essa chave falha, o resultado também é procurado depois do link pelo content ID do binário de teste, como o `go test` o chaveia, então uma edição que deixa o programa ligado igual (uma expressão reescrita ou uma constante sem uso que não move nenhuma linha) reaproveita os resultados de todo pacote que depende dela.
+Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelo content ID (pelos bytes quando não traz um build ID do Go). Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução. Quando essa chave falha, o resultado também é procurado depois do link pelo content ID do binário de teste, como o `go test` o chaveia, então uma edição que deixa o programa ligado igual (uma expressão reescrita ou uma constante sem uso que não move nenhuma linha) reaproveita os resultados de todo pacote que depende dela.
 
 O cache de testes do próprio Go compara datas de modificação, então um checkout novo no CI não acerta. Este compara conteúdo, então um checkout novo no mesmo caminho com o mesmo toolchain acerta, e a pasta pode ser compartilhada entre máquinas.
 

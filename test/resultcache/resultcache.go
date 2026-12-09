@@ -143,11 +143,11 @@ func contentID(binary string) string {
 	if err != nil || len(note) <= 16 || string(note[12:16]) != "Go\x00\x00" {
 		return ""
 	}
-	id := string(bytes.TrimRight(note[16:], "\x00"))
-	if i := strings.LastIndexByte(id, '/'); i >= 0 && i+1 < len(id) {
-		return id[i+1:]
+	parts := strings.Split(string(bytes.TrimRight(note[16:], "\x00")), "/")
+	if len(parts) != 4 || slices.ContainsFunc(parts, func(s string) bool { return len(s) != 20 }) {
+		return ""
 	}
-	return ""
+	return parts[3]
 }
 
 // ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory;

@@ -91,6 +91,8 @@ func TestACodeNeutralEditReplaysTheResultOfTheSameLinkedTestBinary(t *testing.T)
 	t.Setenv("VXTEST_FIXTURE_MODE", "fail")
 	step("a changed environment variable the test read", nil, 1, "FAIL\texample.com/n/n")
 	t.Setenv("VXTEST_FIXTURE_MODE", "")
+	os.Unsetenv("VXTEST_FIXTURE_MODE")
+	step("an unset environment variable the test read", nil, 0, "ok  \texample.com/n/n\t0.")
 	step("a code-changing edit", map[string]string{"n/n.go": "package n\n\nconst Base = 7\n\nfunc F() int {\n\treturn Base + 1\n}\n"}, 0, "ok  \texample.com/n/n\t0.")
 }
 
