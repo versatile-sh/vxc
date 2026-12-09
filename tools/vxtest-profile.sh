@@ -145,3 +145,50 @@ if summary:
     with open(summary, "a") as f:
         f.write("\n".join(out) + "\n")
 PY
+
+python3 - "$work" <<'PY'
+import os, statistics, subprocess, sys, time
+
+work = sys.argv[1]
+vxtest = os.path.join(work, "vxtest")
+edits = {"x-mod": "module", "go-cmp": "cmp/internal/flags"}
+variants = {
+    "default": ([], {}),
+    "spawn observation off": ([], {"VXTEST_SPAWNTRACE": "off"}),
+    "vet off": (["-vet=off"], {}),
+    "go test": (None, {}),
+}
+out = ["", "### Changed-warm ablation, no strace, median of 5", "", "| corpus | variant | wall s | CPU s |", "| --- | --- | --- | --- |"]
+
+
+def edit(corpus, n):
+    d = os.path.join(work, "corpus", corpus, edits[corpus])
+    src = next(f for f in sorted(os.listdir(d)) if f.endswith(".go") and not f.endswith("_test.go") and f != "zz_vxbench.go")
+    pkg = next(l.split()[1] for l in open(os.path.join(d, src)) if l.startswith("package "))
+    with open(os.path.join(d, "zz_vxbench.go"), "w") as f:
+        f.write(f"package {pkg}\n\nvar vxBenchEdit int\n\nfunc init() {{ vxBenchEdit = {n} }}\n")
+
+
+n = 100
+for corpus in ["x-mod", "go-cmp"]:
+    cwd = os.path.join(work, "corpus", corpus)
+    got = {v: [] for v in variants}
+    for i in range(6):
+        for v, (extra, env) in variants.items():
+            n += 1
+            edit(corpus, n)
+            cmd = ["go", "test", "-short", "./..."] if extra is None else [vxtest, "-cache", os.path.join(work, "abl-" + corpus + "-" + v.replace(" ", "-")), "-all", "-no-config", "--", "-short", *extra]
+            start = time.monotonic()
+            p = subprocess.Popen(cmd, cwd=cwd, env={**os.environ, **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            _, _, usage = os.wait4(p.pid, 0)
+            if i > 0:
+                got[v].append((time.monotonic() - start, usage.ru_utime + usage.ru_stime))
+    for v, rows in got.items():
+        out.append(f"| {corpus} | {v} | {statistics.median(r[0] for r in rows):.2f} | {statistics.median(r[1] for r in rows):.2f} |")
+    os.remove(os.path.join(cwd, edits[corpus], "zz_vxbench.go"))
+print("\n".join(out))
+summary = os.environ.get("GITHUB_STEP_SUMMARY")
+if summary:
+    with open(summary, "a") as f:
+        f.write("\n".join(out) + "\n")
+PY

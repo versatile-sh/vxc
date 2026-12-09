@@ -138,7 +138,7 @@ func Build(ctx context.Context, r Request) error {
 		}
 	}
 	env := b.env
-	cfg, err := b.importcfg(p.ImportPath, roots)
+	cfg, recompiled, err := b.importcfg(p.ImportPath, roots)
 	if err != nil {
 		return err
 	}
@@ -171,6 +171,9 @@ func Build(ctx context.Context, r Request) error {
 			return err
 		}
 		return c.link(ctx, cfg, mainA, r.Binary, godebug)
+	}
+	if recompiled {
+		return fmt.Errorf("%w: a dependency imports the package under test and go's test archives are not usable", ErrUnsupported)
 	}
 	if in.Cover != nil {
 		c.coverTool = filepath.Join(env["GOTOOLDIR"], "cover")
