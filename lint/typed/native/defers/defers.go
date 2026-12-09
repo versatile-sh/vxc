@@ -9,11 +9,11 @@ package defers
 import (
 	"go/ast"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 )
 
 const docText = `report common mistakes in defer statements
@@ -48,7 +48,7 @@ func run(pass *analysis.Pass) (any, error) {
 	checkDeferCall := func(node ast.Node) bool {
 		switch v := node.(type) {
 		case *ast.CallExpr:
-			if typesinternal.IsFunctionNamed(typeutil.Callee(pass.TypesInfo, v), "time", "Since") {
+			if typesinternal.IsFunctionNamed(typesinternal.Callee(pass.TypesInfo, v), "time", "Since") {
 				pass.Reportf(v.Pos(), "call to time.Since is not deferred")
 			}
 		case *ast.FuncLit:

@@ -17,7 +17,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const docText = `check for unused results of calls to some functions
@@ -131,7 +130,7 @@ func run(pass *analysis.Pass) (any, error) {
 			continue
 		}
 
-		fn, ok := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
+		fn, ok := typesinternal.Callee(pass.TypesInfo, call).(*types.Func)
 		if !ok {
 			continue
 		}
@@ -169,7 +168,7 @@ func inBenchmarkLoop(info *types.Info, cur inspector.Cursor) bool {
 	if !ok {
 		return false
 	}
-	fn, ok := typeutil.Callee(info, cond).(*types.Func)
+	fn, ok := typesinternal.Callee(info, cond).(*types.Func)
 	return ok && typesinternal.IsMethodNamed(fn, "testing", "B", "Loop")
 }
 

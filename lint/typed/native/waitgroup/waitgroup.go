@@ -10,11 +10,11 @@ import (
 	"go/ast"
 	"reflect"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 )
 
 const docText = `check for misuses of sync.WaitGroup
@@ -63,7 +63,7 @@ func run(pass *analysis.Pass) (any, error) {
 	inspect.WithStack(nodeFilter, func(n ast.Node, push bool, stack []ast.Node) (proceed bool) {
 		if push {
 			call := n.(*ast.CallExpr)
-			obj := typeutil.Callee(pass.TypesInfo, call)
+			obj := typesinternal.Callee(pass.TypesInfo, call)
 			if typesinternal.IsMethodNamed(obj, "sync", "WaitGroup", "Add") &&
 				hasSuffix(stack, wantSuffix) &&
 				backindex(stack, 1) == backindex(stack, 2).(*ast.BlockStmt).List[0] {

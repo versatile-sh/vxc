@@ -13,11 +13,11 @@ import (
 	"go/types"
 	"strings"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 )
 
 const badFormat = "2006-02-01"
@@ -46,7 +46,7 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 	inspect.Preorder(nodeFilter, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
-		obj := typeutil.Callee(pass.TypesInfo, call)
+		obj := typesinternal.Callee(pass.TypesInfo, call)
 		if !typesinternal.IsMethodNamed(obj, "time", "Time", "Format") &&
 			!typesinternal.IsFunctionNamed(obj, "time", "Parse") {
 			return

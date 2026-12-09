@@ -17,6 +17,7 @@ import (
 	"golang.org/x/tools/go/expect"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 type site struct {
@@ -124,7 +125,7 @@ func TestHostedChecksReportWhatTheTestDataOfUpstreamExpects(t *testing.T) {
 				t.Parallel()
 			}
 			dir := f.module(t)
-			res, err := analyse(t, dir, typed.GoList{}, []typed.Analyzer{{Linter: "staticcheck", Analyzer: a}})
+			res, err := analyse(t, dir, typed.GoList{}, []typed.Analyzer{{Linter: "staticcheck", Ext: full.Extension(), Analyzer: a}})
 			if err != nil {
 				t.Skipf("not analysed: %.300s", err.Error())
 			}

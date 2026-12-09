@@ -15,10 +15,10 @@ import (
 	"strconv"
 
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/typeindex"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal/typeindex"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const Doc = `check format of addresses passed to net.Dial
@@ -61,7 +61,7 @@ func run(pass *analysis.Pass) (any, error) {
 	checkAddr := func(e ast.Expr, dialCall *ast.CallExpr) {
 		if call, ok := e.(*ast.CallExpr); ok &&
 			len(call.Args) == 3 &&
-			typeutil.Callee(info, call) == fmtSprintf {
+			typesinternal.Callee(info, call) == fmtSprintf {
 
 			formatArg := call.Args[0]
 			if tv := info.Types[formatArg]; tv.Value != nil {

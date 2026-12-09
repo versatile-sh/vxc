@@ -22,6 +22,6 @@ func TestStartupInitWorkStaysInBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	if w.Allocs > initAllocsBudget {
-		t.Errorf("package init made %d allocations (%d bytes), budget %d", w.Allocs, w.Bytes, initAllocsBudget)
+		t.Errorf("package init made %d allocations (%d bytes), budget %d; heaviest: %+v", w.Allocs, w.Bytes, initAllocsBudget, w.Heaviest(12))
 	}
 }

@@ -12,11 +12,11 @@ import (
 	"go/token"
 	"go/types"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 )
 
 const docText = `report calls to (*testing.T).Fatal from goroutines started by a test
@@ -188,7 +188,7 @@ func goAsyncCall(info *types.Info, goStmt *ast.GoStmt, toDecl func(*types.Func) 
 		}
 	}
 
-	if fn := typeutil.StaticCallee(info, call); fn != nil {
+	if fn := typesinternal.StaticCallee(info, call); fn != nil {
 		if decl := toDecl(fn); decl != nil {
 			return &asyncCall{region: decl, async: goStmt, scope: nil, fun: fun}
 		}
@@ -201,7 +201,7 @@ func tRunAsyncCall(info *types.Info, call *ast.CallExpr) *asyncCall {
 	if len(call.Args) != 2 {
 		return nil
 	}
-	run := typeutil.Callee(info, call)
+	run := typesinternal.Callee(info, call)
 	if run, ok := run.(*types.Func); !ok || !isMethodNamed(run, "testing", "Run") {
 		return nil
 	}
