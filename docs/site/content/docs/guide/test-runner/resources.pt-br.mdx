@@ -1,14 +1,12 @@
 ---
 title: "Controles de recursos"
 description: "Núcleos, threads, afinidade de CPU, um orçamento de memória, prioridade e vet para uma execução do vxtest."
-status: coming-soon
+status: preview
 ---
 
 {/* i18n-meta:48e5eacb38cf */}
 
-{/* i18n-section:bc666eb2086d */}
-
-Na `main`; sai na próxima versão.
+{/* i18n-section:a48e3b99aab4 */}
 
 Cada controle vale para o vxtest, o comando go e os binários de teste. Sem nenhum, o comportamento do `go test` é mantido.
 
@@ -28,11 +26,11 @@ Cada controle vale para o vxtest, o comando go e os binários de teste. Sem nenh
 
 `--memory 8G` só inicia um binário de teste enquanto a soma dos picos registrados dos binários rodando cabe no orçamento, e dá a cada um a sua parte como `GOMEMLIMIT`. `auto`, o padrão, é metade da memória disponível para o agendador, sem `GOMEMLIMIT`. `0` desliga o orçamento.
 
-{/* i18n-section:b8722dd09d6d */}
+{/* i18n-section:6c6d525d1e39 */}
 
 ## Vet
 
-O `go test` roda dez analisadores do `go vet` antes dos testes. `--vet off` passa `-vet=off`. `--vet auto` tira os que a lista `typed:` do `.vxlint.yml` já roda (`errorsas` e `printf` para `govet` ou `all`) e passa `-vet=off` só quando não sobra nenhum. O padrão, `--vet on`, deixa o `go test` como está.
+Com o Go 1.27, o `go test` roda doze analisadores do `go vet` antes dos testes. `--vet off` passa `-vet=off`. `--vet auto` tira os que a lista `typed:` da seção `lint:` do `vxc.yml`, ou do `.vxlint.yml`, na raiz do repositório já roda (`errorsas` e `printf` para `govet` ou `all`) e passa o resto como `-vet=a,b`, ou `-vet=off` quando não sobra nenhum. O padrão, `--vet on`, deixa o `go test` como está, e o mesmo vale para uma flag `-vet` depois de `--`.
 
 {/* i18n-section:ed6768841d8e */}
 

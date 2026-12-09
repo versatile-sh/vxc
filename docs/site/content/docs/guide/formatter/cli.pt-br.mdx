@@ -6,12 +6,12 @@ status: available
 
 {/* i18n-meta:0054b0898617 */}
 
-{/* i18n-section:98b1281a81d4 */}
+{/* i18n-section:1b9171943c1f */}
 
 ```
 vxfmt [flags] [path ...]
 vxfmt lsp [flags]
-vxfmt migrate [-write] [-force] [-format text|json] [dir]
+vxfmt migrate [-write] [-force] [-vxc] [-format text|json] [dir]
 vxfmt version
 ```
 
@@ -19,11 +19,11 @@ vxfmt version
 |---|---|
 | (sem modo) | Imprime o código formatado de cada arquivo, como o gofmt faz |
 | `-l` | Lista os arquivos cuja formatação difere |
-| `-w` | Grava o resultado no arquivo, de forma atômica, mantendo o modo; com `-l`, também lista os arquivos |
+| `-w` | Reescreve o arquivo no lugar, no mesmo inode, mantendo o modo, com um backup ao lado que é removido em caso de sucesso; com `-l`, também lista os arquivos |
 | `-d` | Imprime um diff unificado por arquivo, no formato do gofmt |
-| `-check` | Lista os arquivos que diferem; sai com 1 quando há algum |
-| `-config file` | Usa este `.vxfmt.yml` (padrão: o mais próximo acima do diretório atual) |
-| `-no-config` | Ignora qualquer `.vxfmt.yml` e roda o gofmt puro |
+| `-check` | Lista os arquivos que diferem; sai com 1 quando há algum. Não pode ser combinado com `-l`, `-w` nem `-d` |
+| `-config file` | Usa este `.vxfmt.yml`, ou a seção `fmt:` deste `vxc.yml` (padrão: a seção `fmt:` do `vxc.yml` mais próximo, senão o `.vxfmt.yml` mais próximo, acima do diretório atual) |
+| `-no-config` | Ignora o `vxc.yml` e qualquer `.vxfmt.yml` e roda o gofmt puro |
 | `-enable list` | Formatadores separados por vírgula a rodar, substituindo a lista da configuração |
 | `-no-cache` | Não lê nem grava o cache |
 | `-cache-dir dir` | Diretório do cache (padrão `$VXFMT_CACHE`, senão o diretório de cache do usuário) |
@@ -39,7 +39,7 @@ vxfmt version
 
 Com nenhum caminho, o vxfmt formata a entrada padrão e aceita um trecho de programa; `-w` é recusado ali. `-lines` aceita um arquivo ou a entrada padrão, nunca vários arquivos nem um diretório. `-check` sem caminho checa o diretório atual, a menos que `-stdin-filename` ou `-lines` esteja definido, o que mantém a checagem na entrada padrão.
 
-`vxfmt lsp` roda o [servidor de linguagem](/docs/guide/formatter/editors#language-server) e aceita as mesmas flags de uma execução.
+`vxfmt lsp` roda o [servidor de linguagem](/docs/guide/formatter/editors#language-server) e aceita as mesmas flags de uma execução. O `vxfmt migrate` aceita `-write`, `-force`, `-format text|json` e `-vxc`, que grava a configuração como a seção `fmt:` do `vxc.yml` em vez do `.vxfmt.yml`; `-force` substitui um arquivo ou uma seção existente.
 
 {/* i18n-section:4f0547abb67c */}
 

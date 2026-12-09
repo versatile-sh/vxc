@@ -6,13 +6,13 @@ status: available
 
 {/* i18n-meta:1fe27007c938 */}
 
-{/* i18n-section:b3cce8226a10 */}
+{/* i18n-section:77276e0dc74e */}
 
 | Chave | Tipo | Padrão | Significado |
 |---|---|---|---|
 | `enable` | lista de `gofmt`, `gofumpt`, `goimports`, `gci`, `golines` | `[gofmt]` sem arquivo | Os formatadores que rodam, sempre na ordem gofmt, gofumpt, goimports, gci, golines |
 | `settings.gofmt.simplify` | bool | `true` | gofmt `-s` |
-| `settings.gofmt.token-check` | bool | `true` | Com só o gofmt ligado, prova que um arquivo já está formatado com o vxc_parser e o vxc_printer em vez de imprimi-lo com o go/printer: mesma saída, menos instruções. `false` (ou `-token-check=false`) sempre segue pelo go/printer |
+| `settings.gofmt.token-check` | bool | `true` | Com apenas o gofmt, ou apenas o gofumpt (depois do gofmt sem regras de reescrita), ligado, prova que um arquivo já está formatado com o vxc_parser e o vxc_printer em vez de imprimi-lo com o go/printer: mesma saída, menos instruções. `false` (ou `-token-check=false`) sempre segue pelo go/printer |
 | `settings.gofmt.rewrite-rules` | lista de `{pattern, replacement}` | nenhuma | Regras `-r` do gofmt, aplicadas em ordem |
 | `settings.gofumpt.module-path` | string | o go.mod de cada arquivo | gofumpt `-modpath` |
 | `settings.gofumpt.lang-version` | string como `go1.22` | a diretiva `go` do go.mod de cada arquivo, `go1.16` sem ela | gofumpt `-lang` |

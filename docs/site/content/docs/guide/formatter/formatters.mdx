@@ -4,7 +4,7 @@ description: "Every formatter vxfmt runs: what it does, its settings with defaul
 status: available
 ---
 
-vxfmt runs five formatters in one process. They always run in this order, whatever the order of `enable`: `gofmt`, `gofumpt`, `goimports`, `gci`, `golines`. Without a config file only gofmt runs, without `-s`, as `golangci-lint fmt` does with no config. The keys below live in `.vxfmt.yml` or under `fmt:` in `vxc.yml`; the [config file reference](/docs/guide/formatter/config-file-reference) lists every key in one table and [Configuration](/docs/guide/formatter/configuration) explains where the file is looked up.
+vxfmt runs five formatters in one process. They always run in this order, whatever the order of `enable`: `gofmt`, `gofumpt`, `goimports`, `gci`, `golines`. Without a config file of vxfmt or of golangci-lint only gofmt runs, without `-s`, as `golangci-lint fmt` does with no config. The keys below live in `.vxfmt.yml` or under `fmt:` in `vxc.yml`; the [config file reference](/docs/guide/formatter/config-file-reference) lists every key in one table and [Configuration](/docs/guide/formatter/configuration) explains where the file is looked up.
 
 | Formatter | Upstream version | Byte-identical to upstream | In golangci-lint 2.15.0 |
 |---|---|---|---|

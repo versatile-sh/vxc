@@ -88,7 +88,7 @@ export function ToolTiles({ tools, race, verdicts, lang, p, t }: { tools: { id: 
       <div className="kit-tiles" ref={list}>
         {shown.map((x) => {
           const tool = tools.find((y) => y.id === x.id);
-          const tab = race.find((r) => r.id === x.race);
+          const tab = race.find((r) => r.id === x.race && r.pairs.some((p) => p.measured));
           const same = [...new Set(verdicts.filter((v) => v.tool === x.id && proven(v)).map((v) => v.peer))];
           if (!tool) return null;
           return (

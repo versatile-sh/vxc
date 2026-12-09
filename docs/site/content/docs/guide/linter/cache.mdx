@@ -28,7 +28,7 @@ The summary line on stderr ends with `cached=N`, the files whose findings were r
 
 ## Typed cache
 
-Results are kept in `typed/` of the vxc cache (`vxc` under the user cache directory: `$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LocalAppData%` on Windows; or the folder `-cache-dir` names). `-no-cache` and `cache: false` neither read nor write it. Entries are keyed by the content of the files, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, the build tags, the analyzers and the vxlint build, never by modification times, so a stale entry cannot be read; any of them changing is a miss. Nothing is evicted yet: delete the folder to reclaim the space (about 90 MB for prometheus with the six `govet` analyzers).
+Results are kept in `typed/` of the vxc cache (`vxc` under the user cache directory: `$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LocalAppData%` on Windows; or the folder `-cache-dir` names). `-no-cache` and `cache: false` neither read nor write it. Entries are keyed by the content of the files, the Go version, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, the build tags, the analyzers and the vxlint build, never by modification times, so a stale entry cannot be read; any of them changing is a miss. Nothing is evicted yet: delete the folder, or run `vxlint cache clean`, to reclaim the space (about 90 MB for prometheus with the six `govet` analyzers).
 
 ## Where the typed engine runs
 
@@ -39,10 +39,10 @@ Where the typed analyzers run is configurable, and every placement reports the s
 | `auto` (default) | `inprocess` when the binary links the typed engine, `subprocess` when it does not |
 | `inprocess` | In the vxlint process, next to the syntax rules: one process and no transfer. A syntax-only vxlint refuses it (exit 2) |
 | `subprocess` | In a separate typed engine process started for the run, which receives the request on standard input and answers on standard output |
-| `daemon` | In a background daemon that keeps the typed cache in memory between runs: the first run starts it, it stops after 15 minutes without a request, and `vxlint daemon -stop` stops it. When no daemon can start, the run continues in the process (or in a subprocess, for a syntax-only vxlint) with a warning. `-daemon` is the same as `-typed-engine daemon` |
+| `daemon` | In a background daemon that keeps the typed cache in memory between runs: the first run starts it, it stops after 15 minutes without a request (`vxlint daemon -idle` changes that), and `vxlint daemon -stop` stops it. When no daemon can start, the run continues in the process (or in a subprocess, for a syntax-only vxlint) with a warning. `-daemon` is the same as `-typed-engine daemon` |
 | `off` | Nowhere: the typed analyzers the config or `-typed` names are not run, and stderr says how many were skipped |
 
-Four binaries carry vxlint; each links the typed engine or not, and `auto` follows:
+Five binaries carry vxlint; each links the typed engine or not, and `auto` follows:
 
 | Binary | Install | Links the typed engine | `auto` means |
 |---|---|---|---|

@@ -26,7 +26,7 @@ Adicione esta linha no topo do arquivo para ter completação e validação em e
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-{/* i18n-section:7a743efba849 */}
+{/* i18n-section:d543037530a0 */}
 
 ## Um arquivo para a suíte: vxc.yml
 
@@ -63,10 +63,10 @@ Precedência, da mais alta para a mais baixa:
 | Fonte | lint | fmt |
 |---|---|---|
 | Flags da linha de comando | sim | sim |
-| Variáveis de ambiente | nenhuma | `VXFMT_GOFUMPT_FIXED_POINT` |
+| Variáveis de ambiente | `VXLINT_TYPED_ENGINE`, `VXLINT_TYPED_EXECUTABLE` | `VXFMT_GOFUMPT_FIXED_POINT` |
 | Seção da ferramenta no `vxc.yml` | sim | sim |
 | Arquivo por ferramenta | `.vxlint.yml` (`.gvlint.yml` com um aviso) | `.vxfmt.yml` |
-| Configuração do golangci-lint | `.golangci.yml`, lido de forma transparente | nenhuma |
+| Configuração do golangci-lint | `.golangci.yml`, lido de forma transparente | os formatadores do `.golangci.yml`, `.yaml`, `.toml` ou `.json` mais próximo, até a raiz do sistema de arquivos, como o `vxfmt migrate` os lê |
 | Padrões embutidos | o conjunto padrão do golangci-lint (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), como o `golangci-lint run` roda sem config; as regras próprias do vxlint só rodam com um arquivo ou `-rules` | gofmt simples, como o `golangci-lint fmt` roda sem config |
 
 `run.modules-download-mode` de uma configuração do golangci-lint define o `-mod` dos comandos `go` que listam e carregam os pacotes dela, incluindo o motor tipado e as verificações de pares, como o golangci-lint o passa ao `go list`: `mod` e `readonly` carregam as dependências do cache de módulos, `vendor` carrega de `vendor/`, e sem valor segue o `go`, que usa `vendor/` quando a pasta existe. Um `vxc.yml` não comporta o modo, então ali exporte `GOFLAGS=-mod=<modo>`.

@@ -10,7 +10,7 @@ status: available
 
 O vxlint usa um arquivo de configuração por execução. Ele não escolhe um arquivo por arquivo analisado e não mescla o arquivo de uma pasta com o do pai. Para variar regras por pasta, use `overrides` em um único arquivo; para compartilhar configurações entre módulos, use `extends`.
 
-{/* i18n-section:afe56950064b */}
+{/* i18n-section:3f1470f1919a */}
 
 ## Qual arquivo uma execução usa
 
@@ -19,13 +19,13 @@ O vxlint usa um arquivo de configuração por execução. Ele não escolhe um ar
 | Flag | Efeito |
 |---|---|
 | `-config path` | Usa esse arquivo; sem busca |
-| `-no-config` | Sem arquivo: toda regra em `error`, exceto `nolint-unused` |
+| `-no-config` | Sem arquivo: `vxc.yml`, `.vxlint.yml` e `.golangci.yml` são todos ignorados, então roda o conjunto padrão do golangci-lint, ou só as regras de `-rules` |
 
 Passar os dois é um erro, saída 2.
 
 Um `vxc.yml` com uma seção `lint:` em qualquer ponto desse caminho, até a raiz do módulo, vence todo `.vxlint.yml`, mesmo um em uma pasta mais próxima: esse arquivo não é lido, e o stderr diz `warning: <file> is ignored`. Um `vxc.yml` sem seção `lint:` é pulado. `-explain-config` imprime o arquivo que uma execução usa. Veja [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
 
-{/* i18n-section:afc0d7baeaae */}
+{/* i18n-section:03f8306740cc */}
 
 ## O que isso significa em um módulo com dois arquivos
 
@@ -50,7 +50,7 @@ $ vxlint internal/store
 internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-files=1 excluded=0 bytes=501 findings=3 errors=0 warnings=0
+files=1 excluded=0 bytes=501 findings=3 errors=0 warnings=0 cached=0
 ```
 
 Analisar o módulo a partir da raiz usa o arquivo da raiz para todo arquivo, `internal/store` incluído, então `doc-comment` fica ligada ali:
@@ -61,7 +61,7 @@ internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock po
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
 internal/store/store.go:31:6: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=4 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=4 errors=0 warnings=0 cached=0
 ```
 
 O mesmo arquivo recebe achados diferentes conforme o ponto de partida da execução. Mantenha um `.vxlint.yml` por módulo, na raiz dele.
