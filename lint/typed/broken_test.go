@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func brokenRun(t *testing.T, files map[string]string) typed.Result {
@@ -15,7 +16,7 @@ func brokenRun(t *testing.T, files map[string]string) typed.Result {
 	for name, src := range files {
 		writeFile(t, filepath.Join(dir, name), src)
 	}
-	as, err := typed.Select([]string{"ineffassign"})
+	as, err := full.Select([]string{"ineffassign"})
 	if err != nil {
 		t.Fatal(err)
 	}

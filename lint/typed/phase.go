@@ -11,7 +11,7 @@ import (
 var (
 	listSpan = debug.NewSpan("typed.list")
 	spansMu  sync.Mutex
-	spansBy  = map[string]*debug.Span{}
+	spansBy  map[string]*debug.Span
 )
 
 func (n *node) class() string {
@@ -30,6 +30,9 @@ func phaseSpan(name string) *debug.Span {
 	s := spansBy[name]
 	if s == nil {
 		s = debug.NewSpan(name)
+		if spansBy == nil {
+			spansBy = map[string]*debug.Span{}
+		}
 		spansBy[name] = s
 	}
 	return s

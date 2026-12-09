@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func TestACgoPackageIsPreprocessedWhenOnlyTheCompilerRejectsADependency(t *testing.T) {
@@ -16,7 +17,7 @@ func TestACgoPackageIsPreprocessedWhenOnlyTheCompilerRejectsADependency(t *testi
 	writeFile(t, filepath.Join(dir, "dep", "dep.go"), "package dep\n\nfunc N() int\n")
 	writeFile(t, filepath.Join(dir, "root", "root.go"), "package root\n\n/*\n#include <stdlib.h>\n*/\nimport \"C\"\n\nimport (\n\t\"unsafe\"\n\n\t\"example.com/m/dep\"\n)\n\nfunc Free(p unsafe.Pointer) {\n\tC.free(p)\n\t_ = dep.N()\n}\n")
 	writeFile(t, filepath.Join(dir, "root", "root_test.go"), "package root\n\nimport \"testing\"\n\nfunc TestFree(t *testing.T) { Free(nil) }\n")
-	as, err := typed.Select([]string{"govet"})
+	as, err := full.Select([]string{"govet"})
 	if err != nil {
 		t.Fatal(err)
 	}
