@@ -6,6 +6,7 @@ import type { Route } from './+types/root';
 import './app.css';
 import displayLatin from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
 import bodyLatin from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?url';
+import { SkipLink } from '@/components/skip-link';
 import SearchDialog from '@/components/search';
 import { searchHotKey } from '@/components/hotkey';
 import NotFound from './routes/not-found';
@@ -42,6 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="flex flex-col min-h-screen">
+        <SkipLink />
         <PageLight />
         <RootProvider search={{ SearchDialog, hotKey: searchHotKey }} i18n={i18nProvider(translations, lang)}>
           {children}

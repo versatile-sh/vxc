@@ -8,7 +8,7 @@
 @theme {
   --font-sans: 'Noto Sans', 'Noto Sans Fallback', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Space Grotesk', 'Space Grotesk Fallback', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono Fallback', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --ease-glide: cubic-bezier(0.45, 0, 0.15, 1);
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-draw: cubic-bezier(0.55, 0, 0.3, 1);
@@ -245,9 +245,23 @@ body {
   outline: none;
 }
 html:not([data-input='pointer']) :focus-visible {
-  outline: 1px solid var(--color-fd-ring);
+  outline: 2px solid var(--color-fd-primary);
   outline-offset: 4px;
   border-radius: 6px;
+}
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: var(--color-fd-foreground);
+  color: var(--color-fd-background);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
 }
 img,
 svg {
