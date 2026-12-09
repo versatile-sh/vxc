@@ -30,6 +30,7 @@ import { HEADLINE_FIT } from '@/lib/headline-fit';
 import { readAcceptance } from '@/lib/acceptance';
 import { fill, provenAhead, runTokens } from '@/lib/acceptance-model';
 import { AcceptanceBoard, AcceptanceParity } from '@/components/acceptance-board';
+import { ToolSpotlight } from '@/components/tool-spotlight';
 import { isToolShown } from '../../src/visibility';
 
 export function loader({ params }: Route.LoaderArgs) {
@@ -126,6 +127,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const t = ui[lang];
   const p = prefix(lang);
   const tools = t.tools.filter((tool) => isToolShown(tool.id));
+  const fmt = t.tools.find((tool) => tool.id === 'vxfmt');
+  const fmtTab = race.find((r) => r.id === 'fmt' && r.pairs.some((pair) => pair.measured));
   const ahead = provenAhead(acceptance);
   const measuredViews = bench.verdicts.some((v) => v.status === 'measured');
   const savingSteps = savings.steps.some((s) => s.options.length);
@@ -203,6 +206,27 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
           <ToolTiles tools={tools} race={race} verdicts={bench.verdicts} lang={lang} p={p} t={t.suite} />
         </section>
+
+        {fmt ? (
+          <section className="band" id="vxfmt" aria-labelledby="vxfmt-title">
+            <div className="band-head suite-head">
+              <div id="vxfmt-title">
+                <Headline lines={t.spotlight.fmt.lines} />
+              </div>
+              <p className="lead">{t.spotlight.fmt.lead}</p>
+            </div>
+            <ToolSpotlight
+              id="vxfmt"
+              name={fmt.name}
+              what={fmt.what}
+              points={t.spotlight.fmt.points}
+              commands={t.spotlight.fmt.commands}
+              guide={{ label: t.spotlight.guide, to: `${p}${fmt.href}` }}
+              bench={{ label: t.spotlight.bench, to: `${p}/docs/guide/benchmarks` }}
+              chart={fmtTab ? { tab: fmtTab, title: t.suite.cpu, unit: t.suite.cpuUnit, lang } : undefined}
+            />
+          </section>
+        ) : null}
 
         <section className="band split reverse" aria-labelledby="how-title">
           <div className="band-head">
@@ -307,6 +331,42 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               </details>
             ))}
           </div>
+        </section>
+
+        <section className="band" id="family" aria-labelledby="family-title">
+          <div className="band-head suite-head">
+            <div id="family-title">
+              <Headline lines={t.family.lines} />
+            </div>
+            <p className="lead">{t.family.lead}</p>
+          </div>
+          <ul className="family-list">
+            {t.family.items.map((item) => {
+              const internal = item.href.startsWith('/');
+              const inner = (
+                <>
+                  <strong>
+                    {item.name}
+                    {item.preview ? <span className="spotlight-badge">{t.status.preview}</span> : null}
+                  </strong>
+                  <span>{item.what}</span>
+                  {internal ? null : <ExternalLink className="corpus-link-icon" aria-hidden="true" />}
+                </>
+              );
+              return (
+                <li key={item.id}>
+                  {internal ? (
+                    <Link to={`${p}${item.href}`}>{inner}</Link>
+                  ) : (
+                    <a href={item.href} target="_blank" rel="noopener noreferrer">
+                      {inner}
+                      <span className="sr-only"> ({opensInNewTab[lang]})</span>
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         <section className="band closing">

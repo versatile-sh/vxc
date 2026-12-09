@@ -2,6 +2,8 @@ import type { Lang } from './i18n';
 import { isToolListed, isToolShown } from '../../src/visibility';
 import type { Status } from './source';
 
+type Spot = { lines: [string, string]; lead: string; points: string[]; commands: string[] };
+
 type Tool = { id: string; name: string; what: string; status: Status; href: string };
 
 type Strings = {
@@ -22,6 +24,8 @@ type Strings = {
   close: { lines: [string, string]; lead: string; start: string; discord: string };
   footer: { docs: string; tools: string; project: string; by: string; changelog: string; license: string; security: string };
   notFound: { title: string; back: string };
+  spotlight: { fmt: Spot; guide: string; bench: string };
+  family: { lines: [string, string]; lead: string; more: string; items: { id: string; name: string; what: string; href: string; preview: boolean }[] };
   preview: string;
 };
 
@@ -170,6 +174,31 @@ const en: Strings = {
     security: 'Security',
   },
   notFound: { title: 'Page not found', back: 'Back to the docs' },
+  spotlight: {
+    fmt: {
+      lines: ['Format once.', 'Byte for byte the same.'],
+      lead: 'vxfmt runs gofmt, gofumpt, goimports, gci and golines in one pass over one parsed tree, and writes the bytes those tools write. Replace the chain of formatters in your pipeline with one command.',
+      points: [
+        'Its conformance run puts 150 scenarios through vxfmt and through gofmt, gofmt -s, gofumpt and goimports: 150 of 150 equal for each.',
+        'On cobra, etcd, prometheus, hugo and kubernetes no file differs.',
+        'The chart shows the second run, in CI or the editor, where nothing changed: a recorded run, with the same files reported.',
+      ],
+      commands: ['vxfmt -l .', 'vxfmt -w .', 'vxfmt migrate'],
+    },
+    guide: 'Read the guide',
+    bench: 'Benchmarks',
+  },
+  family: {
+    lines: ['Also from versatile.sh.', 'In preview.'],
+    lead: 'Tools that are public but have no release yet. Their flags and output can change, and none has a published benchmark.',
+    more: 'More from versatile.sh',
+    items: [
+      { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', href: '/docs/guide/test-runner', preview: true },
+      { id: 'vtc', name: 'vtc', what: 'Test orchestrator', href: 'https://github.com/versatile-sh/vtc', preview: true },
+      { id: 'shinsoku', name: 'shinsoku', what: 'Task runner', href: 'https://github.com/versatile-sh/shinsoku', preview: true },
+      { id: 'versatile', name: 'versatile.sh', what: 'The team and everything it builds', href: 'https://versatile.sh', preview: false },
+    ],
+  },
   preview: 'Its flags, configuration and output can change between releases, and it has no published benchmark.',
 };
 
@@ -318,6 +347,31 @@ const ptBr: Strings = {
     security: 'Segurança',
   },
   notFound: { title: 'Página não encontrada', back: 'Voltar para a documentação' },
+  spotlight: {
+    fmt: {
+      lines: ['Formate uma vez.', 'Byte a byte igual.'],
+      lead: 'O vxfmt roda gofmt, gofumpt, goimports, gci e golines em uma passada sobre uma árvore lida uma vez, e escreve os mesmos bytes que essas ferramentas escrevem. Troque a cadeia de formatadores do seu pipeline por um comando.',
+      points: [
+        'A rodada de conformidade passa 150 cenários pelo vxfmt e por gofmt, gofmt -s, gofumpt e goimports: 150 de 150 iguais em cada um.',
+        'Em cobra, etcd, prometheus, hugo e kubernetes nenhum arquivo difere.',
+        'O gráfico mostra a segunda execução, no CI ou no editor, em que nada mudou: uma execução registrada, apontando os mesmos arquivos.',
+      ],
+      commands: ['vxfmt -l .', 'vxfmt -w .', 'vxfmt migrate'],
+    },
+    guide: 'Ler o guia',
+    bench: 'Benchmarks',
+  },
+  family: {
+    lines: ['Também da versatile.sh.', 'Em prévia.'],
+    lead: 'Ferramentas públicas que ainda não têm versão lançada. As flags e a saída podem mudar, e nenhuma tem benchmark publicado.',
+    more: 'Mais da versatile.sh',
+    items: [
+      { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', href: '/docs/guide/test-runner', preview: true },
+      { id: 'vtc', name: 'vtc', what: 'Orquestrador de testes', href: 'https://github.com/versatile-sh/vtc', preview: true },
+      { id: 'shinsoku', name: 'shinsoku', what: 'Executor de tarefas', href: 'https://github.com/versatile-sh/shinsoku', preview: true },
+      { id: 'versatile', name: 'versatile.sh', what: 'O time e tudo o que ele constrói', href: 'https://versatile.sh', preview: false },
+    ],
+  },
   preview: 'As flags, a configuração e a saída podem mudar entre versões, e ele não tem benchmark publicado.',
 };
 
