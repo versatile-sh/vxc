@@ -66,7 +66,7 @@ func TestOneBatchBuildsEachPackageAsItsOwnResolveDoes(t *testing.T) {
 	}
 }
 
-func TestABatchAsksGoOnceForEnvAndTwiceForLists(t *testing.T) {
+func TestABatchAsksGoOnceForEnvAndOnceForItsList(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the go shim is a shell script")
 	}
@@ -98,8 +98,8 @@ func TestABatchAsksGoOnceForEnvAndTwiceForLists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Fields(string(calls)); slices.Compare(sorted(got), []string{"env", "list", "list"}) != 0 {
-		t.Fatalf("go calls for 4 packages: %v, want env once and list twice", got)
+	if got := strings.Fields(string(calls)); slices.Compare(sorted(got), []string{"env", "list"}) != 0 {
+		t.Fatalf("go calls for 4 packages: %v, want env once and list once (two lists compile the same packages twice)", got)
 	}
 }
 
