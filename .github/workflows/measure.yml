@@ -54,5 +54,6 @@ jobs:
         with:
           cache-key: measure
       - env:
+          OLD: ${{ inputs.old || github.event.pull_request.base.sha }}
           NEW: ${{ inputs.new || github.event.pull_request.head.sha }}
-        run: mise exec -- tools/vxtest-profile.sh "$NEW"
+        run: mise exec -- tools/vxtest-profile.sh "$OLD" "$NEW"

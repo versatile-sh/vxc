@@ -204,7 +204,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `test/gitdiff/` | Adapter: the changed files since a revision or a merge base, from `git diff --name-status --no-renames -z` and `git ls-files --others` | `test/selection` |
 | | `test/app/` | Composition root: flags, `go env -json`, `kit/load`, the summary, `go test` with the passthrough flags; the `replay` tag replays etcd and prometheus faults and commits | everything in `test`, `kit/load` |
 | | `test/resultcache/` | Adapter: the result cache on `kit/cache`: source keys of test binaries, test-log inputs hashed by content | `kit/cache`, `kit/load` |
-| | `test/spawntrace/` | Adapter: runs a command under a ptrace and seccomp tracer (Linux amd64, arm64) and lists the files it and every process it starts open, stat or execute, which the result cache keys a spawner on | none |
+| | `test/spawntrace/` | Adapter: runs a command under a seccomp filter whose user notifications it answers (Linux 5.10 and later; ptrace on older kernels; amd64, arm64) and lists the files it and every process it starts open, stat or execute, which the result cache keys a spawner on | none |
 | | `test/cost/` | The cost book (seconds and peak memory per package, per repository), the scheduler (longest first, within the workers and a memory budget) and the shard split (longest first to the least loaded shard) | standard library |
 | | `test/cacheprog/` | `GOCACHEPROG` server: get, put and close over JSON, bodies as files in a local `kit/cache.Dir`, a remote `kit/cache` Store read on a local miss and written behind each put | `kit/cache` |
 | | `test/cmd/vxtest/` | Thin main | `test/app` |
