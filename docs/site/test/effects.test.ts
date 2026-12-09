@@ -14,6 +14,7 @@ const REMAINING: Record<string, { effects: number; why: string }> = {
   "components/motion.tsx": { effects: 4, why: "document listeners and an observer that live as long as the page" },
   "components/footer-wordmark.tsx": { effects: 1, why: "an observer that draws the wordmark when it is first seen" },
   "components/mark.tsx": { effects: 1, why: "an observer that draws the block when it is first seen" },
+  "components/tooltip.tsx": { effects: 1, why: "a document Escape listener while a tip is open" },
   "components/site-header.tsx": { effects: 1, why: "document listeners while the Tools menu is open" },
   "routes/docs.tsx": { effects: 1, why: "an idle preload of the other pages" },
   "lib/use-copy.ts": { effects: 1, why: "clears the feedback timer when the button goes away" },

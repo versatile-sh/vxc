@@ -1,4 +1,5 @@
 import { Fragment, type CSSProperties } from 'react';
+import { useBladeCut } from '@/components/pet';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { Link } from 'react-router';
 import type { Route } from './+types/home';
@@ -20,11 +21,12 @@ import { HeroRace } from '@/components/hero-race';
 import { ToolCards } from '@/components/tool-cards';
 import { BenchStrip } from '@/components/bench-strip';
 import { Band } from '@/components/band';
-import { HatTower } from '@/components/hat-tower';
+import { HeroCard } from '@/components/hero-card';
+import { towerLayers } from '@/lib/tower';
 import { PageShell } from '@/components/page-shell';
 import { Platypus } from '@/components/platypus';
-import { towerLayers } from '@/lib/tower';
 import { SiteFooter } from '@/components/site-footer';
+import { SponsorWall } from '@/components/sponsor-wall';
 import { ParityTable } from '@/components/parity-table';
 import { CopyCommand } from '@/components/copy';
 import { corpusTitle, corpusUrl, opensInNewTab } from '@/lib/corpora';
@@ -40,7 +42,10 @@ import { HEADLINE_FIT } from '@/lib/headline-fit';
 import { readAcceptance } from '@/lib/acceptance';
 import { fill, provenAhead, runTokens } from '@/lib/acceptance-model';
 import { AcceptanceBoard, AcceptanceParity } from '@/components/acceptance-board';
+import { buildHeroCard } from '@/lib/hero-card';
 import { buildStrip } from '@/lib/strip';
+import { ToolStack } from '@/components/tool-stack';
+import { toolStack, stackCopy } from '@/lib/tool-stack';
 import { isToolListed, isToolShown } from '../../src/visibility';
 
 export function loader({ params }: Route.LoaderArgs) {
@@ -98,12 +103,22 @@ const WRITE_SECONDS = 0.9;
 
 function HeroTitle({ lang }: { lang: Lang }) {
   const { lines, wide, narrow, answer } = HEADLINE_FIT[lang];
+  const cut = useBladeCut();
   const letters = answer.reduce((sum, outline) => sum + outline.letters.length, 0);
   const starts = answer.map((_, index) => answer.slice(0, index).reduce((sum, outline) => sum + outline.letters.length, 0));
   const step = `${Math.min(0.09, WRITE_SECONDS / Math.max(1, letters - 1))}s`;
   return (
     <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow, '--step': step } as CSSProperties}>
-      <span className="roman">{markWord(noOrphan(lines[0]), ui[lang].hero.mark, <Gopher />)}</span>
+      {cut === null ? (
+        <span className="roman">{markWord(noOrphan(lines[0]), ui[lang].hero.mark, <Gopher />)}</span>
+      ) : (
+        <span className="roman sliced" style={{ '--cut': `${(cut * 100).toFixed(1)}%` } as CSSProperties}>
+          <span className="slice-top">{markWord(noOrphan(lines[0]), ui[lang].hero.mark, <Gopher />)}</span>
+          <span className="slice-bottom" aria-hidden="true">
+            {markWord(noOrphan(lines[0]), ui[lang].hero.mark, <Gopher />)}
+          </span>
+        </span>
+      )}
       <span className="answer">
         {answer.map((outline, index) => (
           <Fragment key={outline.text}>
@@ -130,6 +145,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const tokens = runTokens(acceptance);
   const accLines = (ahead ? t.acceptance.lines : t.acceptance.fallback).map((line) => fill(line, tokens)) as [string, string];
   const strip = buildStrip({ acceptance, race, shown: isToolShown });
+  const heroCard = buildHeroCard({ acceptance, strip, race });
+  const stack = toolStack({ lang, tools: t.tools.filter((tool) => isToolListed(tool.id)), acceptance, tabs: heroCard.tabs, p });
 
   return (
     <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader, container: PageShell }} className="landing">
@@ -157,8 +174,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <p className="note">{withGo(t.hero.note)}</p>
           </div>
           <div className="hero-visual">
-            <HatTower layers={towerLayers(t.tools.filter((tool) => isToolListed(tool.id)), p)} label={t.hero.tower} previewLabel={t.status.preview} />
+            <HeroCard card={heroCard} layers={towerLayers(t.tools.filter((tool) => isToolListed(tool.id)), p)} preview={t.status.preview} lang={lang} strip={t.strip} method={`${p}/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers`} />
           </div>
+        </Band>
+
+        <Band id="commands" labelledBy="commands-title">
+          <div className="band-head suite-head">
+            <div id="commands-title">
+              <Headline lines={stackCopy[lang].lines} />
+            </div>
+            <p className="lead">{stackCopy[lang].lead}</p>
+          </div>
+          <ToolStack cards={stack} t={{ ...stackCopy[lang], guide: t.suite.guide, preview: t.status.preview }} />
         </Band>
 
         <Band id="tools" labelledBy="tools-title">
@@ -334,6 +361,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
           </div>
         </Band>
+        <SponsorWall lang={lang} />
       </main>
 
       <SiteFooter lang={lang} wordmark />

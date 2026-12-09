@@ -1,3 +1,5 @@
+import { sortBy } from './sort';
+
 export type Phase = 'cold' | 'edit' | 'noop';
 
 export type Metric = 'wall' | 'cpu' | 'mem';
@@ -35,8 +37,11 @@ export type Acceptance = {
   parity: { run: string; data: string; repos: number; excluded: number; paths: ParityPath[] };
 };
 
-/** Whether every comparable repository finished ahead in a phase and metric: no ratio at or below 1, none slower beyond the noise band. */
-export const aheadOnAll = (s: Spread) => s.min > 1 && s.count.slower === 0;
+/** The n repositories with the highest wall-time ratio with empty caches, the best first; the medians of a run stay computed over every comparable repository, never over this list. */
+export const fastest = (rows: readonly Row[], n: number): Row[] => sortBy(rows, { key: 'cold', dir: 'desc' }, (row) => row.cells.cold.wall.ratio).slice(0, n);
+
+/** Whether every comparable repository finished ahead in a phase and metric: no ratio at or below 1, none slower beyond the noise band, none within it. */
+export const aheadOnAll = (s: Spread) => s.min > 1 && s.count.slower === 0 && s.count.tie === 0;
 
 /** Whether no comparable repository is slower or at a ratio of 1 or below, in wall and CPU time, cold and after an edit: the only claim the landing may make in words. */
 export const provenAhead = (a: Acceptance) => a.comparable > 0 && (['cold', 'edit'] as const).every((p) => aheadOnAll(a.spread[p].wall) && aheadOnAll(a.spread[p].cpu));

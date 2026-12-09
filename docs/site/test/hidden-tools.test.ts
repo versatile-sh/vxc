@@ -60,9 +60,11 @@ describe("a tool that does not ship yet", () => {
         }
       });
 
-      test("has no tab in the race and no step in the savings", () => {
+      test("has no tab in the race, and a step in the savings only while in preview", () => {
         expect(buildRace(bench, "en", () => true).map((t) => t.tool)).not.toContain(tool);
-        expect(buildSavings(bench, "en", () => true).steps.map((s) => s.tool)).not.toContain(tool);
+        const steps = buildSavings(bench, "en", () => true).steps.map((s) => s.tool);
+        if (preview) expect(steps).toContain(tool);
+        else expect(steps).not.toContain(tool);
       });
 
       test("has no ranking on the benchmarks page", () => {

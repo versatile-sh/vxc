@@ -7,7 +7,7 @@ const read = (name: string) => readFileSync(join(app, name), "utf8");
 
 const FAMILY_OF: Record<string, string> = { "--font-sans": "Noto Sans", "--font-serif": "Space Grotesk", "--font-mono": "JetBrains Mono Variable" };
 const FOLD = /\.(?:hero[\w-]*|display|lead|install|segmented|command|typed[\w-]*|btn[\w-]*|icon-btn|inline-product|mark[\w-]*|note|site-[\w-]+|tools-[\w-]+|agent-prompt[\w-]*|swap|prompt|actions)(?![\w-])/;
-const STYLESHEETS = ["app.css", "frame.css", "shape.css", "tower.css"];
+const STYLESHEETS = ["app.css", "frame.css", "shape.css", "hero.css", "rail.css", "savings.css"];
 
 type Face = { family: string; from: number; to: number; file: string };
 type Use = { selector: string; family: string; weight: number };

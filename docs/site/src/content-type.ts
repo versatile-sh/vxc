@@ -6,6 +6,7 @@ const types: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".ico": "image/x-icon",
+  ".wasm": "application/wasm",
 };
 
 export function contentType(path: string): string | undefined {

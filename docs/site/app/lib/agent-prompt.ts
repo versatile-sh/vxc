@@ -16,7 +16,7 @@ type Steps = {
   report: string;
 };
 
-type Words = { steps: Steps; button: string; copy: string; copied: string; more: string; less: string };
+type Words = { steps: Steps; button: string; line: string; copy: string; copied: string };
 
 /** The module path each tool installs from, the same ones the getting-started guide shows. */
 export const toolModules: Record<AgentTool, string> = {
@@ -27,10 +27,9 @@ export const toolModules: Record<AgentTool, string> = {
 const words: Record<Lang, Words> = {
   en: {
     button: 'Set up with your agent',
-    copy: 'Copy the prompt',
+    line: 'Copy a setup prompt for your coding agent',
+    copy: 'Copy',
     copied: 'Copied: paste it into your agent',
-    more: 'Show the whole prompt',
-    less: 'Show less',
     steps: {
       title: {
         both: 'Set up vxlint and vxfmt in this repository.',
@@ -56,10 +55,9 @@ const words: Record<Lang, Words> = {
   },
   'pt-br': {
     button: 'Configurar com o seu agente',
-    copy: 'Copiar o prompt',
+    line: 'Copie um prompt de configuração para o seu agente de código',
+    copy: 'Copiar',
     copied: 'Copiado: cole no seu agente',
-    more: 'Mostrar o prompt inteiro',
-    less: 'Mostrar menos',
     steps: {
       title: {
         both: 'Configure o vxlint e o vxfmt neste repositório.',
@@ -104,10 +102,10 @@ export function agentPrompt(lang: Lang, scope: AgentScope = 'both'): string {
   return [steps.title[scope], '', ...items.map((item, index) => `${index + 1}. ${item}`), '', steps.report].join('\n');
 }
 
-/** The words of the prompt's controls: the label of the quiet link, the copy action of the install box, the announcement after a copy, and the toggle that shows the prompt whole or short. */
-export function agentPromptWords(lang: Lang): { button: string; copy: string; copied: string; more: string; less: string } {
-  const { button, copy, copied, more, less } = words[lang];
-  return { button, copy, copied, more, less };
+/** The words of the prompt's controls: the label of the quiet link, the one line of the install box, its copy action and the announcement after a copy. */
+export function agentPromptWords(lang: Lang): { button: string; line: string; copy: string; copied: string } {
+  const { button, line, copy, copied } = words[lang];
+  return { button, line, copy, copied };
 }
 
 const SCOPES: Record<string, AgentScope> = {

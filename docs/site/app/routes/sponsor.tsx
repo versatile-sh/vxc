@@ -6,15 +6,12 @@ import { Band } from '@/components/band';
 import { PageHead, PageShell } from '@/components/page-shell';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { SponsorWall, sponsorIssue } from '@/components/sponsor-wall';
 import { langOf, type Lang } from '@/lib/i18n';
 import { baseOptions } from '@/lib/layout.shared';
 import { seo } from '@/lib/seo';
-import { repoUrl } from '@/lib/shared';
 import { button } from '@/lib/skin';
 import { ui } from '@/lib/ui';
-
-const sponsorIssue = `${repoUrl}/issues/new?title=Sponsor`;
-const SLOTS = 5;
 
 export function meta({ params }: Route.MetaArgs) {
   const lang: Lang = langOf(params.lang);
@@ -47,25 +44,7 @@ export default function Sponsor() {
             ))}
           </ul>
         </Band>
-        <Band id="wall" labelledBy="wall-title">
-          <div className="band-head">
-            <h2 id="wall-title" className="headline">
-              {t.wall}
-            </h2>
-            <p className="lead">{t.empty}</p>
-          </div>
-          <ul className="cells sponsor-wall">
-            {Array.from({ length: SLOTS }, (_, index) => (
-              <li key={index} className="cell">
-                <a className="sponsor-slot" href={sponsorIssue} target="_blank" rel="noopener noreferrer">
-                  <strong aria-hidden="true">?</strong>
-                  <span>{t.slot}</span>
-                  <span className="sr-only"> ({ui[lang].resources.external})</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Band>
+        <SponsorWall lang={lang} />
       </main>
       <SiteFooter lang={lang} />
     </HomeLayout>

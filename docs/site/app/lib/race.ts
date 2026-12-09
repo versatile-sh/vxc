@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readRecords, type BenchRecord } from '../../../benchmarks/src/records.mjs';
-import { isToolShown } from '../../src/visibility';
+import { isToolShown, previewTools } from '../../src/visibility';
 import { benchmarksDir } from './bench';
 import { currentFor, type IsCurrent } from './current';
 import { acceptanceRun, readAcceptance } from './acceptance';
@@ -148,7 +148,7 @@ export const raceSpec: TabSpec[] = [
   },
 ];
 
-type StepSpec = { id: SavingStep['id']; tool: string; peer: string; options: (PairSpec & { id: string; corpus: string; cpu: string })[] };
+type StepSpec = { id: SavingStep['id']; tool: string; peer: string; options: (PairSpec & { id: string; corpus: string; cpu: string; recorded?: boolean })[] };
 
 /** The pipeline steps of the savings calculator and the recorded scenarios each can be costed with, the default first. */
 export const savingSpec: StepSpec[] = [
@@ -164,22 +164,27 @@ export const savingSpec: StepSpec[] = [
     ],
   },
   {
+    id: 'fmt',
+    tool: 'vxfmt',
+    peer: 'gofmt',
+    options: [
+      { id: 'gofmt-cached', table: 'vxfmt-rerun', where: { corpus: 'kubernetes', 'note~': 'vxfmt cached, gofmt profile' }, corpus: 'kubernetes', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'gofmt', recorded: true, setup: { en: 'Unchanged files, cache restored (gofmt profile)', 'pt-br': 'Arquivos sem mudança, cache restaurado (perfil gofmt)' } },
+      { id: 'gofmt-cold', table: 'vxfmt-cold', where: { corpus: 'kubernetes', 'note~': 'vxfmt cold, gofmt profile' }, corpus: 'kubernetes', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'gofmt', recorded: true, setup: { en: 'Fresh runner, no cache restored (gofmt profile)', 'pt-br': 'Runner novo, sem cache restaurado (perfil gofmt)' } },
+      { id: 'goimports-cached', table: 'vxfmt-rerun', where: { corpus: 'kubernetes', 'note~': 'vxfmt cached, goimports profile' }, corpus: 'kubernetes', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'goimports', recorded: true, setup: { en: 'Unchanged files, cache restored (goimports profile)', 'pt-br': 'Arquivos sem mudança, cache restaurado (perfil goimports)' } },
+      { id: 'goimports-cold', table: 'vxfmt-cold', where: { corpus: 'kubernetes', 'note~': 'vxfmt cold, goimports profile' }, corpus: 'kubernetes', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'goimports', recorded: true, setup: { en: 'Fresh runner, no cache restored (goimports profile)', 'pt-br': 'Runner novo, sem cache restaurado (perfil goimports)' } },
+      { id: 'all-cached', table: 'vxfmt-rerun', where: { corpus: 'kubernetes', 'note~': 'vxfmt cached, all profile' }, corpus: 'kubernetes', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'golangci-lint fmt', recorded: true, setup: { en: 'Unchanged files, cache restored (gofmt, gofumpt, goimports and gci)', 'pt-br': 'Arquivos sem mudança, cache restaurado (gofmt, gofumpt, goimports e gci)' } },
+      { id: 'all-cold', table: 'vxfmt-cold', where: { corpus: 'kubernetes', 'note~': 'vxfmt cold, all profile' }, corpus: 'kubernetes', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'golangci-lint fmt', recorded: true, setup: { en: 'Fresh runner, no cache restored (gofmt, gofumpt, goimports and gci)', 'pt-br': 'Runner novo, sem cache restaurado (gofmt, gofumpt, goimports e gci)' } },
+    ],
+  },
+  {
     id: 'test',
     tool: 'vxtest',
     peer: 'go test',
     options: [
-      { id: 'medium', table: 'vxtest-v1', where: { corpus: 'etcd-medium', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', setup: { en: 'A change that reaches 34 of 185 packages', 'pt-br': 'Uma mudança que alcança 34 de 185 pacotes' } },
-      { id: 'small', table: 'vxtest-v1', where: { corpus: 'etcd-small', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', setup: { en: 'A change to 2 test files (2 of 184 packages)', 'pt-br': 'Uma mudança em 2 arquivos de teste (2 de 184 pacotes)' } },
-      { id: 'large', table: 'vxtest-v1', where: { corpus: 'etcd-large', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', setup: { en: 'A change that reaches 45 of 183 packages', 'pt-br': 'Uma mudança que alcança 45 de 183 pacotes' } },
-    ],
-  },
-  {
-    id: 'fmt',
-    tool: 'vxfmt',
-    peer: 'golangci-lint fmt',
-    options: [
-      { id: 'fresh', table: 'vxfmt-cold', where: { corpus: 'prometheus', 'note~': 'vxfmt cold, all profile' }, corpus: 'prometheus', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'golangci-lint fmt', setup: { en: 'Fresh runner, no cache restored', 'pt-br': 'Runner novo, sem cache restaurado' } },
-      { id: 'cached', table: 'vxfmt-rerun', where: { corpus: 'prometheus', 'note~': 'vxfmt cached, all profile' }, corpus: 'prometheus', cpu: 'GOMAXPROCS=4', ours: 'vxfmt', peer: 'golangci-lint fmt', setup: { en: 'Cache restored', 'pt-br': 'Cache restaurado' } },
+      { id: 'medium', table: 'vxtest-v1', where: { corpus: 'etcd-medium', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', recorded: true, setup: { en: 'A change that reaches 34 of 185 packages', 'pt-br': 'Uma mudança que alcança 34 de 185 pacotes' } },
+      { id: 'small', table: 'vxtest-v1', where: { corpus: 'etcd-small', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', recorded: true, setup: { en: 'A change to 2 test files (2 of 184 packages)', 'pt-br': 'Uma mudança em 2 arquivos de teste (2 de 184 pacotes)' } },
+      { id: 'large', table: 'vxtest-v1', where: { corpus: 'etcd-large', baseline_tool: 'go test' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'go test', recorded: true, setup: { en: 'A change that reaches 45 of 183 packages', 'pt-br': 'Uma mudança que alcança 45 de 183 pacotes' } },
+      { id: 'medium-gotestsum', table: 'vxtest-v1', where: { corpus: 'etcd-medium', baseline_tool: 'gotestsum' }, corpus: 'etcd', cpu: lockedCores, ours: 'vxtest', peer: 'gotestsum', recorded: true, setup: { en: 'The 34-package change, against gotestsum', 'pt-br': 'A mudança de 34 pacotes, contra o gotestsum' } },
     ],
   },
 ];
@@ -262,7 +267,7 @@ function inputs(dir: string, now: IsCurrent): Inputs {
 const remeasuring = (input: Inputs, spec: PairSpec) => measure(input.records, input.tables, spec) !== null;
 
 /** A pair from the current records, or from the published acceptance run, which is dated and stamped with its vxc commit rather than judged by the records' now-only rule. */
-const measureAny = (input: Inputs, spec: PairSpec) => (spec.acceptance ? fromRun(input.acceptance, spec) : measure(input.current, input.tables, spec));
+const measureAny = (input: Inputs, spec: PairSpec, recorded = false) => (spec.acceptance ? fromRun(input.acceptance, spec) : measure(recorded ? input.records : input.current, input.tables, spec));
 
 const pairOf = (input: Inputs, spec: PairSpec, lang: Lang): RacePair => {
   const measured = measureAny(input, spec);
@@ -281,12 +286,12 @@ export const WATTS_PER_CPU = 3.76;
 /** The savings calculator's steps with every scenario recorded on the current binary; any other is left out, and a step with none shows as re-measuring (older records exist) or measuring. */
 export function buildSavings(dir: string = benchmarksDir(), lang: Lang = 'en', now: IsCurrent = currentFor(dir)): Savings {
   const input = inputs(dir, now);
-  const steps = savingSpec.filter((step) => isToolShown(step.tool)).map((step) => ({
+  const steps = savingSpec.filter((step) => isToolShown(step.tool) || previewTools.includes(step.tool)).map((step) => ({
     id: step.id,
     tool: step.tool,
     peer: step.peer,
     options: step.options.flatMap((o) => {
-      const m = measureAny(input, o);
+      const m = measureAny(input, o, o.recorded);
       return m ? [{ id: o.id, label: o.setup[lang], corpus: o.corpus, cpu: o.cpu, measured: m }] : [];
     }),
     remeasuring: step.options.some((o) => remeasuring(input, o)),

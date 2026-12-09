@@ -257,13 +257,14 @@ describe("the lime accents", () => {
 
   test("come from three tokens, one line colour for each theme, one thumb colour and one thickness", () => {
     const css = text("app.css");
-    for (const token of ["--lime-line", "--thumb-line", "--accent-rule"]) expect(css).toContain(`${token}:`);
-    expect(css).toMatch(/\.dark \{\s*--lime-line:\s*var\(--lime\);\s*--thumb-line:/);
+    for (const token of ["--lime-line", "--thumb-fill", "--accent-rule"]) expect(css).toContain(`${token}:`);
+    expect(css).toMatch(/\.dark \{\s*--lime-line:\s*var\(--lime\);\s*--thumb-fill:/);
   });
 
   test("mark the one action of the hero, the active choice, the section label and the cards a reader points at", () => {
     expect((text("routes/home.tsx").match(/variant: 'accent'/g) ?? []).length).toBe(1);
-    expect(rule(text("app.css"), ".segmented [data-pill][data-on]")).toMatch(/box-shadow:[^;]*var\(--thumb-line\)/);
+    expect(rule(text("app.css"), ".segmented [data-pill]")).toMatch(/background:\s*var\(--thumb-fill\)/);
+    expect(rule(text("app.css"), ".segmented [data-pill][data-on]")).not.toMatch(/box-shadow/);
     const frame = text("frame.css");
     expect(rule(frame, ".family-title::before")).toMatch(/background:\s*var\(--lime-line\)/);
     expect(rule(frame, ".tool-big::after")).toMatch(/background:\s*var\(--lime-line\)/);

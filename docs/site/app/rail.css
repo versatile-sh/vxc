@@ -1,0 +1,236 @@
+.rail-tabs {
+  --rail-item-h: 3rem;
+  --rail-slide: 400ms;
+  --rail-fade: 250ms;
+  --rail-cycle: 6s;
+  --rail-pad: 1rem;
+  --rail-edge: 1px;
+  --rail-term-size: 0.8125rem;
+  --rail-term-lh: 1.8;
+  --rail-text-lh: 1.5;
+  --rail-fig: 0.9375rem;
+  --rail-cap: 0.75rem;
+  --rail-gap: 1rem;
+  --rail-stat-h: calc((var(--rail-fig) + 2 * var(--rail-cap)) * var(--rail-text-lh) + 0.125rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+@media (min-width: 768px) {
+  .rail-tabs {
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    gap: 3rem;
+  }
+  .rail-seg {
+    display: none;
+  }
+}
+
+.rail-list,
+.rail-seg {
+  min-width: 0;
+}
+.rail-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 767px) {
+  .rail-list {
+    display: none;
+  }
+}
+.rail-list::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--accent-rule);
+  background: var(--line-strong);
+}
+.rail-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--accent-rule);
+  height: var(--rail-item-h);
+  overflow: hidden;
+  background: var(--lime-line);
+  pointer-events: none;
+  transform: translateY(calc(var(--i) * var(--rail-item-h)));
+}
+.rail-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--lime-line);
+  transform: scaleY(0);
+  transform-origin: top;
+}
+.rail-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  height: var(--rail-item-h);
+  padding-inline: 1.25rem 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+  color: var(--color-fd-muted-foreground);
+  cursor: pointer;
+}
+.rail-label {
+  position: relative;
+}
+.rail-label::after {
+  content: attr(data-label) / '';
+  position: absolute;
+  inset: 0;
+  color: var(--color-fd-foreground);
+  opacity: 0;
+}
+.rail-tab:hover .rail-label::after,
+.rail-tab[aria-selected='true'] .rail-label::after {
+  opacity: 1;
+}
+
+.rail-panel {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.rail-what {
+  display: grid;
+}
+.rail-what > p {
+  grid-area: 1 / 1;
+  font-size: 1rem;
+  line-height: var(--rail-text-lh);
+  color: var(--prose-text);
+  visibility: hidden;
+}
+.rail-what > p[data-on] {
+  visibility: visible;
+}
+.rail-term {
+  min-height: calc(var(--rail-lines) * 1lh + 2 * var(--rail-pad) + 2 * var(--rail-edge));
+  padding: var(--rail-pad) 1.25rem;
+  overflow-x: auto;
+  border: var(--rail-edge) solid var(--color-fd-border);
+  background: var(--track);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--rail-term-size);
+  line-height: var(--rail-term-lh);
+  white-space: pre;
+  scrollbar-width: none;
+}
+.rail-term code {
+  display: block;
+  font-family: inherit;
+  font-size: inherit;
+}
+.rail-line {
+  display: block;
+}
+.rail-prompt {
+  color: var(--lime);
+  user-select: none;
+}
+.rail-note,
+.rail-role,
+.rail-line[data-kind='err'] {
+  color: var(--track-peer);
+}
+.rail-name {
+  color: var(--paper);
+}
+.rail-bench {
+  display: grid;
+  grid-template-columns: repeat(var(--rail-rows), minmax(0, 1fr));
+  align-content: start;
+  gap: var(--rail-gap) 1.5rem;
+  min-height: var(--rail-stat-h);
+}
+.rail-stat {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.rail-figure {
+  overflow: hidden;
+  font-size: var(--rail-fig);
+  line-height: var(--rail-text-lh);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-fd-foreground);
+}
+.rail-figure strong {
+  font-weight: 600;
+  color: var(--answer);
+}
+.rail-detail {
+  min-height: calc(2 * var(--rail-cap) * var(--rail-text-lh));
+  font-size: var(--rail-cap);
+  line-height: var(--rail-text-lh);
+  color: var(--color-fd-muted-foreground);
+}
+@container (max-width: 34rem) {
+  .rail-bench {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: calc(var(--rail-rows) * var(--rail-stat-h) + (var(--rail-rows) - 1) * var(--rail-gap));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rail-indicator {
+    background: color-mix(in oklab, var(--lime-line) 35%, transparent);
+    transition: transform var(--rail-slide) var(--ease-glide);
+  }
+  .rail-fill {
+    transition: opacity var(--rail-fade) var(--ease-glide);
+  }
+  .rail-label::after {
+    transition: opacity var(--rail-fade) var(--ease-glide);
+  }
+  .rail-tabs[data-ready] .rail-fill[data-cycle='a'] {
+    animation: rail-fill-a var(--rail-cycle) linear forwards;
+  }
+  .rail-tabs[data-ready] .rail-fill[data-cycle='b'] {
+    animation: rail-fill-b var(--rail-cycle) linear forwards;
+  }
+  .rail-tabs[data-ready]:is(:hover, :focus-within) .rail-fill[data-cycle] {
+    animation-play-state: paused;
+  }
+  .rail-list[data-preview] .rail-fill {
+    opacity: 0;
+  }
+}
+@keyframes rail-fill-a {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes rail-fill-b {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-fill {
+    display: none;
+    animation: none;
+  }
+}

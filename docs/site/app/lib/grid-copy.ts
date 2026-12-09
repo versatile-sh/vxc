@@ -6,7 +6,7 @@ type Head = { label: string; tip: string };
 export type GridCopy = {
   label: string;
   filters: { tool: string; tier: string; useCase: string; corpus: string; mode: string; all: string; tierName: Record<string, string>; useCases: Record<string, string> };
-  sort: { label: string; speedup: string; tool: string; scenario: string; fastest: string; count: (shown: number, total: number) => string; reset: string };
+  sort: { label: string; speedup: string; tool: string; scenario: string; fastest: string; count: (shown: number, total: number) => string; reset: string; announce: (column: string, dir: 'asc' | 'desc') => string };
   heads: Record<SortKey, Head>;
   sub: { ours: string; peer: string };
   groups: Record<GridGroup, { title: string; note: string }>;
@@ -38,7 +38,7 @@ const en: GridCopy = {
     tierName: { S: 'Tier S', T: 'Tier T' },
     useCases: { rules: 'Same rules', 'inner-loop': 'Inner loop', 'pr-ci': 'Pull-request CI', 'full-run': 'Full run', nightly: 'Nightly', 'merge-queue': 'Merge queue' },
   },
-  sort: { label: 'Sort by', speedup: 'Speedup', tool: 'Tool', scenario: 'Scenario', fastest: 'Fastest first', count: (shown, total) => `Showing ${shown} of ${total} ${total === 1 ? 'comparison' : 'comparisons'}`, reset: 'Clear filters' },
+  sort: { label: 'Sort by', speedup: 'Speedup', tool: 'Tool', scenario: 'Scenario', fastest: 'Fastest first', count: (shown, total) => `Showing ${shown} of ${total} ${total === 1 ? 'comparison' : 'comparisons'}`, reset: 'Clear filters', announce: (column, dir) => `Sorted by ${column}, ${dir === 'asc' ? 'ascending' : 'descending'}` },
   heads: {
     corpus: { label: 'Repo', tip: 'The public repository the run used, at the commit the benchmark pinned, so the numbers can be reproduced.' },
     peer: { label: 'Peer', tip: 'The established tool measured on the same work, with its version.' },
@@ -119,7 +119,7 @@ const ptBr: GridCopy = {
     tierName: { S: 'Tier S', T: 'Tier T' },
     useCases: { rules: 'Mesmas regras', 'inner-loop': 'Ciclo interno', 'pr-ci': 'CI de pull request', 'full-run': 'Execução completa', nightly: 'Noturna', 'merge-queue': 'Fila de merge' },
   },
-  sort: { label: 'Ordenar por', speedup: 'Aceleração', tool: 'Ferramenta', scenario: 'Cenário', fastest: 'Mais rápido primeiro', count: (shown, total) => `Mostrando ${shown} de ${total} ${total === 1 ? 'comparação' : 'comparações'}`, reset: 'Limpar filtros' },
+  sort: { label: 'Ordenar por', speedup: 'Aceleração', tool: 'Ferramenta', scenario: 'Cenário', fastest: 'Mais rápido primeiro', count: (shown, total) => `Mostrando ${shown} de ${total} ${total === 1 ? 'comparação' : 'comparações'}`, reset: 'Limpar filtros', announce: (column, dir) => `Ordenado por ${column}, ${dir === 'asc' ? 'crescente' : 'decrescente'}` },
   heads: {
     corpus: { label: 'Repo', tip: 'O repositório público usado na execução, no commit fixado pelo benchmark, para que os números possam ser reproduzidos.' },
     peer: { label: 'Par', tip: 'A ferramenta estabelecida medida no mesmo trabalho, com a versão.' },

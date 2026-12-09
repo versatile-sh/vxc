@@ -1,8 +1,11 @@
 import { createContext, use, type CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { aheadOnAll, metrics, phases, type Acceptance, type Metric, type NotTimed, type ParityPath, type Phase, type Spread, type Verdict } from '@/lib/acceptance-model';
+import { aheadOnAll, fastest, metrics, phases, type Acceptance, type Metric, type NotTimed, type ParityPath, type Phase, type Row, type Spread, type Verdict } from '@/lib/acceptance-model';
 import { prefix, type Lang } from '@/lib/i18n';
 import { repoUrl } from '@/lib/shared';
+import { sortBy, type Direction, type SortState, type SortValue } from '@/lib/sort';
+import { useSort } from '@/lib/use-sort';
+import { SortHead, SortStatus } from './sort-head';
 
 type Copy = {
   caption: string;
@@ -12,12 +15,16 @@ type Copy = {
   median: string;
   range: string;
   repos: string;
+  top: (shown: string, total: string) => string;
+  seeAll: (total: string, without: string) => string;
+  tip: Record<BoardKey, (waves: string, band: string) => string>;
   repo: string;
   goFiles: string;
   peerCold: string;
   oursCold: string;
   ratio: Record<Phase, string>;
   memCold: string;
+  sorted: (column: string, dir: Direction) => string;
   unjudged: (newer: string, band: string) => string;
   bands: string;
   legend: string;
@@ -44,12 +51,25 @@ const copy: Record<Lang, Copy> = {
     median: 'median',
     range: 'lowest to highest',
     repos: 'Every comparable repository, largest first',
+    top: (shown, total) => `The ${shown} fastest of ${total} measured repositories`,
+    seeAll: (total, without) => `See all ${total} (and the ${without} without a ratio)`,
+    tip: {
+      repo: () => 'The public repository, at the commit that was measured. Its name opens it on GitHub.',
+      goFiles: () => 'Go files in the repository at that commit.',
+      peerCold: (waves) => `golangci-lint on a fresh runner with empty caches: wall time in seconds, median of ${waves} runs of the same job.`,
+      oursCold: (waves) => `vxlint in the same job, on the same runner, with empty caches: wall time in seconds, median of ${waves} runs.`,
+      cold: (_, band) => `How many times faster vxlint was than golangci-lint with empty caches (wall time). In the accent: ahead beyond the ${band} noise band. Gray: inside the band.`,
+      edit: (_, band) => `The same ratio after a one-file edit, with caches warm. In the accent: ahead beyond the ${band} noise band. Gray: inside it.`,
+      noop: (_, band) => `The same ratio on an unchanged rerun, everything from cache. In the accent: ahead beyond the ${band} noise band. Gray: inside it.`,
+      mem: (_, band) => `Peak memory of golangci-lint over vxlint with empty caches. In the accent: vxlint used less beyond the ${band} noise band. Amber: it used more. Gray: inside the band.`,
+    },
     repo: 'Repository',
     goFiles: 'Go files',
     peerCold: 'golangci-lint, empty caches',
     oursCold: 'vxlint, empty caches',
     ratio: { cold: '× empty', edit: '× edit', noop: '× rerun' },
     memCold: '× memory',
+    sorted: (column, dir) => `Sorted by ${column}, ${dir === 'asc' ? 'ascending' : 'descending'}`,
     unjudged: (newer, band) => `Not judged: the repositories that ran on Go ${newer}, because the run measured its noise band (the same tool twice in one job) only on Go ${band}. Their ratios are in the table as measured.`,
     bands: 'Noise band, wall / CPU / memory',
     legend: 'In the table, a ratio in the accent has vxlint ahead beyond the noise band, an amber one has it behind beyond the band, a gray one is inside the band, and an uncoloured one was not judged.',
@@ -101,12 +121,25 @@ const copy: Record<Lang, Copy> = {
     median: 'mediana',
     range: 'do menor ao maior',
     repos: 'Todos os repositórios comparáveis, o maior primeiro',
+    top: (shown, total) => `Os ${shown} mais rápidos de ${total} repositórios medidos`,
+    seeAll: (total, without) => `Ver os ${total} (e os ${without} sem razão)`,
+    tip: {
+      repo: () => 'O repositório público, no commit que foi medido. O nome abre o repositório no GitHub.',
+      goFiles: () => 'Arquivos Go do repositório nesse commit.',
+      peerCold: (waves) => `golangci-lint num runner novo com caches vazios: tempo de parede em segundos, mediana de ${waves} execuções do mesmo job.`,
+      oursCold: (waves) => `vxlint no mesmo job, no mesmo runner, com caches vazios: tempo de parede em segundos, mediana de ${waves} execuções.`,
+      cold: (_, band) => `Quantas vezes o vxlint foi mais rápido que o golangci-lint com caches vazios (tempo de parede). Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro da faixa.`,
+      edit: (_, band) => `A mesma razão depois de editar um arquivo, com caches quentes. Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro dela.`,
+      noop: (_, band) => `A mesma razão numa nova execução sem mudança, tudo do cache. Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro dela.`,
+      mem: (_, band) => `Pico de memória do golangci-lint sobre o do vxlint com caches vazios. Na cor de destaque: o vxlint usou menos além da faixa de ruído de ${band}. Âmbar: usou mais. Cinza: dentro da faixa.`,
+    },
     repo: 'Repositório',
     goFiles: 'Arquivos Go',
     peerCold: 'golangci-lint, caches vazios',
     oursCold: 'vxlint, caches vazios',
     ratio: { cold: '× vazio', edit: '× edição', noop: '× nova' },
     memCold: '× memória',
+    sorted: (column, dir) => `Ordenado por ${column}, ${dir === 'asc' ? 'crescente' : 'decrescente'}`,
     unjudged: (newer, band) => `Não avaliado: os repositórios que rodaram no Go ${newer}, porque a execução mediu a faixa de ruído (a mesma ferramenta duas vezes no mesmo job) só no Go ${band}. As razões deles estão na tabela como foram medidas.`,
     bands: 'Faixa de ruído, parede / CPU / memória',
     legend: 'Na tabela, uma razão na cor de destaque tem o vxlint à frente além da faixa de ruído, uma âmbar o tem atrás além da faixa, uma cinza fica dentro da faixa, e uma sem cor não foi avaliada.',
@@ -152,6 +185,32 @@ const secs = (lang: Lang, s: number) => `${nf(lang, s < 10 ? 2 : s < 100 ? 1 : 0
 
 const order: Verdict[] = ['faster', 'tie', 'slower', 'unassessed'];
 
+type BoardKey = 'repo' | 'goFiles' | 'peerCold' | 'oursCold' | Phase | 'mem';
+
+const boardKeys: readonly BoardKey[] = ['repo', 'goFiles', 'peerCold', 'oursCold', ...phases, 'mem'];
+
+const firstDirection: Record<BoardKey, Direction> = { repo: 'asc', goFiles: 'desc', peerCold: 'asc', oursCold: 'asc', cold: 'desc', edit: 'desc', noop: 'desc', mem: 'desc' };
+
+const defaultSort: Record<'top' | 'all', SortState<BoardKey>> = { top: { key: 'cold', dir: 'desc' }, all: { key: 'goFiles', dir: 'desc' } };
+
+const TOP = 33;
+
+/** What the board shows: the fastest repositories on the landing page, every comparable one with the notes of the run on the benchmarks page. */
+export type BoardView = 'top' | 'all';
+
+function valueOf(r: Row, key: BoardKey): SortValue {
+  switch (key) {
+    case 'repo': return r.repo;
+    case 'goFiles': return r.goFiles;
+    case 'peerCold': return r.cells.cold.wall.peer;
+    case 'oursCold': return r.cells.cold.wall.ours;
+    case 'cold':
+    case 'edit':
+    case 'noop': return r.cells[key].wall.ratio;
+    case 'mem': return r.cells.cold.mem.ratio;
+  }
+}
+
 function SpreadCell({ s, metric, lang }: { s: Spread; metric: Metric; lang: Lang }) {
   const t = copy[lang];
   const total = order.reduce((n, v) => n + s.count[v], 0);
@@ -178,13 +237,21 @@ function Ratio({ cell, lang }: { cell: { ratio: number; verdict: Verdict }; lang
   );
 }
 
-/** The 100-repository run of vxlint against golangci-lint: the median ratio of each phase and metric with how the repositories split, every comparable repository, the ones with no ratio and why, and the facts of the run. */
-export function AcceptanceBoard({ data, lang, method }: { data: Acceptance; lang: Lang; method: string }) {
+/** The 100-repository run of vxlint against golangci-lint: the median ratio of each phase and metric over every comparable repository, then the table. In the `top` view the table lists the 33 fastest with a link to the full page; in the `all` view it lists every comparable repository, and the noise bands, what was not judged, the repositories with no ratio and why follow it. */
+export function AcceptanceBoard({ data, lang, method, view = 'top' }: { data: Acceptance; lang: Lang; method: string; view?: BoardView }) {
   const t = copy[lang];
   const band = (p: Phase, m: Metric) => `±${nf(lang, 0).format(data.bands[p][m] * 100)}%`;
   const cpus = data.run.cpus.length;
+  const { sort, touched, onSort } = useSort(defaultSort[view], firstDirection);
+  const waves = String(data.run.waves);
+  const bandOf: Record<BoardKey, string> = { repo: '', goFiles: '', peerCold: '', oursCold: '', cold: band('cold', 'wall'), edit: band('edit', 'wall'), noop: band('noop', 'wall'), mem: band('cold', 'mem') };
+  const full = view === 'all';
+  const shown = full ? data.rows : fastest(data.rows, TOP);
+  const caption = full ? t.repos : t.top(String(shown.length), String(data.comparable));
+  const names: Record<BoardKey, string> = { repo: t.repo, goFiles: t.goFiles, peerCold: t.peerCold, oursCold: t.oursCold, cold: t.ratio.cold, edit: t.ratio.edit, noop: t.ratio.noop, mem: t.memCold };
+  const rows = sortBy(shown, sort, valueOf);
   return (
-    <div className="acc">
+    <div className="acc" id={full ? 'acceptance-board' : undefined}>
       <div className="acc-frame bubble">
         <table className="acc-summary">
           <caption>{t.caption}</caption>
@@ -213,38 +280,30 @@ export function AcceptanceBoard({ data, lang, method }: { data: Acceptance; lang
           </tbody>
         </table>
       </div>
-      <p className="acc-note">
-        {data.toolchains.unjudged.length ? `${t.unjudged(data.toolchains.unjudged.join(', '), data.toolchains.judged.join(', '))} ` : null}
-        {t.bands}: {phases.map((p) => `${t.phase[p].name} ${metrics.map((m) => band(p, m)).join(' / ')}`).join(' · ')}. {t.legend}
-      </p>
+      {full ? (
+        <p className="acc-note">
+          {data.toolchains.unjudged.length ? `${t.unjudged(data.toolchains.unjudged.join(', '), data.toolchains.judged.join(', '))} ` : null}
+          {t.bands}: {phases.map((p) => `${t.phase[p].name} ${metrics.map((m) => band(p, m)).join(' / ')}`).join(' · ')}. {t.legend}
+        </p>
+      ) : (
+        <p className="acc-top">
+          <span>{caption}</span>
+          <Link to={`${prefix(lang)}/docs/guide/benchmarks#acceptance-board`}>{t.seeAll(String(data.comparable), String(data.total - data.comparable))}</Link>
+        </p>
+      )}
 
-      <div className="acc-scroll bubble" tabIndex={0} role="region" aria-label={t.repos}>
+      <div className="acc-scroll bubble" tabIndex={0} role="region" aria-label={caption}>
         <table className="acc-table">
-          <caption className="sr-only">{t.repos}</caption>
+          <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
-              <th scope="col">{t.repo}</th>
-              <th scope="col" className="acc-num">
-                {t.goFiles}
-              </th>
-              <th scope="col" className="acc-num">
-                {t.peerCold}
-              </th>
-              <th scope="col" className="acc-num">
-                {t.oursCold}
-              </th>
-              {phases.map((p) => (
-                <th key={p} scope="col" className="acc-num">
-                  {t.ratio[p]}
-                </th>
+              {boardKeys.map((k) => (
+                <SortHead key={k} k={k} sort={sort} onSort={onSort} label={names[k]} tip={t.tip[k](waves, bandOf[k])} cell={k === 'repo' ? undefined : { className: 'acc-num' }} />
               ))}
-              <th scope="col" className="acc-num">
-                {t.memCold}
-              </th>
             </tr>
           </thead>
           <tbody>
-            {data.rows.map((r) => (
+            {rows.map((r) => (
               <tr key={r.repo}>
                 <th scope="row">
                   <a href={`https://github.com/${r.repo}/tree/${r.commit}`} target="_blank" rel="noopener noreferrer">
@@ -263,20 +322,23 @@ export function AcceptanceBoard({ data, lang, method }: { data: Acceptance; lang
           </tbody>
         </table>
       </div>
+      <SortStatus text={touched ? t.sorted(names[sort.key], sort.dir) : ''} />
 
-      <details className="acc-out">
-        <summary>{t.notTimed(String(data.total - data.comparable), String(data.total))}</summary>
-        <ul>
-          {data.notTimed.map((g) => (
-            <li key={g.reason}>
-              <strong>
-                {g.repos.length} · {t.reason[g.reason]}
-              </strong>
-              <span>{g.repos.join(', ')}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
+      {full ? (
+        <details className="acc-out">
+          <summary>{t.notTimed(String(data.total - data.comparable), String(data.total))}</summary>
+          <ul>
+            {data.notTimed.map((g) => (
+              <li key={g.reason}>
+                <strong>
+                  {g.repos.length} · {t.reason[g.reason]}
+                </strong>
+                <span>{g.repos.join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
 
       <p className="acc-facts">
         <span>
@@ -354,5 +416,5 @@ export const AcceptanceContext = createContext<{ data: Acceptance; lang: Lang } 
 export function AcceptanceRun() {
   const ctx = use(AcceptanceContext);
   if (!ctx) return null;
-  return <AcceptanceBoard data={ctx.data} lang={ctx.lang} method={`${prefix(ctx.lang)}/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers`} />;
+  return <AcceptanceBoard view="all" data={ctx.data} lang={ctx.lang} method={`${prefix(ctx.lang)}/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers`} />;
 }
