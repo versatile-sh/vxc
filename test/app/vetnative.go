@@ -3,21 +3,18 @@ package app
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/typed"
-	"github.com/versatile-sh/vxc/lint/typedapi"
 	"github.com/versatile-sh/vxc/test/trace"
 )
 
@@ -129,7 +126,6 @@ func nativeVet(ctx context.Context, dir string, o options, rf goFlags, ldflags [
 		return nil
 	}
 	cwd := absDir(dir)
-	typed.SetWorkdir(cwd)
 	sink := &vetSink{jobs: v.jobs, names: names, cwd: cwd, local: rf.cover && rf.coverpkg == ""}
 	go func() {
 		defer close(v.finished)
@@ -205,36 +201,8 @@ func (s *vetSink) settle(ctx context.Context, findings []port.Finding, partial, 
 	}
 }
 
-func runVet(ctx context.Context, dir string, o options, tags []string, race bool, names []string, pkgs []*load.Package, roots typed.RootSink) (findings []port.Finding, partial, err error) {
-	as, err := typed.Select(names)
-	if err == nil {
-		as, err = typed.ConfigureAt(as, nil, dir)
-	}
-	if err != nil {
-		return nil, nil, err
-	}
-	if race {
-		tags = append(slices.Clone(tags), "race")
-	}
-	loader := typed.KitLoad{Tags: tags, Environ: os.Environ()}
-	opts := typed.Options{Dir: dir, Cwd: dir, Patterns: importPaths(pkgs), Analyzers: as, Workers: runtime.GOMAXPROCS(0), Version: typedapi.BuildVersion(), Levers: typed.AllLevers(), Roots: roots}
-	if o.cache != "" {
-		root := filepath.Join(o.cache, "vet")
-		loader.CacheDir = filepath.Join(root, "load")
-		opts.Store, opts.DepStore = cache.Dir(filepath.Join(root, "project")), cache.Dir(filepath.Join(root, "deps"))
-	}
-	opts.Loader = loader
-	res, err := typed.Run(ctx, opts)
-	if err != nil {
-		return nil, nil, err
-	}
-	if len(res.Errors) == 0 {
-		return res.Findings, nil, nil
-	}
-	if len(res.Findings) == 0 {
-		return nil, nil, res.Errors[0]
-	}
-	return res.Findings, res.Errors[0], nil
+func runVet(ctx context.Context, dir string, o options, tags []string, race bool, names []string, pkgs []*load.Package, roots any) (findings []port.Finding, partial, err error) {
+	return nil, nil, errors.New("probe: no vet")
 }
 
 func failBlocks(p *load.Package, findings []port.Finding, names []string, cwd string, localCover bool) []failBlock {
