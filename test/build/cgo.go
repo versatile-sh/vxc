@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 type cgoUnit struct {
@@ -20,11 +21,17 @@ type cgoUnit struct {
 }
 
 var (
-	cgoCompileFlag = regexp.MustCompile(`^-(D[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_.]*)?|U[A-Za-z_][A-Za-z0-9_]*|I[A-Za-z0-9_./][^@,]*|O[0-3sz]?|g[0-3]?|std=(c|gnu)(89|99|11|17|18|2x|23)|W(no-)?(all|extra|error|unused-parameter|unused-variable|unused-function|deprecated-declarations|pedantic)|pthread|fPIC|fpic|m(32|64)|march=[a-z0-9][a-z0-9.-]*)$`)
-	cgoLinkFlag    = regexp.MustCompile(`^-(L[A-Za-z0-9_./][^@,]*|l[A-Za-z0-9_][A-Za-z0-9_.+-]*|pthread)$`)
-	cgoEnvLinkFlag = regexp.MustCompile(`^-(L[A-Za-z0-9_./][^@,]*|l[A-Za-z0-9_][A-Za-z0-9_.+-]*|pthread|O[0-3sz]?|g[0-3]?)$`)
-	cgoSplitFlag   = map[string]bool{"-I": true, "-D": true, "-U": true, "-L": true, "-l": true}
-	cgoEnvKeys     = []string{"GOGCCFLAGS", "CGO_CPPFLAGS", "CGO_CFLAGS", "CGO_LDFLAGS"}
+	cgoCompileFlag = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^-(D[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_.]*)?|U[A-Za-z_][A-Za-z0-9_]*|I[A-Za-z0-9_./][^@,]*|O[0-3sz]?|g[0-3]?|std=(c|gnu)(89|99|11|17|18|2x|23)|W(no-)?(all|extra|error|unused-parameter|unused-variable|unused-function|deprecated-declarations|pedantic)|pthread|fPIC|fpic|m(32|64)|march=[a-z0-9][a-z0-9.-]*)$`)
+	})
+	cgoLinkFlag = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^-(L[A-Za-z0-9_./][^@,]*|l[A-Za-z0-9_][A-Za-z0-9_.+-]*|pthread)$`)
+	})
+	cgoEnvLinkFlag = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^-(L[A-Za-z0-9_./][^@,]*|l[A-Za-z0-9_][A-Za-z0-9_.+-]*|pthread|O[0-3sz]?|g[0-3]?)$`)
+	})
+	cgoSplitFlag = map[string]bool{"-I": true, "-D": true, "-U": true, "-L": true, "-l": true}
+	cgoEnvKeys   = []string{"GOGCCFLAGS", "CGO_CPPFLAGS", "CGO_CFLAGS", "CGO_LDFLAGS"}
 )
 
 func cgoFlagsOK(flags []string, re *regexp.Regexp) bool {
@@ -94,7 +101,7 @@ func planCgo(p Package, bp *gobuild.Package, env map[string]string, environ []st
 	u.cppflags = slices.Concat(envCPP, bp.CgoCPPFLAGS, []string{"-I", u.obj})
 	u.cflags = slices.Concat(envC, bp.CgoCFLAGS)
 	u.ldflags = slices.Concat(envLD, bp.CgoLDFLAGS)
-	if !cgoFlagsOK(slices.Concat(envCPP, bp.CgoCPPFLAGS, u.cflags), cgoCompileFlag) || !cgoFlagsOK(envLD, cgoEnvLinkFlag) || !cgoFlagsOK(bp.CgoLDFLAGS, cgoLinkFlag) {
+	if !cgoFlagsOK(slices.Concat(envCPP, bp.CgoCPPFLAGS, u.cflags), cgoCompileFlag()) || !cgoFlagsOK(envLD, cgoEnvLinkFlag()) || !cgoFlagsOK(bp.CgoLDFLAGS, cgoLinkFlag()) {
 		return cgoUnit{}, fmt.Errorf("%w: cgo flags outside the native allow-list", ErrUnsupported)
 	}
 	return u, nil
