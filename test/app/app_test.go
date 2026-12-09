@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -74,8 +75,53 @@ func repo(t *testing.T) string {
 func run(t *testing.T, dir string, args ...string) (int, string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code := app.Test(t.Context(), dir, args, &out, &errOut)
+	ctx, spawned := app.WatchGoTest(t.Context())
+	code := app.Test(ctx, dir, args, &out, &errOut)
+	for _, why := range spawned() {
+		if !slices.ContainsFunc(goTestAllowed, func(a string) bool { return strings.Contains(why, a) }) && !slices.ContainsFunc(goTestAllowedDeps, func(re *regexp.Regexp) bool { return re.MatchString(why) }) {
+			t.Errorf("vxtest spawned go test for a reason not on the allowlist: %s", why)
+		}
+		if pkg, rest, _ := strings.Cut(why, ": "); slices.ContainsFunc(goTestNeedsFailure, func(a string) bool { return strings.HasPrefix(rest, a) }) && !strings.Contains(out.String(), pkg+" [build failed]") && !strings.Contains(out.String(), pkg+" [setup failed]") {
+			t.Errorf("the native build gave up on %s, which go test then built: %s", pkg, why)
+		}
+	}
 	return code, out.String(), errOut.String()
+}
+
+var goTestAllowed = []string{
+	"-build go",
+	"-c, compile only",
+	"a go test flag the result cache does not support",
+	"a build flag the native build does not handle",
+	": compile error: # ",
+	"not a module package that loaded cleanly",
+	"native build: unsupported: quoted cgo flags",
+	"native build: unsupported: cgo scan of ",
+	"native build: unsupported: CGO_*_ALLOW or CGO_*_DISALLOW is set",
+	"native build: unsupported: cgo with C++, Objective-C, Fortran or SWIG",
+	"native build: unsupported: cgo with assembly",
+	"native build: unsupported: cgo pkg-config",
+	"native build: unsupported: cgo files differ from go list",
+	"native build: unsupported: cgo flags outside the native allow-list",
+	"native build: unsupported: C compiler ",
+	"native build: unsupported: cgo with coverage",
+	"native build: unsupported: cgo with -trimpath",
+	"native build: unsupported: fuzzing with -gcflags",
+	"native build: unsupported: import ",
+	"native build: unsupported: go list: ",
+	"native build: unsupported: //go:embed: ",
+	"native build: unsupported: build flag value ",
+	"native build: unsupported: build flag pattern ",
+	"native build: unsupported: unterminated quote",
+	"native build: unsupported: vendored dependency ",
+}
+
+var goTestNeedsFailure = []string{"compile error: ", "native build: unsupported: go list: "}
+
+var goTestAllowedDeps = []*regexp.Regexp{
+	regexp.MustCompile(`native build: unsupported: dependency \S+ was not listed$`),
+	regexp.MustCompile(`native build: unsupported: dependency \S+ did not build$`),
+	regexp.MustCompile(`native build: unsupported: dependency \S+ imports the package under test$`),
 }
 
 func lines(s string) []string {

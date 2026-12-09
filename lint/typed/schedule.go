@@ -5,6 +5,8 @@ import (
 	"context"
 	"os"
 	"sync"
+
+	"github.com/versatile-sh/vxc/kit/port"
 )
 
 type queue struct {
@@ -128,6 +130,9 @@ func (g *graph) schedule(ctx context.Context, workers int) {
 				if ctx.Err() == nil {
 					n.process(ctx)
 				}
+				if n.root && g.opts.Roots != nil {
+					n.reportRoot(ctx.Err() != nil)
+				}
 				mu.Lock()
 				remaining--
 				ready := 0
@@ -161,4 +166,12 @@ func (n *node) size() int {
 		w /= 4
 	}
 	return w
+}
+
+func (n *node) reportRoot(cancelled bool) {
+	var out []port.Finding
+	if n.mode == modeFull {
+		out = appendUnique(nil, map[port.Finding]bool{}, n.findings)
+	}
+	n.g.opts.Roots.Done(n.pkg.ID, out, cancelled || n.failed || n.depErrors || len(n.analyzerErrs) > 0)
 }
