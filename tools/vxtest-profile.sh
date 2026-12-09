@@ -6,7 +6,7 @@ work=${RUNNER_TEMP:-$(mktemp -d)}/vxtest-profile
 rm -rf "$work"
 mkdir -p "$work/corpus" "$work/out"
 
-command -v strace >/dev/null || sudo apt-get install -y -qq strace >/dev/null
+command -v strace >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq strace; } >/dev/null
 
 git worktree add -q --detach "$work/src" "$ref"
 (cd "$work/src" && go build -o "$work/vxtest" ./test/cmd/vxtest)
@@ -22,7 +22,22 @@ import collections, os, re, shutil, subprocess, sys, time
 work = sys.argv[1]
 vxtest = os.path.join(work, "vxtest")
 edits = {"x-mod": "module", "go-cmp": "cmp/internal/flags"}
-line = re.compile(r"^(\d+) +(\d+\.\d+) (.*)$")
+stamp = re.compile(r"^(\d+\.\d+) (.*)$")
+
+
+def label(exe, argv):
+    def after(flag):
+        return argv[argv.index(flag) + 1] if flag in argv[:-1] else ""
+    if exe == "go":
+        sub = argv[1] if len(argv) > 1 else ""
+        if sub == "list":
+            return "go list " + " ".join(a for a in argv[2:] if a in ("-test", "-deps", "-export"))
+        return "go " + " ".join(argv[1:4])[:40]
+    if exe == "compile":
+        return "compile " + (after("-p") or " ".join(argv[1:2]))
+    if exe == "link":
+        return "link " + os.path.basename(after("-o"))
+    return exe
 out = []
 
 
@@ -34,7 +49,9 @@ def say(s=""):
 def strace(tag, argv, cwd):
     log = os.path.join(work, "out", tag + ".strace")
     trace = os.path.join(work, "out", tag + ".trace.json")
-    full = ["strace", "-f", "--seccomp-bpf", "-q", "-ttt", "-e", "trace=execve,exit_group", "-o", log] + argv
+    shutil.rmtree(log, ignore_errors=True)
+    os.makedirs(log)
+    full = ["strace", "-ff", "--seccomp-bpf", "-q", "-ttt", "-e", "trace=execve,exit_group", "-o", os.path.join(log, "p")] + argv
     if argv[0] == vxtest:
         full = full[:-len(argv)] + [argv[0], "-trace", trace] + argv[1:]
     start = time.time()
@@ -47,25 +64,25 @@ def strace(tag, argv, cwd):
 
 def report(tag, log, wall, t0):
     procs = {}
-    for raw in open(log):
-        m = line.match(raw)
-        if not m:
-            continue
-        pid, t, rest = int(m.group(1)), float(m.group(2)), m.group(3)
-        if rest.startswith("execve(") and rest.rstrip().endswith("= 0"):
-            exe = os.path.basename(rest.split('"')[1])
-            args = re.findall(r'"([^"]*)"', rest.split("[", 1)[1].split("]", 1)[0])[1:4]
-            if exe == "go":
-                exe = "go " + " ".join(args)[:48]
-            procs[pid] = [exe, t, None]
-        elif rest.startswith("+++ exited") or rest.startswith("+++ killed"):
-            if pid in procs:
-                procs[pid][2] = t
+    for name in os.listdir(log):
+        pid = int(name.split(".")[1])
+        for raw in open(os.path.join(log, name)):
+            m = stamp.match(raw)
+            if not m:
+                continue
+            t, rest = float(m.group(1)), m.group(2)
+            if rest.startswith("execve(") and rest.rstrip().endswith("= 0"):
+                argv = re.findall(r'"([^"]*)"', rest.split("[", 1)[1].split("]", 1)[0])
+                procs[pid] = [label(os.path.basename(rest.split('"')[1]), argv), t, None]
+            elif rest.startswith("+++ exited") or rest.startswith("+++ killed"):
+                if pid in procs:
+                    procs[pid][2] = t
     by = collections.defaultdict(lambda: [0, 0.0, 1e18, 0.0])
     rows = []
     for pid, (exe, s, e) in procs.items():
         e = e or s
-        key = "*.test" if exe.endswith(".test") else exe
+        key = exe.split(" ")[0] if exe.split(" ")[0] in ("compile", "link", "asm") else exe
+        key = "*.test" if exe.endswith(".test") else key
         b = by[key]
         b[0] += 1
         b[1] += e - s
@@ -79,10 +96,10 @@ def report(tag, log, wall, t0):
         say(f"| {k} | {n} | {tot:.3f} | {first:.3f} | {last:.3f} |")
     say("")
     say("```")
-    for s, e, exe in sorted(rows)[:80]:
+    for s, e, exe in sorted(rows)[:120]:
         say(f"{s:7.3f} {e:7.3f} {e - s:6.3f} {exe}")
     say("```")
-    tr = log.replace(".strace", ".trace.json")
+    tr = log[:-len(".strace")] + ".trace.json"
     if os.path.exists(tr):
         say("```")
         say(open(tr).read()[:1500])
@@ -92,7 +109,8 @@ def report(tag, log, wall, t0):
 def edit(corpus, n):
     d = os.path.join(work, "corpus", corpus, edits[corpus])
     with open(os.path.join(d, "zz_vxbench.go"), "w") as f:
-        pkg = subprocess.run(["go", "list", "-f", "{{.Name}}", "."], cwd=d, capture_output=True, text=True).stdout.strip()
+        src = next(n for n in sorted(os.listdir(d)) if n.endswith(".go") and not n.endswith("_test.go") and n != "zz_vxbench.go")
+        pkg = next(l.split()[1] for l in open(os.path.join(d, src)) if l.startswith("package "))
         f.write(f"package {pkg}\n\nvar vxBenchEdit int\n\nfunc init() {{ vxBenchEdit = {n} }}\n")
 
 
@@ -112,6 +130,10 @@ for corpus in ["x-mod", "go-cmp"]:
         edit(corpus, 2 + i)
         log, wall, t0 = strace(f"{corpus}-changed-{i}", argv, cwd)
     report(f"{corpus} changed-warm (vxtest)", log, wall, t0)
+    for i in range(2):
+        edit(corpus, 20 + i)
+        log, wall, t0 = strace(f"{corpus}-gotestc-changed-{i}", ["go", "test", "-c", "-o", os.path.join(work, "out", "c") + "/", "./..."], cwd)
+    report(f"{corpus} changed-warm (go test -c, no run)", log, wall, t0)
     for i in range(2):
         edit(corpus, 10 + i)
         log, wall, t0 = strace(f"{corpus}-gotest-changed-{i}", ["go", "test", "-short", "./..."], cwd)
