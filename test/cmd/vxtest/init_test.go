@@ -7,7 +7,10 @@ import (
 	"github.com/versatile-sh/vxc/kit/inittrace"
 )
 
-const initAllocsBudget = 1650
+const (
+	initAllocsBudget = 1650
+	initAllocsMargin = 100
+)
 
 func TestMain(m *testing.M) {
 	if os.Getenv(inittrace.ProbeEnv) == "1" {
@@ -21,7 +24,7 @@ func TestStartupInitWorkStaysInBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w.Allocs > initAllocsBudget {
-		t.Errorf("package init made %d allocations (%d bytes), budget %d", w.Allocs, w.Bytes, initAllocsBudget)
+	if w.Allocs > initAllocsBudget-initAllocsMargin {
+		t.Errorf("package init made %d allocations (%d bytes), over the budget %d less its margin %d; heaviest: %+v", w.Allocs, w.Bytes, initAllocsBudget, initAllocsMargin, w.Heaviest(12))
 	}
 }

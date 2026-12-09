@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"runtime/debug"
 
-	"github.com/versatile-sh/vxc/tools/staticcheck/config"
 	"golang.org/x/tools/go/analysis"
 )
 
@@ -22,7 +21,7 @@ func (e *AnalyzerError) Error() string { return e.Package + ": " + e.Analyzer + 
 func (e *AnalyzerError) Unwrap() error { return e.Err }
 
 func (g *graph) runAnalyzer(a *analysis.Analyzer, pass *analysis.Pass) (any, error) {
-	if a == config.Analyzer && g.opts.Staticcheck != nil {
+	if a == g.ext.StaticcheckConfig && a != nil && g.opts.Staticcheck != nil {
 		return g.opts.Staticcheck, nil
 	}
 	return runPass(a, pass)

@@ -14,20 +14,18 @@ import (
 	"strings"
 	"sync"
 
-	"golang.org/x/mod/modfile"
-	"golang.org/x/mod/module"
-	"golang.org/x/mod/semver"
+	"github.com/versatile-sh/vxc/kit/gomod"
 )
 
 type modules struct {
 	cache     string
 	mains     []*Module
-	mainFile  map[string]*modfile.File
+	mainFile  map[string]*gomod.File
 	workspace bool
 	pruned    bool
 	roots     map[string]string
-	replace   map[module.Version]module.Version
-	exclude   map[module.Version]bool
+	replace   map[gomod.Version]gomod.Version
+	exclude   map[gomod.Version]bool
 	vendorDir string
 	vendorPkg map[string]*Module
 
@@ -38,7 +36,7 @@ type modules struct {
 	vendorExplicit map[string]string
 
 	mu   sync.Mutex
-	mods map[module.Version]*Module
+	mods map[gomod.Version]*Module
 }
 
 func openModules(cfg Config) (*modules, error) {
@@ -46,8 +44,8 @@ func openModules(cfg Config) (*modules, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := &modules{cache: cfg.GOMODCACHE, mainFile: map[string]*modfile.File{}, replace: map[module.Version]module.Version{},
-		exclude: map[module.Version]bool{}, mods: map[module.Version]*Module{}}
+	m := &modules{cache: cfg.GOMODCACHE, mainFile: map[string]*gomod.File{}, replace: map[gomod.Version]gomod.Version{},
+		exclude: map[gomod.Version]bool{}, mods: map[gomod.Version]*Module{}}
 	work := cfg.GOWORK
 	if work == "" {
 		work = findUp(dir, "go.work")
@@ -55,11 +53,11 @@ func openModules(cfg Config) (*modules, error) {
 	if work != "" && work != "off" {
 		return m, m.openWork(cfg, work)
 	}
-	gomod := findUp(dir, "go.mod")
-	if gomod == "" {
+	modFile := findUp(dir, "go.mod")
+	if modFile == "" {
 		return m, nil
 	}
-	main, f, err := m.addMain(filepath.Dir(gomod))
+	main, f, err := m.addMain(filepath.Dir(modFile))
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +66,7 @@ func openModules(cfg Config) (*modules, error) {
 	}
 	m.roots = map[string]string{}
 	for _, r := range f.Require {
-		if !m.exclude[r.Mod] && semver.Compare(r.Mod.Version, m.roots[r.Mod.Path]) > 0 {
+		if !m.exclude[r.Mod] && gomod.Compare(r.Mod.Version, m.roots[r.Mod.Path]) > 0 {
 			m.roots[r.Mod.Path] = r.Mod.Version
 		}
 	}
@@ -89,7 +87,7 @@ func openModules(cfg Config) (*modules, error) {
 	return m, nil
 }
 
-func (m *modules) raiseGo(main *Module, f *modfile.File) {
+func (m *modules) raiseGo(main *Module, f *gomod.File) {
 	if main.GoVersion == "" {
 		return
 	}
@@ -100,7 +98,7 @@ func (m *modules) raiseGo(main *Module, f *modfile.File) {
 	}
 }
 
-func (m *modules) vendorConsistent(dir string, f *modfile.File) error {
+func (m *modules) vendorConsistent(dir string, f *gomod.File) error {
 	var problems []string
 	required := map[string]string{}
 	for _, r := range f.Require {
@@ -121,7 +119,7 @@ func (m *modules) vendorConsistent(dir string, f *modfile.File) error {
 	return fmt.Errorf("inconsistent vendoring in %s:\n\t%s", dir, strings.Join(problems, "\n\t"))
 }
 
-func (m *modules) graphSums(dir string, f *modfile.File) error {
+func (m *modules) graphSums(dir string, f *gomod.File) error {
 	sums, err := fs.ReadFile(os.DirFS(dir), "go.sum")
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
@@ -142,16 +140,16 @@ func (m *modules) openWork(cfg Config, work string) error {
 	if err != nil {
 		return err
 	}
-	wf, err := modfile.ParseWork(work, data, nil)
+	wf, err := gomod.ParseWork(work, data)
 	if err != nil {
 		return err
 	}
 	m.workspace = true
 	root := filepath.Dir(work)
 	for _, u := range wf.Use {
-		main, _, err := m.addMain(absUnder(root, u.Path))
+		main, _, err := m.addMain(absUnder(root, u))
 		if errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("cannot load module %s listed in go.work file: open %s: no such file or directory", path.Clean(u.Path), path.Join(u.Path, "go.mod"))
+			return fmt.Errorf("cannot load module %s listed in go.work file: open %s: no such file or directory", path.Clean(u), path.Join(u, "go.mod"))
 		}
 		if err != nil {
 			return err
@@ -163,14 +161,10 @@ func (m *modules) openWork(cfg Config, work string) error {
 	for _, r := range wf.Replace {
 		m.addReplace(root, r)
 	}
-	goVersion := ""
-	if wf.Go != nil {
-		goVersion = wf.Go.Version
-	}
-	if err := needGo(cfg.GoVersion, goVersion, "go.work"); err != nil {
+	if err := needGo(cfg.GoVersion, wf.Go, "go.work"); err != nil {
 		return err
 	}
-	if useVendor(cfg.Mod, goVersion, 22, root) {
+	if useVendor(cfg.Mod, wf.Go, 22, root) {
 		return m.readVendor(root)
 	}
 	return nil
@@ -183,35 +177,32 @@ func needGo(running, want, file string) error {
 	return fmt.Errorf("%s requires go >= %s (running go %s)", file, want, strings.TrimPrefix(running, "go"))
 }
 
-func (m *modules) addMain(dir string) (*Module, *modfile.File, error) {
+func (m *modules) addMain(dir string) (*Module, *gomod.File, error) {
 	file := filepath.Join(dir, "go.mod")
 	data, err := fs.ReadFile(os.DirFS(dir), "go.mod")
 	if err != nil {
 		return nil, nil, err
 	}
-	f, err := modfile.Parse(file, data, nil)
+	f, err := gomod.Parse(file, data)
 	if err != nil {
 		return nil, nil, err
 	}
 	if f.Module == nil {
 		return nil, nil, fmt.Errorf("%s: no module directive", file)
 	}
-	main := &Module{Path: f.Module.Mod.Path, Dir: dir, Main: true}
-	if f.Go != nil {
-		main.GoVersion = f.Go.Version
-	}
+	main := &Module{Path: f.Module.Path, Dir: dir, Main: true, GoVersion: f.Go}
 	m.mains = append(m.mains, main)
 	m.mainFile[main.Path] = f
 	for _, r := range f.Replace {
 		m.addReplace(dir, r)
 	}
 	for _, x := range f.Exclude {
-		m.exclude[x.Mod] = true
+		m.exclude[x] = true
 	}
 	return main, f, nil
 }
 
-func (m *modules) addReplace(dir string, r *modfile.Replace) {
+func (m *modules) addReplace(dir string, r gomod.Replace) {
 	to := r.New
 	if to.Version == "" {
 		to.Path = absUnder(dir, to.Path)
@@ -290,11 +281,11 @@ func vendorModule(f []string, root string) *Module {
 	return mod
 }
 
-func (m *modules) replacement(v module.Version) (module.Version, bool) {
+func (m *modules) replacement(v gomod.Version) (gomod.Version, bool) {
 	if r, ok := m.replace[v]; ok {
 		return r, true
 	}
-	r, ok := m.replace[module.Version{Path: v.Path}]
+	r, ok := m.replace[gomod.Version{Path: v.Path}]
 	return r, ok
 }
 
@@ -314,11 +305,11 @@ func (m *modules) version(modPath string, full bool) string {
 	return m.selected[modPath]
 }
 
-func (m *modules) summary(v module.Version) ([]module.Version, string, error) {
+func (m *modules) summary(v gomod.Version) ([]gomod.Version, string, error) {
 	var file string
 	if v.Version == "" && m.isMain(v.Path) {
 		f := m.mainFile[v.Path]
-		return m.requires(f), fileGo(f), nil
+		return m.requires(f), f.Go, nil
 	}
 	actual := v
 	if r, ok := m.replacement(v); ok {
@@ -330,8 +321,8 @@ func (m *modules) summary(v module.Version) ([]module.Version, string, error) {
 			return nil, "", fmt.Errorf("replacement directory %s for module %s does not exist", actual.Path, v.Path)
 		}
 	} else {
-		ep, err1 := module.EscapePath(actual.Path)
-		ev, err2 := module.EscapeVersion(actual.Version)
+		ep, err1 := gomod.EscapePath(actual.Path)
+		ev, err2 := gomod.EscapeVersion(actual.Version)
 		if err := errors.Join(err1, err2); err != nil {
 			return nil, "", err
 		}
@@ -344,22 +335,15 @@ func (m *modules) summary(v module.Version) ([]module.Version, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("module %s@%s: go.mod is not in the module cache (%s); run go mod download %s", actual.Path, actual.Version, file, actual.Path)
 	}
-	f, err := modfile.ParseLax(file, data, nil)
+	f, err := gomod.ParseLax(file, data)
 	if err != nil {
 		return nil, "", err
 	}
-	return m.requires(f), fileGo(f), nil
+	return m.requires(f), f.Go, nil
 }
 
-func fileGo(f *modfile.File) string {
-	if f.Go == nil {
-		return ""
-	}
-	return f.Go.Version
-}
-
-func (m *modules) requires(f *modfile.File) []module.Version {
-	out := make([]module.Version, 0, len(f.Require))
+func (m *modules) requires(f *gomod.File) []gomod.Version {
+	out := make([]gomod.Version, 0, len(f.Require))
 	for _, r := range f.Require {
 		if !m.exclude[r.Mod] {
 			out = append(out, r.Mod)
@@ -376,22 +360,22 @@ const (
 
 func (m *modules) loadGraph() {
 	m.selected = map[string]string{}
-	reqs := map[module.Version][]module.Version{}
-	loaded := map[module.Version]bool{}
+	reqs := map[gomod.Version][]gomod.Version{}
+	loaded := map[gomod.Version]bool{}
 	type key struct {
-		v module.Version
+		v gomod.Version
 		p int
 	}
 	seen := map[key]bool{}
-	require := func(rs []module.Version) {
+	require := func(rs []gomod.Version) {
 		for _, r := range rs {
-			if !m.isMain(r.Path) && semver.Compare(r.Version, m.selected[r.Path]) > 0 {
+			if !m.isMain(r.Path) && gomod.Compare(r.Version, m.selected[r.Path]) > 0 {
 				m.selected[r.Path] = r.Version
 			}
 		}
 	}
-	var enqueue func(v module.Version, pruning int)
-	enqueue = func(v module.Version, pruning int) {
+	var enqueue func(v gomod.Version, pruning int)
+	enqueue = func(v gomod.Version, pruning int) {
 		if v.Version == "none" || seen[key{v, pruning}] {
 			return
 		}
@@ -434,22 +418,22 @@ func (m *modules) loadGraph() {
 		return
 	}
 	inAll := map[string]bool{}
-	done := map[module.Version]bool{}
+	done := map[gomod.Version]bool{}
 	for _, main := range m.mains {
-		enqueue(module.Version{Path: main.Path}, workspace)
+		enqueue(gomod.Version{Path: main.Path}, workspace)
 		inAll[main.Path] = true
 	}
 	for {
-		var more []module.Version
+		var more []gomod.Version
 		for p := range inAll {
-			v := module.Version{Path: p, Version: m.selectedOrMain(p)}
+			v := gomod.Version{Path: p, Version: m.selectedOrMain(p)}
 			if !done[v] {
 				more = append(more, v)
 				continue
 			}
 			for _, r := range reqs[v] {
-				s := module.Version{Path: r.Path, Version: m.selectedOrMain(r.Path)}
-				if semver.Compare(s.Version, r.Version) > 0 && !done[s] {
+				s := gomod.Version{Path: r.Path, Version: m.selectedOrMain(r.Path)}
+				if gomod.Compare(s.Version, r.Version) > 0 && !done[s] {
 					more = append(more, s)
 				}
 			}
@@ -473,7 +457,7 @@ func (m *modules) selectedOrMain(modPath string) string {
 }
 
 func (m *modules) module(modPath, version string) *Module {
-	v := module.Version{Path: modPath, Version: version}
+	v := gomod.Version{Path: modPath, Version: version}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if mod, ok := m.mods[v]; ok {
@@ -496,9 +480,9 @@ func (m *modules) module(modPath, version string) *Module {
 	return mod
 }
 
-func (m *modules) cacheDir(v module.Version) string {
-	ep, err1 := module.EscapePath(v.Path)
-	ev, err2 := module.EscapeVersion(v.Version)
+func (m *modules) cacheDir(v gomod.Version) string {
+	ep, err1 := gomod.EscapePath(v.Path)
+	ev, err2 := gomod.EscapeVersion(v.Version)
 	if err1 != nil || err2 != nil {
 		return ""
 	}
@@ -510,11 +494,11 @@ func goLine(file string) string {
 	if err != nil {
 		return ""
 	}
-	f, err := modfile.ParseLax(file, data, nil)
-	if err != nil || f.Go == nil {
+	f, err := gomod.ParseLax(file, data)
+	if err != nil {
 		return ""
 	}
-	return f.Go.Version
+	return f.Go
 }
 
 func findUp(dir, name string) string {

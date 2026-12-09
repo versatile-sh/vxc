@@ -8,6 +8,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func hostTestdata(t *testing.T) string {
@@ -31,7 +32,7 @@ func pick(t *testing.T, as []typed.Analyzer, name string) typed.Analyzer {
 }
 
 func TestConfigureDoesNotLeakBetweenRequests(t *testing.T) {
-	as, err := typed.Select([]string{"ineffassign", "unused", "shadow"})
+	as, err := full.Select([]string{"ineffassign", "unused", "shadow"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +41,7 @@ func TestConfigureDoesNotLeakBetweenRequests(t *testing.T) {
 		"unused":      {"field-writes-are-uses": false},
 		"shadow":      {"strict": true},
 	}
-	first, err := typed.Configure(as, set)
+	first, err := full.Configure(as, set)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +50,7 @@ func TestConfigureDoesNotLeakBetweenRequests(t *testing.T) {
 		t.Fatalf("shadow strict = %s with strict set", got)
 	}
 
-	second, err := typed.Configure(as, nil)
+	second, err := full.Configure(as, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,14 +62,14 @@ func TestConfigureDoesNotLeakBetweenRequests(t *testing.T) {
 }
 
 func TestConfigureResetsListFlags(t *testing.T) {
-	as, err := typed.Select([]string{"printf"})
+	as, err := full.Select([]string{"printf"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := typed.Configure(as, map[string]map[string]any{"printf": {"funcs": []any{"a.Logf"}}}); err != nil {
+	if _, err := full.Configure(as, map[string]map[string]any{"printf": {"funcs": []any{"a.Logf"}}}); err != nil {
 		t.Fatal(err)
 	}
-	out, err := typed.Configure(as, nil)
+	out, err := full.Configure(as, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

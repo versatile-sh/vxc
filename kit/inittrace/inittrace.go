@@ -5,6 +5,7 @@ package inittrace
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"os/exec"
@@ -16,10 +17,25 @@ import (
 // ProbeEnv is set to 1 in the environment of the binary Measure starts; its TestMain exits at once when it sees it.
 const ProbeEnv = "VXC_INITTRACE_PROBE"
 
-// Work is what every package init of a binary did, from GODEBUG=inittrace=1.
+// Work is what every package init of a binary did, from GODEBUG=inittrace=1, and each init that did it, in order.
 type Work struct {
 	Allocs int64
 	Bytes  int64
+	Inits  []Init
+}
+
+// Init is the work of one package init.
+type Init struct {
+	Package string
+	Allocs  int64
+	Bytes   int64
+}
+
+// Heaviest returns at most n package inits, the ones that allocated most first.
+func (w Work) Heaviest(n int) []Init {
+	out := slices.Clone(w.Inits)
+	slices.SortStableFunc(out, func(a, b Init) int { return cmp.Compare(b.Allocs, a.Allocs) })
+	return out[:min(n, len(out))]
 }
 
 // Measure starts the test binary exe in environ plus GODEBUG=inittrace=1 and ProbeEnv=1 and sums the work of every
@@ -35,7 +51,7 @@ func Measure(ctx context.Context, exe string, environ []string) (Work, error) {
 	return Parse(errOut.Bytes())
 }
 
-// Parse sums the bytes and allocations of every "init" line of a GODEBUG=inittrace=1 trace.
+// Parse sums the bytes and allocations of every "init" line of a GODEBUG=inittrace=1 trace and keeps each line's.
 func Parse(trace []byte) (Work, error) {
 	var w Work
 	sc := bufio.NewScanner(bytes.NewReader(trace))
@@ -51,6 +67,7 @@ func Parse(trace []byte) (Work, error) {
 		}
 		w.Bytes += b
 		w.Allocs += a
+		w.Inits = append(w.Inits, Init{Package: f[1], Allocs: a, Bytes: b})
 	}
 	return w, sc.Err()
 }
