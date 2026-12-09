@@ -16,6 +16,8 @@ const (
 	fuzzFile  = "package f\n\nimport \"testing\"\n\nfunc FuzzF(f *testing.F) {\n\tf.Add(0)\n\tf.Fuzz(func(t *testing.T, n int) {\n\t\tif n != 0 {\n\t\t\tt.Fatal(\"n\")\n\t\t}\n\t})\n}\n"
 )
 
+var splitBenchmark = regexp.MustCompile(`"Output":"BenchmarkA(-[0-9]+)? *\\t"`)
+
 var measureNoise = []struct {
 	re   *regexp.Regexp
 	repl string
@@ -25,6 +27,10 @@ var measureNoise = []struct {
 }
 
 func normalizeMeasure(out string) []string {
+	return normalizeMeasureEvents(mergeBenchmarkNames(out))
+}
+
+func normalizeMeasureEvents(out string) []string {
 	var got []string
 	for line := range strings.SplitSeq(out, "\n") {
 		for _, n := range measureNoise {
@@ -133,6 +139,7 @@ type measureRow struct {
 	env     string
 	goenv   string
 	measure bool
+	split   bool
 }
 
 var measureRows = []measureRow{
@@ -199,6 +206,14 @@ var measureRows = []measureRow{
 		vxArgs:  []string{"-all", "./a", "--", "-json", "-run=^$", "-bench=.", "-benchtime=1x"},
 		goArgs:  []string{"./a", "-json", "-run=^$", "-bench=.", "-benchtime=1x"},
 		measure: true,
+	},
+	{
+		name:    "bench-slow-json",
+		files:   map[string]string{"a/bench_test.go": "package a\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\nfunc BenchmarkA(b *testing.B) {\n\tfor i := 0; i < b.N; i++ {\n\t\ttime.Sleep(50 * time.Millisecond)\n\t}\n}\n"},
+		vxArgs:  []string{"-all", "./a", "--", "-json", "-run=^$", "-bench=.", "-benchtime=2x"},
+		goArgs:  []string{"./a", "-json", "-run=^$", "-bench=.", "-benchtime=2x"},
+		measure: true,
+		split:   true,
 	},
 	{
 		name:    "bench-failing",
@@ -273,6 +288,14 @@ func measureParity(t *testing.T, row measureRow, native bool) {
 	norm := normalizeJSON
 	if row.measure {
 		norm = normalizeMeasure
+	}
+	if row.split {
+		norm = normalizeMeasureEvents
+		for side, out := range map[string]string{"go test": goOut, "vxtest": vxOut} {
+			if !splitBenchmark.MatchString(out) {
+				t.Fatalf("%s wrote no benchmark name as its own event:\n%s", side, out)
+			}
+		}
 	}
 	if goCode != vxCode || !slices.Equal(norm(goOut), norm(vxOut)) {
 		t.Fatalf("exit go test %d, vxtest %d\ngo test:\n%s\nvxtest:\n%s", goCode, vxCode, goOut, vxOut)
