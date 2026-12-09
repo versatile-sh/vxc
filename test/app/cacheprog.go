@@ -69,7 +69,16 @@ func (o options) cacheRoot() string {
 	return defaultCache()
 }
 
+type noStore struct{}
+
+func (noStore) Get(cache.Key) ([]byte, bool, error) { return nil, false, nil }
+
+func (noStore) Put(cache.Key, []byte) error { return nil }
+
 func (o options) resultStore() cache.Store {
+	if o.cache == "" {
+		return noStore{}
+	}
 	local := cache.Dir(o.cache)
 	if o.remote == "" {
 		return local
