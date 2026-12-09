@@ -23,6 +23,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
@@ -37,7 +38,7 @@ var ruleFilter = sync.OnceValues(func() (map[string]bool, error) {
 	out := map[string]bool{}
 	for _, n := range strings.Split(*onlyRules, ",") {
 		n = strings.TrimSpace(n)
-		if _, ok := typed.Registry[n]; !ok {
+		if _, ok := full.Registry[n]; !ok {
 			return nil, fmt.Errorf("-oracle.rules names %q, which is no registered analyzer", n)
 		}
 		out[n] = true
@@ -97,7 +98,7 @@ func runPinned(m *testing.M) int {
 
 var hosted = func() map[string]*analysis.Analyzer {
 	m := map[string]*analysis.Analyzer{}
-	for name, a := range typed.Registry {
+	for name, a := range full.Registry {
 		m[name] = a.Analyzer
 	}
 	return m
@@ -133,7 +134,7 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 			requires = append(requires, r)
 		}
 	}
-	return typed.Analyzer{Linter: typed.Registry[want.Name].Linter, Analyzer: &analysis.Analyzer{
+	return typed.Analyzer{Linter: full.Registry[want.Name].Linter, Analyzer: &analysis.Analyzer{
 		Name:     want.Name,
 		Doc:      "the diagnostics of the hosted " + want.Name + ", compared with those of its port",
 		Requires: requires,
@@ -663,9 +664,9 @@ func flagsetRuns(t *testing.T, name string) []variant {
 var variantPairs = func() map[string][]pair {
 	out := map[string][]pair{}
 	for _, v := range append(slices.Clone(variants), flagsetVariants...) {
-		as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
+		as, err := full.Select(slices.Sorted(maps.Keys(v.settings)))
 		if err == nil {
-			as, err = typed.Configure(as, v.settings)
+			as, err = full.Configure(as, v.settings)
 		}
 		if err != nil {
 			panic(err)
@@ -951,7 +952,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 		}
 	})
 	t.Cleanup(func() {
-		names := typed.Ported()
+		names := full.Ported()
 		for _, r := range append(slices.Clone(variants), flagsetVariants...) {
 			for n := range r.settings {
 				names = append(names, n+"."+r.name)
