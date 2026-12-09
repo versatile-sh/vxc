@@ -40,3 +40,19 @@ jobs:
           NEW: ${{ inputs.new || github.event.pull_request.head.sha }}
           RUNS: ${{ inputs.runs || '5' }}
         run: mise exec -- tools/first-run-bench.sh "$OLD" "$NEW" "$RUNS"
+
+  profile:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'measure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: measure
+      - env:
+          NEW: ${{ inputs.new || github.event.pull_request.head.sha }}
+        run: mise exec -- tools/vxtest-profile.sh "$NEW"
