@@ -1,7 +1,7 @@
 ---
 title: "CLI reference"
 description: "Every command and flag of vxtest, with its exit codes and environment variables."
-status: coming-soon
+status: preview
 ---
 
 ```
@@ -38,16 +38,16 @@ vxtest -version
 | Flag | Does |
 |---|---|
 | `-procs n` | Test binaries running at once, go test's `-p` (default `-p`, else `-cpus`) |
-| `-threads n` | `GOMAXPROCS` inside each test binary |
-| `-cpus n` | Cores for the whole run: caps `-procs` times `-threads` |
+| `-threads n` | `GOMAXPROCS` inside each test binary (default: unchanged, or `-cpus` divided by `-procs`) |
+| `-cpus n` | Cores for the whole run: caps `-procs` times `-threads` (default: every core, or the `-cpuset` count) |
 | `-cpuset list` | CPUs vxtest, go and the test binaries may run on, such as `0-3,8` (Linux) |
 | `-memory size` | Memory budget of the test binaries running at once: `auto` (default), `0`, or a size such as `512M` or `8G` |
 | `-nice n` | Scheduling niceness of the run (Linux) |
 | `-shard i/n` | Run only shard `i` of `n`, balanced by recorded run time |
-| `-vet on\|off\|auto` | go test's vet (default `on`) |
+| `-vet on\|off\|auto` | go test's vet: `on` (default) leaves it unchanged, `off` turns it off, `auto` drops the analyzers that the `typed:` list of the vxlint config already runs, see [Resource controls](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Write the run's phases per package as JSON to this file |
 
-Flags take one dash or two. v0.3.0 has the selection flags; the others ship in the next release.
+Flags take one dash or two.
 
 ## Config file
 
@@ -82,4 +82,4 @@ The precedence of every vxc tool: [One file for the suite](/docs/guide/linter/co
 |---|---|
 | 0 | Nothing selected, or `go test` passed |
 | `go test`'s status | Otherwise: 1 when a test or a build fails |
-| 2 | A bad vxtest flag |
+| 2 | A bad vxtest flag, a bad config file or another setup error |

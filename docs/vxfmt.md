@@ -1,6 +1,6 @@
 # vxfmt
 
-`vxfmt` runs gofmt (with `-s` and `-r`), gofumpt, goimports, gci and golines in one process, in one pass over each file, in
+`vxfmt` runs gofmt (with `-s` and rewrite rules), gofumpt, goimports, gci and golines in one process, in one pass over each file, in
 parallel. Its output is byte-identical to the pinned reference tools run one after the other in golangci-lint's
 order, and it never starts the `go` command.
 
@@ -20,7 +20,7 @@ may print differently.
 ```
 vxfmt [flags] [path ...]
 vxfmt lsp [flags]
-vxfmt migrate [-write] [-force] [-format text|json] [dir]
+vxfmt migrate [-write] [-force] [-vxc] [-format text|json] [dir]
 vxfmt version
 ```
 
@@ -45,7 +45,7 @@ vxfmt version
 | `-gofumpt-fixed-point` | Run gofumpt until its output is stable instead of printing its first pass (`settings.gofumpt.fixed-point`, or `VXFMT_GOFUMPT_FIXED_POINT=true`); off by default, as the gofumpt command |
 | `-stats` | Print how many files came from the cache, passed the single pass, were reformatted and changed |
 
-With no path, vxfmt formats standard input; like gofmt, it accepts a program fragment there. `-check` is the exception: with no path it checks the current directory, unless `-stdin-filename` or `-lines` is set, which keep it on standard input. Exit status: 0 when done,
+With no path, vxfmt formats standard input; like gofmt, it accepts a program fragment there. `-check` is the exception: with no path it checks the current directory, unless `-stdin-filename` or `-lines` is set, which keep it on standard input. `-check` cannot be combined with `-l`, `-w` or `-d`, and `-w` needs a path: both are errors. Exit status: 0 when done,
 1 when `-check` or `-d` found a file to change (or `migrate` found nothing), 2 when a file could not be read, parsed or
 written, or on a bad flag or config, 3 when a file has no package clause under a configuration. A file that fails does
 not stop the others. Under a configuration (a `.vxfmt.yml` or a `vxc.yml` fmt section), or whenever gci is enabled, a
@@ -64,7 +64,7 @@ copy. It is a file of its own rather than a section of `.vxlint.yml`, as oxfmt's
 two tools release and validate their configs independently. The same keys also live under `fmt:` in `vxc.yml`, the one
 file for the whole suite; when the nearest `vxc.yml` has a `fmt:` section it wins whole over a `.vxfmt.yml` (also spelled
 `.vxfmt.yaml`), which is then ignored with a warning. Precedence: flags, then `VXFMT_GOFUMPT_FIXED_POINT`, then that
-section, then `.vxfmt.yml`, then plain gofmt. See [One file for the suite](configuration.md#one-file-for-the-suite-vxcyml).
+section, then `.vxfmt.yml`, then the formatters of a golangci-lint config, then plain gofmt. See [One file for the suite](configuration.md#one-file-for-the-suite-vxcyml).
 
 ```yaml
 enable: [gofmt, gofumpt, goimports, gci, golines]   # applied in this order, whatever the order here
@@ -103,7 +103,7 @@ exclusions:
   warn-unused: false                        # true: warn on standard error for a pattern that matched no walked file
 ```
 
-Unknown keys and unknown formatters are errors. Without a file, vxfmt runs gofmt without `-s`, as `golangci-lint fmt` does with no config. A file whose `enable` is absent or empty does the same. A file that enables `gofmt` runs it with `-s` unless `settings.gofmt.simplify` is false.
+Unknown keys and unknown formatters are errors. With no `vxc.yml` `fmt:` section and no `.vxfmt.yml`, vxfmt reads the formatters of the nearest `.golangci.yml`, `.yaml`, `.toml` or `.json` up from the current directory, as `vxfmt migrate` translates them (`-explain-config` names the file); a golangci-lint config that enables no formatter formats with go/format alone, without `-s`, and keeps its `formatters.exclusions`. Without a file, vxfmt runs gofmt without `-s`, as `golangci-lint fmt` does with no config. A file whose `enable` is absent or empty does the same. A file that enables `gofmt` runs it with `-s` unless `settings.gofmt.simplify` is false.
 
 ## What each formatter reads
 
@@ -147,7 +147,7 @@ A directory that cannot be read ends the walk of that path, as in gofmt: the fil
 
 `vxfmt migrate` reads `.golangci.yml`, `.yaml`, `.toml` or `.json` (v2 `formatters:` or v1 formatter linters) in the
 directory or in `.config/lint/`, prints the `.vxfmt.yml` and a report of migrated, partial and unsupported settings, and
-writes nothing without `-write`. A v1 configuration enables the formatters `golangci-lint migrate` derives: every
+writes nothing without `-write`. `-write -vxc` writes the config as the `fmt:` section of `vxc.yml` instead, and `-force` replaces an existing `.vxfmt.yml`, or that section. A v1 configuration enables the formatters `golangci-lint migrate` derives: every
 formatter under `linters.enable-all`, those in `linters.enable` or in a `linters.presets` entry (`format`, or `import`
 for gci and goimports), less `linters.disable`; its `formatters.exclusions.paths` are `issues.exclude-files` and
 `issues.exclude-dirs` when a formatter is enabled, the default dirs `third_party$`, `builtin$` and `examples$` unless

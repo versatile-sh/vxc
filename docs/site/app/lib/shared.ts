@@ -8,6 +8,8 @@ export const org = {
   url: 'https://versatile.sh',
   github: 'https://github.com/versatile-sh',
   discord: 'https://discord.gg/h92jrzRK2H',
+  x: 'https://x.com/versatile_sh',
+  bluesky: 'https://bsky.app/profile/versatile.sh',
   email: 'hello@versatile.sh',
 };
 

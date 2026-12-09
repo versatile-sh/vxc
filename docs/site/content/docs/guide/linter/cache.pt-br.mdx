@@ -31,13 +31,13 @@ Para não ler arquivos inalterados, um índice por pasta analisada registra, par
 
 A linha de resumo no stderr termina com `cached=N`, o número de arquivos cujos achados foram reproduzidos.
 
-{/* i18n-section:d79029521c6a */}
+{/* i18n-section:598430b46958 */}
 
 ## Cache tipado
 
-Os resultados ficam em `typed/` do cache do vxc (`vxc` dentro do diretório de cache do usuário: `$XDG_CACHE_HOME` ou `~/.cache` no Linux, `~/Library/Caches` no macOS, `%LocalAppData%` no Windows; ou a pasta que `-cache-dir` indicar). `-no-cache` e `cache: false` não o leem nem o escrevem. As entradas são identificadas pelo conteúdo dos arquivos, a versão do Go, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, as build tags, os analisadores e o build do vxlint, nunca por horário de modificação, então uma entrada obsoleta não pode ser lida; qualquer um deles mudar é um erro de cache (miss). Nada é removido ainda: apague a pasta para recuperar o espaço (cerca de 90 MB para o prometheus com os seis analisadores do `govet`).
+Os resultados ficam em `typed/` do cache do vxc (`vxc` dentro do diretório de cache do usuário: `$XDG_CACHE_HOME` ou `~/.cache` no Linux, `~/Library/Caches` no macOS, `%LocalAppData%` no Windows; ou a pasta que `-cache-dir` indicar). `-no-cache` e `cache: false` não o leem nem o escrevem. As entradas são identificadas pelo conteúdo dos arquivos, a versão do Go, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, as build tags, os analisadores e o build do vxlint, nunca por horário de modificação, então uma entrada obsoleta não pode ser lida; qualquer um deles mudar é um erro de cache (miss). Nada é removido ainda: apague a pasta, ou rode `vxlint cache clean`, para recuperar o espaço (cerca de 90 MB para o prometheus com os seis analisadores do `govet`).
 
-{/* i18n-section:fbb18374baa4 */}
+{/* i18n-section:dd68055c3312 */}
 
 ## Onde o motor tipado roda
 
@@ -48,10 +48,10 @@ Onde os analisadores tipados rodam é configurável, e todo posicionamento repor
 | `auto` (padrão) | `inprocess` quando o binário linka o motor tipado, `subprocess` quando não linka |
 | `inprocess` | No processo do vxlint, junto às regras de sintaxe: um processo e nenhuma transferência. Um vxlint só de sintaxe recusa (saída 2) |
 | `subprocess` | Em um processo separado do motor tipado iniciado para a execução, que recebe a requisição pela entrada padrão e responde pela saída padrão |
-| `daemon` | Em um daemon em segundo plano que mantém o cache tipado na memória entre execuções: a primeira execução o inicia, ele para após 15 minutos sem requisição, e `vxlint daemon -stop` o para. Quando nenhum daemon consegue iniciar, a execução continua no processo (ou em um subprocesso, para um vxlint só de sintaxe) com um aviso. `-daemon` equivale a `-typed-engine daemon` |
+| `daemon` | Em um daemon em segundo plano que mantém o cache tipado na memória entre execuções: a primeira execução o inicia, ele para após 15 minutos sem requisição (`vxlint daemon -idle` muda isso), e `vxlint daemon -stop` o para. Quando nenhum daemon consegue iniciar, a execução continua no processo (ou em um subprocesso, para um vxlint só de sintaxe) com um aviso. `-daemon` equivale a `-typed-engine daemon` |
 | `off` | Em lugar nenhum: os analisadores tipados que a configuração ou `-typed` nomeiam não rodam, e o stderr diz quantos foram pulados |
 
-Quatro binários carregam o vxlint; cada um linka ou não o motor tipado, e o `auto` segue isso:
+Cinco binários carregam o vxlint; cada um linka ou não o motor tipado, e o `auto` segue isso:
 
 | Binário | Instalação | Linka o motor tipado | `auto` significa |
 |---|---|---|---|

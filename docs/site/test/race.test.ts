@@ -20,7 +20,7 @@ describe("buildRace", () => {
 
   test("pairs each vxc record with the baseline it names, in the same session, corpus, mode and note", () => {
     for (const tab of race)
-      for (const p of tab.pairs.filter((x) => x.measured)) {
+      for (const p of tab.pairs.filter((x) => x.measured && !x.measured.source)) {
         const ours = records.get(p.measured!.ours.id)!;
         const peer = records.get(p.measured!.peer.id)!;
         expect(peer.tool).toBe(ours.baseline_tool);
@@ -53,17 +53,38 @@ describe("buildRace", () => {
   });
 
   describe("when the records are of an older binary or peer", () => {
-    test("draws no pair and marks each recorded one re-measuring, the calculator with no option", () => {
+    test("draws no record pair and marks each recorded one re-measuring, the calculator with no record option", () => {
       const stale = buildRace(dir, "en", () => false);
       for (const [t, tab] of stale.entries())
         for (const [i, p] of tab.pairs.entries()) {
+          if (raceSpec.find((s) => s.id === tab.id)!.pairs[i]!.acceptance) continue;
           expect(p.measured).toBeNull();
           expect(p.remeasuring).toBe(race[t]!.pairs[i]!.measured !== null);
         }
       for (const s of buildSavings(dir, "en", () => false).steps) {
-        expect(s.options).toEqual([]);
+        expect(s.options.filter((o) => !o.measured.source)).toEqual([]);
         expect(s.remeasuring).toBe(true);
       }
+    });
+  });
+
+  describe("when a pair comes from the published acceptance run", () => {
+    test("draws both tools of that repository and phase with the run's own ratio, whatever the records say", () => {
+      const stale = buildRace(dir, "en", () => false);
+      const run = stale[0]!.pairs.filter((p) => p.measured?.source);
+      expect(run.map((p) => p.measured!.mode)).toEqual(["cold", "edit"]);
+      for (const p of run) {
+        expect(p.measured!.ours.tool).toBe("vxlint");
+        expect(p.measured!.peer.tool).toBe("golangci-lint");
+        expect(p.measured!.ratio).toBeGreaterThan(1);
+        expect(p.measured!.source!.data).toBe("docs/benchmarks/acceptance/2026-12-08/bench-summary.json");
+      }
+    });
+
+    test("shows it as measuring when the run's data is not there", () => {
+      const scratch = mkdtempSync(join(tmpdir(), "race-"));
+      for (const f of ["tables.json", "grid.json", "history.jsonl"]) copyFileSync(join(dir, f), join(scratch, f));
+      for (const p of buildRace(scratch, "en", () => true)[0]!.pairs.filter((_, i) => raceSpec[0]!.pairs[i]!.acceptance)) expect(p.measured).toBeNull();
     });
   });
 

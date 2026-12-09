@@ -1,10 +1,13 @@
 export type RaceId = 'test' | 'lint' | 'fmt' | 'load';
 
-/** One side of a measured pair: a published record of history.jsonl. */
+/** One side of a measured pair: a published record of history.jsonl, or one tool of a published CI run. */
 export type RaceSide = { id: string; tool: string; version: string | null; s: number; cpu: number | null; runs: number | null; preliminary: boolean; legacy: boolean };
 
-/** A measured vxc record and the peer record it names as its baseline. */
-export type Measured = { ours: RaceSide; peer: RaceSide; ratio: number | null; commit: string | null; mode: string | null };
+/** A CI run published as a whole, not as records of history.jsonl: its run id and the committed file that holds its data. */
+export type RunSource = { run: string; data: string };
+
+/** A measured vxc record and the peer record it names as its baseline, or both sides of one repository of a published CI run (source). */
+export type Measured = { ours: RaceSide; peer: RaceSide; ratio: number | null; commit: string | null; mode: string | null; source?: RunSource };
 
 /** One comparison of a tab: the scenario it stands for, on one corpus, or null while it is being measured; remeasuring when its only records are of an older binary or peer. */
 export type RacePair = { setup: string; corpus: string | null; cpu: string; ours: string; peer: string; measured: Measured | null; remeasuring: boolean };

@@ -11,7 +11,7 @@ import { corpusRefs } from './bench';
 import { remarkCorpusLinks } from '../../src/remark-corpus-links';
 import { isHidden } from '../../src/visibility';
 
-export const statuses = ['available', 'developer', 'internal', 'planned', 'research', 'coming-soon'] as const;
+export const statuses = ['available', 'preview', 'developer', 'internal', 'planned', 'research', 'coming-soon'] as const;
 export type Status = (typeof statuses)[number];
 
 export const docs = defineDocs({

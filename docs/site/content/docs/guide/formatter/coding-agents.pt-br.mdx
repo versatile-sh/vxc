@@ -10,7 +10,7 @@ status: available
 
 O vxfmt pula os arquivos que o cache dele já sabe que estão formatados, então um agente pode rodá-lo no módulo inteiro depois de cada edição em vez de formatar à mão.
 
-{/* i18n-section:846848d36041 */}
+{/* i18n-section:30b9d5c638ff */}
 
 ## Os comandos
 
@@ -20,7 +20,7 @@ vxfmt -check .    # list the files that still differ; exit 1 when one does
 vxfmt -w path/to/file.go
 ```
 
-`-w` grava cada arquivo de forma atômica e mantém o modo dele. `-check` imprime um caminho por linha na saída padrão. Um erro de sintaxe sai como `file:line:col: message` na saída de erro.
+`-w` reescreve cada arquivo no lugar e mantém o modo dele. `-check` imprime um caminho por linha na saída padrão. Um erro de sintaxe sai como `file:line:col: message` na saída de erro.
 
 {/* i18n-section:3efb3a2d3cb8 */}
 
