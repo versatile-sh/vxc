@@ -225,7 +225,9 @@ func FuzzFactDecodeNeverPanics(f *testing.F) {
 	types := []reflect.Type{}
 	for _, a := range hosted.All() {
 		for _, ft := range a.FactTypes {
-			types = append(types, reflect.TypeOf(ft))
+			if rt := reflect.TypeOf(ft); hasFields(rt) {
+				types = append(types, rt)
+			}
 		}
 	}
 	types = append(types, reflect.TypeFor[*struct {
@@ -244,10 +246,27 @@ func FuzzFactDecodeNeverPanics(f *testing.F) {
 				return
 			}
 			for len(dec.b) > 0 {
-				if dec.decode(reflect.New(ft.Elem()).Interface()) != nil {
+				before := len(dec.b)
+				if dec.decode(reflect.New(ft.Elem()).Interface()) != nil || len(dec.b) == before {
 					break
 				}
 			}
 		}
 	})
+}
+
+func TestDecodingAFieldlessFactTerminatesTheStreamLoop(t *testing.T) {
+	dec, err := newFactDecoder([]byte{factCodecVersion, 1, 2, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 8 {
+		before := len(dec.b)
+		if err := dec.decode(new(struct{})); err != nil {
+			t.Fatal(err)
+		}
+		if len(dec.b) != before {
+			t.Fatalf("fieldless decode consumed %d bytes, want 0", before-len(dec.b))
+		}
+	}
 }
