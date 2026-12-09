@@ -13,13 +13,14 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 var nativeDeps, hostedDeps, keptDeps = cache.NewMemory(), cache.NewMemory(), cache.NewMemory()
 
-func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, change func(*typed.Options)) typed.Result {
+func findings(t *testing.T, names []string, dir string, loader typed.Loader, store cache.Store, change func(*typed.Options)) typed.Result {
 	t.Helper()
-	as, err := typed.Select(selectedPorted(t))
+	as, err := full.Select(names)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, 
 
 func selectedPorted(tb testing.TB) []string {
 	tb.Helper()
-	return slices.DeleteFunc(typed.Ported(), func(n string) bool { return !selected(tb, n) })
+	return slices.DeleteFunc(full.Ported(), func(n string) bool { return !selected(tb, n) })
 }
 
 func sameFindings(t *testing.T, what string, got, want []port.Finding) {
@@ -67,10 +68,11 @@ func TestTheNativeLeverChangesNoFinding(t *testing.T) {
 		t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
 			t.Parallel()
 			dir, store := f.module(t), cache.NewMemory()
-			native := findings(t, dir, loader(t, dir), store, nil)
-			hosted := findings(t, dir, loader(t, dir), store, func(o *typed.Options) { o.Levers.Native, o.DepStore = false, hostedDeps })
-			kept := findings(t, dir, loader(t, dir), store, func(o *typed.Options) { o.Hosted, o.DepStore = selectedPorted(t), keptDeps })
-			again := findings(t, dir, loader(t, dir), store, nil)
+			names := slices.DeleteFunc(selectedPorted(t), func(n string) bool { return !f.runs(n) })
+			native := findings(t, names, dir, loader(t, dir), store, nil)
+			hosted := findings(t, names, dir, loader(t, dir), store, func(o *typed.Options) { o.Levers.Native, o.DepStore = false, hostedDeps })
+			kept := findings(t, names, dir, loader(t, dir), store, func(o *typed.Options) { o.Hosted, o.DepStore = names, keptDeps })
+			again := findings(t, names, dir, loader(t, dir), store, nil)
 			sameFindings(t, "every check hosted", hosted.Findings, native.Findings)
 			sameFindings(t, "each check kept hosted", kept.Findings, native.Findings)
 			sameFindings(t, "the native run from the cache", again.Findings, native.Findings)
@@ -92,7 +94,7 @@ func TestTheNativeLeverChangesNoFinding(t *testing.T) {
 
 func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string, change func(*typed.Options)) typed.Result {
 	t.Helper()
-	as, err := typed.Select(names)
+	as, err := full.Select(names)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +126,11 @@ func TestNativeFactsAnswerTheSameFromTheCacheAndForEveryLever(t *testing.T) {
 		t.Fatal("the hosted SA1019 reports nothing on the fixture")
 	}
 	cold := deprecatedUses(t, dir, store, []string{"SA1019"}, nil)
-	warm := deprecatedUses(t, dir, store, []string{"SA1019", "copylocks"}, nil)
+	unported := slices.IndexFunc(full.Names(), func(n string) bool { return full.Registry[n].Native == nil })
+	if unported < 0 {
+		t.Fatal("every registered analyzer has a port, so none is left to add without changing the native salt")
+	}
+	warm := deprecatedUses(t, dir, store, []string{"SA1019", full.Names()[unported]}, nil)
 	unscoped := deprecatedUses(t, dir, nil, []string{"SA1019"}, func(o *typed.Options) { o.Levers.ScopedFacts = false })
 	sameFindings(t, "native, cold cache", cold.Findings, hosted.Findings)
 	sameFindings(t, "native, the facts of the dependencies read from the cache", warm.Findings, hosted.Findings)

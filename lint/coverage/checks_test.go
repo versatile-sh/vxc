@@ -14,7 +14,7 @@ import (
 	"github.com/versatile-sh/vxc/tools/staticcheck/stylecheck"
 
 	"github.com/versatile-sh/vxc/lint/host/catalog"
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 var titleMarkdown = strings.NewReplacer("\\'", "`", "\\\"", "`")
@@ -34,8 +34,8 @@ func checks() map[string][]catalog.Check {
 		sc = append(sc, c)
 	}
 	var vet []catalog.Check
-	for _, n := range typed.Members["govet"] {
-		vet = append(vet, catalog.Check{ID: n, Description: firstLine(typed.Registry[n].Doc)})
+	for _, n := range full.Members["govet"] {
+		vet = append(vet, catalog.Check{ID: n, Description: firstLine(full.Registry[n].Doc)})
 	}
 	return map[string][]catalog.Check{
 		"staticcheck": sc,
