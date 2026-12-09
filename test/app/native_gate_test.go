@@ -22,7 +22,7 @@ func TestTheNativeBuildRunsNoMoreCompilesAtOnceThanItsGate(t *testing.T) {
 		t.Skip(err)
 	}
 	tools, active, peak := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "peak")
-	fakeGo := "#!/bin/sh\nif [ \"$1\" = env ]; then printf '%s\\n\\nlinux\\namd64\\n' " + tools + "; exit 0; fi\nexec " + goBin + " \"$@\"\n"
+	fakeGo := "#!/bin/sh\nif [ \"$1\" = env ] && [ \"$2\" = GOTOOLDIR ]; then " + goBin + " \"$@\" | sed '1s|.*|" + tools + "|'; exit 0; fi\nexec " + goBin + " \"$@\"\n"
 	compile := "#!/bin/sh\ntouch " + active + "/$$\necho $(ls " + active + " | wc -l) >> " + peak + "\nsleep 0.2\nrm " + active + "/$$\nexit 1\n"
 	bin := t.TempDir()
 	for name, body := range map[string]string{filepath.Join(bin, "go"): fakeGo, filepath.Join(tools, "compile"): compile} {
@@ -51,7 +51,7 @@ func TestTheNativeBuildRunsNoMoreCompilesAtOnceThanItsGate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	left, why, _ := nativeBuild(t.Context(), t.TempDir(), pkgs, build.Instrument{}, false, nativeRun{gate: make(chan struct{}, 1)})
+	left, why, _ := nativeBuild(t.Context(), t.TempDir(), pkgs, build.Instrument{Fuzz: true}, false, nativeRun{gate: make(chan struct{}, 1)})
 	if len(left) != len(pkgs) || len(why) != len(pkgs) {
 		t.Fatalf("%d packages left to go test -c with %d reasons, want all %d (the fake compile fails)", len(left), len(why), len(pkgs))
 	}

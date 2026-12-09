@@ -37,19 +37,28 @@ func TestAnAssemblyPackageBuildsAndRunsLikeGoTestsBinary(t *testing.T) {
 		GoFiles: []string{"answer.go", "p.go"}, TestGoFiles: []string{"p_test.go"}, XTestGoFiles: []string{"x_test.go"},
 		SFiles: []string{"answer_" + runtime.GOARCH + ".s"},
 	}
-	work := t.TempDir()
-	if err := build.Build(t.Context(), build.Request{Package: pkg, Binary: bin, Work: work, Env: environ}); err != nil {
+	prebuilt, assembled := t.TempDir(), t.TempDir()
+	if err := build.Build(t.Context(), build.Request{Package: pkg, Binary: bin, Work: prebuilt, Env: environ}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(work, "variant.obj", "defs_GOARCH.h")); err != nil {
+	if _, err := os.Stat(filepath.Join(prebuilt, "variant.obj")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the variant was assembled although go list -export built it: %v", err)
+	}
+	fuzzed := filepath.Join(t.TempDir(), "fuzz.test")
+	if err := build.Build(t.Context(), build.Request{Package: pkg, Binary: fuzzed, Work: assembled, Env: environ, Instrument: build.Instrument{Fuzz: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(assembled, "variant.obj", "defs_GOARCH.h")); err != nil {
 		t.Fatalf("the %s header was not copied as defs_GOARCH.h: %v", runtime.GOARCH, err)
 	}
-	for _, args := range [][]string{{"-test.v=true"}, {}} {
-		wantCode, want := runBinary(t, ref, pdir, args...)
-		gotCode, got := runBinary(t, bin, pdir, args...)
-		want, got = durations.ReplaceAllString(want, "D"), durations.ReplaceAllString(got, "D")
-		if wantCode != gotCode || want != got {
-			t.Errorf("%v: exit go test -c %d, native %d\ngo test -c:\n%s\nnative:\n%s", args, wantCode, gotCode, want, got)
+	for _, native := range []string{bin, fuzzed} {
+		for _, args := range [][]string{{"-test.v=true"}, {}} {
+			wantCode, want := runBinary(t, ref, pdir, args...)
+			gotCode, got := runBinary(t, native, pdir, args...)
+			want, got = durations.ReplaceAllString(want, "D"), durations.ReplaceAllString(got, "D")
+			if wantCode != gotCode || want != got {
+				t.Errorf("%s %v: exit go test -c %d, native %d\ngo test -c:\n%s\nnative:\n%s", filepath.Base(native), args, wantCode, gotCode, want, got)
+			}
 		}
 	}
 }

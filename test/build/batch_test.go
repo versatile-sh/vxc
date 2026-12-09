@@ -30,29 +30,39 @@ func TestOneBatchBuildsEachPackageAsItsOwnResolveDoes(t *testing.T) {
 		t.Fatal(err)
 	}
 	work := filepath.Join(t.TempDir(), "w")
-	binary := func(b *build.Batch, pkg build.Package) ([]byte, error) {
+	binary := func(b *build.Batch, in build.Instrument, pkg build.Package) ([]byte, error) {
 		if err := os.RemoveAll(work); err != nil {
 			t.Fatal(err)
 		}
 		bin := filepath.Join(t.TempDir(), "p.test")
-		if err := build.Build(t.Context(), build.Request{Package: pkg, Binary: bin, Work: work, Env: environ, Batch: b}); err != nil {
+		if err := build.Build(t.Context(), build.Request{Package: pkg, Binary: bin, Work: work, Env: environ, Instrument: in, Batch: b}); err != nil {
 			return nil, err
 		}
 		return os.ReadFile(bin)
 	}
-	if _, err := binary(batch, p); !errors.Is(err, build.ErrUnsupported) {
-		t.Fatalf("p in the batch: got %v, want ErrUnsupported", err)
+	for _, pkg := range []build.Package{p, r} {
+		alone, err := binary(nil, build.Instrument{}, pkg)
+		if err != nil {
+			t.Fatalf("%s alone: %v", pkg.ImportPath, err)
+		}
+		batched, err := binary(batch, build.Instrument{}, pkg)
+		if err != nil {
+			t.Fatalf("%s in the batch: %v", pkg.ImportPath, err)
+		}
+		if !bytes.Equal(alone, batched) {
+			t.Fatalf("%s built from the batch differs from %s built alone", pkg.ImportPath, pkg.ImportPath)
+		}
 	}
-	alone, err := binary(nil, r)
+	cover := build.Instrument{Cover: &build.Cover{Mode: "set"}}
+	covered, err := build.Resolve(t.Context(), dir, environ, cover, []build.Package{p, r})
 	if err != nil {
 		t.Fatal(err)
 	}
-	batched, err := binary(batch, r)
-	if err != nil {
-		t.Fatalf("r in the batch with p: %v", err)
+	if _, err := binary(covered, cover, p); !errors.Is(err, build.ErrUnsupported) {
+		t.Fatalf("p in the cover batch: got %v, want ErrUnsupported (its dependency q imports it)", err)
 	}
-	if !bytes.Equal(alone, batched) {
-		t.Fatal("r built from the batch differs from r built alone")
+	if _, err := binary(covered, cover, r); err != nil {
+		t.Fatalf("r in the cover batch with p: %v", err)
 	}
 }
 
