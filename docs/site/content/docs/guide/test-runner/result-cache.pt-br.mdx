@@ -10,13 +10,15 @@ status: coming-soon
 
 Na `main`; sai na próxima versão.
 
-{/* i18n-section:71c78edfa9c6 */}
+{/* i18n-section:a8923a4330c4 */}
 
 ## O cache de resultados
 
 O vxtest guarda os resultados aprovados em `vxc/test` dentro da pasta de cache do usuário. `--cache dir` ou `VXTEST_CACHE` muda o lugar; `--no-cache` roda o `go test` puro.
 
 Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelos bytes. Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução.
+
+Um binário que o vxtest precisou linkar fica guardado em `bin`, na mesma pasta, por essa chave, então uma execução seguinte que não acerta o resultado o reaproveita sem linkar. Até quatro versões ficam guardadas por pacote, então um revert, uma troca de branch, um bisect ou ligar e desligar `-race` encontra o binário anterior; passando de quatro sai o usado há mais tempo, e enquanto os binários guardados passam de 4 GiB saem os usados há mais tempo, menos o mais recente de cada pacote.
 
 O cache de testes do próprio Go compara datas de modificação, então um checkout novo no CI não acerta. Este compara conteúdo, então um checkout novo no mesmo caminho com o mesmo toolchain acerta, e a pasta pode ser compartilhada entre máquinas.
 

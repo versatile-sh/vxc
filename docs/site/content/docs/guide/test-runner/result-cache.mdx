@@ -12,6 +12,8 @@ vxtest keeps passing results in `vxc/test` under the user cache directory. `--ca
 
 It keys each test binary on what goes into it, without building it: the toolchain, platform and flags, the module versions it links and the bytes of every file in the directories of its other packages. A binary that links a non-standard cgo package is built first and keyed by its bytes. A result is reused when that key, the test flags and the content of every file and environment variable the last run read (`-test.testlogfile`) are unchanged, so a hit costs no compile, no link and no run.
 
+A binary vxtest had to link is kept under `bin` in the same folder, by that key, so a later run that misses the result reuses it without linking. Up to four versions are kept per package, so a revert, a branch switch, a bisect or toggling `-race` finds the earlier binary; past four the least recently used goes, and while the kept binaries exceed 4 GiB the least recently used ones go, except the latest of each package.
+
 Go's own test cache compares file modification times, so a fresh CI checkout misses it. This one compares content, so a fresh checkout at the same path with the same toolchain hits, and the directory can be shared between machines.
 
 - Failures are never stored.
