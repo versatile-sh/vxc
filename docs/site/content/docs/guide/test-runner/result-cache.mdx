@@ -10,7 +10,7 @@ On `main`; ships in the next release.
 
 vxtest keeps passing results in `vxc/test` under the user cache directory. `--cache dir` or `VXTEST_CACHE` moves it; `--no-cache` runs every test again, reading and writing no result cache (not even Go's test cache, which `go test` would still use).
 
-The native build (`-build native`) links the test packages `go list -test -export` builds, which Go keeps in its build cache (`GOCACHE`) as `go test` does. When go cannot give one (a compile error) the native build compiles it and keeps it in `vxtest-obj` inside `GOCACHE`, so it outlives a wiped vxtest cache and travels with a CI cache of `GOCACHE`. `go clean -cache` leaves that directory alone; delete it by hand to drop them.
+The native build (`-build native`) links the test packages `go list -test -export` builds, which Go keeps in its build cache (`GOCACHE`) as `go test` does. When go cannot give one (a compile error) the native build compiles it and keeps it in `vxtest-obj` inside `GOCACHE`, so it outlives a wiped vxtest cache and travels with a CI cache of `GOCACHE`. The type-check caches of the native vet live beside them, in `vxtest-vet`, for the same reason. `go clean -cache` leaves both directories alone; delete them by hand to drop them.
 
 It keys each test binary on what goes into it, without building it: the toolchain, platform and flags, the module versions it links and the bytes of every file in the directories of its other packages. A binary that links a non-standard cgo package is built first and keyed by its bytes. A result is reused when that key, the test flags and the content of every file and environment variable the last run read (`-test.testlogfile`) are unchanged, so a hit costs no compile, no link and no run.
 

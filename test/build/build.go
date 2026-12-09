@@ -139,6 +139,12 @@ func Build(ctx context.Context, r Request) error {
 	}
 	env := b.env
 	cfg, err := b.importcfg(p.ImportPath, roots)
+	var whole, wholeGodebug string
+	if errors.Is(err, errImportsTested) && in.Cover == nil && !in.Fuzz {
+		if all, m, g, ok := b.recompiled(p.ImportPath); ok {
+			cfg, whole, wholeGodebug, err = all, m, g, nil
+		}
+	}
 	if err != nil {
 		return err
 	}
@@ -163,6 +169,9 @@ func Build(ctx context.Context, r Request) error {
 	}
 	if _, ok := cfg["runtime/cgo"]; ok {
 		c.extld = env["CC"]
+	}
+	if whole != "" && syntax == nil {
+		return c.link(ctx, cfg, whole, r.Binary, wholeGodebug)
 	}
 	if pre, mainA, ok := b.prebuilt(p.ImportPath, compiled && !own, len(xtest) > 0, in); ok && syntax == nil {
 		maps.Copy(cfg, pre)

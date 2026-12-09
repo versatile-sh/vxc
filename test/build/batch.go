@@ -14,10 +14,13 @@ import (
 
 // Batch is what the native builds of one module share: go env's values and go list's view of their dependencies.
 type Batch struct {
-	env   map[string]string
-	deps  map[string]listed
-	tests func() (map[string]listed, error)
+	env    map[string]string
+	deps   map[string]listed
+	tests  func() (map[string]listed, error)
+	retest func(pkg string) (map[string]listed, error)
 }
+
+var errImportsTested = fmt.Errorf("%w", ErrUnsupported)
 
 // Resolve runs go env, go list -export -deps over the union of the roots and go list -test once for pkgs, from dir;
 // it returns once the dependencies are listed; the -test answer, with go's own test archives, is awaited when used.
@@ -45,17 +48,12 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 	testArgs := []string{"-test", in.tagFlag()}
 	if in.Cover == nil && !in.Fuzz {
 		testArgs = slices.Concat([]string{"-test", "-export"}, flags)
+		b.retest = func(pkg string) (map[string]listed, error) {
+			return byPath(list(ctx, dir, env, slices.Concat(testArgs, []string{"-deps", pkg})))
+		}
 	}
 	b.tests = sync.OnceValues(func() (map[string]listed, error) {
-		all, err := list(ctx, dir, env, slices.Concat(testArgs, tested))
-		if err != nil {
-			return nil, err
-		}
-		out := map[string]listed{}
-		for _, l := range all {
-			out[l.ImportPath] = l
-		}
-		return out, nil
+		return byPath(list(ctx, dir, env, slices.Concat(testArgs, tested)))
 	})
 	go func() { _, _ = b.tests() }()
 	deps, err := list(ctx, dir, env, slices.Concat([]string{"-export", "-deps"}, flags, slices.Compact(sorted(roots))))
@@ -135,7 +133,7 @@ func (b *Batch) add(cfg importcfg, pkg, name string, own bool) error {
 	case !ok || d.Error != nil || d.Export == "":
 		return fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, name)
 	case !own && slices.Contains(d.Deps, pkg):
-		return fmt.Errorf("%w: dependency %s imports the package under test", ErrUnsupported, name)
+		return fmt.Errorf("%w: dependency %s imports the package under test", errImportsTested, name)
 	case strings.Contains(name, "/vendor/"):
 		return fmt.Errorf("%w: vendored dependency %s", ErrUnsupported, name)
 	}
@@ -146,6 +144,41 @@ func (b *Batch) add(cfg importcfg, pkg, name string, own bool) error {
 func (b *Batch) godebug(pkg string) (string, error) {
 	all, err := b.tests()
 	return all[pkg+".test"].DefaultGODEBUG, err
+}
+
+func byPath(all []listed, err error) (map[string]listed, error) {
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]listed, len(all))
+	for _, l := range all {
+		out[l.ImportPath] = l
+	}
+	return out, nil
+}
+
+func (b *Batch) recompiled(pkg string) (cfg importcfg, mainA, godebug string, ok bool) {
+	if b.retest == nil {
+		return nil, "", "", false
+	}
+	all, err := b.retest(pkg)
+	m, listed := all[pkg+".test"]
+	if err != nil || !listed || m.Error != nil || m.Export == "" {
+		return nil, "", "", false
+	}
+	cfg = importcfg{}
+	for _, d := range m.Deps {
+		l, ok := all[d]
+		switch {
+		case d == "unsafe":
+			continue
+		case !ok || l.Error != nil || l.Export == "":
+			return nil, "", "", false
+		}
+		name, _, _ := strings.Cut(d, " ")
+		cfg[name] = l.Export
+	}
+	return cfg, m.Export, m.DefaultGODEBUG, true
 }
 
 func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (importcfg, string, bool) {

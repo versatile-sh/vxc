@@ -10,13 +10,13 @@ status: coming-soon
 
 Na `main`; sai na próxima versão.
 
-{/* i18n-section:505cd85bacd2 */}
+{/* i18n-section:d3f53fc27704 */}
 
 ## O cache de resultados
 
 O vxtest guarda os resultados aprovados em `vxc/test` dentro da pasta de cache do usuário. `--cache dir` ou `VXTEST_CACHE` muda o lugar; `--no-cache` roda todos os testes de novo, sem ler nem gravar cache de resultados (nem o cache de testes do Go, que o `go test` ainda usaria).
 
-O build nativo (`-build native`) liga os pacotes de teste que o `go list -test -export` constrói, e o Go os guarda no seu cache de build (`GOCACHE`) como no `go test`. Quando o go não consegue entregar um (um erro de compilação), o build nativo o compila e o guarda em `vxtest-obj`, dentro do `GOCACHE`, então ele sobrevive a um cache do vxtest apagado e viaja junto com um cache de CI do `GOCACHE`. O `go clean -cache` não mexe nessa pasta; apague-a à mão para descartá-los.
+O build nativo (`-build native`) liga os pacotes de teste que o `go list -test -export` constrói, e o Go os guarda no seu cache de build (`GOCACHE`) como no `go test`. Quando o go não consegue entregar um (um erro de compilação), o build nativo o compila e o guarda em `vxtest-obj`, dentro do `GOCACHE`, então ele sobrevive a um cache do vxtest apagado e viaja junto com um cache de CI do `GOCACHE`. Os caches de checagem de tipos do vet nativo ficam ao lado, em `vxtest-vet`, pelo mesmo motivo. O `go clean -cache` não mexe nessas duas pastas; apague-as à mão para descartá-los.
 
 Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelos bytes. Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução.
 
