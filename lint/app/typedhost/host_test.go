@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -34,7 +34,7 @@ func TestLeversAreTheSwitches(t *testing.T) {
 }
 
 func TestTypedOffKeepsPortedChecksHosted(t *testing.T) {
-	check := typed.Ported()[0]
+	check := full.Ported()[0]
 	one, err := tune([]string{typedapi.HostedPrefix + check, "cutoff"})
 	if err != nil || !slices.Equal(one.hosted, []string{check}) || !one.levers.Native || one.levers.Cutoff {
 		t.Fatalf("native:%s: %+v, %v", check, one, err)

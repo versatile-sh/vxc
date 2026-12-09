@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func TestCachedCgoOutputResolvesSourcesInItsOwnDirectory(t *testing.T) {
@@ -30,7 +31,7 @@ func TestCachedCgoOutputResolvesSourcesInItsOwnDirectory(t *testing.T) {
 
 func checkCgoDir(t *testing.T, dir string, native bool) {
 	t.Helper()
-	as, err := typed.Select([]string{"govet"})
+	as, err := full.Select([]string{"govet"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,7 +6,9 @@ status: preview
 
 ## The result cache
 
-vxtest keeps passing results in `vxc/test` under the user cache directory. `--cache dir` or `VXTEST_CACHE` moves it; `--no-cache` runs plain `go test`, with only Go's own cache.
+vxtest keeps passing results in `vxc/test` under the user cache directory. `--cache dir` or `VXTEST_CACHE` moves it; `--no-cache` runs every test again, reading and writing no result cache (not even Go's test cache, which `go test` would still use).
+
+The native build (`-build native`) links the test packages `go list -test -export` builds, which Go keeps in its build cache (`GOCACHE`) as `go test` does. When go cannot give one (a compile error) the native build compiles it and keeps it in `vxtest-obj` inside `GOCACHE`, so it outlives a wiped vxtest cache and travels with a CI cache of `GOCACHE`. `go clean -cache` leaves that directory alone; delete it by hand to drop them.
 
 It keys each test binary on what goes into it, without building it: the toolchain, platform and flags, the module versions it links and the bytes of every file in the directories of its other packages. A binary that links a non-standard cgo package is built first and keyed by its bytes. A result is reused when that key, the test flags and the content of every file and environment variable the last run read (`-test.testlogfile`) are unchanged, so a hit costs no compile, no link and no run.
 
@@ -17,9 +19,11 @@ Go's own test cache compares file modification times, so a fresh CI checkout mis
 - The key also covers each module's `go.mod` and the `go.work`: a `go` or `godebug` line changes what the same source means.
 - A file a test only stats counts by its size; a file a test file names by a literal path counts even when read before the test log starts.
 - A package whose test binary can start a process or load a plugin always runs after its first run that started a child process: what another process reads is not in the test log. A binary that only imports `os/exec`, or whose last run (Linux) started no child process, is cached like any other.
+- A coverage run (`-cover`, `-covermode`, `-coverpkg`, `-coverprofile`) runs through vxtest and is cached as go test caches it: the mode and `-coverpkg` are part of the key, the profile path is not, and a hit keeps its coverage note and its profile fragment. A result stored without a profile misses when `-coverprofile` asks for one.
 
 Why each rule keeps the cache safe, and its limits: [Safety](/docs/guide/test-runner/safety).
-- A flag outside `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags`, `-race` and `-vet` runs plain `go test`.
+- A flag outside `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-benchtime`, `-outputdir`, `-count=1`, `-p`, `-tags`, `-race`, `-vet` and the benchmark, fuzz and profile flags runs plain `go test`.
+- The benchmark, fuzz and profile flags run through vxtest and are never cached, as go test never caches them.
 
 ## Remote cache
 
@@ -30,7 +34,7 @@ vxtest --remote s3://bucket/prefix
 
 `--remote URL` (or `VXTEST_REMOTE`) shares the build cache and the test results between machines. vxtest runs every go command with `GOCACHEPROG` set to `vxtest cacheprog`, a server of Go's cache protocol that keeps outputs next to the result cache folder and reads and writes the remote, and layers the result cache over the same remote. A fresh CI runner with an empty `GOCACHE` reuses the packages and test results that another runner built.
 
-The remote is an `http(s)` server such as `vxlint cache-server -dir`, or an `s3://bucket/prefix` (AWS Signature Version 4, `AWS_*` variables): the same stores as `vxlint -remote-cache`. An unreachable remote costs one failure per run, never the run.
+The remote is an `http(s)` server such as `vxlint cache-server -dir`, or an `s3://bucket/prefix` (AWS Signature Version 4, `AWS_*` variables): the same stores as `vxlint -remote-cache`. An unreachable remote costs one failure per run, never the run. Under `-cover` or `-fuzz`, the native build compiles the tested packages itself into `vxtest-obj` inside the local `GOCACHE`, which the remote does not share yet, so a fresh machine compiles those again.
 
 `vxtest cacheprog [-dir d] [-remote url]` can also be set as `GOCACHEPROG` for plain `go` commands.
 

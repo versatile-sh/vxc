@@ -9,6 +9,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 type depModLoader struct{}
@@ -26,7 +27,7 @@ func (depModLoader) Load(ctx context.Context, dir string, patterns []string) (ty
 
 func lintRoot(t *testing.T, dir string, deps cache.Store) (typed.Result, []string) {
 	t.Helper()
-	as, err := typed.Select([]string{"staticcheck"})
+	as, err := full.Select([]string{"staticcheck"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +82,7 @@ func TestAMutableDependencyBodySkippedOnceIsCheckedWhenALaterRunNamesIt(t *testi
 	writeFile(t, root, "package a\n\nimport \"example.com/m/dep\"\n\nfunc F() { dep.Other() }\n")
 	run := func(store cache.Store) (typed.Result, []string) {
 		t.Helper()
-		as, err := typed.Select([]string{"staticcheck"})
+		as, err := full.Select([]string{"staticcheck"})
 		if err != nil {
 			t.Fatal(err)
 		}

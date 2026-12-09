@@ -46,6 +46,10 @@ func test2jsonTool(ctx context.Context, root string, env map[string]string) func
 	})
 }
 
+func afterFirst(f func()) func() {
+	return sync.OnceFunc(func() { go f() })
+}
+
 func events(stream []byte) []event {
 	var out []event
 	for line := range bytes.SplitSeq(stream, []byte("\n")) {
