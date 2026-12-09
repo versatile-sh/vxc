@@ -66,7 +66,7 @@ func nativeInstrument(rf goFlags, ldflags []string) (build.Instrument, bool) {
 			return build.Instrument{}, false
 		}
 	}
-	keep := rf.profile() != ""
+	keep := rf.profile() != "" || rf.compileOnly
 	e, ok := nativeEnvFlags(rf.envGoFlags)
 	if !ok || !keep && ldflags == nil {
 		return build.Instrument{}, false

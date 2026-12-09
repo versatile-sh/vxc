@@ -15,7 +15,7 @@ vxtest cacheprog [-dir d] [-remote url]
 vxtest -version
 ```
 
-{/* i18n-section:df47d0cf35d2 */}
+{/* i18n-section:690f117aea41 */}
 
 ## Seleção
 
@@ -32,15 +32,25 @@ vxtest -version
 | `-granularity package\|test` | `test` reduz um pacote selecionado aos testes que alcançam uma declaração alterada, veja [Granularidade por teste](/docs/guide/test-runner#granularidade-por-teste) (padrão `package`) |
 | `-build go\|native` | `native` compila cada binário de teste por conta própria (main de teste, `go tool compile`, `go tool link`) em vez de `go test -c`; um pacote que ainda não consegue compilar (cgo com C++, Objective-C, Fortran, SWIG, assembly, pkg-config, cobertura ou uma flag `#cgo` fora de uma lista curta permitida, um padrão `//go:embed` que o go rejeitaria ou que nomeia um caminho incomum, um `GOFLAGS` com aspas, uma flag de build em `GOFLAGS` que não seja `-tags`, `-race`, `-mod`, `-modcacherw`, `-buildvcs`, `-gcflags`, `-asmflags`, `-ldflags`, `-trimpath` ou `-pgo`, cgo com `-trimpath`, fuzzing com `-gcflags`, uma dependência que importa o pacote testado, a menos que o pacote tenha só testes externos e não seja `main`, cgo, coberto ou de fuzzing) é compilado pelo `go test -c`; pacotes com assembly (`.s`, com `go_asm.h`, e `.syso`), pacotes cgo em C (a ferramenta cgo e o compilador C, como o go os executa), `//go:embed` (um embedcfg resolvido como o go resolve os padrões) e flags de cobertura, fuzzing, `-race`, `-tags`, `-vet`, profile, `-gcflags`, `-asmflags` e `-ldflags` (padrões por pacote resolvidos como o go os resolve, o último que casa vence), `-trimpath` e `-pgo` (um arquivo de perfil, ou `auto` com o `default.pgo` de um pacote `main` testado) compilam no modo nativo; um erro de compilação num pacote testado ou nos seus testes é mostrado como o go mostra (o cabeçalho `# pkg [pkg.test]`, caminhos relativos ao diretório de trabalho, `FAIL pkg [build failed]`, os eventos de build do `-json`; um erro de sintaxe depois dos imports de um arquivo de teste como o `[setup failed]` do go) sem o `go test -c`, enquanto uma dependência que não compila ainda vai para o `go test -c`; o vet roda os analisadores do go test (conjunto padrão, `-vet=<lista>`, `-vet=all`, `-vet=off`) no próprio processo, com o motor tipado do vxlint, junto com a compilação (cada pacote roda assim que o próprio vet termina), e um achado falha o pacote como no go (linhas `# pkg` no stderr, `FAIL pkg [build failed]`) (padrão `native`) |
 
-{/* i18n-section:d78561684fa2 */}
+{/* i18n-section:e5e0aa4b801b */}
 
 ## Benchmarks, fuzzing e profiles
 
 `-bench`, `-benchmem`, `-fuzz`, `-fuzztime`, `-fuzzminimizetime`, `-cpuprofile`, `-memprofile`, `-memprofilerate`, `-blockprofile`, `-blockprofilerate`, `-mutexprofile`, `-mutexprofilefraction` e `-trace`, depois de `--` ou em `GOFLAGS` (também do arquivo de env do go, e com o prefixo `-test.`), selecionam todos os pacotes dos padrões: o resultado é uma medida ou um arquivo, não um veredito sobre a mudança. O vxtest compila os binários de teste e os roda ele mesmo, como o go test: benchmarks um pacote por vez com a saída conforme sai, fuzzing num pacote com o corpus em `testdata/fuzz` e `$GOCACHE/fuzz`, um profile num pacote com o binário mantido como `<pkg>.test` e caminhos relativos sob `-outputdir`. Recusa o que o go test recusa, com a mensagem do go e código de saída 1 (`cannot use -cpuprofile flag with multiple packages`). Nenhuma dessas execuções entra no cache, como o go test não guarda nenhuma.
 
+{/* i18n-section:14a7ee59892d */}
+
 ## Cobertura
 
 `-cover`, `-covermode`, `-coverpkg` e `-coverprofile`, depois de `--` ou em `GOFLAGS` (`-coverprofile` também como `-test.coverprofile`), selecionam todos os pacotes dos padrões: um número de cobertura mede o pacote inteiro, não os testes que uma mudança alcança. O vxtest compila binários de teste instrumentados e roda cada um com seu próprio `-test.gocoverdir` e `GOCOVERDIR`, mostra a nota `coverage:` do go na linha `ok` e junta o profile de cada pacote no arquivo de `-coverprofile` sob uma única linha `mode:`, relativo a `-outputdir`. Um pacote sem arquivos de teste que tem statements recebe a linha `coverage: 0.0% of statements` e o fragmento do profile do `go tool cover` e do `go tool covdata`, como o go test os faz. Com `-coverpkg`, cada binário também recebe os metadados de todo pacote casado que os testes alcançam (`metafiles.txt` no seu diretório de cobertura), então a porcentagem conta os pacotes que ele não linka, e uma mudança em qualquer um deles roda os testes de novo. O modo padrão é `set`, ou `atomic` com `-race`. Pacotes sem mudança vêm do cache de resultados.
+
+{/* i18n-section:07e16f0db1a8 */}
+
+## Só compilação
+
+`-c`, com ou sem `-o`, compila os binários de teste de todos os pacotes dos padrões, não só dos selecionados, e não roda nada, como o `go test -c`, sem chamar o `go test`. Cada binário é `<nome>.test` no diretório de trabalho, ou sob o `-o` quando ele nomeia um diretório (termina em `/` ou já existe), ou o arquivo do `-o` para um pacote; `-o /dev/null` compila sem escrever. Os binários mantêm as informações de debug. O vxtest recusa o que o go recusa, com a mensagem do go e código de saída 1 (`with multiple packages, -o must refer to a directory or /dev/null`, `cannot write test binary util.test for multiple packages`). Um pacote sem arquivos de teste mostra `[no test files]`; um erro de compilação, uma falha de setup e um achado do vet aparecem como o `go test -c` os mostra, em texto e com `-json`, e saem com 1; um pacote cujo vet falha não escreve binário, como no go. Flags de cobertura, profile, benchmark, fuzz e `-outputdir`, uma flag que o vxtest não conhece e um pacote que o build nativo ainda não sabe compilar mandam a execução inteira para o `go test -c`.
+
+{/* i18n-section:61fffe18829f */}
 
 ## Cache
 

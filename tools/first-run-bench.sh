@@ -27,15 +27,30 @@ sides = ["old", "new"]
 rows = []
 
 
+def build_flags(side):
+    usage = subprocess.run([os.path.join(work, "vxtest-" + side), "-h"], capture_output=True, text=True)
+    return ["-build", "native"] if "-build" in usage.stdout + usage.stderr else []
+
+
+flags = {side: build_flags(side) for side in sides}
+
+
 def run(corpus, side):
     cache = os.path.join(work, "cache-" + side)
     shutil.rmtree(cache, ignore_errors=True)
-    argv = [os.path.join(work, "vxtest-" + side), "-cache", cache, "-build", "native", "-all", "-no-config", "--", "-short"]
+    argv = [os.path.join(work, "vxtest-" + side), "-cache", cache, *flags[side], "-all", "-no-config", "--", "-short"]
+    log = os.path.join(work, "last-" + side + ".log")
     start = time.monotonic()
-    proc = subprocess.Popen(argv, cwd=os.path.join(work, "corpus", corpus), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    _, status, usage = os.wait4(proc.pid, 0)
+    with open(log, "w") as out:
+        proc = subprocess.Popen(argv, cwd=os.path.join(work, "corpus", corpus), stdout=out, stderr=subprocess.STDOUT)
+        _, status, usage = os.wait4(proc.pid, 0)
     wall = time.monotonic() - start
-    return wall, usage.ru_utime + usage.ru_stime, usage.ru_maxrss / 1024, os.waitstatus_to_exitcode(status)
+    code = os.waitstatus_to_exitcode(status)
+    if code != 0:
+        with open(log) as f:
+            tail = f.read()[-4000:]
+        sys.exit(f"{side} ({' '.join(argv)}) exited {code} on {corpus}:\n{tail}")
+    return wall, usage.ru_utime + usage.ru_stime, usage.ru_maxrss / 1024, code
 
 
 for corpus in ["x-mod", "go-cmp"]:
@@ -51,6 +66,7 @@ for corpus in ["x-mod", "go-cmp"]:
 
 lines = [
     f"First run (empty vxtest cache, warm GOCACHE), median of {runs}. old = `{old_ref}`, new = `{new_ref}`.",
+    f"Build flags: old `{' '.join(flags['old']) or 'default'}`, new `{' '.join(flags['new']) or 'default'}`. Every run exited 0.",
     "",
     "| corpus | ref | wall s | CPU s | peak RSS MB | exit codes |",
     "| --- | --- | --- | --- | --- | --- |",
