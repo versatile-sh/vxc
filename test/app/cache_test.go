@@ -75,8 +75,8 @@ func TestResultCacheJSONAndUnsupportedFlags(t *testing.T) {
 	if code != 0 || !strings.Contains(out, `"Action":"pass","Package":"example.com/r/q"`) && !strings.Contains(out, `"Package":"example.com/r/q","Action":"pass"`) {
 		t.Fatalf("json: code %d out %q", code, out)
 	}
-	code, out, errOut := run(t, dir, "-all", "-cache", cache, "--", "-cover")
-	if code != 0 || !strings.Contains(errOut, "does not support") || !strings.Contains(out, "coverage") {
+	code, out, errOut := run(t, dir, "-all", "-cache", cache, "--", "-fullpath")
+	if code != 0 || !strings.Contains(errOut, "does not support") || !strings.Contains(out, "ok  \texample.com/r/q") {
 		t.Fatalf("unsupported flag must fall back to go test: code %d out %q err %q", code, out, errOut)
 	}
 }

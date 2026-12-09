@@ -179,3 +179,42 @@ func running(t *testing.T, pid int) bool {
 	state := b[bytes.LastIndexByte(b, ')')+2]
 	return state != 'Z' && state != 'X'
 }
+
+func TestATracerNeverReapsAChildItDidNotStart(t *testing.T) {
+	if testing.Short() {
+		t.Skip("ptrace")
+	}
+	type outcome struct {
+		plain, root error
+		skip        bool
+	}
+	got := make(chan outcome, 1)
+	go func() {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		plain, root := exec.Command("sleep", "0.05"), exec.Command("sleep", "0.3")
+		if err := plain.Start(); err != nil {
+			got <- outcome{plain: err}
+			return
+		}
+		plainDone := make(chan error, 1)
+		go func() {
+			time.Sleep(150 * time.Millisecond)
+			plainDone <- plain.Wait()
+		}()
+		if err := root.Start(); err != nil {
+			got <- outcome{plain: <-plainDone, root: err}
+			return
+		}
+		attached, done := make(chan error, 1), make(chan result, 1)
+		trace(root.Process.Pid, root.Process.Pid, nil, attached, make(chan struct{}), done)
+		got <- outcome{plain: <-plainDone, root: root.Wait(), skip: <-attached != nil}
+	}()
+	o := <-got
+	if o.skip {
+		t.Skip("ptrace unavailable here")
+	}
+	if o.plain != nil || o.root != nil {
+		t.Fatalf("a child the tracer did not start lost its exit: plain %v, traced %v", o.plain, o.root)
+	}
+}

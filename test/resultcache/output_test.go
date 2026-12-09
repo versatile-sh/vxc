@@ -36,3 +36,36 @@ func TestAHitWithoutOutputReadsOnlyTheSmallEntries(t *testing.T) {
 		t.Fatalf("a hit that prints the output must return it byte for byte: %v", err)
 	}
 }
+
+func TestACoverageRunKeepsItsProfileAndAMissingProfileIsAMiss(t *testing.T) {
+	store := cache.Dir(t.TempDir())
+	s := Results{Store: store, Root: t.TempDir(), Getenv: func(string) (string, bool) { return "", false }}
+	key, frag := sum("binary"), []byte("mode: set\nm/a/a.go:3.14,3.24 1 1\n")
+	if err := s.Put(key, nil, Result{Package: "p", Coverage: "\tcoverage: 100.0% of statements", Profile: frag, HasProfile: true}); err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Get(key, false)
+	if err != nil || !r.HasProfile || !bytes.Equal(r.Profile, frag) || r.Coverage != "\tcoverage: 100.0% of statements" {
+		t.Fatalf("coverage hit: %+v, err %v", r, err)
+	}
+	k2, err := s.inputsKey(key, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Store = hiding{Store: store, hide: profileKey(k2)}
+	if _, err := s.Get(key, false); err != ErrMiss {
+		t.Fatalf("a result whose profile is gone must miss, got %v", err)
+	}
+}
+
+type hiding struct {
+	cache.Store
+	hide cache.Key
+}
+
+func (h hiding) Get(k cache.Key) ([]byte, bool, error) {
+	if k == h.hide {
+		return nil, false, nil
+	}
+	return h.Store.Get(k)
+}
