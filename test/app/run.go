@@ -369,7 +369,8 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		default:
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		}
-		r := runOne(ctx, conv, store, book, o.tr, ks, recs, psp, alt, p, bin[i], prf, stderr)
+		cutoff := !spawners[p.ImportPath] || anchored().inert(bin[i])
+		r := runOne(ctx, conv, store, book, o.tr, ks, recs, psp, alt, cutoff, p, bin[i], prf, stderr)
 		if linked {
 			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (inert || r.quiet)); err != nil {
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
@@ -399,7 +400,7 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-func runOne(ctx context.Context, conv func() (string, error), store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
+func runOne(ctx context.Context, conv func() (string, error), store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, cutoff bool, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
 	key, keyed := keys[p.ImportPath]
 	if run, narrowed := rf.runs[p.ImportPath]; narrowed {
 		rf.test = append(slices.Clone(rf.test), "-test.run="+run)
@@ -407,12 +408,18 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}
 	rec, sourced := recs[p.ImportPath]
 	sourced = sourced && keyed
-	if !keyed && !rf.fresh {
+	var linkedKey cache.Key
+	if !rf.fresh && (!keyed || cutoff) {
 		k, err := resultcache.BinaryKey(bin, rf.test)
-		key, keyed = k, err == nil
 		var cached outcome
-		if keyed && hit(store, key, p, rf, &cached) {
+		if err == nil && hit(store, k, p, rf, &cached) {
 			return cached
+		}
+		switch {
+		case err == nil && !keyed:
+			key, keyed = k, true
+		case err == nil:
+			linkedKey = k
 		}
 	}
 	logf := bin + ".log"
@@ -521,6 +528,11 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
 		stored = err == nil
+		if linkedKey != (cache.Key{}) {
+			if err := store.Put(linkedKey, in, result); err != nil {
+				fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
+			}
+		}
 	}
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
 		if err := store.Put(alt, ins, result); err != nil {
