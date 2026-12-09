@@ -1,0 +1,51 @@
+name: phases
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  gap:
+    if: github.event.label.name == 'phases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: phases
+      - run: command -v strace >/dev/null || sudo apt-get install -y -qq strace
+      - run: mise exec -- tools/phase-gap.sh
+  race:
+    if: github.event.label.name == 'phases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [head, base]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.side == 'head' && github.event.pull_request.head.sha || github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: phases
+      - run: mise exec -- sh -c 'cd test && go test -count=1 -v -run TestARaceBuildIsNativeAndReportsRacesAsGoTestDoes ./app 2>&1 | grep -E "^\s*--- |^(ok|FAIL)|in go test|race-free|exit go test" | cut -c1-300'
+        continue-on-error: true
+      - run: mise exec -- sh -c 'cd test && go test -count=1 -v -run TestARaceBuildIsNativeAndReportsRacesAsGoTestDoes ./app 2>&1 | grep -E "^\s*--- |^(ok|FAIL)" | cut -c1-300'
+        continue-on-error: true
+      - run: mise exec -- sh -c 'cd test && go test -count=1 -v -run TestARaceBuildIsNativeAndReportsRacesAsGoTestDoes ./app 2>&1 | grep -E "^\s*--- |^(ok|FAIL)" | cut -c1-300'
+        continue-on-error: true
