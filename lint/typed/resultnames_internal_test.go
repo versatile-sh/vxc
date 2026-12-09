@@ -21,7 +21,7 @@ func TestResultNamesKeepNoSyntaxPastThePackageCheck(t *testing.T) {
 		}
 		names = append(names, name)
 	}
-	n := &node{pkg: &Package{ID: "example.com/dep", Dir: dir, GoFiles: names}, g: &graph{env: Env{GOARCH: "amd64"}, opts: Options{Dir: dir}}}
+	n := &node{pkg: &Package{ID: "example.com/dep", Dir: dir, GoFiles: names}, g: &graph{ext: hosted, env: Env{GOARCH: "amd64"}, opts: Options{Dir: dir}}}
 	cand := n.resultNameFile(filepath.Join(dir, "cand.go"))
 	if len(cand.cands) != 1 {
 		t.Fatalf("cand.go: %d candidates, want 1", len(cand.cands))
