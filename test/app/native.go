@@ -225,6 +225,13 @@ func (o options) objects(goCache string) *build.Objects {
 	return build.NewObjects(filepath.Join(goCache, "vxtest-obj"), time.Now)
 }
 
+func (o options) vetRoot(goCache string) string {
+	if goCache == "" || goCache == "off" || !filepath.IsAbs(goCache) {
+		return filepath.Join(o.cache, "vet")
+	}
+	return filepath.Join(goCache, "vxtest-vet")
+}
+
 func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, in build.Instrument, autoPGO bool, nr nativeRun) ([]*load.Package, []string, map[*load.Package]string) {
 	native := make([]*build.Package, len(pkgs))
 	group := make([]string, len(pkgs))

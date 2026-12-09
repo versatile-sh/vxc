@@ -94,6 +94,22 @@ func TestCompiledTestVariantsLiveInGoCacheSoAVxtestCacheWipeKeepsThem(t *testing
 	}
 }
 
+func TestVetCachesLiveInGoCacheSoAVxtestCacheWipeKeepsThem(t *testing.T) {
+	root := t.TempDir()
+	o := options{cache: filepath.Join(root, "vxtest")}
+	cases := []struct{ goCache, want string }{
+		{filepath.Join(root, "go-build"), filepath.Join(root, "go-build", "vxtest-vet")},
+		{"go-build", filepath.Join(root, "vxtest", "vet")},
+		{"off", filepath.Join(root, "vxtest", "vet")},
+		{"", filepath.Join(root, "vxtest", "vet")},
+	}
+	for _, c := range cases {
+		if got := o.vetRoot(c.goCache); got != c.want {
+			t.Errorf("GOCACHE=%q: vet caches at %q, want %q", c.goCache, got, c.want)
+		}
+	}
+}
+
 func TestVetAnalyzersFollowGoTestsVetFlag(t *testing.T) {
 	for value, want := range map[string][]string{
 		"":                 {"atomic", "bools", "buildtag", "directive", "errorsas", "ifaceassert", "nilfunc", "printf", "slog", "stdversion", "stringintconv", "tests"},

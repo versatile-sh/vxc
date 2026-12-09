@@ -138,7 +138,7 @@ func nativeVet(ctx context.Context, dir string, o options, rf goFlags, ldflags [
 	go func() {
 		defer close(v.finished)
 		start := time.Now()
-		findings, partial, err := runVet(ctx, cwd, o, in.Tags, in.Race, names, vetted, sink)
+		findings, partial, err := runVet(ctx, cwd, o, rf.goCache, in.Tags, in.Race, names, vetted, sink)
 		o.tr.Add(trace.Vet, "", time.Since(start).Seconds(), 0, false)
 		sink.settle(ctx, findings, partial, err)
 	}()
@@ -209,7 +209,7 @@ func (s *vetSink) settle(ctx context.Context, findings []port.Finding, partial, 
 	}
 }
 
-func runVet(ctx context.Context, dir string, o options, tags []string, race bool, names []string, pkgs []*load.Package, roots typed.RootSink) (findings []port.Finding, partial, err error) {
+func runVet(ctx context.Context, dir string, o options, goCache string, tags []string, race bool, names []string, pkgs []*load.Package, roots typed.RootSink) (findings []port.Finding, partial, err error) {
 	as, err := vet.Select(names)
 	if err != nil {
 		return nil, nil, err
@@ -220,7 +220,7 @@ func runVet(ctx context.Context, dir string, o options, tags []string, race bool
 	loader := typed.KitLoad{Tags: tags, Environ: os.Environ()}
 	opts := typed.Options{Dir: dir, Cwd: dir, Patterns: importPaths(pkgs), Analyzers: as, Workers: runtime.GOMAXPROCS(0), Version: typedapi.BuildVersion(), Levers: typed.AllLevers(), Roots: roots}
 	if o.cache != "" {
-		root := filepath.Join(o.cache, "vet")
+		root := o.vetRoot(goCache)
 		loader.CacheDir = filepath.Join(root, "load")
 		opts.Store, opts.DepStore = cache.Dir(filepath.Join(root, "project")), cache.Dir(filepath.Join(root, "deps"))
 	}
