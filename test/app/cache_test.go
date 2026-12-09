@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -72,6 +73,8 @@ var neutral = map[string]string{
 	"n/testdata/in.txt": "good\n",
 }
 
+var linked = regexp.MustCompile(`link [0-9.]+s cpu \([1-9]`)
+
 func TestACodeNeutralEditReplaysTheResultOfTheSameLinkedTestBinary(t *testing.T) {
 	env(t)
 	dir := t.TempDir()
@@ -87,6 +90,9 @@ func TestACodeNeutralEditReplaysTheResultOfTheSameLinkedTestBinary(t *testing.T)
 	}
 	step("first run", nil, 0, "ok  \texample.com/n/n\t0.")
 	step("a code-neutral edit", map[string]string{"n/n.go": "package n\n\nconst Base = 7\n\nfunc F() int {\n\treturn 0*3 + Base\n}\n"}, 0, "ok  \texample.com/n/n\t(cached)")
+	if code, out, errOut := run(t, dir, args...); code != 0 || !strings.Contains(out, "ok  \texample.com/n/n\t(cached)") || linked.MatchString(errOut) {
+		t.Fatalf("the run after a code-neutral edit must hit the source key with no link: code %d out %q err %q", code, out, errOut)
+	}
 	step("a changed file the test read", map[string]string{"n/testdata/in.txt": "other\n"}, 0, "ok  \texample.com/n/n\t0.")
 	t.Setenv("VXTEST_FIXTURE_MODE", "fail")
 	step("a changed environment variable the test read", nil, 1, "FAIL\texample.com/n/n")
