@@ -51,8 +51,8 @@ func (o options) markSelected() {
 
 func (o options) finishTrace(start time.Time, stderr io.Writer) {
 	o.tr.Wall = time.Since(start).Seconds()
-	o.tr.CPU = selfCPU() + childrenCPU()
-	if !o.machineOutput() {
+	o.tr.CPU = selfCPU() - o.cpuAt + childrenCPU() - o.childAt
+	if !o.machineOutput() && (o.usageErr == nil || !*o.usageErr) {
 		fmt.Fprintln(stderr, o.tr.Line())
 	}
 	if o.traceFile != "" {
