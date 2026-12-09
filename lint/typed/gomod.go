@@ -9,10 +9,10 @@ import (
 	"slices"
 )
 
-var readsGoMod = map[string]bool{"gomoddirectives": true, "gomodguard": true, "gomodguard_v2": true}
+var readsGoMod = []string{"gomoddirectives", "gomodguard", "gomodguard_v2"}
 
 func goModSalt(pkgs []*Package, as []Analyzer) string {
-	if !slices.ContainsFunc(as, func(a Analyzer) bool { return readsGoMod[a.Name] }) {
+	if !slices.ContainsFunc(as, func(a Analyzer) bool { return slices.Contains(readsGoMod, a.Name) }) {
 		return ""
 	}
 	var dirs []string
