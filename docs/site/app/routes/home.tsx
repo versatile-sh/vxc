@@ -241,7 +241,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 </li>
               ))}
             </ol>
-            <Mascot stage={7} />
+            <Mascot stage={4} />
           </div>
           <div className="terminal" role="figure" aria-label={t.how.output}>
             <p>
@@ -281,7 +281,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 </div>
                 <p className="lead">{t.race.lead}</p>
               </div>
-              <Mascot stage={3} />
+              <Mascot stage={6} />
             </div>
             <SectionBoundary lang={lang}>
               <BenchViews bench={bench} lang={lang} t={viewsCopy[lang]} />
