@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func check(t *testing.T, src string) ([]*ast.File, *types.Info) {
@@ -37,7 +39,7 @@ func names(as []*analysis.Analyzer) []string {
 
 func factRun(t *testing.T, reporters ...string) *node {
 	t.Helper()
-	as, err := Select([]string{"printf", "inline", "SA5012"})
+	as, err := full.Select([]string{"printf", "inline", "SA5012"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 type recordingSink struct {
@@ -37,7 +38,7 @@ func TestARootSinkHearsEveryRootOnceWithTheRunsFindings(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "a/a_test.go"), "package a\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestF(t *testing.T) { fmt.Printf(\"%d\", \"y\") }\n")
 	writeFile(t, filepath.Join(dir, "a/x_test.go"), "package a_test\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestX(t *testing.T) { fmt.Printf(\"%s\", 1) }\n")
 	writeFile(t, filepath.Join(dir, "b/b.go"), "package b\n\nimport \"fmt\"\n\nfunc G() { fmt.Printf(\"%d\", \"z\") }\n")
-	as, err := typed.Select([]string{"printf"})
+	as, err := full.Select([]string{"printf"})
 	if err != nil {
 		t.Fatal(err)
 	}

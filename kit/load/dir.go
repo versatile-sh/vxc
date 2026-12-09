@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"golang.org/x/mod/module"
+	"github.com/versatile-sh/vxc/kit/gomod"
 )
 
 type sourceInfo struct {
@@ -314,7 +314,7 @@ func embedDir(pkgDir, root, rootRel string, all bool) ([]string, error) {
 }
 
 func badEmbedName(name string) bool {
-	if module.CheckFilePath(name) != nil {
+	if gomod.CheckFilePath(name) != nil {
 		return true
 	}
 	switch name {

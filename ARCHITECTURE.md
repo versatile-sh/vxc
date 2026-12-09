@@ -153,7 +153,8 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
 | | `kit/peers/` | Pins every peer vxc is compared with in `peers.toml` (and what golangci-lint embeds); `Verify` fails when the installed peer differs. Read by conformance and the parity tests | standard library |
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
-| | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `parser/scan`, `golang.org/x/mod`, standard library |
+| | `kit/gomod/` | Pure: go.mod and go.work parser with the go command's rules and messages, module cache escaping, file path checks and semantic version order; no package-level state, so linking it adds no init work; a test compares it with `go mod edit -json` and `go work edit -json` | standard library |
+| | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `parser/scan`, `kit/gomod`, standard library |
 | | `kit/inittrace/` | Test support: the package-init allocations of a test binary from `GODEBUG=inittrace=1`, for the start-up budget of each tool | standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
 | | `lint/golang/scan/` | Former path of the scanner, aliasing `parser/scan` until its callers move | `parser/scan` |
@@ -215,7 +216,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 
 ```
 load.Load(cfg, "./...")
-  modules     go.work or go.mod (golang.org/x/mod/modfile), replace and exclude, vendor/modules.txt;
+  modules     go.work or go.mod (kit/gomod), replace and exclude, vendor/modules.txt;
               versions: the root requirements of a pruned module, else the pruned module graph read from
               GOMODCACHE/cache/download/*/@v/*.mod, as cmd/go's readModGraph does
   match       directory patterns walk the tree: skip testdata, "." and "_" names, nested modules, below vendor
