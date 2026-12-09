@@ -193,9 +193,27 @@ func (l *loader) dep(p *Package, imp string) *Package {
 }
 
 func resolveEmbed(dir string, patterns []string) ([]string, error) {
-	have := map[string]bool{}
+	byPattern, err := ResolveEmbedPatterns(dir, patterns)
+	if err != nil || len(byPattern) == 0 {
+		return nil, err
+	}
+	var out []string
+	for _, files := range byPattern {
+		out = append(out, files...)
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
+// ResolveEmbedPatterns maps each //go:embed pattern of the package in dir to its sorted files, relative to dir,
+// with go's rules and error texts; it is the Patterns half of a compiler embedcfg.
+func ResolveEmbedPatterns(dir string, patterns []string) (map[string][]string, error) {
+	out := map[string][]string{}
 	dirOK := map[string]bool{}
 	for _, pattern := range patterns {
+		if _, done := out[pattern]; done {
+			continue
+		}
 		glob, all := strings.CutPrefix(pattern, "all:")
 		if _, err := path.Match(glob, ""); err != nil || glob == "." || !fs.ValidPath(glob) {
 			return nil, errorf("pattern %s: invalid pattern syntax", pattern)
@@ -230,18 +248,9 @@ func resolveEmbed(dir string, patterns []string) ([]string, error) {
 		if len(list) == 0 {
 			return nil, errorf("pattern %s: no matching files found", pattern)
 		}
-		for _, f := range list {
-			have[f] = true
-		}
+		slices.Sort(list)
+		out[pattern] = slices.Compact(list)
 	}
-	if len(have) == 0 {
-		return nil, nil
-	}
-	out := make([]string, 0, len(have))
-	for f := range have {
-		out = append(out, f)
-	}
-	slices.Sort(out)
 	return out, nil
 }
 

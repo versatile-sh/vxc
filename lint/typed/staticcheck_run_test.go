@@ -7,23 +7,24 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 const runNamesSrc = "package n\n\nvar userId int\n\nvar userZqk int\n\nfunc Use() int { return userId + userZqk }\n"
 
 func staticcheckRun(t *testing.T, dir string, settings map[string]map[string]any, hosted bool) []string {
 	t.Helper()
-	as, err := typed.Select([]string{"ST1003"})
+	as, err := full.Select([]string{"ST1003"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if settings != nil {
-		as, err = typed.Configure(as, settings)
+		as, err = full.Configure(as, settings)
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	sc, err := typed.StaticcheckFor(settings)
+	sc, err := full.StaticcheckFor(settings)
 	if err != nil {
 		t.Fatal(err)
 	}

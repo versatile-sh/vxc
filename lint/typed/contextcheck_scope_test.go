@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func TestContextcheckFactsStayInsideTheLintedRepository(t *testing.T) {
@@ -49,7 +50,7 @@ func main() { Run(context.Background()) }
 	for name, body := range files {
 		writeFile(t, filepath.Join(dir, name), body)
 	}
-	as, err := typed.Select([]string{"contextcheck"})
+	as, err := full.Select([]string{"contextcheck"})
 	if err != nil {
 		t.Fatal(err)
 	}
