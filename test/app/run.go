@@ -990,6 +990,15 @@ type failBlock struct {
 }
 
 func buildFailed(pkg, msg string) outcome {
+	blocks := blockList(msg)
+	first := ""
+	if len(blocks) > 0 {
+		first = blocks[0].desc
+	}
+	return renderBuildFail(pkg, blocks, first)
+}
+
+func blockList(msg string) []failBlock {
 	var blocks []failBlock
 	for line := range strings.Lines(msg) {
 		if strings.HasPrefix(line, "# ") {
@@ -1000,15 +1009,10 @@ func buildFailed(pkg, msg string) outcome {
 		}
 		blocks[len(blocks)-1].text += strings.TrimSuffix(line, "\n") + "\n"
 	}
-	first := ""
-	if len(blocks) > 0 {
-		first = blocks[0].desc
-	}
-	return renderBuildFail(pkg, blocks, first)
+	return blocks
 }
 
-func renderBuildFail(pkg string, blocks []failBlock, failedBuild string) outcome {
-	now := time.Now()
+func buildEvents(blocks []failBlock) []byte {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
 	for i, blk := range blocks {
@@ -1019,6 +1023,13 @@ func renderBuildFail(pkg string, blocks []failBlock, failedBuild string) outcome
 			_ = enc.Encode(buildEvent{ImportPath: blk.desc, Action: "build-fail"})
 		}
 	}
+	return b.Bytes()
+}
+
+func renderBuildFail(pkg string, blocks []failBlock, failedBuild string) outcome {
+	now := time.Now()
+	b := bytes.NewBuffer(buildEvents(blocks))
+	enc := json.NewEncoder(b)
 	summary := "FAIL\t" + pkg + " [build failed]"
 	for _, e := range []any{
 		event{Time: now, Action: "start", Package: pkg},

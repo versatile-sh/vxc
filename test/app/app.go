@@ -96,6 +96,9 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		return 2
 	}
 	o.goFlags = vetFlag(o.vet, o.root, o.goFlags)
+	if compileOnly(o.goFlags) && !o.dry {
+		return compileOnlyRun(ctx, dir, o, stdout, stderr)
+	}
 	if o.all {
 		if o.dry {
 			return dryRun(stdout, allPlan(), o)
@@ -124,8 +127,6 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		return dryRun(stdout, allPlan(), o)
 	case o.dry:
 		return dryRun(stdout, plan, o)
-	case compileOnly(o.goFlags):
-		return goTest(ctx, dir, o, o.patterns, stdout, stderr, "-c, compile only")
 	case plan.Result.All || whole:
 		return execute(ctx, dir, o, plan.loaded, plan.loaded.universe, stdout, stderr)
 	}
@@ -642,8 +643,8 @@ func dryRun(w io.Writer, plan Plan, o options) int {
 	return 0
 }
 
-func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, stderr io.Writer, why string) int {
-	noteGoTest(ctx, why)
+func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, stderr io.Writer, why ...string) int {
+	noteGoTest(ctx, why...)
 	g := parseGoFlags(o.goFlags)
 	workers := o.res.workers(g.workers, g.pSet)
 	var pre []string
