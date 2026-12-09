@@ -3,3 +3,4 @@ build/
 .react-router/
 public/mascot/
 public/benchmarks/
+public/playground/

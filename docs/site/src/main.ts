@@ -8,14 +8,15 @@ const security = {
   "x-frame-options": "DENY",
 };
 
-async function file(path: string, status = 200): Promise<Response | null> {
+async function file(path: string, status = 200, brotli = false): Promise<Response | null> {
   const full = normalize(join(root, path));
   if (!full.startsWith(root + "/")) return null;
-  const f = Bun.file(full);
+  const packed = brotli && path.endsWith(".wasm") ? Bun.file(`${full}.br`) : null;
+  const f = packed && (await packed.exists()) ? packed : Bun.file(full);
   if (!(await f.exists())) return null;
   const cache = path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate";
   const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : f.type);
-  return new Response(f, { status, headers: { ...security, "cache-control": cache, "content-type": type } });
+  return new Response(f, { status, headers: { ...security, "cache-control": cache, "content-type": type, ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
 }
 
 const repo = "https://github.com/versatile-sh/vxc";
@@ -39,7 +40,7 @@ export async function handle(req: Request): Promise<Response> {
   if (path === "/docs" || path === "/pt-br/docs") return Response.redirect(new URL(`${path}/guide`, req.url).href, 301);
   if (path.length > 1 && path.endsWith("/")) return Response.redirect(new URL(path.replace(/\/+$/, ""), req.url).href, 301);
   return (
-    (await file(path)) ??
+    (await file(path, 200, /\bbr\b/.test(req.headers.get("accept-encoding") ?? ""))) ??
     (await file(`${path}/index.html`)) ??
     (await file("/__spa-fallback.html", 404)) ??
     new Response("Not found", { status: 404 })
