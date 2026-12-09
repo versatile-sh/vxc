@@ -16,8 +16,8 @@ func TestGovetSettingsListTheFlagsOfEveryPass(t *testing.T) {
 		names = append(names, a.Name)
 		var flags []string
 		a.Flags.VisitAll(func(f *flag.Flag) { flags = append(flags, f.Name) })
-		if !slices.Equal(typedapi.GovetSettings[a.Name], flags) {
-			t.Errorf("%s: GovetSettings %v, pass flags %v", a.Name, typedapi.GovetSettings[a.Name], flags)
+		if !slices.Equal(typedapi.GovetSettings()[a.Name], flags) {
+			t.Errorf("%s: GovetSettings %v, pass flags %v", a.Name, typedapi.GovetSettings()[a.Name], flags)
 		}
 	}
 	slices.Sort(names)

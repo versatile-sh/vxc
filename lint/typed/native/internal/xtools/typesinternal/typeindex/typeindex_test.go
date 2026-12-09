@@ -14,12 +14,12 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/typeutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/testenv"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/testfiles"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal/typeindex"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/packages"
-	"golang.org/x/tools/go/types/typeutil"
 	"golang.org/x/tools/txtar"
 )
 
