@@ -10,7 +10,7 @@ status: coming-soon
 
 Na `main`; sai na próxima versão.
 
-{/* i18n-section:505cd85bacd2 */}
+{/* i18n-section:e2914ad31823 */}
 
 ## O cache de resultados
 
@@ -18,7 +18,7 @@ O vxtest guarda os resultados aprovados em `vxc/test` dentro da pasta de cache d
 
 O build nativo (`-build native`) liga os pacotes de teste que o `go list -test -export` constrói, e o Go os guarda no seu cache de build (`GOCACHE`) como no `go test`. Quando o go não consegue entregar um (um erro de compilação), o build nativo o compila e o guarda em `vxtest-obj`, dentro do `GOCACHE`, então ele sobrevive a um cache do vxtest apagado e viaja junto com um cache de CI do `GOCACHE`. O `go clean -cache` não mexe nessa pasta; apague-a à mão para descartá-los.
 
-Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelos bytes. Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução.
+Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelo content ID (pelos bytes quando não traz um build ID do Go). Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução. Quando essa chave falha, o resultado também é procurado depois do link pelo content ID do binário de teste, como o `go test` o chaveia, então uma edição que deixa o programa ligado igual (uma expressão reescrita ou uma constante sem uso que não move nenhuma linha) reaproveita os resultados de todo pacote que depende dela. Um pacote cujo binário pode iniciar um processo fica só com as próprias chaves: o que os subprocessos dele leem não está no log do teste.
 
 O cache de testes do próprio Go compara datas de modificação, então um checkout novo no CI não acerta. Este compara conteúdo, então um checkout novo no mesmo caminho com o mesmo toolchain acerta, e a pasta pode ser compartilhada entre máquinas.
 
