@@ -34,6 +34,10 @@ vxtest -version
 
 `-cover`, `-covermode`, `-coverpkg` and `-coverprofile`, after `--` or in `GOFLAGS` (`-coverprofile` also as `-test.coverprofile`), select every package of the patterns: a coverage number measures the whole package, not the tests a change reaches. vxtest builds instrumented test binaries and runs each with its own `-test.gocoverdir` and `GOCOVERDIR`, prints go's `coverage:` note on the `ok` line, and merges each package's profile into the `-coverprofile` file under one `mode:` line, relative to `-outputdir`. A package without test files that has statements gets its `coverage: 0.0% of statements` line and profile fragment from `go tool cover` and `go tool covdata`, as go test makes them. With `-coverpkg`, each binary also gets the meta-data of every matched package the tests reach (`metafiles.txt` in its coverage dir), so the percentage counts the packages it does not link, and a change to any of them reruns the tests. The mode defaults to `set`, or `atomic` with `-race`. Unchanged packages come from the result cache.
 
+## Compile only
+
+`-c`, with or without `-o`, builds the test binaries of every package of the patterns, not only the selected ones, and runs nothing, as `go test -c` does, without spawning `go test`. Each binary is `<name>.test` in the working directory, or under `-o` when it names a directory (it ends in `/` or exists), or the `-o` file for one package; `-o /dev/null` builds without writing. The binaries keep their debug information. vxtest refuses what go refuses, with go's message and exit code 1 (`with multiple packages, -o must refer to a directory or /dev/null`, `cannot write test binary util.test for multiple packages`). A package without test files prints `[no test files]`; a compile error, a setup failure and a vet finding print as `go test -c` prints them, in text and with `-json`, and exit 1; a vet finding still writes the binary. Coverage, profile, benchmark, fuzz and `-outputdir` flags, a flag vxtest does not know, and a package the native build cannot handle yet send the whole run to `go test -c`.
+
 ## Cache
 
 | Flag | Does |

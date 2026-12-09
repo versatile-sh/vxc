@@ -90,7 +90,7 @@ func run(t *testing.T, dir string, args ...string) (int, string, string) {
 
 var goTestAllowed = []string{
 	"-build go",
-	"-c, compile only",
+	"-c with a flag or a package set the native compile-only build does not handle",
 	"a go test flag the result cache does not support",
 	"a build flag the native build does not handle",
 	": compile error: # ",
