@@ -1,0 +1,28 @@
+name: execs
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  list:
+    if: github.event.label.name == 'execs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: execs
+      - run: command -v strace >/dev/null || sudo apt-get install -y -qq strace
+      - run: mise exec -- tools/exec-list.sh

@@ -46,7 +46,7 @@ type options struct {
 	childAt                                                                                              float64
 	usageErr                                                                                             *bool
 	res                                                                                                  resources
-	noCache                                                                                              bool
+	noCache, strictSpawn                                                                                 bool
 	all, dry, explain                                                                                    bool
 	ignore                                                                                               globs
 	patterns, goFlags                                                                                    []string
@@ -288,6 +288,7 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 		return o, err
 	}
 	o.res.shard, o.res.shards = i, n
+	o.strictSpawn = os.Getenv("VXTEST_SPAWN") == "strict"
 	switch {
 	case o.res.memory != "auto" && !validSize(o.res.memory):
 		return o, fmt.Errorf("unknown -memory %q: auto, 0 or a size such as 8G", o.res.memory)
@@ -374,7 +375,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		store = &s
 	}
 	var recs map[string]cache.Key
-	spawns := resultcache.Spawners(ld.res.Packages)
+	spawns := spawnersOf(o, ld.res.Packages)
 	if store != nil {
 		rf := flagsFrom(ld.env, o.goFlags)
 		recs = recordKeys(rf, ld, ld.universe)
