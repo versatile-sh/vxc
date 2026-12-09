@@ -69,7 +69,9 @@ jobs:
         shell: bash
         env:
           CI_AFFECTED: ${{ steps.scope.outputs.affected }}
-        run: echo "shards=$(mise exec -- tools/ci-shards.sh matrix)" | tee -a "$GITHUB_OUTPUT"
+        run: |
+          shards=$(mise exec -- tools/ci-shards.sh matrix)
+          echo "shards=$shards" | tee -a "$GITHUB_OUTPUT"
 
   test:
     needs: plan
