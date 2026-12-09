@@ -38,7 +38,7 @@ The rule pages come from `lint/rules` (package and `Rule` doc comments, the opti
 
 ## The platypus
 
-`app/components/platypus.tsx` draws the mascot in the hat of the nth appearance on a page: each time the reader meets it further down, the hat is one size larger, and it stops at the largest of the five. The art is `app/assets/mascot/vx-platypus-hat-{1..5}[-dark].webp`, a file for light grounds and one for dark grounds per size, copied from versatile-media `mascot/vx-platypus/hats/`; change it there first. The mascot is always drawn whole, in a fixed square box.
+`app/components/platypus.tsx` draws the mascot in the hat of the nth appearance on a page: each time the reader meets it further down, the hat is one size larger, and it stops at the largest of the five. The art is `app/assets/mascot/vx-platypus-hat-{1..5}.webp`, one file per size with no outline that serves light and dark grounds, copied from versatile-media `mascot/vx-platypus/hats/`; change it there first. The mascot is always drawn whole, in a fixed square box.
 
 ## The hero stack
 
@@ -72,7 +72,7 @@ A page with `status: planned`, `research`, `internal` or `coming-soon`, or `draf
 
 ## The benchmark grid
 
-`/docs/guide/benchmark-grid` (`/pt-br/docs/guide/benchmark-grid`) is a hand-written page whose body is `<BenchGrid />` (`app/components/bench-grid.tsx`): a sortable, filterable, monospace table per case, in three groups, each case opening with an explanation card. Tier S against syntactic peers, tier T against typed peers, and tier S against a peer that type-checks for nothing the rule needs (`groupOf` in `app/lib/grid-model.ts`); a group with no row is not drawn.
+`/docs/guide/benchmark-grid` (`/pt-br/docs/guide/benchmark-grid`) is a hand-written page whose body is `<BenchGrid />` (`app/components/bench-grid.tsx`): a sortable, filterable, monospace table per case, in three groups, each case opening with an explanation card. The filters (tool, tier, use case, repository, scenario) and the sort live in the address query (`tool`, `tier`, `use`, `repo`, `scenario`, `sort`, `dir`; `app/lib/grid-query.ts`), written in place with `history.replaceState` through `app/lib/use-search.ts` so the router fetches no route data again; the default state leaves the address clean, and a value the page does not offer is ignored. A sort bar above the tables orders by speedup, tool or scenario (the column last clicked joins it as a fourth choice), and the fastest-first toggle returns to the default. Tier S against syntactic peers, tier T against typed peers, and tier S against a peer that type-checks for nothing the rule needs (`groupOf` in `app/lib/grid-model.ts`); a group with no row is not drawn.
 
 Every number is read from a record of `docs/benchmarks/history.jsonl` (the id of a record is the first 10 hex digits of the SHA-256 of its line). `app/lib/grid.ts` joins the records with `docs/benchmarks/src/data.json` for today's comparisons and with `docs/benchmarks/grid.json` for the rows the measurement adds:
 

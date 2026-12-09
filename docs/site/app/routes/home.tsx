@@ -8,6 +8,8 @@ import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication } from '@/lib/seo';
 import { installCommand, org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
+import { Gopher } from '@/components/gopher';
+import { InlineProduct, isProduct } from '@/components/product-glyph';
 import { markWord } from '@/components/mark';
 import { button } from '@/lib/skin';
 import { ArrowRight, ExternalLink } from 'lucide-react';
@@ -30,6 +32,7 @@ import { BenchViews } from '@/components/bench-views';
 import { viewsCopy } from '@/lib/bench-copy';
 import { CorpusText } from '@/components/corpus-link';
 import { SectionBoundary } from '@/components/boundary';
+import { AgentPromptButton } from '@/components/agent-prompt';
 import { InstallTabs } from '@/components/install-tabs';
 import { DiscordMark, GitHubMark } from '@/components/logo';
 import { DrawnLine } from '@/components/drawn-line';
@@ -82,10 +85,10 @@ function Headline({ lines, mark }: { lines: [string, string]; mark?: string }) {
 function ToolText({ text, tools, p }: { text: string; tools: { id: string; name: string; href: string }[]; p: string }) {
   return text.split(/\{(\w+)\}/).map((part, i) => {
     const tool = i % 2 === 1 ? tools.find((x) => x.id === part) : undefined;
-    return tool ? (
-      <Link key={i} className="lead-link" to={`${p}${tool.href}`}>
+    return tool && isProduct(tool.id) ? (
+      <InlineProduct key={i} id={tool.id} to={`${p}${tool.href}`}>
         {tool.name}
-      </Link>
+      </InlineProduct>
     ) : (
       part
     );
@@ -94,14 +97,17 @@ function ToolText({ text, tools, p }: { text: string; tools: { id: string; name:
 
 const WRITE_SECONDS = 0.9;
 
+/** The width in em that the gopher and the padding of the headline mark add to the first line. */
+const MARK_EXTRA_EM = 1.4;
+
 function HeroTitle({ lang }: { lang: Lang }) {
   const { lines, wide, narrow, answer } = HEADLINE_FIT[lang];
   const letters = answer.reduce((sum, outline) => sum + outline.letters.length, 0);
   const starts = answer.map((_, index) => answer.slice(0, index).reduce((sum, outline) => sum + outline.letters.length, 0));
   const step = `${Math.min(0.09, WRITE_SECONDS / Math.max(1, letters - 1))}s`;
   return (
-    <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow, '--step': step } as CSSProperties}>
-      <span className="roman">{markWord(noOrphan(lines[0]), ui[lang].hero.mark)}</span>
+    <h1 className="display" style={{ '--fit-wide': wide + MARK_EXTRA_EM, '--fit-narrow': narrow, '--step': step } as CSSProperties}>
+      <span className="roman">{markWord(noOrphan(lines[0]), ui[lang].hero.mark, <Gopher />)}</span>
       <span className="answer">
         {answer.map((outline, index) => (
           <Fragment key={outline.text}>
@@ -151,6 +157,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 <GitHubMark />
                 {t.hero.github}
               </a>
+              <AgentPromptButton lang={lang} />
             </div>
             <p className="note">{withGo(t.hero.note)}</p>
           </div>
@@ -176,7 +183,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <p className="lead">{t.strip.lead}</p>
           </div>
-          <BenchStrip strip={strip} lang={lang} t={t.strip} p={p} all={`${p}/docs/guide/benchmarks`} stage={1} />
+          <BenchStrip strip={strip} lang={lang} t={t.strip} p={p} all={`${p}/docs/guide/benchmarks`} />
         </Band>
 
         <Band id="repositories" labelledBy="repositories-title">
@@ -217,21 +224,23 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   </li>
                 ))}
               </ol>
-              <Platypus stage={2} className="band-platypus" />
             </div>
-            <div className="terminal bubble" role="figure" aria-label={t.how.output}>
-              <p>
-                <CorpusText refs={bench.refs} lang={lang} text={t.how.output} />
-              </p>
-              <pre>
-                <code>
-                  <span className="prompt">$ </span>
-                  {'vxlint\n'}
-                  {'args.go:22:6: exported PositionalArgs has no doc comment\n'}
-                  {'…\n'}
-                  <span className="stderr">files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0</span>
-                </code>
-              </pre>
+            <div className="how-code">
+              <div className="terminal bubble" role="figure" aria-label={t.how.output}>
+                <p>
+                  <CorpusText refs={bench.refs} lang={lang} text={t.how.output} />
+                </p>
+                <pre>
+                  <code>
+                    <span className="prompt">$ </span>
+                    {'vxlint\n'}
+                    {'args.go:22:6: exported PositionalArgs has no doc comment\n'}
+                    {'…\n'}
+                    <span className="stderr">files=36 excluded=1 bytes=511547 findings=576 errors=0 warnings=0</span>
+                  </code>
+                </pre>
+              </div>
+              <Platypus stage={2} className="band-platypus" />
             </div>
           </div>
         </Band>

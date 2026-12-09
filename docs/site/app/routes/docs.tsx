@@ -12,6 +12,8 @@ import { previewTools } from '../../src/visibility';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { badge } from '@/lib/skin';
+import { AgentPromptButton } from '@/components/agent-prompt';
+import { agentScopeOf } from '@/lib/agent-prompt';
 import { useMDXComponents } from '@/components/mdx';
 import { BenchContext } from '@/components/tool-benchmarks';
 import { GridContext } from '@/components/bench-grid';
@@ -86,11 +88,17 @@ function Content({ path, status, lang, bench, grid, acceptance }: { path: string
 
   const { toc } = use(page.load());
   const Mdx = page.body;
+  const agentScope = agentScopeOf(path);
 
   return (
     <DocsPage toc={toc} full={page.full}>
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
+      {agentScope ? (
+        <div className="agent-prompt-row">
+          <AgentPromptButton lang={lang} scope={agentScope} />
+        </div>
+      ) : null}
       {status === 'preview' ? (
         <p className="page-status">
           <span className={`${badge('planned')} status-badge`}>{ui[lang].status.preview}</span>

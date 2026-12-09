@@ -124,11 +124,36 @@ describe("the mark", () => {
     expect(rule(css, ".mark")).toMatch(/color:\s*var\(--ink\)/);
   });
 
+  test("has square corners and italic text", () => {
+    expect(text("shape.css")).not.toMatch(/\.mark/);
+    expect(rule(text("app.css"), ".mark")).toMatch(/font-style:\s*italic/);
+    expect(rule(text("app.css"), ".mark::before")).not.toMatch(/radius/);
+  });
+
+  test("carries the gopher in the one headline that names Go, and nowhere else", () => {
+    const users = all.filter((file) => /\.tsx$/.test(file.name) && file.name !== "components/gopher.tsx" && /<Gopher[\s/>]/.test(file.text)).map((file) => file.name);
+    expect(users).toEqual(["routes/home.tsx"]);
+  });
+
   test("draws in only when motion is welcome", () => {
     const css = text("app.css");
     const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference) {\n  .mark"));
     expect(motion).toContain("scale 400ms");
     expect(css.slice(0, css.indexOf(".mark::before"))).not.toMatch(/\.mark\[data-draw/);
+  });
+});
+
+describe("the product glyphs", () => {
+  const glyphs = all.find((file) => file.name === "components/product-glyph.tsx")!.text;
+
+  test("name only Versatile products, never a tool we compare against", () => {
+    const ids = [...glyphs.matchAll(/^ {2}(\w+): \w+,$/gm)].map((match) => match[1]);
+    expect(ids.sort()).toEqual(["shinsoku", "versatile", "vtc", "vxfmt", "vxlint", "vxtest"]);
+  });
+
+  test("keep an icon and its name on one line", () => {
+    const css = all.find((file) => file.name === "app.css")!.text;
+    expect(new RegExp("^\\.inline-product \\{[^}]*white-space:\\s*nowrap", "m").test(css)).toBe(true);
   });
 });
 

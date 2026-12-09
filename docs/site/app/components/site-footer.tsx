@@ -20,6 +20,12 @@ export function SiteFooter({ lang, wordmark = false }: { lang: Lang; wordmark?: 
             <p className="footer-by">
               {t.footer.by} <a href={org.url}>versatile.sh</a>
             </p>
+            <p className="footer-by footer-credit">
+              {t.footer.gopher}{' '}
+              <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">
+                CC BY 4.0
+              </a>
+            </p>
             <div className="socials">
               <a className={iconButton()} href={org.github} aria-label="GitHub" title="GitHub">
                 <GitHubMark />

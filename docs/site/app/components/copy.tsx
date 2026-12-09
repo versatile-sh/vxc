@@ -32,7 +32,7 @@ export function CopyCommand({ command, label, done, typed = false }: { command: 
           command
         )}
       </code>
-      <button type="button" className={button({ variant: 'quiet', size: 'sm' })} onClick={copy} data-copied={copied || undefined}>
+      <button type="button" className={`${button({ variant: 'quiet', size: 'sm' })} swap`} onClick={copy} data-copied={copied || undefined}>
         <span className="idle">{label}</span>
         <span className="done" aria-live="polite">
           {copied ? done : ''}

@@ -22,7 +22,7 @@ type Strings = {
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
   faq: { lines: [string, string]; items: { q: string; a: string; tool?: string }[] };
   close: { lines: [string, string]; mark: string; lead: string; start: string; discord: string };
-  footer: { docs: string; tools: string; resources: string; project: string; by: string; changelog: string; license: string; security: string };
+  footer: { docs: string; tools: string; resources: string; project: string; by: string; gopher: string; changelog: string; license: string; security: string };
   notFound: { title: string; back: string };
   family: { more: string; items: { id: string; name: string; what: string; href: string; preview: boolean }[] };
   resources: { title: string; description: string; lines: [string, string]; lead: string; groups: { title: string; items: { name: string; what: string; href: string }[] }[]; repositories: { title: string; what: string }; external: string };
@@ -183,6 +183,7 @@ const en: Strings = {
     resources: 'Resources',
     project: 'Project',
     by: 'vxc is built by versatile.sh.',
+    gopher: 'The Go gopher was designed by Renée French,',
     changelog: 'Releases',
     license: 'MIT licence',
     security: 'Security',
@@ -420,6 +421,7 @@ const ptBr: Strings = {
     resources: 'Recursos',
     project: 'Projeto',
     by: 'O vxc é feito pela versatile.sh.',
+    gopher: 'O Go gopher foi desenhado por Renée French,',
     changelog: 'Versões',
     license: 'Licença MIT',
     security: 'Segurança',
