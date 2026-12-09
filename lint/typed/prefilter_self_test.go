@@ -4,10 +4,11 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func TestPrefilterKeepsThePackageAnImportNames(t *testing.T) {
-	as, err := typed.Select([]string{"errstring"})
+	as, err := full.Select([]string{"errstring"})
 	if err != nil {
 		t.Fatal(err)
 	}

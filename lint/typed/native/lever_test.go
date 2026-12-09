@@ -13,13 +13,14 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 var nativeDeps, hostedDeps, keptDeps = cache.NewMemory(), cache.NewMemory(), cache.NewMemory()
 
 func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, change func(*typed.Options)) typed.Result {
 	t.Helper()
-	as, err := typed.Select(selectedPorted(t))
+	as, err := full.Select(selectedPorted(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, 
 
 func selectedPorted(tb testing.TB) []string {
 	tb.Helper()
-	return slices.DeleteFunc(typed.Ported(), func(n string) bool { return !selected(tb, n) })
+	return slices.DeleteFunc(full.Ported(), func(n string) bool { return !selected(tb, n) })
 }
 
 func sameFindings(t *testing.T, what string, got, want []port.Finding) {
@@ -92,7 +93,7 @@ func TestTheNativeLeverChangesNoFinding(t *testing.T) {
 
 func deprecatedUses(t *testing.T, dir string, store cache.Store, names []string, change func(*typed.Options)) typed.Result {
 	t.Helper()
-	as, err := typed.Select(names)
+	as, err := full.Select(names)
 	if err != nil {
 		t.Fatal(err)
 	}
