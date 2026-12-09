@@ -232,11 +232,11 @@ func (l *loader) ignored(dir string) bool {
 			continue
 		}
 		for _, ig := range f.Ignore {
-			if strings.HasPrefix(ig.Path, "./") {
-				if rel, err := filepath.Rel(m.Dir, dir); err == nil && within(filepath.ToSlash(rel), strings.TrimSuffix(filepath.ToSlash(filepath.Clean(ig.Path)), "/")) {
+			if strings.HasPrefix(ig, "./") {
+				if rel, err := filepath.Rel(m.Dir, dir); err == nil && within(filepath.ToSlash(rel), strings.TrimSuffix(filepath.ToSlash(filepath.Clean(ig)), "/")) {
 					return true
 				}
-			} else if path, _, err := l.dirPath(dir); err == nil && within(path, ig.Path) {
+			} else if path, _, err := l.dirPath(dir); err == nil && within(path, ig) {
 				return true
 			}
 		}
