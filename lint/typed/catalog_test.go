@@ -10,31 +10,31 @@ import (
 	"github.com/versatile-sh/vxc/tools/staticcheck/stylecheck"
 
 	"github.com/versatile-sh/vxc/lint/host"
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 func TestCatalogListsTheRegistry(t *testing.T) {
-	if got, want := typedapi.Names(), typed.Names(); !slices.Equal(got, want) {
-		t.Fatalf("typedapi.Names() = %v, typed.Names() = %v", got, want)
+	if got, want := typedapi.Names(), full.Names(); !slices.Equal(got, want) {
+		t.Fatalf("typedapi.Names() = %v, full.Names() = %v", got, want)
 	}
 	entries, err := typedapi.Select([]string{"all"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if a := typed.Registry[e.Name]; a.Linter != e.Linter {
+		if a := full.Registry[e.Name]; a.Linter != e.Linter {
 			t.Errorf("%s: catalog linter %q, registry linter %q", e.Name, e.Linter, a.Linter)
 		}
 	}
-	for g, names := range typed.Members {
+	for g, names := range full.Members {
 		if !slices.Equal(typedapi.Members()[g], names) {
 			t.Errorf("linter %s: catalog %v, registry %v", g, typedapi.Members()[g], names)
 		}
 	}
 	for g, names := range typedapi.Groups() {
 		for _, n := range names {
-			if _, ok := typed.Registry[n]; !ok {
+			if _, ok := full.Registry[n]; !ok {
 				t.Errorf("group %s names %s, which the registry lacks", g, n)
 			}
 		}

@@ -23,6 +23,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // ErrUnsupported marks a package the native build does not handle yet; the caller builds it another way.
@@ -220,7 +221,7 @@ func Build(ctx context.Context, r Request) error {
 		if err != nil {
 			if len(p.CgoFiles) > 0 {
 				if ce, ok := errors.AsType[*CompileError](err); ok {
-					ce.Output = cgoTypeSig.ReplaceAllString(ce.Output, "C.")
+					ce.Output = cgoTypeSig().ReplaceAllString(ce.Output, "C.")
 				}
 			}
 			return described(err, variantDesc(p, name, in))
@@ -273,7 +274,7 @@ func Build(ctx context.Context, r Request) error {
 	return c.link(ctx, cfg, mainA, r.Binary, godebug)
 }
 
-var cgoTypeSig = regexp.MustCompile(`\b_C2?(type|func|var|macro)_\B`)
+var cgoTypeSig = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`\b_C2?(type|func|var|macro)_\B`) })
 
 // TestFileError is a test file that does not parse; go test reports it as a setup failure of the test binary.
 type TestFileError struct {

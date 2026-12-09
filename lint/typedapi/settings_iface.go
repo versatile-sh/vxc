@@ -6,18 +6,21 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // IfaceAnalyzers names the analyzers of iface, sorted.
 var IfaceAnalyzers = []string{"identical", "opaque", "unexported", "unused", "unusedmethod"}
 
-var ifaceFlags = map[string][]string{
-	"identical":    {"nerd"},
-	"opaque":       {"nerd"},
-	"unexported":   {"nerd"},
-	"unused":       {"exclude", "nerd"},
-	"unusedmethod": {"exclude", "nerd"},
-}
+var ifaceFlags = sync.OnceValue(func() map[string][]string {
+	return map[string][]string{
+		"identical":    {"nerd"},
+		"opaque":       {"nerd"},
+		"unexported":   {"nerd"},
+		"unused":       {"exclude", "nerd"},
+		"unusedmethod": {"exclude", "nerd"},
+	}
+})
 
 // IfaceSettings is a linters.settings.iface entry resolved as golangci-lint reads it: the analyzers to run, sorted, and
 // the flag each one is set to.
@@ -71,8 +74,8 @@ func decodeIface(m map[string]any) (IfaceSettings, error) {
 		}
 		s.Flags[name] = map[string]string{}
 		for _, flag := range slices.Sorted(maps.Keys(kv)) {
-			if !slices.Contains(ifaceFlags[name], flag) {
-				return s, fmt.Errorf("failed to configure analyzers: failed to configure analyzer %s: analyzer doesn't have setting %q, valid settings: %v", name, flag, ifaceFlags[name])
+			if !slices.Contains(ifaceFlags()[name], flag) {
+				return s, fmt.Errorf("failed to configure analyzers: failed to configure analyzer %s: analyzer doesn't have setting %q, valid settings: %v", name, flag, ifaceFlags()[name])
 			}
 			v, err := ifaceFlagValue(kv[flag])
 			if err != nil {

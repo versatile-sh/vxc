@@ -8,6 +8,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 const contextcheckDep = `package ext
@@ -78,7 +79,7 @@ func contextcheckModules(t *testing.T) string {
 
 func lintContextcheck(t *testing.T, dir string, store cache.Store) []string {
 	t.Helper()
-	as, err := typed.Select([]string{"contextcheck"})
+	as, err := full.Select([]string{"contextcheck"})
 	if err != nil {
 		t.Fatal(err)
 	}
