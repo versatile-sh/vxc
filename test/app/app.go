@@ -39,17 +39,18 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root string
-	tr                                                                                            *trace.Trace
-	startAt                                                                                       time.Time
-	cpuAt                                                                                         float64
-	res                                                                                           resources
-	noCache                                                                                       bool
-	all, dry, explain                                                                             bool
-	ignore                                                                                        globs
-	patterns, goFlags                                                                             []string
-	gran                                                                                          *Granular
-	runs                                                                                          map[string]string
+	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, build string
+	tr                                                                                                   *trace.Trace
+	startAt                                                                                              time.Time
+	cpuAt                                                                                                float64
+	res                                                                                                  resources
+	noCache                                                                                              bool
+	all, dry, explain                                                                                    bool
+	ignore                                                                                               globs
+	patterns, goFlags                                                                                    []string
+	gran                                                                                                 *Granular
+	vetting                                                                                              *vetRun
+	runs                                                                                                 map[string]string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -95,12 +96,9 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	o.goFlags = vetFlag(o.vet, o.root, o.goFlags)
 	if o.all {
 		if o.dry {
-			return dryRun(stdout, Plan{Result: selection.Result{All: true, Why: []selection.Trigger{}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}}, o)
+			return dryRun(stdout, allPlan(), o)
 		}
-		ld, err := loadPackages(ctx, dir, o)
-		if err != nil {
-			return execute(ctx, dir, o, loaded{}, nil, stdout, stderr)
-		}
+		ld, _ := loadPackages(ctx, dir, o)
 		return execute(ctx, dir, o, ld, ld.universe, stdout, stderr)
 	}
 	plan, err := choose(ctx, dir, o)
@@ -118,12 +116,15 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	if !o.machineOutput() || o.explain {
 		summary(stderr, plan, o.explain)
 	}
+	whole := plan.loaded.res != nil && flagsFrom(plan.loaded.env, o.goFlags).whole()
 	switch {
+	case o.dry && whole:
+		return dryRun(stdout, allPlan(), o)
 	case o.dry:
 		return dryRun(stdout, plan, o)
 	case compileOnly(o.goFlags):
-		return goTest(ctx, dir, o, o.patterns, stdout, stderr)
-	case plan.Result.All:
+		return goTest(ctx, dir, o, o.patterns, stdout, stderr, "-c, compile only")
+	case plan.Result.All || whole:
 		return execute(ctx, dir, o, plan.loaded, plan.loaded.universe, stdout, stderr)
 	}
 	var chosen []*load.Package
@@ -141,6 +142,17 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		return 1
 	}
 	return code
+}
+
+func allPlan() Plan {
+	return Plan{Result: selection.Result{All: true, Why: []selection.Trigger{}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}}
+}
+
+func absDir(dir string) string {
+	if abs, err := filepath.Abs(dir); err == nil {
+		return abs
+	}
+	return dir
 }
 
 func (o options) machineOutput() bool {
@@ -174,23 +186,20 @@ func (o options) failingOutside(ld loaded, selected []*load.Package, stderr io.W
 
 func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load.Package, stdout, stderr io.Writer) int {
 	o.markSelected()
-	if o.res.shards > 0 {
-		if ld.res == nil {
-			if o.res.shard != 1 {
-				fmt.Fprintln(stderr, "vxtest: warning: no package list to shard; shard 1 runs everything")
-				return 0
-			}
-		} else {
-			keep := cost.Open(o.cache, o.root).Shard(importPaths(pkgs), o.res.shard, o.res.shards)
-			pkgs = slices.DeleteFunc(slices.Clone(pkgs), func(p *load.Package) bool { return !slices.Contains(keep, p.ImportPath) })
-			fmt.Fprintf(stderr, "vxtest: shard %d/%d: %d packages\n", o.res.shard, o.res.shards, len(pkgs))
-			if len(pkgs) == 0 {
-				return 0
-			}
-		}
-	}
 	if ld.res == nil {
-		return goTest(ctx, dir, o, o.patterns, stdout, stderr)
+		if ld.err == nil {
+			ld.err = errors.New("no package list")
+		}
+		return loadFailed(ld.err, stderr)
+	}
+	fmt.Fprint(stderr, ld.warn)
+	if o.res.shards > 0 {
+		keep := cost.Open(o.cache, o.root).Shard(importPaths(pkgs), o.res.shard, o.res.shards)
+		pkgs = slices.DeleteFunc(slices.Clone(pkgs), func(p *load.Package) bool { return !slices.Contains(keep, p.ImportPath) })
+		fmt.Fprintf(stderr, "vxtest: shard %d/%d: %d packages\n", o.res.shard, o.res.shards, len(pkgs))
+		if len(pkgs) == 0 {
+			return 0
+		}
 	}
 	if o.gran == nil {
 		return runAll(ctx, dir, o, pkgs, ld, stdout, stderr)
@@ -211,14 +220,8 @@ func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load
 	if len(narrowed) > 0 {
 		n := o
 		n.runs = map[string]string{}
-		var all []string
 		for _, p := range narrowed {
 			n.runs[p.ImportPath] = runRegex(o.gran.Tests[p.ImportPath])
-			all = append(all, o.gran.Tests[p.ImportPath]...)
-		}
-		if o.cache == "" {
-			slices.Sort(all)
-			n.goFlags = append(slices.Clone(o.goFlags), "-run", runRegex(slices.Compact(all)))
 		}
 		if c := runAll(ctx, dir, n, narrowed, ld, stdout, stderr); c != 0 {
 			code = c
@@ -228,10 +231,7 @@ func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load
 }
 
 func runAll(ctx context.Context, dir string, o options, pkgs []*load.Package, ld loaded, stdout, stderr io.Writer) int {
-	if o.cache != "" {
-		return cachedTest(ctx, dir, o, pkgs, ld, stdout, stderr)
-	}
-	return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+	return cachedTest(ctx, dir, o, pkgs, ld, stdout, stderr)
 }
 
 func runRegex(tests []string) string {
@@ -295,6 +295,8 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 		return o, fmt.Errorf("unknown -granularity %q: package or test", o.granularity)
 	case o.outside != "all" && o.outside != "none":
 		return o, fmt.Errorf("unknown -outside %q: all or none", o.outside)
+	case o.build != "go" && o.build != "native":
+		return o, fmt.Errorf("unknown -build %q: go or native", o.build)
 	}
 	return o, nil
 }
@@ -313,7 +315,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
 	fs.StringVar(&o.remote, "remote", os.Getenv("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
 	fs.StringVar(&o.traceFile, "trace", "", "write the run's phases (select, compile, link, vet, test) per package as JSON to this file")
-	fs.BoolVar(&o.noCache, "no-cache", false, "run plain go test, with only go test's own cache")
+	fs.BoolVar(&o.noCache, "no-cache", false, "run every test again, reading and writing no result cache")
 	fs.StringVar(&o.res.memory, "memory", "auto", "memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G")
 	fs.IntVar(&o.res.cpus, "cpus", 0, "cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)")
 	fs.StringVar(&o.cpuset, "cpuset", "", "CPUs vxtest, go and the test binaries may run on, such as 0-3,8 (Linux)")
@@ -322,6 +324,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
+	fs.StringVar(&o.build, "build", "native", "how test binaries are built: native (vxtest compiles and links them itself; packages it cannot build yet use go test -c) or go (go test -c)")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)
 	fs.Usage = func() {
@@ -341,7 +344,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	go func() { _, _ = loadOnce() }()
 	diff, err := gitdiff.Since(ctx, dir, plan.Base, merge)
 	if err != nil {
-		_, _ = loadOnce()
+		plan.loaded, _ = loadOnce()
 		return fallback(plan, err)
 	}
 	plan.Rev = diff.Rev
@@ -350,6 +353,10 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		return Plan{}, err
 	}
 	if err != nil {
+		plan.loaded = ld
+		if lf := (*listFailure)(nil); errors.As(err, &lf) {
+			err = errors.New("the packages do not load")
+		}
 		return fallback(plan, err)
 	}
 	plan.loaded = ld
@@ -396,12 +403,16 @@ type loaded struct {
 	universe []*load.Package
 	env      map[string]string
 	hashes   *resultcache.FileHashes
+	dir      string
+	warn     string
+	err      error
 }
 
 func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	cfg, env, err := goEnv(ctx, dir)
 	if err != nil {
-		return loaded{}, fmt.Errorf("%w: %w", errGoEnv, err)
+		err = fmt.Errorf("%w: %w", errGoEnv, err)
+		return loaded{err: err}, err
 	}
 	cfg.Tests = true
 	if root := o.cacheRoot(); root != "" {
@@ -416,8 +427,17 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 		}
 	}
 	res, err := load.Load(cfg, o.patterns...)
+	warn := ""
 	if err != nil {
-		return loaded{}, fmt.Errorf("load: %w", err)
+		var paths []string
+		paths, warn, err = listPatterns(ctx, dir, cfg.Tags, o.patterns)
+		if err != nil {
+			return loaded{err: err}, err
+		}
+		if res, err = load.Load(cfg, paths...); err != nil {
+			err = fmt.Errorf("load: %w", err)
+			return loaded{err: err}, err
+		}
 	}
 	var universe []*load.Package
 	for _, p := range res.Roots {
@@ -425,7 +445,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes()}, nil
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), dir: absDir(dir), warn: warn}, nil
 }
 
 func memAvailableKiB() int64 {
@@ -614,7 +634,8 @@ func dryRun(w io.Writer, plan Plan, o options) int {
 	return 0
 }
 
-func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, stderr io.Writer) int {
+func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, stderr io.Writer, why string) int {
+	noteGoTest(ctx, why)
 	g := parseGoFlags(o.goFlags)
 	workers := o.res.workers(g.workers, g.pSet)
 	var pre []string
