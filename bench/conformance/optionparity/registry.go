@@ -3,7 +3,7 @@ package optionparity
 import (
 	"slices"
 
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
@@ -18,7 +18,7 @@ var GroupExceptions = map[string]string{
 // native.AwaitingFlip) by the golangci-lint linter each belongs to, GroupExceptions left out.
 func Ported() map[string]bool {
 	out := map[string]bool{}
-	for name, a := range typed.Registry {
+	for name, a := range full.Registry {
 		if a.Native == nil || slices.Contains(native.AwaitingFlip, name) {
 			continue
 		}
@@ -34,7 +34,7 @@ func Ported() map[string]bool {
 }
 
 func linterOf(analyzer string) string {
-	if l := typed.Registry[analyzer].Linter; l != "" {
+	if l := full.Registry[analyzer].Linter; l != "" {
 		return l
 	}
 	return analyzer

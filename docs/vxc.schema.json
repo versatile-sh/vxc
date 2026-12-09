@@ -318,6 +318,13 @@
             "test"
           ]
         },
+        "build": {
+          "description": "How test binaries are built: go test -c, or native (vxtest compiles and links them itself; packages it cannot build yet use go test -c). Default: go. Configurable; one of go, native.",
+          "enum": [
+            "go",
+            "native"
+          ]
+        },
         "all": {
           "description": "Run every package, no selection. Default: false. Configurable; true or false.",
           "type": "boolean"
