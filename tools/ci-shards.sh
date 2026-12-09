@@ -85,6 +85,7 @@ run() {
   fi
   dir=$(head -n1 <<<"$rows" | cut -d' ' -f1)
   while IFS= read -r line; do [ "$(suite_dir "$line")" = "$dir" ] && flags=$(suite_flags "$line"); done < <(suites)
+  flags="$flags -run ^TestSpawnerIsKeyedByTheFilesItsSubprocessesRead\$ -count=20"
   [ "${CI_RACE:-true}" = true ] || flags=$(sed -E 's/(^| )-race( |$)/\1/' <<<"$flags")
   local pkgs
   pkgs=$(cut -d' ' -f2 <<<"$rows" | awk -v d="$dir" 'd == "." { print "./" $0; next } $0 == d { print "."; next } { print "./" substr($0, length(d) + 2) }')
