@@ -14,12 +14,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/typeutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/mod/semver"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const Doc = `report using Go 1.22 enhanced ServeMux patterns in older Go versions

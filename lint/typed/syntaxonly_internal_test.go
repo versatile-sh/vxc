@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/coverage"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func TestEveryAnalyzerOfASyntaxModeLinterRunsOnAPackageThatDoesNotCompile(t *testing.T) {
@@ -15,7 +16,7 @@ func TestEveryAnalyzerOfASyntaxModeLinterRunsOnAPackageThatDoesNotCompile(t *tes
 	for _, l := range inv.Linters {
 		syntax[l.Name] = l.Load == "Syntax"
 	}
-	for name, a := range Registry {
+	for name, a := range full.Registry {
 		if !syntax[name] && !syntax[a.Linter] {
 			continue
 		}

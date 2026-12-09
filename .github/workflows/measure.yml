@@ -1,0 +1,42 @@
+name: measure
+
+on:
+  workflow_dispatch:
+    inputs:
+      old:
+        description: Ref to compare against
+        required: true
+      new:
+        description: Ref under test
+        required: true
+      runs:
+        description: Timed runs per ref and corpus
+        default: "5"
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  first-run:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'measure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: measure
+      - env:
+          OLD: ${{ inputs.old || github.event.pull_request.base.sha }}
+          NEW: ${{ inputs.new || github.event.pull_request.head.sha }}
+          RUNS: ${{ inputs.runs || '5' }}
+        run: mise exec -- tools/first-run-bench.sh "$OLD" "$NEW" "$RUNS"

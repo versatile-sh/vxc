@@ -17,7 +17,11 @@ func TestParseGoFlags(t *testing.T) {
 		{[]string{"-timeout=1m", "-json"}, true, nil, []string{"-test.timeout=1m", "-test.paniconexit0", "-test.v=test2json"}},
 		{[]string{"-json", "-v"}, true, nil, []string{"-test.timeout=10m0s", "-test.paniconexit0", "-test.v=test2json", "-test.v=true"}},
 		{[]string{"-count=3"}, false, nil, nil},
-		{[]string{"-coverprofile", "c.out", "-tags=x"}, false, []string{"-tags=x"}, nil},
+		{[]string{"-coverprofile", "c.out", "-tags=x"}, true, []string{"-tags=x", "-cover"}, nil},
+		{[]string{"-covermode=count", "-coverpkg=./..."}, true, []string{"-cover", "-covermode=count", "-coverpkg=./..."}, nil},
+		{[]string{"-test.coverprofile=c.out"}, true, []string{"-cover"}, nil},
+		{[]string{"-test.cover"}, false, nil, nil},
+		{[]string{"-test.race"}, false, nil, nil},
 		{[]string{"-args", "-tags=x"}, false, nil, nil},
 	}
 	for _, tc := range cases {
@@ -30,12 +34,13 @@ func TestParseGoFlags(t *testing.T) {
 
 func TestLinkGoFlagsDropOnlyTheTestRunFlags(t *testing.T) {
 	cases := map[string]string{
-		"":                                "",
-		"-short -v -count=1 -timeout=1m":  "",
-		"-run=TestA -tags=x -mod=mod":     "-tags=x -mod=mod",
-		"-race -parallel=2 -ldflags=-X=a": "-race -ldflags=-X=a",
-		"-vet=off -failfast":              "-vet=off -failfast",
-		"'-ldflags=-X main.v=1' -short":   "'-ldflags=-X main.v=1' -short",
+		"":                                 "",
+		"-short -v -count=1 -timeout=1m":   "",
+		"-run=TestA -tags=x -mod=mod":      "-tags=x -mod=mod",
+		"-race -parallel=2 -ldflags=-X=a":  "-race -ldflags=-X=a",
+		"-vet=off -failfast":               "-vet=off -failfast",
+		"'-ldflags=-X main.v=1' -short":    "'-ldflags=-X main.v=1' -short",
+		"-cover -covermode=atomic -tags=x": "-tags=x",
 	}
 	for env, want := range cases {
 		if got := linkGoFlags(env); got != want {
@@ -48,9 +53,9 @@ func TestStrippedKeepsTheUserLdflags(t *testing.T) {
 	cases := map[string][]string{
 		"":                                {"-ldflags=-s -w"},
 		"-mod=mod":                        {"-ldflags=-s -w"},
-		"-ldflags=-X=main.v=1":            {"-ldflags=-X=main.v=1 -s -w"},
-		"--ldflags=-X=main.v=1 -trimpath": {"-ldflags=-X=main.v=1 -s -w"},
-		"-ldflags=example.com/m=-X=a":     nil,
+		"-ldflags=-X=main.v=1":            {"-ldflags=-s -w", "-ldflags=-X=main.v=1 -s -w"},
+		"--ldflags=-X=main.v=1 -trimpath": {"-ldflags=-s -w", "-ldflags=-X=main.v=1 -s -w"},
+		"-ldflags=example.com/m=-X=a":     {"-ldflags=-s -w", "-ldflags=example.com/m=-X=a -s -w"},
 		"'-ldflags=-X main.v=1'":          nil,
 	}
 	for env, want := range cases {

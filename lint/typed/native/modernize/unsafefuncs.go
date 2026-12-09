@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/unsafefuncs.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/unsafefuncs.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -9,9 +9,13 @@ package modernize
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
+	"math"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typeparams"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
@@ -76,6 +80,11 @@ func unsafefuncs(pass *analysis.Pass) (any, error) {
 				continue
 			}
 
+			if v := info.Types[sum.Y].Value; v != nil &&
+				constant.Compare(v, token.GTR, constant.MakeInt64(math.MaxInt32)) {
+				continue
+			}
+
 			file := astutil.EnclosingFile(curSum)
 			if !analyzerutil.FileUsesGoVersion(pass, file, versions.Go1_17) {
 				continue
@@ -103,8 +112,11 @@ func unsafefuncs(pass *analysis.Pass) (any, error) {
 				},
 			}...)
 
-			if t, _ := isConversion(curY); t != nil && isInteger(t) {
-				edits = append(edits, deleteConv(curY)...)
+			if _, curN := isConversion(curY); curN.Valid() {
+				ts := typeparams.TypeSetOf(info.TypeOf(curN.Node().(ast.Expr)))
+				if ts.Len() != 0 && moreiters.Every(ts.UnderlyingTypes(), isInteger) {
+					edits = append(edits, deleteConv(curY)...)
+				}
 			}
 
 			pass.Report(analysis.Diagnostic{

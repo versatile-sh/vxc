@@ -54,11 +54,13 @@ func goTestJSON(t *testing.T, dir string, args ...string) (int, string) {
 }
 
 type jsonParityRow struct {
-	name  string
-	files map[string]string
-	pkgs  []string
-	args  []string
-	slow  bool
+	name       string
+	files      map[string]string
+	pkgs       []string
+	args       []string
+	slow       bool
+	goFallback bool
+	nativeOnly bool
 }
 
 var jsonParityRows = []jsonParityRow{
@@ -69,13 +71,39 @@ var jsonParityRows = []jsonParityRow{
 		args:  []string{"-json", "-count=1"},
 	},
 	{
+		name:       "syntax-build-error",
+		files:      map[string]string{"s/s.go": "package s\n\nfunc S() int { return 1 }\n", "s/s_test.go": "package s\n\nimport \"testing\"\n\nfunc TestS(t *testing.T) { if S() != 1 +* {} }\n"},
+		pkgs:       []string{"./s"},
+		args:       []string{"-json", "-count=1"},
+		nativeOnly: true,
+	},
+	{
+		name:  "source-build-error",
+		files: map[string]string{"v/v.go": "package v\n\nfunc V() int { return missing }\n", "v/v_test.go": "package v\n\nimport \"testing\"\n\nfunc TestV(t *testing.T) {}\n"},
+		pkgs:  []string{"./v"},
+		args:  []string{"-json", "-count=1"},
+	},
+	{
+		name:  "main-build-error",
+		files: map[string]string{"mn/main.go": "package main\n\nfunc main() { _ = missing }\n", "mn/main_test.go": "package main_test\n\nimport \"testing\"\n\nfunc TestM(t *testing.T) {}\n"},
+		pkgs:  []string{"./mn"},
+		args:  []string{"-json", "-count=1"},
+	},
+	{
+		name:  "xtest-build-error",
+		files: map[string]string{"xt/xt.go": "package xt\n\nfunc X() int { return 1 }\n", "xt/xt_test.go": "package xt_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/xt\"\n)\n\nfunc TestX(t *testing.T) { var s string = xt.X(); _ = s }\n"},
+		pkgs:  []string{"./xt"},
+		args:  []string{"-json", "-count=1"},
+	},
+	{
 		name: "dependency-build-error",
 		files: map[string]string{
 			"d/d.go":      "package d\n\nvar X int = \"bad\"\n",
 			"p/p_test.go": "package p\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/d\"\n)\n\nfunc TestD(t *testing.T) { _ = d.X }\n",
 		},
-		pkgs: []string{"./p"},
-		args: []string{"-json", "-count=1"},
+		pkgs:       []string{"./p"},
+		args:       []string{"-json", "-count=1"},
+		goFallback: true,
 	},
 	{
 		name:  "vet-failure",
