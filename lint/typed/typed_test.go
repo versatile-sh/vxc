@@ -16,6 +16,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 const (
@@ -135,7 +136,7 @@ func lint(t *testing.T, dir string, store cache.Store, loader typed.Loader, vers
 	if len(names) == 0 {
 		names = []string{"all"}
 	}
-	as, err := typed.Select(names)
+	as, err := full.Select(names)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -365,7 +366,7 @@ func wideUnusedModule(t *testing.T, files int) string {
 }
 
 func TestUnusedScalesLinearlyWithTheExportedObjectsOfAPackage(t *testing.T) {
-	as, err := typed.Select([]string{"unused"})
+	as, err := full.Select([]string{"unused"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,7 +398,7 @@ func TestSharedImportsGiveTheSameFindings(t *testing.T) {
 	dir := fixture(t)
 	edit(t, filepath.Join(dir, "r/r.go"), "N int", "N  int\n\tmu sync.Mutex")
 	edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
-	as, err := typed.Select([]string{"all"})
+	as, err := full.Select([]string{"all"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -421,7 +422,7 @@ func TestSharedImportsGiveTheSameFindings(t *testing.T) {
 func TestAMemoryBudgetChangesNothingButTheOrder(t *testing.T) {
 	dir := fixture(t)
 	edit(t, filepath.Join(dir, "r/r.go"), "{ _ = format; _ = args }", "{ fmt.Printf(format, args...) }")
-	as, err := typed.Select([]string{"all"})
+	as, err := full.Select([]string{"all"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -442,7 +443,7 @@ func TestAMemoryBudgetChangesNothingButTheOrder(t *testing.T) {
 
 func TestAUniverseKeptAcrossRunsGivesTheFindingsOfAFreshRun(t *testing.T) {
 	dir := fixture(t)
-	as, err := typed.Select([]string{"all"})
+	as, err := full.Select([]string{"all"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -478,7 +479,7 @@ func TestSharedImportsKeepTestVariantsApart(t *testing.T) {
 	dir := fixture(t)
 	writeFile(t, filepath.Join(dir, "r/export_test.go"), "package r\n\nfunc Hidden() T { return T{N: 1} }\n")
 	writeFile(t, filepath.Join(dir, "r/r_ext_test.go"), "package r_test\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n\n\t\"example.com/m/q\"\n\t\"example.com/m/r\"\n)\n\nfunc TestHidden(t *testing.T) {\n\t_ = q.V\n\tfmt.Printf(\"%s\", r.Hidden())\n}\n")
-	as, err := typed.Select([]string{"all"})
+	as, err := full.Select([]string{"all"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -576,7 +577,7 @@ func TestSchemaListsTheTypedAnalyzers(t *testing.T) {
 	if err := json.Unmarshal(raw, &schema); err != nil {
 		t.Fatal(err)
 	}
-	if want := append(typed.Names(), "govet", "staticcheck", "versatile", "all"); !slices.Equal(schema.Properties.Typed.Items.Enum, want) {
+	if want := append(full.Names(), "govet", "staticcheck", "versatile", "all"); !slices.Equal(schema.Properties.Typed.Items.Enum, want) {
 		t.Fatalf("schema typed = %v, engine = %v", schema.Properties.Typed.Items.Enum, want)
 	}
 }
@@ -598,7 +599,7 @@ func vendorFixture(t *testing.T) string {
 
 func lintTiers(t *testing.T, dir string, loader typed.Loader, store, deps cache.Store, levers typed.Levers) (findings []string, checked []string) {
 	t.Helper()
-	as, err := typed.Select([]string{"all"})
+	as, err := full.Select([]string{"all"})
 	if err != nil {
 		t.Fatal(err)
 	}

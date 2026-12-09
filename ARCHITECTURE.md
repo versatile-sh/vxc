@@ -153,7 +153,8 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `kit/nolint/` | Pure: `//nolint` directive placement, suppression and unused detection | `port`, standard library |
 | | `kit/peers/` | Pins every peer vxc is compared with in `peers.toml` (and what golangci-lint embeds); `Verify` fails when the installed peer differs. Read by conformance and the parity tests | standard library |
 | | `kit/output/` | Pure: text, JSON, SARIF 2.1.0 and GitHub annotation output | `port`, standard library |
-| | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `parser/scan`, `golang.org/x/mod`, standard library |
+| | `kit/gomod/` | Pure: go.mod and go.work parser with the go command's rules and messages, module cache escaping, file path checks and semantic version order; no package-level state, so linking it adds no init work; a test compares it with `go mod edit -json` and `go work edit -json` | standard library |
+| | `kit/load/` | Package loader: what `go list -e -deps [-test]` lists, without the go command (see below) | `parser/scan`, `kit/gomod`, standard library |
 | | `kit/inittrace/` | Test support: the package-init allocations of a test binary from `GODEBUG=inittrace=1`, for the start-up budget of each tool | standard library |
 | `lint` | `lint/golang/` | Go front end: file walk, build-constraint load, module paths | standard library |
 | | `lint/golang/scan/` | Former path of the scanner, aliasing `parser/scan` until its callers move | `parser/scan` |
@@ -162,7 +163,10 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `lint/rules/internal/` | Where a package sits in its module and where a rule's names are used | standard library |
 | | `lint/rules/` | The rule registry (`Build`, `Default`) and the `.vxlint.yml` options and schema | the rules, `kit/config` |
 | | `lint/service/` | One run: parse, rule dispatch, an optional `Filter` and result cache per file | `kit/engine`, `lint/golang`, `kit/cache` |
-| | `lint/typed/` | The Tier T engine: loader, package graph, schedule, export data, facts, cache keys, the analyzer registry | `kit/cache`, `kit/port`, `golang.org/x/tools` v0.53.0 (golangci-lint 2.15.0 builds with v0.52.0) and `honnef.co/go/tools` v0.8.2 |
+| | `lint/typed/` | The Tier T engine: loader, package graph, schedule, export data, facts, cache keys | `kit/cache`, `kit/port`, `golang.org/x/tools` v0.53.0 (golangci-lint 2.15.0 builds with v0.52.0) and `honnef.co/go/tools` v0.8.2 |
+| | `lint/typed/analyzer/` | The types a registry fills and the engine runs, so a registry needs no engine import | `golang.org/x/tools/go/analysis` |
+| | `lint/typed/full/` | The registry of every analyzer vxlint runs, hosted and native, and the engine extension that runs the hosted ones | `lint/typed/analyzer`, `lint/typed/native`, `lint/typedapi`, `tools/staticcheck` |
+| | `lint/typed/vet/` | The analyzer set of go test's vet step, which vxtest runs: vxc's ports of the go vet passes and the x/tools copylock, printf and unsafeptr | `lint/typed/analyzer`, `lint/typed/native`, `golang.org/x/tools/go/analysis` |
 | | `lint/typed/errstring/`, `lint/typed/noskipenv/` | The two typed analyzers of `vlint`, ported from go-lint (MIT) | `golang.org/x/tools/go/analysis` |
 | | `lint/typed/native/` | The staticcheck checks ported into vxc, one package per check, each reporting what the hosted analyzer of the same name reports; `internal/check` holds what they share; `ir` is staticcheck's IR as vxc code; `internal/xtools` and `internal/analysisutil` are copies of the x/tools internals and of gostaticanalysis' helpers that the ports share, kept equal to their upstream by `internal/fidelity`; the differential oracle and its test data | `golang.org/x/tools/go/analysis`, and staticcheck in the tests |
 | | `lint/typedapi/` | The light contract of the typed engine: the analyzer catalog and the flags of each govet pass (kept equal to the registry by tests), the request and outcome a subprocess and the daemon exchange as JSON, the build identity | `kit/port` |
@@ -204,7 +208,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `test/gitdiff/` | Adapter: the changed files since a revision or a merge base, from `git diff --name-status --no-renames -z` and `git ls-files --others` | `test/selection` |
 | | `test/app/` | Composition root: flags, `go env -json`, `kit/load`, the summary, `go test` with the passthrough flags; the `replay` tag replays etcd and prometheus faults and commits | everything in `test`, `kit/load` |
 | | `test/resultcache/` | Adapter: the result cache on `kit/cache`: source keys of test binaries, test-log inputs hashed by content | `kit/cache`, `kit/load` |
-| | `test/spawntrace/` | Adapter: runs a command under a ptrace and seccomp tracer (Linux amd64, arm64) and lists the files it and every process it starts open, stat or execute, which the result cache keys a spawner on | none |
+| | `test/spawntrace/` | Adapter: runs a command under a ptrace and seccomp tracer (Linux amd64, arm64) and lists the files it and every process it starts open, stat or execute, which the result cache keys a spawner on under `VXTEST_SPAWN=strict`; by default a spawner is keyed by its test log alone | none |
 | | `test/cost/` | The cost book (seconds and peak memory per package, per repository), the scheduler (longest first, within the workers and a memory budget) and the shard split (longest first to the least loaded shard) | standard library |
 | | `test/cacheprog/` | `GOCACHEPROG` server: get, put and close over JSON, bodies as files in a local `kit/cache.Dir`, a remote `kit/cache` Store read on a local miss and written behind each put | `kit/cache` |
 | | `test/cmd/vxtest/` | Thin main | `test/app` |
@@ -215,7 +219,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 
 ```
 load.Load(cfg, "./...")
-  modules     go.work or go.mod (golang.org/x/mod/modfile), replace and exclude, vendor/modules.txt;
+  modules     go.work or go.mod (kit/gomod), replace and exclude, vendor/modules.txt;
               versions: the root requirements of a pruned module, else the pruned module graph read from
               GOMODCACHE/cache/download/*/@v/*.mod, as cmd/go's readModGraph does
   match       directory patterns walk the tree: skip testdata, "." and "_" names, nested modules, below vendor

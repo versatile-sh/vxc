@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/gob"
 	"errors"
 	"go/parser"
 	"go/token"
@@ -64,8 +63,7 @@ func (c CachedList) Load(ctx context.Context, dir string, patterns []string) (En
 	var known listRoots
 	var knownSums map[string]fileSums
 	if raw, ok, _ := c.Store.Get(k1); ok {
-		var r listRoots
-		if gob.NewDecoder(bytes.NewReader(raw)).Decode(&r) == nil {
+		if r, ok := decodeListRoots(raw); ok {
 			sums, k2, err := c.manifest(k1, r.Roots)
 			if err == nil {
 				known, knownSums = r, sums
@@ -91,10 +89,11 @@ func (c CachedList) Load(ctx context.Context, dir string, patterns []string) (En
 		sums, k2, _ = c.manifest(k1, roots)
 	}
 	if sums != nil && !slices.ContainsFunc(pkgs, func(p *Package) bool { return p.Error != nil }) {
-		var rb bytes.Buffer
-		if pb, err := encodePackages(pkgs); err == nil && gob.NewEncoder(&rb).Encode(listRoots{roots}) == nil {
+		pb, err := encodePackages(pkgs)
+		rb, rerr := listRoots{roots}.encode()
+		if err == nil && rerr == nil {
 			_ = c.Store.Put(k2, pb)
-			_ = c.Store.Put(k1, rb.Bytes())
+			_ = c.Store.Put(k1, rb)
 		}
 	}
 	attach(pkgs, sums)

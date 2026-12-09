@@ -23,6 +23,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
@@ -37,7 +38,7 @@ var ruleFilter = sync.OnceValues(func() (map[string]bool, error) {
 	out := map[string]bool{}
 	for _, n := range strings.Split(*onlyRules, ",") {
 		n = strings.TrimSpace(n)
-		if _, ok := typed.Registry[n]; !ok {
+		if _, ok := full.Registry[n]; !ok {
 			return nil, fmt.Errorf("-oracle.rules names %q, which is no registered analyzer", n)
 		}
 		out[n] = true
@@ -97,7 +98,7 @@ func runPinned(m *testing.M) int {
 
 var hosted = func() map[string]*analysis.Analyzer {
 	m := map[string]*analysis.Analyzer{}
-	for name, a := range typed.Registry {
+	for name, a := range full.Registry {
 		m[name] = a.Analyzer
 	}
 	return m
@@ -109,6 +110,7 @@ type verdict struct {
 	facts    int
 	hosted   []string
 	diffs    []string
+	seen     map[string]map[string]int
 }
 
 func (v *verdict) count(facts int) {
@@ -117,12 +119,34 @@ func (v *verdict) count(facts int) {
 	v.facts += facts
 }
 
-func (v *verdict) add(hosted, diffs []string) {
+func (v *verdict) add(pkg string, hosted, diffs []string) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	v.compared += len(hosted)
-	v.hosted = append(v.hosted, hosted...)
-	v.diffs = append(v.diffs, diffs...)
+	fresh := v.unseen(pkg, hosted)
+	v.compared += len(fresh)
+	v.hosted = append(v.hosted, fresh...)
+	v.diffs = append(v.diffs, v.unseen(pkg, diffs)...)
+}
+
+func (v *verdict) unseen(pkg string, list []string) []string {
+	if v.seen == nil {
+		v.seen = map[string]map[string]int{}
+	}
+	if v.seen[pkg] == nil {
+		v.seen[pkg] = map[string]int{}
+	}
+	now := map[string]int{}
+	var out []string
+	for _, s := range list {
+		now[s]++
+		if now[s] > v.seen[pkg][s] {
+			out = append(out, s)
+		}
+	}
+	for s, n := range now {
+		v.seen[pkg][s] = max(v.seen[pkg][s], n)
+	}
+	return out
 }
 
 func oracle(p pair, v *verdict) typed.Analyzer {
@@ -133,11 +157,15 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 			requires = append(requires, r)
 		}
 	}
-	return typed.Analyzer{Linter: typed.Registry[want.Name].Linter, Analyzer: &analysis.Analyzer{
-		Name:     want.Name,
-		Doc:      "the diagnostics of the hosted " + want.Name + ", compared with those of its port",
-		Requires: requires,
+	return typed.Analyzer{Linter: full.Registry[want.Name].Linter, Ext: full.Extension(), Analyzer: &analysis.Analyzer{
+		Name:      want.Name,
+		Doc:       "the diagnostics of the hosted " + want.Name + ", compared with those of its port",
+		Requires:  requires,
+		FactTypes: append(slices.Clone(want.FactTypes), got.FactTypes...),
 		Run: func(pass *analysis.Pass) (any, error) {
+			if pass.Module == nil || pass.Module.Version != "" {
+				return nil, nil
+			}
 			theirs, err := diagnose(pass, want)
 			if err != nil {
 				return nil, fmt.Errorf("hosted: %w", err)
@@ -164,7 +192,7 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 				}
 				v.count(len(theirs))
 			}
-			v.add(a, diffs)
+			v.add(pass.Pkg.Path(), a, diffs)
 			for _, d := range theirs {
 				pass.Report(d)
 			}
@@ -298,6 +326,15 @@ func fixtures(t *testing.T) []fixture {
 	return out
 }
 
+var vetPanics = map[string][]string{
+	filepath.Join("testdata", "extra", "S1005", "go1.23"):                                                             {"printf"},
+	filepath.Join("testdata", "upstream", "exhaustruct_v5", "exhaustruct-v5-allow-empty-blank-assignments", "go1.24"): {"printf"},
+}
+
+const fixtureModule = "example.com"
+
+func (f fixture) runs(check string) bool { return !slices.Contains(vetPanics[f.dir], check) }
+
 var goVersion = regexp.MustCompile(`^go[0-9.]+(-[a-z0-9]+)?$`)
 
 func (f fixture) module(t *testing.T) string {
@@ -308,7 +345,7 @@ func (f fixture) module(t *testing.T) string {
 	}
 	unsimplified(t, dir)
 	version, arch, _ := strings.Cut(strings.TrimPrefix(f.version, "go"), "-")
-	mod := "module example.com\n\ngo " + version + "\n"
+	mod := "module " + fixtureModule + "\n\ngo " + version + "\n"
 	if extra, err := os.ReadFile(filepath.Join(dir, "go.mod.extra")); err == nil {
 		mod += "\n" + string(extra)
 		if err := os.Remove(filepath.Join(dir, "go.mod.extra")); err != nil {
@@ -364,7 +401,7 @@ var (
 )
 
 var ignoredExpectations = map[string]bool{"buildtag": true, "directive": true}
-var analysisWant = regexp.MustCompile("\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`")
+var analysisWant = regexp.MustCompile("(?:\\w+:)?(?:\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`)")
 
 type expectation struct {
 	text    string
@@ -421,8 +458,11 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 				}
 				continue
 			}
-			if _, wants, ok := strings.Cut(text, "// want "); ok && !strings.Contains(text, "//@") {
+			if wants, ok := analysisWantText(text); ok && !strings.Contains(text, "//@") {
 				for _, w := range analysisWant.FindAllString(wants, -1) {
+					if w[0] != '"' && w[0] != '`' {
+						continue
+					}
 					pat, err := strconv.Unquote(w)
 					if err != nil {
 						t.Fatalf("%s:%d: %s: %v", path, i+1, w, err)
@@ -467,7 +507,8 @@ func annotated(t *testing.T, dir, check string, res typed.Result) {
 			continue
 		}
 		k := line{f.Pos.Filename, f.Pos.Line}
-		i := slices.IndexFunc(want[k], func(e expectation) bool { return e.matches(f.Message) })
+		bare := strings.ReplaceAll(f.Message, fixtureModule+"/", "")
+		i := slices.IndexFunc(want[k], func(e expectation) bool { return e.matches(f.Message) || e.matches(bare) })
 		if i < 0 {
 			t.Errorf("%s: the test data of upstream expects no such diagnostic", f)
 			continue
@@ -663,9 +704,9 @@ func flagsetRuns(t *testing.T, name string) []variant {
 var variantPairs = func() map[string][]pair {
 	out := map[string][]pair{}
 	for _, v := range append(slices.Clone(variants), flagsetVariants...) {
-		as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
+		as, err := full.Select(slices.Sorted(maps.Keys(v.settings)))
 		if err == nil {
-			as, err = typed.Configure(as, v.settings)
+			as, err = full.Configure(as, v.settings)
 		}
 		if err != nil {
 			panic(err)
@@ -771,6 +812,7 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 
 func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string]*verdict {
 	t.Helper()
+	pairs = slices.DeleteFunc(slices.Clone(pairs), func(p pair) bool { return !f.runs(p.want.Name) })
 	dir := f.module(t)
 	verdicts, res := compare(t, dir, f.loader(t, dir), pairs)
 	if annotate && slices.ContainsFunc(pairs, func(p pair) bool {
@@ -951,7 +993,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 		}
 	})
 	t.Cleanup(func() {
-		names := typed.Ported()
+		names := full.Ported()
 		for _, r := range append(slices.Clone(variants), flagsetVariants...) {
 			for n := range r.settings {
 				names = append(names, n+"."+r.name)
@@ -1108,3 +1150,25 @@ func TestRecordedPositionsDoNotDependOnTheCgoBuild(t *testing.T) {
 		t.Errorf("a name that is no cgo build file changed: %q", got)
 	}
 }
+
+func analysisWantText(line string) (string, bool) {
+	_, rest, ok := strings.Cut(line, "// want")
+	if !ok || rest == "" || !strings.ContainsRune(" \t\"`", rune(rest[0])) {
+		return "", false
+	}
+	return rest, true
+}
+
+var _ = func() struct{} {
+	for _, p := range ported() {
+		if p.want.Name != "printf" {
+			continue
+		}
+		for _, a := range []*analysis.Analyzer{p.want, p.got} {
+			if err := a.Flags.Set("funcs", "Warn,Warnf"); err != nil {
+				panic(err)
+			}
+		}
+	}
+	return struct{}{}
+}()

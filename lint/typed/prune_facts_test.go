@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 )
 
 func TestDependencyFactsSurviveTheAnalyzerPruning(t *testing.T) {
@@ -47,7 +48,7 @@ func Use() int {
 	for name, body := range files {
 		writeFile(t, filepath.Join(dir, name), body)
 	}
-	as, err := typed.Select([]string{"printf", "inline"})
+	as, err := full.Select([]string{"printf", "inline"})
 	if err != nil {
 		t.Fatal(err)
 	}

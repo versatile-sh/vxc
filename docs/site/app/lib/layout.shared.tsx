@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { uiTranslations } from 'fumadocs-ui/i18n';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { BlueskyMark, DiscordMark, GitHubMark, Logo, XMark } from '@/components/logo';
+import { DiscordMark, GitHubMark, Logo } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { i18n, prefix, type Lang } from './i18n';
 import { org, repoUrl } from './shared';
@@ -66,13 +66,9 @@ export function baseOptions(lang: Lang = 'en'): BaseLayoutProps {
         })),
       },
       { text: t.nav.benchmarks, url: `${p}/docs/guide/benchmarks`, active: 'url', on: 'nav' },
-      { text: t.nav.resources, url: `${p}/resources`, active: 'url', on: 'nav' },
-      { text: t.nav.sponsor, url: `${p}/sponsor`, active: 'url', on: 'nav' },
-      { text: t.nav.playground, url: `${p}/playground`, active: 'url', on: 'nav' },
+      { text: t.nav.contribute, url: `${p}/docs/contribute`, active: 'nested-url', on: 'nav' },
       { type: 'icon', url: org.discord, external: true, label: 'Discord', text: 'Discord', icon: <DiscordMark />, on: 'nav' },
       { type: 'icon', url: repoUrl, external: true, label: 'GitHub', text: 'GitHub', icon: <GitHubMark />, on: 'nav' },
-      { type: 'icon', url: org.x, external: true, label: 'X', text: 'X', icon: <XMark />, on: 'nav' },
-      { type: 'icon', url: org.bluesky, external: true, label: 'Bluesky', text: 'Bluesky', icon: <BlueskyMark />, on: 'nav' },
     ],
     themeSwitch: { component: <ThemeToggle label={lang === 'en' ? 'Switch the theme' : 'Trocar o tema'} /> },
     i18n: true,

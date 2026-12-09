@@ -1,7 +1,10 @@
-import { rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
+const docs = join(import.meta.dir, "../..");
 const pub = join(import.meta.dir, "../public");
 
-for (const stale of ["mascot", "benchmarks"]) rmSync(join(pub, stale), { recursive: true, force: true });
-console.log("cleared the generated copies in public/");
+mkdirSync(join(pub, "mascot"), { recursive: true });
+for (let n = 1; n <= 9; n++) copyFileSync(join(docs, `assets/mascot/vx-platypus-hat-0${n}.png`), join(pub, `mascot/hat-0${n}.png`));
+rmSync(join(pub, "benchmarks"), { recursive: true, force: true });
+console.log("copied the mascot stages into public/");

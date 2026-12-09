@@ -1,0 +1,24 @@
+go 1.23.0
+
+toolchain go1.23.4
+
+godebug asynctimerchan=1
+
+godebug (
+	panicnil=1
+)
+
+use ./a
+
+use (
+	../b
+	"./c d" // comment
+	.
+)
+
+replace example.com/x v1.0.0 => ./x
+
+replace (
+	example.com/y => example.com/z v1.2
+	example.com/w v1.0.0 => /abs/w
+)

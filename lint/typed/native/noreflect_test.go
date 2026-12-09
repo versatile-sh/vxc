@@ -45,6 +45,7 @@ func TestNativeRulesImportReflectOnlyWhereTheyAlreadyDid(t *testing.T) {
 	want := []string{
 		"assign/assign.go",
 		"config/config.go",
+		"ctrlflow/ctrlflow.go",
 		"deprecated/deprecated.go",
 		"errcheck/errcheck.go",
 		"exhaustive/enumerated.go",
@@ -72,6 +73,7 @@ func TestNativeRulesImportReflectOnlyWhereTheyAlreadyDid(t *testing.T) {
 		"modernize/internal/xtools/typesinternal/types.go",
 		"modernize/linter.go",
 		"modernize/omitzero.go",
+		"printf/printf.go",
 		"protogetter/processor.go",
 		"s1017/s1017.go",
 		"sa4000/sa4000.go",

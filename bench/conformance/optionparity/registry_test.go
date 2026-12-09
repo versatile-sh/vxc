@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/coverage"
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
@@ -19,7 +19,7 @@ func TestInventoryHoldsEveryNativeLinter(t *testing.T) {
 		t.Fatal(err)
 	}
 	runs := map[string][]string{}
-	for name, a := range typed.Registry {
+	for name, a := range full.Registry {
 		if a.Native != nil && !slices.Contains(native.AwaitingFlip, name) {
 			runs[linterOf(name)] = append(runs[linterOf(name)], name)
 		}
@@ -28,7 +28,7 @@ func TestInventoryHoldsEveryNativeLinter(t *testing.T) {
 		runs[linterOf(l.Analyzer.Name)] = append(runs[linterOf(l.Analyzer.Name)], l.Analyzer.Name)
 	}
 	if len(runs) < len(native.Linters)/2 {
-		t.Fatalf("typed.Registry runs %d linters natively for %d entries of native.Linters", len(runs), len(native.Linters))
+		t.Fatalf("full.Registry runs %d linters natively for %d entries of native.Linters", len(runs), len(native.Linters))
 	}
 	for name, why := range GroupExceptions {
 		if _, ok := runs[name]; !ok {

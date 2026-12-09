@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -69,7 +71,16 @@ func (o options) cacheRoot() string {
 	return defaultCache()
 }
 
+type noStore struct{}
+
+func (noStore) Get(cache.Key) ([]byte, bool, error) { return nil, false, nil }
+
+func (noStore) Put(cache.Key, []byte) error { return nil }
+
 func (o options) resultStore() cache.Store {
+	if o.cache == "" {
+		return noStore{}
+	}
 	local := cache.Dir(o.cache)
 	if o.remote == "" {
 		return local
@@ -85,5 +96,6 @@ func (o options) binaries() binaries {
 	if o.cache == "" {
 		return ""
 	}
-	return binaries(filepath.Join(o.cache, "bin"))
+	root := sha256.Sum256([]byte(o.root))
+	return binaries(filepath.Join(o.cache, "bin", hex.EncodeToString(root[:6])))
 }

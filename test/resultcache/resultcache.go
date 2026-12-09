@@ -38,6 +38,10 @@ type Result struct {
 	Output  []byte  `json:"-"`
 	Elapsed float64 `json:"elapsed"`
 	NoTests bool    `json:"no_tests,omitempty"`
+	// Coverage is the run's coverage note, Profile its coverage profile, kept when HasProfile.
+	Coverage   string `json:"coverage,omitempty"`
+	Profile    []byte `json:"-"`
+	HasProfile bool   `json:"has_profile,omitempty"`
 }
 
 // Results keeps results in a kit/cache Store; Root is the root input paths are relative to, Getenv reads the
@@ -249,7 +253,18 @@ func (s Results) Get(key cache.Key, output bool) (Result, error) {
 		}
 		r.Output = b
 	}
+	if r.HasProfile {
+		b, ok, err := s.Store.Get(profileKey(k2))
+		if err != nil || !ok {
+			return Result{}, ErrMiss
+		}
+		r.Profile = b
+	}
 	return r, nil
+}
+
+func profileKey(k2 cache.Key) cache.Key {
+	return sum("vxtest-coverprofile-v1", k2.String())
 }
 
 func outputKey(k2 cache.Key) cache.Key {
@@ -275,6 +290,11 @@ func (s Results) Put(key cache.Key, ins []Input, r Result) error {
 	}
 	if err := s.Store.Put(outputKey(k2), r.Output); err != nil {
 		return err
+	}
+	if r.HasProfile {
+		if err := s.Store.Put(profileKey(k2), r.Profile); err != nil {
+			return err
+		}
 	}
 	if err := s.write(k2, r); err != nil {
 		return err

@@ -1,12 +1,12 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useParams } from 'react-router';
-import { InputModality, LightSwitch, PageLight, PageTransitions, AnchorScroll } from '@/components/motion';
+import { InputModality, LightSwitch, PageLight, PageTransitions, SmoothScroll } from '@/components/motion';
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import type { Route } from './+types/root';
 import './app.css';
-import displayLatin from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
-import bodyLatin from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?url';
-import { SkipLink } from '@/components/skip-link';
+import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import serifLatin from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
+import serifLatinItalic from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
 import SearchDialog from '@/components/search';
 import { searchHotKey } from '@/components/hotkey';
 import NotFound from './routes/not-found';
@@ -18,7 +18,7 @@ export const links: Route.LinksFunction = () => [
   { rel: 'icon', href: '/icon-32.png', type: 'image/png', sizes: '32x32' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
   { rel: 'manifest', href: '/site.webmanifest' },
-  ...[displayLatin, bodyLatin].map((href) => ({
+  ...[geistLatin, serifLatin, serifLatinItalic].map((href) => ({
     rel: 'preload',
     href,
     as: 'font',
@@ -43,7 +43,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="flex flex-col min-h-screen">
-        <SkipLink />
         <PageLight />
         <RootProvider search={{ SearchDialog, hotKey: searchHotKey }} i18n={i18nProvider(translations, lang)}>
           {children}
@@ -58,7 +57,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <>
-      <AnchorScroll />
+      <SmoothScroll />
       <PageTransitions />
       <InputModality />
       <LightSwitch />

@@ -19,12 +19,10 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/versatile-sh/vxc/tools/staticcheck/config"
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/rule"
 )
 
@@ -50,7 +48,7 @@ const DefaultBudget = 4 << 20
 func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 
 // AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
-// native.AwaitingFlip on their ports.
+// Extension.AwaitingFlip on their ports.
 func AllLevers() Levers {
 	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true}
 }
@@ -72,13 +70,21 @@ type Options struct {
 	Universe       *Universe
 	Settings       string
 	Hosted         []string
-	Staticcheck    *config.Config
+	Staticcheck    any
 	NoTests        bool
 	SkipOnIllTyped bool
 	Timed          bool
+	Roots          RootSink
 
 	goMod   string
 	overlay map[string]string
+}
+
+// RootSink hears about a run's roots: Planned with every root ID before any check, then Done per root once its findings
+// are final, failed when it or an analyzer failed; a load or cgo error or a memoised run may skip either.
+type RootSink interface {
+	Planned(ids []string)
+	Done(id string, findings []port.Finding, failed bool)
 }
 
 // Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
@@ -111,8 +117,10 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		return Result{}, errors.New("no typed analyzer selected")
 	}
 	opts.Analyzers, opts.Settings = ported(opts)
-	if opts.Staticcheck != nil {
-		opts.Settings += fmt.Sprintf(";staticcheck:%+v", *opts.Staticcheck)
+	if v := reflect.ValueOf(opts.Staticcheck); !v.IsValid() || v.Kind() == reflect.Pointer && v.IsNil() {
+		opts.Staticcheck = nil
+	} else {
+		opts.Settings += fmt.Sprintf(";staticcheck:%+v", reflect.Indirect(v))
 	}
 	end := listSpan.Start()
 	env, pkgs, err := opts.Loader.Load(ctx, opts.Dir, opts.Patterns)
@@ -156,6 +164,15 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
 	defer g.stopBackgroundExport()
+	if opts.Roots != nil {
+		var ids []string
+		for _, n := range g.nodes {
+			if n.root {
+				ids = append(ids, n.pkg.ID)
+			}
+		}
+		opts.Roots.Planned(ids)
+	}
 	if errs := g.compileCgo(ctx); len(errs) > 0 {
 		return Result{Errors: errs, Broken: g.brokenIDs()}, nil
 	}
@@ -187,6 +204,7 @@ func (m mode) String() string { return [...]string{"sig", "facts", "full"}[m] }
 type graph struct {
 	stopExport context.CancelFunc
 	confs      *confDigests
+	ext        Extension
 	env        Env
 	opts       Options
 	nodes      []*node
@@ -220,7 +238,10 @@ type graph struct {
 }
 
 func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
-	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget), fset: token.NewFileSet(), confs: newConfDigests(opts.Staticcheck == nil)}
+	g := &graph{env: env, opts: opts, byID: map[string]*node{}, report: map[*analysis.Analyzer]string{}, budget: newBudget(opts.Budget), fset: token.NewFileSet(), confs: newConfDigests(opts.Staticcheck == nil), ext: extensionOf(opts.Analyzers)}
+	if g.ext.SkipIRBodies != nil {
+		g.ext.SkipIRBodies(irSkipFor)
+	}
 	var enabled []*analysis.Analyzer
 	for _, a := range opts.Analyzers {
 		enabled = append(enabled, a.Analyzer)
@@ -230,8 +251,8 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		g.facts = factAnalyzers(enabled)
 	} else {
 		var all []*analysis.Analyzer
-		for _, n := range Names() {
-			all = append(all, Registry[n].Analyzer)
+		if g.ext.All != nil {
+			all = g.ext.All()
 		}
 		g.facts = factAnalyzers(append(all, enabled...))
 	}
@@ -460,7 +481,7 @@ func (g *graph) stdCgoNeedsTests(paths []string) bool {
 }
 
 func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
-	if !slices.ContainsFunc(g.facts, func(a *analysis.Analyzer) bool { return a.Name == contextcheckName }) {
+	if g.ext.ContextcheckScope == nil || !slices.ContainsFunc(g.facts, func(a *analysis.Analyzer) bool { return a.Name == contextcheckName }) {
 		return func(string) bool { return true }
 	}
 	var linted []string
@@ -469,7 +490,7 @@ func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
 			linted = append(linted, p.Path())
 		}
 	}
-	return host.ContextcheckScope(linted)
+	return g.ext.ContextcheckScope(linted)
 }
 
 func (g *graph) planOutOfScope(n *node) {
