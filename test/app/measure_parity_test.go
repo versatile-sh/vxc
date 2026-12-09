@@ -78,7 +78,7 @@ func committed(t *testing.T, files map[string]string) string {
 	dir := repo(t)
 	write(t, dir, files)
 	git(t, dir, "add", ".")
-	git(t, dir, "commit", "-q", "-m", "case")
+	git(t, dir, "commit", "-q", "--allow-empty", "-m", "case")
 	return dir
 }
 
