@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
-	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/full"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -34,7 +34,7 @@ func TestLeversAreTheSwitches(t *testing.T) {
 }
 
 func TestTypedOffKeepsPortedChecksHosted(t *testing.T) {
-	check := typed.Ported()[0]
+	check := full.Ported()[0]
 	one, err := tune([]string{typedapi.HostedPrefix + check, "cutoff"})
 	if err != nil || !slices.Equal(one.hosted, []string{check}) || !one.levers.Native || one.levers.Cutoff {
 		t.Fatalf("native:%s: %+v, %v", check, one, err)
@@ -43,8 +43,13 @@ func TestTypedOffKeepsPortedChecksHosted(t *testing.T) {
 	if err != nil || all.levers.Native || len(all.hosted) != 0 {
 		t.Fatalf("native: %+v, %v", all, err)
 	}
-	if _, err := tune([]string{typedapi.HostedPrefix + "printf"}); err == nil || !strings.Contains(err.Error(), "printf is no ported check") {
-		t.Fatalf("native:printf: %v", err)
+	i := slices.IndexFunc(full.Names(), func(n string) bool { return full.Registry[n].Native == nil })
+	if i < 0 {
+		t.Fatal("every registered analyzer has a port, so none is left to be refused")
+	}
+	unported := full.Names()[i]
+	if _, err := tune([]string{typedapi.HostedPrefix + unported}); err == nil || !strings.Contains(err.Error(), unported+" is no ported check") {
+		t.Fatalf("native:%s: %v", unported, err)
 	}
 }
 
