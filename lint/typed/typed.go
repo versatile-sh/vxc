@@ -76,9 +76,17 @@ type Options struct {
 	NoTests        bool
 	SkipOnIllTyped bool
 	Timed          bool
+	Roots          RootSink
 
 	goMod   string
 	overlay map[string]string
+}
+
+// RootSink hears about a run's roots: Planned with every root ID before any check, then Done per root once its findings
+// are final, failed when it or an analyzer failed; a load or cgo error or a memoised run may skip either.
+type RootSink interface {
+	Planned(ids []string)
+	Done(id string, findings []port.Finding, failed bool)
 }
 
 // Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
@@ -156,6 +164,15 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
 	defer g.stopBackgroundExport()
+	if opts.Roots != nil {
+		var ids []string
+		for _, n := range g.nodes {
+			if n.root {
+				ids = append(ids, n.pkg.ID)
+			}
+		}
+		opts.Roots.Planned(ids)
+	}
 	if errs := g.compileCgo(ctx); len(errs) > 0 {
 		return Result{Errors: errs, Broken: g.brokenIDs()}, nil
 	}
