@@ -101,7 +101,7 @@ func TestACodeNeutralEditReplaysTheResultOfTheSameLinkedTestBinary(t *testing.T)
 		t.Fatal(err)
 	}
 	step("the environment as it was", nil, 0, "ok  \texample.com/n/n\t(cached)")
-	step("a code-changing edit", map[string]string{"n/n.go": "package n\n\nconst Base = 7\n\nfunc F() int {\n\treturn Base + 1\n}\n"}, 0, "ok  \texample.com/n/n\t0.")
+	step("a code-changing edit", map[string]string{"n/n.go": "package n\n\nconst Base = 7\n\nfunc F() int {\n\treturn Base - 1\n}\n"}, 1, "FAIL\texample.com/n/n")
 }
 
 func TestResultCacheJSONAndUnsupportedFlags(t *testing.T) {

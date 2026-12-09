@@ -556,7 +556,7 @@ func promote(store resultcache.Results, from, to cache.Key) error {
 	}
 	r, err := store.Get(from, true)
 	if err != nil {
-		return nil
+		return err
 	}
 	return store.Put(to, ins, r)
 }
