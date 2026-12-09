@@ -1,7 +1,7 @@
 ---
 title: "Seleção"
 description: "Quais pacotes o vxtest seleciona para uma mudança, e por quê: uma classe por arquivo alterado, conservador na dúvida."
-status: coming-soon
+status: preview
 ---
 
 {/* i18n-meta:4fa1d406e207 */}
@@ -10,7 +10,7 @@ status: coming-soon
 
 O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão `origin/main`) e `HEAD`, ou desde `--since <rev>`, incluindo arquivos staged, não staged e não rastreados. Ele carrega o grafo de pacotes com o carregador do próprio vxc, sem `go list`, e seleciona todo pacote dono de um arquivo alterado mais todo pacote cujo binário de teste importa um deles: pelos próprios imports, pelos imports dos testes ou pelo pacote `_test` externo. Na dúvida, seleciona mais.
 
-{/* i18n-section:c11b7c169389 */}
+{/* i18n-section:6c695fd0108d */}
 
 ## Regras
 
@@ -30,6 +30,7 @@ Cada arquivo alterado recebe uma classe, mostrada por `--explain` e na saída JS
 | Qualquer arquivo que não seja `.go`, onde estiver | Também todo pacote com testes sem registro completo do que sua última execução leu: nenhuma execução com o cache de resultados ainda, outras flags, ou um binário de teste que pode iniciar um processo ou carregar um plugin e o fez na última execução | `unrecorded` |
 | Um arquivo apagado sob um pacote que embute arquivos | Esse pacote também | `embed` |
 | Qualquer outro arquivo fora de todos os pacotes: CI, configuração, docs, scripts | Só os testes acima por padrão; `--outside all` roda todos os pacotes | `outside` |
+| Um arquivo que `--ignore` casa | Nada | `ignored` |
 | Sem git, um `--since` desconhecido, sem base de merge (um clone raso), um módulo que não carrega | Todos os pacotes, com um aviso | — |
 
 `--ignore 'docs/**'` tira um caminho da mudança em qualquer lugar; pode ser repetido e é relativo à raiz do repositório. `-tags` depois de `--` também vale para o grafo de pacotes.
@@ -40,7 +41,7 @@ Cada arquivo alterado recebe uma classe, mostrada por `--explain` e na saída JS
 
 Um arquivo `.feature` citado numa lista `Paths: []string{...}` no estilo godog seleciona o pacote de teste que o lê, onde quer que o arquivo esteja. Cenários que rodam como subtestes ganham tempos próprios em [`vxtest stats`](/docs/guide/test-runner/stats).
 
-{/* i18n-section:a55581d56f34 */}
+{/* i18n-section:f8227221a0a0 */}
 
 ## Ler a seleção
 
@@ -49,7 +50,7 @@ vxtest --dry-run --explain         # each package and the file that selected it
 vxtest --dry-run --format json     # the same as JSON, every changed file with its class
 ```
 
-O objeto JSON tem `base`, `rev` e `result`: `all` (todos os pacotes selecionados), `why` (os arquivos que forçaram isso), `selected` (cada pacote com o arquivo `trigger` e a classe), `total` e `files` (cada arquivo alterado com a classe).
+O objeto JSON tem `base`, `rev`, `warning` (por que o vxtest recuou para todos os pacotes, quando recuou), `cost` (o tempo de execução registrado dos pacotes selecionados e de todos, com quantos têm registro) e `result`: `all` (todos os pacotes selecionados), `why` (os arquivos que forçaram isso), `selected` (cada pacote com o arquivo `trigger` e a classe), `exec` (os pacotes selecionados porque um teste roda um processo construído a partir de um fecho `main` alterado), `total` e `files` (cada arquivo alterado com a classe). Com `--granularity test` ele também tem `granular`: `whole` (os pacotes que rodam todos os testes, com o motivo), `tests` (os testes a rodar nos outros), `build` (os pacotes só compilados), `changed_decls` e, quando o estreitamento não foi aplicado, `skipped`.
 
 {/* i18n-section:a86403f0e12c */}
 

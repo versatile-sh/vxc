@@ -927,17 +927,17 @@
   "rows": [
    [
     "Linters",
-    "112, of which 68 need types",
+    "115, of which 68 need types",
     "7 analyzers (v0.3.1)",
-    "8 syntax rules (5 from go-lint, 3 from golangci-lint)",
-    "Syntax linters ported from golangci, each with a parity test"
+    "115: 57 native, 57 hosted and 1 partial, plus vxc's own syntax rules",
+    "More native ports, each compared with the original on its test data"
    ],
    [
     "Typed analysis",
     "Yes",
     "Yes, every package loaded with types",
-    "No",
-    "Typed tier"
+    "Yes: the Tier T engine type-checks packages, with a cache per package",
+    "Shipped"
    ],
    [
     "Config file",
@@ -957,8 +957,8 @@
     "`new-from-rev`, only new issues",
     "Yes",
     "`vlint changed`",
-    "No",
-    "Not scheduled"
+    "Yes, golangci-lint's four new-code flags",
+    "Shipped"
    ],
    [
     "`--fix` and formatters",
@@ -978,8 +978,8 @@
     "Cache",
     "Yes, per package",
     "Go build cache",
-    "No",
-    "Content-hash cache"
+    "Yes, per file by content and per typed package",
+    "Shipped"
    ],
    [
     "Plugins",
@@ -992,7 +992,7 @@
     "Editor integration",
     "Through a language server wrapper",
     "Not assessed",
-    "No",
+    "No language server; a JSON Schema for `.vxlint.yml`, and the CLI",
     "Daemon for editors"
    ],
    [
@@ -1213,14 +1213,14 @@
   {
    "id": "typecheck",
    "name": "Type checker (Tier T)",
-   "status": "probed",
-   "text": "Probes only: errcheck output identical to the standalone tool without compiling dependencies. The typed tier itself is planned; see the Roadmap."
+   "status": "inuse",
+   "text": "`vxlint -typed` type-checks packages with the Tier T engine and runs the typed analyzers on them, with a cache per package and one for dependencies."
   },
   {
    "id": "resolver",
    "name": "Resolver",
-   "status": "probed",
-   "text": "kit/load resolves modules and packages and lists what go list -deps -test lists, identical on five corpora; vxlint does not use it yet."
+   "status": "inuse",
+   "text": "kit/load resolves modules and packages and lists what go list -deps -test lists, identical on five corpora; the typed tier lists packages with it and falls back to go list for what it does not support (GOPATH mode, the all, std and cmd patterns)."
   },
   {
    "id": "transformer",
@@ -1243,18 +1243,18 @@
   },
   {
    "title": "Typed tier",
-   "status": "Planned",
-   "text": "Type-check packages without compiling every dependency: types for the roots from export data, or signature-only checking from source. The phases chart shows what this has to beat."
+   "status": "Shipped",
+   "text": "`vxlint -typed` runs typed analyzers (the go vet passes, staticcheck's checks and golangci-lint's typed linters) on packages the Tier T engine type-checks, with a cache per package and one for dependencies. With no config file, golangci-lint's default set runs this way. See `docs/configuration.md`."
   },
   {
    "title": "Content-hash cache",
-   "status": "Planned",
-   "text": "Key each file's findings by its content and the rule set, so an unchanged file costs a hash."
+   "status": "Shipped",
+   "text": "Each file's findings are keyed by the hash of its bytes, the vxlint binary and the file's effective configuration, so an unchanged file is replayed instead of parsed; the summary line counts them as `cached=N`. See Result cache in `docs/configuration.md`."
   },
   {
    "title": "Daemon for editors",
-   "status": "Planned",
-   "text": "Keep packages resident and recheck the edited one. The probe measures p50 1.9 ms and p90 25 ms on prometheus."
+   "status": "In progress",
+   "text": "`-daemon` (the same as `-typed-engine daemon`) keeps the typed engine and its cache in memory between runs, and `vxlint daemon -stop` stops it. No editor talks to it: vxlint has no language server, and editors run the CLI."
   },
   {
    "title": "Config, nolint and SARIF",
@@ -1263,8 +1263,8 @@
   },
   {
    "title": "Port golangci syntax linters",
-   "status": "Planned",
-   "text": "One at a time, each with a parity test that compares findings with the original on real modules."
+   "status": "In progress",
+   "text": "golangci-lint's linters run in vxlint under their own names, hosted or as native ports that a differential oracle compares with the original on its test data."
   },
   {
    "title": "vxfmt",
@@ -1273,8 +1273,8 @@
   },
   {
    "title": "vxtest",
-   "status": "Shipped",
-   "text": "Runs only the tests your change affects, without missing a failure: selection by the import graph against a base revision, a result cache keyed by source, 0 missed failures in the replay of etcd and prometheus. Measured in results.md."
+   "status": "Preview",
+   "text": "Runs only the tests your change affects: selection by the import graph against a base revision, a result cache keyed by source, 0 missed failures in the replay of etcd and prometheus. Its flags and output can change between releases."
   }
  ],
  "method": {
@@ -1618,7 +1618,7 @@
  "market": {
   "vxlint": {
    "title": "vxlint: the Go linter market",
-   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/peers.md, oxc.md, github-sweep.md, tool-inventory.md, market-orgs.md",
+   "notes": "the vxc team's desk research, not published",
    "accessed": "2026-11-21/22",
    "landscape": [
     {
@@ -1714,7 +1714,7 @@
     {
      "who": "Google",
      "uses": "Tricorder at code review (100+ analyzers, sharded, incremental); IDE budget under 1 s, ideally under 100 ms; Go internals not published.",
-     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+     "source": "the vxc team's desk research, not published"
     },
     {
      "who": "Uber",
@@ -1729,17 +1729,17 @@
     {
      "who": "CockroachDB",
      "uses": "Bazel nogo with 23 custom analyzers instead of golangci-lint.",
-     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+     "source": "the vxc team's desk research, not published"
     },
     {
      "who": "Tailscale",
      "uses": "5 golangci linters plus staticcheck sharded across 7 CI cells; comment: loading packages with a cold cache takes a while.",
-     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+     "source": "the vxc team's desk research, not published"
     },
     {
      "who": "Grafana, Docker, Istio, Cloudflare, Datadog, HashiCorp",
      "uses": "golangci-lint with 1 to 43 linters, timeouts of 5 to 30 min, only-new-issues baselines.",
-     "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/market-orgs.md"
+     "source": "the vxc team's desk research, not published"
     }
    ],
    "borrow": [
@@ -1880,7 +1880,7 @@
   },
   "vxfmt": {
    "title": "vxfmt: the Go formatter market",
-   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/vxfmt-market.md",
+   "notes": "the vxc team's desk research, not published",
    "accessed": "2026-11-22",
    "landscape": [
     {
@@ -2190,7 +2190,7 @@
   },
   "vxtest": {
    "title": "vxtest: the fast Go test runner market",
-   "notes": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/vxtest-market.md, gvtest-scout.md, gvtest-selection.md",
+   "notes": "the vxc team's desk research, not published",
    "accessed": "2026-11-22",
    "landscape": [
     {
@@ -2507,7 +2507,7 @@
   }
  },
  "fmtPeers": {
-  "source": "versatile-sh/research-harness, branch research/go-versatile-lint, studies/go-versatile-lint/notes/gvfmt-scout.md and gvfmt-scout-data/ (results.tsv, history.jsonl)",
+  "source": "the vxc team's peer measurements, not published",
   "measured": "2026-11-22",
   "machine": "AMD Ryzen 7 5700X, 48 GB RAM, Linux; 4 cores (taskset 0-3, GOMAXPROCS=4), nice 19, memory capped at 8 GB; one warm-up then five warm runs; cold runs with GOCACHE, the golangci-lint cache and XDG_CACHE_HOME deleted",
   "versions": "Go 1.27.3 (gofmt) · gofumpt v0.12.0 · goimports (x/tools v0.53.0) · gci v0.14.0 · golines v0.13.0 · golangci-lint 2.15.0",
@@ -3450,7 +3450,7 @@
    }
   ],
   "profile": {
-   "unbacked": "a CPU profile of the research-harness gvfmt-scout, not kept as a record; re-measure",
+   "unbacked": "a CPU profile of the formatter peer measurements, not kept as a record; re-measure",
    "tool": "goimports",
    "corpus": "prometheus",
    "wall_s": 3.05,

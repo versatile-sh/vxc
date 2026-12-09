@@ -19,20 +19,5 @@
     ["sponsors", "project", "Sponsored ", "by", "../mascot/vx-platypus-hat-08.png"],
     ["license", "project", "", "License", "../mascot/vx-platypus-hat-09.png"]
   ],
-  "diagrams": [
-    {
-      "slug": "flow",
-      "kind": "pipeline",
-      "why": "A lint run is a pipeline: files are found, parsed once in parallel, checked by every rule and reported in a fixed order; typed work happens only on demand.",
-      "label": "How a lint run flows. The walker lists the Go files the go tool would build, skipping nested modules and honouring build constraints. A pool of workers parses each file once and runs every syntax rule on it. Typed rules, when enabled, check packages against dependencies kept in memory. The reporter sorts every finding by file, line and column.",
-      "gap": 64,
-      "cards": [
-        {"title": "walk", "sub": "source", "rows": ["go list files", "no nested mods", ["build tags", "muted"]]},
-        {"title": "parse", "sub": "service", "rows": ["parse once", "worker pool", ["4 cores", "accent"]]},
-        {"title": "rules", "sub": "port.SyntaxRule", "rows": ["syntax: per file", "typed: resident", ["types on demand", "accent"]]},
-        {"title": "report", "sub": "sorted", "rows": ["file, line, col", "any schedule"]}
-      ],
-      "arrows": [{"label": ""}, {"label": ""}, {"label": "out", "accent": true}]
-    }
-  ]
+  "diagramsWhy": "The architecture diagram is a blueprint of components and data flow, built from architecture.json by build-architecture.mjs (kind: map, shipped as diagram-architecture-dark.svg and diagram-architecture-light.svg)."
 }

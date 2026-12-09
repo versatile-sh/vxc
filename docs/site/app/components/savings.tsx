@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 import { defaultTeam, project, type Measured, type Savings, type SavingStep, type Team } from '@/lib/race-model';
 import { repoUrl } from '@/lib/shared';
-import { times } from './hero-race';
+import { RunLink, times } from './hero-race';
 
 type Field = keyof Team;
 
@@ -13,8 +13,6 @@ type Copy = {
   step: Record<SavingStep['id'], string>;
   scenario: string;
   perRun: (peer: string, ours: string, saved: string) => string;
-  measuring: string;
-  remeasuring: string;
   records: string;
   results: string;
   out: { ciMinutes: string; usd: string; waitHours: string; cpuHours: string; kwh: string };
@@ -31,8 +29,6 @@ const copy: Record<Lang, Copy> = {
     step: { lint: 'Lint', test: 'Test', fmt: 'Format check' },
     scenario: 'Scenario',
     perRun: (peer, ours, saved) => `${peer} → ${ours} per run, ${saved} saved`,
-    measuring: 'measuring',
-    remeasuring: 're-measuring on the current binary',
     records: 'records',
     results: 'Saved per month',
     out: { ciMinutes: 'CI runner minutes', usd: 'USD of runner time', waitHours: 'Hours engineers wait on CI', cpuHours: 'CPU-hours', kwh: 'kWh of CPU energy' },
@@ -48,8 +44,6 @@ const copy: Record<Lang, Copy> = {
     step: { lint: 'Lint', test: 'Testes', fmt: 'Checagem de formato' },
     scenario: 'Cenário',
     perRun: (peer, ours, saved) => `${peer} → ${ours} por execução, ${saved} economizados`,
-    measuring: 'medindo',
-    remeasuring: 'remedindo no binário atual',
     records: 'registros',
     results: 'Economia por mês',
     out: { ciMinutes: 'Minutos de runner de CI', usd: 'USD de tempo de runner', waitHours: 'Horas de engenheiros esperando o CI', cpuHours: 'Horas de CPU', kwh: 'kWh de energia de CPU' },
@@ -81,13 +75,14 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
     const start: Team = { ...defaultTeam, usdPerMinute: data.usdPerMinute };
     return Object.fromEntries(fields.map((f) => [f.id, String(start[f.id])])) as Record<Field, string>;
   });
-  const [picked, setPicked] = useState<Record<string, string>>(() => Object.fromEntries(data.steps.map((s) => [s.id, s.options[0]?.id ?? ''])));
+  const steps = data.steps.filter((s) => s.options.length);
+  const [picked, setPicked] = useState<Record<string, string>>(() => Object.fromEntries(steps.map((s) => [s.id, s.options[0]!.id])));
   const value = (f: Field) => {
     const v = Number(raw[f]);
     return Number.isFinite(v) && v >= 0 ? v : 0;
   };
   const team = Object.fromEntries(fields.map((f) => [f.id, value(f.id)])) as Team;
-  const chosen = data.steps.flatMap((s) => {
+  const chosen = steps.flatMap((s) => {
     const o = s.options.find((x) => x.id === picked[s.id]) ?? s.options[0];
     return o ? [{ step: s, option: o }] : [];
   });
@@ -137,14 +132,14 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
               </div>
             ))}
           </dl>
-          <p className="savings-note">{chosen.length ? t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns)) : t.remeasuring}</p>
+          <p className="savings-note">{t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns))}</p>
         </section>
         <section className="savings-steps" aria-labelledby={`${uid}-steps`}>
           <h3 id={`${uid}-steps`} className="savings-title">
             {t.steps}
           </h3>
           <ul>
-            {data.steps.map((s) => {
+            {steps.map((s) => {
               const o = s.options.find((x) => x.id === picked[s.id]) ?? s.options[0];
               return (
                 <li key={s.id} className="savings-step">
@@ -171,12 +166,17 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
                       </label>
                       <p className="savings-run">{t.perRun(secs(lang, o.measured.peer.s), secs(lang, o.measured.ours.s), secs(lang, saved(o.measured)))}</p>
                       <p className="savings-ids">
-                        {o.cpu} · <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.records}</a> <code>{`${o.measured.ours.id} ${o.measured.peer.id}`}</code>
+                        {o.cpu} ·{' '}
+                        {o.measured.source ? (
+                          <RunLink source={o.measured.source} lang={lang} />
+                        ) : (
+                          <>
+                            <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.records}</a> <code>{`${o.measured.ours.id} ${o.measured.peer.id}`}</code>
+                          </>
+                        )}
                       </p>
                     </>
-                  ) : (
-                    <p className="savings-run">{s.remeasuring ? t.remeasuring : t.measuring}</p>
-                  )}
+                  ) : null}
                 </li>
               );
             })}

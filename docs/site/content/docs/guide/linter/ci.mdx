@@ -1,15 +1,14 @@
 ---
 title: "CI and other setup"
-description: "Run vxlint in GitHub Actions with the vxc action, in GitLab CI and in git hooks, with -full-parse, annotations or SARIF."
+description: "Run vxlint in GitHub Actions with the vxc action, in GitLab CI and in git hooks, with annotations or SARIF."
 status: available
 ---
 
 A CI job installs a pinned release, runs it, and fails on any exit status other than 0. The syntax rules read source only; the typed analyzers also need a `go` command and the module's dependencies, as `go vet` does.
 
-## Two rules for every CI job
+## One rule for every CI job
 
-- Pass `-full-parse`, or set `full-parse: true` in `.vxlint.yml`. Without it, vxlint skips function bodies that no rule reads, and a syntax error inside one passes the lint step.
-- Fail on the exit status: 0 clean, 1 `error` findings, 2 a failure such as a bad `.vxlint.yml` or an unreadable file, and 3, 4, 5 and 7 the statuses golangci-lint 2.15.0 gives (a bad `.golangci.yml`, a timeout, no Go file to lint, a package that does not load). Do not parse the totals line: its `errors=` counts load failures, not findings. [Exit codes](/docs/guide/linter/exit-codes).
+Fail on the exit status: 0 clean, 1 `error` findings, 2 a failure such as a bad `.vxlint.yml` or an unreadable file, and 3, 4, 5 and 7 the statuses golangci-lint 2.15.0 gives (a bad `.golangci.yml`, a timeout, no Go file to lint, a package that does not load). Do not parse the totals line: its `errors=` counts load failures, not findings. A syntax error inside a function body is reported with or without `-full-parse`. [Exit codes](/docs/guide/linter/exit-codes).
 
 ## Install in CI
 
@@ -71,12 +70,11 @@ Without the action, the same job with `go install`:
 ```text
 $ vxlint -config recommended.yml -format github .
 ::warning file=internal/quiet/quiet.go,line=35,col=11,title=clock-seam::time.Now: read time through the injected clock port
-::warning file=internal/quiet/quiet.go,line=35,col=17,title=nolint-unused::directive `//nolint:env-root` is unused for linter "env-root"
 ::error file=internal/store/store.go,line=17,col=1,title=no-init::don't use `init` function
 ::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
 ::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
 ::warning file=internal/store/store.go,line=31,col=6,title=doc-comment::exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=6 errors=0 warnings=3
+files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
 ```
 
 vxlint does not detect GitHub Actions: without `-format github` it prints plain text. Pin each action to a commit SHA in your own workflow.
@@ -132,7 +130,7 @@ pre-commit:
 ```text
 internal/store/store.go:31:6: exported Save has no doc comment
 internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0
+files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 
 exit status 1
 ```

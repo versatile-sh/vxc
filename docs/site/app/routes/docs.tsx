@@ -5,13 +5,18 @@ import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { docs, source, type Status } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
 import { DocsHeader } from '@/components/site-header';
+import { SiteFooter } from '@/components/site-footer';
 import { langOf, prefix } from '@/lib/i18n';
-import { docsTree } from '@/lib/sections';
+import { docsTree, markPreview } from '@/lib/sections';
+import { previewTools } from '../../src/visibility';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { useMDXComponents } from '@/components/mdx';
 import { BenchContext } from '@/components/tool-benchmarks';
 import { GridContext } from '@/components/bench-grid';
+import { AcceptanceContext } from '@/components/acceptance-board';
+import { readAcceptance } from '@/lib/acceptance';
+import type { Acceptance } from '@/lib/acceptance-model';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildBench } from '@/lib/bench';
@@ -48,7 +53,8 @@ export function loader({ params }: Route.LoaderArgs) {
   const text = readFileSync(join(process.cwd(), 'content/docs', data.path), 'utf8');
   const grid = text.includes('<BenchGrid');
   const bench = grid || text.includes('<ToolBenchmarks') || text.includes('<UseCases') ? buildBench(undefined, data.lang) : null;
-  return { ...data, bench, grid: bench && grid ? loadGrid(bench) : null };
+  const acceptance = text.includes('<Acceptance') ? readAcceptance() : null;
+  return { ...data, bench, grid: bench && grid ? loadGrid(bench) : null, acceptance };
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -73,7 +79,7 @@ function usePreloadPages(lang: string) {
   }, [lang]);
 }
 
-function Content({ path, status, lang, bench, grid }: { path: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null; grid: Grid | null }) {
+function Content({ path, status, lang, bench, grid, acceptance }: { path: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null; grid: Grid | null; acceptance: Acceptance | null }) {
   const page = docs.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
@@ -84,11 +90,19 @@ function Content({ path, status, lang, bench, grid }: { path: string; status: St
     <DocsPage toc={toc} full={page.full}>
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
+      {status === 'preview' ? (
+        <p className="page-status">
+          <span className="status-badge">{ui[lang].status.preview}</span>
+          {ui[lang].preview}
+        </p>
+      ) : null}
       <BenchContext value={bench ? { bench, lang } : null}>
         <GridContext value={bench && grid ? { grid, bench, lang } : null}>
-          <DocsBody>
-            <Mdx components={useMDXComponents()} />
-          </DocsBody>
+          <AcceptanceContext value={acceptance ? { data: acceptance, lang } : null}>
+            <DocsBody>
+              <Mdx components={useMDXComponents()} />
+            </DocsBody>
+          </AcceptanceContext>
         </GridContext>
       </BenchContext>
     </DocsPage>
@@ -96,14 +110,17 @@ function Content({ path, status, lang, bench, grid }: { path: string; status: St
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { path, lang, status, url, bench, grid } = loaderData;
-  const pageTree = useMemo(() => docsTree(source.getPageTree(lang), prefix(lang), ui[lang].sidebar), [lang]);
+  const { path, lang, status, url, bench, grid, acceptance } = loaderData;
+  const pageTree = useMemo(() => markPreview(docsTree(source.getPageTree(lang), prefix(lang), ui[lang].sidebar), previewTools, ui[lang].status.preview), [lang]);
   const base = baseOptions(lang);
   usePreloadPages(lang);
 
   return (
-    <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
-      <Content path={path} status={status} lang={lang} bench={bench} grid={grid} />
-    </DocsLayout>
+    <>
+      <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
+        <Content path={path} status={status} lang={lang} bench={bench} grid={grid} acceptance={acceptance} />
+      </DocsLayout>
+      <SiteFooter lang={lang} />
+    </>
   );
 }

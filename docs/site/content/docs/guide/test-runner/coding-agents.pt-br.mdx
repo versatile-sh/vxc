@@ -1,14 +1,14 @@
 ---
 title: "Agentes de código"
 description: "Como um agente de código com IA deve rodar o vxtest: rodar só os testes que a mudança afeta, ler o porquê e interpretar o resultado."
-status: coming-soon
+status: preview
 ---
 
 {/* i18n-meta:0d1ba226814c */}
 
-{/* i18n-section:556df45245f5 */}
+{/* i18n-section:e4b5a4edb5da */}
 
-Um agente que roda a suíte inteira depois de cada edição espera por pacotes que a mudança não alcança. O vxtest roda os pacotes que a mudança pode afetar, então o agente recebe a mesma resposta mais cedo.
+Um agente que roda a suíte inteira depois de cada edição também roda pacotes que a mudança não alcança. O vxtest roda os pacotes que a mudança pode afetar, com o motivo de cada um, e mantém a saída e o código de saída do `go test`.
 
 {/* i18n-section:100544e9c39f */}
 
@@ -43,7 +43,7 @@ O resumo da seleção e a linha de fases vão para a saída de erro, então a sa
 
 `all: true` significa que todos os pacotes rodam, e `why` cita os arquivos que forçaram isso: uma mudança no `go.mod`, nenhuma base de merge, um arquivo fora de qualquer pacote. As classes estão em [Seleção](/docs/guide/test-runner/selection#regras).
 
-{/* i18n-section:b96d84b32a5a */}
+{/* i18n-section:f989447c38bd */}
 
 ## O código de saída
 
@@ -51,7 +51,7 @@ O resumo da seleção e a linha de fases vão para a saída de erro, então a sa
 |---|---|---|
 | 0 | Nada selecionado, ou todos os testes selecionados passaram | Pronto |
 | 1 | Um teste ou um build falhou | Ler o teste que falhou na saída do `go test`, corrigir, rodar de novo |
-| 2 | Uma flag inválida do vxtest | Corrigir o comando |
+| 2 | Uma flag inválida do vxtest, um arquivo de configuração inválido ou outro erro de preparação | Corrigir o comando ou o arquivo |
 
 {/* i18n-section:45ba172bd8e4 */}
 
