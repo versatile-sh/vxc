@@ -192,7 +192,7 @@ func TestParallelFast(t *testing.T) {
 }
 `
 
-var goTestTimes = regexp.MustCompile(`\(\d+\.\d+s\)|\t\d+\.\d+s\n`)
+var goTestTimes = regexp.MustCompile(`\(\d+\.\d+s\)|\t\d+\.\d+s\b`)
 
 func TestFailingTextOutputMatchesGoTestByteForByte(t *testing.T) {
 	dir := repo(t)
