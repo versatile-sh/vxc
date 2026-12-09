@@ -135,13 +135,6 @@ func (c *coverScan) suffix() string {
 	return "\tcoverage: " + c.found
 }
 
-func coverSuffix(rf goFlags, c *coverScan) string {
-	if !rf.cover {
-		return ""
-	}
-	return c.suffix()
-}
-
 func coverageOf(stream []byte) string {
 	var c coverScan
 	for _, e := range events(stream) {

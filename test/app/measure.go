@@ -1,7 +1,6 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"strings"
 	"syscall"
 	"time"
 
@@ -131,6 +129,10 @@ func (m measured) profile() string {
 	return ""
 }
 
+func (m measured) keepsBinary() bool {
+	return slices.ContainsFunc(m.profiles, func(p string) bool { return p != "trace" })
+}
+
 func (m measured) runArgs(pkg string) []string {
 	var out []string
 	if m.outputdirSet || m.profile() != "" {
@@ -180,57 +182,15 @@ func keepBinary(bin, dst string) error {
 	return os.WriteFile(dst, b, 0o755)
 }
 
-var (
-	noFuzzTestsWarning = []byte("\ntesting: warning: no fuzz tests to fuzz\n")
-	tooManyFuzzWarning = []byte("\ntesting: warning: -fuzz matches more than one fuzz test, won't fuzz\n")
-	runMarkers         = [][]byte{noTestsWarning, noFuzzTestsWarning, tooManyFuzzWarning}
-	runNotes           = []string{" [no tests to run]", " [no fuzz tests to fuzz]", "[-fuzz matches more than one fuzz test, won't fuzz]"}
-)
-
-type marks struct {
-	w    io.Writer
-	n    int64
-	last byte
-	win  []byte
-	seen [3]bool
-}
-
-func (m *marks) Write(b []byte) (int, error) {
-	if len(b) > 0 {
-		m.n += int64(len(b))
-		m.last = b[len(b)-1]
-		m.win = append(m.win, b...)
-		for i, mk := range runMarkers {
-			m.seen[i] = m.seen[i] || bytes.Contains(m.win, mk)
-		}
-		if keep := len(tooManyFuzzWarning) - 1; len(m.win) > keep {
-			m.win = append(m.win[:0], m.win[len(m.win)-keep:]...)
-		}
-	}
-	return m.w.Write(b)
-}
-
-func (m *marks) note() string {
-	note := ""
-	for i, seen := range m.seen {
-		if seen {
-			note = runNotes[i]
-		}
-	}
-	return note
-}
-
 func rawRun(ctx context.Context, p *load.Package, bin string, rf goFlags, w io.Writer) outcome {
 	args := slices.DeleteFunc(slices.Clone(rf.test), func(a string) bool { return a == "-test.v=test2json" })
 	coverArgs, coverEnv, profile := rf.coverRun(bin)
 	args = slices.Concat(args, rf.runArgs(p.ImportPath), coverArgs)
-	cov := &coverScan{}
-	mk := &marks{w: io.MultiWriter(w, cov), win: []byte("\n")}
 	var start time.Time
 	var err error
 	for {
 		cmd := exec.CommandContext(ctx, bin, args...)
-		cmd.Dir, cmd.Stdout, cmd.Stderr = p.Dir, mk, mk
+		cmd.Dir, cmd.Stdout, cmd.Stderr = p.Dir, w, w
 		cmd.Env = commandEnv(rf.env, coverEnv)
 		start = time.Now()
 		if err = plainRun(cmd); !errors.Is(err, syscall.ETXTBSY) {
@@ -238,21 +198,8 @@ func rawRun(ctx context.Context, p *load.Package, bin string, rf goFlags, w io.W
 		}
 	}
 	elapsed := fmt.Sprintf("%.3fs", time.Since(start).Seconds())
-	var b strings.Builder
 	if err == nil {
-		if mk.n > 0 && mk.last != '\n' {
-			b.WriteString("\n")
-		}
-		fmt.Fprintf(&b, "ok  \t%s\t%s%s%s", p.ImportPath, elapsed, coverSuffix(rf, cov), mk.note())
-		return outcome{summary: b.String(), profile: readProfile(profile)}
+		return outcome{summary: fmt.Sprintf("ok  \t%s\t%s", p.ImportPath, elapsed), profile: readProfile(profile)}
 	}
-	var exit *exec.ExitError
-	switch {
-	case !errors.As(err, &exit) || !exit.Exited() || mk.n == 0:
-		fmt.Fprintf(&b, "%s\n", err)
-	case mk.last != '\n':
-		b.WriteString("\n")
-	}
-	fmt.Fprintf(&b, "FAIL\t%s\t%s", p.ImportPath, elapsed)
-	return outcome{summary: b.String(), failed: true, profile: readProfile(profile)}
+	return outcome{summary: fmt.Sprintf("%s\nFAIL\t%s\t%s", err, p.ImportPath, elapsed), failed: true, profile: readProfile(profile)}
 }

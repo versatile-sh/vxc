@@ -2,6 +2,10 @@ package app
 
 import (
 	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"testing"
 
@@ -78,21 +82,46 @@ func TestCheckRefusesWhatGoTestRefuses(t *testing.T) {
 	}
 }
 
-func TestMarksNoteTheLastRunWarningAcrossWrites(t *testing.T) {
-	cases := map[string][]string{
-		"":                         {"PASS\n"},
-		" [no tests to run]":       {"testing: warning: no tests ", "to run\nPASS\n"},
-		" [no fuzz tests to fuzz]": {"x\ntesting: warning: no fuzz tests to fuzz\n"},
-		"[-fuzz matches more than one fuzz test, won't fuzz]": {"testing: warning: -fuzz matches more than one fuzz test, won't fuzz\n"},
+func TestAStreamedRunEndsWithTheLineGoTestPrintsForAStreamedRun(t *testing.T) {
+	cases := []struct {
+		out  string
+		code int
+		want string
+	}{
+		{"testing: warning: no fuzz tests to fuzz\nPASS\n", 0, `^ok  \tm/p\t[0-9]+\.[0-9]{3}s$`},
+		{"testing: warning: no tests to run\nPASS\n", 0, `^ok  \tm/p\t[0-9]+\.[0-9]{3}s$`},
+		{"testing: warning: -fuzz matches more than one fuzz test, won't fuzz\nPASS\n", 0, `^ok  \tm/p\t[0-9]+\.[0-9]{3}s$`},
+		{"coverage: 50.0% of statements\nPASS", 0, `^ok  \tm/p\t[0-9]+\.[0-9]{3}s$`},
+		{"--- FAIL: BenchmarkA\nFAIL\n", 1, `^exit status 1\nFAIL\tm/p\t[0-9]+\.[0-9]{3}s$`},
+		{"FAIL", 1, `^exit status 1\nFAIL\tm/p\t[0-9]+\.[0-9]{3}s$`},
 	}
-	for want, writes := range cases {
-		var out bytes.Buffer
-		m := &marks{w: &out, win: []byte("\n")}
-		for _, w := range writes {
-			_, _ = m.Write([]byte(w))
+	for _, c := range cases {
+		dir := t.TempDir()
+		bin, printed := filepath.Join(dir, "p.test"), filepath.Join(dir, "printed")
+		script := fmt.Sprintf("#!/bin/sh\ncat '%s'\nexit %d\n", printed, c.code)
+		if err := os.WriteFile(printed, []byte(c.out), 0o600); err != nil {
+			t.Fatal(err)
 		}
-		if m.note() != want {
-			t.Errorf("%q: note %q, want %q", writes, m.note(), want)
+		if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+			t.Fatal(err)
 		}
+		g := parseGoFlags([]string{"-cover", "-bench=."})
+		var w bytes.Buffer
+		r := rawRun(t.Context(), &load.Package{ImportPath: "m/p", Dir: dir}, bin, g, &w)
+		if !regexp.MustCompile(c.want).MatchString(r.summary) || r.failed != (c.code != 0) || w.String() != c.out {
+			t.Errorf("%q exit %d: summary %q failed %v output %q", c.out, c.code, r.summary, r.failed, w.String())
+		}
+	}
+}
+
+func TestOnlyTheProfilesGoTestKeepsTheBinaryForKeepIt(t *testing.T) {
+	cases := map[string]bool{"-trace=t.out": false, "-cpuprofile=c.out": true, "-memprofile=m.out": true, "-blockprofile=b.out": true, "-mutexprofile=m.out": true, "-run=A": false}
+	for flag, want := range cases {
+		if got := parseGoFlags([]string{flag}).keepsBinary(); got != want {
+			t.Errorf("%s: keeps the binary %v, want %v", flag, got, want)
+		}
+	}
+	if !parseGoFlags([]string{"-trace=t.out", "-cpuprofile=c.out"}).keepsBinary() {
+		t.Error("-trace with -cpuprofile: the binary is not kept")
 	}
 }

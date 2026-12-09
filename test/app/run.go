@@ -465,7 +465,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 			done(p, o.vetting.outcome(p.ImportPath, blocks, rf.json, stderr))
 			return
 		}
-		if rf.profile() != "" {
+		if rf.keepsBinary() {
 			if err := keepBinary(bin[i], filepath.Join(rf.workDir, execName(p.ImportPath)+".test")); err != nil {
 				fmt.Fprintln(stderr, "vxtest:", err)
 			}
