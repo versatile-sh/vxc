@@ -1,0 +1,36 @@
+name: diag
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  tests:
+    if: github.event.label.name == 'diag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [head, base]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.side == 'head' && github.event.pull_request.head.sha || github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: diag
+      - name: identity test
+        if: matrix.side == 'head'
+        run: mise exec -- sh -c 'cd test && go test -count=1 -v -run Spawner ./app 2>&1 | grep -E "^(=== RUN|\s*--- |PASS|FAIL|ok|panic)|cached by" | tee -a "$GITHUB_STEP_SUMMARY"'
+      - name: whole test/app
+        run: mise exec -- sh -c 'cd test && go test -count=1 -v ./app 2>&1 | grep -E "^\s*--- (FAIL|PASS|SKIP)" | sed -E "s/ \([0-9.]+s\)//" | sort -u > "$RUNNER_TEMP/all.txt"; echo "### ${{ matrix.side }}" >> "$GITHUB_STEP_SUMMARY"; grep -c PASS "$RUNNER_TEMP/all.txt" >> "$GITHUB_STEP_SUMMARY"; grep -E "FAIL" "$RUNNER_TEMP/all.txt" | sed "s/^/DIAG-${{ matrix.side }} /"; true'
