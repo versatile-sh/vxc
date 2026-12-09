@@ -51,7 +51,7 @@ func TestTheNativeBuildRunsNoMoreCompilesAtOnceThanItsGate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	left, why, _ := nativeBuild(t.Context(), t.TempDir(), pkgs, build.Instrument{}, false, nativeRun{gate: make(chan struct{}, 1)})
+	left, why, _ := nativeBuild(t.Context(), t.TempDir(), pkgs, build.Instrument{Fuzz: true}, false, nativeRun{gate: make(chan struct{}, 1)})
 	if len(left) != len(pkgs) || len(why) != len(pkgs) {
 		t.Fatalf("%d packages left to go test -c with %d reasons, want all %d (the fake compile fails)", len(left), len(why), len(pkgs))
 	}
