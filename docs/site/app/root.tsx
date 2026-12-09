@@ -4,9 +4,8 @@ import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import type { Route } from './+types/root';
 import './app.css';
-import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
-import serifLatin from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
-import serifLatinItalic from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
+import displayLatin from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
+import bodyLatin from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?url';
 import SearchDialog from '@/components/search';
 import { searchHotKey } from '@/components/hotkey';
 import NotFound from './routes/not-found';
@@ -18,7 +17,7 @@ export const links: Route.LinksFunction = () => [
   { rel: 'icon', href: '/icon-32.png', type: 'image/png', sizes: '32x32' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
   { rel: 'manifest', href: '/site.webmanifest' },
-  ...[geistLatin, serifLatin, serifLatinItalic].map((href) => ({
+  ...[displayLatin, bodyLatin].map((href) => ({
     rel: 'preload',
     href,
     as: 'font',

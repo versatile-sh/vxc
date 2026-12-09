@@ -7,7 +7,7 @@ const root = join(import.meta.dir, "..");
 test("the notice covers every production package that ships a licence file", () => {
   const text = thirdPartyLicences(root);
   const names = productionPackages(root).map((p) => p.name);
-  for (const name of ["react", "react-router", "zod", "lenis", "@fontsource-variable/geist", "@fontsource/instrument-serif"]) {
+  for (const name of ["react", "react-router", "zod", "lenis", "@fontsource/space-grotesk", "@fontsource/noto-sans"]) {
     expect(names).toContain(name);
     expect(text).toContain(`${name} `);
   }
@@ -16,7 +16,7 @@ test("the notice covers every production package that ships a licence file", () 
 test("the notice carries the Open Font License text of the served fonts", () => {
   const text = thirdPartyLicences(root);
   expect(text).toContain("SIL OPEN FONT LICENSE Version 1.1");
-  for (const font of ["@fontsource-variable/geist", "@fontsource-variable/jetbrains-mono", "@fontsource/instrument-serif"]) {
+  for (const font of ["@fontsource/space-grotesk", "@fontsource/noto-sans", "@fontsource-variable/jetbrains-mono"]) {
     expect(text).toContain(font);
   }
 });

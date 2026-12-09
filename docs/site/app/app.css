@@ -4,8 +4,8 @@
 @import './fonts.css';
 
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-sans: 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --ease-glide: cubic-bezier(0.45, 0, 0.15, 1);
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -344,10 +344,10 @@ button[data-theme-toggle] > * {
 
 #nd-page h1 {
   font-family: var(--font-serif);
-  font-weight: 400;
+  font-weight: 700;
   font-size: clamp(2.5rem, 5vw, 3.5rem);
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
   text-wrap: balance;
   padding-bottom: 0.08em;
 }
@@ -379,10 +379,10 @@ button[data-theme-toggle] > * {
   margin-top: 3.5rem;
   margin-bottom: 0.9rem;
   font-family: var(--font-serif);
-  font-weight: 400;
+  font-weight: 700;
   font-size: 2.125rem;
   line-height: 1.05;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.035em;
 }
 #nd-page .prose > h3 {
   margin-top: 2rem;
@@ -594,9 +594,9 @@ div:has(> a > .repo-link) > a {
   display: flex;
   flex-direction: column;
   font-family: var(--font-serif);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 0.98;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
   color: var(--color-fd-foreground);
 }
 .display {
@@ -4416,4 +4416,30 @@ table.sr-only {
 }
 .family-list span {
   color: var(--color-fd-muted-foreground);
+}
+:root {
+  --radius-bubble: 1.25rem;
+  --radius-tail: 0.3rem;
+  --radius-word: 0.9em;
+  --radius-word-tail: 0.2em;
+}
+.kit-tile,
+.family-list a,
+.faq details,
+.corpora a {
+  border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bubble) var(--radius-tail);
+}
+.button,
+.spotlight-badge,
+.status-badge {
+  border-radius: var(--radius-word) var(--radius-word) var(--radius-word) var(--radius-word-tail);
+}
+.family-list strong {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.kit-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
