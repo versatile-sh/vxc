@@ -4,12 +4,9 @@
 depguard rules.*.list-mode=original dead in the peer: depguard v2.2.1 settings.go:47-51 maps the empty list mode and original to the same listModeOriginal, and settings.go:144-146 reads only that mode for both, so the key changes no output for any input (golangci-lint v2.15.0 passes it through unchanged: pkg/golinters/depguard/depguard.go:24, pkg/config/linters_settings.go:403)
 gci no-inline-comments dead in the peer: gci v0.13.7, which golangci-lint 2.15.0 embeds, stores the key and never reads it
 gci no-prefix-comments dead in the peer: gci v0.13.7, which golangci-lint 2.15.0 embeds, stores the key and never reads it
-gci sections[]=standard no fixture changes golangci-lint's output
 nolintlint allow-no-explanation[]=nolintlint no fixture can show it: a directive that names nolintlint silences nolintlint's own missing-explanation issue on its line, allowed or not
 promlinter disabled-linters[]=UnitAbbreviations dead in the peer: promlinter v0.3.0 files that check under the name lintUnitAbbreviations, so UnitAbbreviations, the only spelling the schema accepts, disables nothing
 protogetter skip-any-generated dead in the peer: protogetter v1.0.1's NewAnalyzer registers skip-any-generated as a flag with BoolVar, which resets Config.SkipAnyGenerated to false after golangci-lint 2.15.0 sets it, so the generated file is reported even with exclusions.generated: disable (the case-skip-any-generated-with-generated-disabled recording)
-tagliatelle case.extended-rules.*.extra-initialisms no fixture of this repository changes the peer's output for it yet: https://github.com/versatile-sh/vxc/issues/9
-tagliatelle case.overrides[].extended-rules.*.extra-initialisms no fixture of this repository changes the peer's output for it yet: https://github.com/versatile-sh/vxc/issues/9
 unqueryvet allow[] dead in the peer: unqueryvet v1.5.4 reads it only in the rule engine of its own command (internal/dsl), which the analyzer golangci-lint 2.15.0 runs never calls
 unqueryvet check-string-builder dead in the peer: unqueryvet v1.5.4 declares CheckStringBuilder and no code reads it; the sb package of the fixture reports the same with it off
 unqueryvet custom-rules[].action dead in the peer: unqueryvet v1.5.4 reads it only in the rule engine of its own command (internal/dsl), which the analyzer golangci-lint 2.15.0 runs never calls
