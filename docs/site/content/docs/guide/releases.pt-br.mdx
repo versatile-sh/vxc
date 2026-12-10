@@ -18,6 +18,30 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 <Changes />
 
+{/* i18n-section:6a759216bfe9 */}
+
+## 0.4.0 - 2026-12-10
+
+{/* i18n-section:ec67c7534caf */}
+
+### Adicionado
+
+- O vxc é um conjunto de ferramentas de Go num binário, `vxc`, com `vxc lint`, `vxc fmt` e `vxc migrate`. O linter e o formatador também saem como binários próprios, vxlint e vxfmt. Este é o primeiro lançamento com arquivos para download para a GitHub Action.
+- O `vxc lint` lê um `.golangci.yml` como está e reporta o que o golangci-lint 2.15.0 reporta. Ele roda regras de sintaxe por arquivo assim que cada arquivo é lido, sem carregar pacotes. Com `-typed` roda também analisadores sobre pacotes com tipos verificados, um pacote por vez, com cache por pacote. Isso cobre todas as passagens do go vet do `govet` do golangci-lint, os 160 checks do staticcheck e os linters do golangci-lint com os próprios nomes: de 115 linters, 57 rodam em código do próprio vxc, 57 rodam o analisador original sem alteração e 1 é parcial. Quando a configuração liga um linter que o vxc não tem, o vxc roda o golangci-lint para ele e junta os achados. A saída é `text`, `json`, `sarif` ou `github`; o `-new-from-rev` e os outros filtros de código novo, o `//nolint`, as exclusões e os limites de achados funcionam como no golangci-lint. Um daemon e um cache remoto compartilhado (HTTP ou S3) mantêm o cache de tipos aquecido entre execuções.
+- O `vxc fmt` roda gofmt (`-s`, `-r`), gofumpt, goimports, gci e golines numa passada por arquivo, com saída idêntica byte a byte à de cada ferramenta na ordem do golangci-lint, com cache; `-l`, `-w`, `-d`, `-check` e entrada padrão.
+- O `vxc migrate` propõe um único `vxc.yml`, escrito com `-write`, a partir de um `.golangci.yml`, `.vxlint.yml` ou `.vxfmt.yml`, e diz o que leva por completo, em parte ou não leva.
+- Os módulos `lint`, `kit`, `fmt` e `parser` retiram (`retract`) a v0.2.0 e a v0.3.0: tags de uma história anterior deste repositório, publicadas antes da v0.1.0, que o `go install …@latest` escolhia. É também por isso que a versão vai de 0.1.0 para 0.4.0.
+- O site de documentação ganha um playground em `/playground`: cole código Go, veja o diff que o vxfmt aplicaria e liste os achados das regras de sintaxe do vxlint com linha e coluna. As duas rodam como WebAssembly no navegador, então nenhum código é enviado; as regras que precisam de um módulo, de um arquivo de configuração ou de informação de tipos rodam só no comando.
+- Instale com `go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0` (Go 1.27.3 ou mais novo).
+- Fora deste lançamento: um corretor automático, um servidor de linguagem para o `vxc lint` (o vxfmt tem um) e o formatador `swaggo`.
+
+{/* i18n-section:41f7507533c3 */}
+
+### Alterado
+
+- O `vxc migrate` imprime um resumo curto em vez do relatório completo: os arquivos que leu, a versão do golangci-lint que o vxc acompanha (2.15.0) e, quando a instalada é outra, que os achados dela diferem dos dessa versão, o que leva e o que não leva, e os próximos comandos. O `vxc migrate -v` imprime o relatório completo. O `vxc.yml` proposto vai para a saída padrão quando ela não é um terminal, ou com `-v`.
+- O site e as páginas de benchmark mostram as execuções de 2026-12-08 em 100 repositórios Go públicos contra o golangci-lint 2.15.0: dos 67 em que as duas ferramentas deram os mesmos achados, o vxlint foi mais rápido em 52 além da faixa de ruído, com caches vazios (mediana de 6,80x) e depois de editar um arquivo (mediana de 2,57x), e mais lento em nenhum. A execução de paridade tem 90 repositórios idênticos e 10 conhecidos pela própria config, nenhum diferente. Os dados estão em `docs/benchmarks/acceptance/2026-12-08/` e `accept/results/2026-12-08-gha/`.
+
 {/* i18n-section:6d8c8a005794 */}
 
 ## 0.1.0 - 2026-12-08
