@@ -2,7 +2,8 @@
 # One-command release of every Go module listed in go.work, the repository tag and the GitHub release.
 #
 #   mise run release -- prepare 0.3.0   in the release PR, last, after rebasing: pin the modules to the version and write their go.sum lines
-#   mise run release -- publish 0.3.0   on an up-to-date main after the PR merged: check, tag, push, GitHub release, resolve, go install
+#   mise run release -- publish 0.3.0   on an up-to-date main after the PR merged: check, tag, push, draft GitHub release, resolve,
+#                                       go install, archives (tools/release-archives.sh) uploaded, then the release made public
 #
 # The release PR also moves CHANGELOG.md [Unreleased] to "## [0.3.0] - <date>" (with its compare links).
 # `go install .../lint/cmd/vxlint@v0.3.0` ignores replace directives and go.work, so every module must require the tagged
@@ -68,7 +69,11 @@ publish)
   [[ -z $(git status --porcelain) && $(git rev-parse HEAD) == $(git rev-parse origin/main) ]] || { echo "main is dirty or not equal to origin/main" >&2; exit 1; }
   grep -q "^## \[$v\] - " CHANGELOG.md || { echo "CHANGELOG.md has no [$v] section" >&2; exit 1; }
   grep -q "^\[$v\]: " CHANGELOG.md || { echo "CHANGELOG.md has no [$v] compare link" >&2; exit 1; }
-  mise run bench:verdict || { echo "the 10x floor is red: every peer, corpus, scenario and metric must be at least 10x and measured" >&2; exit 1; }
+  # CI must have passed on the commit being tagged: publish does not rerun it
+  ci=$(gh run list --commit "$(git rev-parse HEAD)" --workflow ci.yml --event push --json conclusion --jq '.[0].conclusion // ""')
+  [[ $ci == success ]] || { echo "ci.yml on $(git rev-parse --short HEAD) is '${ci:-not run}', not success" >&2; exit 1; }
+  # The 10x floor is a target, not a release gate: print its counts as CI does (mise run bench:verdict fails on them).
+  mise exec -- node docs/benchmarks/src/verdicts.mjs --floor --report
   # prepare must be a no-op: pins, replaces and hashes already match the tree
   tools/release.sh prepare "$v" >/dev/null
   [[ -z $(git status --porcelain) ]] || { echo "prepare changes the tree; it was not run in the release PR:"; git status --short; git checkout -q -- .; exit 1; }
@@ -81,15 +86,23 @@ publish)
   for m in $mods; do git tag -a "$m/v$v" -m "vxc $m v$v"; tags+=" $m/v$v"; done
   tools/module-tags.sh || { git tag -d $tags >/dev/null; echo "a go.mod requires an in-repo module version with no tag: nothing was pushed" >&2; exit 1; }
   git push origin $tags
-  gh release create "v$v" --verify-tag --title "vxc v$v" --notes-file "$notes"
+  # a draft until its archives are uploaded: the action downloads them as soon as the release is public
+  gh release create "v$v" --verify-tag --draft --title "vxc v$v" --notes-file "$notes"
+  trap 'echo "publish stopped after the tags were pushed: v$v is a draft release. Resume with: d=\$(mktemp -d) && tools/release-archives.sh $v \$d && gh release upload v$v \$d/* --clobber && gh release edit v$v --draft=false" >&2' ERR
   export GOPROXY=direct GOPRIVATE=github.com/versatile-sh GOWORK=off
   for m in $mods; do [[ $m == cmd/vxc ]] || go list -m "$(path "$m")@v$v"; done
   out=$(mktemp -d)
   for c in $(find */cmd -name main.go -not -path '*/testdata/*' -printf '%h\n' | grep -E "^($alt)/" | sort); do GOBIN=$out/${c//\//_} go install "$base/$c@v$v"; echo "installed $c"; done
-  GOBIN=$out/vxc GOPRIVATE=github.com/versatile-sh,vxc.versatile.sh go install "$(path cmd/vxc)@v$v" "$(path cmd/vxc)/vxc-typed@v$v" && echo "installed cmd/vxc and cmd/vxc/vxc-typed" ||
-    echo "vxc.versatile.sh/cmd/vxc@v$v does not resolve yet: the site must answer ?go-get=1 publicly and the repository must be public" >&2
+  GOBIN=$out/vxc GOPRIVATE=github.com/versatile-sh,vxc.versatile.sh go install "$(path cmd/vxc)@v$v" "$(path cmd/vxc)/vxc-typed@v$v" ||
+    { echo "vxc.versatile.sh/cmd/vxc@v$v does not resolve: the site must answer ?go-get=1 publicly; the tags are pushed and the release is a draft" >&2; exit 1; }
+  echo "installed cmd/vxc and cmd/vxc/vxc-typed"
   for b in "$out"/*/*; do "$b" -version; done
   tools/module-sums.sh served "$v"
+  archives=$(mktemp -d)
+  tools/release-archives.sh "$v" "$archives"
+  gh release upload "v$v" "$archives"/*
+  gh release edit "v$v" --draft=false
+  echo "released v$v: https://github.com/versatile-sh/vxc/releases/tag/v$v"
   ;;
 *) echo "usage: release.sh prepare|publish X.Y.Z" >&2; exit 2 ;;
 esac
