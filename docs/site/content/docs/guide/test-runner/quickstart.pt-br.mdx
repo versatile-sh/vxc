@@ -6,43 +6,20 @@ status: preview
 
 {/* i18n-meta:7e4e3d5032c0 */}
 
-{/* i18n-section:55e25ac1bf10 */}
-
-## Instalar
+{/* i18n-section:8153fae78b33 */}
 
 ```sh
 go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
 ```
 
-{/* i18n-section:63bfeb9ecc92 */}
-
-## Ver a seleção
-
-Rode dentro de um repositório git, na raiz do módulo ou abaixo dela. O vxtest compara a árvore de trabalho, incluindo arquivos staged, não staged e não rastreados, com a base de merge de `origin/main` e `HEAD`.
+Rode dentro de um repositório git. O vxtest compara a árvore de trabalho (arquivos não rastreados incluídos) com a base de merge de `origin/main` e `HEAD`.
 
 ```sh
-vxtest --dry-run --explain
-```
-
-Os pacotes selecionados vão para a saída padrão; o resumo e o motivo de cada pacote vão para a saída de erro. Nada é compilado nem executado.
-
-{/* i18n-section:eb589b9ca234 */}
-
-## Rodar
-
-```sh
+vxtest --dry-run --explain        # selection to stdout, reasons to stderr; nothing runs
 vxtest
 vxtest -- -race -count=1          # flags after -- go to go test unchanged
 vxtest --since HEAD~1             # compare with a revision instead of a merge base
 vxtest --base origin/develop      # another base branch
 ```
 
-Quando nada é selecionado, o vxtest sai com 0 sem rodar `go test`. Senão, o código de saída é o do `go test`.
-
-{/* i18n-section:5fff48a076eb */}
-
-## Próximos passos
-
-- Por que um pacote é selecionado: [Seleção](/docs/guide/test-runner/selection).
-- Configure no CI com uma execução completa agendada: [CI e outras configurações](/docs/guide/test-runner/ci).
-- Todas as flags: [Referência da CLI](/docs/guide/test-runner/cli).
+Nada selecionado: sai com 0 sem rodar o `go test`. Caso contrário, o status de saída é o do `go test`. Próximos: [Seleção](/docs/guide/test-runner/selection), [CI](/docs/guide/test-runner/ci), [CLI](/docs/guide/test-runner/cli).

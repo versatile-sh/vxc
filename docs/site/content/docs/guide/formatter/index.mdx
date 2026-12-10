@@ -6,26 +6,12 @@ status: available
 
 <ToolBenchmarks tool="vxfmt" compact />
 
-vxfmt runs gofmt (with `-s` and rewrite rules), gofumpt, goimports, gci and golines in one process. Its output is byte-identical to the five commands run one after the other in golangci-lint's order, at pinned versions: gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of golang.org/x/tools v0.53.0, gci v0.14.0 and golines v0.16.0. Each formatter, its settings and its golangci-lint equivalent are on the [Formatters](/docs/guide/formatter/formatters) page.
+vxfmt runs gofmt, gofumpt, goimports, gci and golines in one process. Its output is byte-identical to the five commands run in golangci-lint's order ([Formatters](/docs/guide/formatter/formatters)).
 
-## Features
+```sh
+vxfmt -l .    # list files that would change
+vxfmt -w .    # write them
+vxfmt -check .  # CI: exit 1 when a file is not formatted
+```
 
-- One parse and one print for a file that is already formatted; any other file goes through each formatter exactly as its command does. [How](/docs/guide/formatter/beyond-gofmt)
-- goimports without the `go` command: package names and missing imports come from go.work, go.mod, `vendor/` and a package index. [Sorting](/docs/guide/formatter/sorting)
-- Parallel by file, with a cache of formatted files keyed by version, config and module context.
-- `-l`, `-w`, `-d`, `-check` and standard input; `-lines start:end` for range formatting and `-stats` for what the cache saved. [CLI](/docs/guide/formatter/cli)
-- `vxfmt lsp`, a language server for format on save and range formatting. [Editors](/docs/guide/formatter/editors)
-- Long-line splitting (golines) as one more formatter in the same pass. [Configuration](/docs/guide/formatter/configuration#golines)
-- A [`.vxfmt.yml`](/docs/guide/formatter/configuration) in the shape of golangci-lint v2's `formatters:` section, and [`vxfmt migrate`](/docs/guide/formatter/migrate) to convert one.
-
-## Proof
-
-gofmt's testdata, gofumpt's test scripts, gci's and goimports' test tables pass through vxfmt, and on cobra, etcd, prometheus, hugo and kubernetes, as they are and with formatting noise added, no file differs from the reference tools, per formatter or for the chain. Speed, CPU and memory against each tool are in the [benchmark report](/docs/guide/benchmarks).
-
-## Verdict
-
-The verdict of vxfmt against each peer that does the same work is a row of the [Verdicts](/docs/guide/benchmarks#verdicts) table: whether the result is the same, then warm and cold time, CPU time and peak memory as the peer over vxfmt, the cost per 1,000 pull requests and the target. A peer without a proven same result has no ratio.
-
-## Start
-
-[Quickstart](/docs/guide/formatter/quickstart) · [CI](/docs/guide/formatter/ci) · [Editors](/docs/guide/formatter/editors) · [What it does not do](/docs/guide/formatter/unsupported-features)
+[Quickstart](/docs/guide/formatter/quickstart) · [Configuration](/docs/guide/formatter/configuration) · [CLI](/docs/guide/formatter/cli) · [Editors](/docs/guide/formatter/editors) · [CI](/docs/guide/formatter/ci) · [Migrate](/docs/guide/formatter/migrate) · [How it works](/docs/guide/formatter/beyond-gofmt) · [Benchmarks](/docs/guide/benchmarks)

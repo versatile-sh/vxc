@@ -8,16 +8,14 @@ status: developer
 vxbench compare -runs 20 -ok-exit 0,1 -dir corpus -a "vxlint -rules no-init,forbid-call,deny-import ." -b "golangci-lint run -c golangci-equal.yml ./..."
 ```
 
-A and B run alternately after `-warmup` discarded pairs, so slow drift of the machine hits both. For wall time, CPU time and peak RSS it prints the median and minimum of each side, the ratio of medians B/A with a 95% bootstrap interval, the two-sided Mann-Whitney U p-value and a verdict.
+A and B alternate after `-warmup` discarded pairs. For wall time, CPU time and peak RSS it prints each side's median and minimum, the B/A ratio with a 95% bootstrap interval, the Mann-Whitney U p-value and a verdict. One side is faster only when p < 0.05 and the interval excludes 1 ([methodology](/docs/learn/benchmark-methodology)).
 
 | Flag | Does |
 |---|---|
-| `-runs`, `-warmup` | Measured runs per side, discarded pairs first |
-| `-cpus`, `-memory` | CPU list and memory cap per run |
-| `-seed` | Seed of the bootstrap, so the same runs give the same interval |
-| `-ok-exit` | Exit codes that count as a valid run (default 0 and 1) |
-| `-reset-a`, `-reset-b` | A command run, unmeasured, before every run of that side, such as a cache clean |
-| `-findings` | The shared finding count, recorded in the history rows |
-| `-out`, `-history` | Raw runs as TSV; rows appended to a history file |
-
-The verdict says one side is faster only when p < 0.05 and the interval excludes 1. The statistics and their limits: [Benchmark methodology](/docs/learn/benchmark-methodology).
+| `-runs`, `-warmup` | Measured runs per side; discarded pairs |
+| `-cpus`, `-memory` | CPU list, memory cap |
+| `-seed` | Bootstrap seed |
+| `-ok-exit` | Valid exit codes (0 and 1) |
+| `-reset-a`, `-reset-b` | Unmeasured command before each run of that side |
+| `-findings` | Shared finding count for the history rows |
+| `-out`, `-history` | Raw runs as TSV; history file |

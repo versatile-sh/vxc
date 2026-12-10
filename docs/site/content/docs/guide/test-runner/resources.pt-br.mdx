@@ -6,36 +6,33 @@ status: preview
 
 {/* i18n-meta:48e5eacb38cf */}
 
-{/* i18n-section:a48e3b99aab4 */}
+{/* i18n-section:267e5173f7ef */}
 
-Cada controle vale para o vxtest, o comando go e os binários de teste. Sem nenhum, o comportamento do `go test` é mantido.
+Cada controle vale para o vxtest, o comando go e os binários de teste. Sem nenhum definido, o comportamento do `go test` é mantido.
 
-| Controle | vxtest | go test | gotestsum |
-|---|---|---|---|
-| Binários de teste ao mesmo tempo | `--procs N` (padrão `-p`, senão `--cpus`) | `-p N` | `-p` repassado ao go test |
-| Threads em cada binário | `--threads N` (`GOMAXPROCS`; padrão sem mudança, ou `--cpus` / `--procs`) | `GOMAXPROCS`, `-cpu` (repete os testes por valor) | como o go test |
-| Núcleos para a execução inteira | `--cpus N` | não | não |
-| Afinidade de CPU | `--cpuset 0-3,8` (Linux) | não (`taskset`) | não |
-| Memória | `--memory 8G` | não | não |
-| Prioridade | `--nice N` (Linux) | não (`nice`) | não |
-| Ordem | a execução registrada mais longa primeiro | ordem dos pacotes | como o go test |
+```sh
+vxtest --cpus 4 --memory 6G --nice 10
+```
 
-{/* i18n-section:12187081ef49 */}
+| Controle | vxtest | go test |
+|---|---|---|
+| Binários ao mesmo tempo | `--procs N` | `-p N` |
+| Threads por binário | `--threads N` (`GOMAXPROCS`) | `GOMAXPROCS` |
+| Núcleos para a execução | `--cpus N` | não |
+| Afinidade de CPU | `--cpuset 0-3,8` (Linux) | não |
+| Memória | `--memory 8G` | não |
+| Prioridade | `--nice N` (Linux) | não |
 
-## Memória
+As execuções começam pela de maior tempo registrado. `--memory` inicia um binário só enquanto os picos registrados cabem, e define o `GOMEMLIMIT` de cada um; `auto` (padrão) é metade da memória disponível para o escalonador; `0` desliga.
 
-`--memory 8G` só inicia um binário de teste enquanto a soma dos picos registrados dos binários rodando cabe no orçamento, e dá a cada um a sua parte como `GOMEMLIMIT`. `auto`, o padrão, é metade da memória disponível para o agendador, sem `GOMEMLIMIT`. `0` desliga o orçamento.
-
-{/* i18n-section:6c6d525d1e39 */}
+{/* i18n-section:e424979cac89 */}
 
 ## Vet
 
-Com o Go 1.27, o `go test` roda doze analisadores do `go vet` antes dos testes. `--vet off` passa `-vet=off`. `--vet auto` tira os que a lista `typed:` da seção `lint:` do `vxc.yml`, ou do `.vxlint.yml`, na raiz do repositório já roda (`errorsas` e `printf` para `govet` ou `all`) e passa o resto como `-vet=a,b`, ou `-vet=off` quando não sobra nenhum. O padrão, `--vet on`, deixa o `go test` como está, e o mesmo vale para uma flag `-vet` depois de `--`.
+O `go test` roda doze analisadores do `go vet` antes dos testes (Go 1.27).
 
-{/* i18n-section:ed6768841d8e */}
-
-## Exemplo
-
-```sh
-vxtest --cpus 4 --memory 6G --nice 10    # a laptop that stays usable during the run
-```
+| `--vet` | Faz |
+|---|---|
+| `on` (padrão) | Deixa o `go test` como está |
+| `off` | Passa `-vet=off` |
+| `auto` | Descarta os analisadores que a lista `typed:` da configuração de lint já roda (`errorsas`, `printf`), passa o restante |

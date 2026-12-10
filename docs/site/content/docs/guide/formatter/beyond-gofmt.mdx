@@ -4,27 +4,17 @@ description: "What vxfmt adds to gofmt: gofumpt, goimports, gci and golines in o
 status: available
 ---
 
-vxfmt has no style of its own. Everything it does to a file is what one of five reference tools does, at a pinned version, and its output is byte-identical to theirs. What it adds is how the work is done.
+vxfmt has no style of its own. Every change it makes is one a reference tool makes, at a pinned version. It adds how the work is done.
 
 | | The five commands | golangci-lint fmt | vxfmt |
 |---|---|---|---|
-| Parses per file | one per tool, goimports twice | one per formatter, goimports twice | one when the file is already formatted |
-| Parallel | gofmt, gofumpt, gci | no | yes, one worker per core |
-| `go` subprocesses | goimports: `go env` and `go list` per process | goimports: `go env` per file | none |
-| Cache of formatted files | no | no | yes, by stat and content hash |
-| Order of formatters | yours | gofmt, gofumpt, goimports, gci, golines | gofmt, gofumpt, goimports, gci, golines |
+| Parses per file | one per tool | one per formatter | one when already formatted |
+| Parallel | some | no | one worker per core |
+| `go` subprocesses | goimports | goimports | none |
+| Cache of formatted files | no | no | stat and content hash |
 
-## The single pass
+A file is parsed once. vxfmt checks that goimports and gci would change nothing, applies gofumpt's rules (or `-s`) and prints once. If the print equals the input, the file is done; otherwise it goes through each formatter in turn. A fuzz test checks the single pass against the chain.
 
-A file is parsed once. On that tree vxfmt checks that goimports would add, remove and reorder nothing and that gci's import block is already in place, applies gofumpt's rules (or gofmt's `-s`) and prints once. When the print equals the input, the file is done. Any other file goes through each formatter in turn, as the commands do. The single pass only ever says "unchanged"; a fuzz test checks it against the plain chain.
+With only gofmt, or only gofumpt, enabled, vxfmt proves a formatted file with its own parser and printer before `go/printer` runs. `-token-check=false` turns that off.
 
-## The token check
-
-With only gofmt, or only gofumpt, enabled, an already formatted file is proved with the project's own parser and printer before the `go/printer` pipeline runs. The output is the same and the work is smaller. `-token-check=false` turns it off to compare or to rule it out.
-
-## Proof of compatibility
-
-- gofmt's own testdata, gofumpt's test scripts, gci's and goimports' test tables run through vxfmt.
-- Every file of cobra, etcd, prometheus, hugo and kubernetes, as they are and with formatting noise added, formatted by each reference tool and by vxfmt, per formatter and for the chain: no file differs.
-
-The [benchmark report](/docs/guide/benchmarks) has the speed and hardware numbers, measured against each tool on the same files with the same formatters.
+Speed and compatibility proof: [Formatters](/docs/guide/formatter/formatters) and the [benchmark report](/docs/guide/benchmarks).

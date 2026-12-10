@@ -6,101 +6,39 @@ status: preview
 
 {/* i18n-meta:1e201a2089cd */}
 
-{/* i18n-section:8b1e2011976e */}
+{/* i18n-section:e7345e40a099 */}
 
-## Por que um seletor precisa superestimar
+O vxtest seleciona mais do que uma mudança precisa, nunca menos do que ele consegue enxergar. Saber se uma mudança altera um teste é indecidível em geral, então, quando não enxerga uma dependência, ele seleciona mais, até todos os pacotes.
 
-"Esta mudança pode alterar o resultado deste teste?" é uma pergunta sobre o que dois programas fazem, não sobre o texto deles. O teorema de Rice (H. G. Rice, 1953) diz que nenhum algoritmo responde corretamente uma pergunta assim para todo programa. Um seletor de testes tem então duas opções: rodar testes demais (seguro) ou arriscar pular um teste que falharia (inseguro). A pesquisa em seleção de testes de regressão chama uma técnica de *segura* quando ela nunca pula um teste cuja saída pode mudar (Rothermel e Harrold, 1996), e as ferramentas práticas que mantêm essa propriedade fazem isso com conjuntos de dependências maiores do que o estritamente necessário: arquivos inteiros que o teste tocou (Ekstazi), classes inteiras (STARTS), entradas declaradas ou observadas de cada ação (Bazel, o cache do `go test`).
+{/* i18n-section:4337409901e7 */}
 
-O vxtest é feito para ser seguro. Quando não enxerga uma dependência, seleciona mais, até todos os pacotes. A execução completa sem caches continua sendo a rede de segurança.
+## Quando o vxtest roda tudo
 
-{/* i18n-section:75f6439179f6 */}
+- Sem git, um clone raso sem base de merge, ou um `--since` desconhecido.
+- Uma mudança em `go.mod`, `go.sum`, `go.work` ou `vendor/` além de atualizações de `require`.
+- Um arquivo `.go` fora de qualquer pacote.
+- Com `--outside all`, qualquer arquivo fora de todo pacote.
 
-## Cada decisão que pula trabalho
+{/* i18n-section:be8c084017fb */}
 
-Cada decisão é (a) correta por construção, uma superestimativa de todo comportamento dentro do modelo, ou (b) correta por causa de um fallback conservador explícito. As opções que trocam segurança por velocidade estão marcadas.
+## Forçar uma execução completa
 
-| Decisão | Classe | Por que é correta |
-|---|---|---|
-| Um pacote fora do fecho reverso de imports dos pacotes alterados não roda | (a) | Um binário de teste liga exatamente o seu fecho de imports. Reflection, registros em `init`, imports em branco, `go:linkname`, assembly e cgo vivem todos dentro dele |
-| Imports de teste e pacotes de teste externos ampliam o fecho | (a) | O mesmo argumento para a variante de teste |
-| Uma mudança em `_test.go` seleciona só o seu pacote | (a) | Nenhum outro binário compila os arquivos de teste de outro pacote |
-| Um arquivo excluído por build tags seleciona o seu pacote e os dependentes | (a) | O grafo é carregado com as mesmas tags que o `go test` usa: `-tags` e `-race` depois de `--`, e `GOFLAGS` |
-| Um arquivo embutido seleciona o pacote que o embute; um apagado também todo pacote ancestral que embute arquivos | (a) | Os padrões de embed são resolvidos no head; um arquivo apagado é casado subindo os diretórios |
-| Uma mudança dentro do fecho de um `main` seleciona todo teste que roda um subprocesso, direto ou por um pacote auxiliar | (b) | Um teste que compila e roda um binário não o importa |
-| Um arquivo C, assembly ou header seleciona todo pacote cgo | (b) | Superestima o `#include` |
-| Um bump puro de `require` seleciona quem importa os módulos atualizados | (b) | Um `go.mod` arrumado (Go 1.17+) lista todo módulo que fornece um pacote |
-| Qualquer outra mudança de módulo, um `.go` órfão, sem git, sem base de merge, falha de carga | (b) | Todos os pacotes rodam |
-| Um arquivo lido por caminho literal, ou lido na última execução com a mesma chave de fonte, seleciona quem o lê | (b) | Com o mesmo código e as mesmas entradas, um teste determinístico lê os mesmos arquivos: o argumento do Ekstazi e do cache do `go test` |
-| Um arquivo que não é Go seleciona todo pacote com testes sem registro completo das leituras | (b) | Sem registro (nenhuma execução com cache ainda, `--no-cache`, outras flags) ou com registro incompleto (um binário que pode iniciar um processo ou carregar um plugin e o fez na última execução) significa "pode ler qualquer coisa" |
-| O cache de resultados responde por um pacote | (b) | Mesma chave de fonte (todo arquivo de todo pacote ligado, cada `go.mod`, `go.work`, toolchain, flags) e mesmo conteúdo de todo arquivo e variável que a última execução leu; binários que podem iniciar um processo ou carregar um plugin e iniciaram um na última execução sempre rodam; um que só importa `os/exec`, ou que não iniciou nenhum processo filho na última execução, tem chave como qualquer outro |
-| `--ignore`, `--vet auto` | opcional | Inseguro a pedido |
-
-{/* i18n-section:97aa87a81c66 */}
-
-## Prova de ponta a ponta
-
-Cada buraco que a auditoria achou é um caso reproduzível que falhava antes da correção e passa depois dela.
-
-| Caso | Onde |
-|---|---|
-| Um arquivo fora de todos os pacotes lido por um caminho montado em tempo de execução | `bench/conformance/scenarios/vxtest/soundness/computed-path-outside.txtar` |
-| Um arquivo de dados de um pacote lido pelo teste de outro pacote por um caminho calculado | `soundness/computed-path-other-package.txtar` |
-| Um teste que roda um binário por um pacote auxiliar que o `main` do binário também importa | `soundness/exec-helper-in-main.txtar` |
-| Um arquivo embutido apagado num subdiretório que é outro pacote | `soundness/embed-deleted-subpackage.txtar` |
-| `GOFLAGS=-race` e um arquivo de teste só para race | `soundness/goflags-race-tag.txtar` |
-| Uma mudança na diretiva `go` (semântica da variável de laço), o tamanho de um arquivo consultado por stat, um script rodado num subprocesso, um arquivo lido por uma variável de pacote, a variável `CI` | `test/app/soundness_test.go`, `TestResultCacheNeverServesAStalePass` |
-
-```sh
-mise run conform:fast                    # every scenario, vxtest against go test -count=1
-mise run conform                         # also the slow ones
-cd test && go test -run 'StalePass|RecordedReads' ./app
-VXTEST_REPLAY_ETCD=<etcd> VXTEST_REPLAY_PROM=<prometheus> mise run replay
-```
-
-Um cenário de conformidade faz commit dos seus arquivos num repositório novo, aplica a mudança e roda `vxtest -since HEAD ./...` e `go test ./...`, ambos com `-json -count=1`: a classe de saída e o conjunto de pacotes que falham precisam ser iguais. O `mise run replay` injeta um panic em `init` num arquivo de biblioteca do etcd ou do prometheus, roda o `go test` completo e confere que todo pacote que falhou foi selecionado; ele também repete commits gravados contra execuções completas.
-
-O que foi observado (fontes: a suíte de conformidade, [resultados](/docs/guide/benchmarks), `test/DIVERGENCES.md`): 148 cenários de conformidade do vxtest sem divergência, 10 falhas injetadas no etcd e no prometheus com 0 perdidas, o caso exec do e2e do etcd selecionado, 13 commits gravados sem nenhuma perda causada pela mudança, e 3 commits do etcd comparados teste a teste contra execuções completas no commit e no pai com 0 divergências. São observações, não uma prova de que nenhuma falha pode ser perdida.
-
-{/* i18n-section:1ac19daef718 */}
-
-## Granularidade por teste
-
-`--granularity test` reduz um pacote selecionado aos testes cujo grafo de chamadas alcança uma declaração alterada. Um grafo de chamadas só superestima o que consegue ver, então toda construção que ele não enxerga amplia a resposta para o pacote inteiro. Dez casos adversariais da auditoria falhavam antes destas regras (o vxtest passava, o `go test` falhava) e passam depois; eles estão em `bench/conformance/scenarios/vxtest/granular/`.
-
-| Caso | Regra que o fecha |
-|---|---|
-| Só o comentário `// Output:` de um `Example` muda | Um comentário de `Example`, diretiva, restrição de build ou preâmbulo cgo alterado amplia o pacote |
-| Só o padrão de um `//go:embed` muda | A mesma regra |
-| Uma linha `//go:build` que escondia um arquivo de teste com falha é removida | A mesma regra |
-| Renomear um arquivo reordena funções `init` | Um arquivo adicionado ou removido com `init` ou inicializador de pacote amplia o pacote |
-| Um teste alterado escreve estado do pacote que um teste não alcançado lê | Uma mudança que pode escrever estado do pacote ou do processo amplia todo pacote com teste alcançado |
-| Um método novo muda uma asserção de tipo que nunca o chama | Uma asserção de tipo ou type switch sobre uma interface usa todo método da interface |
-| `TestMain` no pacote de teste externo | `TestMain` conta nos dois pacotes de teste |
-| O único implementador de uma interface é uma struct anônima | Uma chamada por interface alcança todo método com esse nome |
-| Um pacote puxa uma função de outro por `go:linkname` | Um `go:linkname` em qualquer ponto do fecho do binário o amplia quando o fecho mudou |
-| Uma mudança que nenhum teste alcança quebra o vet do `go test` | Pacotes que não rodam teste são compilados com seus testes e passam pelo vet, `go test -run '^()$'` |
-
-{/* i18n-section:350dd78f4cb1 */}
-
-## Limites declarados
-
-- Um arquivo `.go` lido como dado por um caminho montado em tempo de execução, por um pacote sem execução registrada.
-- Um arquivo lido por um caminho calculado durante a inicialização do pacote, antes de o log de teste começar.
-- Um subprocesso iniciado com `os.StartProcess` ou `syscall` em vez de `os/exec`.
-- Com `--granularity test`: reflection por nome dentro de uma biblioteca de terceiros, estado de outro módulo que a mudança escreve pela API dele (`log.SetOutput`, `http.Handle`), um teste que confere números de linha do código.
-- Tudo o que está fora do repositório: o toolchain, variáveis de ambiente, a rede, serviços, o relógio. A seleção compara commits, não máquinas, e o cache de resultados supõe testes herméticos, como o próprio cache do `go test`.
-
-{/* i18n-section:cdf58dc87a56 */}
-
-## A rede de segurança
-
-Rode a suíte completa sem caches de forma agendada ou depois do merge:
+A seleção compara commits, não máquinas. Variáveis de ambiente, rede, relógio e o toolchain ficam fora dela. Rode a suíte inteira sem caches na `main` ou toda noite:
 
 ```sh
 vxtest --all -- -count=1
 ```
 
-`vxtest --all` sozinho não é rede de segurança: ele ainda responde pelo cache de resultados. Uma falha que uma execução selecionada perdeu é pega por esta execução, no mesmo commit.
+`vxtest --all` sozinho ainda responde pelo cache de resultados.
 
-Veja também [Seleção](/docs/guide/test-runner/selection) e [Cache de resultados](/docs/guide/test-runner/result-cache).
+{/* i18n-section:7c6cbe1ff47d */}
+
+## Limites
+
+- Um arquivo `.go` lido como dado por um caminho montado em tempo de execução, por um pacote sem execução registrada.
+- Um arquivo lido por um caminho calculado durante a inicialização do pacote.
+- Um subprocesso iniciado com `os.StartProcess` ou `syscall`.
+- Com `--granularity test`: reflexão por nome em bibliotecas de terceiros, estado que outro módulo mantém, testes que afirmam sobre números de linha do código.
+- `--ignore` e `--vet auto` pulam salvaguardas por pedido.
+
+A auditoria, os cenários de conformidade e os resultados medidos em etcd e prometheus estão nos [resultados dos benchmarks](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md) e em [`test/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/test/DIVERGENCES.md).

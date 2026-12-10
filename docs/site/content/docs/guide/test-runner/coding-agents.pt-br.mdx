@@ -6,52 +6,36 @@ status: preview
 
 {/* i18n-meta:0d1ba226814c */}
 
-{/* i18n-section:e4b5a4edb5da */}
-
-Um agente que roda a suíte inteira depois de cada edição também roda pacotes que a mudança não alcança. O vxtest roda os pacotes que a mudança pode afetar, com o motivo de cada um, e mantém a saída e o código de saída do `go test`.
-
-{/* i18n-section:100544e9c39f */}
-
-## Os comandos
+{/* i18n-section:0e37669c7f7e */}
 
 ```sh
 vxtest --dry-run --format json    # what would run and why, nothing built
-vxtest -- -json                   # run the selection; go test's JSON events on standard output
-vxtest                            # run the selection; go test's usual output
+vxtest -- -json                   # run; stdout is go test -json events
+vxtest                            # run; go test's usual output
 ```
 
-O resumo da seleção e a linha de fases vão para a saída de erro, então a saída padrão é exatamente o que o `go test` imprime. Com `-- -json`, cada linha da saída padrão é um evento de `go test -json`.
-
-{/* i18n-section:4fb5bac57dc8 */}
-
-## Ler a seleção
+O resumo da seleção e a linha de fases vão para a saída de erro padrão, então a saída padrão é exatamente o que o `go test` imprime.
 
 ```json
 {
   "base": "origin/main",
-  "rev": "dd228b431a98…",
   "result": {
     "all": false,
     "selected": [
       { "package": "./internal/store", "trigger": { "class": "go", "file": "internal/store/store.go" } }
     ],
-    "total": 1,
-    "files": [{ "class": "go", "file": "internal/store/store.go" }]
+    "total": 1
   }
 }
 ```
 
-`all: true` significa que todos os pacotes rodam, e `why` cita os arquivos que forçaram isso: uma mudança no `go.mod`, nenhuma base de merge, um arquivo fora de qualquer pacote. As classes estão em [Seleção](/docs/guide/test-runner/selection#regras).
+`all: true` significa que todos os pacotes rodam; `why` nomeia os arquivos que forçaram isso. Campos e classes: [Seleção](/docs/guide/test-runner/selection).
 
-{/* i18n-section:f989447c38bd */}
-
-## O código de saída
-
-| Código | Significado | O que o agente faz |
-|---|---|---|
-| 0 | Nada selecionado, ou todos os testes selecionados passaram | Pronto |
-| 1 | Um teste ou um build falhou | Ler o teste que falhou na saída do `go test`, corrigir, rodar de novo |
-| 2 | Uma flag inválida do vxtest, um arquivo de configuração inválido ou outro erro de preparação | Corrigir o comando ou o arquivo |
+| Status | Significado |
+|---|---|
+| 0 | Nada selecionado, ou tudo passou |
+| 1 | Um teste ou build falhou: leia, corrija, rode de novo |
+| 2 | Flag inválida, configuração inválida ou erro de setup |
 
 {/* i18n-section:45ba172bd8e4 */}
 
@@ -66,9 +50,3 @@ After a change to Go code, run `vxtest` from the module root: it runs go test on
 - Pass go test flags after --: `vxtest -- -race -run TestName`.
 - Before a release or when unsure, run the full suite: `vxtest --all ./...`.
 ```
-
-{/* i18n-section:c1dad26730aa */}
-
-## Com vxlint e vxfmt
-
-O ciclo completo para um agente, do mais barato ao mais caro: [Agentes de código com o vxlint](/docs/guide/linter/coding-agents#o-ciclo-completo).

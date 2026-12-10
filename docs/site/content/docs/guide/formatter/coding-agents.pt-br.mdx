@@ -6,31 +6,18 @@ status: available
 
 {/* i18n-meta:46ed44cb783d */}
 
-{/* i18n-section:1439e1068d74 */}
-
-O vxfmt pula os arquivos que o cache dele já sabe que estão formatados, então um agente pode rodá-lo no módulo inteiro depois de cada edição em vez de formatar à mão.
-
-{/* i18n-section:30b9d5c638ff */}
-
-## Os comandos
+{/* i18n-section:8ac64182555f */}
 
 ```sh
 vxfmt -w .        # format every Go file in place
-vxfmt -check .    # list the files that still differ; exit 1 when one does
-vxfmt -w path/to/file.go
+vxfmt -check .    # list files that still differ; exit 1 when one does
 ```
 
-`-w` reescreve cada arquivo no lugar e mantém o modo dele. `-check` imprime um caminho por linha na saída padrão. Um erro de sintaxe sai como `file:line:col: message` na saída de erro.
-
-{/* i18n-section:3efb3a2d3cb8 */}
-
-## O código de saída
-
-| Código | Significado | O que o agente faz |
-|---|---|---|
-| 0 | Formatado, ou nada a mudar | Pronto |
-| 1 | `-check` ou `-d` achou um arquivo a mudar | Rodar `vxfmt -w` nos arquivos listados |
-| 2 | Um arquivo não pôde ser lido, analisado ou gravado, uma flag inválida ou uma configuração inválida | Corrigir primeiro o arquivo ou a linha do `.vxfmt.yml` da saída de erro; os outros arquivos já foram formatados |
+| Status | Significado |
+|---|---|
+| 0 | Formatado |
+| 1 | `-check` ou `-d` achou um arquivo: rode `vxfmt -w` |
+| 2 | Erro de análise (`arquivo:linha:col: mensagem`) ou configuração inválida: corrija primeiro |
 
 {/* i18n-section:cee9282d32ae */}
 
@@ -44,11 +31,11 @@ After every change to Go code, run `vxfmt -w .` from the module root. Never form
 - Before handing work back, `vxfmt -check .` must exit 0.
 ```
 
-{/* i18n-section:eb1e9cab269d */}
+{/* i18n-section:7c2753cbcda6 */}
 
 ## Hook do Claude Code
 
-Um hook `PostToolUse` formata cada arquivo Go que o Claude edita. Precisa de `jq` e do vxfmt no `PATH`.
+Precisa de `jq` e do vxfmt no `PATH`. A saída 2 devolve a mensagem ao Claude.
 
 ```json title=".claude/settings.json"
 {
@@ -68,10 +55,4 @@ Um hook `PostToolUse` formata cada arquivo Go que o Claude edita. Precisa de `jq
 }
 ```
 
-Um arquivo que não compila faz o vxfmt sair com 2, e o hook devolve a mensagem ao Claude.
-
-{/* i18n-section:75a2046574cd */}
-
-## Com vxlint
-
-O ciclo completo para um agente, do mais barato ao mais caro: [Agentes de código com o vxlint](/docs/guide/linter/coding-agents#o-ciclo-completo).
+Com o linter: [Agentes de código com o vxlint](/docs/guide/linter/coding-agents#the-whole-loop).

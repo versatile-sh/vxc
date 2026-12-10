@@ -6,11 +6,9 @@ status: available
 
 {/* i18n-meta:b00b63e06492 */}
 
-{/* i18n-section:96a190d63b3c */}
+{/* i18n-section:fb883904d4ca */}
 
-## Instalar
-
-O vxfmt é compilado a partir do código-fonte com o Go 1.27.3, a release cujo `go/printer` ele reproduz:
+Compile o vxfmt com Go 1.27.3 e formate um módulo.
 
 ```sh
 git clone https://github.com/versatile-sh/vxc
@@ -19,11 +17,11 @@ go build -o ~/go/bin/vxfmt ./fmt/cmd/vxfmt
 vxfmt version
 ```
 
-{/* i18n-section:567f10b68671 */}
+{/* i18n-section:9e5fb8699801 */}
 
 ## Formatar um módulo
 
-Sem arquivo de configuração do vxfmt e sem configuração do golangci-lint, o vxfmt roda o gofmt simples, como o `golangci-lint fmt` sem configuração:
+Sem arquivo de configuração, o vxfmt roda o gofmt puro.
 
 ```sh
 vxfmt -l .     # list the files that would change
@@ -32,31 +30,17 @@ vxfmt -w .     # write them
 vxfmt -stats . # how many files the cache answered, and how many changed
 ```
 
-Para rodar mais formatadores, coloque um `.vxfmt.yml` na raiz do módulo:
+Para rodar mais formatadores, adicione um `.vxfmt.yml` na raiz do módulo:
 
 ```yaml
 enable: [gofmt, gofumpt, goimports, gci]
 ```
 
-Os formatadores sempre rodam na ordem do golangci-lint, gofmt, gofumpt, goimports, gci, e o resultado é idêntico byte a byte a rodar os mesmos comandos um após o outro. Veja [Configuração](/docs/guide/formatter/configuration) para todas as opções.
+Todas as opções: [Configuração](/docs/guide/formatter/configuration).
 
-{/* i18n-section:8f4bd5d3fc50 */}
+{/* i18n-section:fc778466bfca */}
 
-## Vindo do golangci-lint
+## Próximos passos
 
-Se o seu módulo já tem formatadores em uma configuração do golangci-lint, converta-os:
-
-```sh
-vxfmt migrate          # prints the .vxfmt.yml and a report
-vxfmt migrate -write   # writes it
-```
-
-{/* i18n-section:1891849fbee1 */}
-
-## Na CI
-
-```sh
-vxfmt -check .
-```
-
-sai com 1 e lista os arquivos quando algum não está formatado. Veja [CI e outras configurações](/docs/guide/formatter/ci).
+- Do golangci-lint: `vxfmt migrate -write` ([Migrar](/docs/guide/formatter/migrate)).
+- No CI: `vxfmt -check .` ([CI](/docs/guide/formatter/ci)).

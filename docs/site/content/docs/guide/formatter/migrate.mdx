@@ -7,20 +7,12 @@ status: available
 ## From golangci-lint fmt
 
 ```sh
-vxfmt migrate            # dry run: prints the .vxfmt.yml and a report
-vxfmt migrate -write     # writes .vxfmt.yml; -force replaces an existing one
+vxfmt migrate             # dry run: prints the .vxfmt.yml and a report
+vxfmt migrate -write      # writes .vxfmt.yml; -force replaces one
 vxfmt migrate -write -vxc # writes the fmt: section of vxc.yml instead
-vxfmt migrate -format json
 ```
 
-`migrate` reads `.golangci.yml`, `.golangci.yaml`, `.golangci.toml` or `.golangci.json` in the directory or in `.config/lint/`. From a v2 config it takes `formatters.enable`, `formatters.settings` and `formatters.exclusions`, and `run.go` as gofumpt's language version; from a v1 config, the formatter linters in `linters.enable` and their `linters-settings`. It never edits the original and exits 1 when there is nothing to migrate.
-
-| golangci-lint 2.15.0 fmt | vxfmt |
-|---|---|
-| gci v0.13.7 and goimports of x/tools v0.52.0, embedded | gci v0.14.0 and x/tools v0.53.0, the standalone tools' versions |
-| gofumpt with an empty module path | gofumpt with each file's go.mod, as the gofumpt command does; set `module-path` to pin one |
-| golines | the pinned golines v0.16.0, the version golangci-lint embeds, ported to the token stream; `formatters.settings.golines` carries over |
-| swaggo | not supported; `migrate` reports it |
+`migrate` reads `.golangci.{yml,yaml,toml,json}` in the directory or `.config/lint/`, and never edits it. It exits 1 when there is nothing to migrate. swaggo is not supported; `migrate` reports it.
 
 ## From the commands
 
@@ -32,4 +24,4 @@ vxfmt migrate -format json
 | `goimports -local example.com -w .` | `enable: [goimports]` with `settings: {goimports: {local-prefixes: [example.com]}}` |
 | `gci write -s standard -s default .` | `enable: [gci]` |
 
-The output is byte-identical to the pinned versions: gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of x/tools v0.53.0, gci v0.14.0. File selection follows golangci-lint, so `vendor` and `testdata` are skipped when walking, where gofmt and goimports would format them.
+Walking skips `vendor` and `testdata`, as golangci-lint does. Versions differ slightly from golangci-lint's embedded ones: [Formatters](/docs/guide/formatter/formatters).

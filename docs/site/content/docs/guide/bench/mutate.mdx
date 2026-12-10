@@ -8,6 +8,4 @@ status: developer
 vxbench mutate -corpus corpus -rule doc-comment -n 50 -seed 1 -tools vxlint,golangci=config.yml
 ```
 
-vxbench copies the module, injects `-n` known violations of `-rule` at seeded random places, runs each tool and checks that it reports each injected line. It prints each tool's recall with a Wilson interval, and McNemar's test for the difference between two tools. `golangci=config.yml` in `-tools` runs golangci-lint with that config.
-
-The mutators are pure, one strategy per rule, in `bench/mutate`.
+Injects `-n` known violations of `-rule` at seeded random places in a copy of the module, runs each tool, and prints its recall with a Wilson interval and McNemar's test between tools. `golangci=config.yml` runs golangci-lint with that config. Mutators are in `bench/mutate`.

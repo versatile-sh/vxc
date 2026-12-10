@@ -4,28 +4,29 @@ description: "Cores, threads, CPU affinity, a memory budget, priority and vet fo
 status: preview
 ---
 
-Each control applies to vxtest, the go command and the test binaries. With none given, `go test`'s behaviour is kept.
+Each control applies to vxtest, the go command and the test binaries. With none given, `go test` behaviour is kept.
 
-| Control | vxtest | go test | gotestsum |
-|---|---|---|---|
-| Test binaries at once | `--procs N` (default `-p`, else `--cpus`) | `-p N` | `-p` passed to go test |
-| Threads in each binary | `--threads N` (`GOMAXPROCS`; default unchanged, or `--cpus` / `--procs`) | `GOMAXPROCS`, `-cpu` (repeats the tests per value) | as go test |
-| Cores for the whole run | `--cpus N` | no | no |
-| CPU affinity | `--cpuset 0-3,8` (Linux) | no (`taskset`) | no |
-| Memory | `--memory 8G` | no | no |
-| Priority | `--nice N` (Linux) | no (`nice`) | no |
-| Order | longest recorded run first | package order | as go test |
+```sh
+vxtest --cpus 4 --memory 6G --nice 10
+```
 
-## Memory
+| Control | vxtest | go test |
+|---|---|---|
+| Binaries at once | `--procs N` | `-p N` |
+| Threads per binary | `--threads N` (`GOMAXPROCS`) | `GOMAXPROCS` |
+| Cores for the run | `--cpus N` | no |
+| CPU affinity | `--cpuset 0-3,8` (Linux) | no |
+| Memory | `--memory 8G` | no |
+| Priority | `--nice N` (Linux) | no |
 
-`--memory 8G` starts a test binary only while the sum of the recorded peaks of the binaries running fits the budget, and gives each its share as `GOMEMLIMIT`. `auto`, the default, is half the available memory for the scheduler, without `GOMEMLIMIT`. `0` turns the budget off.
+Runs start longest recorded first. `--memory` starts a binary only while the recorded peaks fit, and sets each `GOMEMLIMIT`; `auto` (default) is half the available memory for the scheduler; `0` turns it off.
 
 ## Vet
 
-With Go 1.27, `go test` runs twelve `go vet` analyzers before the tests. `--vet off` passes `-vet=off`. `--vet auto` drops the ones the `typed:` list of the `lint:` section of `vxc.yml`, or of `.vxlint.yml`, at the repository root already runs (`errorsas` and `printf` for `govet` or `all`) and passes the rest as `-vet=a,b`, or `-vet=off` when none is left. The default, `--vet on`, leaves `go test` as it is, and so does a `-vet` flag after `--`.
+`go test` runs twelve `go vet` analyzers before the tests (Go 1.27).
 
-## Example
-
-```sh
-vxtest --cpus 4 --memory 6G --nice 10    # a laptop that stays usable during the run
-```
+| `--vet` | Does |
+|---|---|
+| `on` (default) | Leaves `go test` as is |
+| `off` | Passes `-vet=off` |
+| `auto` | Drops analyzers the `typed:` list of the lint config already runs (`errorsas`, `printf`), passes the rest |

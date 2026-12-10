@@ -6,15 +6,13 @@ status: available
 
 {/* i18n-meta:2076c06a0253 */}
 
-{/* i18n-section:85b3bf56e7ce */}
+{/* i18n-section:8a51b9d00599 */}
 
-O vxfmt formata arquivos-fonte Go, com o parser e o printer do Go 1.27.3: toda construção que essa release aceita, inclusive generics e range-over-func. Um arquivo com marca de ordem de bytes, fins de linha CRLF, preâmbulos cgo, diretivas `//line` e `//go:build` ou dezenas de milhares de linhas é formatado como o gofmt o formata; o teste diferencial cobre cada um.
+O vxfmt formata Go com o parser e o printer do Go 1.27.3, generics e range-over-func incluídos. Ele não formata `go.mod`, templates nem arquivos embutidos.
 
 | Entrada | vxfmt |
 |---|---|
-| Um arquivo que não passa pelo parse | Relata o erro do parser com a posição, deixa o arquivo intacto, formata os outros, sai com 2 |
-| Um fragmento de programa na entrada padrão | Formatado como o gofmt formata um fragmento |
-| Linhas `// +build` | Mantidas em sincronia com `//go:build`, como faz o gofmt |
-| As regras do gofumpt que dependem da versão do Go | Usam a diretiva `go` do go.mod do arquivo, ou `lang-version` |
-
-Apenas Go: o vxfmt não formata `go.mod`, templates nem arquivos embutidos.
+| Um arquivo que não compila | Reporta o erro com a posição, deixa o arquivo, formata os demais, sai com 2 |
+| Um fragmento na entrada padrão | Formatado como o gofmt formata um fragmento |
+| Linhas `// +build` | Mantidas em sincronia com `//go:build` |
+| Regras do gofumpt que dependem da versão do Go | Usam a diretiva `go` do go.mod, ou `lang-version` |

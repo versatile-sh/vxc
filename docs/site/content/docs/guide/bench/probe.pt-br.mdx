@@ -6,20 +6,20 @@ status: developer
 
 {/* i18n-meta:ca90a8c3e765 */}
 
-{/* i18n-section:982d5627591c */}
+{/* i18n-section:15f622cf5bc4 */}
 
 ```sh
 vxbench probe phases|parse|scan|daemon|golist|typed|analyze [-pattern ./...] [-limit n] [-workers n] [dir]
 ```
 
-| Probe | Mede |
+| Sonda | Mede |
 |---|---|
-| `phases` | Carregamento de pacotes só com nomes e imports, com tipos para as raízes, e com tipos para todos os pacotes a partir do código-fonte |
-| `parse` | Percorrer, carregar e fazer o parse sem nenhuma regra: o custo do próprio parser, com a parcela de CPU do garbage collector |
-| `scan` | Tokenizar cada arquivo com o scanner do vxc ou com o `go/scanner` (`-engine custom\|std`) |
-| `golist` | `go list -deps -json`, o piso de qualquer loader que usa o comando go |
-| `typed` | Um loader direto com `go/types` que verifica pacotes em paralelo ao longo do grafo de imports |
-| `analyze` | O loader tipado mais um driver mínimo de `go/analysis` executando errcheck e printf |
-| `daemon` | Um carregamento completo, depois novas verificações de pacotes individuais contra dependências residentes: p50, p90 e máximo |
+| `phases` | Carga com nomes e imports, com tipos para as raízes, com tipos para todo pacote |
+| `parse` | Percorrer, carregar e analisar sem regra, com a fatia de CPU do GC |
+| `scan` | Tokenização com o scanner do vxc ou o `go/scanner` (`-engine custom\|std`) |
+| `golist` | `go list -deps -json`, o piso do carregador |
+| `typed` | Um carregador `go/types` que checa pacotes em paralelo |
+| `analyze` | O carregador tipado mais um driver `go/analysis` (errcheck, printf) |
+| `daemon` | Uma carga completa, depois rechecagens de pacotes isolados: p50, p90, máx |
 
-Detalhes de cada um: [Arquitetura](/docs/learn/architecture).
+Detalhes: [Arquitetura](/docs/learn/architecture).

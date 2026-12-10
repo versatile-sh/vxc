@@ -6,14 +6,14 @@ status: available
 
 {/* i18n-meta:12632c109f7c */}
 
-{/* i18n-section:e7e1744d7ab4 */}
+{/* i18n-section:0ccf0b91ca7a */}
 
-| Recurso | Situação |
+| Recurso | Status |
 |---|---|
-| Formatação de comentários do swaggo | Não suportada; o `vxfmt migrate` a relata |
-| Formatação por intervalo que fica dentro do intervalo | `-lines` formata o arquivo inteiro e mantém as mudanças que tocam as linhas, então um alinhamento que cruza a borda do intervalo pode ficar como estava |
-| Um servidor de linguagem além da formatação | `vxfmt lsp` faz apenas formatação de documento e de intervalo |
-| Comentários de ignorar no código | Nenhum, como no gofmt; exclua arquivos com `exclusions.paths` |
-| Um import ausente de um módulo fora da lista de build | Não resolvido: o comando goimports também varre todo o cache de módulos, o vxfmt só os módulos principais, a lista de build ou `vendor/`, e o GOROOT |
+| Formatação de comentários do swaggo | Não suportado; o `vxfmt migrate` avisa |
+| Formatação de intervalo dentro do intervalo | `-lines` formata o arquivo e mantém as mudanças que tocam as linhas, então o alinhamento na borda pode ficar |
+| Servidor de linguagem além de formatação | Só formatação de documento e de intervalo |
+| Comentários de ignorar no código | Nenhum, como no gofmt; use `exclusions.paths` |
+| Um import que falta de um módulo fora da lista de build | Não resolvido (o comando goimports varre o cache de módulos inteiro) |
 | Uma seção de configuração no `.vxlint.yml` | Não: o vxfmt lê o `.vxfmt.yml` |
-| Compilar com outra versão do Go | Possível, mas a saída do gofmt passa a ser a dessa versão, não a do Go 1.27.3 |
+| Outra versão do Go | Possível, mas a saída do gofmt passa a ser a dessa versão |

@@ -6,7 +6,7 @@ status: preview
 
 {/* i18n-meta:357494034ea6 */}
 
-{/* i18n-section:cca9c8fee439 */}
+{/* i18n-section:89500be5479b */}
 
 ```
 vxtest [flags] [packages] [-- go test flags]
@@ -15,55 +15,34 @@ vxtest cacheprog [-dir d] [-remote url]
 vxtest -version
 ```
 
-{/* i18n-section:df47d0cf35d2 */}
-
-## Seleção
-
-| Flag | Faz |
-|---|---|
-| `-base ref` | Compara com a base de merge dessa ref e `HEAD` (padrão `origin/main`) |
-| `-since rev` | Compara direto com essa revisão em vez de uma base de merge |
-| `-all` | Roda todos os pacotes, sem seleção |
-| `-dry-run` | Imprime a seleção e não roda o `go test` |
-| `-explain` | Imprime por que cada pacote foi selecionado |
-| `-format text\|json` | Saída do dry-run (padrão `text`) |
-| `-ignore glob` | Arquivos alterados que não selecionam nada, relativos à raiz do repositório; pode repetir, `dir/**` para uma árvore |
-| `-outside none\|all` | O que um arquivo alterado fora de todos os pacotes seleciona: `none` (padrão) só os testes que o leem, por caminho literal ou numa execução registrada, e os pacotes com testes sem execução registrada; `all` todos os pacotes |
-| `-granularity package\|test` | `test` reduz um pacote selecionado aos testes que alcançam uma declaração alterada, veja [Granularidade por teste](/docs/guide/test-runner#granularidade-por-teste) (padrão `package`) |
-
-{/* i18n-section:d78561684fa2 */}
-
-## Cache
-
-| Flag | Faz |
-|---|---|
-| `-cache dir` | Pasta do cache de resultados por conteúdo (padrão `vxc/test` dentro da pasta de cache do usuário) |
-| `-no-cache` | Roda o `go test` puro, só com o cache do próprio go test |
-| `-remote url` | Cache remoto para as saídas de build do go e os resultados de teste: `http(s)://host/path` ou `s3://bucket/prefix` |
-
-{/* i18n-section:b3241875b850 */}
-
-## Recursos
-
-| Flag | Faz |
-|---|---|
-| `-procs n` | Binários de teste rodando ao mesmo tempo, o `-p` do go test (padrão `-p`, senão `-cpus`) |
-| `-threads n` | `GOMAXPROCS` dentro de cada binário de teste (padrão: inalterado, ou `-cpus` dividido por `-procs`) |
-| `-cpus n` | Núcleos para a execução inteira: limita `-procs` vezes `-threads` (padrão: todos os núcleos, ou a contagem de `-cpuset`) |
-| `-cpuset list` | CPUs em que o vxtest, o go e os binários de teste podem rodar, como `0-3,8` (Linux) |
-| `-memory size` | Orçamento de memória dos binários de teste rodando ao mesmo tempo: `auto` (padrão), `0`, ou um tamanho como `512M` ou `8G` |
-| `-nice n` | Niceness de agendamento da execução (Linux) |
-| `-shard i/n` | Roda só o shard `i` de `n`, balanceado pelo tempo de execução registrado |
-| `-vet on\|off\|auto` | O vet do go test: `on` (padrão) o deixa como está, `off` o desliga, `auto` tira os analisadores que a lista `typed:` da configuração do vxlint já roda, veja [Controles de recursos](/docs/guide/test-runner/resources#vet) |
-| `-trace file` | Grava as fases da execução por pacote em JSON nesse arquivo |
-
 As flags aceitam um traço ou dois.
 
-{/* i18n-section:dffa76d27897 */}
+| Flag | Faz |
+|---|---|
+| `-base ref` | Base de merge deste ref e `HEAD` (`origin/main`) |
+| `-since rev` | Compara com esta revisão |
+| `-all` | Roda todos os pacotes |
+| `-dry-run` | Só imprime a seleção |
+| `-explain` | Imprime por que cada pacote foi selecionado |
+| `-format text\|json` | Saída do dry-run |
+| `-ignore glob` | Arquivos alterados que não selecionam nada; repetível |
+| `-outside none\|all` | O que um arquivo fora de todo pacote seleciona (`none`) |
+| `-granularity package\|test` | Reduz aos testes que alcançam a mudança ([Seleção](/docs/guide/test-runner/selection#granularidade-de-teste)) |
+| `-cache dir`, `-no-cache` | Move o cache de resultados, ou roda o `go test` puro |
+| `-remote url` | Cache remoto: `http(s)://host/path` ou `s3://bucket/prefix` |
+| `-procs n`, `-threads n`, `-cpus n` | Binários ao mesmo tempo, `GOMAXPROCS` de cada, núcleos no total |
+| `-cpuset lista`, `-nice n` | Afinidade de CPU, niceness (Linux) |
+| `-memory tamanho` | `auto` (padrão), `0`, ou `512M`, `8G` |
+| `-shard i/n` | Roda o shard `i` de `n` |
+| `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
+| `-trace arquivo` | Grava as fases por pacote em JSON |
+| `-config arquivo`, `-no-config`, `-explain-config` | Escolhe, ignora ou imprime o arquivo de configuração |
+
+{/* i18n-section:afe54bb91e3f */}
 
 ## Arquivo de configuração
 
-Toda flag acima pode ser definida em um arquivo, sob o nome da flag: a seção `test:` do `vxc.yml`, ou um `.vxtest.yml` (também `.vxtest.yaml`), o mais próximo do diretório de execução até a raiz do repositório. Uma flag na linha de comando vence o arquivo, assim como `VXTEST_CACHE` e `VXTEST_REMOTE`; `ignore` aceita uma lista. Uma chave desconhecida é um erro que nomeia a flag mais próxima.
+Toda flag pode ser definida com o próprio nome na seção `test:` do `vxc.yml`, ou num `.vxtest.yml`: o mais próximo, do diretório da execução para cima. Flags, `VXTEST_CACHE` e `VXTEST_REMOTE` vencem o arquivo. Chaves desconhecidas são erros. Precedência: [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
 
 ```yaml title="vxc.yml"
 test:
@@ -73,29 +52,18 @@ test:
   ignore: [docs/**, '*.md']
 ```
 
-| Flag | O que faz |
-|---|---|
-| `-config file` | Usa este `.vxtest.yml`, ou a seção `test:` deste `vxc.yml` |
-| `-no-config` | Ignora todo arquivo de configuração |
-| `-explain-config` | Imprime no stderr o arquivo de configuração que a execução usa, e os que ignora |
-
-A precedência de toda ferramenta do vxc: [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
-
-{/* i18n-section:bf88b64027eb */}
+{/* i18n-section:0e35306f54b0 */}
 
 ## Ambiente
 
-| Variável | Faz |
-|---|---|
-| `VXTEST_CACHE` | Muda o lugar do cache de resultados, como `-cache`; um caminho absoluto, como o Go exige do `GOCACHE` |
-| `VXTEST_REMOTE` | Define o cache remoto, como `-remote` |
+`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto.
 
-{/* i18n-section:60339e5b5c96 */}
+{/* i18n-section:a6b628611268 */}
 
 ## Códigos de saída
 
 | Código | Quando |
 |---|---|
 | 0 | Nada selecionado, ou o `go test` passou |
-| O código do `go test` | Nos outros casos: 1 quando um teste ou um build falha |
-| 2 | Uma flag inválida do vxtest, um arquivo de configuração inválido ou outro erro de preparação |
+| o do `go test` | Caso contrário (1 para falha de teste ou de build) |
+| 2 | Flag inválida, configuração inválida ou erro de setup |

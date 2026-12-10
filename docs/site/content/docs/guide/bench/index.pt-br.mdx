@@ -6,11 +6,9 @@ status: developer
 
 {/* i18n-meta:40f55d9923df */}
 
-{/* i18n-section:639e36c2a991 */}
+{/* i18n-section:d17785d61281 */}
 
-vxbench é como todo número nestes docs é produzido. É uma ferramenta de desenvolvedor: mede comandos e partes de uma execução de lint, e não faz lint de nada.
-
-Compile-a a partir de um clone do repositório, onde o workspace Go resolve seus módulos:
+O vxbench produz os números destes docs. Compile-o a partir de um clone:
 
 ```sh
 git clone https://github.com/versatile-sh/vxc
@@ -18,11 +16,4 @@ cd vxc
 go build -o vxbench ./bench/cmd/vxbench
 ```
 
-| Comando | Faz |
-|---|---|
-| [`vxbench run`](/docs/guide/bench/run) | Executa um arquivo de suite e informa o tempo de parede (wall time), o tempo de CPU e o pico de memória de cada comando |
-| [`vxbench compare`](/docs/guide/bench/compare) | Intercala dois comandos e informa medianas, a razão com intervalo de bootstrap e o valor-p de Mann-Whitney |
-| [`vxbench mutate`](/docs/guide/bench/mutate) | Injeta violações conhecidas em uma cópia de um módulo e informa o recall de cada ferramenta |
-| [`vxbench probe`](/docs/guide/bench/probe) | Mede listagem de pacotes, checagem de tipos, parsing, varredura e rechecagens em memória |
-
-`vxbench run` executa os comandos da suite que você informa: trate um arquivo de suite como um script e execute apenas suites em que você confia.
+[`run`](/docs/guide/bench/run) (suíte de comandos) · [`compare`](/docs/guide/bench/compare) (dois comandos, intercalados) · [`mutate`](/docs/guide/bench/mutate) (recall sobre violações injetadas) · [`probe`](/docs/guide/bench/probe) (partes de uma execução de lint). `run` executa os comandos da suíte que você passa: rode só suítes em que você confia.

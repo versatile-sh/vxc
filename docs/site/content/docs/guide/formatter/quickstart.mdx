@@ -4,9 +4,7 @@ description: "Install vxfmt and format a Go module with gofmt, gofumpt, goimport
 status: available
 ---
 
-## Install
-
-vxfmt is built from source with Go 1.27.3, the release whose `go/printer` it reproduces:
+Build vxfmt with Go 1.27.3, then format a module.
 
 ```sh
 git clone https://github.com/versatile-sh/vxc
@@ -17,7 +15,7 @@ vxfmt version
 
 ## Format a module
 
-Without a vxfmt configuration file and without a golangci-lint config, vxfmt runs plain gofmt, as `golangci-lint fmt` does with no config:
+With no config file, vxfmt runs plain gofmt.
 
 ```sh
 vxfmt -l .     # list the files that would change
@@ -26,27 +24,15 @@ vxfmt -w .     # write them
 vxfmt -stats . # how many files the cache answered, and how many changed
 ```
 
-To run more formatters, put a `.vxfmt.yml` at the root of the module:
+To run more formatters, add a `.vxfmt.yml` at the module root:
 
 ```yaml
 enable: [gofmt, gofumpt, goimports, gci]
 ```
 
-The formatters always run in golangci-lint's order, gofmt, gofumpt, goimports, gci, and the result is byte-identical to running the same commands one after the other. See [Configuration](/docs/guide/formatter/configuration) for every setting.
+All settings: [Configuration](/docs/guide/formatter/configuration).
 
-## Coming from golangci-lint
+## Next
 
-If your module already has formatters in a golangci-lint config, convert them:
-
-```sh
-vxfmt migrate          # prints the .vxfmt.yml and a report
-vxfmt migrate -write   # writes it
-```
-
-## In CI
-
-```sh
-vxfmt -check .
-```
-
-exits 1 and lists the files when one is not formatted. See [CI and other setup](/docs/guide/formatter/ci).
+- From golangci-lint: `vxfmt migrate -write` ([Migrate](/docs/guide/formatter/migrate)).
+- In CI: `vxfmt -check .` ([CI](/docs/guide/formatter/ci)).

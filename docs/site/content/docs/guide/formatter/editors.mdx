@@ -4,25 +4,12 @@ description: "Format on save with the vxfmt language server, or through standard
 status: available
 ---
 
-vxfmt formats standard input when no path is given, like gofmt, and accepts a program fragment there. `-stdin-filename` says which file the input stands for, so goimports sees its module and its sibling files and gofumpt its go.mod:
-
 ```sh
-vxfmt -stdin-filename internal/app/app.go < internal/app/app.go
+vxfmt lsp                                                     # language server
+vxfmt -stdin-filename internal/app/app.go < internal/app/app.go   # pipe a buffer
 ```
 
-Any editor that can pipe a buffer through a command can format on save with it. To format a selection, pass `-lines start:end` (1-based, inclusive): vxfmt formats the whole file and keeps only the changes that touch those lines.
-
-## Language server
-
-`vxfmt lsp` speaks the Language Server Protocol on standard input and output. It supports full-text document sync, `textDocument/formatting` and `textDocument/rangeFormatting`, and nothing else. It takes the same flags as a run (`-config`, `-enable` and the rest) and formats each document as a file named on the command line.
-
-Edits are whole lines. A range request formats the whole document and keeps the edits that touch the requested lines, so alignment that spans the edge of the range may stay as it was.
-
-```sh
-vxfmt lsp
-```
-
-Point any editor that can start a language server for Go files at that command.
+`vxfmt lsp` supports full-text sync, `textDocument/formatting` and `textDocument/rangeFormatting`, with the flags of a run. With no path, vxfmt formats standard input; `-stdin-filename` names the file it stands for. `-lines start:end` keeps only the changes that touch those lines.
 
 ## Neovim (conform.nvim)
 

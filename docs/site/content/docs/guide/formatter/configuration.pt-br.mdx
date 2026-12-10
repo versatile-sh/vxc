@@ -6,9 +6,9 @@ status: available
 
 {/* i18n-meta:59617126b7d0 */}
 
-{/* i18n-section:0bf177cffcb7 */}
+{/* i18n-section:849f54df0322 */}
 
-O vxfmt lê o `.vxfmt.yml` mais próximo, do diretório atual até a raiz do sistema de arquivos; `-config` indica outro arquivo e `-no-config` o ignora. Sem `.vxfmt.yml` e sem seção `fmt:` de um `vxc.yml`, ele lê os formatadores da configuração do golangci-lint mais próxima (`.golangci.yml`, `.yaml`, `.toml` ou `.json`), como o `vxfmt migrate` os traduz. O arquivo tem o formato da seção `formatters:` de uma configuração do golangci-lint v2, então o [`vxfmt migrate`](/docs/guide/formatter/migrate) é quase uma cópia.
+O vxfmt lê o `.vxfmt.yml` mais próximo, do diretório atual para cima. Ele tem o formato da seção `formatters:` do golangci-lint v2. Todas as chaves: [referência do arquivo de configuração](/docs/guide/formatter/config-file-reference).
 
 ```yaml
 enable: [gofmt, gofumpt, goimports, gci, golines]
@@ -18,53 +18,27 @@ settings:
     rewrite-rules:
       - pattern: 'interface{}'
         replacement: 'any'
-  gofumpt:
-    extra-rules: false
   goimports:
     local-prefixes: [example.com/me]
   gci:
     sections: [standard, default, prefix(example.com/me)]
   golines:
     max-len: 100
-    tab-len: 4
 exclusions:
   generated: lax
   paths: ['^third_party/']
 ```
 
-{/* i18n-section:5be5da404495 */}
+{/* i18n-section:e3fa99007ca4 */}
 
-## golines
+## De onde vem a configuração
 
-O golines quebra linhas maiores que `max-len` (padrão 100, com `tab-len` 4). As outras chaves são `shorten-comments` (padrão false), `reformat-tags` (padrão true) e `chain-split-dots` (padrão true), os padrões do próprio golines. O vxfmt porta o golines v0.16.0, o fork que o golangci-lint embute, da sua árvore decorada para quebras de linha sobre o fluxo de tokens, e o roda por último, como no golangci-lint.
+Vale a primeira que casar:
 
-{/* i18n-section:f5eead8d55fe */}
+1. `-config arquivo` (um `.vxfmt.yml` ou `vxc.yml`); `-no-config` ignora todo arquivo.
+2. A seção `fmt:` do `vxc.yml` mais próximo ([Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml)).
+3. O `.vxfmt.yml` ou `.vxfmt.yaml` mais próximo.
+4. Os formatadores da configuração do golangci-lint mais próxima, como o [`vxfmt migrate`](/docs/guide/formatter/migrate) os traduz.
+5. O gofmt puro, sem `-s`.
 
-## No vxc.yml
-
-As mesmas chaves podem ficar sob `fmt:` em um `vxc.yml`, o arquivo único de toda a suíte; o `.vxfmt.yml` (ou `.vxfmt.yaml`) continua funcionando. Quando o `vxc.yml` mais próximo tem uma seção `fmt:`, ela vence inteira e um `.vxfmt.yml` é ignorado com um aviso; `-explain-config` imprime o arquivo que o vxfmt usa. As flags vencem o arquivo, depois vem `VXFMT_GOFUMPT_FIXED_POINT`. Veja [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
-
-{/* i18n-section:07d37c7f9ddb */}
-
-## Por que um arquivo próprio
-
-O `.vxfmt.yml` é separado do `.vxlint.yml`, e o `vxc.yml` mantém uma seção por ferramenta: o formatador e o linter lançam e validam sua configuração de forma independente, e um time pode adotar um sem o outro.
-
-{/* i18n-section:bb49715518f2 */}
-
-## Validação
-
-Chaves desconhecidas (com a chave conhecida mais próxima: `did you mean "enable"?`), formatadores desconhecidos, um modo gerado inválido, um padrão de caminho ou uma regra de reescrita inválidos são erros, reportados antes de qualquer arquivo ser lido. O vxfmt sai com 2.
-
-{/* i18n-section:a9337410d471 */}
-
-## Padrões
-
-| Situação | Formatadores |
-|---|---|
-| Sem `.vxfmt.yml`, sem seção em `vxc.yml` e sem configuração do golangci-lint | gofmt, sem `-s` |
-| Um arquivo sem `enable`, ou com ele vazio | gofmt, sem `-s`, a menos que `settings.gofmt.simplify` seja `true` |
-| `-enable a,b` | esses formatadores, com as configurações do arquivo |
-| `generated` não definido | `lax`, o padrão do golangci-lint: arquivos que parecem gerados são deixados em paz |
-
-Toda chave está listada na [referência do arquivo de configuração](/docs/guide/formatter/config-file-reference).
+`-explain-config` imprime o arquivo em uso. As flags vencem o arquivo. Um arquivo sem `enable` roda o gofmt. Chaves, formatadores ou modos desconhecidos e padrões inválidos saem com 2 antes de ler qualquer arquivo.

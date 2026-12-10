@@ -4,32 +4,16 @@ description: "Move from go test or gotestsum to vxtest without changing your tes
 status: preview
 ---
 
-vxtest wraps `go test`; your tests, build tags and reports stay as they are.
-
-## From go test
+Your tests, tags and reports stay. Flags after `--` go to `go test`.
 
 | go test | vxtest |
 |---|---|
-| `go test ./...` | `vxtest` (the selection) or `vxtest --all ./...` (every package) |
+| `go test ./...` | `vxtest` (selection) or `vxtest --all ./...` |
 | `go test -race -count=1 ./...` | `vxtest -- -race -count=1` |
-| `go test -p 4 ./...` | `vxtest -- -p 4`, or `vxtest --procs 4` |
-| `go test -tags integration ./...` | `vxtest -- -tags integration` (the tags also apply to the package graph) |
+| `go test -p 4 ./...` | `vxtest --procs 4` |
+| `go test -tags integration ./...` | `vxtest -- -tags integration` |
 | `go test -json ./...` | `vxtest -- -json` |
+| `gotestsum --format ... ./...` | `gotestsum --raw-command -- vxtest -- -json` |
+| `gotestsum tool ci-matrix` | `vxtest --shard i/n` |
 
-Flags after `--` go to `go test` unchanged. The exit status is `go test`'s, and 0 when nothing is selected.
-
-## From gotestsum
-
-gotestsum keeps formatting the output; vxtest decides what runs:
-
-```sh
-gotestsum --raw-command -- vxtest -- -json
-```
-
-| gotestsum | vxtest |
-|---|---|
-| `gotestsum tool ci-matrix` | `vxtest --shard i/n`, balanced by recorded run time |
-
-## Keep a full run
-
-Selection is the change; the full suite is the net. Run `vxtest --all` on `main` or nightly, as [CI and other setup](/docs/guide/test-runner/ci) shows.
+Keep a full run on `main` or nightly: [CI](/docs/guide/test-runner/ci).
