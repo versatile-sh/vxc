@@ -99,6 +99,8 @@ describe("violations", () => {
     const head = { changelog: rewritten, en: page(rewritten), pt: "---\ntitle: \"x\"\n---\n\nrewritten\n" };
     expect(violations(base, head)).toEqual([]);
     expect(violations(base, { ...head, changelog })).toEqual([expect.stringContaining("releases.mdx is generated"), expect.stringContaining("releases.pt-br.mdx is generated")]);
+    const edited = rewritten.replace("## [Unreleased]\n", "## [Unreleased]\n\n### Added\n\n- By hand.\n");
+    expect(violations(base, { ...head, changelog: edited })).toEqual([expect.stringContaining("the Unreleased section changed")]);
   });
 
   test("is green when a releases page only loses a hidden tool", () => {
