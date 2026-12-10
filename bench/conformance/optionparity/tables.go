@@ -79,7 +79,7 @@ var Probes = map[string]Table{
 			"no-lex-order": {"sections": []any{"standard", "prefix(example.com/m/x-orders/b)", "prefix(example.com/m/x-orders/a)"}},
 		},
 		Pairs: map[string][2]map[string]any{
-			"sections[]=standard": {{"sections": []any{"standard", "default"}}, {"sections": []any{"default", "standard"}}},
+			"sections[]=standard": {{"sections": []any{"default"}}, {"sections": []any{"standard", "default"}}},
 		},
 		Values: map[string][]any{
 			"sections[]": {"prefix(example.com/m)", "prefix(github.com)", "prefix(golang.org)"},
