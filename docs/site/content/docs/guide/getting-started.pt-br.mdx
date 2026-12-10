@@ -19,14 +19,14 @@ vxc migrate   # one vxc.yml from a .golangci.yml
 
 O `vxc lint` roda os analisadores tipados (`govet`, `staticcheck` e os linters do golangci-lint hospedados) em um segundo binário, o `vxc-typed`, que ele procura ao lado de si mesmo e, se não achar, no `PATH`. Instale os dois.
 
-{/* i18n-section:e68abd6522c8 */}
+{/* i18n-section:5fc424c187e4 */}
 
 ### A partir de um arquivo de versão
 
 Cada versão tem um arquivo por plataforma, Linux e macOS em amd64 e arm64, e um arquivo `SHA256SUMS`. Confira o arquivo com ele antes de rodar qualquer coisa que venha dele:
 
 ```sh
-v=1.0.0 os=linux arch=amd64   # os: linux or darwin; arch: amd64 or arm64
+v=0.4.0 os=linux arch=amd64   # os: linux or darwin; arch: amd64 or arm64
 base=https://github.com/versatile-sh/vxc/releases/download/v$v
 curl -fsSLO "$base/vxc_${v}_${os}_${arch}.tar.gz"
 curl -fsSLO "$base/SHA256SUMS"
@@ -37,7 +37,7 @@ install "vxc_${v}_${os}_${arch}/vxc" "vxc_${v}_${os}_${arch}/vxc-typed" ~/.local
 
 O arquivo também traz `vxlint` e `vxfmt`, as mesmas ferramentas como binários próprios, com `LICENSE`, `NOTICE`, `README.md` e `CHANGELOG.md`.
 
-{/* i18n-section:fdbcc9fd7624 */}
+{/* i18n-section:f1f1929fbb3a */}
 
 ### Com go install
 
@@ -52,9 +52,9 @@ go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
 ```
 
-Os binários vão para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Coloque essa pasta no `PATH`. Para fixar uma versão, use o número dela no lugar de `latest`, como `@v1.0.0`.
+Os binários vão para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando `GOBIN` não está definido. Coloque essa pasta no `PATH`. Para fixar uma versão, use o número dela no lugar de `latest`, como `@v0.4.0`.
 
-{/* i18n-section:47c1580430b1 */}
+{/* i18n-section:02cf703fedac */}
 
 ### No GitHub Actions
 
@@ -63,7 +63,7 @@ Os binários vão para `$(go env GOBIN)`, ou para `$(go env GOPATH)/bin` quando 
 - uses: actions/setup-go@v7
   with:
     go-version-file: go.mod
-- uses: versatile-sh/vxc@v1.0.0
+- uses: versatile-sh/vxc@v0.4.0
   with:
     only-new-issues: true
 ```

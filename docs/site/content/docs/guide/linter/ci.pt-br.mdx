@@ -16,19 +16,19 @@ Um job de CI instala uma versão fixada, roda e falha com qualquer código de sa
 
 Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como um `.vxlint.yml` inválido ou um arquivo ilegível, e 3, 4, 5 e 7 os códigos que o golangci-lint 2.15.0 dá (um `.golangci.yml` inválido, um timeout, nenhum arquivo Go para analisar, um pacote que não carrega). Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. Um erro de sintaxe dentro de um corpo de função é reportado com ou sem `-full-parse`. [Códigos de saída](/docs/guide/linter/exit-codes).
 
-{/* i18n-section:f712a8225c8a */}
+{/* i18n-section:092ab9100ae7 */}
 
 ## Instalar na CI
 
 Fixe uma versão, para que uma regra nova não mude um build por conta própria. Use o arquivo da versão para o runner, conferido com o `SHA256SUMS` da versão ([Primeiros passos](/docs/guide/getting-started)), ou compile:
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
 ```
 
-O build leva alguns segundos e precisa do Go 1.21 ou mais recente, que baixa o toolchain Go 1.27.3 com que o vxc é compilado. O `vxc lint` aceita as flags do vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v1.0.0` instala só o vxlint.
+O build leva alguns segundos e precisa do Go 1.21 ou mais recente, que baixa o toolchain Go 1.27.3 com que o vxc é compilado. O `vxc lint` aceita as flags do vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.4.0` instala só o vxlint.
 
-{/* i18n-section:2c5bba677baf */}
+{/* i18n-section:87bcc836e41a */}
 
 ## GitHub Actions
 
@@ -51,14 +51,14 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: versatile-sh/vxc@v1.0.0
+      - uses: versatile-sh/vxc@v0.4.0
         with:
           only-new-issues: true
 ```
 
 | Entrada | Padrão | Faz |
 |---|---|---|
-| `version` | a versão da tag da action | A versão do vxc a instalar, como `1.0.0`. Obrigatória quando a action é fixada por SHA de commit |
+| `version` | a versão da tag da action | A versão do vxc a instalar, como `0.4.0`. Obrigatória quando a action é fixada por SHA de commit |
 | `working-directory` | `.` | Onde o `vxc lint` roda |
 | `args` | `-full-parse` | Flags e um diretório para o `vxc lint`, depois de `-format github` |
 | `only-new-issues` | `false` | `true` mostra só os achados em linhas que a mudança adiciona: o patch do pull request (`-new-from-patch`) em `pull_request`, o intervalo enviado (`-new-from-rev`) em `push`, todos os achados em outros eventos ou quando o commit anterior de um push não pode ser baixado |
@@ -66,12 +66,12 @@ jobs:
 | `golangci-lint-version` | `2.15.0` | A versão do golangci-lint instalada junto com o vxc, para os linters de um `.golangci.yml` que o `vxc lint` delega ao golangci-lint, só quando o workspace tem um `.golangci.yml`, `.yaml`, `.toml` ou `.json`. A 2.15.0 é conferida contra o SHA-256 que a action fixa para cada plataforma e contra o `golangci-lint-2.15.0-checksums.txt` da sua release no GitHub; outra versão só contra esse arquivo de checksums, com um aviso. Vazio não instala nenhuma; o vxc segue a 2.15.0 e avisa em qualquer outra versão |
 | `github-token` | `github.token` | Lê o patch do pull request para `only-new-issues`; precisa de `pull-requests: read` |
 
-O runner precisa ser Linux ou macOS. Para fixar a action por SHA de commit, defina também `version`: `uses: versatile-sh/vxc@<sha>` com `version: 1.0.0`.
+O runner precisa ser Linux ou macOS. Para fixar a action por SHA de commit, defina também `version`: `uses: versatile-sh/vxc@<sha>` com `version: 0.4.0`.
 
 Sem a action, o mesmo job com `go install`:
 
 ```yaml
-      - run: go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+      - run: go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
       - run: vxc lint -full-parse -format github .
 ```
 
@@ -104,7 +104,7 @@ O vxlint não detecta o GitHub Actions: sem `-format github` ele imprime texto s
 
 O job precisa de `security-events: write`. `if: always()` envia o arquivo quando o vxlint sai com 1. O formato SARIF: [Formatos de saída](/docs/guide/linter/output-formats#sarif).
 
-{/* i18n-section:0acb6654b647 */}
+{/* i18n-section:e73cd74ad9e9 */}
 
 ## GitLab CI
 
@@ -113,7 +113,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+    - go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
     - vxc lint -full-parse .
 ```
 
