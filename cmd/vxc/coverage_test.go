@@ -23,7 +23,7 @@ const lossy = "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoin
 
 func TestMigratePrintsTheReport(t *testing.T) {
 	var out, errOut bytes.Buffer
-	if code := run([]string{"migrate", golangciDir(t, lossy)}, strings.NewReader(""), &out, &errOut); code != 0 {
+	if code := run([]string{"migrate", "-v", golangciDir(t, lossy)}, strings.NewReader(""), &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
 	for _, want := range []string{"Migrated (2)\n  gochecknoinits -> no-init\n  musttag -> typed: musttag", "Unsupported: keep running the original linter for these", "  swaggo: formatter: delegated to golangci-lint", "migrated  gofmt", "unsupported  swaggo"} {
@@ -37,12 +37,12 @@ func TestMigratePrintsTheReport(t *testing.T) {
 }
 
 func TestMigrateNeverSaysToDeleteAGolangciConfigItDoesNotCover(t *testing.T) {
-	dir := golangciDir(t, lossy)
+	t.Chdir(golangciDir(t, lossy))
 	var out, errOut bytes.Buffer
-	if code := run([]string{"migrate", "-write", dir}, strings.NewReader(""), &out, &errOut); code != 0 {
+	if code := run([]string{"migrate", "-write"}, strings.NewReader(""), &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
-	if strings.Contains(errOut.String(), "can be deleted") || !strings.Contains(errOut.String(), "keep "+filepath.Join(dir, ".golangci.yml")+" and run golangci-lint for what vxc.yml does not carry: swaggo") {
+	if strings.Contains(errOut.String(), "can be deleted") || !strings.Contains(errOut.String(), "keep .golangci.yml and run golangci-lint for what vxc.yml does not carry: swaggo") {
 		t.Fatalf("stderr:\n%s", errOut.String())
 	}
 	clean := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [gofmt]\n")
@@ -63,7 +63,7 @@ func TestMigrateStrictFailsWhenCoverageWouldBeLost(t *testing.T) {
 	}
 	only := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [swaggo]\n")
 	errOut.Reset()
-	if code := run([]string{"migrate", only}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "swaggo: formatter: delegated to golangci-lint") || !strings.Contains(errOut.String(), "does not carry: swaggo") {
+	if code := run([]string{"migrate", "-v", only}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "swaggo: formatter: delegated to golangci-lint") || !strings.Contains(errOut.String(), "does not carry: swaggo") {
 		t.Fatalf("a config whose only linter vxc lacks still reports it: exit %d\n%s", code, errOut.String())
 	}
 	errOut.Reset()
@@ -88,8 +88,13 @@ func TestMigrateWritesAReadableVxcYml(t *testing.T) {
 }
 
 func TestMigrateSaysTheFormattersNeedVxcFmtCheck(t *testing.T) {
+	t.Chdir(golangciDir(t, "version: \"2\"\nformatters:\n  enable: [gofumpt, goimports]\n"))
 	var out, errOut bytes.Buffer
-	if code := run([]string{"migrate", golangciDir(t, "version: \"2\"\nformatters:\n  enable: [gofumpt, goimports]\n")}, strings.NewReader(""), &out, &errOut); code != 0 {
+	if code := run([]string{"migrate"}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "vxc fmt -check       check formatting in CI: vxc lint does not report unformatted files") {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	errOut.Reset()
+	if code := run([]string{"migrate", "-v"}, strings.NewReader(""), &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
 	if !strings.Contains(errOut.String(), "Formatters in the fmt: section: gofumpt, goimports. vxc lint does not report unformatted files from vxc.yml: run `vxc fmt -check` in CI") {
@@ -154,8 +159,9 @@ func TestMigrateNamesEverySourceItRead(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "staticcheck.conf"), []byte("checks = [\"all\"]\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	t.Chdir(dir)
 	var out, errOut bytes.Buffer
-	if code := run([]string{"migrate", dir}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), filepath.Join(dir, "staticcheck.conf")) {
+	if code := run([]string{"migrate", "."}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "vxc migrate · .golangci.yml (golangci-lint v2 config), staticcheck.conf\n") || !strings.Contains(errOut.String(), "keep .golangci.yml, staticcheck.conf and run") {
 		t.Fatalf("the verdict must name staticcheck.conf too: exit %d\n%s", code, errOut.String())
 	}
 }

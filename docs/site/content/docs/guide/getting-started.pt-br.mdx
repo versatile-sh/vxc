@@ -90,14 +90,15 @@ O código que você analisa ou formata pode declarar qualquer versão `go` no `g
 
 Um script de instalação, um tap do Homebrew e uma entrada no mise ainda não estão disponíveis.
 
-{/* i18n-section:4c8b3dbfea05 */}
+{/* i18n-section:53f575413c0a */}
 
 ## Migrar do golangci-lint
 
-Com um `.golangci.yml` no módulo, o `vxc lint` o lê como está. Para passar a um único `vxc.yml`, rode antes o `vxc migrate`: ele imprime o arquivo que escreveria e um relatório do que leva por completo, em parte ou não leva.
+Com um `.golangci.yml` no módulo, o `vxc lint` o lê como está. Para passar a um único `vxc.yml`, rode antes o `vxc migrate`: ele imprime um resumo curto do que leva por completo, em parte ou não leva, e diz a versão do golangci-lint que o vxc acompanha, 2.15.0, com a instalada quando for outra.
 
 ```sh
-vxc migrate          # dry run: the report and the proposed vxc.yml
+vxc migrate          # dry run: the summary; piped, the proposed vxc.yml on standard output
+vxc migrate -v       # the report per linter and setting, and the proposed vxc.yml
 vxc migrate -write   # write vxc.yml
 vxc migrate -strict  # exit 3 and write nothing when vxc.yml would not carry every linter, formatter and setting
 ```

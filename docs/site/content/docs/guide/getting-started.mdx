@@ -78,10 +78,11 @@ An install script, a Homebrew tap and a mise entry are not available yet.
 
 ## Move from golangci-lint
 
-With a `.golangci.yml` in the module, `vxc lint` reads it as it is. To move to one `vxc.yml`, run `vxc migrate` first: it prints the file it would write and a report of what it carries over in full, in part, or not at all.
+With a `.golangci.yml` in the module, `vxc lint` reads it as it is. To move to one `vxc.yml`, run `vxc migrate` first: it prints a short summary of what it carries over in full, in part, or not at all, and names the golangci-lint release vxc matches, 2.15.0, with the one installed when it is another.
 
 ```sh
-vxc migrate          # dry run: the report and the proposed vxc.yml
+vxc migrate          # dry run: the summary; piped, the proposed vxc.yml on standard output
+vxc migrate -v       # the report per linter and setting, and the proposed vxc.yml
 vxc migrate -write   # write vxc.yml
 vxc migrate -strict  # exit 3 and write nothing when vxc.yml would not carry every linter, formatter and setting
 ```

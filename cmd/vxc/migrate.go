@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -26,11 +27,12 @@ type part struct {
 	fmt              *fmtmigrate.Result
 }
 
-func migrateSuite(args []string, stdout, stderr io.Writer) int {
+func migrateSuite(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("vxc migrate", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	write := fs.Bool("write", false, "write vxc.yml into the directory (default: print it)")
 	force := fs.Bool("force", false, "with -write, replace the sections an existing vxc.yml already has")
+	verbose := fs.Bool("v", false, "print the report per linter and setting, and the lines of vxc.yml each tool takes")
 	strict := fs.Bool("strict", false, "exit 3 and write nothing when vxc.yml would not carry every linter, formatter and setting of the .golangci.yml")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: vxc migrate [flags] [dir]\n\nWrites one vxc.yml from the .vxlint.yml and .vxfmt.yml of dir, or, for a tool without one, from its .golangci.yml.")
@@ -63,14 +65,16 @@ func migrateSuite(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	cov := coverageOf(parts)
-	cov.report(stderr, parts)
+	if *verbose {
+		cov.report(stderr, parts)
+	}
 	if *strict && len(cov.lost) > 0 {
 		fmt.Fprintf(stderr, "vxc migrate: -strict: vxc.yml would not carry %s; nothing written\n", strings.Join(cov.lost, ", "))
 		return 3
 	}
 	if !slices.ContainsFunc(parts, func(p part) bool { return p.body != "" }) {
 		fmt.Fprintf(stderr, "vxc migrate: nothing to migrate in %s: no .vxlint.yml, .vxfmt.yml or .golangci.yml with a setting vxc runs\n", dir)
-		cov.verdict(stderr, parts, "")
+		cov.verdict(stderr, parts, "", func(p string) string { return p })
 		return 1
 	}
 	target, err := config.SuitePath(dir)
@@ -91,18 +95,45 @@ func migrateSuite(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "vxc migrate:", err)
 			return 2
 		}
-		fmt.Fprintf(stderr, "%s: from %s\n", p.tool, p.from)
+		if *verbose {
+			fmt.Fprintf(stderr, "%s: from %s\n", p.tool, p.from)
+		}
+	}
+	piped := !isTerminal(stdout)
+	rel := func(p string) string { return p }
+	if !*verbose {
+		if wd, err := os.Getwd(); err == nil {
+			rel = relTo(wd)
+		}
+		arg := ""
+		if filepath.Clean(dir) != "." {
+			arg = dir
+		}
+		cov.summary(ctx, stderr, rel, arg, parts, *write, piped)
+		fmt.Fprintln(stderr)
+	}
+	if ctx.Err() != nil {
+		return 130
+	}
+	trailer := func() {
+		if !*verbose && slices.ContainsFunc(parts, func(p part) bool { return p.lint != nil || p.fmt != nil }) {
+			fmt.Fprintln(stderr, "Per linter and setting: vxc migrate -v")
+		}
 	}
 	if !*write {
-		_, _ = stdout.Write(data)
-		cov.verdict(stderr, parts, "")
+		if piped || *verbose {
+			_, _ = stdout.Write(data)
+		}
+		cov.verdict(stderr, parts, "", rel)
+		trailer()
 		return 0
 	}
 	if err := config.WriteFile(target, data); err != nil {
 		fmt.Fprintln(stderr, "vxc migrate:", err)
 		return 2
 	}
-	cov.verdict(stderr, parts, target)
+	cov.verdict(stderr, parts, target, rel)
+	trailer()
 	return 0
 }
 
