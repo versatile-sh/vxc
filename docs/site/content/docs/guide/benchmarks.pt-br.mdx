@@ -6,9 +6,9 @@ source: "docs/benchmarks/results.md"
 
 {/* i18n-meta:77333c3ca983 */}
 
-{/* i18n-section:97d9c471915c */}
+{/* i18n-section:6403a9cfe267 */}
 
-67 de 100 repositórios Go públicos dão os mesmos achados no vxlint e no golangci-lint 2.15.0, então só eles têm razão. Em 52 dos 67, o vxlint foi mais rápido além da faixa de ruído e em nenhum mais lento: mediana de 6,80x com caches vazios e 2,57x após a edição de um arquivo. O método está em [Metodologia de benchmark](/docs/learn/benchmark-methodology). As rodadas superadas e o detalhamento de custo ficam em [`results.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md).
+67 de 100 repositórios Go públicos dão os mesmos achados no vxlint e no golangci-lint 2.15.0, então só eles têm razão. O vxlint foi mais rápido nos 67, o menor ganho em 1,2x, 52 deles além da faixa de ruído: mediana de 6,80x com caches vazios e 2,57x após a edição de um arquivo. O método está em [Metodologia de benchmark](/docs/learn/benchmark-methodology). As rodadas superadas e o detalhamento de custo ficam em [`results.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md).
 
 Uma razão é o par sobre o vxc e só aparece onde os dois deram o mesmo resultado antes. Vá para [vxlint](#vxlint), [vxfmt](#vxfmt) ou o [resolver](#resolver).
 

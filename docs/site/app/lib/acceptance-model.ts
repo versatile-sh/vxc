@@ -57,6 +57,7 @@ export const runTokens = (a: Acceptance, decimal: '.' | ',' = '.'): Record<strin
     faster: String(Math.min(...claimed.map((s) => s.count.faster))),
     unjudged: String(Math.max(...claimed.map((s) => s.count.unassessed))),
     coldMedian: a.spread.cold.wall.median.toFixed(1).replace('.', decimal),
+    lowest: (Math.floor(Math.min(...claimed.map((s) => s.min)) * 10) / 10).toFixed(1).replace('.', decimal),
   };
 };
 

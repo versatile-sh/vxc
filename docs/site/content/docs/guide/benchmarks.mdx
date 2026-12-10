@@ -4,7 +4,7 @@ description: "Measured results of vxlint, vxfmt and the package loader against t
 source: "docs/benchmarks/results.md"
 ---
 
-67 of 100 public Go repositories give the same findings under vxlint and golangci-lint 2.15.0, so only those carry a ratio. On 52 of the 67, vxlint was faster beyond the noise band and on none slower: median 6.80x with empty caches, 2.57x after a one-file edit. The method is in [Benchmark methodology](/docs/learn/benchmark-methodology). Superseded rounds and the cost breakdown stay in [`results.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md).
+67 of 100 public Go repositories give the same findings under vxlint and golangci-lint 2.15.0, so only those carry a ratio. vxlint was faster on all 67, the lowest at 1.2x, 52 of them beyond the noise band: median 6.80x with empty caches, 2.57x after a one-file edit. The method is in [Benchmark methodology](/docs/learn/benchmark-methodology). Superseded rounds and the cost breakdown stay in [`results.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md).
 
 A ratio is the peer over vxc and appears only where both gave the same result first. Jump to [vxlint](#vxlint), [vxfmt](#vxfmt) or the [resolver](#resolver).
 
