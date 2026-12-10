@@ -4,12 +4,6 @@ description: "Smaller Go output. Part of the planned toolchain; in research, wit
 status: research
 ---
 
-There is no vxc minifier yet. It is part of the full toolchain vxc means to cover, and it is in research: no design and no code.
+There is no vxc minifier. It is in research, with no design and no code.
 
-## Why it is research first
-
-A JavaScript minifier exists because source is shipped to browsers. Go ships compiled binaries, so source size rarely matters, and binary size is the compiler's and the linker's job (`-ldflags="-s -w"`, `-trimpath`). The research has to find where a smaller Go output pays off before a design starts.
-
-## The pages of this section
-
-Each page below stands where the minifier documentation will be, and says what it will cover and what to use today. None of them describes a command that exists.
+A JavaScript minifier exists because source ships to browsers. Go ships compiled binaries, and binary size is the compiler's and linker's job (`-ldflags="-s -w"`, `-trimpath`). Research has to find where smaller Go source pays off, such as generated code, before a design starts.

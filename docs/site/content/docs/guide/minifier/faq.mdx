@@ -1,9 +1,0 @@
----
-title: "FAQ"
-description: "Questions about a Go minifier."
-status: research
----
-
-There is no vxc minifier yet. It is part of the full toolchain vxc means to cover, and it is in research: no design and no code.
-
-**Does Go need a minifier?** Binaries, not sources, are what Go ships, and binary size is the job of the compiler and the linker (`-ldflags="-s -w"`, `-trimpath`). Research has to find where a smaller source pays off, such as generated code, before anything is designed.

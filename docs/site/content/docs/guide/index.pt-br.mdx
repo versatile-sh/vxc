@@ -1,40 +1,23 @@
 ---
 title: "O que é o vxc?"
-description: "Um conjunto de ferramentas Go de alto desempenho, cada uma com seu próprio binário. O vxlint já está disponível."
+description: "Um conjunto de ferramentas Go rápidas em um binário: linter, formatador e migrador do golangci-lint."
 ---
 
-{/* i18n-meta:45e07272a821 */}
+{/* i18n-meta:9f035629c90e */}
 
-{/* i18n-section:4f21936dec84 */}
+{/* i18n-section:5ad487d9be36 */}
 
-vxc é um conjunto de ferramentas em Go: o repositório é o conjunto e cada ferramenta é um binário próprio. O nome significa versatile experience compiler.
+O vxc é um conjunto de ferramentas Go em um binário. O linter e o formatador também saem sozinhos como `vxlint` e `vxfmt`.
 
-Hoje ele traz o `vxlint`, um linter que executa uma regra de sintaxe em cada arquivo assim que o arquivo é parseado, sem carregar pacotes e sem checagem de tipos. Ele é para equipes cujo linter é lento a ponto de ser pulado antes de um commit.
-
-{/* i18n-section:b29d54c15a4f */}
-
-## As ferramentas
+```sh
+vxc lint      # the linter
+vxc fmt -l .  # the formatter
+vxc migrate   # one vxc.yml from a .golangci.yml
+```
 
 | Ferramenta | Faz |
 |---|---|
-| [vxlint](/docs/guide/linter) | Linter: 18 regras de sintaxe por arquivo, em paralelo, os analisadores tipados com `-typed` e `vxlint migrate` |
-| [vxfmt](/docs/guide/formatter) | Formatador: gofmt, gofumpt, goimports, gci e golines numa só passada, byte a byte idêntico a cada um |
+| [vxlint](/docs/guide/linter) | Regras de sintaxe por arquivo em paralelo, analisadores tipados com `-typed` |
+| [vxfmt](/docs/guide/formatter) | gofmt, gofumpt, goimports, gci e golines numa só passada |
 
-{/* i18n-section:259dcaa0d4e0 */}
-
-## Por que é rápido
-
-Uma regra de sintaxe precisa de um arquivo analisado. Um linter tipado carrega antes todos os pacotes com tipos, o que num runner de CI novo significa compilar todas as dependências. As regras de sintaxe do vxlint nunca fazem isso: analisam cada arquivo uma vez, compartilham a árvore com todas as regras e pulam os corpos de função que nenhuma regra lê. Nas mesmas três regras e com os mesmos achados, o vxlint roda mais rápido que o golangci-lint com o cache de build quente e com ele vazio. As execuções registradas, com o método e como cada uma é sustentada, estão na página [Benchmarks](/docs/guide/benchmarks).
-
-{/* i18n-section:a3378a22278c */}
-
-## O que não é
-
-O vxlint ainda não substitui o golangci-lint por completo. Dos 115 linters dele, 57 rodam nativos, 57 rodam hospedados e 1 é parcial, e 5 dos 6 formatadores estão no vxfmt; um corretor automático (fixer), integração com editor e o formatador swaggo não fazem parte desta versão. Onde você depende deles, rode os dois: o vxlint antes de cada commit, o golangci-lint para o resto.
-
-{/* i18n-section:8aa86345ec84 */}
-
-## Próximos
-
-- [Primeiros passos](/docs/guide/getting-started): instalar o vxlint e executá-lo.
-- [Arquitetura](/docs/learn/architecture): como uma execução segue o fluxo.
+O vxlint não substitui o golangci-lint por inteiro: dos 115 linters, 57 rodam nativos, 57 hospedados e 1 é parcial. Velocidade: [Benchmarks](/docs/guide/benchmarks). Comece: [Primeiros passos](/docs/guide/getting-started).

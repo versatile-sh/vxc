@@ -1,68 +1,28 @@
 ---
 title: "Troubleshooting"
-description: "The failures vxlint and vxfmt report, what they mean, how to fix them, and the questions people ask first."
+description: "What vxlint and vxfmt failures mean and how to fix them."
 ---
 
-## Exit status 2
+## vxlint
 
-A failure, whatever the findings. Standard error names the cause, with the file and line where there is one:
-
-| Message about | Fix |
+| Symptom | Cause and fix |
 |---|---|
-| `.vxlint.yml:<line>: ...` | An unknown key, rule id or level, a bad glob or regular expression, or an override without `files`. Fix that line; the [schema](/docs/guide/linter/config-file-reference) catches these in the editor |
-| `file:line:col: ...` | A file that cannot be read. A malformed `//go:build` line fails its file. A file that does not parse is a `typecheck` finding on standard output (exit 1), not an error |
-| no module | Run from inside a module, or pass its folder. A `go.work` root alone is not a module |
-| `-config` and `-no-config` | Give one or the other |
-
-## Exit status 5
-
-No Go file to lint: none under the directory, or every one excluded by build constraints. With a vxlint config, standard error says `no Go files to lint under <dir>: all N are excluded by build constraints (see -tags)`; with none, it carries golangci-lint's line. Set `-tags` or `GOOS`/`GOARCH` to the platform the files are for, or pass the folder that holds them. [Exit codes](/docs/guide/linter/exit-codes).
-
-## Exit status 1 with `errors=0`
-
-`errors=` in the totals line counts files that failed to load. Findings at `error` level are counted in `findings=`, and any of them makes the exit status 1. See [Exit codes](/docs/guide/linter/exit-codes#the-totals-line).
-
-## A syntax error is not reported
-
-vxlint reports a syntax error inside a function body with or without `-full-parse`, as a `typecheck` finding, and exits 1. If none appears, the file is excluded or a build constraint skips it: [Ignore files](/docs/guide/linter/ignore-files).
-
-## A file is not linted
-
-It is probably skipped on purpose: nested modules, `testdata`, `vendor`, names starting with `.` or `_`, an `exclude` glob, or a build constraint. See [Ignore files](/docs/guide/linter/ignore-files).
-
-## A finding names the wrong line
-
-Positions ignore `//line` directives, so a finding always names the real file and line, not the one a generator wrote. That is intended.
+| Exit 2, `.vxlint.yml:<line>: ...` | An unknown key, rule id or level, a bad glob or regular expression, or an override without `files`. Fix that line; the [schema](/docs/guide/linter/config-file-reference) catches these in the editor |
+| Exit 2, `file:line:col: ...` | A file cannot be read, or has a malformed `//go:build` line. A file that does not parse is a `typecheck` finding (exit 1), not an error |
+| Exit 2, no module | Run from inside a module or pass its folder. A `go.work` root alone is not a module |
+| Exit 5 | No Go file to lint, or every file is excluded by build constraints. Set `-tags` or `GOOS`/`GOARCH`, or pass the folder that holds the files |
+| Exit 1 with `errors=0` | `errors=` counts files that failed to load. Findings at `error` level are in `findings=` and make the exit 1: [Exit codes](/docs/guide/linter/exit-codes#the-totals-line) |
+| A syntax error is not reported | It is a `typecheck` finding, with or without `-full-parse`. If none appears, the file is excluded or a build constraint skips it |
+| A file is not linted | Nested modules, `testdata`, `vendor`, names starting with `.` or `_`, an `exclude` glob and build constraints are skipped: [Ignore files](/docs/guide/linter/ignore-files) |
 
 ## vxfmt
 
 | Symptom | Cause and fix |
 |---|---|
-| `vxfmt -check` exits 2 | A file could not be read, parsed or written, or a flag or the config is bad. Standard error names it; the other files are still checked |
-| vxfmt leaves a file alone that gofumpt would change | The file looks generated (`exclusions.generated: lax`, the default), or `exclusions.paths` matches it. A file named on the command line is always formatted |
-| A second run changes a file | gofumpt is not always idempotent on its first pass. Set `settings.gofumpt.fixed-point: true`, or pass `-gofumpt-fixed-point`, to rerun it until stable |
-| The output differs from my gofmt | gofmt's output depends on the Go release. vxfmt reproduces Go 1.27.3; another release may print differently |
-| `-w` complains with no path | Standard input has no file to write. Name a path, or drop `-w` |
-| A formatter failed and the exit status is 0 | Under a configuration vxfmt logs a warning, leaves the file as it was and exits 0, as `golangci-lint fmt` does. Look for `level=warning` on standard error |
+| `vxfmt -check` exits 2 | A file could not be read, parsed or written, or a flag or the config is bad. Standard error names it; other files are still checked |
+| A file gofumpt would change is left alone | It looks generated (`exclusions.generated: lax`, the default), or `exclusions.paths` matches it. A file named on the command line is always formatted |
+| A second run changes a file | gofumpt is not always idempotent on its first pass. Set `settings.gofumpt.fixed-point: true` or pass `-gofumpt-fixed-point` |
+| Output differs from my gofmt | gofmt's output depends on the Go release. vxfmt reproduces Go 1.27.3 |
+| A formatter failed and the exit is 0 | Under a configuration vxfmt warns, leaves the file as it was and exits 0, as `golangci-lint fmt` does. Look for `level=warning` on standard error |
 
-## FAQ
-
-**Do I have to remove golangci-lint?** No. vxlint reads your `.golangci.yml` as it is and hands the linters it does not cover to golangci-lint, so you can adopt it one job at a time.
-
-**Will my CI results change?** The same findings are reported in golangci-lint's text format. Compare both tools on the same commit before you switch.
-
-**Does vxfmt change my code style?** No. It has no style of its own: its output is byte-identical to gofmt, gofumpt, goimports, gci and golines, in golangci-lint's order, at pinned versions.
-
-**Which Go version do I need?** vxfmt reproduces the `go/printer` of Go 1.27.3, so build it with that release. The code it formats can target older `go` directives; gofumpt's rules follow each file's go.mod.
-
-**Where does the speed come from?** One parse and one print per already formatted file, parallel workers, a cache and no `go` subprocess. The [benchmark report](/docs/guide/benchmarks) has each number with its corpus.
-
-**Can it run in my editor?** Yes: `vxfmt lsp` gives format on save and range formatting. See [Editor setup](/docs/guide/formatter/editors).
-
-**How do I turn the cache off?** `-no-cache` for vxfmt. For vxlint, see [CI](/docs/guide/linter/ci).
-
-**Where do I report a bug?** On [GitHub](https://github.com/versatile-sh/vxc/issues), or ask on Discord below.
-
-## Still stuck
-
-Ask on [Discord](https://discord.gg/h92jrzRK2H).
+Still stuck? Open a [GitHub issue](https://github.com/versatile-sh/vxc/issues) or ask on [Discord](https://discord.gg/h92jrzRK2H).

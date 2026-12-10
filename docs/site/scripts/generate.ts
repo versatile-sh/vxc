@@ -27,16 +27,9 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
     ["up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root.", "up to the module root and vxfmt from the current directory up to the filesystem root."],
     ["test:\n  granularity: test\n  vet: auto\n  ignore: [docs/**, '*.md']\n", ""],
   ],  "contribute/index": [],
-  "guide/benchmarks": [
-    ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
-    ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
-  ],
   "guide/usecases": [
     ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
     ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
-    ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
-    ["The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship", "The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass"],
-    ["its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.", "its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md."],
   ],
   "learn/benchmark-methodology": [
     ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
@@ -445,55 +438,52 @@ page(
 );
 
 const results = sections(goOnly(stripTitle(read("docs/benchmarks/results.md"))), 2);
-/** Which tool each results.md section belongs to; a section not listed lands under "Across tools" so nothing measured is dropped. */
+/** Which tool each results.md section belongs to; a section no tool claims and `benchDropped` does not list is left out of the page. */
 const benchTools: { id: string; lead: string; component: string; sections: RegExp }[] = [
   { id: "vxlint", lead: "vxlint against golangci-lint and the other Go linters: the same rules, the same findings, then the time.", component: '<AcceptanceRun />\n\n<ToolBenchmarks tool="vxlint" compact />', sections: /^(Same work as golangci-lint|Preliminary scoreboard|Go: the same rule|vxlint performance|Market use cases)/ },
   { id: "vxfmt", lead: "vxfmt against gofmt, gofumpt, goimports, gci and golangci-lint fmt: the same profile, the same unformatted files, then the time.", component: '<ToolBenchmarks tool="vxfmt" />', sections: /^vxfmt/ },
   { id: "vxtest", lead: "vxtest against go test and gotestsum on real etcd commits: the same test results, then the CPU.", component: '<ToolBenchmarks tool="vxtest" />', sections: /^vxtest/ },
-  { id: "Parser", lead: "The parser inside vxlint, against go/parser on the same files. Its rows come from the preliminary scoreboard above (row 5).", component: '<ToolBenchmarks tool="parser" />', sections: /^$^/ },
+  { id: "Parser", lead: "The parser inside vxlint, against go/parser on the same files.", component: '<ToolBenchmarks tool="parser" />', sections: /^$^/ },
   { id: "Resolver", lead: "kit/load, the package loader inside vxlint, against go list: the same packages and fields, then the time.", component: '<ToolBenchmarks tool="resolver" />', sections: /^Package loading/ },
 ];
-const benchUsed = new Set<string>();
 const benchHidden = (name: string) => hiddenTools.some((tool) => name.startsWith(tool));
+const verdictsIntro = "One line per vxc tool and peer doing the same work: whether the result is the same, then the ratios of the peer over vxc as a range over the measured corpora. Rows marked `pending`, `partial` or `re-measuring` carry no ratio. Targets and reasons: [Benchmark methodology](/docs/learn/benchmark-methodology#verdict-targets).";
 const benchSection = (name: string, body: string) => {
-  benchUsed.add(name);
-  return fromRepo("docs/benchmarks/results.md", body);
+  if (name !== "Verdicts") return fromRepo("docs/benchmarks/results.md", body);
+  if (!/\nOne line per vxc tool[^\n]*\n/.test(body)) fail("results.md Verdicts section lost its intro paragraph");
+  return fromRepo("docs/benchmarks/results.md", body.replace(/\nOne line per vxc tool[^\n]*\n/, `\n${verdictsIntro}\n`));
 };
-const benchOf = (re: RegExp) => [...results].filter(([name, body]) => name !== "" && re.test(name) && !benchHidden(name) && !internal.test(body)).map(([name, body]) => benchSection(name, body));
+
+const benchDropped = /^(Preliminary scoreboard|vxlint performance round|Market use cases and savings|vxlint typed tier|vxfmt paired re-measure|vxfmt token check|vxfmt cost breakdown|Lint result cache|Same-work cases|Re-measure list|Scanner SIMD|Measurement backlog|TypeScript linters)/;
+const benchHeadline = (re: RegExp) => [...results].filter(([name, body]) => name !== "" && re.test(name) && !benchDropped.test(name) && !benchHidden(name) && !internal.test(body)).map(([name, body]) => benchSection(name, body));
 
 page(
   "guide/benchmarks",
-  { title: "Benchmarks", description: "Every measured result of vxlint, vxfmt, the parser and the package loader, by tool, with its corpus, versions and caveats. Same result before any ratio." },
+  { title: "Benchmarks", description: "Measured results of vxlint, vxfmt and the package loader against their peers, with corpus and method. A ratio appears only after the same result is proven." },
   [
     fromRepo(
       "docs/benchmarks/results.md",
       [
-        "Every result below was measured as [Benchmark methodology](/docs/learn/benchmark-methodology) describes, and is grouped by tool: [vxlint](#vxlint), [vxfmt](#vxfmt), the [parser](#parser) and the [resolver](#resolver). A ratio appears only where both sides were proven to give the same result first.",
+        "67 of 100 public Go repositories give the same findings under vxlint and golangci-lint 2.15.0, so only those carry a ratio. On 52 of the 67, vxlint was faster beyond the noise band and on none slower: median 6.80x with empty caches, 2.57x after a one-file edit. The method is in [Benchmark methodology](/docs/learn/benchmark-methodology). Superseded rounds and the cost breakdown stay in [`results.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md).",
         "",
-        results.get("") ?? "",
+        "A ratio is the peer over vxc and appears only where both gave the same result first. Jump to [vxlint](#vxlint), [vxfmt](#vxfmt) or the [resolver](#resolver).",
         "",
         "## How to read the tables",
         "",
         "| Term | Means |",
         "|---|---|",
-        "| Same findings, equal work | Both tools ran the same rules and reported the same findings, checked line by line before timing. Only these rows carry a ratio |",
-        "| Warm | The Go build cache is full from earlier runs, as on a developer machine |",
-        "| Cold | The build cache and the linter's own cache were deleted before each run, as on a CI runner with no cache restored. vxlint has no cache, so its warm and cold runs do the same work |",
-        "| `median (min)` | The median run, then the fastest run in brackets |",
-        "| `Nx, 95% CI [low, high]` | The ratio of the medians, and the range the true ratio falls in with 95% confidence |",
-        "| `p` | How likely a difference this large is from noise alone (two-sided Mann–Whitney); below 0.05 counts |",
-        "| A row with no ratio | Different work: context, not a speedup |",
-        "| Scope of the 100-repository run | 67 of 100 repositories carry a ratio: both tools did the same work there. The other 33 do not (27 did not give the same findings or failed the same way, 6 have a version 1 config the run does not time); see [the 100-repository run](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |",
-        "| Inside the noise band | A ratio inside the A/A noise band of its phase and metric is a tie, not a win; a ratio of a toolchain with no measured band is not judged |",
+        "| Same findings | Both tools reported the same findings, checked line by line before timing. Only these rows carry a ratio |",
+        "| Warm | The Go build cache is full, as on a developer machine |",
+        "| Cold | Build cache and linter cache deleted before each run, as on a CI runner. vxlint has no cache, so warm and cold do the same work |",
+        "| `median (min)` | The median run, then the fastest in brackets |",
+        "| `Nx, 95% CI [low, high]` | The ratio of the medians and its 95% confidence range |",
+        "| `p` | The chance a difference this large is noise (two-sided Mann\u2013Whitney); below 0.05 counts |",
+        "| No ratio | Different work: context, not a speedup |",
+        "| Inside the noise band | A ratio inside the A/A noise band of its phase and metric is a tie, not a win |",
       ].join("\n"),
     ),
-    ...benchOf(/^Verdicts$/),
-    ...benchTools.filter((t) => isToolShown(t.id)).flatMap((t) => [`## ${t.id}\n\n${t.lead}\n\n${t.component}`, ...benchOf(t.sections)]),
-    ...(() => {
-      const rest = [...results].filter(([name, body]) => name !== "" && !benchUsed.has(name) && !benchHidden(name) && !internal.test(body) && name !== "Measurement backlog" && name !== "The 10x floor");
-      return rest.length ? ["## Across tools", ...rest.map(([name, body]) => benchSection(name, body))] : [];
-    })(),
-    ...benchOf(/^Measurement backlog$/),
+    ...benchHeadline(/^Verdicts$/),
+    ...benchTools.filter((t) => isToolShown(t.id)).flatMap((t) => [`## ${t.id}\n\n${t.lead}\n\n${t.component}`, ...benchHeadline(t.sections)]),
   ].join("\n\n"),
   "docs/benchmarks/results.md",
 );
@@ -506,7 +496,9 @@ page(
     [
       (sections(read("docs/benchmarks/results.md"), 2).get("Market use cases and savings") ?? fail("docs/benchmarks/results.md has no section \"Market use cases and savings\"")).replace(/^## .*\n/, ""),
       "",
-      (sections(read("docs/benchmarks/methodology.md"), 2).get("Market use cases") ?? fail("docs/benchmarks/methodology.md has no section \"Market use cases\"")).replace(/^## Market use cases\n/, "## How the use cases were measured\n").replace(/^### /gm, "## "),
+      "## Method",
+      "",
+      "The scripts, the cache state of each case, the prices and the formulas are in [Benchmark methodology](/docs/learn/benchmark-methodology#market-use-cases).",
     ].join("\n"),
   ),
   "docs/benchmarks/results.md",

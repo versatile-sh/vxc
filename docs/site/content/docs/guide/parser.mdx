@@ -4,20 +4,16 @@ description: "The Go scanner and the shallow parse inside vxlint. No public API.
 status: internal
 ---
 
-vxlint does not use a parser of its own design: it uses `go/parser` from the standard library, fed in one of two ways.
+vxlint parses with the standard library's `go/parser`, fed in one of two ways. Both packages are internal: no public API, no stable import path.
 
-## The scanner
+## Scanner
 
-`lint/golang/scan` is a Go scanner that writes a flat token stream into reused buffers, with no allocation per token. It is checked token for token and error for error against `go/scanner` on about 21,000 files of five corpora, and under fuzzing. Measured on those files with four workers: 1,835 MB/s against 678 MB/s for `go/scanner`, 2.7 times faster.
+`lint/golang/scan` writes a flat token stream into reused buffers, with no allocation per token. It matches `go/scanner` token for token and error for error on about 21,000 files of five corpora, and under fuzzing. With four workers: 1,835 MB/s against 678 MB/s for `go/scanner`, 2.7 times faster.
 
-## The shallow parse
+## Shallow parse
 
-When no rule reads a function body, `lint/golang/shallow` scans the file once, cuts each body down to its comments and hands that text to `go/parser`. The tree has the real declarations, imports, comments, lines and columns, and empty bodies. A file goes to the full parse when a rule needs a body in it, on a lexical error, unbalanced braces or a `//line` directive. Findings are identical to the full parse on all five corpora. `-full-parse` parses every body of every file, once, with vxc_parser.
+When no rule reads a function body, `lint/golang/shallow` scans the file once, cuts each body down to its comments and hands that text to `go/parser`. The tree keeps real declarations, imports, comments and positions, with empty bodies. Findings equal the full parse on all five corpora; `-full-parse` parses every body.
 
-## Verdict
+## Why `go/parser` stays
 
-The verdict of vxc_parser against each peer that does the same work is a row of the [Verdicts](/docs/guide/benchmarks#verdicts) table: whether the result is the same, then warm and cold time, CPU time and peak memory as the peer over vxc_parser, the cost per 1,000 pull requests and the target. A peer without a proven same result has no ratio.
-
-## Status
-
-Both packages are internal to vxc: there is no public parser API and no import path promised to stay stable. A comparison with tree-sitter-go found it about 4 to 5 times slower than `go/parser` on the same files, so the parser stays `go/parser`. Details: [Architecture](/docs/learn/architecture) and [Performance](/docs/learn/performance).
+tree-sitter-go ran about 4 to 5 times slower than `go/parser` on the same files. Verdict rows: [Verdicts](/docs/guide/benchmarks#verdicts). Design: [Architecture](/docs/learn/architecture), [Performance](/docs/learn/performance).

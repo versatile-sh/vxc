@@ -1,38 +1,37 @@
 ---
 title: "Benchmarks"
-description: "Todo resultado medido do vxlint, do vxfmt, do parser e do carregador de pacotes, por ferramenta, com seu corpus, versões e ressalvas. Mesmo resultado antes de qualquer proporção."
+description: "Resultados medidos do vxlint, do vxfmt e do carregador de pacotes contra seus pares, com corpus e método. Uma razão só aparece depois que o mesmo resultado é provado."
 source: "docs/benchmarks/results.md"
 ---
 
-{/* i18n-meta:dc8b21042a7c */}
+{/* i18n-meta:77333c3ca983 */}
 
-{/* i18n-section:852988380ffa */}
+{/* i18n-section:97d9c471915c */}
 
-Todos os resultados abaixo foram medidos como descreve a [Metodologia de benchmark](/docs/learn/benchmark-methodology) e estão agrupados por ferramenta: [vxlint](#vxlint), [vxfmt](#vxfmt), o [parser](#parser) e o [resolver](#resolver). Uma proporção só aparece onde os dois lados provaram antes dar o mesmo resultado.
+67 de 100 repositórios Go públicos dão os mesmos achados no vxlint e no golangci-lint 2.15.0, então só eles têm razão. Em 52 dos 67, o vxlint foi mais rápido além da faixa de ruído e em nenhum mais lento: mediana de 6,80x com caches vazios e 2,57x após a edição de um arquivo. O método está em [Metodologia de benchmark](/docs/learn/benchmark-methodology). As rodadas superadas e o detalhamento de custo ficam em [`results.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md).
 
-Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM instalados (o kernel informa um MemTotal de cerca de 46 GiB por causa da memória reservada), Linux, seguindo [methodology.md](/docs/learn/benchmark-methodology): quatro núcleos físicos, `nice 19`, um aquecimento e cinco execuções, mediana (mínimo). Uma sessão de desktop estava em execução na máquina.
+Uma razão é o par sobre o vxc e só aparece onde os dois deram o mesmo resultado antes. Vá para [vxlint](#vxlint), [vxfmt](#vxfmt) ou o [resolver](#resolver).
 
-{/* i18n-section:9cabfc84a4b2 */}
+{/* i18n-section:520be8911f81 */}
 
 ## Como ler as tabelas
 
 | Termo | Significa |
 |---|---|
-| Mesmos achados, mesmo trabalho | As duas ferramentas rodaram as mesmas regras e reportaram os mesmos achados, conferidos linha a linha antes da medição. Só estas linhas têm razão |
-| A quente | O cache de build do Go está cheio de execuções anteriores, como em uma máquina de desenvolvedor |
-| A frio | O cache de build e o cache do próprio linter foram apagados antes de cada execução, como em um runner de CI sem cache restaurado. O vxlint não tem cache, então suas execuções a quente e a frio fazem o mesmo trabalho |
-| `median (min)` | A execução mediana e, entre parênteses, a mais rápida |
-| `Nx, 95% CI [low, high]` | A razão das medianas e a faixa em que a razão verdadeira cai com 95% de confiança |
-| `p` | A chance de uma diferença desse tamanho vir só do ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
-| Linha sem razão | Trabalho diferente: contexto, não ganho de velocidade |
-| Escopo da execução de 100 repositórios | 67 de 100 repositórios trazem razão: nesses, as duas ferramentas fizeram o mesmo trabalho. Os outros 33 não (27 não deram os mesmos achados ou falharam do mesmo jeito, 6 têm uma config da versão 1 que a execução não cronometra); veja [a execução de 100 repositórios](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |
-| Dentro da faixa de ruído | Uma razão dentro da faixa de ruído A/A da sua fase e métrica é um empate, não uma vitória; uma razão de um toolchain sem faixa medida não é avaliada |
+| Mesmos achados | As duas ferramentas reportaram os mesmos achados, conferidos linha a linha antes da medição. Só essas linhas têm razão |
+| A quente | O cache de build do Go está cheio, como numa máquina de desenvolvimento |
+| A frio | Cache de build e cache do linter apagados antes de cada execução, como num runner de CI. O vxlint não tem cache, então a quente e a frio fazem o mesmo trabalho |
+| `median (min)` | A execução mediana, depois a mais rápida entre colchetes |
+| `Nx, 95% CI [low, high]` | A razão das medianas e a faixa de confiança de 95% |
+| `p` | A chance de uma diferença deste tamanho ser ruído (Mann–Whitney bilateral); abaixo de 0,05 conta |
+| Sem razão | Trabalho diferente: contexto, não ganho de velocidade |
+| Dentro da faixa de ruído | Uma razão dentro da faixa de ruído A/A da sua fase e métrica é um empate, não uma vitória |
 
-{/* i18n-section:0a0486d075af */}
+{/* i18n-section:bc08914c674c */}
 
-## Veredictos
+## Vereditos
 
-Uma linha por ferramenta do vxc e par que fazem o mesmo trabalho: se o resultado é o mesmo, depois as razões do par sobre o vxc (tempo, tempo de CPU, pico de memória) como a faixa sobre os corpora medidos. Uma razão só aparece onde o mesmo resultado foi provado antes da medição; as linhas `pending`, `partial` e `re-measuring` não têm nenhuma: uma razão vem só de registros do binário atual e da versão atual do par, e um par cujos registros mais novos são mais antigos fica `re-measuring` até ser registrado de novo ([methodology.md](/docs/learn/benchmark-methodology#now-only)). Gerado por `node docs/benchmarks/src/verdicts.mjs` a partir de `history.jsonl`, dos dados de paridade e de `src/verdict-spec.json`; as metas e seus motivos estão em [methodology.md](/docs/learn/benchmark-methodology#verdict-targets).
+Uma linha por ferramenta do vxc e par que fazem o mesmo trabalho: se o resultado é o mesmo, depois as razões do par sobre o vxc como uma faixa sobre os corpora medidos. Linhas marcadas `pending`, `partial` ou `re-measuring` não têm razão. Metas e motivos: [Metodologia de benchmark](/docs/learn/benchmark-methodology#verdict-targets).
 
 | Ferramenta | Par | Mesmo resultado | Quente | Frio | CPU | Memória | Custo por 1.000 PRs | Meta | Estado |
 |---|---|---|---|---|---|---|---|---|---|
@@ -93,118 +92,6 @@ golangci-lint 2.15.0 (compilado com Go 1.27.3) e vxlint no vxc `9ccb1ec9` em com
 
 A nova execução sem mudança e a memória são mistas. A razão mediana de parede no noop é 1,97x, mas 27 dos 50 repositórios avaliados são empates dentro da faixa (±100%). A razão mediana de pico de memória é 3,55x a frio, 1,98x depois de uma edição e 1,18x na nova execução, em que o vxlint usou mais memória que o golangci-lint em 11 repositórios além da faixa.
 
-{/* i18n-section:2695b55b7923 */}
-
-## Placar preliminar (2026-11-22, load average 50-75)
-
-PRELIMINAR. Medido na main do vxc em 62aa088, fora do bloqueio de medição, em uma máquina executando outros trabalhos pesados (load average de 50 a 75 em 16 threads, outros jobs de benchmark nos mesmos núcleos 12-15). Todo comando rodou sob `systemd-run --user --scope -p CPUQuota=400% -p MemoryMax=6G -p MemorySwapMax=0` com `nice -n 19 taskset -c 12-15`. CPU-s é usuário mais sistema de toda a árvore de processos e o RSS de pico é o maior da árvore, ambos de `wait4` (os mesmos números do GNU `time -f '%U %S %M'`, que esta máquina não tem); os dois continuam significativos sob carga. O tempo de parede é reportado, mas é ruidoso e não deve ser usado para ranquear. O relógio por trás de CPU-s avança em passos de 10 ms, então uma razão sobre uma CPU do vxc abaixo de 0.015 s é um limite inferior. Medianas de n execuções (n está em cada tabela; menos de 5 onde a máquina estava lenta demais para terminar no tempo previsto). Sem valores p, sem intervalos de confiança. Corpora em seus commits fixados, somente leitura, com `-no-cache` e caches privados (cópias para as linhas que editam ou fazem checkout). Pares nos pins do mise (golangci-lint 2.15.0, go 1.27.3). As medianas estão em `history.jsonl` na sessão `preliminary-2026-11-22` (marcadas `preliminary`); são registros legado sem amostras brutas por execução, na lista de remedição. Uma razão sobre uma CPU do vxc abaixo de 0.015 s é um limite inferior (o relógio avança em passos de 10 ms); uma CPU do vxc de 0.00 não dá razão.
-
-Mesmo trabalho: a linha 1 conferiu a paridade primeiro, com as linhas de achados normalizadas como em [methodology.md](/docs/learn/benchmark-methodology#how-parity-is-proven): cobra 3 achados e etcd 44 achados, iguais nas duas ferramentas, 0 diferenças. As linhas 2 e 3 usam a mesma configuração (`bench/usecases/golangci-equal.yml` contra `-rules no-init,forbid-call,deny-import`).
-
-Não medido nesta passada (o lado do golangci-lint não terminou dentro do tempo previsto nos núcleos carregados; sua build a frio destes corpora precisa de muitos minutos de CPU): linha 1 em prometheus e kubernetes (a quente e a frio), linha 1 a frio com n=2 apenas em cobra e etcd, linha 2 apenas o diretório `pkg/features` do kubernetes, linha 3 apenas o lado do vxlint (os três merges do prometheus 097e4784abcf, 930ee31a6ea0 e 4b8e14e6180f, cada um com 0 achados novos; `--new-from-rev` do golangci-lint não cronometrado). A linha 5 não é trabalho igual: o vxc_parser mantém os corpos de função preguiçosos e o go/parser os analisa todos; a terceira e a quarta linhas são as comparáveis. Um número em nível de processo inclui a leitura dos arquivos e uma passada de aquecimento não cronometrada. A linha 4 `kit/load (own cache)` lê seu próprio índice em disco, preparado por uma execução anterior.
-
-Contra a v0.3.0 (linhas 1 e 2): a CPU das regras de sintaxe está no relógio de 10 ms ou abaixo nas duas versões nestes corpora, então ainda não dá para mostrar mudança em CPU-s; a v0.3.0 não tem cache nem a flag `-no-cache`. O RSS de pico da main é maior (17-23 MB contra 11-12 MB). Reexecute em uma máquina silenciosa com um corpus maior antes de afirmar uma melhoria.
-
-**Linha 1: regras golangci-equal, cobra e etcd**
-
-| Corpus | Modo | Ferramenta | n | Parede s (ruidoso) | CPU s | RSS MB | CPU s sobre vxlint | Registro |
-|---|---|---|---|---|---|---|---|---|
-| cobra | cold | golangci-lint | 2 | 89.61 | 28.50 | 273 | 1139.8x | `d42f6b0c87` legado |
-| cobra | cold | vxlint | 2 | 0.12 | 0.03 | 23 | 1.0x | `b52a2b9557` legado |
-| cobra | warm | golangci-lint | 5 | 5.88 | 0.69 | 122 | 34.5x | `f8e5db3f53` legado |
-| cobra | warm | vxlint | 5 | 0.13 | 0.02 | 23 | 1.0x | `ef13985c9d` legado |
-| cobra | warm | vxlint v0.3.0 | 5 | 0.27 | 0.03 | 12 | 1.5x | `d88f0438c2` legado |
-| etcd | cold | golangci-lint | 2 | 270.25 | 103.88 | 279 | 10387.5x | `53fd900de4` legado |
-| etcd | cold | vxlint | 2 | 0.06 | 0.01 | 17 | 1.0x | `5daa29716d` legado |
-| etcd | warm | golangci-lint | 5 | 5.06 | 1.50 | 220 | 75.0x | `2aabc99990` legado |
-| etcd | warm | vxlint | 5 | 0.08 | 0.02 | 17 | 1.0x | `bb39a55e33` legado |
-| etcd | warm | vxlint v0.3.0 | 5 | 0.07 | 0.01 | 11 | 0.5x | `566ca319ce` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-**Linha 2: ciclo interno do kubernetes**
-
-| Corpus | Modo | Ferramenta | n | Parede s (ruidoso) | CPU s | RSS MB | CPU s sobre vxlint | Registro |
-|---|---|---|---|---|---|---|---|---|
-| kubernetes | inner | golangci-lint | 5 | 2.57 | 0.60 | 100 |  | `8c7efd9b3b` legado |
-| kubernetes | inner | vxlint | 5 | 0.05 | 0.00 | 15 |  | `516fb0f996` legado |
-| kubernetes | inner | vxlint v0.3.0 | 5 | 0.12 | 0.02 | 11 |  | `e81026bf22` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-**Linha 3: prometheus, new-from-rev**
-
-| Corpus | Modo | Ferramenta | n | Parede s (ruidoso) | CPU s | RSS MB | CPU s sobre vxlint | Registro |
-|---|---|---|---|---|---|---|---|---|
-| prometheus | new-from-rev | vxlint | 5 | 0.32 | 0.05 | 21 | 1.0x | `e83e3063db` legado |
-| prometheus | new-from-rev | vxlint | 5 | 0.58 | 0.14 | 31 | 1.0x | `6771210fbd` legado |
-| prometheus | new-from-rev | vxlint | 5 | 0.29 | 0.05 | 16 | 1.0x | `b011a8186c` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-**Linha 4: kit/load contra go list**
-
-| Corpus | Modo | Ferramenta | n | Parede s (ruidoso) | CPU s | RSS MB | CPU s sobre kit/load | Registro |
-|---|---|---|---|---|---|---|---|---|
-| cobra | warm | go list | 5 | 1.46 | 0.16 | 32 | 5.3x | `0fac0ad3fb` legado |
-| cobra | warm | kit/load | 5 | 0.49 | 0.03 | 15 | 1.0x | `7a90cadd7a` legado |
-| cobra | warm | kit/load (no cache) | 5 | 0.96 | 0.12 | 17 | 4.0x | `e59e4aa436` legado |
-| etcd | warm | go list | 5 | 5.63 | 0.58 | 65 | 3.1x | `a8c2bed93d` legado |
-| etcd | warm | kit/load | 5 | 2.59 | 0.19 | 21 | 1.0x | `71d7acb05d` legado |
-| etcd | warm | kit/load (no cache) | 5 | 3.78 | 0.49 | 19 | 2.6x | `391f86c808` legado |
-| kubernetes | warm | go list | 3 | 78.64 | 16.03 | 456 | 8.9x | `b2d395fd81` legado |
-| kubernetes | warm | kit/load | 3 | 7.06 | 1.81 | 52 | 1.0x | `4be84e1c60` legado |
-| kubernetes | warm | kit/load (no cache) | 3 | 8.31 | 1.93 | 51 | 1.1x | `54ff2a2f18` legado |
-| prometheus | warm | go list | 5 | 11.40 | 2.65 | 163 | 9.5x | `0c8f90eb79` legado |
-| prometheus | warm | kit/load | 5 | 1.17 | 0.28 | 26 | 1.0x | `707bd6485b` legado |
-| prometheus | warm | kit/load (no cache) | 5 | 5.81 | 1.28 | 31 | 4.6x | `0893cad01a` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-**Linha 5: cobra, a quente**
-
-| Ferramenta | n | Parede s (ruidoso) | CPU s | RSS MB | CPU s sobre vxc_parser | Registro |
-|---|---|---|---|---|---|---|
-| go/parser (todos os corpos) | 5 | 0.23 | 0.05 | 17 | 2.5x | `d92c1300ed` legado |
-| shallow + go/parser (vxlint hoje) | 5 | 0.21 | 0.04 | 18 | 2.0x | `0c77cc1ce8` legado |
-| vxc_parser (corpos preguiçosos) | 5 | 0.16 | 0.02 | 15 | 1.0x | `fe2735fd34` legado |
-| vxc_parser + conversor para go/ast | 5 | 0.14 | 0.03 | 16 | 1.5x | `287e6f5ddb` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-**Linha 5: etcd, a quente**
-
-| Ferramenta | n | Parede s (ruidoso) | CPU s | RSS MB | CPU s sobre vxc_parser | Registro |
-|---|---|---|---|---|---|---|
-| go/parser (todos os corpos) | 5 | 1.13 | 0.36 | 44 | 2.8x | `ccd428f504` legado |
-| shallow + go/parser (vxlint hoje) | 5 | 0.83 | 0.26 | 41 | 2.0x | `fa4176725d` legado |
-| vxc_parser (corpos preguiçosos) | 5 | 0.49 | 0.13 | 28 | 1.0x | `c7d3721e61` legado |
-| vxc_parser + conversor para go/ast | 5 | 0.70 | 0.18 | 38 | 1.4x | `e4e2b9b668` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-**Linha 5: kubernetes, a quente**
-
-| Ferramenta | n | Parede s (ruidoso) | CPU s | RSS MB | CPU s sobre vxc_parser | Registro |
-|---|---|---|---|---|---|---|
-| go/parser (todos os corpos) | 4 | 20.72 | 6.09 | 559 | 2.5x | `f99b6b9e97` legado |
-| shallow + go/parser (vxlint hoje) | 4 | 15.32 | 4.93 | 559 | 2.1x | `a862c47abe` legado |
-| vxc_parser (corpos preguiçosos) | 4 | 8.18 | 2.40 | 365 | 1.0x | `622df6c351` legado |
-| vxc_parser + conversor para go/ast | 4 | 10.38 | 3.19 | 558 | 1.3x | `46f8b2eb71` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-**Linha 5: prometheus, a quente**
-
-| Ferramenta | n | Parede s (ruidoso) | CPU s | RSS MB | CPU s sobre vxc_parser | Registro |
-|---|---|---|---|---|---|---|
-| go/parser (todos os corpos) | 5 | 1.81 | 0.61 | 66 | 3.2x | `bd9dd33db2` legado |
-| shallow + go/parser (vxlint hoje) | 5 | 1.18 | 0.43 | 62 | 2.3x | `3a45b92034` legado |
-| vxc_parser (corpos preguiçosos) | 5 | 0.68 | 0.19 | 42 | 1.0x | `2d4b00c53e` legado |
-| vxc_parser + conversor para go/ast | 5 | 0.80 | 0.25 | 52 | 1.3x | `ebbb4423b8` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
 {/* i18n-section:25b7beb39947 */}
 
 ## Mesmo trabalho que o golangci-lint
@@ -232,125 +119,6 @@ Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de rep
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
 Não medido: hugo (161 achados nos dois) e kubernetes (838 achados nos dois) foram verificados como idênticos, mas não cronometrados, porque a execução foi interrompida para passar o trabalho adiante. As razões a frio têm 3 execuções por lado, poucas demais para um intervalo ou um p de Mann-Whitney abaixo de 0.1, então não trazem nenhum. A máquina era compartilhada com benchmarks de outras sessões e uma área de trabalho (load average de cerca de 14), cada uma segurando o bloqueio de medição na sua própria execução, então o mínimo do vxlint no prometheus (0.117 s) está longe da sua mediana (0.184 s); os intervalos acima são largos o bastante para mostrar que a razão é estável, mas os tempos absolutos do vxlint não são precisos. O vxlint lê apenas sintaxe e o golangci-lint verifica os tipos de cada pacote (`forbidigo` com `analyze-types: true`), que é o custo que estas linhas medem.
-
-{/* i18n-section:8cfe9c3fecc2 */}
-
-## Desempenho do vxlint, rodada 1
-
-Todas as cinco regras (`doc-comment`, `adr-ref`, `clock-seam`, `env-root`, `layout`), `vxlint -count -workers 4 .`, quatro núcleos físicos, `nice 19`, um aquecimento e dez execuções (cinco no kubernetes), mediana (mínimo). A máquina era compartilhada com uma sessão de desktop, então cada alavanca foi comparada com o binário anterior na mesma sessão; os achados são idênticos byte a byte à linha de base nos dois corpora depois de cada alavanca.
-
-| Sessão | Corpus | Achados | Mediana s | Mín s | CPU s | RSS MB | Execuções | Registro |
-|---|---|---|---|---|---|---|---|---|
-| perf-round-1-base | prometheus | 15,594 | 0.2205 | 0.2130 | 0.705 | 33 | 10 | `aa6c13359f` legado |
-| perf-round-1-base | kubernetes | 65,471 | 0.9840 | 0.9400 | 3.450 | 102 | 5 | `8b7ee5a160` legado |
-| perf-round-1-final | prometheus | 15,594 | 0.1215 | 0.1140 | 0.375 | 66 | 10 | `6e7c5e6bca` legado |
-| perf-round-1-final | kubernetes | 65,471 | 0.5810 | 0.5750 | 1.940 | 225 | 5 | `aa5ea91ccb` legado |
-| perf-round-2-base | prometheus | 15,594 | 0.1038 |  |  |  |  | `f9801b9e15` legado |
-| perf-round-2-base | kubernetes | 65,471 | 0.5756 |  |  |  |  | `744518dcca` legado |
-| perf-round-2-final | prometheus | 15,594 | 0.0999 |  |  |  |  | `370ce895e2` legado |
-| perf-round-2-final | kubernetes | 65,471 | 0.5506 |  |  |  |  | `11e60fb7fb` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-| Alavanca | Resultado |
-|---|---|
-| Ler cada arquivo uma vez para as restrições de build | mantida: prometheus 0.2100 para 0.2015 s, kubernetes 0.936 para 0.903 s |
-| Alvo de GC de 400 por cento | mantida: prometheus 0.202 para 0.171 s, kubernetes 0.92 para 0.85 s. GC desligado com limite de 1 GiB foi mais lento no kubernetes (0.977 s, 892 MB) por causa de page faults; 1000 por cento não foi melhor |
-| Reutilizar buffers de leitura com um pool | revertida: sem ganho (prometheus 0.1775 s, kubernetes 0.893 s, contra 0.171 s e 0.85 s) |
-| Percurso de diretórios paralelo ou sobreposto | não construída: o percurso leva 2.6 ms no prometheus e 25 ms no kubernetes, abaixo do limiar de 3 por cento mesmo se fosse de graça |
-| Parse sem comentários | não se aplica: `doc-comment` e `adr-ref` precisam deles, e as cinco regras sempre rodam; o tempo só de parse foi de 0.117 s para 0.110 s, dentro do ruído |
-| Pular a regexp do `adr-ref` em texto sem "adr" | mantida, achada por profiling: a regexp era 45 por cento da CPU no kubernetes; prometheus 0.171 para 0.1195 s, kubernetes 0.85 para 0.572 s |
-
-Perfil da versão final no kubernetes (CPU, quatro threads): o `go/parser` é 58 por cento (só o scanner 29 por cento), o `ast.Walk` das regras 15 por cento, o `source.Load` 10 por cento (quase tudo é o `go/build` lendo o cabeçalho do arquivo para casar restrições de build) e o `adr-ref` 10 por cento. A alocação é de 895 MB por execução, liderada por `parseIdent` (15 por cento), `os.ReadFile` (10 por cento) e `parseCallOrConversion` (7 por cento).
-
-{/* i18n-section:43b34975ffe0 */}
-
-## Desempenho do vxlint, rodada 2
-
-Mesmo método da rodada 1, mais um script A/B alternado (25 a 60 execuções por binário, medianas, quatro núcleos, `nice 19`) porque as medianas da suíte derivaram 5 por cento entre sessões em uma máquina compartilhada. Os achados e o stderr são idênticos byte a byte à linha de base no prometheus e no kubernetes depois de cada alavanca.
-
-| Corpus | Binário da rodada 1 | Depois da rodada 2 | CPU |
-|---|---|---|---|
-| prometheus | 0.0869 s | 0.0847 s (-2.5%; -3.8% em um par anterior de 40 execuções) | 0.300 s para 0.292 s |
-| kubernetes | 0.5599 s e 0.5187 s | 0.5269 s e 0.4915 s (-5.9% e -5.2%) | 1.883 s para 1.776 s |
-
-| Alavanca | Resultado |
-|---|---|
-| Restrições de build a partir do nome do arquivo e das linhas `//go:build` ou `// +build`, sem o leitor de imports do `go/build` | mantida: kubernetes 0.5756 para 0.5506 s, prometheus 0.1038 para 0.0999 s. Um teste diferencial é igual ao `build.Default.MatchFile` em todo arquivo .go de cobra (36), etcd (1107), prometheus (768) e kubernetes (18371), com decisões idênticas |
-| Um percurso compartilhado por arquivo para as regras de nós | revertida: kubernetes 0.5385 para 0.5396 s e 0.5354 para 0.5438 s em dois pares de 40 execuções, prometheus 0.1109 para 0.1122 s |
-| Verificações de bytes em vez das regexps `directive` e `exampleOutput` no `doc-comment` | revertida: kubernetes 0.5440 para 0.5421 s, prometheus 0.0988 para 0.1003 s; as regexps só rodam em comentários |
-| Reutilizar um buffer de leitura por worker | revertida: kubernetes 0.5340 para 0.5394 s, prometheus 0.1040 para 0.1036 s |
-| Um `token.FileSet` novo por arquivo | revertida: kubernetes 0.5342 para 0.5328 s, prometheus 0.0928 para 0.0960 s |
-
-Perfil da versão final no kubernetes (CPU, quatro threads): `go/parser.ParseFile` é 63 por cento (o scanner 29 por cento, o mapa de palavras-chave `token.Lookup` 4.6 por cento, `growslice` no parser 9 por cento), `ast.Walk` das regras 14 por cento, `adr-ref` 9 por cento, `mallocgc` 10 por cento, leituras de arquivo (syscalls) 5.5 por cento.
-
-Um scanner próprio e um parser de nível de declaração são a única alavanca grande que resta. As cinco regras precisam dos comentários, dos imports, das declarações de nível superior com suas docs e campos de struct, dos literais de string e dos seletores `pkg.Name`; os corpos de função podem ser pulados por casamento de chaves depois de varrê-los em busca de comentários e strings. Estimativa: 2 a 3 vezes menos CPU que o `go/parser` mais os percursos, o que colocaria o kubernetes perto de 0.2 s e o prometheus perto de 0.05 s em quatro núcleos, com as leituras de arquivo e o percurso de diretórios como piso. O custo é a equivalência exata para o `doc-comment` (declarações agrupadas, diretivas) e para a lógica de sombreamento do `clock-seam`, que precisa de um modelo de escopo de verdade.
-
-Custo fixo em um módulo pequeno. Uma execução a quente do vxlint no cobra custa 16,8M de instruções, e só o `vxlint -h` custa 12,5M: é a inicialização de pacotes das dependências da camada tipada (o `lint.InitializeAnalyzer` do staticcheck renderiza a documentação de todos os analisadores na inicialização, 21 por cento da execução a quente; o printf do x/tools, o uso do go/parser pelo pacote de padrões do staticcheck, gob, toml), ligada por `lint/app` e por `lint/migrate`. Um build descartável sem a camada tipada e sem o `migrate` (não distribuído) dá `-h` com 2,80M de instruções e 484 falhas de página, cobra a quente com 7,07M de instruções e uma mediana de tempo real intercalada de 6,11 ms (mínimo 5,03 ms) contra 9,67 ms, com saída idêntica. O caminho de sintaxe não executa nenhum subprocesso `go env`.
-
-O que `-timings` mostra no kubernetes (um worker): load 94 ms, parse-bodies 92 ms (824 arquivos), doc-comment 61 ms, clock-seam 54 ms em 471,624 visitas de nós, check-bodies 38 ms, adr-ref 30 ms; as outras regras abaixo de 15 ms cada.
-
-{/* i18n-section:abb3da8204c3 */}
-
-## Casos de uso de mercado e economia
-
-O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga por lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Apenas a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que atrasa os dois lados. Esta passada mediu só o par de lint; o vxfmt é medido na sua própria seção.
-
-{/* i18n-section:e212ed3e4c72 */}
-
-### Medido
-
-| Caso de uso | Corpus | Commit | Achados | golangci-lint s | golangci-lint min s | vxlint s | vxlint min s | Razão | IC 95% | p | golangci-lint CPU s | vxlint CPU s | golangci-lint RSS MB | vxlint RSS MB | Execuções | Registro |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| uc1 ciclo interno, edição de 1 arquivo (arquivos do merge de PR 1 | kubernetes | 43cbb94ee84 | 1 | 0.955 | 0.751 | 0.031 | 0.024 | 30.6x | [28.1, 32.8] | \< 0.001 | 1.75 | 0.02 | 111 | 14 | 20 | `8287baf352` / `349f50384a` legado |
-| uc1 ciclo interno, edição de 10 arquivos (arquivos do merge de PR  | kubernetes | 43cbb94ee84 | 56 | 9.528 | 8.723 | 0.105 | 0.077 | 90.5x | [74.9, 99.8] | \< 0.001 | 25.40 | 0.14 | 2075 | 25 | 20 | `e302d57368` / `e918518b14` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-Ciclo interno: 20 execuções intercaladas por lado depois de um par descartado, cada execução precedida de uma nova edição dos arquivos do PR, para o cache de resultados do golangci-lint errar no pacote editado como erra na máquina de um desenvolvedor; mediana (mínimo).
-
-CI de PR (8 commits do prometheus, 1,935x com runner novo e 509x com cache restaurado na primeira versão desta seção; suas execuções por commit estão em `data.json` `usecases`, mas não em `history.jsonl`, então estão na lista de remedição): uma execução por ferramenta por commit, as duas ferramentas alternando no mesmo checkout; mediana sobre os 8 commits de cada lado, e a razão é a mediana das razões por commit, com intervalo bootstrap com semente sobre os commits e um teste do sinal bilateral exato (8 de 8 commits mais rápidos dá p = 0.008). Todo commit teve achados idênticos nas duas ferramentas. Nas linhas restauradas o golangci-lint variou de 47 s a 225 s: o cache do head fixado não ajudou o commit `930ee31a6ea0`.
-
-Kubernetes, módulo inteiro: as duas ferramentas reportam 3,623 achados com 0 diferenças depois que a exclusão de `_test.go` do forbidigo saiu do `golangci-equal.yml`, a causa dos 7 achados a mais de 838 contra 831 antes. As linhas de execução completa da sessão `usecases-2026-11-22-k8s` não são trabalho igual e ficam fora de toda tabela: o vxlint rodou sem `-no-cache`, como o script uc3 faz, então seu cache de resultados continuou ligado, enquanto os caches do golangci-lint foram zerados antes de cada execução. Um registro de correção as marca como inválidas; o custo noturno derivado delas também é retirado. Elas estão na lista de Remedição como dois cenários: vxlint com `-no-cache` contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache.
-
-As mesmas edições pelos formatadores atuais, cada execução depois de uma edição nova, mediana; esta passada executou apenas as ferramentas atuais, então não há lado do vxc nem razão:
-
-| Edição | `gofmt -l` (20 execuções) | `goimports -l`, x/tools v0.53.0 (20 execuções) |
-|---|---|---|---|
-| 1 arquivo | 0.025 s, 8 MB | 0.041 s, 12 MB |
-| 10 arquivos | 0.051 s, 10 MB | 0.091 s, 13 MB|
-
-{/* i18n-section:48bd89b92b3d */}
-
-### Derivado das linhas medidas
-
-| Caso de uso | golangci-lint | vxlint |
-|---|---|---|
-| 5. Fila de merge, prometheus, PRs por hora que um runner valida, etapa de lint, caches restaurados | 59 | cerca de 32,600 |
-| 5. Fila de merge, prometheus, runner novo por PR | 16 | cerca de 31,700 |
-
-{/* i18n-section:37748e392f9f */}
-
-### Projeções
-
-Todo número aqui é uma projeção a partir de uma linha medida, com as fórmulas e os preços do [modelo de economia](/docs/learn/benchmark-methodology#the-economics-model) (GitHub `linux_4_core` 0.012 USD por minuto, Azure `Standard_D4s_v5` 0.048 USD por vCPU-hora, 3.76 W por vCPU ocupada, lidos em 2026-11-22).
-
-| Por 1,000 PRs por mês, prometheus, caches restaurados da `main` (o caso conservador) | golangci-lint | vxlint | Economia |
-|---|---|---|---|
-| Minutos de runner | 1,010 | 1.8 | 1,008 |
-| Custo no GitHub, lint como step | 12.12 USD | 0.02 USD | 12.10 USD |
-| Custo no GitHub, lint como job próprio (arredondado por job) | 24.00 USD | 12.00 USD | 12.00 USD |
-| Custo de CPU na nuvem | 3.00 USD | 0.003 USD | 3.00 USD |
-| Energia | 0.235 kWh | 0.0002 kWh | 0.235 kWh |
-
-| Por 100 engenheiros por mês (10 PRs e 20 edições com lint por dia cada, 21 dias úteis) | golangci-lint | vxlint | Economia |
-|---|---|---|---|
-| Espera do desenvolvedor no lint de 1 arquivo do ciclo interno, 42,000 edições | 11.1 horas | 0.36 hora | 10.8 horas |
-| Minutos de runner de CI, 1,000 PRs (prometheus, caches restaurados) | 1,010 | 1.8 | 1,008 |
-
-Num runner novo sem cache, os mesmos 1,000 PRs custam 3,727 minutos de runner, 44.72 USD como step (48.00 USD como job próprio) e 10.56 USD de CPU na nuvem para o golangci-lint, contra 1.9 minuto, 0.02 USD (12.00 USD como job próprio, o piso de um minuto) e 0.003 USD para o vxlint. São centavos a dezenas de dólares por 1,000 PRs para três regras; o dinheiro cresce com o volume de PRs e com o conjunto de regras, que este par de trabalho igual não mede.
-
-A linha de espera do desenvolvedor é aritmética sobre as medianas medidas de 1 arquivo: 42,000 x 0.955 s = 11.1 horas contra 42,000 x 0.031 s = 0.36 hora. É tempo que o desenvolvedor espera pelo hook, não dinheiro; nenhum salário é assumido.
 
 {/* i18n-section:26fbf554ff95 */}
 
@@ -470,166 +238,11 @@ Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de rep
 
 As razões, o tempo de CPU e a memória de pico dos mesmos pares, como intervalos sobre os cinco corpora, estão na tabela de Veredictos. Os valores de memória de pico desta tabela vêm de binários anteriores ao limite de memória do a separate change; a re-medição pareada abaixo os substitui (kubernetes: vxfmt de 72 a 145 MB contra 89 a 148 MB dos peers).
 
-{/* i18n-section:6e9c9310067d */}
-
-## Nova medição pareada do vxfmt (kubernetes, main 9f847f0)
-
-As linhas pareadas anteriores (237-490 MB de RSS no kubernetes) vinham de um binário 0.1.x anterior ao limite de memória do a separate change. Medido de novo com o vxfmt compilado da main em 9f847f0, com a mesma lista explícita de 13.923 arquivos para as duas ferramentas (todo `.go` fora de `vendor/`, `testdata/`, diretórios ocultos e `_`), `-no-cache -l`, `exclusions.generated: disable`, as duas ferramentas nas mesmas quatro CPUs (wrapper `measure`), sem forçar o cache de páginas frio; de uma a três execuções, em faixas. Os arquivos listados são idênticos aos do par em todas as linhas.
-
-| Perfil | Par | RSS do par MB | RSS do vxfmt MB | CPU do par s | CPU do vxfmt s | Tempo real do par s | Tempo real do vxfmt s | Listados |
-|---|---|---|---|---|---|---|---|---|
-| gofmt -s | gofmt 1.27.3 | 93-105 | 72 | 23.3-24.4 | 19.5-19.9 | 10.2-11.5 | 8.6-9.1 | 4, igual |
-| gofumpt | gofumpt v0.12.0 | 124-148 | 74-76 | 27.4-27.9 | 38.0-38.3 | 10.0-11.2 | 13.2-14.4 | 3.118, igual |
-| goimports | goimports (x/tools v0.53.0) | 89-95 | 144-145 | 42.6-42.8 | 27.1-27.8 | 34.1-34.4 | 9.7-11.2 | 263, igual |
-
-- RSS: o vxfmt fica abaixo do par no gofmt e no gofumpt; o goimports continua acima (144 contra 89-95 MB, heap vivo de cerca de 98 MB, o índice de imports).
-- A CPU do gofumpt perde (0,73x): o vxfmt imprime o ponto fixo do gofumpt, então cada um dos 3.118 arquivos alterados é analisado, reescrito e impresso duas vezes (a segunda passada confirma a estabilidade). Uma confirmação mais barata, que roda a segunda passada só depois de uma junção de declarações, foi tentada e rejeitada: no kubernetes 6 arquivos mudam numa segunda passada sem nenhuma junção, então ela quebrava o `fmt-parity` contra a referência de ponto fixo. Fechar a diferença exige uma decisão do piloto (imprimir a primeira passada do gofumpt, como faz o par) ou as regras do gofumpt no vxc_printer (camada 2 do ADR).
-
-{/* i18n-section:fd4e63485370 */}
-
-## Verificação por tokens do vxfmt (kubernetes)
-
-Camada 1 do design do printer: `-token-check` prova um arquivo já formatado com o vxc_parser e o `vxc_printer` (um port do go/printer para o armazém de nós) antes de o pipeline go/parser e go/printer rodar. Apenas o perfil gofmt. Números preliminares: kubernetes 43cbb94ee84, `vxfmt -no-config -no-cache -l -workers 1 .` (gofmt `-s`; 13,927 arquivos percorridos, 3,912 gerados pulados por `exclusions.generated: lax`, 4 listados), `perf stat -e instructions:u,task-clock`, uma CPU (`CPUQuota=100%`, núcleos 14-15, `nice 19`) em uma máquina compartilhada, três execuções cada. Rótulo de execução `vxfmt-printer-2026-11-22`: ainda não está em `history.jsonl`, então as tabelas abaixo estão na lista de Remedição até o `mise run bench` registrá-las.
-
-| | Instruções | CPU s | Arquivos listados |
-|---|---|---|---|
-| Antes (go/parser e go/printer para todo arquivo) | 89.9-90.2 G | 8.30-8.59 | 4 |
-| Depois (`-token-check`) | 49.9-50.0 G | 4.80-4.85 | 4, a mesma lista |
-
-Correção, tudo byte a byte:
-
-| Verificação | Resultado |
-|---|---|
-| `vxc_printer` contra o go/printer (`gofmt.Config`), todo arquivo que o go/parser aceita, formatado ou não | cobra 36/36, etcd 1,107/1,107, prometheus 768/768, hugo 913/913, kubernetes 18,371/18,371, `GOROOT/src` 8,042/8,042 |
-| Arquivos que a verificação chama de formatados e que o gofmt `-s` (ou o gofmt simples) alteraria | 0 nos cinco corpora e em `GOROOT/src` |
-| Parcela dos arquivos limpos para o gofmt que a verificação prova | cobra, etcd, prometheus, hugo 100%; kubernetes 18,197 de 18,219; `GOROOT/src` 7,791 de 7,792 |
-| `FuzzGofmtClean` (um veredito "formatado" deve ser igual à saída do gofmt, com e sem `-s`) | 1,208,910 execuções em 8 minutos, nenhuma falha |
-
-O corte é menor que o orçamento do ADR (400 instruções por token para um arquivo provado): a verificação executa um port completo do printer, o `text/tabwriter` e uma impressão de subárvore por tamanho medido, então é o printer da camada 2 usado como prova. O custo restante e os próximos passos estão na ordem de trabalho do ADR.
-
-{/* i18n-section:0e2ab1f63163 */}
-
-## Detalhamento do custo do vxfmt (kubernetes)
-
-Onde uma execução do vxfmt gasta seu tempo, por perfil, e quanto custa o ciclo de desenvolvimento. kubernetes 43cbb94ee84: 13,927 arquivos, 151.6 MB, 4.22 M linhas, 23.27 M tokens (go/scanner, comentários incluídos). A frio significa `-no-cache -l`, a lista explícita de arquivos da seleção do golangci-lint, `GOMAXPROCS=4`, núcleos 12-15, `CPUQuota=200%`, `nice 19`, binário construído a partir da main em a59a5d7 mais uma chave de perfil de CPU que não está no repositório; instruções do `perf stat`, segundos de CPU e RSS de pico do getrusage. A máquina era compartilhada (load average 35 em 16 threads), então os tempos de parede não são comparáveis entre as linhas e são dados apenas como faixas; instruções e segundos de CPU são. Uma execução por célula. Sessão `vxfmt-breakdown-2026-11-22`, importada dos arquivos brutos de `perf stat` e do ciclo de desenvolvimento daquela execução. A linha do perfil gofmt (123.0 G, 15.0 CPU s, 73 MB na primeira versão desta seção) não tem linha bruta e está na lista de remedição.
-
-{/* i18n-section:304f0521b4e1 */}
-
-### Instruções por perfil
-
-| Perfil | Instruções | CPU s | Parede s | RSS de pico MB | Execuções | Registro |
-|---|---|---|---|---|---|---|
-| gofumpt | 379,200,000,000 | 40.6 | 57.1 | 72 | 1 | `249c08f9e8` legado |
-| gci | 159,600,000,000 | 17.6 | 23.1 | 73 | 1 | `006efd7ebf` legado |
-| golines | 873,400,000,000 | 98.5 | 169.3 | 77 | 1 | `3d4d6861dd` legado |
-| goimports | 167,500,000,000 | 20.4 | 42.5 | 149 | 1 | `f2a22fff24` legado |
-| all | 771,100,000,000 | 85.2 | 109.0 | 142 | 1 | `bd2af9afa1` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-O perfil gofumpt era 165.5 G no a separate change e é 379.2 G na main em a59a5d7 sem a correção abaixo: o commit 19ed5a6 (o gofumpt roda até um ponto fixo, correto para a issue 365 do gofumpt) tirou o caminho rápido impresso do perfil só-gofumpt, então cada um dos 3,118 arquivos não formatados era analisado, reescrito e impresso de novo na cadeia. Construída a partir do pai de 19ed5a6, a mesma execução dá 162.4 G, 15.3 CPU s.
-
-{/* i18n-section:8943856630da */}
-
-### Detalhamento por fase
-
-Segundos de CPU no perfil pprof de cada execução, cumulativos (uma etapa inclui o que ela chama, então as linhas se sobrepõem: golines e gci executam o próprio parse e a própria impressão dentro das suas linhas). Percentual do total do perfil.
-
-| Etapa | gofmt | gofumpt | gci | goimports | golines | all |
-|---|---|---|---|---|---|---|
-| Total do perfil | 14.5 s | 40.2 s | 17.4 s | 19.7 s | 97.4 s | 84.6 s |
-| Leitura | 0.7 (5%) | 0.3 (1%) | 0.3 (2%) | 0.7 (4%) | 0.8 (1%) | 0.9 (1%) |
-| go/parser | 2.3 (16%) | 6.3 (16%) | 5.1 (29%) | 5.9 (30%) | 19.4 (20%) | 19.4 (23%) |
-| Conversão do vxc_parser para go/ast | 0 (não usada) | 0 | 0 | 0 | 0 | 0 |
-| go/printer | 10.3 (71%) | 23.4 (58%) | 10.0 (57%) | 9.3 (47%) | 50.9 (52%) | 49.8 (59%) |
-| gofmt -s simplify | abaixo de 0.2 | | | | abaixo de 0.2 | 0.5 (1%) |
-| Reescrita do gofumpt | | 8.5 (21%) | | | | 6.9 (8%) |
-| gci | | | 7.1 (41%) | | | 6.8 (8%) |
-| goimports (Clean, Process, índice e resolução) | | | | 6.2 (31%) | | 8.2 (10%) |
-| golines (Process) | | | | | 79.0 (81%) | |
-| GC (marcação em segundo plano, assistência, varredura) | 0.6 (4%) | 2.1 (5%) | 0.9 (5%) | 0.7 (4%) | 9.0 (9%) | 3.4 (4%) |
-| Diff e cache | não executado (`-l`, `-no-cache`) | | | | | |
-
-Lendo a tabela: o `go/printer` é a maior etapa em todo perfil (47-71%), o `go/parser` a segunda (16-30%), e as reescritas são pequenas (gofumpt 21%, gci e goimports uma fatia do próprio perfil). Dentro do `go/printer`, `nodeSize` é 31% do perfil do gofumpt (ele imprime subárvores para medi-las). O perfil gofmt imprime todo arquivo para descobrir que ele é igual à sua fonte: 13,923 de 13,927 já estão formatados. O vxfmt ainda não usa o vxc_parser, então a etapa de conversão é zero.
-
-{/* i18n-section:2b46be33f40f */}
-
-### Parsers nos mesmos arquivos
-
-Todos os 13,927 arquivos, uma passada cada, instruções do `perf stat` de um binário de teste, com a leitura do arquivo incluída (1.04 G):
-
-| Etapa | Instruções | Por token (leitura removida) |
-|---|---|---|
-| Leitura | 1.04 G | |
-| go/scanner, comentários mantidos | 11.86 G | 465 |
-| go/parser (comentários, sem resolução de objetos) | 31.31 G | 1,300 |
-| vxc_parser, todo corpo analisado | 12.95 G | 510 |
-| vxc_parser e o conversor para go/ast | 21.92 G | 900 |
-
-{/* i18n-section:317e73849ad2 */}
-
-### Ponto fixo do gofumpt
-
-| Passo | Instruções do perfil gofumpt | CPU s |
-|---|---|---|
-| Antes de 19ed5a6 (uma passada, não idempotente) | 162.4 G | 15.3 |
-| main (ponto fixo, mais duas análises) | 374.8 G | 35.2 |
-| a separate change: a passada do caminho rápido é a primeira passada do ponto fixo | 269.5 G | 25.4 |
-
-Idêntico byte a byte à main pelo hash de `-d` em cobra, etcd, prometheus, hugo, kubernetes e GOROOT/src; `FuzzPipeline` 90 s, 190,738 execuções. Paridade contra o ponto fixo: desde o a separate change, `mise run fmt-parity` executa o gofumpt v0.12.0 isolado até ele não listar nada (no máximo três passadas); perfil `gofumpt`, entradas como estão, 0 arquivos diferentes em cobra (36 arquivos, 9 alterados pela referência), etcd (1,096, 22), prometheus (768, 1), hugo (913, 43), kubernetes (13,936, 2,729) e a suíte de quebra (13, 10). Os 270 G são o piso do ponto fixo (duas passadas por arquivo não formatado); menos que isso exige o printer do ADR.
-
-{/* i18n-section:9a1420b9dc42 */}
-
-### Ciclo de desenvolvimento (cache ligado, kubernetes)
-
-O cache é preenchido por uma execução; depois vêm: a reexecução sem mudança (nada tocado) e uma edição de um arquivo (`pkg/kubelet/kubelet.go`, uma linha em branco e um comentário acrescentados, código formatado). Os segundos de CPU e de parede são a faixa sobre as execuções, cada execução guardada no seu registro; o tempo de parede vem de uma máquina carregada. "Antes" é a main em 19ed5a6 e posteriores; "depois" soma o a separate change (o cache também registra os arquivos que a configuração muda, usado pelas execuções de listagem `-l` e `-check`, que respondem a partir dele sem ler o arquivo).
-
-| Perfil | Cenário | CPU s, cada execução | Parede s, cada execução | Execuções | O que rodou | Registro |
-|---|---|---|---|---|---|---|
-| gofmt | rerun | 0.116-0.117 | 0.30-0.36 | 3 | ciclo de desenvolvimento, perfil gofmt, reexecução sem mudança, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=13923 fast=0 reformatted=4 changed=4 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `e9fa21580e` legado |
-| gofmt | inner | 0.121-0.153 | 0.31-0.45 | 3 | ciclo de desenvolvimento, perfil gofmt, edição de um arquivo, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=13922 fast=0 reformatted=5 changed=5 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `700cc8be55` legado |
-| gofumpt | rerun | 31.984-33.733 | 46.96-62.46 | 3 | ciclo de desenvolvimento, perfil gofumpt, reexecução sem mudança, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=10809 fast=0 reformatted=3118 changed=3118 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `98439391fd` legado |
-| gofumpt | inner | 33.139-33.930 | 62.99-70.91 | 3 | ciclo de desenvolvimento, perfil gofumpt, edição de um arquivo, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=10809 fast=0 reformatted=3118 changed=3118 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `077a7dc6c6` legado |
-| goimports | rerun | 4.195-4.280 | 6.87-10.47 | 3 | ciclo de desenvolvimento, perfil goimports, reexecução sem mudança, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=13664 fast=0 reformatted=263 changed=263 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `18d813cd0f` legado |
-| goimports | inner | 4.486-4.971 | 6.95-11.32 | 3 | ciclo de desenvolvimento, perfil goimports, edição de um arquivo, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=13661 fast=1 reformatted=265 changed=264 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `03a93ddc09` legado |
-| gci | rerun | 10.370-10.437 | 22.19-23.47 | 3 | ciclo de desenvolvimento, perfil gci, reexecução sem mudança, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=11153 fast=0 reformatted=2774 changed=2774 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `ea641bb75c` legado |
-| gci | inner | 9.643-10.345 | 17.02-22.09 | 3 | ciclo de desenvolvimento, perfil gci, edição de um arquivo, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=11153 fast=0 reformatted=2774 changed=2774 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `9474b13966` legado |
-| golines | rerun | 93.549-94.275 | 158.86-176.78 | 3 | ciclo de desenvolvimento, perfil golines, reexecução sem mudança, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=4875 fast=0 reformatted=9052 changed=9052 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `148dce8d5c` legado |
-| golines | inner | 86.636-93.874 | 109.06-164.41 | 3 | ciclo de desenvolvimento, perfil golines, edição de um arquivo, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=4875 fast=0 reformatted=9052 changed=9052 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `ee7994d295` legado |
-| all | rerun | 72.951-75.351 | 60.15-86.49 | 3 | ciclo de desenvolvimento, perfil all, reexecução sem mudança, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=9286 fast=0 reformatted=4641 changed=4641 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `e69448243a` legado |
-| all | inner | 74.380-75.074 | 76.87-86.70 | 3 | ciclo de desenvolvimento, perfil all, edição de um arquivo, antes (binário vxfmt-prof, main em 19ed5a6 e posteriores), a edição acrescenta um comentário; contadores da última execução: files=13927 cached=9285 fast=0 reformatted=4642 changed=4641 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `ca78136e99` legado |
-| gofmt | inner | 0.130-0.140 | 0.14-0.25 | 3 | ciclo de desenvolvimento, perfil gofmt, edição limpa de um arquivo, antes (binário vxfmt-prof), a edição acrescenta uma linha em branco e um comentário (código formatado); contadores da última execução: files=13927 cached=13922 fast=1 reformatted=4 changed=4 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `d92bdcd8bc` legado |
-| goimports | inner | 4.269-4.696 | 4.01-5.32 | 3 | ciclo de desenvolvimento, perfil goimports, edição limpa de um arquivo, antes (binário vxfmt-prof), a edição acrescenta uma linha em branco e um comentário (código formatado); contadores da última execução: files=13927 cached=13661 fast=2 reformatted=264 changed=263 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `17652370b5` legado |
-| gofmt | rerun | 0.102-0.109 | 0.16-0.23 | 3 | ciclo de desenvolvimento, perfil gofmt, reexecução sem mudança, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13927 fast=0 reformatted=0 changed=4 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `10dd951298` legado |
-| gofmt | inner | 0.134-0.136 | 0.24-0.29 | 2 | ciclo de desenvolvimento, perfil gofmt, edição limpa de um arquivo, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13926 fast=1 reformatted=0 changed=4 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `891169b6de` legado |
-| gofumpt | rerun | 0.149-0.158 | 0.26-0.35 | 3 | ciclo de desenvolvimento, perfil gofumpt, reexecução sem mudança, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13927 fast=0 reformatted=0 changed=3118 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `52cf7eb459` legado |
-| gofumpt | inner | 0.525-0.536 | 1.08-1.12 | 2 | ciclo de desenvolvimento, perfil gofumpt, edição limpa de um arquivo, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13908 fast=0 reformatted=19 changed=3118 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `d3976dc1f7` legado |
-| goimports | rerun | 0.126-0.134 | 0.23-0.34 | 3 | ciclo de desenvolvimento, perfil goimports, reexecução sem mudança, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13927 fast=0 reformatted=0 changed=263 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `fe7c7cc2f8` legado |
-| goimports | inner | 0.493-0.530 | 0.80-1.43 | 2 | ciclo de desenvolvimento, perfil goimports, edição limpa de um arquivo, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13921 fast=2 reformatted=4 changed=263 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `f01472233c` legado |
-| gci | rerun | 0.148-0.182 | 0.22-0.36 | 3 | ciclo de desenvolvimento, perfil gci, reexecução sem mudança, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13927 fast=0 reformatted=0 changed=2774 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `4347e25c60` legado |
-| gci | inner | 0.304-0.309 | 0.46-0.62 | 2 | ciclo de desenvolvimento, perfil gci, edição limpa de um arquivo, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13912 fast=0 reformatted=15 changed=2774 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `162c9a413c` legado |
-| all | rerun | 0.173-0.182 | 0.38-0.58 | 3 | ciclo de desenvolvimento, perfil all, reexecução sem mudança, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13927 fast=0 reformatted=0 changed=4641 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `d310feac9d` legado |
-| all | inner | 1.792-1.868 | 3.06-3.78 | 2 | ciclo de desenvolvimento, perfil all, edição limpa de um arquivo, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13899 fast=0 reformatted=28 changed=4641 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `bb54d5b2df` legado |
-| golines | rerun | 0.188-0.201 | 0.39-0.49 | 3 | ciclo de desenvolvimento, perfil golines, reexecução sem mudança, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13927 fast=0 reformatted=0 changed=9052 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `3c6a2fb9a6` legado |
-| golines | inner | 1.564-1.592 | 3.43-3.88 | 2 | ciclo de desenvolvimento, perfil golines, edição limpa de um arquivo, depois (binário vxfmt-neg: o cache registra os arquivos que a configuração muda), a edição acrescenta uma linha em branco e um comentário; contadores da última execução: files=13927 cached=13888 fast=0 reformatted=39 changed=9052 failed=0; núcleos 12-15, GOMAXPROCS=4, cache ligado | `7931f97d9f` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-Antes do a separate change, um arquivo que o perfil altera nunca era colocado em cache, então no kubernetes toda reexecução de gofumpt, gci, goimports, golines e `all` formatava de novo os mesmos milhares de arquivos; o perfil gofmt (4 arquivos) já estava no piso. O piso é de 100-200 ms de CPU: stat de 13,927 arquivos, a carga do cache e a varredura do módulo. A edição de um arquivo custa mais que o piso para goimports, gci, golines e `all` porque o resultado deles lê os arquivos vizinhos, então todo arquivo do diretório editado é formatado de novo (15 a 39 arquivos em `pkg/kubelet`). Mesma medição antes, edição de um arquivo com código formatado: gofmt 130-140 ms de CPU, goimports 4.3-4.7 s.
-
-{/* i18n-section:715edc709333 */}
-
-### O que isso diz
-
-- O custo é o printer: 47-71% de todo perfil, depois o parser (16-30%). As reescritas são secundárias.
-- O ciclo de desenvolvimento era dominado por arquivos que continuam sem formatação, não pelos formatadores; um cache negativo removeu 99% dele.
-- Imprimir todo arquivo para provar que ele é igual à sua origem é o desperdício estrutural do perfil gofmt (99,97% do kubernetes já está formatado).
-
-{/* i18n-section:241d2a4f1cb0 */}
+{/* i18n-section:a095d06b8e3f */}
 
 ## Parser
 
-O parser dentro do vxlint, contra o go/parser nos mesmos arquivos. As linhas vêm do placar preliminar acima (linha 5).
+O parser dentro do vxlint, contra o go/parser nos mesmos arquivos.
 
 <ToolBenchmarks tool="parser" />
 
@@ -686,183 +299,3 @@ Sem o cache do kit/load, contra `go list -json` com todos os campos e um `GOCACH
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
 O kit/load lê cada diretório com o `go/build` e gasta a maior parte de uma execução sem cache em cabeçalhos de arquivos (open, read, `go/parser` no bloco de imports). Comparando suas próprias medianas entre as tabelas a quente e de JSON completo (mesma sessão, pares diferentes): com o cache, cobra 0.054 s contra 0.137 s sem ele, etcd 0.064 contra 0.150, prometheus 0.267 contra 0.454; hugo (0.185 contra 0.163) e kubernetes (0.463 contra 0.407) não mostram ganho dentro do ruído desta sessão. O kubernetes mantém suas dependências em vendor e `vendor/` nunca entra em cache, então apenas seus pacotes do GOROOT acertam o cache. Em processo (`BenchmarkLoad` sob a tag `parity`, `-count 10`, núcleos 4-7 e 12-15, `nice 19`, `GOMAXPROCS=4`, benchstat), o cache reduz os bytes alocados por carga em 90% no cobra, 75% no etcd, 85% no prometheus, 65% no hugo e 9% no kubernetes (p \< 0.001 cada). Os tempos dessa execução variaram de 4% a 808% em torno da mediana porque outras cargas ocupavam esses núcleos, então não sustentam nenhuma afirmação; o A/B direto de tempo de parede com e sem cache ainda precisa ser executado em núcleos ociosos.
-
-{/* i18n-section:23b1d0ad3af4 */}
-
-## Entre ferramentas
-
-{/* i18n-section:4423c03736dd */}
-
-## vxlint, nível tipado: alavancas do motor (preliminar)
-
-PRELIMINAR. 2026-11-22, Go 1.27.3, analisadores SA do staticcheck (`-typed staticcheck`) salvo indicação, uma CPU (`CPUQuota=100%`, núcleos 14-15) sob o lock pesado compartilhado, load average acima de 50. Um driver em processo chama `typed.Run` diretamente: sem CLI, sem nível sintático e sem saída. CPU-s vem do rusage, e a CPU das execuções de edição vem de amostras do pprof (resolução de 10 ms). Uma execução por célula, exceto onde n é indicado, então leia como direções, não como razões; nenhuma linha de comparação com pares sai delas. Os achados foram iguais em todas as células (238 no prometheus, 2 no cobra).
-
-| Alavanca (PR) | Cenário | Antes | Depois |
-|---|---|---|---|
-| Listagem com chave nos cabeçalhos dos arquivos | prometheus, edição de corpo, store em memória aquecido: listagem / execução inteira | 166-198 ms / 323-367 ms | 19-24 ms / 196-212 ms |
-| Listagem com chave nos cabeçalhos dos arquivos | prometheus, reexecução sem edição, processo novo | 109-117 ms | 94-109 ms |
-| Uma decodificação por dependência por execução | prometheus, sem cache, SA / 5 analisadores do go vet | 64,8 / 34,6 CPU-s, 1919 / 1224 MB | 60,3 / 29,1 CPU-s, 1637 / 1196 MB |
-| Uma decodificação por dependência por execução | cobra, sem cache, SA / 5 analisadores do go vet | 3,11 / 1,66 CPU-s | 2,73 / 1,44 CPU-s |
-| Codec binário da entrada, um stream gob de fatos por pacote | prometheus, edição de corpo em `model/labels`, CPU por execução pelo rusage, 8 execuções, 2 CPUs | mediana 0,432 s (0,416-0,473) | mediana 0,333 s (0,278-0,377) |
-| O universo do daemon mantém tipos e fatos decodificados (a separate change e esta alavanca) | o mesmo ciclo de edição, com o universo mantido entre execuções como o daemon faz | 0,333 s sem ele | mediana em torno de 0,36 s (0,253-0,556): nenhum ganho de CPU aparece com este ruído. A decodificação de export e de fatos sumiu do perfil. O suspeito é o trabalho do GC sobre o heap retido, não medido |
-
-Contra os pares no cobra, com o binário deste PR (a pilha até a separate change mais o codec), 2 CPUs (`CPUQuota=200%`), load average em torno de 30, mediana de CPU-s (n=5, frio n=2). Os cenários são os de `tiert/m/measure.py`: frio esvazia o GOCACHE e todo cache das ferramentas; aquecido mantém o GOCACHE e esvazia os caches de resultado (vxlint `-no-cache`); reexecução mantém todos os caches; edição de corpo é uma instrução adicionada a `command.go` antes de cada execução.
-
-| Analisadores | Cenário | vxlint | go vet ou staticcheck | golangci-lint |
-|---|---|---|---|---|
-| 5 analisadores do go vet | frio | 3,24 | 28,54 | 36,35 |
-| 5 analisadores do go vet | aquecido | 2,99 | 0,20 (o go vet guarda seu veredito no GOCACHE) | 2,87 |
-| 5 analisadores do go vet | reexecução | 0,03 | 0,20 | 0,58 |
-| 5 analisadores do go vet | edição de corpo | 0,26 com `-daemon`, 0,34 sem | | 3,42 |
-| staticcheck SA | frio | 5,52 | 40,50 | 36,14 |
-| staticcheck SA | aquecido | 5,37 | 6,99 | 5,31 |
-| staticcheck SA | reexecução | 0,04 | 0,19 | 0,60 |
-| staticcheck SA | edição de corpo | 0,60 com `-daemon`, 0,74 sem | | 3,88 |
-
-Aquecido é o cenário que o vxlint não vence: com o próprio cache desligado, ele verifica os tipos e calcula os fatos de cada dependência a partir do código-fonte. Os pares fazem o mesmo para os fatos, enquanto o GOCACHE serve os vereditos do go vet. Fechar essa diferença significa manter as entradas das dependências (biblioteca padrão e cache de módulos, que nunca mudam) quando os caches de resultado são esvaziados. Essa é uma decisão de cenário, não uma mudança no motor.
-
-Onde a CPU vai:
-
-- **Sem cache, prometheus SA:** o build de IR do staticcheck (`buildir`) 25%, go/types 26%, decodificação de export data 9,5% antes do a separate change, coleta de lixo em torno de 14%, go/parser 5,5%, escrita de export data 3%. Toda dependência roda em modo de fatos para SA e para o conjunto do go vet (fatos do printf), então o parse só de assinaturas (item 3 da lista) quase nunca se aplica ali.
-- **Edição de corpo:** só o pacote editado e sua variante de teste são verificados. O que sobra depois do codec é a verificação de tipos e os analisadores deles.
-
-{/* i18n-section:614d77dfb7a0 */}
-
-## Cache de resultados do lint
-
-O cache de resultados do vxlint contra `-no-cache` nos cinco corpora: a sobrecarga de um cache a frio, uma reexecução sem mudança e uma edição de um arquivo. Sessões `lint-cache-2026-11-22` e `lint-cache-main-2026-11-22`, importadas dos arquivos brutos daquela execução; a comparação pareada, A é `-no-cache`, B é o cache. O nome de ferramenta `env` é o wrapper pelo qual o comando B rodou.
-
-| Sessão | O quê | Corpus | Commit | Achados | sem cache s | sem cache min s | cache s | cache min s | Razão | IC 95% | p | sem cache CPU s | cache CPU s | sem cache RSS MB | cache RSS MB | Execuções | Registro |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| lint-cache-2026-11-22 | sobrecarga do cache de resultados a frio: B parte de | prometheus | 06170caae |  | 0.149 | 0.133 | 0.471 | 0.187 | 0.3x | [0.2, 0.6] | \< 0.001 | 0.30 | 0.44 | 77 | 126 | 20 | `c6187a650e` / `52574f632b` legado |
-| lint-cache-2026-11-22 | reexecução sem mudança: A -no-cache, B cache de res | hugo | 68434dd |  | 0.106 | 0.080 | 0.084 | 0.045 | 1.3x | [1.1, 1.6] | 0.004 | 0.16 | 0.03 | 41 | 28 | 20 | `abada85012` / `8c883119b0` legado |
-| lint-cache-main-2026-11-22 | reexecução sem mudança: A -no-cache, B cache de res | cobra | adbc881 |  | 1.428 | 0.079 | 1.516 | 0.059 | 0.9x | [0.6, 1.6] | 0.820 | 0.03 | 0.01 | 25 | 18 | 20 | `66ad25421b` / `7c4b065b80` legado |
-| lint-cache-main-2026-11-22 | reexecução com edição de um arquivo: command.go recebe um n | cobra | adbc881 |  | 0.100 | 0.031 | 0.102 | 0.037 | 1.0x | [0.6, 2.1] | 0.947 | 0.03 | 0.02 | 25 | 18 | 20 | `9563512339` / `fc003c41a2` legado |
-| lint-cache-2026-11-22 | reexecução com edição de um arquivo: hugolib/site.go rec | hugo | 68434dd |  | 0.091 | 0.075 | 0.066 | 0.043 | 1.4x | [1.1, 1.6] | \< 0.001 | 0.16 | 0.04 | 41 | 31 | 20 | `8e4f0a806e` / `9c4574bf8e` legado |
-| lint-cache-2026-11-22 | sobrecarga do cache de resultados a frio: B parte de | hugo | 68434dd |  | 0.079 | 0.070 | 0.127 | 0.116 | 0.6x | [0.6, 0.7] | \< 0.001 | 0.16 | 0.27 | 41 | 91 | 20 | `7e54ebe5ff` / `7d571c47fc` legado |
-| lint-cache-main-2026-11-22 | sobrecarga do cache de resultados a frio: B parte de | cobra | adbc881 |  | 0.048 | 0.031 | 0.062 | 0.043 | 0.8x | [0.6, 0.9] | 0.011 | 0.02 | 0.05 | 25 | 48 | 20 | `1f3e66b2b5` / `17713d665d` legado |
-| lint-cache-main-2026-11-22 | reexecução sem mudança: A -no-cache, B cache de res | etcd | f872eb4 |  | 0.041 | 0.029 | 0.043 | 0.028 | 1.0x | [0.8, 1.3] | 0.968 | 0.02 | 0.01 | 18 | 17 | 20 | `e73a3ba29c` / `5956c6267e` legado |
-| lint-cache-2026-11-22 | reexecução sem mudança: A -no-cache, B cache de res | kubernetes | 43cbb94ee84 |  | 0.492 | 0.477 | 0.187 | 0.179 | 2.6x | [2.6, 2.7] | \< 0.001 | 1.41 | 0.20 | 270 | 132 | 20 | `0981e59dc2` / `d276a7f9ad` legado |
-| lint-cache-2026-11-22 | reexecução com edição de um arquivo: pkg/kubelet/kubelet | kubernetes | 43cbb94ee84 |  | 0.483 | 0.457 | 0.205 | 0.196 | 2.3x | [2.3, 2.4] | \< 0.001 | 1.39 | 0.22 | 269 | 148 | 20 | `ae49b8bd3d` / `dca2c1b261` legado |
-| lint-cache-main-2026-11-22 | reexecução com edição de um arquivo: tools/etcd-dump-log | etcd | f872eb4 |  | 0.023 | 0.013 | 0.021 | 0.013 | 1.1x | [0.9, 1.2] | 0.512 | 0.01 | 0.01 | 18 | 16 | 20 | `d57ebbc60e` / `5e02b7f816` legado |
-| lint-cache-main-2026-11-22 | sobrecarga do cache de resultados a frio: B parte de | etcd | f872eb4 |  | 0.098 | 0.046 | 0.152 | 0.065 | 0.6x | [0.4, 1.2] | 0.134 | 0.02 | 0.04 | 18 | 40 | 20 | `5b820f19ec` / `83369c9149` legado |
-| lint-cache-2026-11-22 | sobrecarga do cache de resultados a frio: B parte de | kubernetes | 43cbb94ee84 |  | 0.520 | 0.501 | 0.780 | 0.698 | 0.7x | [0.6, 0.7] | \< 0.001 | 1.42 | 2.01 | 273 | 324 | 20 | `d3daf4deed` / `e8d79e5bdb` legado |
-| lint-cache-2026-11-22 | reexecução sem mudança: A -no-cache, B cache de res | cobra | adbc881 |  | 0.093 | 0.066 | 0.052 | 0.041 | 1.8x | [1.6, 2.1] |  | 0.05 | 0.02 | 13 | 11 | 20 | `9c2b8c6695` / `65578adb90` legado |
-| lint-cache-2026-11-22 | reexecução com edição de um arquivo: command.go recebe um n | cobra | adbc881 |  | 0.051 | 0.035 | 0.040 | 0.031 | 1.3x | [1.1, 1.4] |  | 0.05 | 0.02 | 15 | 13 | 20 | `7dd4e2c953` / `f04215bab1` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-{/* i18n-section:6f3cf355acc8 */}
-
-## Casos de mesmo trabalho
-
-Os cinco casos de [methodology.md](/docs/learn/benchmark-methodology), sessão `cases-2026-11-22`, importados dos arquivos brutos daquela execução com as amostras de cada execução; o caso 1 é o conjunto de regras golangci-equal, o caso 2 o revive `exported`, os demais como a nota do caso diz.
-
-| Caso | Modo | Par | Corpus | Commit | Achados | par s | par min s | vxlint s | vxlint min s | Razão | IC 95% | p | par CPU s | vxlint CPU s | par RSS MB | vxlint RSS MB | Execuções | Registro |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| caso 1 | warm | golangci-lint | cobra | adbc881 | 3 | 0.378 | 0.350 | 0.035 | 0.023 | 10.9x | [9.8, 12.3] | \< 0.001 | 0.66 | 0.03 | 116 | 12 | 20 | `359dbf6111` / `c01903498a` legado |
-| caso 2 | warm | revive | cobra | adbc881 | 3 | 0.053 | 0.046 | 0.036 | 0.029 | 1.5x | [1.4, 1.7] | \< 0.001 | 0.05 | 0.03 | 19 | 12 | 20 | `e8453092ff` / `84126d051c` legado |
-| caso 2 | warm | golangci-lint | cobra | adbc881 | 3 | 0.241 | 0.200 | 0.034 | 0.026 | 7.1x | [5.2, 8.0] | \< 0.001 | 0.32 | 0.03 | 81 | 12 | 20 | `a378fdc392` / `ed75479f21` legado |
-| caso 1 | warm | golangci-lint | etcd | f872eb4 | 44 | 0.603 | 0.558 | 0.060 | 0.033 | 10.1x | [7.3, 13.0] | \< 0.001 | 1.41 | 0.02 | 219 | 12 | 20 | `d27262c1e5` / `69dbc3b49a` legado |
-| caso 1 | warm | forbidigo | etcd | f872eb4 | 98 | 1.854 | 1.732 | 0.056 | 0.028 | 33.3x | [28.4, 42.3] | \< 0.001 | 5.72 | 0.02 | 1009 | 12 | 20 | `0e80d66fe2` / `e975b00293` legado |
-| caso 2 | warm | revive | etcd | f872eb4 | 1 | 0.197 | 0.187 | 0.031 | 0.026 | 6.4x | [6.1, 6.8] | \< 0.001 | 0.20 | 0.02 | 18 | 12 | 20 | `946b41f889` / `992b4999c9` legado |
-| caso 2 | warm | golangci-lint | etcd | f872eb4 | 1 | 0.331 | 0.310 | 0.041 | 0.031 | 8.2x | [6.6, 9.3] | \< 0.001 | 0.62 | 0.02 | 75 | 13 | 20 | `aed05aa3c0` / `62fac1ea1d` legado |
-| caso 1 | warm | golangci-lint | prometheus | 06170caae | 82 | 3.062 | 2.921 | 0.122 | 0.094 | 25.1x | [19.9, 29.2] | \< 0.001 | 9.03 | 0.22 | 1110 | 44 | 20 | `6cdf2eb164` / `692b2c3442` legado |
-| caso 1 | warm | forbidigo | prometheus | 06170caae | 117 | 8.047 | 7.490 | 0.123 | 0.104 | 65.3x | [61.8, 71.3] | \< 0.001 | 26.19 | 0.23 | 4705 | 42 | 20 | `4f978d3d80` / `a9f2f9021c` legado |
-| caso 2 | warm | revive | prometheus | 06170caae | 626 | 0.306 | 0.277 | 0.145 | 0.122 | 2.1x | [1.9, 2.2] | \< 0.001 | 0.69 | 0.25 | 138 | 54 | 20 | `a5c67810aa` / `a6fa8a2bdd` legado |
-| caso 2 | warm | golangci-lint | prometheus | 06170caae | 626 | 1.212 | 1.137 | 0.125 | 0.108 | 9.7x | [8.3, 10.4] | \< 0.001 | 3.12 | 0.23 | 195 | 55 | 20 | `0b8bd2bf17` / `b758dbf57b` legado |
-| caso 1 | warm | golangci-lint | hugo | 68434dd | 161 | 2.865 | 2.796 | 0.063 | 0.055 | 45.5x | [43.8, 47.4] | \< 0.001 | 8.26 | 0.13 | 1961 | 23 | 20 | `b9d70556a6` / `97a74e7bd5` legado |
-| caso 1 | warm | forbidigo | hugo | 68434dd | 86 | 2.984 | 2.912 | 0.061 | 0.054 | 49.0x | [45.2, 50.3] | \< 0.001 | 8.59 | 0.13 | 1664 | 23 | 20 | `2c3a7d23c1` / `0443995508` legado |
-| caso 2 | warm | revive | hugo | 68434dd | 1,086 | 0.221 | 0.209 | 0.068 | 0.058 | 3.3x | [3.1, 3.4] | \< 0.001 | 0.43 | 0.12 | 82 | 28 | 20 | `af154e27e9` / `33dfa18f52` legado |
-| caso 2 | warm | golangci-lint | hugo | 68434dd | 1,086 | 0.792 | 0.764 | 0.072 | 0.064 | 11.0x | [10.7, 11.6] | \< 0.001 | 1.89 | 0.12 | 143 | 28 | 20 | `3d0304985d` / `eb4c130862` legado |
-| caso 1 | warm | golangci-lint | kubernetes | 43cbb94ee84 | 838 | 11.250 | 10.172 | 0.336 | 0.300 | 33.5x | [32.7, 34.7] | \< 0.001 | 35.71 | 1.06 | 3883 | 141 | 20 | `288b0e275e` / `c88d0885b0` legado |
-| caso 1 | warm | forbidigo | kubernetes | 43cbb94ee84 | 899 | 10.373 | 10.118 | 0.362 | 0.331 | 28.6x | [26.7, 30.2] | \< 0.001 | 27.06 | 1.10 | 4815 | 145 | 20 | `a699c5cf03` / `3fbcf63383` legado |
-
-Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
-
-{/* i18n-section:458cdb9b8a03 */}
-
-## Lista de remedição
-
-| Sessão | Registros legado (sem cenário, amostras brutas nem pins) |
-|---|---|
-| `v0.1.0` | 7 |
-| `perf-round-1-base` | 2 |
-| `perf-round-1-final` | 2 |
-| `perf-round-2-base` | 2 |
-| `perf-round-2-final` | 2 |
-| `verify-2026-11-22` | 15 |
-| `stats-demo` | 1 |
-| `shallow-pass-2026-11-22` | 4 |
-| `golangci-equal-2026-11-22` | 12 |
-| `kit-load-2026-11-22` | 30 |
-| `vxc-parser-phase1-2026-11-22` | 8 |
-| `vxc-parser-wire-2026-11-22` | 10 |
-| `vxfmt-v1-2026-11-22` | 131 |
-| `preliminary-2026-11-22` | 44 |
-| `usecases-2026-11-22` | 4 |
-| `usecases-2026-11-22-k8s` | 6 |
-| `cases-2026-11-22` | 34 |
-| `lint-cache-2026-11-22` | 18 |
-| `lint-cache-main-2026-11-22` | 12 |
-| `gvtest-p2-etcd` | 3 |
-| `gvfmt-cobra` | 18 |
-| `gvfmt-etcd` | 18 |
-| `gvfmt-prometheus` | 18 |
-| `gvfmt-hugo` | 18 |
-| `gvfmt-kubernetes` | 13 |
-| `gvfmt-kubernetes-slow` | 5 |
-| `gvfmt-noop` | 1 |
-| `vxfmt-breakdown-2026-11-22` | 45 |
-
-| Registro inválido | Sessão | Ferramenta | Corpus | Modo | Por quê |
-|---|---|---|---|---|---|
-| `dd6e6d6d4f` | `usecases-2026-11-22-k8s` | golangci-lint | kubernetes | warm | não é trabalho igual: bench/usecases/uc3-full-run.sh executou o vxlint sem -no-cache (VX_NOCACHE não definido), então seu cache de resultados ficou ligado e nunca foi limpo, enquanto os caches do golangci-lint foram zerados antes de cada execução; a razão não é publicável. Remedir como dois cenários: vxlint -no-cache contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache |
-| `f313cdec43` | `usecases-2026-11-22-k8s` | vxlint | kubernetes | warm | não é trabalho igual: bench/usecases/uc3-full-run.sh executou o vxlint sem -no-cache (VX_NOCACHE não definido), então seu cache de resultados ficou ligado e nunca foi limpo, enquanto os caches do golangci-lint foram zerados antes de cada execução; a razão não é publicável. Remedir como dois cenários: vxlint -no-cache contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache |
-| `11d1e4b58b` | `usecases-2026-11-22-k8s` | golangci-lint | kubernetes | cold | não é trabalho igual: bench/usecases/uc3-full-run.sh executou o vxlint sem -no-cache (VX_NOCACHE não definido), então seu cache de resultados ficou ligado e nunca foi limpo, enquanto os caches do golangci-lint foram zerados antes de cada execução; a razão não é publicável. Remedir como dois cenários: vxlint -no-cache contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache |
-| `475dec2a4a` | `usecases-2026-11-22-k8s` | vxlint | kubernetes | cold | não é trabalho igual: bench/usecases/uc3-full-run.sh executou o vxlint sem -no-cache (VX_NOCACHE não definido), então seu cache de resultados ficou ligado e nunca foi limpo, enquanto os caches do golangci-lint foram zerados antes de cada execução; a razão não é publicável. Remedir como dois cenários: vxlint -no-cache contra golangci-lint com seu cache de resultados limpo, e as duas ferramentas com cache |
-
-Gerado a partir das execuções registradas: toda tabela marcada como unbacked neste arquivo, todo registro legado e todo registro que uma correção marca como inválido (deixado fora de toda tabela). Cada um é medido de novo com `mise run bench -- <scenario-id>` antes de ser citado como resultado.
-
-{/* i18n-section:f72f09417b9a */}
-
-## Kernels SIMD do scanner (2026-11-22)
-
-Dois kernels SSE2 em assembly Plan 9 para amd64, com alternativas em Go puro nas outras arquiteturas: máscaras de quebra de linha para a tabela de linhas (`scan.Lines`) e o próximo byte de parada para strings, comentários de linha e strings brutas. Prometheus, deltas de instruções do `perf stat` em três repetições, benchstat n=10, núcleos 4-7:
-
-| Caminho | Instruções antes → depois | Tempo |
-|---|---|---|
-| Scanner (`BenchmarkScanCustom`) | 387,3M → 373,1M (-3,7%) | 50,83 ms → 49,72 ms, não significativo (p=0,165) |
-| Parse (`BenchmarkRecognize/recognize=false`) | 622,4M → 590,9M (-5,1%) | 87,06 ms → 82,15 ms (-5,65%, p=0,000) |
-| `scan.Lines` | 31,9M → 12,8M | 2,61 GiB/s → 4,28 GiB/s |
-
-O SWAR como kernel do amd64 (+1,0%) e o `simd/archsimd` atrás de `GOEXPERIMENT=simd` (-5,3%, mas nunca compilado para quem usa `go install`) foram medidos e descartados; a tabela de táticas guarda cada um.
-
-{/* i18n-section:5880f7b924a5 */}
-
-## Pendências de medição
-
-Gerado com os vereditos: cada par medido cujo tempo de CPU, pico de memória ou p-valor não foi registrado, e cada veredito ainda sem medição de tempo.
-
-| Par | Corpus | Cenário | Falta |
-|---|---|---|---|
-| vxlint contra golangci-lint | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxlint contra revive | todos | todos | prova de paridade e medição de tempo |
-| vxlint contra staticcheck | todos | todos | prova de paridade e medição de tempo |
-| vxlint camada tipada contra staticcheck | todos | todos | prova de paridade e medição de tempo |
-| vxlint camada tipada contra go vet | todos | todos | prova de paridade e medição de tempo |
-| vxlint camada tipada contra golangci-lint | todos | todos | prova de paridade e medição de tempo |
-| vxfmt contra gofmt | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxfmt contra gofumpt | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxfmt contra goimports | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxfmt contra gci | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxfmt contra golangci-lint fmt | todos | todos | medição de tempo do mesmo trabalho provado |
-| kit/load contra go list | todos | todos | medição de tempo do mesmo trabalho provado |
-| kit/load contra go list (all fields) | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxc_parser contra go/parser | todos | todos | medição de tempo do mesmo trabalho provado |
-| vxc_parser contra shallow parse | prometheus | warm | cpu_s |
-| vxc_parser+goast contra shallow parse | prometheus | warm | cpu_s |
-| go/parser contra shallow parse | prometheus | warm | cpu_s |
-| vxc_parser contra shallow parse | kubernetes | warm | cpu_s |
-| vxc_parser+goast contra shallow parse | kubernetes | warm | cpu_s |
-| go/parser contra shallow parse | kubernetes | warm | cpu_s |

@@ -1,34 +1,34 @@
 ---
 title: "Paridade em 100 repositórios"
-description: "golangci-lint e vxc rodados nos mesmos commits fixados de 100 repositórios Go públicos: pela config existente, 90 dão os mesmos achados e 10 diferem só por causas documentadas; nenhum diverge e nenhum falha. Só resultados funcionais."
+description: "golangci-lint e vxc nos mesmos commits fixados de 100 repositórios Go públicos: 90 dão os mesmos achados, 10 diferem só por causas documentadas, nenhum difere nem falha."
 ---
 
-{/* i18n-meta:bf23bb32d3f3 */}
+{/* i18n-meta:c634fe40798e */}
 
-{/* i18n-section:f595ea40a9e1 */}
+{/* i18n-section:946ce6940f15 */}
 
-O harness de aceitação (`accept/` no repositório) roda o golangci-lint 2.15.0 e o vxc no mesmo commit fixado de cada repositório, normaliza os achados e os resultados de formatação dos dois e os compara. O vxc roda de duas formas: `vxc-readthrough` (o vxlint lê o `.golangci.yml` existente) e `vxc-migrate` (`vxc migrate`, depois vxlint e vxfmt). Um repositório é **idêntico** quando todo achado e todo código de saída coincidem.
+Em 100 repositórios Go públicos, o vxc dá os mesmos achados do golangci-lint 2.15.0 em 90 e difere em 10 só por causas documentadas. Nenhum difere sem documentação e nenhum falha.
 
-Execução [48100708524](https://github.com/versatile-labs/acceptance/actions/runs/48100708524) de 2026-12-08 em runners hospedados do GitHub: commit do vxc `9ccb1ec9`, golangci-lint 2.15.0 compilado com go1.27.3, 100 repositórios, mais 5 excluídos com o motivo (um livro sem `go.mod`, o próprio projeto Go, uma config que carrega um plugin que só um build próprio do golangci-lint tem). Os veredictos, a comparação completa e a lista de excluídos estão commitados em `accept/results/2026-12-08-gha/` (`summary.json`, `report.md`, `runs.json`), com o `vs-baseline.md` listando cada célula que mudou desde a execução anterior.
+O harness (`accept/`) compara achados, resultados do formatador e códigos de saída das duas ferramentas em um commit fixado por repositório, com `vxc-readthrough` (o vxlint lê o `.golangci.yml` existente) e `vxc-migrate` (antes, `vxc migrate`).
 
-{/* i18n-section:94d11f18e13e */}
+Execução [48100708524](https://github.com/versatile-labs/acceptance/actions/runs/48100708524), 2026-12-08, runners hospedados no GitHub: vxc `9ccb1ec9`, golangci-lint 2.15.0 compilado com go1.27.3. Outros cinco repositórios foram excluídos, cada um com o motivo. Os resultados estão em `accept/results/2026-12-08-gha/`.
 
-## Veredito por caminho do vxc
+{/* i18n-section:0aaf7e6c3e7b */}
 
-Um repositório é **conhecido** quando toda diferença corresponde a uma causa documentada (`accept/known-differences.jsonl`, `accept/causes.jsonl`), por exemplo a ordem em que o golangci-lint mantém um de vários relatórios do revive na mesma linha.
+## Veredito por caminho
+
+Um repositório é idêntico quando todo achado e todo código de saída coincidem. É conhecido quando cada diferença bate com uma causa documentada (`accept/known-differences.jsonl`, `accept/causes.jsonl`).
 
 | Caminho do vxc | Idêntico | Conhecido | Diferente | Falhou |
 | --- | ---: | ---: | ---: | ---: |
 | vxc-readthrough | 90 | 10 | 0 | 0 |
 | vxc-migrate | 89 | 11 | 0 | 0 |
 
-O repositório conhecido a mais no caminho de migração é o photoprism/photoprism: o golangci-lint aponta dois erros de checagem de tipos em `internal/ai/tensorflow/image.go`, num import que não conseguiu carregar (`github.com/wamuir/graft/tensorflow`), uma diferença documentada; o caminho de leitura direta bate exatamente.
+O repositório conhecido a mais no caminho migrate é photoprism/photoprism: o golangci-lint não consegue carregar um import.
 
-{/* i18n-section:063eeed83da8 */}
+{/* i18n-section:77f014175832 */}
 
 ## Robustez
-
-Como cada ferramenta terminou em cada um dos 100 repositórios, seja qual for o veredito.
 
 | Ferramenta | ok | crash | timeout | OOM |
 | --- | ---: | ---: | ---: | ---: |
@@ -36,10 +36,4 @@ Como cada ferramenta terminou em cada um dos 100 repositórios, seja qual for o 
 | vxc-readthrough | 99 | 1 | 0 | 0 |
 | vxc-migrate | 99 | 1 | 0 | 0 |
 
-Não há repositório em que uma ferramenta termina e outra falha. O único crash é o mudler/LocalAI, em que o próprio golangci-lint falha na árvore (um pacote sem arquivos Go fora de teste) e o vxc falha do mesmo jeito, com o mesmo código de saída; a diferença é documentada, então o repositório é conhecido.
-
-{/* i18n-section:4d1cd40206a8 */}
-
-## Escopo
-
-Esta página traz só resultados funcionais: se os achados coincidem. Não traz número de velocidade nem de memória; a velocidade e a memória da mesma versão nos mesmos repositórios estão em [Benchmarks](/docs/guide/benchmarks#vxlint).
+O único crash é o mudler/LocalAI: as duas ferramentas falham do mesmo jeito em um pacote sem arquivos Go que não sejam de teste. Velocidade e memória: [Benchmarks](/docs/guide/benchmarks#vxlint).
