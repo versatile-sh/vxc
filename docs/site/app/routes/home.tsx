@@ -137,7 +137,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const ahead = provenAhead(acceptance);
   const measuredViews = bench.verdicts.some((v) => v.status === 'measured');
   const savingSteps = savings.steps.some((s) => s.options.length);
-  const tokens = runTokens(acceptance);
+  const tokens = runTokens(acceptance, lang === 'pt-br' ? ',' : '.');
   const accLines = (ahead ? t.acceptance.lines : t.acceptance.fallback).map((line) => fill(line, tokens)) as [string, string];
   const strip = buildStrip({ acceptance, race, shown: isToolShown });
   const heroCard = buildHeroCard({ acceptance, strip, race });
