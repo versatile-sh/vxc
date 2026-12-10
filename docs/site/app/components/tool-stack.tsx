@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import { badge } from '@/lib/skin';
 import type { StackCard } from '@/lib/tool-stack';
 

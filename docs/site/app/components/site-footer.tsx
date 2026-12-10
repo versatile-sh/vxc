@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import { prefix, type Lang } from '@/lib/i18n';
 import { org, repoUrl } from '@/lib/shared';
 import { ui } from '@/lib/ui';

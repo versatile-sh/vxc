@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import type { Bench } from '@/lib/bench-model';
 import { viewsCopy } from '@/lib/bench-copy';
 import { prefix, type Lang } from '@/lib/i18n';

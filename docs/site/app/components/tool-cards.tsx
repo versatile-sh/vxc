@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { proven, type Verdict } from '@/lib/bench-model';
 import { opensInNewTab } from '@/lib/corpora';

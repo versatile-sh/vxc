@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties } from 'react';
 import { useBladeCut } from '@/components/pet';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import type { Route } from './+types/home';
 import { baseOptions } from '@/lib/layout.shared';
 import { SiteHeader } from '@/components/site-header';
@@ -52,11 +52,6 @@ export function loader({ params }: Route.LoaderArgs) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
   const lang = langOf(params.lang);
   return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang), savings: buildSavings(undefined, lang), acceptance: readAcceptance() };
-}
-
-export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
-  if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
-  return serverLoader();
 }
 
 export function meta({ loaderData: data }: Route.MetaArgs) {

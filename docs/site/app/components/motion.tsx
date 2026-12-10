@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router';
-import { aimIris, canIris, pageLink, pointOf } from '@/lib/iris';
+import { useLocation, useNavigation } from 'react-router';
 
 /** The hash a plain click follows within this page ('' for the top), or null when it leaves the page. */
 export function samePageHash(event: MouseEvent): string | null {
@@ -49,25 +48,6 @@ export function AnchorScroll() {
   return null;
 }
 
-/** Opens every page reached by a link of this site as an iris from the point of the click: versatile.sh's page-transitions.tsx at a0c3c7f on React Router's view transitions. */
-export function PageTransitions() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    function open(event: MouseEvent) {
-      const target = pageLink(event);
-      if (!target || !canIris()) return;
-      event.preventDefault();
-      aimIris(document.documentElement, pointOf(event, target.link), window.innerWidth, window.innerHeight);
-      void navigate(`${target.url.pathname}${target.url.search}${target.url.hash}`, { viewTransition: true });
-    }
-    document.addEventListener('click', open, true);
-    return () => document.removeEventListener('click', open, true);
-  }, [navigate]);
-
-  return null;
-}
-
 const NAVIGATION_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
 
 /** Records on html[data-input] whether the visitor uses a pointer or the keyboard, so only the keyboard draws a focus outline: versatile.sh's input-modality.tsx at a0c3c7f. */
@@ -94,11 +74,16 @@ export function InputModality() {
 const LIGHTS = '.page-light, .light-beam';
 const LIT = '.lit-by';
 
-/** Keeps every light off, and what it lights dim, until first seen, so both flicker on in front of the visitor: versatile.sh's light-switch.tsx at a0c3c7f. */
+/** Keeps every light off, and what it lights dim, until first seen, so both flicker on in front of the visitor, and marks html[data-navigated] when the first page change starts so later pages never replay the entry: versatile.sh's light-switch.tsx at a0c3c7f. */
 export function LightSwitch() {
   const { pathname } = useLocation();
+  const navigating = useNavigation().state !== 'idle';
 
   useEffect(() => {
+    if (navigating) {
+      document.documentElement.dataset.navigated = '';
+      return;
+    }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -116,13 +101,12 @@ export function LightSwitch() {
     );
     document.querySelectorAll(LIGHTS).forEach((light) => observer.observe(light));
     return () => observer.disconnect();
-  }, [pathname]);
+  }, [pathname, navigating]);
 
   return null;
 }
 
-/** The light over the top of every page; each page gets a new one, so it flickers on as the page opens, as versatile.sh's heroes do. */
+/** The light over the top of every page; it flickers on once, as the site opens, and stays on across page changes so a move between pages never waits on it. */
 export function PageLight() {
-  const { pathname } = useLocation();
-  return <div key={pathname} className="page-light" aria-hidden="true" />;
+  return <div className="page-light" aria-hidden="true" />;
 }

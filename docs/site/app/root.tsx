@@ -1,5 +1,5 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useParams } from 'react-router';
-import { InputModality, LightSwitch, PageLight, PageTransitions, AnchorScroll } from '@/components/motion';
+import { InputModality, LightSwitch, PageLight, AnchorScroll } from '@/components/motion';
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import type { Route } from './+types/root';
@@ -7,6 +7,7 @@ import './app.css';
 import displayLatin from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
 import bodyLatin from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?url';
 import bodyBoldLatin from '@fontsource/noto-sans/files/noto-sans-latin-600-normal.woff2?url';
+import { PrefetchLink } from '@/components/prefetch-link';
 import { SkipLink } from '@/components/skip-link';
 import SearchDialog from '@/components/search';
 import { searchHotKey } from '@/components/hotkey';
@@ -46,7 +47,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body className="flex flex-col min-h-screen">
         <SkipLink />
         <PageLight />
-        <RootProvider search={{ SearchDialog, hotKey: searchHotKey }} i18n={i18nProvider(translations, lang)}>
+        <RootProvider components={{ Link: PrefetchLink }} search={{ SearchDialog, hotKey: searchHotKey }} i18n={i18nProvider(translations, lang)}>
           {children}
         </RootProvider>
         <ScrollRestoration />
@@ -60,7 +61,6 @@ export default function App() {
   return (
     <>
       <AnchorScroll />
-      <PageTransitions />
       <InputModality />
       <LightSwitch />
       <Outlet />

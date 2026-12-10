@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import type { Bench } from '@/lib/bench-model';
 import type { RankEntry, RankTool } from '@/lib/tool-ranks';
 import { prefix, type Lang } from '@/lib/i18n';

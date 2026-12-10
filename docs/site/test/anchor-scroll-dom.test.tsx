@@ -20,13 +20,12 @@ async function mount() {
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { createMemoryRouter, RouterProvider } = await import("react-router");
-  const { AnchorScroll, PageTransitions } = await import("../app/components/motion");
+  const { AnchorScroll } = await import("../app/components/motion");
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const page = React.createElement(
     React.Fragment,
     null,
     React.createElement(AnchorScroll),
-    React.createElement(PageTransitions),
     React.createElement("a", { id: "to-tools", href: "#tools" }, "tools"),
     React.createElement("a", { id: "to-top", href: "#top" }, "top"),
     React.createElement("a", { id: "to-guide", href: "/docs/guide/linter" }, "guide"),
@@ -100,14 +99,14 @@ describe("a link to a place of the same page", () => {
 });
 
 describe("a link to another page of the site", () => {
-  test("still opens as an iris", async () => {
+  test("is left to the router and opens with no view transition", async () => {
     const { act } = await import("react");
     reduced = false;
     const { click, count, unmount } = await mount();
     views = 0;
     const event = await click("#to-guide");
-    expect(event.defaultPrevented).toBe(true);
-    expect(count().views).toBe(1);
+    expect(event.defaultPrevented).toBe(false);
+    expect(count().views).toBe(0);
     await act(async () => {});
     await unmount();
   });

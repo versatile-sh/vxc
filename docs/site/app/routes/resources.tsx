@@ -1,7 +1,8 @@
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { Link } from '@/components/site-link';
 import type { Route } from './+types/resources';
 import { Band } from '@/components/band';
 import { PageHead, PageShell } from '@/components/page-shell';

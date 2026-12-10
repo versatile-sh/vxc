@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import { fill } from '@/lib/acceptance-model';
 import type { Lang } from '@/lib/i18n';
 import { speedup, type RailItem, type RailModel } from '@/lib/rail';

@@ -1,5 +1,5 @@
 import { createContext, use, type CSSProperties } from 'react';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import { aheadOnAll, fastest, metrics, phases, type Acceptance, type Metric, type NotTimed, type ParityPath, type Phase, type Row, type Spread, type Verdict } from '@/lib/acceptance-model';
 import { prefix, type Lang } from '@/lib/i18n';
 import { repoUrl } from '@/lib/shared';

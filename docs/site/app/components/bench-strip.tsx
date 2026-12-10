@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import { ArrowRight } from 'lucide-react';
 import { logShare, rungs } from '@/lib/axis';
 import type { Lang } from '@/lib/i18n';
