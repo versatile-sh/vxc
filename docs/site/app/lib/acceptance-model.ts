@@ -47,7 +47,7 @@ export const aheadOnAll = (s: Spread) => s.min > 1 && s.count.slower === 0 && s.
 export const provenAhead = (a: Acceptance) => a.comparable > 0 && (['cold', 'edit'] as const).every((p) => aheadOnAll(a.spread[p].wall) && aheadOnAll(a.spread[p].cpu));
 
 /** The counts a sentence about the run may name, so no number on the page is typed by hand. */
-export const runTokens = (a: Acceptance): Record<string, string> => {
+export const runTokens = (a: Acceptance, decimal: '.' | ',' = '.'): Record<string, string> => {
   const claimed = (['cold', 'edit'] as const).flatMap((p) => [a.spread[p].wall, a.spread[p].cpu]);
   return {
     total: String(a.total),
@@ -56,6 +56,7 @@ export const runTokens = (a: Acceptance): Record<string, string> => {
     peer: a.run.peer,
     faster: String(Math.min(...claimed.map((s) => s.count.faster))),
     unjudged: String(Math.max(...claimed.map((s) => s.count.unassessed))),
+    coldMedian: a.spread.cold.wall.median.toFixed(1).replace('.', decimal),
   };
 };
 

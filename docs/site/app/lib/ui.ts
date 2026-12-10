@@ -113,7 +113,7 @@ const en: Strings = {
     gridLink: 'Benchmark grid',
   },
   acceptance: {
-    lines: ['{total} public repositories, their own config.', 'Faster on {faster} of {comparable}, slower on none.'],
+    lines: ['{comparable} public repositories, same findings.', '{coldMedian}× faster at the median. Slower on none.'],
     fallback: ['{total} public repositories, their own config.', 'Timed where the findings match.'],
     lead: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. With empty caches and after a one-file edit, vxlint used less wall and CPU time on {faster} of them beyond the noise band and more on none; the other {unjudged} ran on a toolchain with no noise band and are not judged. The rerun row and the memory column show where it is not ahead.',
     leadFallback: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. Each cell gives the median ratio and how the repositories split.',
@@ -391,7 +391,7 @@ const ptBr: Strings = {
     method: 'Como é medido',
   },
   acceptance: {
-    lines: ['{total} repositórios públicos, com a própria config.', 'Mais rápido em {faster} de {comparable}, mais lento em nenhum.'],
+    lines: ['{comparable} repositórios públicos, mesmos achados.', '{coldMedian}× mais rápido na mediana. Mais lento em nenhum.'],
     fallback: ['{total} repositórios públicos, com a própria config.', 'Medidos onde os achados batem.'],
     lead: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Com caches vazios e depois de editar um arquivo, o vxlint gastou menos tempo de parede e de CPU em {faster} deles além da faixa de ruído e mais em nenhum; os outros {unjudged} rodaram num toolchain sem faixa de ruído e não são julgados. A linha da nova execução e a coluna de memória mostram onde ele não fica à frente.',
     leadFallback: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Cada célula traz a razão mediana e como os repositórios se dividem.',
