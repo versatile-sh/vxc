@@ -44,6 +44,6 @@
     "vite": "8.4.1"
   },
   "patchedDependencies": {
-    "@react-router/dev@8.5.2": "patches/@react-router%2Fdev@8.5.2.patch"
+    "@react-router/dev@8.5.3": "patches/@react-router%2Fdev@8.5.3.patch"
   }
 }
