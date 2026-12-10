@@ -3,7 +3,7 @@ set -euo pipefail
 version=${VXC_VERSION:-}
 if [[ -z $version ]]; then
   ref=${VXC_ACTION_REF:-}
-  [[ $ref =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error title=vxc::set the version input: the action ref '${ref}' is not a release tag such as v1.0.0" >&2; exit 2; }
+  [[ $ref =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error title=vxc::set the version input: the action ref '${ref}' is not a release tag such as v0.4.0" >&2; exit 2; }
   version=${ref#v}
 fi
 version=${version#v}

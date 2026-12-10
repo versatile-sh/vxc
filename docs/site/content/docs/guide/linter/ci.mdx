@@ -15,10 +15,10 @@ Fail on the exit status: 0 clean, 1 `error` findings, 2 a failure such as a bad 
 Pin a release, so a new rule does not change a build by itself. Either take the release archive for the runner, checked against the release's `SHA256SUMS` ([Getting started](/docs/guide/getting-started#from-a-release-archive)), or build it:
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
 ```
 
-The build takes a few seconds and needs Go 1.21 or later, which fetches the Go 1.27.3 toolchain vxc is built with. `vxc lint` takes the flags of vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v1.0.0` installs vxlint alone.
+The build takes a few seconds and needs Go 1.21 or later, which fetches the Go 1.27.3 toolchain vxc is built with. `vxc lint` takes the flags of vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.4.0` installs vxlint alone.
 
 ## GitHub Actions
 
@@ -41,14 +41,14 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: versatile-sh/vxc@v1.0.0
+      - uses: versatile-sh/vxc@v0.4.0
         with:
           only-new-issues: true
 ```
 
 | Input | Default | Does |
 |---|---|---|
-| `version` | the version of the action's tag | The vxc release to install, such as `1.0.0`. Required when you pin the action by commit SHA |
+| `version` | the version of the action's tag | The vxc release to install, such as `0.4.0`. Required when you pin the action by commit SHA |
 | `working-directory` | `.` | Where `vxc lint` runs |
 | `args` | `-full-parse` | Flags and a directory for `vxc lint`, after `-format github` |
 | `only-new-issues` | `false` | `true` reports only findings on lines the change adds: the pull request's patch (`-new-from-patch`) on `pull_request`, the pushed range (`-new-from-rev`) on `push`, every finding on other events or when the previous commit of a push cannot be fetched |
@@ -56,12 +56,12 @@ jobs:
 | `golangci-lint-version` | `2.15.0` | The golangci-lint release installed beside vxc, for the linters of a `.golangci.yml` that `vxc lint` delegates to golangci-lint, only when the workspace holds a `.golangci.yml`, `.yaml`, `.toml` or `.json`. 2.15.0 is checked against the SHA-256 the action pins for each platform and against the `golangci-lint-2.15.0-checksums.txt` of its GitHub release; another version against that checksums file alone, with a warning. Empty installs none; vxc matches 2.15.0 and warns on any other version |
 | `github-token` | `github.token` | Reads the pull request's patch for `only-new-issues`; it needs `pull-requests: read` |
 
-The runner must be Linux or macOS. To pin the action by commit SHA, set `version` too: `uses: versatile-sh/vxc@<sha>` with `version: 1.0.0`.
+The runner must be Linux or macOS. To pin the action by commit SHA, set `version` too: `uses: versatile-sh/vxc@<sha>` with `version: 0.4.0`.
 
 Without the action, the same job with `go install`:
 
 ```yaml
-      - run: go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+      - run: go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
       - run: vxc lint -full-parse -format github .
 ```
 
@@ -99,7 +99,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install vxc.versatile.sh/cmd/vxc@v1.0.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v1.0.0
+    - go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
     - vxc lint -full-parse .
 ```
 

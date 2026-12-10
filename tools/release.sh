@@ -96,7 +96,12 @@ publish)
   GOBIN=$out/vxc GOPRIVATE=github.com/versatile-sh,vxc.versatile.sh go install "$(path cmd/vxc)@v$v" "$(path cmd/vxc)/vxc-typed@v$v" ||
     { echo "vxc.versatile.sh/cmd/vxc@v$v does not resolve: the site must answer ?go-get=1 publicly; the tags are pushed and the release is a draft" >&2; exit 1; }
   echo "installed cmd/vxc and cmd/vxc/vxc-typed"
-  for b in "$out"/*/*; do "$b" -version; done
+  # the binaries users install must report the release; the bench and porting tools have no -version
+  for b in "$out"/vxc/vxc "$out"/vxc/vxc-typed "$out"/lint_cmd_vxlint/vxlint "$out"/fmt_cmd_vxfmt/vxfmt "$out"/test_cmd_vxtest/vxtest; do
+    got=$("$b" -version 2>&1 | head -1)
+    [[ $got == *" v$v" ]] || { echo "$b -version printed '$got', not v$v" >&2; exit 1; }
+    echo "$got"
+  done
   tools/module-sums.sh served "$v"
   archives=$(mktemp -d)
   tools/release-archives.sh "$v" "$archives"

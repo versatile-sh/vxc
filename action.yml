@@ -7,7 +7,7 @@ branding:
 
 inputs:
   version:
-    description: The vxc release to install, such as 1.0.0. Empty takes the version of the action's own tag (uses versatile-sh/vxc@v1.0.0 installs 1.0.0); required when the action is pinned by commit.
+    description: The vxc release to install, such as 0.4.0. Empty takes the version of the action's own tag (uses versatile-sh/vxc@v0.4.0 installs 0.4.0); required when the action is pinned by commit.
     default: ""
   working-directory:
     description: The directory vxc lint runs in, relative to the workspace.
