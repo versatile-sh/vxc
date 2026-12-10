@@ -11,6 +11,12 @@
   <a href="https://vxc.versatile.sh"><img src="https://img.shields.io/badge/docs-vxc.versatile.sh-c6f432" alt="Docs: vxc.versatile.sh"></a>
   <a href="https://discord.gg/h92jrzRK2H"><img src="https://img.shields.io/badge/discord-join-5865F2" alt="Discord"></a>
   <a href="https://github.com/versatile-sh"><img src="https://img.shields.io/badge/github-versatile--sh-informational" alt="GitHub: versatile-sh"></a>
+  <a href="https://ko-fi.com/versatile_sh"><img src="https://img.shields.io/badge/sponsor-ko--fi-ff5e5b" alt="Sponsor on Ko-fi"></a>
+  <a href="https://github.com/versatile-sh/vxc/stargazers"><img src="https://img.shields.io/github/stars/versatile-sh/vxc?style=flat&label=stars" alt="GitHub stars"></a>
+</p>
+
+<p align="center">
+  vxc is funded by its founders. <a href="https://ko-fi.com/versatile_sh">Sponsoring it</a>, a pull request, a star or telling us where you use it all help.
 </p>
 
 <p align="center">
