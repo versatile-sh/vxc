@@ -62,7 +62,7 @@ func (c coverage) report(w io.Writer, parts []part) {
 	}
 }
 
-func (c coverage) verdict(w io.Writer, parts []part, target string) {
+func (c coverage) verdict(w io.Writer, parts []part, target string, rel func(string) string) {
 	var replaced, kept []string
 	for _, p := range parts {
 		golangci := p.lint != nil || p.fmt != nil
@@ -78,8 +78,14 @@ func (c coverage) verdict(w io.Writer, parts []part, target string) {
 		}
 	}
 	replaced = slices.DeleteFunc(replaced, func(f string) bool { return slices.Contains(kept, f) })
+	for i := range replaced {
+		replaced[i] = rel(replaced[i])
+	}
+	for i := range kept {
+		kept[i] = rel(kept[i])
+	}
 	if target != "" {
-		fmt.Fprintf(w, "wrote %s\n", target)
+		fmt.Fprintf(w, "wrote %s\n", rel(target))
 	}
 	if len(replaced) > 0 {
 		fmt.Fprintf(w, "%s can be deleted: vxc.yml replaces it\n", strings.Join(replaced, ", "))

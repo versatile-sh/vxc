@@ -53,7 +53,27 @@ type golangciIssue struct {
 
 var golangciVersion = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`version v?((\d+)\.\d+\S*)`) })
 
-const pinnedGolangci = "2.15.0"
+// PeerGolangci is the golangci-lint release whose findings vxlint matches.
+const PeerGolangci = "2.15.0"
+
+// InstalledGolangci returns the version of the golangci-lint on the PATH, or "" when none runs.
+func InstalledGolangci(ctx context.Context) string {
+	bin, err := exec.LookPath("golangci-lint")
+	if err != nil {
+		return ""
+	}
+	out, err := proc.Output(exec.CommandContext(ctx, bin, "--version"))
+	m := golangciVersion().FindSubmatch(out)
+	if err != nil || m == nil {
+		return ""
+	}
+	return string(m[1])
+}
+
+// IsPeerGolangci reports whether version is PeerGolangci, a custom build of it included.
+func IsPeerGolangci(version string) bool {
+	return version == PeerGolangci || strings.HasPrefix(version, PeerGolangci+"-custom-gcl-")
+}
 
 var delegateSpan = debug.NewSpan("lint.delegate")
 
@@ -193,10 +213,10 @@ func runGolangci(ctx context.Context, d *delegation, root string, env []string, 
 }
 
 func versionWarning(version string, linters []string) string {
-	if version == pinnedGolangci || strings.HasPrefix(version, pinnedGolangci+"-custom-gcl-") {
+	if IsPeerGolangci(version) {
 		return ""
 	}
-	return fmt.Sprintf("vxlint: golangci-lint %s is on the PATH, not %s, the version vxlint matches; the findings of %s, which it runs, may differ", version, pinnedGolangci, strings.Join(linters, ", "))
+	return fmt.Sprintf("vxlint: golangci-lint %s is on the PATH, not %s, the version vxlint matches; the findings of %s, which it runs, may differ", version, PeerGolangci, strings.Join(linters, ", "))
 }
 
 func (d *delegation) source(ctx context.Context, bin string, v2 bool) (map[string]any, bool, error) {

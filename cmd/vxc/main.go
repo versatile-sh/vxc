@@ -62,7 +62,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "test":
 		return test(rest, stdout, stderr)
 	case "migrate":
-		return migrateSuite(rest, stdout, stderr)
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return migrateSuite(ctx, rest, stdout, stderr)
 	case "debug":
 		return debugBundle(rest, stdout, stderr)
 	case "cacheprog":
