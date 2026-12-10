@@ -6,11 +6,13 @@ status: available
 
 vxc follows [Semantic Versioning](https://semver.org). Each release has an entry in the [release notes](/docs/guide/releases) and an annotated tag `vX.Y.Z` on `main`.
 
+```sh
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.4.0
+```
+
 ## Before 1.0.0
 
-A minor version may change the command line or the rule interface; the release notes say how to migrate.
-
-Each part of the interface is documented on one page, so the release notes can point at it:
+A minor version may change the command line or the rule interface; the release notes say how to migrate. Each interface has one page:
 
 | Interface | Page |
 |---|---|
@@ -20,15 +22,14 @@ Each part of the interface is documented on one page, so the release notes can p
 | Exit statuses | [Exit codes](/docs/guide/linter/exit-codes) |
 | Output formats and JSON fields | [Output formats](/docs/guide/linter/output-formats) |
 
-A new rule can add findings after an upgrade: a rule that a config does not list takes the level of its category, else `error`. To keep a run to the rules you chose, set the categories you do not want to `off`.
+A new rule can add findings after an upgrade. A rule a config does not list takes the level of its category, else `error`. To keep a run to the rules you chose, set the other categories to `off`.
 
 ## Pin a version
 
 ```sh
 go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.4.0   # vxlint alone
 ```
 
-In GitHub Actions, the tag of the action is the pin: `uses: versatile-sh/vxc@v0.4.0` installs vxc 0.4.0 ([CI](/docs/guide/linter/ci#github-actions)). A release archive carries its version in its name, `vxc_0.4.0_linux_amd64.tar.gz`.
+In GitHub Actions, the action's tag is the pin: `uses: versatile-sh/vxc@v0.4.0` ([CI](/docs/guide/linter/ci#github-actions)). A release archive carries its version in its name, `vxc_0.4.0_linux_amd64.tar.gz`.
 
-The module of the vxlint binary is `github.com/versatile-sh/vxc/lint`, tagged `lint/vX.Y.Z` with the repository tag `vX.Y.Z`; `vxc` is the module `vxc.versatile.sh/cmd/vxc`, served from this site's address. `v0.2.0` and `v0.3.0` are retracted, tags of an earlier history of the repository; install `v0.4.0` or later.
+The vxlint module is `github.com/versatile-sh/vxc/lint`, tagged `lint/vX.Y.Z` with the repository tag. `vxc` is the module `vxc.versatile.sh/cmd/vxc`. `v0.2.0` and `v0.3.0` are retracted: install `v0.4.0` or later.

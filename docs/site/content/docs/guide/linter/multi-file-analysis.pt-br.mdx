@@ -6,35 +6,29 @@ status: available
 
 {/* i18n-meta:1d69cb6c2519 */}
 
-{/* i18n-section:829473228318 */}
+{/* i18n-section:ec71bc167808 */}
 
-Toda regra de sintaxe do vxlint lê um arquivo com parse feito. Nenhuma regra vê declarações, tipos ou o grafo de imports de outro arquivo. Por isso uma execução das regras de sintaxe não precisa de carga de pacotes nem de cache de build, e esse é também o limite do que essas regras verificam.
+Toda regra de sintaxe do vxlint lê um único arquivo analisado. Nenhuma regra vê as declarações, os tipos ou o grafo de imports de outro arquivo, então as regras de sintaxe não precisam carregar pacotes.
 
-{/* i18n-section:8086b351970e */}
+{/* i18n-section:5ce8a846b2b3 */}
 
-## O que uma regra sabe além do seu arquivo
+## O que uma regra sabe além do arquivo
 
-| Entrada | Permite que uma regra |
+| Entrada | Uso |
 |---|---|
-| O caminho do arquivo relativo à raiz do módulo | Permita uma chamada em `app/` ou `cmd/` (`clock-seam`, `env-root`, `forbid-call`) |
-| O caminho de import do pacote | Reconheça um kit de teste ou um pacote de relógio pelo nome |
-| O caminho do módulo, lido de `go.mod` | Distinga um import dentro do módulo de um fora dele (`layout`) |
-| Se o arquivo é de teste ou gerado | O pule ou o inclua |
+| Caminho relativo à raiz do módulo | Permitir uma chamada em `app/` ou `cmd/` (`clock-seam`, `env-root`, `forbid-call`) |
+| Caminho de import do pacote | Reconhecer um kit de testes ou pacote de relógio |
+| Caminho do módulo, do `go.mod` | Distinguir imports internos dos externos (`layout`) |
+| Arquivo de teste ou gerado | Ignorá-lo ou incluí-lo |
 
-Com isso, o `layout` verifica a direção dos imports entre as pastas de nível superior do módulo sem abrir o pacote importado.
+Um achado de nível de pacote, como um nome de pasta proibido, é reportado uma vez por pacote, no arquivo de menor caminho.
 
-{/* i18n-section:82071b8b028e */}
+{/* i18n-section:c8fa6cbf36a5 */}
 
-## Achados em nível de pacote
+## O que uma regra de sintaxe não consegue checar
 
-Um achado válido para um pacote inteiro, como um nome de pasta proibido, é reportado uma vez por pacote, no arquivo de menor caminho, não uma vez por arquivo. O `layout` reporta seu achado de pasta assim.
+- Tipos: erros não verificados, conjuntos de métodos, chamadas por interface.
+- Outros arquivos: exports não usados, ciclos de imports, declarações duplicadas.
+- Nomes resolvidos por tipo: `forbid-call` casa `fmt.Println` pelos imports, não um método chamado `Println`.
 
-{/* i18n-section:107254f3d4ea */}
-
-## O que ela não consegue verificar
-
-- Qualquer coisa que precise de tipos, para uma regra de sintaxe: um erro não verificado, um uso incorreto de um conjunto de métodos, uma chamada por interface.
-- Qualquer coisa que precise de outro arquivo: um export não usado, um ciclo de imports, uma declaração duplicada.
-- Um nome qualificado resolvido por tipo: o `forbid-call` resolve `fmt.Println` pelos imports do arquivo, então um valor de um tipo que tem um método `Println` não é casado.
-
-Os analisadores tipados (`-typed`, ou `typed:` no arquivo de configuração) leem tipos para isso: [Configuração](/docs/guide/linter/configuration). Eles precisam de um comando `go` e das dependências do módulo, então uma execução que os usa deixa de depender só do código-fonte.
+Os analisadores tipados cobrem isso: [Linting com tipos](/docs/guide/linter/type-aware). Eles precisam do comando `go` e das dependências do módulo.

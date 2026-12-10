@@ -4,31 +4,15 @@ description: "Reports regexp.Compile, MustCompile, Match, MatchString and their 
 source: "lint/rules/hotregexp"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`perf`](/docs/guide/linter/configuration#categories) |
-| Default level | `off` |
-| In `vxc:recommended` | `warn` |
-| Options | `hot` |
-| Automatic fix | None |
-
-## What it does
-
-Reports regexp.Compile, MustCompile, Match, MatchString and their kin with a constant pattern inside a loop, and every regexp call in a hot function.
+Category: [`perf`](/docs/guide/linter/configuration#categories). Default level: `off`. In `vxc:recommended`: `warn`.
 
 ## Why
 
-`regexp.MustCompile` builds a program from the pattern each time it is called, and `regexp.MatchString` compiles before it matches. Inside a loop with a constant pattern, that work is the same on every iteration: compile once, before the loop or in a package-level variable.
+`regexp.MustCompile` builds a program from the pattern each time it is called, and `regexp.MatchString` compiles before it matches. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/regexp-on-hot-path.md).
 
-A compiled regular expression still costs far more per match than a byte or prefix check. In code that runs per file, per line or per comment, the match can dominate the profile; a prefix check before it, or a hand-written byte matcher, removes most of that time. The rule cannot know which functions run that often, so `hot` names them, from a CPU profile: every regexp call there is reported, and so is a method call on a package-level regexp variable of the same file, `re.MatchString(s)` or `re().MatchString(s)` for a `sync.OnceValue`.
+## Example
 
-Patterns built at run time (a list of user patterns compiled in a loop) are not reported unless the function is hot. Calls in a function literal, in test files and in generated files are not reported. staticcheck's SA6000 reports `regexp.Match*` in a loop with type information; this rule needs no build, also reports `Compile` and `MustCompile`, and reads the hot list.
-
-The examples below run with `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+Run with `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
 
 ### Incorrect
 
@@ -109,15 +93,6 @@ func hotFunc(s string) bool {
 }
 ```
 
-| Line | Finding (pattern) |
-|---|---|
-| 16 | `regexp.MustCompile in a loop compiles the same constant pattern` |
-| 19 | `regexp.MatchString in a loop` |
-| 23 | `regexp.MustCompile in a loop` |
-| 64 | `MatchString on a package-level regexp in the hot function T.Method` |
-| 72 | `MatchString on a package-level regexp in the hot function hotFunc` |
-| 73 | `regexp.QuoteMeta in the hot function hotFunc` |
-
 ### Correct
 
 ```go title="src/example.com/m/fine.go"
@@ -148,7 +123,7 @@ func headers(ls []string) int {
 
 | Option | What it does | Default |
 |---|---|---|
-| `hot` | Functions where every call of the kind is reported: `import/path` for a whole package, `import/path.Func` or `import/path.Type.Method`; function literals inside them count. Take the names from a CPU profile | `[]`: only loops are checked |
+| `hot` | Functions where every call of the kind is reported | `[]`: only loops are checked |
 
 ```yaml
 options:
@@ -159,30 +134,13 @@ options:
       - example.com/m/rules.checker.file       # one method
 ```
 
-## How to use
-
-In `.vxlint.yml`:
+## Use
 
 ```yaml
 rules:
   regexp-on-hot-path: error
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules regexp-on-hot-path .
-```
-
-## Silence one finding
-
 ```go
 //nolint:regexp-on-hot-path // the reason
 ```
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/hotregexp/hotregexp.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/hotregexp/hotregexp.go)
-- Rationale and examples: [`docs/rules/regexp-on-hot-path.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/regexp-on-hot-path.md)

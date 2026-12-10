@@ -6,50 +6,21 @@ source: "lint/rules/fileheader"
 
 {/* i18n-meta:66c4c429c4bb */}
 
-{/* i18n-section:7d79f7ae6353 */}
+{/* i18n-section:a09837a937b7 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`style`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `off` |
-| Em `vxc:recommended` | `warn` |
-| Opções | `template`, `values` |
-| Correção automática | Nenhuma |
-| Equivalente no golangci-lint | [`goheader`](https://golangci-lint.run/docs/linters/configuration/#goheader) |
+Categoria: [`style`](/docs/guide/linter/configuration#categories). Nível padrão: `off`. Em `vxc:recommended`: `warn`. golangci-lint: [`goheader`](https://golangci-lint.run/docs/linters/configuration/#goheader).
 
-{/* i18n-section:6be093876937 */}
-
-## O que faz
-
-Reporta um arquivo cujo primeiro comentário não corresponde ao modelo configurado, indicando a primeira diferença.
-
-{/* i18n-section:ec7f644dc126 */}
+{/* i18n-section:b97924ed686a */}
 
 ## Por quê
 
-Um projeto que exige um aviso de licença ou de copyright no topo de todo arquivo precisa de uma verificação de que o aviso está lá e não se desviou. A regra compara o primeiro comentário de cada arquivo com um modelo que você dá e reporta a primeira diferença. Ela reporta o que o `goheader` do golangci-lint reporta, então um projeto que impõe um cabeçalho mantém a verificação.
+Um projeto que exige um aviso de licença ou de copyright no topo de todo arquivo precisa de uma verificação de que o aviso está lá e não se desviou. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/file-header.md).
 
-O cabeçalho é o primeiro grupo de comentários do arquivo, quando ele vem antes da cláusula `package`. Um comentário depois da cláusula, ou nenhum, é `Missed header for check` em 1:1. Os marcadores de comentário são removidos, um espaço depois de `//` vai junto, os espaços finais saem, sequências de linhas em branco viram uma só, e as linhas em branco do início e do fim são descartadas. Uma linha de diretiva `//go:...` não é texto. Um comentário de bloco que abre o grupo é o cabeçalho inteiro e as linhas depois dele são ignoradas. Um cabeçalho feito só de diretivas, ou um grupo `//` vazio, não é verificado.
+{/* i18n-section:9bf34f44c9d1 */}
 
-O texto é comparado com o modelo desde o início, uma diferença por vez, um achado por arquivo:
+## Exemplo
 
-- `Actual: <rest of the header line>` e `Expected:<rest of the template line>` no primeiro caractere diferente.
-- `Missed string: <rest of the template>` quando o cabeçalho termina primeiro, `Unexpected string: <rest of the header>` quando o modelo termina primeiro.
-- `Expected:<value>, Actual: <rest of the header line>` quando um valor `const` ou `{{ YEAR }}` difere, e `Pattern <regexp> doesn't match.` quando um valor `regexp` não encontra nada.
-
-`{{ NAME }}` é um valor, com espaços opcionais e o nome sem diferenciar maiúsculas de minúsculas. `YEAR`, `YEAR-RANGE` (`((20\d\d\-YYYY)|(YYYY))`), `MOD-YEAR` e `MOD-YEAR-RANGE` são embutidos; os dois últimos usam o ano da data de modificação do arquivo. Um `const` é comparado como texto literal e um `regexp` é procurado, sem âncora, a partir de onde a comparação está: o texto antes do trecho encontrado é pulado. Valores podem citar outros valores. Um nome que nada define, ou um `{{` não fechado, faz o resto do cabeçalho casar com qualquer coisa, como no golangci-lint.
-
-Arquivos gerados são ignorados e arquivos `_test.go` são verificados. A regra fica desligada até que um arquivo ou `-rules` a ligue, e sem modelo ela não reporta nada.
-
-A regra reproduz byte a byte 32 dos 33 casos da sua especificação de caixa-preta (`lint/rules/fileheader/SPEC.md`). O outro é uma escolha do vxlint: dois valores que se referem um ao outro são um erro de configuração que nomeia o ciclo (saída 3) onde o golangci-lint estoura a pilha e o runtime do Go sai com 2. O golangci-lint oferece uma correção sugerida com cada achado; o vxlint ainda não tem um corretor, então esta regra não tem nenhuma.
-
-{/* i18n-section:6dd1338b0554 */}
-
-## Exemplos
-
-Dos fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:6cbeaf34a1c7 */}
+{/* i18n-section:9fc3bb887e77 */}
 
 ### Incorreto
 
@@ -58,10 +29,6 @@ package m
 
 func Run() {}
 ```
-
-| Linha | Achado (padrão) |
-|---|---|
-| 1 | `Missed header for check` |
 
 {/* i18n-section:f6bad7f681da */}
 
@@ -76,62 +43,23 @@ package m
 func Run() {}
 ```
 
-{/* i18n-section:ac6850dcf58d */}
+{/* i18n-section:e7bf5dfa2d56 */}
 
 ## Opções
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `template`, `values` | O texto do cabeçalho, uma linha por linha, sem marcadores de comentário, em que `{{ NAME }}` é um valor; `values.const` nomes comparados como texto literal e `values.regexp` nomes procurados no cabeçalho como expressões regulares. `{{ YEAR }}`, `{{ YEAR-RANGE }}`, `{{ MOD-YEAR }}` (ano da data de modificação do arquivo) e `{{ MOD-YEAR-RANGE }}` são embutidos. Sem modelo nada é verificado | sem modelo |
+| `template`, `values` | O texto do cabeçalho, uma linha por linha, sem marcadores | sem modelo |
 
-`template` é o texto do cabeçalho sem marcadores de comentário, uma linha por linha. `values.const` e `values.regexp` mapeiam nomes para texto. Lido de um `.golangci.yml`, `linters.settings.goheader` mapeia para eles: `template-path` é lido quando a configuração é lida, a partir da pasta de execução, com `${config-path}` e `${base-path}` (ambos a pasta do arquivo de configuração) expandidos, e o seu texto, sem espaços nas pontas, vira o `template`; `template` vence quando os dois estão definidos; um número é o seu texto decimal, `true` é `1` e um valor `null` descarta a sua chave.
+{/* i18n-section:d3ac296a86aa */}
 
-```yaml
-rules:
-  file-header: error
-options:
-  file-header:
-    template: |-
-      Copyright {{ YEAR }} {{ COMPANY }}
-      SPDX-License-Identifier: MIT
-    values:
-      const:
-        COMPANY: ACME
-```
-
-{/* i18n-section:8a4025b38c6c */}
-
-## Como usar
-
-No `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   file-header: error
 ```
-
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules file-header .
-```
-
-{/* i18n-section:34ae3c559c1a */}
-
-## Silenciar um achado
 
 ```go
 //nolint:file-header // the reason
 ```
-
-O nome do golangci-lint também funciona: `//nolint:goheader`.
-
-Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:f8e549fc8550 */}
-
-## Referências
-
-- Código: [`lint/rules/fileheader/fileheader.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/fileheader/fileheader.go)
-- Justificativa e exemplos: [`docs/rules/file-header.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/file-header.md)
-- Equivalente no golangci-lint: [goheader](https://golangci-lint.run/docs/linters/configuration/#goheader)

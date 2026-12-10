@@ -6,37 +6,21 @@ source: "lint/rules/envroot"
 
 {/* i18n-meta:75ea7a18953e */}
 
-{/* i18n-section:20349226a570 */}
+{/* i18n-section:6b7b13dca442 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`suspicious`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `error` |
-| Opções | `allow-dirs` |
-| Correção automática | Nenhuma |
+Categoria: [`suspicious`](/docs/guide/linter/configuration#categories). Nível padrão: `error`. Em `vxc:recommended`: `error`.
 
-{/* i18n-section:ca744b172117 */}
-
-## O que faz
-
-Reporta os.Getenv, os.LookupEnv e os.Environ usados fora de app/, cmd/, pacotes main, testes e kits de teste.
-
-{/* i18n-section:bcc1f327d3ae */}
+{/* i18n-section:f73c8a34aa2c */}
 
 ## Por quê
 
-Uma leitura de ambiente no fundo de um pacote é uma entrada oculta: a mesma chamada se comporta de forma diferente em cada máquina, e um teste precisa mudar estado global do processo para alcançar um ramo, o que `t.Setenv` proíbe em testes paralelos. Leia o ambiente uma vez, na raiz de composição, transforme-o em configuração tipada e passe os valores para baixo.
+Uma leitura de ambiente no fundo de um pacote é uma entrada oculta: a mesma chamada se comporta de forma diferente em cada máquina, e um teste precisa mudar estado global do processo para alcançar um ramo, o que `t.Setenv` proíbe em testes paralelos. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/env-root.md).
 
-A regra reporta `os.Getenv`, `os.LookupEnv` e `os.Environ`, chamados ou tomados como valores, sob qualquer nome de import de `os`. Ela os permite nas pastas de nível superior em `allow-dirs` (`app/` e `cmd/` por padrão), em pacotes `main`, em arquivos `_test.go` e em kits de teste (uma pasta de pacote cujo nome termina em `test`). `os.Args` não é reportado.
+{/* i18n-section:9bf34f44c9d1 */}
 
-{/* i18n-section:6dd1338b0554 */}
+## Exemplo
 
-## Exemplos
-
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:28f292e1323b */}
+{/* i18n-section:33b73e70b447 */}
 
 ### Incorreto
 
@@ -61,13 +45,7 @@ func Args() []string {
 }
 ```
 
-| Linha | Achado (padrão) |
-|---|---|
-| 6 | `os.Getenv: read configuration once in the composition root` |
-| 10 | `os.LookupEnv: read configuration once in the composition root` |
-| 13 | `os.Environ: read configuration once in the composition root` |
-
-{/* i18n-section:5ab4f0f874fd */}
+{/* i18n-section:39a584679f12 */}
 
 ### Correto
 
@@ -79,24 +57,13 @@ import "os"
 func Load() string { return os.Getenv("DSN") }
 ```
 
-```go title="src/example.com/m/store/store_test.go"
-package store
-
-import (
-	"os"
-	"testing"
-)
-
-func TestDSN(t *testing.T) { _ = os.Getenv("DSN") }
-```
-
-{/* i18n-section:cbbe435530f6 */}
+{/* i18n-section:43fd0d24ecb3 */}
 
 ## Opções
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `allow-dirs` | Pastas de nível superior onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
+| `allow-dirs` | Pastas de nível superior onde a chamada é permitida, além | `[app, cmd]` |
 
 ```yaml
 options:
@@ -104,36 +71,15 @@ options:
     allow-dirs: [app, cmd, config]
 ```
 
-{/* i18n-section:e4dbf9b7a792 */}
+{/* i18n-section:c44977e8dcbd */}
 
-## Como usar
-
-No `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   env-root: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules env-root .
-```
-
-{/* i18n-section:886f69db89b4 */}
-
-## Silenciar um achado
-
 ```go
 //nolint:env-root // the reason
 ```
-
-Na linha do achado, ou em uma linha própria acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:719bac63539c */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/envroot/envroot.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/envroot/envroot.go)
-- Justificativa e exemplos: [`docs/rules/env-root.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/env-root.md)

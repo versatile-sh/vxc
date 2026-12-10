@@ -1,6 +1,7 @@
 ---
 title: "Inline ignore comments"
 description: "Silence a finding with a //nolint comment, with the semantics of golangci-lint."
+status: available
 source: "docs/configuration.md"
 ---
 
@@ -11,23 +12,21 @@ source: "docs/configuration.md"
 | `x() //nolint` | Silences every rule on that line |
 | `x() //nolint:rule1,rule2` | Silences those rules on that line. `all` means every rule |
 | `//nolint:rule` on its own line | Silences its comment block and, in full, whatever starts on the line after the block at the column of the block: a declaration, a statement, a field, or an expression such as an element of a literal or an argument on its own line |
-| `//nolint:rule` followed by `}` or by a line at another indentation | Silences its comment block only: nothing starts at its column on the next line |
-| `func f() { //nolint:rule` | On the first line of a declaration, silences that line only: golangci-lint does not extend a trailing directive to the body |
+| `//nolint:rule` followed by `}` or by a line at another indentation | Silences its comment block only |
+| `func f() { //nolint:rule` | On the first line of a declaration |
 | `//nolint:rule` before the `package` clause | Silences the rule from the first line of that comment block to the end of the last declaration |
 
-A trailing explanation is allowed: `//nolint:forbidigo // reason`. The names are vxlint rule ids, and the golangci-lint linter names are mapped: `gochecknoinits` is `no-init`, `forbidigo` is `forbid-call`, `depguard` is `deny-import` and `import-policy`, `lll` is `max-line-length`, `dogsled` is `blank-assign` and `grouper` is `decl-groups`. Names of other linters are ignored. Under a `vxc.yml` or `.vxlint.yml`, vxlint reads both kinds of name. When a `.golangci.yml` drives the run, only golangci-lint linter names count, as in golangci-lint 2.15.0: `//nolint:no-init`, like any name golangci-lint does not know (`//nolint:printf`, `//nolint:S1003`), silences nothing, so the finding is kept, nolintlint never reports the name as unused, and a file with a finding adds the name to `level=warning msg="[runner/nolint_filter] Found unknown linters in //nolint directives: no-init"` on standard error. Write golangci-lint linter names (`//nolint:gochecknoinits`) in a project that runs both. A directive on a statement inside a function silences only that statement, not the declaration.
+A trailing explanation is allowed: `//nolint:forbidigo // reason`.
 
 `doc-comment` already treats `//nolint:rule` as a directive, not as documentation text.
 
 ### Unused directives
 
-`rules: {nolint-unused: warn}` is `nolintlint`: it reports a `//nolint` comment that is malformed, one written with blanks after the slashes, and one that silences nothing, in nolintlint's wording (``directive `//nolint:x` is unused for linter "x"``), once per unused linter name. A named directive is judged only for a linter that ran in the run (a vxlint rule, a typed analyzer or `typecheck`). A bare `//nolint` or `//nolint:all` is reported as unused only when the run sees every linter it enables, that is when a `.golangci.yml` is read and none of its linters is delegated to golangci-lint; otherwise vxlint cannot see what it silences and never reports it. It is off by default.
+`rules: {nolint-unused: warn}` is `nolintlint`: it reports a `//nolint` comment that is malformed, one written with blanks after the slashes, and one that silences nothing, in nolintlint's wording (``directive `//nolint:x` is unused for linter "x"``), once per unused linter name.
 
 `options: {nolint-unused: {require-specific: true, require-explanation: true}}` also reports a bare or `all` directive and a directive with no explanation, whether or not the rule it names ran; a `.golangci.yml` read directly and `vxlint migrate` fill the options from `linters.settings.nolintlint`, with the values read as golangci-lint reads them (`"true"`, `1`, `{}`, a string as a one-element list).
 
 ## Example
-
-Each placement in one file:
 
 ```go title="internal/quiet/quiet.go"
 // Package quiet shows where a nolint directive can go.
@@ -68,7 +67,7 @@ func Log() {
 }
 ```
 
-`Stamp`, `Dump` and `init` are silent. In `Home`, the directive covers the `home :=` statement only, so the `fmt.Println` on the next line is reported. In `Log`, the directive names the wrong rule:
+`Stamp`, `Dump` and `init` are silent. In `Home`, the directive covers the `home :=` statement only. In `Log`, it names the wrong rule:
 
 ```text
 $ vxlint internal/quiet
@@ -79,23 +78,12 @@ $ echo $?
 1
 ```
 
-With `nolint-unused` on, a directive that silences nothing is reported. The one in `Log` is not while `clock-seam` reports on its line, so this run prints the same two findings:
+With `nolint-unused` on, a directive that silences nothing is reported once `clock-seam` is out of the run:
 
 ```yaml title="unused.yml"
 rules:
   nolint-unused: warn
 ```
-
-```text
-$ vxlint -config unused.yml internal/quiet
-internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
-files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=0 cached=0
-$ echo $?
-1
-```
-
-Leave `clock-seam` out of the run with `-rules`, and the directive is reported:
 
 ```text
 $ vxlint -config unused.yml -rules env-root,nolint-unused internal/quiet
@@ -108,5 +96,5 @@ $ echo $?
 ## What a directive cannot do
 
 - Change a rule's options or level: use [`overrides`](/docs/guide/linter/configuration#overrides).
-- Turn a rule on: a rule that is `off` stays off.
-- Span a range: there is no disable/enable pair. Put the directive on the declaration, or before the `package` clause for the whole file.
+- Turn on a rule that is `off`.
+- Span a range: put the directive on the declaration, or before `package` for the whole file.

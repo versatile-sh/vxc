@@ -6,13 +6,11 @@ source: "lint/coverage"
 
 {/* i18n-meta:621d7e174508 */}
 
-{/* i18n-section:29bfa87237ae */}
+{/* i18n-section:36795f7293b5 */}
 
-O vxlint executa as regras do gosec, de `G1xx` a `G6xx`, e seus analisadores de fluxo de dados contaminados, `G7xx`. Quais delas rodam segue as opções do `gosec`: `includes` e `excludes`.
+Todas as regras do gosec rodam, de `G1xx` a `G6xx`, mais os analisadores de fluxo contaminado `G7xx`; as opções do `gosec` `includes` e `excludes` escolhem quais. Projeto de origem: [gosec](https://github.com/securego/gosec).
 
-As descrições são as que o gosec dá às suas regras (licença Apache-2.0). Projeto de origem: [gosec](https://github.com/securego/gosec), Apache-2.0.
-
-{/* i18n-section:60bcd381b27a */}
+{/* i18n-section:4fd7b3b2e379 */}
 
 ## 61 verificações
 
@@ -23,50 +21,50 @@ As descrições são as que o gosec dá às suas regras (licença Apache-2.0). P
 | `G103` | Audit the use of unsafe block |
 | `G104` | Audit errors not checked |
 | `G106` | Audit the use of ssh.InsecureIgnoreHostKey function |
-| `G107` | Url provided to HTTP request as taint input |
+| `G107` | Url provided to HTTP request |
 | `G108` | Profiling endpoint is automatically exposed |
 | `G109` | Converting strconv.Atoi result to int32/int16 |
-| `G110` | Detect io.Copy instead of io.CopyN when decompression |
+| `G110` | Detect io.Copy instead of io.CopyN |
 | `G111` | Detect http.Dir('/') as a potential risk |
-| `G112` | Detect ReadHeaderTimeout not configured as a potential risk |
-| `G113` | HTTP request smuggling via conflicting headers or bare LF in body parsing |
-| `G114` | Use of net/http serve function that has no support for setting timeouts |
-| `G115` | Type conversion which leads to integer overflow |
-| `G116` | Detect Trojan Source attacks using bidirectional Unicode characters |
-| `G117` | Potential exposure of secrets via JSON/YAML/XML/TOML marshaling |
-| `G118` | Context propagation failure leading to goroutine/resource leaks |
-| `G119` | Unsafe redirect policy may propagate sensitive headers |
-| `G120` | Unbounded form parsing in HTTP handlers can cause memory exhaustion |
+| `G112` | Detect ReadHeaderTimeout not configured |
+| `G113` | HTTP request smuggling via conflicting headers |
+| `G114` | Use of net/http serve function |
+| `G115` | Type conversion |
+| `G116` | Detect Trojan Source attacks using bidirectional |
+| `G117` | Potential exposure of secrets via JSON/YAML/XML/TOML |
+| `G118` | Context propagation failure leading to goroutine/resource |
+| `G119` | Unsafe redirect policy may propagate sensitive |
+| `G120` | Unbounded form parsing in HTTP handlers |
 | `G121` | Unsafe CrossOriginProtection bypass patterns |
-| `G122` | Filesystem TOCTOU race risk in filepath.Walk/WalkDir callbacks |
-| `G123` | TLS resumption may bypass VerifyPeerCertificate when VerifyConnection is unset |
-| `G124` | Insecure HTTP cookie configuration missing Secure, HttpOnly, or SameSite attributes |
+| `G122` | Filesystem TOCTOU race risk in filepath.Walk/WalkDir |
+| `G123` | TLS resumption may bypass VerifyPeerCertificate |
+| `G124` | Insecure HTTP cookie configuration missing |
 | `G201` | SQL query construction using format string |
 | `G202` | SQL query construction using string concatenation |
-| `G203` | Use of unescaped data in HTML templates |
+| `G203` | Use of unescaped data in HTML |
 | `G204` | Audit use of command execution |
-| `G301` | Poor file permissions used when creating a directory |
-| `G302` | Poor file permissions used when creation file or using chmod |
+| `G301` | Poor file permissions used |
+| `G302` | Poor file permissions used |
 | `G303` | Creating tempfile using a predictable path |
 | `G304` | File path provided as taint input |
-| `G305` | File path traversal when extracting zip archive |
-| `G306` | Poor file permissions used when writing to a file |
-| `G307` | Poor file permissions used when creating a file with os.Create |
-| `G401` | Detect the usage of MD5 or SHA1 |
+| `G305` | File path traversal |
+| `G306` | Poor file permissions used |
+| `G307` | Poor file permissions used |
+| `G401` | Detect the usage of MD5 |
 | `G402` | Look for bad TLS connection settings |
-| `G403` | Ensure minimum RSA key length of 2048 bits |
+| `G403` | Ensure minimum RSA key length |
 | `G404` | Insecure random number source (rand) |
-| `G405` | Detect the usage of DES or RC4 |
-| `G406` | Detect the usage of deprecated MD4 or RIPEMD160 |
+| `G405` | Detect the usage of DES |
+| `G406` | Detect the usage of deprecated MD4 |
 | `G407` | Use of hardcoded IV/nonce for encryption |
-| `G408` | Stateful misuse of ssh.PublicKeyCallback leading to auth bypass |
-| `G501` | Import blocklist: crypto/md5 |
-| `G502` | Import blocklist: crypto/des |
-| `G503` | Import blocklist: crypto/rc4 |
-| `G504` | Import blocklist: net/http/cgi |
-| `G505` | Import blocklist: crypto/sha1 |
-| `G506` | Import blocklist: golang.org/x/crypto/md4 |
-| `G507` | Import blocklist: golang.org/x/crypto/ripemd160 |
+| `G408` | Stateful misuse of ssh.PublicKeyCallback leading |
+| `G501` | Import blocklist |
+| `G502` | Import blocklist |
+| `G503` | Import blocklist |
+| `G504` | Import blocklist |
+| `G505` | Import blocklist |
+| `G506` | Import blocklist |
+| `G507` | Import blocklist |
 | `G601` | Implicit memory aliasing in RangeStmt |
 | `G602` | Possible slice bounds out of range |
 | `G701` | SQL injection via taint analysis |
@@ -77,5 +75,5 @@ As descrições são as que o gosec dá às suas regras (licença Apache-2.0). P
 | `G706` | Log injection via taint analysis |
 | `G707` | SMTP command/header injection via taint analysis |
 | `G708` | Server-side template injection via taint analysis |
-| `G709` | Unsafe deserialization of untrusted data via taint analysis |
+| `G709` | Unsafe deserialization of untrusted data via |
 | `G710` | Open redirect via taint analysis |

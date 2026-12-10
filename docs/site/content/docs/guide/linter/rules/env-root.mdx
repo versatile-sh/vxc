@@ -4,27 +4,13 @@ description: "Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, 
 source: "lint/rules/envroot"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`suspicious`](/docs/guide/linter/configuration#categories) |
-| Default level | `error` |
-| In `vxc:recommended` | `error` |
-| Options | `allow-dirs` |
-| Automatic fix | None |
-
-## What it does
-
-Reports os.Getenv, os.LookupEnv and os.Environ used outside app/, cmd/, main packages, tests and test kits.
+Category: [`suspicious`](/docs/guide/linter/configuration#categories). Default level: `error`. In `vxc:recommended`: `error`.
 
 ## Why
 
-An environment read deep in a package is a hidden input: the same call behaves differently on each machine, and a test must change process-wide state to reach a branch, which `t.Setenv` forbids in parallel tests. Read the environment once, in the composition root, turn it into typed configuration, and pass the values down.
+An environment read deep in a package is a hidden input: the same call behaves differently on each machine, and a test must change process-wide state to reach a branch, which `t.Setenv` forbids in parallel tests. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/env-root.md).
 
-The rule reports `os.Getenv`, `os.LookupEnv` and `os.Environ`, called or taken as values, under any import name of `os`. It allows them in the top-level folders in `allow-dirs` (`app/` and `cmd/` by default), in `main` packages, in `_test.go` files and in test kits (a package folder whose name ends in `test`). `os.Args` is not reported.
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+## Example
 
 ### Incorrect
 
@@ -49,12 +35,6 @@ func Args() []string {
 }
 ```
 
-| Line | Finding (pattern) |
-|---|---|
-| 6 | `os.Getenv: read configuration once in the composition root` |
-| 10 | `os.LookupEnv: read configuration once in the composition root` |
-| 13 | `os.Environ: read configuration once in the composition root` |
-
 ### Correct
 
 ```go title="src/example.com/m/app/app.go"
@@ -65,22 +45,11 @@ import "os"
 func Load() string { return os.Getenv("DSN") }
 ```
 
-```go title="src/example.com/m/store/store_test.go"
-package store
-
-import (
-	"os"
-	"testing"
-)
-
-func TestDSN(t *testing.T) { _ = os.Getenv("DSN") }
-```
-
 ## Options
 
 | Option | What it does | Default |
 |---|---|---|
-| `allow-dirs` | Top-level folders where the call is allowed, besides main packages, tests and test kits | `[app, cmd]` |
+| `allow-dirs` | Top-level folders where the call is allowed, besides main | `[app, cmd]` |
 
 ```yaml
 options:
@@ -88,30 +57,13 @@ options:
     allow-dirs: [app, cmd, config]
 ```
 
-## How to use
-
-In `.vxlint.yml`:
+## Use
 
 ```yaml
 rules:
   env-root: error
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules env-root .
-```
-
-## Silence one finding
-
 ```go
 //nolint:env-root // the reason
 ```
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/envroot/envroot.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/envroot/envroot.go)
-- Rationale and examples: [`docs/rules/env-root.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/env-root.md)

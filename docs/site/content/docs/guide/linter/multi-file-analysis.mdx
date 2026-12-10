@@ -4,27 +4,23 @@ description: "What a vxlint rule knows beyond its file today, what it cannot kno
 status: available
 ---
 
-Every vxlint syntax rule reads one parsed file. No rule sees another file's declarations, types or the import graph. That is why a run of the syntax rules needs no package loading and no build cache, and also the limit of what those rules check.
+Every vxlint syntax rule reads one parsed file. No rule sees another file's declarations, types or the import graph, so syntax rules need no package loading.
 
 ## What a rule knows besides its file
 
-| Input | Lets a rule |
+| Input | Use |
 |---|---|
-| The file's path relative to the module root | Allow a call in `app/` or `cmd/` (`clock-seam`, `env-root`, `forbid-call`) |
-| The package import path | Tell a test kit or a clock package by its name |
-| The module path, read from `go.mod` | Tell an import inside the module from one outside it (`layout`) |
-| Whether the file is a test or generated | Skip or include it |
+| Path relative to the module root | Allow a call in `app/` or `cmd/` (`clock-seam`, `env-root`, `forbid-call`) |
+| Package import path | Recognise a test kit or clock package |
+| Module path, from `go.mod` | Tell internal imports from external ones (`layout`) |
+| Test or generated file | Skip or include it |
 
-With those, `layout` checks the direction of imports between the module's top-level folders without opening the imported package.
+A package-level finding, such as a banned folder name, is reported once per package, on the file with the smallest path.
 
-## Package-level findings
+## What a syntax rule cannot check
 
-A finding true of a whole package, such as a banned folder name, is reported once per package, on the file with the smallest path, not once per file. `layout` reports its folder finding this way.
+- Types: unchecked errors, method sets, calls through an interface.
+- Other files: unused exports, import cycles, duplicate declarations.
+- Names resolved by type: `forbid-call` matches `fmt.Println` through imports, not a method named `Println`.
 
-## What it cannot check
-
-- Anything that needs types, for a syntax rule: an unchecked error, a misuse of a method set, a call through an interface.
-- Anything that needs another file: an unused export, an import cycle, a duplicate declaration.
-- A qualified name resolved by type: `forbid-call` resolves `fmt.Println` through the file's imports, so a value of a type that has a `Println` method is not matched.
-
-The typed analyzers (`-typed`, or `typed:` in the config file) read types for these: [Configuration](/docs/guide/linter/configuration). They need a `go` command and the module's dependencies, so a run that uses them is no longer source-only.
+Typed analyzers cover these: [Type-aware linting](/docs/guide/linter/type-aware). They need a `go` command and the module's dependencies.

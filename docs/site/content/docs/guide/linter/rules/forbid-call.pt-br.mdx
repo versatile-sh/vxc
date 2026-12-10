@@ -6,38 +6,21 @@ source: "lint/rules/forbidcall"
 
 {/* i18n-meta:11a1c4e47267 */}
 
-{/* i18n-section:084bb6448cce */}
+{/* i18n-section:39319cf7054d */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`restriction`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `off` |
-| Opções | `patterns`, `exclude-dirs`, `exclude-files` |
-| Correção automática | Nenhuma |
-| Equivalente no golangci-lint | [`forbidigo`](https://github.com/ashanbrown/forbidigo) |
+Categoria: [`restriction`](/docs/guide/linter/configuration#categories). Nível padrão: `error`. Em `vxc:recommended`: `off`. golangci-lint: [`forbidigo`](https://github.com/ashanbrown/forbidigo).
 
-{/* i18n-section:e7ee87dd9a18 */}
-
-## O que faz
-
-Reporta usos de fmt.Print*, context.Background e context.TODO fora de app/, cmd/ e main.go, arquivos de teste incluídos, a menos que `tests: false`.
-
-{/* i18n-section:96d154ffb1c3 */}
+{/* i18n-section:778defa6fa79 */}
 
 ## Por quê
 
-Código de biblioteca que imprime com `fmt.Print*` escreve na saída padrão do processo: quem chama não consegue redirecionar, silenciar nem mantê-la fora de um fluxo legível por máquina. `context.Background` e `context.TODO` abaixo do ponto de entrada descartam o prazo e o cancelamento de quem chamou, então uma requisição cancelada continua rodando. Receba um writer ou um logger, e receba o `context.Context` de quem chama.
+Código de biblioteca que imprime com `fmt.Print*` escreve na saída padrão do processo: quem chama não consegue redirecionar, silenciar nem mantê-la fora de um fluxo legível por máquina. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/forbid-call.md).
 
-Os padrões são expressões regulares testadas sobre o nome qualificado de uma chamada ou de um valor de função, como `fmt.Println`. O pacote é resolvido pelos imports do arquivo, então um import renomeado ou com ponto ainda é casado. O qualificador de um pacote é o nome que o goimports assume para o caminho dele, então `gopkg.in/yaml.v3` é `yaml` e `github.com/mattn/go-isatty` é `isatty`. Arquivos gerados são sempre permitidos. Arquivos `_test.go` são verificados, como faz o `run.tests` do golangci-lint (padrão true), a menos que você defina `tests: false`. As pastas em `exclude-dirs` e os nomes base de arquivo em `exclude-files` também são permitidos.
+{/* i18n-section:9bf34f44c9d1 */}
 
-{/* i18n-section:6dd1338b0554 */}
+## Exemplo
 
-## Exemplos
-
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:ec92724779f5 */}
+{/* i18n-section:63cef9c4e4d3 */}
 
 ### Incorreto
 
@@ -84,17 +67,6 @@ func use(s S) {
 }
 ```
 
-| Linha | Achado (padrão) |
-|---|---|
-| 11 | `use of .context.Background. forbidden because "inherit the caller context"` |
-| 16 | `use of .fmt.Println. forbidden because "write through an injected writer or logger"` |
-| 17 | `use of .f.Printf. forbidden because "write through` |
-| 20 | `use of .context.TODO. forbidden because "inherit` |
-| 21 | `use of .TODO. forbidden because "inherit` |
-| 23 | `use of .fmt.Print. forbidden` |
-| 24 | `use of .fmt.Println. forbidden` |
-| 26 | `use of .fmt.Println. forbidden`, `use of .fmt.Println. forbidden` |
-
 {/* i18n-section:2938e3288a54 */}
 
 ### Correto
@@ -107,65 +79,24 @@ import "fmt"
 func Run() { fmt.Println("composition root") }
 ```
 
-{/* i18n-section:ccedfd0795c5 */}
+{/* i18n-section:be11a6e03811 */}
 
 ## Opções
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `patterns` | Lista de `{match, message}`; `match` é uma expressão regular testada contra o nome qualificado, como `fmt.Println` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
-| `exclude-dirs`, `exclude-files` | Pastas e nomes-base de arquivo onde as chamadas são permitidas; arquivos gerados sempre são, e arquivos de teste são verificados a menos que `tests: false` | `[app, cmd]`, `[main.go]` |
+| `patterns` | Lista de `{match, message}` | `^fmt\.Print.*$` e `^context\.(Background\|TODO)$` |
+| `exclude-dirs`, `exclude-files` | Pastas e nomes-base de arquivo onde as chamadas são permitidas | `[app, cmd]`, `[main.go]` |
 
-Uma lista que você informa substitui a lista padrão. Para manter os padrões e acrescentar um, escreva todos:
+{/* i18n-section:27f6836d2653 */}
 
-```yaml
-options:
-  forbid-call:
-    patterns:
-      - match: '^fmt\.Print.*$'
-        message: write through an injected writer or logger
-      - match: '^context\.(Background|TODO)$'
-        message: inherit the caller context
-      - match: '^os\.Exit$'
-        message: return an error to main
-    exclude-dirs: [app, cmd, tools]
-    exclude-files: [main.go]
-    tests: false
-```
-
-{/* i18n-section:02766d6c5af7 */}
-
-## Como usar
-
-Em `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   forbid-call: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules forbid-call .
-```
-
-{/* i18n-section:70c8f96c3217 */}
-
-## Silenciar um achado
-
 ```go
 //nolint:forbid-call // the reason
 ```
-
-O nome do golangci-lint também funciona: `//nolint:forbidigo`.
-
-Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:f22bfad36636 */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/forbidcall/forbidcall.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/forbidcall/forbidcall.go)
-- Justificativa e exemplos: [`docs/rules/forbid-call.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/forbid-call.md)
-- Equivalente no golangci-lint: [forbidigo](https://github.com/ashanbrown/forbidigo)

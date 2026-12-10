@@ -4,28 +4,13 @@ description: "Reports uses of fmt.Print*, context.Background and context.TODO ou
 source: "lint/rules/forbidcall"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`restriction`](/docs/guide/linter/configuration#categories) |
-| Default level | `error` |
-| In `vxc:recommended` | `off` |
-| Options | `patterns`, `exclude-dirs`, `exclude-files` |
-| Automatic fix | None |
-| golangci-lint equivalent | [`forbidigo`](https://github.com/ashanbrown/forbidigo) |
-
-## What it does
-
-Reports uses of fmt.Print*, context.Background and context.TODO outside app/, cmd/ and main.go, test files included unless `tests: false`.
+Category: [`restriction`](/docs/guide/linter/configuration#categories). Default level: `error`. In `vxc:recommended`: `off`. golangci-lint: [`forbidigo`](https://github.com/ashanbrown/forbidigo).
 
 ## Why
 
-Library code that prints with `fmt.Print*` writes to the process's standard output: the caller cannot redirect it, silence it, or keep it out of a machine-readable stream. `context.Background` and `context.TODO` below the entry point drop the caller's deadline and cancellation, so a request that was cancelled keeps running. Take a writer or a logger, and take the `context.Context` from the caller.
+Library code that prints with `fmt.Print*` writes to the process's standard output: the caller cannot redirect it, silence it, or keep it out of a machine-readable stream. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/forbid-call.md).
 
-The patterns are regular expressions tested on the qualified name of a call or a function value, such as `fmt.Println`. The package is resolved through the file's imports, so a renamed or dot import is still matched. The qualifier of a package is the name goimports assumes for its path, so `gopkg.in/yaml.v3` is `yaml` and `github.com/mattn/go-isatty` is `isatty`. Generated files are always allowed. `_test.go` files are checked, as golangci-lint's `run.tests` (default true) does, unless you set `tests: false`. The folders in `exclude-dirs` and the file base names in `exclude-files` are allowed too.
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+## Example
 
 ### Incorrect
 
@@ -72,17 +57,6 @@ func use(s S) {
 }
 ```
 
-| Line | Finding (pattern) |
-|---|---|
-| 11 | `use of .context.Background. forbidden because "inherit the caller context"` |
-| 16 | `use of .fmt.Println. forbidden because "write through an injected writer or logger"` |
-| 17 | `use of .f.Printf. forbidden because "write through` |
-| 20 | `use of .context.TODO. forbidden because "inherit` |
-| 21 | `use of .TODO. forbidden because "inherit` |
-| 23 | `use of .fmt.Print. forbidden` |
-| 24 | `use of .fmt.Println. forbidden` |
-| 26 | `use of .fmt.Println. forbidden`, `use of .fmt.Println. forbidden` |
-
 ### Correct
 
 ```go title="src/example.com/m/app/app.go"
@@ -97,53 +71,16 @@ func Run() { fmt.Println("composition root") }
 
 | Option | What it does | Default |
 |---|---|---|
-| `patterns` | List of `{match, message}`; `match` is a regular expression tested on the qualified name such as `fmt.Println` | `^fmt\.Print.*$` and `^context\.(Background\|TODO)$` |
-| `exclude-dirs`, `exclude-files` | Folders and file base names where the calls are allowed; generated files always are, and test files are checked unless `tests: false` | `[app, cmd]`, `[main.go]` |
+| `patterns` | List of `{match, message}` | `^fmt\.Print.*$` and `^context\.(Background\|TODO)$` |
+| `exclude-dirs`, `exclude-files` | Folders and file base names where the calls are allowed | `[app, cmd]`, `[main.go]` |
 
-A list you give replaces the default list. To keep the defaults and add one, write all of them:
-
-```yaml
-options:
-  forbid-call:
-    patterns:
-      - match: '^fmt\.Print.*$'
-        message: write through an injected writer or logger
-      - match: '^context\.(Background|TODO)$'
-        message: inherit the caller context
-      - match: '^os\.Exit$'
-        message: return an error to main
-    exclude-dirs: [app, cmd, tools]
-    exclude-files: [main.go]
-    tests: false
-```
-
-## How to use
-
-In `.vxlint.yml`:
+## Use
 
 ```yaml
 rules:
   forbid-call: error
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules forbid-call .
-```
-
-## Silence one finding
-
 ```go
 //nolint:forbid-call // the reason
 ```
-
-The golangci-lint name works too: `//nolint:forbidigo`.
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/forbidcall/forbidcall.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/forbidcall/forbidcall.go)
-- Rationale and examples: [`docs/rules/forbid-call.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/forbid-call.md)
-- golangci-lint equivalent: [forbidigo](https://github.com/ashanbrown/forbidigo)

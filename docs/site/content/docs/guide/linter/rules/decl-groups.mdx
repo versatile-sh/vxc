@@ -4,35 +4,13 @@ description: "Reports top-level import, const, type and var declarations that a 
 source: "lint/rules/declgroups"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`style`](/docs/guide/linter/configuration#categories) |
-| Default level | `off` |
-| In `vxc:recommended` | `warn` |
-| Options | `import-require-single-import`, `import-require-grouping`, `const-require-single-const`, `const-require-grouping`, `type-require-single-type`, `type-require-grouping`, `var-require-single-var`, `var-require-grouping` |
-| Automatic fix | None |
-| golangci-lint equivalent | [`grouper`](https://golangci-lint.run/docs/linters/configuration/#grouper) |
-
-## What it does
-
-Reports top-level import, const, type and var declarations that a file repeats or leaves ungrouped, one check per option, all off by default.
+Category: [`style`](/docs/guide/linter/configuration#categories). Default level: `off`. In `vxc:recommended`: `warn`. golangci-lint: [`grouper`](https://golangci-lint.run/docs/linters/configuration/#grouper).
 
 ## Why
 
-A file that scatters its `import`, `const`, `type` or `var` declarations, or leaves them as one-liners, is harder to scan than one that keeps each kind together in a parenthesised block. Each check is its own option and none is on by default, so the rule asks only what a project chose: `*-require-single-*` wants at most one top-level declaration of a kind per file, `*-require-grouping` wants every declaration of a kind in parentheses.
+A file that scatters its `import`, `const`, `type` or `var` declarations, or leaves them as one-liners, is harder to scan than one that keeps each kind together in a parenthesised block. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/decl-groups.md).
 
-The rule reports what golangci-lint's `grouper` reports. A declaration counts as grouped when it uses parentheses, whatever it holds: `var (A = 1)` and `const ()` are grouped. Only top-level declarations are read, per file; declarations inside functions are not. `import "C"` is an ordinary ungrouped import.
-
-- A single check reports `should only use a single [global ]'K' declaration, N found` at the keyword of the second declaration of the kind, and one more finding at each later one. Grouped and empty declarations count.
-- A grouping check reports `should only use grouped [global ]'K' declarations` at the keyword of the first ungrouped declaration, and one more finding at each later ungrouped one.
-- The extra findings read `grouper(related information): found here`, as in golangci-lint: they are findings of their own, so `//nolint` and exclusions apply to each one. When a `//line` directive puts a declaration in another file than the one reported, its extra finding moves onto the first.
-- A position is the keyword, so a doc comment does not move it. Generated files are skipped, `_test.go` files are checked.
-
-The rule gives, on 36 of the 39 cases of its black-box specification (`lint/rules/declgroups/SPEC.md`), the same findings (file, line, column, message and order) and the same exit code as golangci-lint; the test does not compare vxlint's own text format, which differs from golangci-lint's. The three others differ only in the order of findings at one position (golangci-lint's own order there is unstable from 13 findings in a run).
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+## Example
 
 ### Incorrect
 
@@ -53,17 +31,6 @@ var total = 2
 
 func Show() { fmt.Println(os.Args, limit, name, count, total, Table{}) }
 ```
-
-| Line | Finding (pattern) |
-|---|---|
-| 3 | `should only use grouped 'import' declarations` |
-| 4 | `should only use a single 'import' declaration, 2 found`, `grouper(related information): found here` |
-| 6 | `should only use grouped global 'const' declarations` |
-| 7 | `should only use a single global 'const' declaration, 2 found`, `grouper(related information): found here` |
-| 9 | `should only use grouped global 'type' declarations` |
-| 10 | `should only use a single global 'type' declaration, 2 found`, `grouper(related information): found here` |
-| 12 | `should only use grouped global 'var' declarations` |
-| 13 | `should only use a single global 'var' declaration, 2 found`, `grouper(related information): found here` |
 
 ### Correct
 
@@ -97,9 +64,7 @@ func Show() { fmt.Println(os.Args, limit, name, count, total, Table{}) }
 
 | Option | What it does | Default |
 |---|---|---|
-| `import-require-single-import`, `import-require-grouping`, `const-require-single-const`, `const-require-grouping`, `type-require-single-type`, `type-require-grouping`, `var-require-single-var`, `var-require-grouping` | Booleans, `false` by default; a single check wants one top-level declaration of the kind per file, a grouping check wants every one in parentheses | all `false` |
-
-The eight options are booleans, `false` by default: `import-require-single-import`, `import-require-grouping`, `const-require-single-const`, `const-require-grouping`, `type-require-single-type`, `type-require-grouping`, `var-require-single-var` and `var-require-grouping`. The rule is off until a file or `-rules` turns it on. Read from a `.golangci.yml`, `linters.settings.grouper` is decoded as golangci-lint decodes it: `true`, `"t"`, `"1"` and any non-zero number are on, `false`, `""`, `"0"` and `0` are off, and a string `strconv.ParseBool` rejects is a configuration error.
+| `import-require-single-import`, `import-require-grouping`, `const-require-single-const`, `const-require-grouping`, `type-require-single-type`, `type-require-grouping`, `var-require-single-var`, `var-require-grouping` | Booleans, `false` by default | all `false` |
 
 ```yaml
 rules:
@@ -110,33 +75,13 @@ options:
     var-require-grouping: true
 ```
 
-## How to use
-
-In `.vxlint.yml`:
+## Use
 
 ```yaml
 rules:
   decl-groups: error
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules decl-groups .
-```
-
-## Silence one finding
-
 ```go
 //nolint:decl-groups // the reason
 ```
-
-The golangci-lint name works too: `//nolint:grouper`.
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/declgroups/declgroups.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/declgroups/declgroups.go)
-- Rationale and examples: [`docs/rules/decl-groups.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/decl-groups.md)
-- golangci-lint equivalent: [grouper](https://golangci-lint.run/docs/linters/configuration/#grouper)

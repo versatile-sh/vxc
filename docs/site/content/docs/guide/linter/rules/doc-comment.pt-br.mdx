@@ -6,37 +6,21 @@ source: "lint/rules/doccomment"
 
 {/* i18n-meta:4a4c98fbd833 */}
 
-{/* i18n-section:62a6cc7ed1e7 */}
+{/* i18n-section:dd1eada6ebf4 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`style`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `warn` |
-| Opções | Nenhuma |
-| Correção automática | Nenhuma |
+Categoria: [`style`](/docs/guide/linter/configuration#categories). Nível padrão: `error`. Em `vxc:recommended`: `warn`.
 
-{/* i18n-section:d029b4051f76 */}
-
-## O que faz
-
-Reporta comentários de documentação ausentes, longos ou mal posicionados e todo comentário inline, de fim de linha ou de bloco.
-
-{/* i18n-section:65d478b44a31 */}
+{/* i18n-section:2240fe8d67fc */}
 
 ## Por quê
 
-Um comentário de documentação é o contrato de um símbolo exportado: `go doc` e os editores o mostram a todo chamador. Mantido em duas linhas, diz o que o símbolo faz e continua verdadeiro por mais tempo. Todo outro comentário é reportado: um comentário inline, de fim de linha ou de bloco dentro do código costuma explicar o que nomes melhores ou uma função menor deveriam dizer, e fica desatualizado sem que nada falhe.
+Um comentário de documentação é o contrato de um símbolo exportado: `go doc` e os editores o mostram a todo chamador. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/doc-comment.md).
 
-O que ela reporta: uma declaração exportada sem comentário de documentação, um comentário de documentação com mais de duas linhas, um comentário de documentação em símbolo ou grupo não exportado, e todo comentário inline, de fim de linha e de bloco. O que ela aceita: um comentário de cabeçalho antes da cláusula `package`, um comentário de documentação em um grupo de declarações, diretivas como `//go:generate` e `//nolint:rule`, e o bloco `// Output:` de uma função de exemplo. Arquivos gerados são ignorados.
+{/* i18n-section:9bf34f44c9d1 */}
 
-{/* i18n-section:6dd1338b0554 */}
+## Exemplo
 
-## Exemplos
-
-Dos fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:c920f5de100f */}
+{/* i18n-section:95dd91a7f199 */}
 
 ### Incorreto
 
@@ -69,30 +53,9 @@ func helper() int {
 }
 ```
 
-| Linha | Achado (padrão) |
-|---|---|
-| 50 | `trailing comment` |
-| 57 | `trailing comment` |
-| 60 | `doc comment has 3 lines, the limit is 2` |
-| 65 | `exported Missing has no doc comment`, `inline comment` |
-| 67 | `doc comment on unexported helper` |
-| 69 | `inline comment` |
-
-{/* i18n-section:eadf30c7f247 */}
+{/* i18n-section:b75fdb2e5e33 */}
 
 ### Correto
-
-```go title="port/port.go, lines 1 to 9"
-// Copyright header before the package clause is allowed.
-
-// Package port is the contract.
-package port
-
-import "errors"
-
-// ErrNotFound is returned when the record does not exist.
-var ErrNotFound = errors.New("not found")
-```
 
 ```go title="port/port.go, lines 13 to 17"
 // Codes are the wire codes.
@@ -102,50 +65,15 @@ const (
 )
 ```
 
-```go title="port/port.go, lines 78 to 82"
-// Method on an exported type is documented.
-func (Record) Method() {}
+{/* i18n-section:b719fee4cfd6 */}
 
-//go:generate echo ok
-func directive() {}
-```
-
-{/* i18n-section:86cc3e5730fe */}
-
-## Opções
-
-Esta regra não tem opções.
-
-{/* i18n-section:8513d7e2da52 */}
-
-## Como usar
-
-No `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   doc-comment: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules doc-comment .
-```
-
-{/* i18n-section:b144b9ce71f9 */}
-
-## Silenciar um achado
-
 ```go
 //nolint:doc-comment // the reason
 ```
-
-Na linha do achado, ou na sua própria linha acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:33614e1b640e */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/doccomment/doccomment.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/doccomment/doccomment.go)
-- Justificativa e exemplos: [`docs/rules/doc-comment.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/doc-comment.md)

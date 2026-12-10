@@ -4,47 +4,15 @@ description: "Every key of .vxlint.yml with its type and an example, read from t
 source: "docs/vxlint.schema.json"
 ---
 
-The file is YAML, named `.vxlint.yml`. Unknown keys are errors. Add this line at the top for completion and validation in editors that use the YAML language server:
+`.vxlint.yml` is YAML; unknown keys are errors. Add the schema line for editor completion:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-| Key | Type | Description |
-|---|---|---|
-| `extends` | list of strings | Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them. |
-| `categories` | map | Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both. |
-| `settings` | map | Settings that rules read. |
-| `rules` | map of rule id to level | Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header, decl-groups and the perf rules, which are off. |
-| `options` | map | Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it. |
-| `overrides` | list of objects | Applied in order; the last matching override wins. An override sets rule levels and rule options. |
-| `full-parse` | boolean | Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way. |
-| `uniq-by-line` | boolean | true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding. |
-| `max-same-issues` | integer | Keeps at most this many findings with the same message, as golangci-lint issues.max-same-issues; 0 (the default) is no cap. |
-| `max-issues-per-linter` | integer | Keeps at most this many findings of each linter, after max-same-issues, as golangci-lint issues.max-issues-per-linter; 0 (the default) is no cap. |
-| `build-tags` | list of strings | Build tags files and typed analyzers are selected under, as golangci-lint run.build-tags; -tags beats it. |
-| `generated` | `strict` \| `lax` \| `disable` | Which files count as generated, whose findings are dropped, as golangci-lint linters.exclusions.generated: strict, lax or disable. Unset, the syntax rules skip files with go/ast's generated marker and the typed analyzers report in every file. |
-| `new` | boolean | true reports only the findings on new lines, as the -new flag does; set at most one of new, new-from-rev, new-from-merge-base and new-from-patch. A flag on the command line replaces the file's filter. |
-| `new-from-rev` | string | Reports only the findings on lines changed between this revision and the working tree, plus every line of an untracked file, as the -new-from-rev flag does. |
-| `new-from-merge-base` | string | As new-from-rev, from the merge base of this revision and HEAD: what a pull request into it adds, as the -new-from-merge-base flag does. |
-| `new-from-patch` | string | Reports only the findings on lines a patch file adds, as the -new-from-patch flag does. |
-| `whole-files` | boolean | true reports every finding of a file that has a new line, not only the findings on the new lines, as the -whole-files flag does. Used with the new filters. |
-| `cache` | boolean | false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change. |
-| `memory` | map | Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable. |
-| `typed-options` | map | Settings of typed analyzers by name, with the keys of golangci-lint's linters.settings for that linter (errcheck, unused); a key the analyzer does not take is an error. |
-| `typed` | list of strings | Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it. |
-| `typed-engine` | `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off` | Configurable: where the typed analyzers run. auto (the default) is inprocess when the binary links the typed engine and subprocess when it does not; inprocess runs them in the vxlint process; subprocess in a separate typed engine process per run; daemon in a background daemon that keeps the typed cache in memory; off does not run them. The -typed-engine flag and VXLINT_TYPED_ENGINE beat it. |
-| `typed-executable` | string | Configurable: the typed engine executable that subprocess and daemon start, relative to the folder of this file. Default: the running binary when it links the typed engine, else vxlint-typed next to it, else vxlint-typed on PATH. The -typed-executable flag and VXLINT_TYPED_EXECUTABLE beat it. |
-| `exclude` | list of strings | Globs of files that are not linted, anchored at the folder of the config. |
-| `exclude-regexp` | list of strings | Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted. |
-| `exclusions` | list of objects | Findings that are dropped, as a golangci-lint exclusion rule does. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter. |
-| `severities` | list of objects | The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter. |
-
 ## `extends`
 
-Type: list of strings.
-
-Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order; a later one wins, and this file wins over all of them.
+list of strings. Config files, relative to this file, and built-in presets such as vxc:recommended, merged in order.
 
 ```yaml
 extends: [vxc:recommended, ./lint/base.yml]
@@ -52,9 +20,7 @@ extends: [vxc:recommended, ./lint/base.yml]
 
 ## `categories`
 
-Type: map.
-
-Level of every rule of a category. A rule's own entry under rules beats its category; an override beats both.
+map. Level of every rule of a category.
 
 Categories: `correctness`, `suspicious`, `style`, `perf`, `restriction`, `pedantic`. Which rule is in which: [Rules](/docs/guide/linter/rules).
 
@@ -66,9 +32,7 @@ categories:
 
 ## `settings`
 
-Type: map.
-
-Settings that rules read.
+map. Settings that rules read.
 
 | Key | Type | Description |
 |---|---|---|
@@ -81,11 +45,7 @@ settings:
 
 ## `rules`
 
-Type: map of rule id to level.
-
-Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header, decl-groups and the perf rules, which are off.
-
-Rule ids: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`max-line-length`](/docs/guide/linter/rules/max-line-length), [`blank-assign`](/docs/guide/linter/rules/blank-assign), [`named-result`](/docs/guide/linter/rules/named-result), [`import-policy`](/docs/guide/linter/rules/import-policy), [`file-header`](/docs/guide/linter/rules/file-header), [`decl-groups`](/docs/guide/linter/rules/decl-groups), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
+map of rule id to level. Level of each rule; a rule that is not listed takes the level of its category, else is on at error, except nolint-unused, blank-assign, named-result, import-policy, file-header, decl-groups and the perf rules, which are off.
 
 ```yaml
 rules:
@@ -95,45 +55,9 @@ rules:
 
 ## `options`
 
-Type: map.
+map. Options of one rule, under the rule id.
 
-Options of one rule, under the rule id. A list you give replaces the default list, it does not extend it.
-
-| Rule | Option | Type | Description |
-|---|---|---|---|
-| [`clock-seam`](/docs/guide/linter/rules/clock-seam#options) | `allow-dirs` | list of strings | Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd. |
-| [`env-root`](/docs/guide/linter/rules/env-root#options) | `allow-dirs` | list of strings | Top-level folders, besides main packages, where the call is allowed. Replaces app and cmd. |
-| [`layout`](/docs/guide/linter/rules/layout#options) | `forbidden-folders` | list of strings | Folder names outside the layout. Replaces the shared list. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `patterns` | list of objects | Replaces the shared patterns. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | list of strings | Folders where the calls are allowed. Replaces app and cmd. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-files` | list of strings | File base names where the calls are allowed. Replaces main.go. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | boolean | Check _test.go files, as golangci-lint's run.tests does. Defaults to true. |
-| [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | list of strings | Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method. |
-| [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | list of strings | Hot functions, where every call of the kind is reported: import/path for a whole package, import/path.Func or import/path.Type.Method. |
-| [`import-policy`](/docs/guide/linter/rules/import-policy#options) | `relative-path-mode` | `cfg` \| `gomod` \| `wd` \| `gitroot` | What $\{base-path\} means in a files glob: the configuration folder (cfg, the default), the go.mod folder of the file (gomod), the run folder (wd) or the git root (gitroot). |
-| [`import-policy`](/docs/guide/linter/rules/import-policy#options) | `policies` | map | Named policies; with none, the policy Main allows only the standard library. |
-| [`max-line-length`](/docs/guide/linter/rules/max-line-length#options) | `line-length` | integer | The longest line allowed, in characters: each rune counts one, each tab tab-width. Defaults to 120. |
-| [`max-line-length`](/docs/guide/linter/rules/max-line-length#options) | `tab-width` | integer | What one tab counts. Defaults to 1. |
-| [`blank-assign`](/docs/guide/linter/rules/blank-assign#options) | `max-blank-identifiers` | integer | The most blank identifiers an assignment directly in a function body may hold. Defaults to 2; a negative value reports every such assignment, as golangci-lint's dogsled does. |
-| [`named-result`](/docs/guide/linter/rules/named-result#options) | `report-error-in-defer` | boolean | Also report an error result that a deferred function literal references and the function assigns. |
-| [`named-result`](/docs/guide/linter/rules/named-result#options) | `allow-unused-named-returns` | boolean | Report a named result only when the body references it or a naked return fills it. |
-| [`file-header`](/docs/guide/linter/rules/file-header#options) | `template` | string | The header text, one line per header line, without comment markers; \{\{ NAME \}\} is a value. With no template nothing is checked. |
-| [`file-header`](/docs/guide/linter/rules/file-header#options) | `values` | map | Named values the template may use as \{\{ NAME \}\}: const is matched as literal text, regexp is searched in the header. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `import-require-single-import` | boolean | Report a second top-level import declaration in a file. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `import-require-grouping` | boolean | Report a top-level import declaration without parentheses. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `const-require-single-const` | boolean | Report a second top-level const declaration in a file. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `const-require-grouping` | boolean | Report a top-level const declaration without parentheses. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `type-require-single-type` | boolean | Report a second top-level type declaration in a file. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `type-require-grouping` | boolean | Report a top-level type declaration without parentheses. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `var-require-single-var` | boolean | Report a second top-level var declaration in a file. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `var-require-grouping` | boolean | Report a top-level var declaration without parentheses. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | boolean | Do not report a directive that silences nothing, as nolintlint's allow-unused. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | boolean | Report a directive with no explanation after a second //, as nolintlint's require-explanation. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | boolean | Report a bare directive or one that starts with all, as nolintlint's require-specific. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-no-explanation` | list of strings | Linter names that may be written without an explanation; only read with require-explanation. |
-| [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | list of objects | Replaces the shared ban lists. |
-
-The defaults and the shape of each list are on the rule's page.
+Each rule's options, types and defaults: its page under [Rules](/docs/guide/linter/rules).
 
 ```yaml
 options:
@@ -143,9 +67,7 @@ options:
 
 ## `overrides`
 
-Type: list of objects.
-
-Applied in order; the last matching override wins. An override sets rule levels and rule options.
+list of objects. Applied in order.
 
 | Key | Type | Description |
 |---|---|---|
@@ -163,9 +85,7 @@ overrides:
 
 ## `full-parse`
 
-Type: boolean.
-
-Parse every function body into the tree, even when no rule reads it; a syntax error inside a body is reported either way.
+boolean. Parse every function body into the tree.
 
 ```yaml
 full-parse: true
@@ -173,9 +93,7 @@ full-parse: true
 
 ## `uniq-by-line`
 
-Type: boolean.
-
-true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line, the one of the rule that sorts first; false reports every finding.
+boolean. true (the default, as golangci-lint issues.uniq-by-line) keeps one finding per file and line.
 
 ```yaml
 uniq-by-line: false
@@ -183,9 +101,7 @@ uniq-by-line: false
 
 ## `max-same-issues`
 
-Type: integer.
-
-Keeps at most this many findings with the same message, as golangci-lint issues.max-same-issues; 0 (the default) is no cap.
+integer. Keeps at most this many findings with the same message.
 
 ```yaml
 max-same-issues: 3
@@ -193,9 +109,7 @@ max-same-issues: 3
 
 ## `max-issues-per-linter`
 
-Type: integer.
-
-Keeps at most this many findings of each linter, after max-same-issues, as golangci-lint issues.max-issues-per-linter; 0 (the default) is no cap.
+integer. Keeps at most this many findings of each linter.
 
 ```yaml
 max-issues-per-linter: 50
@@ -203,9 +117,7 @@ max-issues-per-linter: 50
 
 ## `build-tags`
 
-Type: list of strings.
-
-Build tags files and typed analyzers are selected under, as golangci-lint run.build-tags; -tags beats it.
+list of strings. Build tags files and typed analyzers are selected under.
 
 ```yaml
 build-tags: [integration]
@@ -213,9 +125,7 @@ build-tags: [integration]
 
 ## `generated`
 
-Type: `strict` \| `lax` \| `disable`.
-
-Which files count as generated, whose findings are dropped, as golangci-lint linters.exclusions.generated: strict, lax or disable. Unset, the syntax rules skip files with go/ast's generated marker and the typed analyzers report in every file.
+`strict` \| `lax` \| `disable`. Which files count as generated, whose findings are dropped, as golangci-lint linters.exclusions.generated: strict, lax or disable.
 
 ```yaml
 generated: strict
@@ -223,9 +133,7 @@ generated: strict
 
 ## `new`
 
-Type: boolean.
-
-true reports only the findings on new lines, as the -new flag does; set at most one of new, new-from-rev, new-from-merge-base and new-from-patch. A flag on the command line replaces the file's filter.
+boolean. true reports only the findings on new lines, as the -new flag does; set at most one of new, new-from-rev, new-from-merge-base and new-from-patch. A flag on the command line replaces the file's filter.
 
 ```yaml
 new: true
@@ -233,9 +141,7 @@ new: true
 
 ## `new-from-rev`
 
-Type: string.
-
-Reports only the findings on lines changed between this revision and the working tree, plus every line of an untracked file, as the -new-from-rev flag does.
+string. Reports only the findings on lines changed between this revision and the working tree.
 
 ```yaml
 new-from-rev: origin/main
@@ -243,9 +149,7 @@ new-from-rev: origin/main
 
 ## `new-from-merge-base`
 
-Type: string.
-
-As new-from-rev, from the merge base of this revision and HEAD: what a pull request into it adds, as the -new-from-merge-base flag does.
+string. As new-from-rev, from the merge base of this revision and HEAD: what a pull request into it adds, as the -new-from-merge-base flag does.
 
 ```yaml
 new-from-merge-base: origin/main
@@ -253,9 +157,7 @@ new-from-merge-base: origin/main
 
 ## `new-from-patch`
 
-Type: string.
-
-Reports only the findings on lines a patch file adds, as the -new-from-patch flag does.
+string. Reports only the findings on lines a patch file adds.
 
 ```yaml
 new-from-patch: changes.patch
@@ -263,9 +165,7 @@ new-from-patch: changes.patch
 
 ## `whole-files`
 
-Type: boolean.
-
-true reports every finding of a file that has a new line, not only the findings on the new lines, as the -whole-files flag does. Used with the new filters.
+boolean. true reports every finding of a file that has a new line.
 
 ```yaml
 new: true
@@ -274,9 +174,7 @@ whole-files: true
 
 ## `cache`
 
-Type: boolean.
-
-false runs without the result cache, as --no-cache does; the default reuses the findings of files that did not change.
+boolean. false runs without the result cache, as --no-cache does.
 
 ```yaml
 cache: false
@@ -284,9 +182,7 @@ cache: false
 
 ## `memory`
 
-Type: map.
-
-Go runtime memory settings. GOGC and GOMEMLIMIT in the environment win; then this key of the tool's section; then the top-level memory: of vxc.yml; then the tool's default. Configurable.
+map. Go runtime memory settings.
 
 ```yaml
 memory:
@@ -296,9 +192,7 @@ memory:
 
 ## `typed-options`
 
-Type: map.
-
-Settings of typed analyzers by name, with the keys of golangci-lint's linters.settings for that linter (errcheck, unused); a key the analyzer does not take is an error.
+map. Settings of typed analyzers by name.
 
 ```yaml
 typed-options:
@@ -308,9 +202,7 @@ typed-options:
 
 ## `typed`
 
-Type: list of strings.
-
-Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all. The -typed flag beats it.
+list of strings. Typed go/analysis analyzers to run with the syntax rules: names, the groups govet, staticcheck and versatile, or all.
 
 ```yaml
 typed: [govet, staticcheck]
@@ -318,9 +210,7 @@ typed: [govet, staticcheck]
 
 ## `typed-engine`
 
-Type: `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off`.
-
-Configurable: where the typed analyzers run. auto (the default) is inprocess when the binary links the typed engine and subprocess when it does not; inprocess runs them in the vxlint process; subprocess in a separate typed engine process per run; daemon in a background daemon that keeps the typed cache in memory; off does not run them. The -typed-engine flag and VXLINT_TYPED_ENGINE beat it.
+`auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off`. Configurable: where the typed analyzers run.
 
 ```yaml
 typed-engine: subprocess
@@ -328,9 +218,7 @@ typed-engine: subprocess
 
 ## `typed-executable`
 
-Type: string.
-
-Configurable: the typed engine executable that subprocess and daemon start, relative to the folder of this file. Default: the running binary when it links the typed engine, else vxlint-typed next to it, else vxlint-typed on PATH. The -typed-executable flag and VXLINT_TYPED_EXECUTABLE beat it.
+string. Configurable: the typed engine executable that subprocess and daemon start, relative to the folder of this file.
 
 ```yaml
 typed-executable: ../bin/vxlint-typed
@@ -338,9 +226,7 @@ typed-executable: ../bin/vxlint-typed
 
 ## `exclude`
 
-Type: list of strings.
-
-Globs of files that are not linted, anchored at the folder of the config.
+list of strings. Globs of files that are not linted.
 
 ```yaml
 exclude:
@@ -350,9 +236,7 @@ exclude:
 
 ## `exclude-regexp`
 
-Type: list of strings.
-
-Regular expressions matched anywhere in the slash path of a file, relative to the config folder, as golangci-lint matches exclusions.paths; a file that matches is not linted.
+list of strings. Regular expressions matched anywhere in the slash path of a file.
 
 ```yaml
 exclude-regexp:
@@ -362,9 +246,7 @@ exclude-regexp:
 
 ## `exclusions`
 
-Type: list of objects.
-
-Findings that are dropped, as a golangci-lint exclusion rule does. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.
+list of objects. Findings that are dropped, as a golangci-lint exclusion rule does. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.
 
 ```yaml
 exclusions:
@@ -376,9 +258,7 @@ exclusions:
 
 ## `severities`
 
-Type: list of objects.
-
-The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.
+list of objects. The level of the findings that match, as a golangci-lint severity rule does; the first matching rule wins. Every field you set must match; expressions are unanchored and case sensitive; without linters a rule covers every linter.
 
 ```yaml
 severities:
@@ -386,4 +266,4 @@ severities:
     level: warn
 ```
 
-Merging, precedence and globs: [Configuration](/docs/guide/linter/configuration).
+Merging and precedence: [Configuration](/docs/guide/linter/configuration).

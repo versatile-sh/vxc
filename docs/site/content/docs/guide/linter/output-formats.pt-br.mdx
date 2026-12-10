@@ -6,13 +6,13 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:86d3791f141e */}
 
-{/* i18n-section:b29d62d6882a */}
+{/* i18n-section:233e42a3d2a3 */}
 
-`-format` seleciona a saída na saída padrão: `text` (o padrão, `file:line:col: message`), `json` (um array de `{file, line, col, rule, severity, message}`), `sarif` (SARIF 2.1.0, veja abaixo) ou `github` (anotações do GitHub Actions, `::error file=...,line=...,col=...,title=rule::message`). Os totais vão para a saída de erro.
+`-format` escolhe a saída na saída padrão; os totais vão para o erro padrão.
 
-Com uma configuração do golangci-lint lida diretamente e sem `-format`, a saída é a do golangci-lint 2.15.0, byte a byte: os `output.formats` que ela define (text, json, tab, checkstyle, code-climate, junit-xml, teamcity, sarif) em `stdout`, `stderr` ou num arquivo (um caminho relativo parte do caminho base abaixo, e as pastas que faltam são criadas), com `output.sort-order` e `show-stats`. Os arquivos são nomeados a partir do caminho base que `run.relative-path-mode` define: `cfg` a pasta da configuração (o padrão), `wd` a pasta da execução, `gomod` a pasta do `go.mod`, `gitroot` a raiz do repositório git. `output.path-prefix` vai antes desse nome, e `output.path-mode: abs` imprime caminhos absolutos no lugar. A seção `severity` define a severidade de cada achado como o golangci-lint faz: a primeira de `severity.rules` que casa dá a sua severidade (por `linters`, `path` e `path-except` no nome a partir do caminho base, `text` e `source`, sensíveis a maiúsculas numa configuração de versão 2), `severity.default` vale quando nenhuma casa, e `@linter` mantém a do próprio linter. Com `-format`, a saída padrão traz esse formato e os arquivos de `output.formats` continuam sendo gravados, com os mesmos bytes, então a GitHub Action anota e grava os relatórios que a configuração pede. A severidade nunca muda o código de saída dessa execução: qualquer achado sai com 1, ou com `run.issues-exit-code`.
-
-O log SARIF está pronto para o code scanning do GitHub: o driver leva a versão do vxlint, cada regra reportada leva seu resumo, sua página no site de documentação (`helpUri`), seu nível sem configuração e sua categoria como tag, e cada resultado leva seu `ruleIndex` e `partialFingerprints.primaryLocationLineHash`, calculado como o `github/codeql-action` calcula, para que um alerta mantenha sua identidade entre commits quando o log é enviado pela API em vez da action.
+```sh
+vxlint -format json ./...
+```
 
 | Formato | Forma | Para |
 |---|---|---|
@@ -21,9 +21,17 @@ O log SARIF está pronto para o code scanning do GitHub: o driver leva a versão
 | `sarif` | Log SARIF 2.1.0 | Ferramentas de code scanning |
 | `github` | Comandos de workflow `::error` e `::warning` | Anotações no GitHub Actions |
 
-Os achados são ordenados por arquivo, linha e coluna em todos os formatos, qualquer que seja `-workers`. Um `.golangci.yml` lido diretamente sem `-format` ordena e imprime os caminhos como dizem seu `output.sort-order` (por padrão linter e depois arquivo; uma configuração de versão 1 sai como o arquivo que o `golangci-lint migrate` escreve para ela), `output.path-prefix` e `output.path-mode`, e imprime o texto do golangci-lint: a linha de código e um acento circunflexo sob cada achado (todas as linhas do intervalo, sem acento circunflexo, para um achado de `dupl`, `gosec` ou `revive` que ocupa várias linhas), o nome do linter e o rodapé de estatísticas (`print-issued-lines`, `print-linter-name`, `show-stats`), com cores apenas em um terminal (`colors`). Os caminhos da saída de `-format` são relativos à pasta atual. Cada exemplo abaixo executa duas regras em um arquivo de um módulo de exemplo.
+Os achados saem ordenados por arquivo, linha e coluna em todo formato, qualquer que seja `-workers`. Os caminhos são relativos à pasta atual.
 
-{/* i18n-section:70d5c4256eed */}
+{/* i18n-section:aba4c750e62c */}
+
+## Saída de uma configuração golangci-lint
+
+Com uma configuração golangci-lint lida diretamente e sem `-format`, a saída é a do golangci-lint 2.15.0, byte a byte: os `output.formats` que ela define (text, json, tab, checkstyle, code-climate, junit-xml, teamcity, sarif) em `stdout`, `stderr` ou um arquivo (um caminho relativo parte do caminho base abaixo, e as pastas que faltam são criadas), com `output.sort-order` e `show-stats`. Os arquivos são nomeados a partir do caminho base que `run.relative-path-mode` define: `cfg` a pasta da configuração (o padrão), `wd` a pasta da execução, `gomod` a pasta do `go.mod`, `gitroot` a raiz do repositório git.
+
+Os exemplos abaixo rodam duas regras sobre um arquivo de um módulo de exemplo.
+
+{/* i18n-section:288feb09616b */}
 
 ## Texto
 
@@ -36,9 +44,9 @@ $ echo $?
 1
 ```
 
-Um achado no nível `warn` tem `warning:` depois da posição. O formato texto não imprime o id da regra: use `json` para obtê-lo.
+Um achado de nível `warn` tem `warning:` depois da posição. O formato text não imprime o id da regra: use `json`.
 
-{/* i18n-section:603f19888c04 */}
+{/* i18n-section:87fda2315783 */}
 
 ## JSON
 
@@ -70,44 +78,32 @@ $ echo $?
 | Campo | Tipo | Valor |
 |---|---|---|
 | `file` | string | Caminho relativo à pasta atual |
-| `line` | number | Linha, base 1 |
-| `col` | number | Coluna, base 1, em bytes |
-| `rule` | string | Id da regra, como no `.vxlint.yml` |
+| `line`, `col` | number | A partir de 1; a coluna conta bytes |
+| `rule` | string | Id da regra |
 | `severity` | string | `error` ou `warning` |
 | `message` | string | O achado |
 
-A saída padrão é sempre um único array JSON válido: `[]` quando nada é encontrado, e continua sendo um array quando a execução falha. A falha vai para a saída de erro.
+A saída padrão é sempre um único array JSON válido: `[]` quando não há achados, e ainda um array quando a execução falha. A falha vai para o erro padrão.
 
-```text
-$ vxlint -format json internal/clean
-[]
-files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0 cached=0
-$ echo $?
-0
-```
-
-{/* i18n-section:9d60458b4082 */}
+{/* i18n-section:fcb9bc2f7950 */}
 
 ## SARIF
 
-```text
-$ vxlint -rules clock-seam -format sarif internal/store
+O log SARIF está pronto para o code scanning do GitHub: o driver leva a versão do vxlint, cada regra reportada leva o resumo, a página no site de documentação (`helpUri`), o nível sem configuração e a categoria como tag, e cada resultado leva `ruleIndex` e `partialFingerprints.primaryLocationLineHash`, calculado como o `github/codeql-action` calcula, então um alerta mantém a identidade entre commits quando o log é enviado pela API em vez da action.
+
+Trecho de `vxlint -rules clock-seam -format sarif internal/store`, só os campos principais:
+
+```json
 {
-  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
   "version": "2.1.0",
   "runs": [
     {
       "tool": {
         "driver": {
           "name": "vxlint",
-          "version": "(devel)",
-          "informationUri": "https://github.com/versatile-sh/vxc",
           "rules": [
             {
               "id": "clock-seam",
-              "shortDescription": {
-                "text": "Reports time.Now, time.Since and time.Until, as calls or function values, outside app/, cmd/, main packages, tests and clock packages."
-              },
               "helpUri": "https://vxc.versatile.sh/docs/guide/linter/rules/clock-seam",
               "defaultConfiguration": {
                 "level": "error"
@@ -150,14 +146,9 @@ $ vxlint -rules clock-seam -format sarif internal/store
     }
   ]
 }
-files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0 cached=0
-$ echo $?
-1
 ```
 
-`tool.driver.rules` lista cada regra que reportou um achado, com seu resumo, sua página neste site, seu nível sem configuração e sua categoria. Um resultado tem linha e coluna iniciais, nenhuma posição final, e a impressão digital de linha que o code scanning do GitHub usa para acompanhar um alerta entre commits.
-
-{/* i18n-section:955e924d120e */}
+{/* i18n-section:d8d9eea25241 */}
 
 ## GitHub Actions
 
@@ -170,9 +161,9 @@ $ echo $?
 1
 ```
 
-O GitHub mostra cada linha como uma anotação no arquivo alterado. O vxlint não detecta o GitHub Actions sozinho: passe `-format github`. Veja [CI](/docs/guide/linter/ci).
+O vxlint não detecta o GitHub Actions sozinho: passe `-format github`. Veja [CI](/docs/guide/linter/ci).
 
-{/* i18n-section:694e682a7f56 */}
+{/* i18n-section:f4293ae84c39 */}
 
 ## Só os totais
 
@@ -185,11 +176,4 @@ $ echo $?
 1
 ```
 
-| Campo | Conta |
-|---|---|
-| `files` | Arquivos Go encontrados sob a pasta, depois dos globs de `exclude` e das pastas ignoradas |
-| `excluded` | Desses, arquivos deixados de fora por restrições de build |
-| `bytes` | Bytes de código-fonte lidos |
-| `findings` | Achados impressos, nos dois níveis |
-| `errors` | Arquivos que falharam ao carregar, não achados de nível error |
-| `warnings` | Achados no nível `warn` |
+`files` conta os arquivos Go encontrados depois dos globs de `exclude` e das pastas puladas, `excluded` os deixados de fora por restrições de build, `bytes` o código lido, `findings` cada achado impresso, `errors` os arquivos que falharam ao carregar e `warnings` os achados de nível `warn`.

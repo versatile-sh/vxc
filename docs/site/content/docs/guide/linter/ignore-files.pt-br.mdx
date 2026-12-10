@@ -1,34 +1,14 @@
 ---
-title: "Arquivos ignorados"
+title: "Ignorar arquivos"
 description: "Quais arquivos o vxlint pula sozinho, como excluir mais com globs e como as restrições de build selecionam arquivos."
 status: available
 ---
 
 {/* i18n-meta:7c3fc1c328d9 */}
 
-{/* i18n-section:f28ffc42e8cf */}
+{/* i18n-section:3dd3af16ad74 */}
 
-O vxlint analisa os arquivos que `go list ./...` veria sob a pasta, menos os globs de `exclude` do arquivo de configuração. Não há arquivo de ignore nem flag de ignore: as exclusões ficam em `.vxlint.yml`, então toda execução, hook e job de CI pula os mesmos arquivos.
-
-{/* i18n-section:e43aef753c70 */}
-
-## Pulados por padrão
-
-| Pulado | Por quê |
-|---|---|
-| Uma pasta com `go.mod` próprio | Um módulo aninhado é analisado por si só |
-| Pastas `testdata` e `vendor` | O comando go as ignora |
-| Arquivos e pastas cujo nome começa com `.` ou `_` | O comando go os ignora |
-| Arquivos excluídos por restrições de build | Não fazem parte do build nesta plataforma; veja abaixo |
-| Arquivos que importam `C` com cgo desligado | Idem |
-
-`doc-comment`, `no-init`, `adr-ref`, `layout` (imports), `forbid-call` e `deny-import` também pulam arquivos gerados, aqueles com uma linha `// Code generated ... DO NOT EDIT.`, mas o arquivo ainda é lido.
-
-O vxlint não lê `.gitignore`. Um arquivo que o comando go compilaria é analisado, rastreado ou não.
-
-{/* i18n-section:cad14deeee66 */}
-
-## `exclude`
+O vxlint analisa os arquivos que o `go list ./...` vê, menos os globs `exclude` da config. Não existe arquivo nem flag de ignore.
 
 ```yaml
 exclude:
@@ -42,48 +22,44 @@ $ vxlint -config exclude.yml -count .
 files=4 excluded=1 bytes=988 findings=2 errors=0 warnings=0 cached=0
 ```
 
-Um arquivo excluído não é lido de forma alguma. Os globs são caminhos com barra relativos à pasta do arquivo de configuração:
+{/* i18n-section:0b58fe5c669b */}
 
-| Glob | Casa com |
+## Pulados por padrão
+
+- Uma pasta com `go.mod` próprio.
+- `testdata`, `vendor` e nomes que começam com `.` ou `_`.
+- Arquivos excluídos por restrições de build, ou que importam `C` com o cgo desligado.
+- Arquivos gerados (`// Code generated ... DO NOT EDIT.`), para `doc-comment`, `no-init`, `adr-ref`, `layout`, `forbid-call` e `deny-import`.
+
+O `.gitignore` não é lido.
+
+{/* i18n-section:751339edb715 */}
+
+## Globs
+
+| Glob | Casa |
 |---|---|
-| `internal/legacy/**` | Todo arquivo sob `internal/legacy/` |
-| `*.pb.go` | Um nome-base, em qualquer profundidade, porque o glob não tem barra |
-| `api/*.go` | Arquivos Go diretamente em `api/` |
-| `**/*_gen.go` | Arquivos `_gen.go` em qualquer profundidade |
+| `internal/legacy/**` | Tudo sob `internal/legacy/` |
+| `*.pb.go` | Um nome base, em qualquer profundidade |
+| `api/*.go` | Arquivos Go direto em `api/` |
+| `**/*_gen.go` | `_gen.go` em qualquer profundidade |
 
-`*`, `?` e `[...]` funcionam dentro de uma pasta, como no `path.Match` do Go, e `**` atravessa pastas. Não há negação: para manter um arquivo de uma pasta excluída, restrinja o glob.
+Sintaxe: [Configuração](/docs/guide/linter/configuration#globs). Sem negação. Para manter um arquivo analisado mas silenciar uma regra, use um [override](/docs/guide/linter/configuration#overrides).
 
-Para manter um arquivo analisado, mas desligar uma regra nele, use um override em vez de `exclude`:
-
-```yaml
-overrides:
-  - files: ["**/*_gen.go"]
-    rules: {no-init: off}
-```
-
-{/* i18n-section:cbd957ca425b */}
+{/* i18n-section:5c62dbab603a */}
 
 ## Restrições de build
 
-Sufixos de nome de arquivo como `_linux.go` ou `_arm64.go` e linhas `//go:build` selecionam arquivos como o comando go faz, sob `GOOS`, `GOARCH`, `CGO_ENABLED` e as tags de `GOFLAGS`, lidos via `go env`. `-tags` substitui as tags de `GOFLAGS`.
+Sufixos e linhas `//go:build` selecionam arquivos como o comando go faz, sob `GOOS`, `GOARCH`, `CGO_ENABLED` e as tags de `GOFLAGS`. `-tags` substitui as tags; `GOOS=windows vxlint .` analisa outra plataforma.
 
 ```text
-$ vxlint -rules no-init .
-internal/store/store.go:17:1: don't use `init` function
-files=5 excluded=1 bytes=1489 findings=1 errors=0 warnings=0 cached=0
 $ vxlint -rules no-init -tags integration .
 internal/store/store.go:17:1: don't use `init` function
 internal/tagged/tagged.go:6:1: don't use `init` function
 files=5 excluded=0 bytes=1598 findings=2 errors=0 warnings=0 cached=0
 ```
 
-`internal/tagged/tagged.go` começa com `//go:build integration`. `excluded=` conta os arquivos que as restrições de build deixaram de fora. Para analisar outra plataforma, defina o ambiente: `GOOS=windows vxlint .`.
-
-{/* i18n-section:797a8598f833 */}
-
-## Quando não sobra nada
-
-Uma execução em que todo arquivo Go é deixado de fora por restrições de build falha com código 5, como no golangci-lint, em vez de passar sem nada verificado:
+`excluded=` conta os arquivos que as restrições deixaram de fora. Quando nenhum sobra, a execução sai com 5:
 
 ```text
 $ vxlint internal/tagged
@@ -92,9 +68,9 @@ $ echo $?
 5
 ```
 
-{/* i18n-section:fd786fdfd6bd */}
+{/* i18n-section:1af87adc6867 */}
 
 ## Veja também
 
-- [Comentários de ignore inline](/docs/guide/linter/ignore-comments) para um achado
-- [`exclude` na referência de configuração](/docs/guide/linter/config-file-reference#exclude)
+- [Comentários de ignore inline](/docs/guide/linter/ignore-comments)
+- [`exclude` na referência da config](/docs/guide/linter/config-file-reference#exclude)

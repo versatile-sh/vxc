@@ -6,48 +6,21 @@ source: "lint/rules/importpolicy"
 
 {/* i18n-meta:c2aa86b9bbbe */}
 
-{/* i18n-section:546f194cef19 */}
+{/* i18n-section:cf4ebaf8695b */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`restriction`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `off` |
-| Em `vxc:recommended` | `off` |
-| Opções | `policies`, `relative-path-mode` |
-| Correção automática | Nenhuma |
-| Equivalente no golangci-lint | [`depguard`](https://github.com/OpenPeeDeeP/depguard) |
+Categoria: [`restriction`](/docs/guide/linter/configuration#categories). Nível padrão: `off`. Em `vxc:recommended`: `off`. golangci-lint: [`depguard`](https://github.com/OpenPeeDeeP/depguard).
 
-{/* i18n-section:4f61f3fa37d2 */}
+{/* i18n-section:ecbd0da80555 */}
 
-## O que faz
+## Por quê
 
-Reporta um import que uma política recusa para o arquivo, como o depguard faz.
+Um projeto decide quais pacotes o seu código pode importar: a biblioteca padrão e uma lista curta de dependências, nenhuma segunda biblioteca de log, nenhum framework de teste em código de produção. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/import-policy.md).
 
-{/* i18n-section:097056d3bfb1 */}
+{/* i18n-section:9bf34f44c9d1 */}
 
-## Por que
+## Exemplo
 
-Um projeto decide quais pacotes o seu código pode importar: a biblioteca padrão e uma lista curta de dependências, nenhuma segunda biblioteca de log, nenhum framework de teste em código de produção. Uma política declara essa decisão como uma lista de permissões, uma lista de negações ou ambas, então um novo import que a quebre faz a execução falhar em vez de esperar que uma revisão perceba.
-
-A regra reporta o que o `depguard` do golangci-lint reporta, com o mesmo texto: `import 'github.com/x/y' is not allowed from list 'main'`, seguido de `: <desc>` quando a entrada `deny` que decidiu tem uma descrição. Cada entrada de `allow` e `deny` é um prefixo de caminho de import, bytes simples e não elementos de caminho (`github.com/pkg/errors` também casa com `github.com/pkg/errorsx`), ou exata quando termina em `$`, ou a variável `$gostd` para a biblioteca padrão. O caminho de import é o literal como escrito, sem as aspas duplas, então um import de string bruta mantém as crases e não é a biblioteca padrão.
-
-As entradas são casadas do jeito que o depguard as casa, que não é "qualquer entrada é um prefixo": as entradas de uma lista são ordenadas byte a byte e um import é comparado com a única entrada que vem logo antes dele na ordenação. Com `allow: [a, a/b]`, o import `a/c` não é permitido, embora `a` seja o seu prefixo, porque o vizinho dele é `a/b`. A especificação (`lint/rules/importpolicy/SPEC.md`) fixa isso com fixtures. `$gostd` é a lista de diretórios sob `$GOROOT/src`, lida quando o primeiro arquivo é verificado, casada do mesmo modo para um import sem ponto.
-
-`list-mode` decide como as duas listas se encontram. `original` (o padrão) recusa um import que uma entrada `deny` casa, e um que nenhuma entrada `allow` casa quando a lista de permissões não está vazia. `strict` permite apenas o que uma entrada `allow` casa, e a entrada mais longa vence uma entrada `deny` (empate recusa). `lax` recusa apenas o que uma entrada `deny` casa, a menos que uma entrada `allow` mais longa também case.
-
-`files` seleciona os arquivos a que uma política se aplica: `$all` (o padrão), `$test` (um nome que termina em `_test.go`), `!` seguido de um desses ou de um glob, e globs. Um glob é casado com o caminho absoluto do arquivo: `*` e `?` param em `/`, `**` não, `[...]` é uma classe e `{a,b}` são duas alternativas. Um glob relativo (`*.go`, `sub/**`) nunca casa, como no depguard; `**/*.go` casa com tudo. `${config-path}` é a pasta do arquivo de configuração e `${base-path}` depende de `relative-path-mode`.
-
-Uma configuração sem política, ou só com políticas vazias, tem a política implícita `Main`, que permite apenas a biblioteca padrão em todo arquivo: todo outro import, inclusive os pacotes do próprio módulo, é reportado.
-
-A regra casa 106 dos 115 casos da sua especificação de caixa-preta, byte a byte; os outros 9 são comportamento do hospedeiro que não é da regra e que o vxlint compartilha com toda regra (a busca do arquivo de configuração e `-c`, um import que o carregador rejeita, uma configuração que não ativa nenhum linter, um arquivo versão 1), cada um listado em `lint/app/importpolicy_golden_test.go` com a sua issue. Onde o depguard entra em pânico (uma entrada `allow` vazia, uma entrada `deny` sem `pkg`), a configuração é um erro.
-
-{/* i18n-section:6dd1338b0554 */}
-
-## Exemplos
-
-Dos fixtures de teste da regra. O teste falha se os achados da regra forem diferentes destes.
-
-{/* i18n-section:e573174da949 */}
+{/* i18n-section:2c24921d8d6a */}
 
 ### Incorreto
 
@@ -62,10 +35,6 @@ import (
 
 var _ = fmt.Sprint(dep.X)
 ```
-
-| Linha | Achado (padrão) |
-|---|---|
-| 6 | `import 'github.com/example/dep' is not allowed from list 'Main'` |
 
 {/* i18n-section:c3987d223cc0 */}
 
@@ -82,67 +51,24 @@ import (
 var _ = fmt.Sprint(http.StatusOK)
 ```
 
-{/* i18n-section:1d0eb26a0ea5 */}
+{/* i18n-section:3852dfa9c0a7 */}
 
 ## Opções
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `policies` | Mapa de um nome de política para `{list-mode, files, allow, deny}`. `list-mode` é `original`, `strict` ou `lax`; `files` é uma lista de `$all`, `$test`, negações com `!` e globs casados contra o caminho absoluto do arquivo, com `${config-path}` e `${base-path}` substituídos; `allow` é uma lista de prefixos de caminho de import, exatos quando terminam em `$`, ou `$gostd`; `deny` é uma lista de `{pkg, desc}`. Um mapa vazio tem a política implícita `Main`, que permite apenas a biblioteca padrão | nenhum: a regra não faz nada |
-| `relative-path-mode` | O que é `${base-path}`: `cfg` a pasta da configuração, `gomod` a pasta do `go.mod` do arquivo, `wd` a pasta de execução, `gitroot` a raiz do repositório git | `cfg` |
+| `policies` | Mapa de um nome de política | nenhum: a regra não faz nada |
+| `relative-path-mode` | O que é `${base-path}` | `cfg` |
 
-`policies` mapeia um nome de política para as suas configurações; com um mapa vazio a regra tem a política `Main`, e sem `policies` ela não faz nada. Lidos de um `.golangci.yml`, `linters.settings.depguard.rules` e `run.relative-path-mode` dão as mesmas opções, decodificadas como o golangci-lint as decodifica.
+{/* i18n-section:72514e6427b6 */}
 
-```yaml
-rules:
-  import-policy: error
-options:
-  import-policy:
-    relative-path-mode: gomod
-    policies:
-      app:
-        list-mode: strict
-        files: ["!$test", "!**/cmd/**"]
-        allow:
-          - $gostd
-          - github.com/example/app
-        deny:
-          - {pkg: github.com/example/app/internal/legacy, desc: moved to internal/core}
-```
-
-{/* i18n-section:c3d3a2cb6ef5 */}
-
-## Como usar
-
-No `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   import-policy: error
 ```
-
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules import-policy .
-```
-
-{/* i18n-section:0d28311121d6 */}
-
-## Silenciar um achado
 
 ```go
 //nolint:import-policy // the reason
 ```
-
-O nome do golangci-lint também funciona: `//nolint:depguard`.
-
-Na linha do achado, ou na sua linha própria acima da declaração ou do statement. Todas as posições possíveis: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:2e6bb4ce1df9 */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/importpolicy/importpolicy.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/importpolicy/importpolicy.go)
-- Justificativa e exemplos: [`docs/rules/import-policy.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/import-policy.md)
-- Equivalente no golangci-lint: [depguard](https://github.com/OpenPeeDeeP/depguard)

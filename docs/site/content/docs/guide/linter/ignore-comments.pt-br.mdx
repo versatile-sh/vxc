@@ -1,41 +1,40 @@
 ---
 title: "Comentários de ignore inline"
 description: "Silencie um achado com um comentário //nolint, com a semântica do golangci-lint."
+status: available
 source: "docs/configuration.md"
 ---
 
 {/* i18n-meta:eed0350b4076 */}
 
-{/* i18n-section:33026572643e */}
+{/* i18n-section:be973f835e62 */}
 
-`vxlint` lê comentários `//nolint` com a semântica do golangci-lint, sem nenhuma configuração.
+O `vxlint` lê comentários `//nolint` com a semântica do golangci-lint, sem configuração.
 
 | Forma | Efeito |
 |---|---|
-| `x() //nolint` | Silencia todas as regras naquela linha |
-| `x() //nolint:rule1,rule2` | Silencia essas regras naquela linha. `all` quer dizer todas as regras |
-| `//nolint:rule` numa linha só | Silencia o seu bloco de comentário e, por inteiro, o que começa na linha depois do bloco, na coluna do bloco: uma declaração, um statement, um campo ou uma expressão, como um elemento de um literal ou um argumento numa linha só |
-| `//nolint:rule` seguido de `}` ou de uma linha com outra indentação | Silencia só o seu bloco de comentário: nada começa na coluna dele na linha seguinte |
-| `func f() { //nolint:rule` | Na primeira linha de uma declaração, silencia só aquela linha: o golangci-lint não estende uma diretiva no fim da linha ao corpo |
-| `//nolint:rule` antes da cláusula `package` | Silencia a regra da primeira linha desse bloco de comentário até o fim da última declaração |
+| `x() //nolint` | Silencia toda regra naquela linha |
+| `x() //nolint:rule1,rule2` | Silencia essas regras naquela linha. `all` significa toda regra |
+| `//nolint:rule` na própria linha | Silencia o seu bloco de comentário e, por inteiro, o que começa na linha depois do bloco, na coluna do bloco: uma declaração, uma instrução, um campo, ou uma expressão como um elemento de literal ou um argumento em linha própria |
+| `//nolint:rule` seguido de `}` ou de uma linha em outra indentação | Silencia só o seu bloco de comentário |
+| `func f() { //nolint:rule` | Na primeira linha de uma declaração |
+| `//nolint:rule` antes da cláusula `package` | Silencia a regra da primeira linha daquele bloco de comentário até o fim da última declaração |
 
-Uma explicação no fim é permitida: `//nolint:forbidigo // motivo`. Os nomes são ids de regra do vxlint, e os nomes de linter do golangci-lint são mapeados: `gochecknoinits` é `no-init`, `forbidigo` é `forbid-call` e `depguard` é `deny-import` e `import-policy`, `lll` é `max-line-length`, `dogsled` é `blank-assign` e `grouper` é `decl-groups`. Nomes de outros linters são ignorados. Com um `vxc.yml` ou `.vxlint.yml`, o vxlint lê os dois tipos de nome. Quando um `.golangci.yml` conduz a execução, só os nomes de linter do golangci-lint valem, como no golangci-lint 2.15.0: `//nolint:no-init`, como qualquer nome que o golangci-lint não conhece (`//nolint:printf`, `//nolint:S1003`), não silencia nada, então o achado é mantido, o nolintlint nunca aponta o nome como sem uso, e um arquivo com achado acrescenta o nome a `level=warning msg="[runner/nolint_filter] Found unknown linters in //nolint directives: no-init"` na saída de erro. Escreva os nomes de linter do golangci-lint (`//nolint:gochecknoinits`) em um projeto que roda os dois. Uma diretiva num statement dentro de uma função silencia só aquele statement, não a declaração.
+Uma explicação ao final é permitida: `//nolint:forbidigo // motivo`.
 
-`doc-comment` já trata `//nolint:rule` como diretiva, não como texto de documentação.
+O `doc-comment` já trata `//nolint:rule` como diretiva, não como texto de documentação.
 
-{/* i18n-section:aa48637aa64a */}
+{/* i18n-section:dc6e75d44afb */}
 
 ### Diretivas não usadas
 
-`rules: {nolint-unused: warn}` é o `nolintlint`: reporta um comentário `//nolint` malformado, um escrito com espaços depois das barras e um que não silencia nada, com o texto do nolintlint (``directive `//nolint:x` is unused for linter "x"``), uma vez por nome de linter sem uso. Um diretivo nomeado só é julgado para um linter que rodou (uma regra do vxlint, um analisador tipado ou `typecheck`). Um `//nolint` simples ou `//nolint:all` só é reportado como sem uso quando a execução enxerga todos os linters habilitados, isto é, quando um `.golangci.yml` é lido e nenhum de seus linters é delegado ao golangci-lint; caso contrário o vxlint não vê o que ele silencia e nunca o reporta. Vem desligada por padrão.
+`rules: {nolint-unused: warn}` é o `nolintlint`: reporta um comentário `//nolint` malformado, um escrito com espaços depois das barras e um que não silencia nada, com as palavras do nolintlint (``directive `//nolint:x` is unused for linter "x"``), uma vez por nome de linter não usado.
 
-`options: {nolint-unused: {require-specific: true, require-explanation: true}}` também reporta um diretivo simples ou `all` e um diretivo sem explicação, tenha a regra que ele nomeia rodado ou não; um `.golangci.yml` lido diretamente e o `vxlint migrate` preenchem as opções a partir de `linters.settings.nolintlint`, com os valores lidos como o golangci-lint os lê (`"true"`, `1`, `{}`, uma string como lista de um item).
+`options: {nolint-unused: {require-specific: true, require-explanation: true}}` também reporta uma diretiva sem nome ou `all` e uma diretiva sem explicação, quer a regra nomeada tenha rodado ou não; um `.golangci.yml` lido diretamente e o `vxlint migrate` preenchem as opções a partir de `linters.settings.nolintlint`, com os valores lidos como o golangci-lint os lê (`"true"`, `1`, `{}`, uma string como lista de um elemento).
 
-{/* i18n-section:3cf180466234 */}
+{/* i18n-section:00b98468e483 */}
 
-## Exemplo
-
-Cada posicionamento em um único arquivo:
+## Exemplo [#example]
 
 ```go title="internal/quiet/quiet.go"
 // Package quiet shows where a nolint directive can go.
@@ -76,7 +75,7 @@ func Log() {
 }
 ```
 
-`Stamp`, `Dump` e `init` ficam em silêncio. Em `Home`, a diretiva cobre só a instrução `home :=`, então o `fmt.Println` da linha seguinte é reportado. Em `Log`, a diretiva nomeia a regra errada:
+`Stamp`, `Dump` e `init` ficam em silêncio. Em `Home`, a diretiva cobre só a instrução `home :=`. Em `Log`, ela nomeia a regra errada:
 
 ```text
 $ vxlint internal/quiet
@@ -87,23 +86,12 @@ $ echo $?
 1
 ```
 
-Com `nolint-unused` ativa, uma diretiva que não silencia nada é reportada. A de `Log` não é enquanto `clock-seam` reporta na linha dela, então esta execução imprime os mesmos dois achados:
+Com `nolint-unused` ligada, uma diretiva que não silencia nada é reportada quando o `clock-seam` está fora da execução:
 
 ```yaml title="unused.yml"
 rules:
   nolint-unused: warn
 ```
-
-```text
-$ vxlint -config unused.yml internal/quiet
-internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
-files=1 excluded=0 bytes=713 findings=2 errors=0 warnings=0 cached=0
-$ echo $?
-1
-```
-
-Deixe `clock-seam` fora da execução com `-rules`, e a diretiva é reportada:
 
 ```text
 $ vxlint -config unused.yml -rules env-root,nolint-unused internal/quiet
@@ -113,10 +101,10 @@ $ echo $?
 0
 ```
 
-{/* i18n-section:f7ba589049a3 */}
+{/* i18n-section:4a4e1cd0c82b */}
 
 ## O que uma diretiva não faz
 
 - Mudar as opções ou o nível de uma regra: use [`overrides`](/docs/guide/linter/configuration#overrides).
-- Ativar uma regra: uma regra `off` continua desativada.
-- Abranger um intervalo: não existe par disable/enable. Coloque a diretiva na declaração, ou antes da cláusula `package` para o arquivo inteiro.
+- Ligar uma regra que está `off`.
+- Cobrir um intervalo: ponha a diretiva na declaração, ou antes de `package` para o arquivo inteiro.

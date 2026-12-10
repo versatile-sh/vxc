@@ -6,63 +6,29 @@ source: "docs/vxlint.schema.json"
 
 {/* i18n-meta:a55a7f8edb79 */}
 
-{/* i18n-section:b31a88f8a557 */}
+{/* i18n-section:3c93d941bc69 */}
 
-O arquivo é YAML, chamado `.vxlint.yml`. Chaves desconhecidas são erros. Adicione esta linha no topo para completação e validação em editores que usam o YAML language server:
+`.vxlint.yml` é YAML; chaves desconhecidas são erros. Adicione a linha do schema para completação no editor:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-| Chave | Tipo | Descrição |
-|---|---|---|
-| `extends` | lista de strings | Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; um posterior vence, e este arquivo vence todos eles. |
-| `categories` | mapa | Nível de cada regra de uma categoria. A entrada própria de uma regra em rules vence a sua categoria; um override vence as duas. |
-| `settings` | mapa | Configurações que as regras leem. |
-| `rules` | mapa de id da regra para nível | Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, senão fica ativa em error, exceto nolint-unused, max-line-length, blank-assign, named-result, import-policy, file-header, decl-groups e as regras de perf, que ficam desligadas. |
-| `options` | mapa | Opções de uma regra, sob o id da regra. Uma lista que você der substitui a lista padrão, não a estende. |
-| `overrides` | lista de objetos | Aplicados em ordem; o último override correspondente vence. Um override define níveis de regras e opções de regras. |
-| `full-parse` | booleano | Faz o parse de todo corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma. |
-| `uniq-by-line` | booleano | true (o padrão, como issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados. |
-| `max-same-issues` | inteiro | Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) não tem limite. |
-| `max-issues-per-linter` | inteiro | Mantém no máximo esta quantidade de achados de cada linter, depois de max-same-issues, como issues.max-issues-per-linter do golangci-lint; 0 (o padrão) é sem limite. |
-| `build-tags` | lista de strings | Build tags sob as quais arquivos e analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence. |
-| `generated` | `strict` \| `lax` \| `disable` | Quais arquivos contam como gerados, e têm os achados descartados, como linters.exclusions.generated do golangci-lint: strict, lax ou disable. Sem definir, as regras de sintaxe pulam arquivos com a marca de gerado do go/ast e os analisadores tipados reportam em todo arquivo. |
-| `new` | booleano | true reporta só os achados em linhas novas, como a flag -new; defina no máximo um entre new, new-from-rev, new-from-merge-base e new-from-patch. Uma flag na linha de comando substitui o filtro do arquivo. |
-| `new-from-rev` | string | Reporta só os achados em linhas alteradas entre esta revisão e a árvore de trabalho, mais toda linha de um arquivo não rastreado, como a flag -new-from-rev. |
-| `new-from-merge-base` | string | Como new-from-rev, a partir da base de merge desta revisão com HEAD: o que um pull request para ela adiciona, como a flag -new-from-merge-base. |
-| `new-from-patch` | string | Reporta só os achados em linhas que um arquivo de patch adiciona, como a flag -new-from-patch. |
-| `whole-files` | booleano | true reporta todo achado de um arquivo que tem uma linha nova, não só os achados nas linhas novas, como a flag -whole-files. Usado com os filtros new. |
-| `cache` | booleano | false roda sem o cache de resultados, como --no-cache; o padrão reaproveita os achados de arquivos que não mudaram. |
-| `memory` | mapa | Configurações de memória do runtime Go. GOGC e GOMEMLIMIT no ambiente vencem; depois esta chave da seção da ferramenta; depois o memory: de nível superior em vxc.yml; depois o padrão da ferramenta. Configurável. |
-| `typed-options` | mapa | Configurações de analisadores tipados pelo nome, com as chaves de linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é um erro. |
-| `typed` | lista de strings | Analisadores go/analysis tipados a rodar junto com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed vence. |
-| `typed-engine` | `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off` | Configurável: onde os analisadores tipados rodam. auto (o padrão) é inprocess quando o binário inclui o motor tipado e subprocess quando não inclui; inprocess roda no processo do vxlint; subprocess em um processo separado do motor tipado por execução; daemon em um daemon em segundo plano que mantém o cache tipado em memória; off não roda. As flags -typed-engine e VXLINT_TYPED_ENGINE vencem. |
-| `typed-executable` | string | Configurável: o executável do motor tipado que subprocess e daemon iniciam, relativo à pasta deste arquivo. Padrão: o binário em execução quando ele inclui o motor tipado; senão vxlint-typed ao lado dele; senão vxlint-typed no PATH. As flags -typed-executable e VXLINT_TYPED_EXECUTABLE vencem. |
-| `exclude` | lista de strings | Globs de arquivos que não são analisados, ancorados na pasta da configuração. |
-| `exclude-regexp` | lista de strings | Expressões regulares casadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint casa exclusions.paths; um arquivo que casa não é analisado. |
-| `exclusions` | lista de objetos | Achados descartados, como faz uma regra de exclusão do golangci-lint. Todo campo que você define precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters. |
-| `severities` | lista de objetos | O nível dos achados que casam, como faz uma regra de severidade do golangci-lint; a primeira regra que casa vence. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters. |
-
-{/* i18n-section:8aae9acedfae */}
+{/* i18n-section:d0b9a3b5990f */}
 
 ## `extends`
 
-Tipo: lista de strings.
-
-Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem; o último vence, e este arquivo vence todos eles.
+lista de strings. Arquivos de configuração, relativos a este arquivo, e presets embutidos como vxc:recommended, mesclados em ordem.
 
 ```yaml
 extends: [vxc:recommended, ./lint/base.yml]
 ```
 
-{/* i18n-section:603910a33d6c */}
+{/* i18n-section:adc50fd6fc5c */}
 
 ## `categories`
 
-Tipo: mapa.
-
-Nível de cada regra de uma categoria. A entrada própria de uma regra em rules vence a categoria; um override vence as duas.
+mapa. Nível de cada regra de uma categoria.
 
 Categorias: `correctness`, `suspicious`, `style`, `perf`, `restriction`, `pedantic`. Qual regra está em qual: [Regras](/docs/guide/linter/rules).
 
@@ -72,13 +38,11 @@ categories:
   pedantic: off
 ```
 
-{/* i18n-section:2aa8035ba676 */}
+{/* i18n-section:b869f4e59258 */}
 
 ## `settings`
 
-Tipo: mapa.
-
-Configurações que as regras leem.
+mapa. Configurações que as regras leem.
 
 | Chave | Tipo | Descrição |
 |---|---|---|
@@ -89,15 +53,11 @@ settings:
   module-prefixes: [github.com/acme]
 ```
 
-{/* i18n-section:b1cf2a663cf9 */}
+{/* i18n-section:bd54595bd804 */}
 
 ## `rules`
 
-Tipo: mapa de id da regra para nível.
-
-Nível de cada regra; uma regra que não está listada assume o nível da categoria, senão fica ativa em error, exceto nolint-unused, max-line-length, blank-assign, named-result, import-policy, file-header, decl-groups e as regras perf, que ficam off.
-
-Ids de regra: [`doc-comment`](/docs/guide/linter/rules/doc-comment), [`adr-ref`](/docs/guide/linter/rules/adr-ref), [`clock-seam`](/docs/guide/linter/rules/clock-seam), [`env-root`](/docs/guide/linter/rules/env-root), [`layout`](/docs/guide/linter/rules/layout), [`no-init`](/docs/guide/linter/rules/no-init), [`forbid-call`](/docs/guide/linter/rules/forbid-call), [`deny-import`](/docs/guide/linter/rules/deny-import), [`slice-remove-in-loop`](/docs/guide/linter/rules/slice-remove-in-loop), [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path), [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path), [`max-line-length`](/docs/guide/linter/rules/max-line-length), [`blank-assign`](/docs/guide/linter/rules/blank-assign), [`named-result`](/docs/guide/linter/rules/named-result), [`import-policy`](/docs/guide/linter/rules/import-policy), [`file-header`](/docs/guide/linter/rules/file-header), [`decl-groups`](/docs/guide/linter/rules/decl-groups), [`nolint-unused`](/docs/guide/linter/rules/nolint-unused).
+mapa de id da regra para nível. Nível de cada regra; uma regra que não está listada assume o nível da sua categoria, senão fica ativa em error, exceto nolint-unused, blank-assign, named-result, import-policy, file-header, decl-groups e as regras perf, que ficam off.
 
 ```yaml
 rules:
@@ -105,49 +65,13 @@ rules:
   nolint-unused: warn
 ```
 
-{/* i18n-section:bdaea7d23c4c */}
+{/* i18n-section:babdb56ef003 */}
 
 ## `options`
 
-Tipo: mapa.
+mapa. Opções de uma regra, sob o id da regra.
 
-Opções de uma regra, sob o id da regra. Uma lista que você informa substitui a lista padrão; ela não a estende.
-
-| Regra | Opção | Tipo | Descrição |
-|---|---|---|---|
-| [`clock-seam`](/docs/guide/linter/rules/clock-seam#options) | `allow-dirs` | lista de strings | Pastas de primeiro nível, além dos pacotes main, onde a chamada é permitida. Substitui app e cmd. |
-| [`env-root`](/docs/guide/linter/rules/env-root#options) | `allow-dirs` | lista de strings | Pastas de primeiro nível, além dos pacotes main, onde a chamada é permitida. Substitui app e cmd. |
-| [`layout`](/docs/guide/linter/rules/layout#options) | `forbidden-folders` | lista de strings | Nomes de pasta fora do layout. Substitui a lista compartilhada. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `patterns` | lista de objetos | Substitui os padrões compartilhados. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-dirs` | lista de strings | Pastas onde as chamadas são permitidas. Substitui app e cmd. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `exclude-files` | lista de strings | Nomes-base de arquivo onde as chamadas são permitidas. Substitui main.go. |
-| [`forbid-call`](/docs/guide/linter/rules/forbid-call#options) | `tests` | booleano | Verifica arquivos _test.go, como o run.tests do golangci-lint faz. O padrão é true. |
-| [`regexp-on-hot-path`](/docs/guide/linter/rules/regexp-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
-| [`fmt-on-hot-path`](/docs/guide/linter/rules/fmt-on-hot-path#options) | `hot` | lista de strings | Funções quentes, em que toda chamada do tipo é reportada: import/path para um pacote inteiro, import/path.Func ou import/path.Type.Method. |
-| [`max-line-length`](/docs/guide/linter/rules/max-line-length#options) | `line-length` | inteiro | O maior comprimento de linha permitido, em caracteres: cada runa conta uma, cada tab conta tab-width. O padrão é 120. |
-| [`max-line-length`](/docs/guide/linter/rules/max-line-length#options) | `tab-width` | inteiro | Quanto conta um tab. O padrão é 1. |
-| [`blank-assign`](/docs/guide/linter/rules/blank-assign#options) | `max-blank-identifiers` | inteiro | O máximo de identificadores em branco que uma atribuição diretamente no corpo de uma função pode ter. Padrão 2; um valor negativo reporta toda atribuição assim, como o dogsled do golangci-lint. |
-| [`named-result`](/docs/guide/linter/rules/named-result#options) | `report-error-in-defer` | booleano | Também reporta um resultado de erro que uma função literal com defer referencia e a função atribui. |
-| [`named-result`](/docs/guide/linter/rules/named-result#options) | `allow-unused-named-returns` | booleano | Reporta um resultado nomeado só quando o corpo o referencia ou um return sem valores o preenche. |
-| [`import-policy`](/docs/guide/linter/rules/import-policy#options) | `relative-path-mode` | `cfg` \| `gomod` \| `wd` \| `gitroot` | O que $\{base-path\} significa num glob de files: a pasta da configuração (cfg, o padrão), a pasta do go.mod do arquivo (gomod), a pasta da execução (wd) ou a raiz do git (gitroot). |
-| [`import-policy`](/docs/guide/linter/rules/import-policy#options) | `policies` | mapa | Políticas nomeadas; sem nenhuma, a política Main permite só a biblioteca padrão. |
-| [`file-header`](/docs/guide/linter/rules/file-header#options) | `template` | string | O texto do cabeçalho, uma linha por linha do cabeçalho, sem marcadores de comentário; \{\{ NAME \}\} é um valor. Sem modelo nada é verificado. |
-| [`file-header`](/docs/guide/linter/rules/file-header#options) | `values` | mapa | Valores nomeados que o modelo pode usar como \{\{ NAME \}\}: const é comparado como texto literal, regexp é procurado no cabeçalho. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `import-require-single-import` | booleano | Reporta uma segunda declaração import de topo num arquivo. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `import-require-grouping` | booleano | Reporta uma declaração import de topo sem parênteses. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `const-require-single-const` | booleano | Reporta uma segunda declaração const de topo num arquivo. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `const-require-grouping` | booleano | Reporta uma declaração const de topo sem parênteses. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `type-require-single-type` | booleano | Reporta uma segunda declaração type de topo num arquivo. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `type-require-grouping` | booleano | Reporta uma declaração type de topo sem parênteses. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `var-require-single-var` | booleano | Reporta uma segunda declaração var de topo num arquivo. |
-| [`decl-groups`](/docs/guide/linter/rules/decl-groups#options) | `var-require-grouping` | booleano | Reporta uma declaração var de topo sem parênteses. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-unused` | booleano | Não reporta uma diretiva que não silencia nada, como o allow-unused do nolintlint. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-explanation` | booleano | Reporta uma diretiva sem explicação depois de um segundo //, como o require-explanation do nolintlint. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `require-specific` | booleano | Reporta uma diretiva sem nada ou que começa com all, como o require-specific do nolintlint. |
-| [`nolint-unused`](/docs/guide/linter/rules/nolint-unused#options) | `allow-no-explanation` | lista de strings | Nomes de linters que podem ser escritos sem explicação; só é lido com require-explanation. |
-| [`deny-import`](/docs/guide/linter/rules/deny-import#options) | `lists` | lista de objetos | Substitui as listas de bloqueio compartilhadas. |
-
-Os padrões e o formato de cada lista estão na página da regra.
+As opções, tipos e padrões de cada regra: a página da regra em [Regras](/docs/guide/linter/rules).
 
 ```yaml
 options:
@@ -155,19 +79,17 @@ options:
     allow-dirs: [app, cmd, wiring]
 ```
 
-{/* i18n-section:41f492afc1bd */}
+{/* i18n-section:9cf93daa4b5b */}
 
 ## `overrides`
 
-Tipo: lista de objetos.
-
-Aplicados em ordem; o último override que casa vence. Um override define níveis e opções de regras.
+lista de objetos. Aplicados em ordem.
 
 | Chave | Tipo | Descrição |
 |---|---|---|
 | `files` (obrigatório) | lista de strings | Globs relativos à pasta do arquivo de configuração; ** atravessa pastas. |
-| `rules` | mapa de id de regra para nível |  |
-| `options` | mapa | Opções de regra para estes arquivos, mescladas chave a chave sobre as opções do arquivo; uma lista substitui a lista que ela nomeia. |
+| `rules` | mapa de id da regra para nível |  |
+| `options` | mapa | Opções de regra para estes arquivos, mescladas chave a chave sobre as opções do arquivo; uma lista substitui a lista que nomeia. |
 
 ```yaml
 overrides:
@@ -177,168 +99,132 @@ overrides:
       forbid-call: {exclude-dirs: [app, cmd, legacy]}
 ```
 
-{/* i18n-section:525dc5c33d8b */}
+{/* i18n-section:dd0a774457dd */}
 
 ## `full-parse`
 
-Tipo: booleano.
-
-Faz o parse de cada corpo de função para a árvore, mesmo quando nenhuma regra o lê; um erro de sintaxe dentro de um corpo é reportado de qualquer forma.
+booleano. Analisa cada corpo de função para dentro da árvore.
 
 ```yaml
 full-parse: true
 ```
 
-{/* i18n-section:b6d1cfb17bda */}
+{/* i18n-section:57dcc8247a46 */}
 
 ## `uniq-by-line`
 
-Tipo: booleano.
-
-true (padrão, como o issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados.
+booleano. true (padrão, como o issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha.
 
 ```yaml
 uniq-by-line: false
 ```
 
-{/* i18n-section:bbfeefc36317 */}
+{/* i18n-section:dacf3c59e3f4 */}
 
 ## `max-same-issues`
 
-Tipo: inteiro.
-
-Mantém no máximo esta quantidade de achados com a mesma mensagem, como issues.max-same-issues do golangci-lint; 0 (o padrão) é sem limite.
+inteiro. Mantém no máximo esta quantidade de achados com a mesma mensagem.
 
 ```yaml
 max-same-issues: 3
 ```
 
-{/* i18n-section:d647681a3e91 */}
+{/* i18n-section:b2b16015017e */}
 
 ## `max-issues-per-linter`
 
-Tipo: inteiro.
-
-Mantém no máximo esta quantidade de achados de cada linter, depois de max-same-issues, como issues.max-issues-per-linter do golangci-lint; 0 (o padrão) é sem limite.
+inteiro. Mantém no máximo esta quantidade de achados de cada linter.
 
 ```yaml
 max-issues-per-linter: 50
 ```
 
-{/* i18n-section:4fa6ac48faee */}
+{/* i18n-section:ff648b54a7a0 */}
 
 ## `build-tags`
 
-Tipo: lista de strings.
-
-Build tags sob as quais os arquivos e os analisadores tipados são selecionados, como run.build-tags do golangci-lint; -tags vence.
+lista de strings. Build tags sob as quais arquivos e analisadores tipados são selecionados.
 
 ```yaml
 build-tags: [integration]
 ```
 
-{/* i18n-section:cfd9340c4191 */}
+{/* i18n-section:fcc5e906c92f */}
 
 ## `generated`
 
-Tipo: `strict` \| `lax` \| `disable`.
-
-Quais arquivos contam como gerados, e têm os achados descartados, como linters.exclusions.generated do golangci-lint: strict, lax ou disable. Sem definir, as regras de sintaxe pulam arquivos com a marca de gerado do go/ast e os analisadores tipados reportam em todo arquivo.
+`strict` \| `lax` \| `disable`. Quais arquivos contam como gerados, e têm os achados descartados, como o linters.exclusions.generated do golangci-lint: strict, lax ou disable.
 
 ```yaml
 generated: strict
 ```
 
-{/* i18n-section:ac268b91231f */}
+{/* i18n-section:abc86dfb9365 */}
 
 ## `new`
 
-Tipo: booleano.
-
-true reporta só os achados em linhas novas, como a flag -new; defina no máximo um entre new, new-from-rev, new-from-merge-base e new-from-patch. Uma flag na linha de comando substitui o filtro do arquivo.
+booleano. true reporta só os achados em linhas novas, como a flag -new; defina no máximo um entre new, new-from-rev, new-from-merge-base e new-from-patch. Uma flag na linha de comando substitui o filtro do arquivo.
 
 ```yaml
 new: true
 ```
 
-{/* i18n-section:6cb121a4691a */}
+{/* i18n-section:d6d3f8f02363 */}
 
 ## `new-from-rev`
 
-Tipo: string.
-
-Reporta só os achados em linhas alteradas entre esta revisão e a árvore de trabalho, mais toda linha de um arquivo não rastreado, como a flag -new-from-rev.
+string. Reporta só os achados em linhas alteradas entre esta revisão e a árvore de trabalho.
 
 ```yaml
 new-from-rev: origin/main
 ```
 
-{/* i18n-section:7aec016b27b6 */}
+{/* i18n-section:1ffcf01fd630 */}
 
 ## `new-from-merge-base`
 
-Tipo: string.
-
-Como new-from-rev, a partir da base de merge desta revisão com HEAD: o que um pull request para ela adiciona, como a flag -new-from-merge-base.
+string. Como new-from-rev, a partir do merge base desta revisão e de HEAD: o que um pull request nela adiciona, como a flag -new-from-merge-base.
 
 ```yaml
 new-from-merge-base: origin/main
 ```
 
-{/* i18n-section:9b0127ccb6ee */}
+{/* i18n-section:f9387e78d308 */}
 
 ## `new-from-patch`
 
-Tipo: string.
-
-Reporta só os achados em linhas que um arquivo de patch adiciona, como a flag -new-from-patch.
+string. Reporta só os achados em linhas que um arquivo de patch adiciona.
 
 ```yaml
 new-from-patch: changes.patch
 ```
 
-{/* i18n-section:52760e3ad60e */}
+{/* i18n-section:3fcdb23f8a94 */}
 
 ## `whole-files`
 
-Tipo: booleano.
-
-true reporta todo achado de um arquivo que tem uma linha nova, não só os achados nas linhas novas, como a flag -whole-files. Usado com os filtros new.
+booleano. true reporta todo achado de um arquivo que tem uma linha nova.
 
 ```yaml
 new: true
 whole-files: true
 ```
 
-{/* i18n-section:d09c4eea7c23 */}
-
-## `uniq-by-line`
-
-Tipo: booleano.
-
-true (padrão, como o issues.uniq-by-line do golangci-lint) mantém um achado por arquivo e linha, o da regra que ordena primeiro; false reporta todos os achados.
-
-```yaml
-uniq-by-line: false
-```
+{/* i18n-section:455afdb26b35 */}
 
 ## `cache`
 
-Tipo: booleano.
-
-false executa sem o cache de resultados, como --no-cache faz; o padrão reaproveita os achados dos arquivos que não mudaram.
+booleano. false executa sem o cache de resultados, como --no-cache.
 
 ```yaml
 cache: false
 ```
 
-{/* i18n-section:c1d00480a919 */}
+{/* i18n-section:e6ccedcb4acd */}
 
 ## `memory`
 
-Tipo: mapa.
-
-Configurações de memória do runtime do Go. GOGC e GOMEMLIMIT no ambiente vencem; depois esta chave da seção da ferramenta; depois o memory: do topo do vxc.yml; depois o padrão da ferramenta. Configurável.
+mapa. Configurações de memória do runtime Go.
 
 ```yaml
 memory:
@@ -346,13 +232,11 @@ memory:
   limit: 4GiB
 ```
 
-{/* i18n-section:5203c3e5ece7 */}
+{/* i18n-section:80a69107d1e2 */}
 
 ## `typed-options`
 
-Tipo: mapa.
-
-Configurações de analisadores tipados pelo nome, com as chaves do linters.settings do golangci-lint para aquele linter (errcheck, unused); uma chave que o analisador não aceita é um erro.
+mapa. Configurações dos analisadores tipados por nome.
 
 ```yaml
 typed-options:
@@ -360,49 +244,41 @@ typed-options:
   unused: {field-writes-are-uses: false}
 ```
 
-{/* i18n-section:678ba4ad0754 */}
+{/* i18n-section:d0155ddf6ed8 */}
 
 ## `typed`
 
-Tipo: lista de strings.
-
-Analisadores tipados go/analysis a executar com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all. A flag -typed prevalece sobre ela.
+lista de strings. Analisadores go/analysis tipados para executar com as regras de sintaxe: nomes, os grupos govet, staticcheck e versatile, ou all.
 
 ```yaml
 typed: [govet, staticcheck]
 ```
 
-{/* i18n-section:7fd77bdd4bfc */}
+{/* i18n-section:3855c3405c25 */}
 
 ## `typed-engine`
 
-Tipo: `auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off`.
-
-Configurável: onde os analisadores tipados rodam. auto (o padrão) é inprocess quando o binário linka o motor tipado e subprocess quando não linka; inprocess os executa no processo do vxlint; subprocess em um processo separado do motor tipado por execução; daemon em um daemon em segundo plano que mantém o cache tipado na memória; off não os executa. A flag -typed-engine e VXLINT_TYPED_ENGINE prevalecem sobre ela.
+`auto` \| `inprocess` \| `subprocess` \| `daemon` \| `off`. Configurável: onde os analisadores tipados rodam.
 
 ```yaml
 typed-engine: subprocess
 ```
 
-{/* i18n-section:2af101873c74 */}
+{/* i18n-section:5cc4ce2f6ffe */}
 
 ## `typed-executable`
 
-Tipo: string.
-
-Configurável: o executável do motor tipado que subprocess e daemon iniciam, relativo à pasta deste arquivo. Padrão: o binário em execução quando ele linka o motor tipado, senão vxlint-typed ao lado dele, senão vxlint-typed no PATH. A flag -typed-executable e VXLINT_TYPED_EXECUTABLE prevalecem sobre ela.
+string. Configurável: o executável do motor tipado que subprocess e daemon iniciam, relativo à pasta deste arquivo.
 
 ```yaml
 typed-executable: ../bin/vxlint-typed
 ```
 
-{/* i18n-section:cefaf157823c */}
+{/* i18n-section:8918a5ce508a */}
 
 ## `exclude`
 
-Tipo: lista de strings.
-
-Globs de arquivos que não são analisados, ancorados na pasta da configuração.
+lista de strings. Globs de arquivos que não são analisados.
 
 ```yaml
 exclude:
@@ -410,15 +286,11 @@ exclude:
   - "*.pb.go"
 ```
 
-Mesclagem, precedência e globs: [Configuração](/docs/guide/linter/configuration).
-
-{/* i18n-section:778d6b4f81f7 */}
+{/* i18n-section:3372b5f4a298 */}
 
 ## `exclude-regexp`
 
-Tipo: lista de strings.
-
-Expressões regulares testadas em qualquer ponto do caminho com barras de um arquivo, relativo à pasta da configuração, como o golangci-lint testa exclusions.paths; um arquivo que casa não é analisado.
+lista de strings. Expressões regulares casadas em qualquer parte do caminho com barras de um arquivo.
 
 ```yaml
 exclude-regexp:
@@ -426,13 +298,11 @@ exclude-regexp:
   - "^third_party/"
 ```
 
-{/* i18n-section:ed765e316870 */}
+{/* i18n-section:d0928e06a96d */}
 
 ## `exclusions`
 
-Tipo: lista de objetos.
-
-Achados descartados, como faz uma regra de exclusão do golangci-lint. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas; sem linters, uma regra cobre todos os linters.
+lista de objetos. Achados que são descartados, como faz uma regra de exclusão do golangci-lint. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters.
 
 ```yaml
 exclusions:
@@ -442,13 +312,11 @@ exclusions:
     text: "os\.Remove"
 ```
 
-{/* i18n-section:0591f6eb47df */}
+{/* i18n-section:d0d21135e548 */}
 
 ## `severities`
 
-Tipo: lista de objetos.
-
-O nível dos achados que casam, como faz uma regra de severidade do golangci-lint; a primeira regra que casa vence. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters.
+lista de objetos. O nível dos achados que casam, como faz uma regra de severidade do golangci-lint; a primeira regra que casa vence. Todo campo que você definir precisa casar; as expressões não são ancoradas e diferenciam maiúsculas de minúsculas; sem linters, a regra cobre todos os linters.
 
 ```yaml
 severities:
@@ -456,4 +324,4 @@ severities:
     level: warn
 ```
 
-Mesclagem, precedência e globs: [Configuração](/docs/guide/linter/configuration).
+Mesclagem e precedência: [Configuração](/docs/guide/linter/configuration).

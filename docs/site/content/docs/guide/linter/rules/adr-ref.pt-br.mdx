@@ -6,37 +6,21 @@ source: "lint/rules/adrref"
 
 {/* i18n-meta:2434e3b0245b */}
 
-{/* i18n-section:d7426c1e725c */}
+{/* i18n-section:f551a18ceeb5 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`pedantic`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `off` |
-| Opções | Nenhuma |
-| Correção automática | Nenhuma |
+Categoria: [`pedantic`](/docs/guide/linter/configuration#categories). Nível padrão: `error`. Em `vxc:recommended`: `off`.
 
-{/* i18n-section:834d2875abbe */}
-
-## O que faz
-
-Reporta ids de registros de design e caminhos de pastas de registros em comentários e literais de string, testes incluídos.
-
-{/* i18n-section:4e53b7d48a0f */}
+{/* i18n-section:ae196943e129 */}
 
 ## Por quê
 
-Uma referência como `ADR-0005` ou `docs/adr/0003-x.md` no código leva o leitor a um documento que mora em outro lugar, muda no próprio ritmo e não é verificado pelo compilador. Descreva o comportamento no código, nos nomes e no comentário de documentação, e mantenha o registro de decisões fora do repositório.
+Uma referência como `ADR-0005` ou `docs/adr/0003-x.md` no código leva o leitor a um documento que mora em outro lugar, muda no próprio ritmo e não é verificado pelo compilador. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/adr-ref.md).
 
-A regra casa `adr` seguido de um `-` ou espaço opcional e um número (`ADR-0005`, `adr 12`, `PL-ADR-001`), e um segmento de caminho `adr/` ou `adrs/`, em comentários, literais de string e caminhos de import, arquivos de teste incluídos. Palavras como `address` ou `adrenaline` não casam. Arquivos gerados são ignorados. Os comentários dos arquivos `.proto` sob a pasta analisada também são lidos (os literais de string neles não), ignorando módulos aninhados, `testdata`, `vendor` e pastas que começam com `.` ou `_`.
+{/* i18n-section:9bf34f44c9d1 */}
 
-{/* i18n-section:6dd1338b0554 */}
+## Exemplo
 
-## Exemplos
-
-Dos fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:7d51102bed35 */}
+{/* i18n-section:56ddc529b868 */}
 
 ### Incorreto
 
@@ -56,12 +40,6 @@ func Plan() string { return "address padre radr/ adrenaline" }
 func Note() string { return "ADR" }
 ```
 
-| Linha | Achado (padrão) |
-|---|---|
-| 4 | `design-record reference in code` |
-| 6 | `design-record reference in code` |
-| 9 | `design-record reference in code` |
-
 {/* i18n-section:2857806f97c3 */}
 
 ### Correto
@@ -76,42 +54,15 @@ package v1
 type Order struct{}
 ```
 
-{/* i18n-section:86cc3e5730fe */}
+{/* i18n-section:e7ddbdac2a4f */}
 
-## Opções
-
-Esta regra não tem opções.
-
-{/* i18n-section:4ba3268e54bf */}
-
-## Como usar
-
-No `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   adr-ref: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules adr-ref .
-```
-
-{/* i18n-section:0121993bc46d */}
-
-## Silenciar um achado
-
 ```go
 //nolint:adr-ref // the reason
 ```
-
-Na linha do achado, ou na sua própria linha acima da declaração ou instrução. Todas as posições: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:a4552ef0c020 */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/adrref/adrref.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/adrref/adrref.go)
-- Justificativa e exemplos: [`docs/rules/adr-ref.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/adr-ref.md)

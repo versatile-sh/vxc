@@ -6,41 +6,23 @@ source: "lint/rules/hotregexp"
 
 {/* i18n-meta:f475c638bb3d */}
 
-{/* i18n-section:cf368fd6820f */}
+{/* i18n-section:f8e0ef0e1a91 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`perf`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `off` |
-| Em `vxc:recommended` | `warn` |
-| Opções | `hot` |
-| Correção automática | Nenhuma |
+Categoria: [`perf`](/docs/guide/linter/configuration#categories). Nível padrão: `off`. Em `vxc:recommended`: `warn`.
 
-{/* i18n-section:708ebdba13c0 */}
-
-## O que faz
-
-Reporta regexp.Compile, MustCompile, Match, MatchString e afins com um padrão constante dentro de um laço, e toda chamada de regexp em uma função quente.
-
-{/* i18n-section:a17e5382fda2 */}
+{/* i18n-section:d234f2845e7b */}
 
 ## Por quê
 
-`regexp.MustCompile` monta um programa a partir do padrão a cada chamada, e `regexp.MatchString` compila antes de casar. Dentro de um laço com um padrão constante, esse trabalho é o mesmo em toda iteração: compile uma vez, antes do laço ou em uma variável de nível de pacote.
+`regexp.MustCompile` monta um programa a partir do padrão a cada chamada, e `regexp.MatchString` compila antes de casar. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/regexp-on-hot-path.md).
 
-Uma expressão regular compilada ainda custa bem mais por casamento do que uma checagem de byte ou de prefixo. Em código que roda por arquivo, por linha ou por comentário, o casamento pode dominar o profile; uma checagem de prefixo antes dele, ou um casador de bytes escrito à mão, remove a maior parte desse tempo. A regra não sabe quais funções rodam com tanta frequência, então `hot` as nomeia, a partir de um profile de CPU: toda chamada de regexp ali é reportada, e também uma chamada de método em uma variável de regexp de nível de pacote do mesmo arquivo, `re.MatchString(s)` ou `re().MatchString(s)` para um `sync.OnceValue`.
+{/* i18n-section:9d69c9500caa */}
 
-Padrões montados em tempo de execução (uma lista de padrões do usuário compilada em um laço) não são reportados, a menos que a função seja quente. Chamadas em um literal de função, em arquivos de teste e em arquivos gerados não são reportadas. O SA6000 do staticcheck reporta `regexp.Match*` em um laço com informação de tipos; esta regra não precisa de build, também reporta `Compile` e `MustCompile`, e lê a lista de funções quentes.
+## Exemplo
 
-Os exemplos abaixo rodam com `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
+Rodando com `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
 
-{/* i18n-section:6dd1338b0554 */}
-
-## Exemplos
-
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:93bb72217584 */}
+{/* i18n-section:ae349c96f119 */}
 
 ### Incorreto
 
@@ -121,15 +103,6 @@ func hotFunc(s string) bool {
 }
 ```
 
-| Linha | Achado (padrão) |
-|---|---|
-| 16 | `regexp.MustCompile in a loop compiles the same constant pattern` |
-| 19 | `regexp.MatchString in a loop` |
-| 23 | `regexp.MustCompile in a loop` |
-| 64 | `MatchString on a package-level regexp in the hot function T.Method` |
-| 72 | `MatchString on a package-level regexp in the hot function hotFunc` |
-| 73 | `regexp.QuoteMeta in the hot function hotFunc` |
-
 {/* i18n-section:dc7d6118538b */}
 
 ### Correto
@@ -158,13 +131,13 @@ func headers(ls []string) int {
 }
 ```
 
-{/* i18n-section:a6520d1b6df2 */}
+{/* i18n-section:9ba766b99c71 */}
 
 ## Opções
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `hot` | Funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
+| `hot` | Funções em que toda chamada do tipo é reportada | `[]`: só os laços são verificados |
 
 ```yaml
 options:
@@ -175,36 +148,15 @@ options:
       - example.com/m/rules.checker.file       # one method
 ```
 
-{/* i18n-section:ea7cb3c1c728 */}
+{/* i18n-section:a719287fb03f */}
 
-## Como usar
-
-Em `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   regexp-on-hot-path: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules regexp-on-hot-path .
-```
-
-{/* i18n-section:ac60a5b51fa5 */}
-
-## Silenciar um achado
-
 ```go
 //nolint:regexp-on-hot-path // the reason
 ```
-
-Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:20c91aa2ab44 */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/hotregexp/hotregexp.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/hotregexp/hotregexp.go)
-- Justificativa e exemplos: [`docs/rules/regexp-on-hot-path.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/regexp-on-hot-path.md)

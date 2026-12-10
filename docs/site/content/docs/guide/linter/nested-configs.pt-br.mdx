@@ -1,49 +1,22 @@
 ---
-title: "Configurações aninhadas"
-description: "Qual .vxlint.yml se aplica quando um módulo tem mais de um, como variar regras por pasta com overrides e como compartilhar uma base com extends."
+title: "Configs aninhadas"
+description: "Qual .vxlint.yml vale quando um módulo tem mais de um, como variar regras por pasta com overrides e como compartilhar uma base com extends."
 status: available
 ---
 
 {/* i18n-meta:2632f6ae5b03 */}
 
-{/* i18n-section:48f9b37301af */}
+{/* i18n-section:cc81d6e0e763 */}
 
-O vxlint usa um arquivo de configuração por execução. Ele não escolhe um arquivo por arquivo analisado e não mescla o arquivo de uma pasta com o do pai. Para variar regras por pasta, use `overrides` em um único arquivo; para compartilhar configurações entre módulos, use `extends`.
+O vxlint usa um arquivo de config por execução e nunca o mescla com o do pai. Varie regras por pasta com `overrides`; compartilhe uma base com `extends`.
 
-{/* i18n-section:3f1470f1919a */}
+{/* i18n-section:b1dfb80b6a1e */}
 
 ## Qual arquivo uma execução usa
 
-`vxlint [dir]` procura `.vxlint.yml` em `dir`, depois em cada pasta pai até a raiz do módulo, incluída, e usa o primeiro que encontrar. Esse arquivo vale para todo arquivo da execução.
+O primeiro arquivo achado de `dir` até a raiz do módulo vale para todos os arquivos. Ordem de busca: [Configuração](/docs/guide/linter/configuration#file-location). `-explain-config` o imprime.
 
-| Flag | Efeito |
-|---|---|
-| `-config path` | Usa esse arquivo; sem busca |
-| `-no-config` | Sem arquivo: `vxc.yml`, `.vxlint.yml` e `.golangci.yml` são todos ignorados, então roda o conjunto padrão do golangci-lint, ou só as regras de `-rules` |
-
-Passar os dois é um erro, saída 2.
-
-Um `vxc.yml` com uma seção `lint:` em qualquer ponto desse caminho, até a raiz do módulo, vence todo `.vxlint.yml`, mesmo um em uma pasta mais próxima: esse arquivo não é lido, e o stderr diz `warning: <file> is ignored`. Um `vxc.yml` sem seção `lint:` é pulado. `-explain-config` imprime o arquivo que uma execução usa. Veja [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
-
-{/* i18n-section:03f8306740cc */}
-
-## O que isso significa em um módulo com dois arquivos
-
-Um módulo com um arquivo na raiz e um segundo arquivo em `internal/store/`:
-
-```yaml title=".vxlint.yml"
-rules:
-  no-init: off
-  forbid-call: off
-```
-
-```yaml title="internal/store/.vxlint.yml"
-rules:
-  doc-comment: off
-  forbid-call: off
-```
-
-Analisar `internal/store` encontra o próprio arquivo primeiro, então `doc-comment` fica desligada e `no-init` ligada:
+Com um `internal/store/.vxlint.yml` que desliga `doc-comment`, o resultado depende de onde você começa:
 
 ```text
 $ vxlint internal/store
@@ -51,11 +24,6 @@ internal/store/store.go:17:1: don't use `init` function
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
 internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
 files=1 excluded=0 bytes=501 findings=3 errors=0 warnings=0 cached=0
-```
-
-Analisar o módulo a partir da raiz usa o arquivo da raiz para todo arquivo, `internal/store` incluído, então `doc-comment` fica ligada ali:
-
-```text
 $ vxlint .
 internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
 internal/store/store.go:23:37: time.Now: read time through the injected clock port
@@ -64,35 +32,23 @@ internal/store/store.go:31:6: exported Save has no doc comment
 files=5 excluded=1 bytes=1489 findings=4 errors=0 warnings=0 cached=0
 ```
 
-O mesmo arquivo recebe achados diferentes conforme o ponto de partida da execução. Mantenha um `.vxlint.yml` por módulo, na raiz dele.
+Mantenha um arquivo por módulo, na raiz dele.
 
-{/* i18n-section:e51d011c4b8c */}
+{/* i18n-section:e21f9bec06ad */}
 
-## Regras por pasta: `overrides`
+## Regras por pasta
+
+Use um override no arquivo da raiz. [Overrides](/docs/guide/linter/configuration#overrides):
 
 ```yaml
-rules:
-  no-init: off
-  forbid-call: off
 overrides:
   - files: ["internal/store/**"]
     rules: {doc-comment: off}
 ```
 
-Agora as duas execuções concordam. Um override define níveis e opções para os arquivos que seus globs casam; todo override que casa se aplica em ordem e o último vence. Os globs são relativos à pasta do arquivo de configuração. Detalhes: [Configuração](/docs/guide/linter/configuration#overrides).
+{/* i18n-section:aa3ddd4c4009 */}
 
-{/* i18n-section:3d49e1e2a264 */}
-
-## Uma base compartilhada: `extends`
-
-Vários módulos de um mesmo repositório podem compartilhar uma base e manter arquivos pequenos próprios:
-
-```yaml title="lint/base.yml"
-categories:
-  restriction: error
-rules:
-  nolint-unused: warn
-```
+## Base compartilhada
 
 ```yaml title="service-a/.vxlint.yml"
 extends: [../lint/base.yml]
@@ -100,10 +56,10 @@ rules:
   doc-comment: warn
 ```
 
-Os caminhos em `extends` são relativos ao arquivo que os cita, a entrada posterior vence, e o próprio arquivo vence todas elas. `vxc:recommended` é o preset embutido. Os globs em um arquivo estendido são relativos à pasta do arquivo que o vxlint carregou, não à do estendido. Regras de mesclagem: [Configuração](/docs/guide/linter/configuration#extends).
+Regras de mesclagem: [Extends](/docs/guide/linter/configuration#extends).
 
-{/* i18n-section:f5f42f9d7c31 */}
+{/* i18n-section:07dd93c6159d */}
 
 ## Módulos aninhados
 
-Uma pasta com `go.mod` próprio é um módulo separado: uma execução a partir do pai o ignora. Analise-o a partir da própria pasta, onde o `.vxlint.yml` dele se aplica.
+Uma pasta com `go.mod` próprio é pulada por uma execução a partir do pai. Analise-a a partir da própria pasta.

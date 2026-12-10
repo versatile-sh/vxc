@@ -6,32 +6,21 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:8289fd3579f6 */}
 
-{/* i18n-section:fb81779345ed */}
+{/* i18n-section:3d819fd3256d */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`pedantic`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `off` |
-| Em `vxc:recommended` | `off` |
-| Opções | Nenhuma |
-| Correção automática | Nenhuma |
-| Equivalente no golangci-lint | [`nolintlint`](https://github.com/golangci/golangci-lint/tree/main/pkg/golinters/nolintlint) |
+Reporta uma diretiva `//nolint` que não silencia nada. Desligada por padrão.
 
-{/* i18n-section:9f80765c182a */}
+Categoria: [`pedantic`](/docs/guide/linter/configuration#categories). Nível padrão: `off`. Em `vxc:recommended`: `off`. golangci-lint: [`nolintlint`](https://github.com/golangci/golangci-lint/tree/main/pkg/golinters/nolintlint).
 
-## O que faz
-
-`rules: {nolint-unused: warn}` é o `nolintlint`: reporta um comentário `//nolint` malformado, um escrito com espaços depois das barras e um que não silencia nada, com o texto do nolintlint (``directive `//nolint:x` is unused for linter "x"``), uma vez por nome de linter sem uso. Um diretivo nomeado só é julgado para um linter que rodou (uma regra do vxlint, um analisador tipado ou `typecheck`). Um `//nolint` simples ou `//nolint:all` só é reportado como sem uso quando a execução enxerga todos os linters habilitados, isto é, quando um `.golangci.yml` é lido e nenhum de seus linters é delegado ao golangci-lint; caso contrário o vxlint não vê o que ele silencia e nunca o reporta. Vem desligada por padrão.
-
-`options: {nolint-unused: {require-specific: true, require-explanation: true}}` também reporta um diretivo simples ou `all` e um diretivo sem explicação, tenha a regra que ele nomeia rodado ou não; um `.golangci.yml` lido diretamente e o `vxlint migrate` preenchem as opções a partir de `linters.settings.nolintlint`, com os valores lidos como o golangci-lint os lê (`"true"`, `1`, `{}`, uma string como lista de um item).
+Uma diretiva com nome só é avaliada para um linter que rodou. Um `//nolint` sem nome ou `//nolint:all` só é avaliado quando um `.golangci.yml` é lido e nenhum de seus linters é delegado ao golangci-lint.
 
 {/* i18n-section:43b454093797 */}
 
 ## Por quê
 
-Um `//nolint:rule` que não silencia nada é resto de código que mudou. Ele esconde o próximo achado real naquela linha e diz ao leitor que uma regra dispara onde não dispara. A regra reporta cada diretiva assim para que possa ser apagada.
+Um `//nolint:regra` que não silencia nada sobrou de um código que mudou. Ele esconde o próximo achado real naquela linha e diz ao leitor que uma regra dispara onde não dispara. A regra reporta cada diretiva assim para que seja apagada.
 
-{/* i18n-section:5e49ae46984a */}
+{/* i18n-section:f4ef45840799 */}
 
 ## Exemplo
 
@@ -51,11 +40,31 @@ $ echo $?
 1
 ```
 
-A linha 35 contém `_ = time.Now() //nolint:env-root`: `env-root` não reporta nada ali e a diretiva não nomeia `clock-seam`, então o achado de `clock-seam` é reportado. A diretiva em si não é reportada nesta execução, porque `clock-seam` reporta na mesma linha; com `-rules env-root,nolint-unused` ela é. O arquivo: [Comentários de ignorar inline](/docs/guide/linter/ignore-comments#example).
+A linha 35 tem `//nolint:env-root`, que não silencia nada. Ela não é reportada aqui porque o `clock-seam` reporta na mesma linha; com `-rules env-root,nolint-unused` é. O arquivo: [Comentários de ignore inline](/docs/guide/linter/ignore-comments#example).
 
-{/* i18n-section:725fd5469d3c */}
+{/* i18n-section:57ef658ace57 */}
 
-## Como usar
+## Opções
+
+| Opção | O que faz | Padrão |
+|---|---|---|
+| `allow-unused` | Para o relatório de uma diretiva que não silencia nada | `false` |
+| `require-explanation` | Reporta uma diretiva sem `// motivo` | `false` |
+| `require-specific` | Reporta uma diretiva sem nome ou que começa com `all` | `false` |
+| `allow-no-explanation` | Nomes de linter que podem ficar sem explicação, escritos como na diretiva | `[]` |
+
+Lidas de `linters.settings.nolintlint` de um `.golangci.yml`:
+
+```yaml
+options:
+  nolint-unused:
+    require-specific: true
+    require-explanation: true
+```
+
+{/* i18n-section:d26dbe4b739a */}
+
+## Uso
 
 ```yaml
 rules:

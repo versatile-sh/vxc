@@ -1,23 +1,23 @@
 ---
 title: "Só código novo"
-description: "Reporte apenas os findings nas linhas que uma mudança adiciona, para que um time adote o vxlint em uma base de código com findings antigos."
+description: "Reporta só os achados nas linhas que uma mudança adiciona, para um time adotar o vxlint em uma base com achados antigos."
 status: available
 source: "docs/configuration.md"
 ---
 
 {/* i18n-meta:44d2d0535c52 */}
 
-{/* i18n-section:219b02a3cdbc */}
+{/* i18n-section:4e6cb1571bd0 */}
 
-Quatro flags reportam só os achados nas linhas que uma mudança adiciona, com a semântica dos flags de mesmo nome do golangci-lint, para que um time possa adotar o vxlint em um código-base com achados antigos e bloquear apenas os novos. Use um de cada vez.
+Quatro flags reportam só os achados em linhas que uma mudança adiciona, com a semântica das flags de mesmo nome do golangci-lint, para um time adotar o vxlint em uma base com achados antigos e bloquear só os novos. Use uma por vez.
 
 | Flag | Linhas que contam como novas |
 |---|---|
-| `-new-from-rev rev` | Alteradas entre `rev` e a árvore de trabalho, em stage ou não, mais cada linha de um arquivo não rastreado |
-| `-new-from-merge-base rev` | Como `-new-from-rev`, a partir do merge base de `rev` e `HEAD`: o que um pull request para `rev` adiciona |
-| `-new-from-patch file` | Adicionadas pelo patch unificado em `file` (saída do `git diff`); arquivos não rastreados não contam |
-| `-new` | As mudanças não staged e não rastreadas; sem nenhuma, o último commit (`HEAD~`). Mudanças só staged são ignoradas, como no golangci-lint; em CI prefira `-new-from-rev HEAD~` |
+| `-new-from-rev rev` | Alteradas entre `rev` e a árvore de trabalho |
+| `-new-from-merge-base rev` | Como `-new-from-rev`, a partir do merge base de `rev` e `HEAD` |
+| `-new-from-patch file` | Adicionadas pelo patch unificado em `file` (saída do `git diff`) |
+| `-new` | As alterações não staged e não rastreadas |
 
-`-whole-files` amplia cada um deles para cada linha de um arquivo alterado. As chaves de mesmo nome em `.vxlint.yml` ou na seção `lint:` do `vxc.yml` definem o filtro quando nenhum flag o faz (veja Chaves). Os caminhos no patch são relativos ao diretório atual, como o `git diff --relative` os escreve, e um arquivo renomeado conta só as linhas alteradas, como a detecção de renomeação do git as reporta. O git roda no diretório atual; fora de uma árvore de trabalho só `-new-from-patch` funciona. O filtro também se aplica aos achados dos analisadores tipados.
+`-whole-files` amplia cada uma para todas as linhas de um arquivo alterado. As chaves de mesmo nome no `.vxlint.yml` ou na seção `lint:` do `vxc.yml` definem o filtro quando nenhuma flag o faz (veja [Chaves](/docs/guide/linter/configuration#keys)).
 
-As regras de sintaxe analisam só as pastas que contêm um arquivo alterado, então uma pequena mudança em um módulo grande custa pouco: o achado de uma regra de sintaxe só pode cair na pasta que ela verifica, então o resultado é a execução completa filtrada por linha. Os analisadores tipados ainda verificam o módulo inteiro e são filtrados depois. O filtro concorda com o do golangci-lint (golangci/revgrep v0.8.0) em cada linha dos últimos 100 commits de um corpus (`mise run parity-diff`), com uma divergência conhecida listada em `lint/DIVERGENCES.md`.
+As regras de sintaxe analisam só as pastas que têm um arquivo alterado, então uma mudança pequena em um módulo grande custa pouco: o achado de uma regra de sintaxe só pode cair na pasta que ela verifica, e o resultado é a execução completa filtrada por linha. Os analisadores tipados ainda verificam o módulo inteiro e são filtrados depois.
