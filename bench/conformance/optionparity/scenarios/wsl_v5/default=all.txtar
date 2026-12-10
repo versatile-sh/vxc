@@ -18,25 +18,29 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- x-exclusive/a.go --
-package exclusive
+-- x-cuddlego/cuddlego.go --
+package cuddlego
 
-func F() (int, int) {
+func work() {}
+
+func F() {
+	go work()
 	a := 1
-	b := 2
-	a = 3
-	return a, b
+	_ = a
 }
 -- @recorded --
 exit: 1
-x-exclusive/a.go:6:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
-	a = 3
+x-cuddlego/cuddlego.go:6:11: missing whitespace below this line (after-go) (wsl_v5)
+	go work()
+	         ^
+x-cuddlego/cuddlego.go:7:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	a := 1
 	^
-x-exclusive/a.go:7:2: missing whitespace above this line (too many lines above return) (wsl_v5)
-	return a, b
+x-cuddlego/cuddlego.go:8:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	_ = a
 	^
-2 issues:
-* wsl_v5: 2
+3 issues:
+* wsl_v5: 3
 -- @base.golangci.yml --
 version: "2"
 linters:
@@ -47,8 +51,8 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-x-exclusive/a.go:7:2: missing whitespace above this line (too many lines above return) (wsl_v5)
-	return a, b
+x-cuddlego/cuddlego.go:7:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	a := 1
 	^
 1 issues:
 * wsl_v5: 1

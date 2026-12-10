@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity unconvert
+summary: unconvert safe is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unconvert]
+  settings:
+    unconvert:
+      safe: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-safe/safe.go --
+package safe
+
+import "fmt"
+
+func F(i int) {
+	fmt.Println(int(i))
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unconvert]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-safe/safe.go:6:17: unnecessary conversion (unconvert)
+	fmt.Println(int(i))
+	               ^
+1 issues:
+* unconvert: 1

@@ -1,0 +1,38 @@
+A function of cyclomatic complexity eight and a small one beside it.
+-- branches/branches.go --
+package branches
+
+func Big(a, b, c, d int) int {
+	if a > 0 {
+		a++
+	}
+	if b > 0 {
+		b++
+	}
+	if c > 0 {
+		c++
+	}
+	if d > 0 {
+		d++
+	}
+	for i := 0; i < a; i++ {
+		b += i
+	}
+	switch c {
+	case 1:
+		d++
+	case 2:
+		d--
+	}
+	if a > 1 && b > 1 {
+		return 1
+	}
+	return a + b + c + d
+}
+
+func Small(a int) int {
+	if a > 0 {
+		return 1
+	}
+	return 0
+}

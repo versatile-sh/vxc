@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity usetesting
+summary: usetesting context-todo is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+  settings:
+    usetesting:
+      context-todo: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-todo/todo_test.go --
+package todo
+
+import (
+	"context"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = context.TODO() }
+-- @recorded --
+exit: 1
+x-todo/todo_test.go:8:32: context.TODO() could be replaced by t.Context() in TestA (usetesting)
+func TestA(t *testing.T) { _ = context.TODO() }
+                               ^
+1 issues:
+* usetesting: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

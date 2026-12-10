@@ -1,3 +1,25 @@
 A template file for goheader template-path, shared by every fixture package.
 -- _header.tmpl --
 MY TITLE.
+-- hdrok/hdrok.go --
+// MY TITLE.
+
+package hdrok
+
+func F() {}
+-- hdrnodot/hdrnodot.go --
+// MY TITLE
+
+package hdrnodot
+
+func F() {}
+-- hdrother/hdrother.go --
+// MY TOTAL
+
+package hdrother
+
+func F() {}
+-- hdrnone/hdrnone.go --
+package hdrnone
+
+func F() {}

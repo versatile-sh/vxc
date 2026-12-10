@@ -6,13 +6,13 @@ status: preview
 
 {/* i18n-meta:6e0020b7548c */}
 
-{/* i18n-section:e5acc4098133 */}
+{/* i18n-section:3dc406d879f1 */}
 
 ## O cache de resultados
 
-O vxtest guarda os resultados aprovados em `vxc/test` dentro da pasta de cache do usuário. `--cache dir` ou `VXTEST_CACHE` muda o lugar; `--no-cache` roda o `go test` puro, só com o cache do próprio Go.
+O vxtest guarda os resultados aprovados em `vxc/test` dentro da pasta de cache do usuário. `--cache dir` ou `VXTEST_CACHE` muda o lugar; `--no-cache` roda o `go test` puro.
 
-Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelo content ID (pelos bytes quando não traz um build ID do Go). Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução. Quando essa chave não acerta, o resultado também é procurado depois do link pelo content ID do binário de teste, como o `go test` faz, então uma edição que deixa o programa linkado igual (uma expressão reescrita ou uma constante sem uso que não move nenhuma linha) reaproveita os resultados de todo pacote que depende dela. Um pacote cujo binário pode iniciar um processo fica só com as próprias chaves: o que os subprocessos dele leem não aparece no log de teste.
+Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelos bytes. Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução.
 
 Um binário que o vxtest precisou linkar fica guardado em `bin`, na mesma pasta, por essa chave, então uma execução seguinte que não acerta o resultado o reaproveita sem linkar. Até quatro versões ficam guardadas por pacote, então um revert, uma troca de branch, um bisect ou ligar e desligar `-race` encontra o binário anterior; passando de quatro sai o usado há mais tempo, e enquanto os binários guardados passam de 4 GiB saem os usados há mais tempo, menos o mais recente de cada pacote, então o limite é flexível: um armazenamento de muitos pacotes grandes pode ficar acima dele.
 

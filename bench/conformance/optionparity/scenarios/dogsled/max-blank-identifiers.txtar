@@ -1,0 +1,61 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity dogsled
+summary: dogsled max-blank-identifiers is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dogsled]
+  settings:
+    dogsled:
+      max-blank-identifiers: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-blanks/blanks.go --
+package blanks
+
+func three() (int, int, int) { return 1, 2, 3 }
+
+func two() (int, int) { return 1, 2 }
+
+func F() int {
+	_, _, _ = three()
+	_, _ = two()
+	_, b, _ := three()
+	return b
+}
+-- @recorded --
+exit: 1
+x-blanks/blanks.go:8:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = three()
+	^
+x-blanks/blanks.go:9:2: declaration has 2 blank identifiers (dogsled)
+	_, _ = two()
+	^
+x-blanks/blanks.go:10:2: declaration has 2 blank identifiers (dogsled)
+	_, b, _ := three()
+	^
+3 issues:
+* dogsled: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dogsled]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-blanks/blanks.go:8:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = three()
+	^
+1 issues:
+* dogsled: 1

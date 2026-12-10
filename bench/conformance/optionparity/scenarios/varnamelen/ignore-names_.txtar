@@ -1,0 +1,69 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity varnamelen
+summary: varnamelen ignore-names[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+  settings:
+    varnamelen:
+      ignore-names:
+          - fn
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-shortnames/shortnames.go --
+package shortnames
+
+import "fmt"
+
+func F() {
+	x := 1
+	fn := func() {}
+	i := 2
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(x, i)
+	fn()
+}
+-- @recorded --
+exit: 1
+x-shortnames/shortnames.go:6:2: variable name 'x' is too short for the scope of its usage (varnamelen)
+	x := 1
+	^
+x-shortnames/shortnames.go:8:2: variable name 'i' is too short for the scope of its usage (varnamelen)
+	i := 2
+	^
+2 issues:
+* varnamelen: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [varnamelen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-shortnames/shortnames.go:6:2: variable name 'x' is too short for the scope of its usage (varnamelen)
+	x := 1
+	^
+x-shortnames/shortnames.go:7:2: variable name 'fn' is too short for the scope of its usage (varnamelen)
+	fn := func() {}
+	^
+x-shortnames/shortnames.go:8:2: variable name 'i' is too short for the scope of its usage (varnamelen)
+	i := 2
+	^
+3 issues:
+* varnamelen: 3

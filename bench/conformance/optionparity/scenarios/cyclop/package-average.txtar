@@ -1,0 +1,75 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity cyclop
+summary: cyclop package-average is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [cyclop]
+  settings:
+    cyclop:
+      package-average: 0.5
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-branches/branches.go --
+package branches
+
+func Big(a, b, c, d int) int {
+	if a > 0 {
+		a++
+	}
+	if b > 0 {
+		b++
+	}
+	if c > 0 {
+		c++
+	}
+	if d > 0 {
+		d++
+	}
+	for i := 0; i < a; i++ {
+		b += i
+	}
+	switch c {
+	case 1:
+		d++
+	case 2:
+		d--
+	}
+	if a > 1 && b > 1 {
+		return 1
+	}
+	return a + b + c + d
+}
+
+func Small(a int) int {
+	if a > 0 {
+		return 1
+	}
+	return 0
+}
+-- @recorded --
+exit: 1
+x-branches/branches.go:1:1: the average complexity for the package branches is 6.000000, max is 0.500000 (cyclop)
+package branches
+^
+1 issues:
+* cyclop: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [cyclop]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

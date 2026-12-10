@@ -1,0 +1,19 @@
+Header names that are not canonical, some of them a default exclusion.
+-- headers/headers.go --
+package headers
+
+import "net/http"
+
+func F(h http.Header) {
+	_ = h.Get("Test-HEader")
+	h.Set("XXX-XXX", "1")
+	_ = h.Get("WWW-Authenticate")
+	_ = h.Get("Sec-GPC")
+	_ = h.Get("DNT")
+	_ = h.Get("X-CSRF-Token")
+	_ = h.Get("ETag")
+	_ = h.Get("TE")
+	_ = h.Get("Sec-WebSocket-Accept")
+	h.Add("X-XSS-Protection", "0")
+	h.Del("x-request-id")
+}

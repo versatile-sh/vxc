@@ -15,3 +15,20 @@ func g() error { return nil }
 func F() error {
 	return g()
 }
+-- unwrapped/unwrapped.go --
+package unwrapped
+
+import (
+	"encoding/json"
+	"os"
+)
+
+func Marshal() error {
+	_, err := json.Marshal(1)
+	return err
+}
+
+func Open() error {
+	_, err := os.Open("a")
+	return err
+}

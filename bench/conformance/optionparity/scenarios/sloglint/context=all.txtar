@@ -18,18 +18,18 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- x-capital/capital.go --
-package capital
+-- x-noctx/noctx.go --
+package noctx
 
 import "log/slog"
 
 func F() {
-	slog.Info("Msg")
+	slog.Info("msg")
 }
 -- @recorded --
 exit: 1
-x-capital/capital.go:6:7: InfoContext should be used instead (sloglint)
-	slog.Info("Msg")
+x-noctx/noctx.go:6:7: InfoContext should be used instead (sloglint)
+	slog.Info("msg")
 	     ^
 1 issues:
 * sloglint: 1

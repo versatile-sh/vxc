@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity whitespace
+summary: whitespace multi-func is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [whitespace]
+  settings:
+    whitespace:
+      multi-func: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-multi/multi.go --
+package multi
+
+func F(
+	a int,
+	b int,
+) int {
+	return a + b
+}
+
+func G(a, b int) int {
+	if a > 0 &&
+		b > 0 {
+		return 1
+	}
+	return 0
+}
+-- @recorded --
+exit: 1
+x-multi/multi.go:6:8: multi-line statement should be followed by a newline (whitespace)
+) int {
+       ^
+1 issues:
+* whitespace: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [whitespace]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

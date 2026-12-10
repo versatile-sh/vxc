@@ -1,0 +1,66 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity tagliatelle
+summary: tagliatelle case.overrides[].extended-rules.*.case=upper is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          overrides:
+              - extended-rules:
+                  json:
+                      case: upper
+                pkg: x-fieldnames
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-fieldnames/fieldnames.go --
+package fieldnames
+
+type Unnamed struct {
+	HTTPServer string `json:",omitempty"`
+	Some_Field string `yaml:",omitempty"`
+	MixedCase  string `toml:",omitempty"`
+	DBName     string `db:",omitempty"`
+}
+-- @recorded --
+exit: 1
+x-fieldnames/fieldnames.go:4:20: json(upper): got 'HTTPServer' want 'HTTPSERVER' (tagliatelle)
+	HTTPServer string `json:",omitempty"`
+	                  ^
+x-fieldnames/fieldnames.go:5:20: yaml(camel): got 'Some_Field' want 'someField' (tagliatelle)
+	Some_Field string `yaml:",omitempty"`
+	                  ^
+2 issues:
+* tagliatelle: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          overrides:
+              - extended-rules:
+                  json: {}
+                pkg: x-fieldnames
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-fieldnames/fieldnames.go:5:20: yaml(camel): got 'Some_Field' want 'someField' (tagliatelle)
+	Some_Field string `yaml:",omitempty"`
+	                  ^
+1 issues:
+* tagliatelle: 1

@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity goheader
+summary: goheader values.const.* is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goheader]
+  settings:
+    goheader:
+      template: MY {{title}}
+      values:
+          const:
+              title: TITLE.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _header.tmpl --
+MY TITLE.
+-- x-hdrnodot/hdrnodot.go --
+// MY TITLE
+
+package hdrnodot
+
+func F() {}
+-- @recorded --
+exit: 1
+x-hdrnodot/hdrnodot.go:1:7: Expected:TITLE., Actual: TITLE (goheader)
+// MY TITLE
+      ^
+1 issues:
+* goheader: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goheader]
+  settings:
+    goheader:
+      template: MY {{title}}
+      values:
+          const: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -85,3 +85,20 @@ func F(x any) {
 	fmt.Println()
 	fmt.Println(value, ok)
 }
+-- shortnames/shortnames.go --
+package shortnames
+
+import "fmt"
+
+func F() {
+	x := 1
+	fn := func() {}
+	i := 2
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println()
+	fmt.Println(x, i)
+	fn()
+}

@@ -35,3 +35,59 @@ func F(e E) int {
 	}
 	return 0
 }
+-- missing/missing.go --
+package missing
+
+type Direction int
+
+const (
+	North Direction = iota
+	East
+	South
+	West
+)
+
+func F(d Direction) string {
+	switch d {
+	case North:
+		return "n"
+	case East:
+		return "e"
+	case South:
+		return "s"
+	}
+	return ""
+}
+
+func WithDefault(d Direction) string {
+	switch d {
+	case North:
+		return "n"
+	default:
+		return "other"
+	}
+}
+
+func Map() map[Direction]string {
+	return map[Direction]string{North: "n"}
+}
+-- zero/zero.go --
+package zero
+
+type Level int
+
+const (
+	Zero Level = iota
+	One
+	Two
+)
+
+func F(l Level) string {
+	switch l {
+	case One:
+		return "1"
+	case Two:
+		return "2"
+	}
+	return ""
+}

@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint args-on-sep-lines is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      args-on-sep-lines: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-oneline/oneline.go --
+package oneline
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "a", 1, "b", 2)
+}
+-- @recorded --
+exit: 1
+x-oneline/oneline.go:6:27: arguments should be put on separate lines (sloglint)
+	slog.Info("msg", "a", 1, "b", 2)
+	                         ^
+1 issues:
+* sloglint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -3,8 +3,6 @@ package app
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -81,12 +79,8 @@ func (b binaries) keep(pkg string, k cache.Key, bin string, inert bool) error {
 }
 
 func mark(dir, name string, inert bool) error {
-	path := filepath.Join(dir, name+inertSuffix)
 	if !inert {
-		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
 		return nil
 	}
-	return os.WriteFile(path, nil, 0o600)
+	return os.WriteFile(filepath.Join(dir, name+inertSuffix), nil, 0o600)
 }

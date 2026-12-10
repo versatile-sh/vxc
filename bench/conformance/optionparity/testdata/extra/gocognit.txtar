@@ -1,0 +1,17 @@
+Nested control flow of cognitive complexity above five.
+-- nested/nested.go --
+package nested
+
+func F(a, b []int) int {
+	n := 0
+	for _, x := range a {
+		if x > 0 {
+			for _, y := range b {
+				if y > x {
+					n++
+				}
+			}
+		}
+	}
+	return n
+}

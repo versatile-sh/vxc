@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity exhaustruct_v5
+summary: exhaustruct_v5 enforce-patterns[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustruct_v5]
+  settings:
+    exhaustruct_v5:
+      enforce-patterns:
+          - .*\.ExhaustructCustom
+      explicit-mode: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-custom/custom.go --
+package custom
+
+type ExhaustructCustom struct{ A, B int }
+
+type ExhaustructCustom12 struct{ A, B int }
+
+type Plain struct{ A, B int }
+
+func F() (ExhaustructCustom, ExhaustructCustom12, Plain) {
+	return ExhaustructCustom{A: 1}, ExhaustructCustom12{A: 1}, Plain{A: 1}
+}
+-- @recorded --
+exit: 1
+x-custom/custom.go:10:9: custom.ExhaustructCustom is missing field B (exhaustruct_v5)
+	return ExhaustructCustom{A: 1}, ExhaustructCustom12{A: 1}, Plain{A: 1}
+	       ^
+1 issues:
+* exhaustruct_v5: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustruct_v5]
+  settings:
+    exhaustruct_v5:
+      explicit-mode: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

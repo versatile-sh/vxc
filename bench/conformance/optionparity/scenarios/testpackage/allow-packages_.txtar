@@ -1,0 +1,49 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity testpackage
+summary: testpackage allow-packages[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [testpackage]
+  settings:
+    testpackage:
+      allow-packages:
+          - testpackage
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-testpackage/testpackage.go --
+package testpackage
+
+func F() int { return 1 }
+-- x-testpackage/testpackage_test.go --
+package testpackage
+
+import "testing"
+
+func TestF(t *testing.T) { _ = F() }
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [testpackage]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-testpackage/testpackage_test.go:1:9: package should be `testpackage_test` instead of `testpackage` (testpackage)
+package testpackage
+        ^
+1 issues:
+* testpackage: 1

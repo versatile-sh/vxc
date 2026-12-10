@@ -18,21 +18,17 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- x-scope/scope.go --
-package scope
+-- x-noctx/noctx.go --
+package noctx
 
-import (
-	"context"
-	"log/slog"
-)
+import "log/slog"
 
-func F(ctx context.Context) {
+func F() {
 	slog.Info("msg")
-	_ = ctx
 }
 -- @recorded --
 exit: 1
-x-scope/scope.go:9:12: message should be capitalized (sloglint)
+x-noctx/noctx.go:6:12: message should be capitalized (sloglint)
 	slog.Info("msg")
 	          ^
 1 issues:

@@ -44,3 +44,123 @@ import "example.com/m/x-log"
 func F() {
 	log.Info("Msg", "k", 1)
 }
+-- noctx/noctx.go --
+package noctx
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg")
+}
+-- globals/globals.go --
+package globals
+
+import (
+	"log/slog"
+	"os"
+)
+
+var logger = slog.New(slog.NewTextHandler(os.Stdout, nil))
+
+func F() {
+	logger.Info("msg")
+	slog.Default().Info("msg")
+}
+-- kvs/kvs.go --
+package kvs
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "k", 1)
+}
+-- attrs/attrs.go --
+package attrs
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", slog.Int("k", 1))
+}
+-- mixed/mixed.go --
+package mixed
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "k", 1, slog.Int("j", 2))
+}
+-- rawkeys/rawkeys.go --
+package rawkeys
+
+import "log/slog"
+
+const key = "k"
+
+func F() {
+	slog.Info("msg", "raw", 1)
+	slog.Info("msg", key, 1)
+}
+-- snake/snake.go --
+package snake
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "user_id", 1)
+}
+-- camel/camel.go --
+package camel
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "userId", 1)
+}
+-- kebab/kebab.go --
+package kebab
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "user-id", 1)
+}
+-- pascal/pascal.go --
+package pascal
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "UserId", 1)
+}
+-- oneline/oneline.go --
+package oneline
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "a", 1, "b", 2)
+}
+-- dynamic/dynamic.go --
+package dynamic
+
+import (
+	"fmt"
+	"log/slog"
+)
+
+func F(msg string) {
+	slog.Info(msg)
+	slog.Info(fmt.Sprintf("n=%d", 1))
+}
+-- keys/keys.go --
+package keys
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "foo", 1)
+	slog.Info("msg", "bar", 1)
+	slog.Info("msg", "baz", 1)
+	slog.Info("msg", "qux", 1)
+}

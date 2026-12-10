@@ -1,0 +1,78 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity exhaustruct_v5
+summary: exhaustruct_v5 ignore-patterns[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustruct_v5]
+  settings:
+    exhaustruct_v5:
+      ignore-patterns:
+          - .*
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-empty/empty.go --
+package empty
+
+type T struct{ A int }
+
+type U struct{ B int }
+
+func R() T { return T{} }
+
+func D() int {
+	var t = T{}
+	return t.A
+}
+
+func S() int {
+	t := T{}
+	return t.A
+}
+
+func B() { _ = T{} }
+
+func P() U { return U{} }
+
+func L() []T { return []T{{}} }
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustruct_v5]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-empty/empty.go:7:21: empty.T is missing field A (exhaustruct_v5)
+func R() T { return T{} }
+                    ^
+x-empty/empty.go:10:10: empty.T is missing field A (exhaustruct_v5)
+	var t = T{}
+	        ^
+x-empty/empty.go:15:7: empty.T is missing field A (exhaustruct_v5)
+	t := T{}
+	     ^
+x-empty/empty.go:19:16: empty.T is missing field A (exhaustruct_v5)
+func B() { _ = T{} }
+               ^
+x-empty/empty.go:21:21: empty.U is missing field B (exhaustruct_v5)
+func P() U { return U{} }
+                    ^
+x-empty/empty.go:23:27: empty.T is missing field A (exhaustruct_v5)
+func L() []T { return []T{{}} }
+                          ^
+6 issues:
+* exhaustruct_v5: 6

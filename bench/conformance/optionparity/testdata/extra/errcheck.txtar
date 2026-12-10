@@ -1,0 +1,27 @@
+Calls whose error is dropped in each way errcheck tells apart.
+-- dropped/dropped.go --
+package dropped
+
+import (
+	"bytes"
+	"fmt"
+	"io/ioutil"
+	"os"
+	"strings"
+)
+
+func F(v any) {
+	os.Remove("a")
+	_ = os.Remove("b")
+	ioutil.ReadFile("c")
+	ioutil.ReadDir("d")
+	_, _ = os.Open("e")
+	fmt.Println("f")
+	var b bytes.Buffer
+	b.Write(nil)
+	var sb strings.Builder
+	sb.WriteString("g")
+	s := v.(string)
+	_ = s
+	_ = v.(int)
+}

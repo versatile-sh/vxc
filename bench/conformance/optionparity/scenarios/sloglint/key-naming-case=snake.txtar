@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint key-naming-case=snake is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      key-naming-case: snake
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-camel/camel.go --
+package camel
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "userId", 1)
+}
+-- @recorded --
+exit: 1
+x-camel/camel.go:6:19: keys should be written in snake_case (sloglint)
+	slog.Info("msg", "userId", 1)
+	                 ^
+1 issues:
+* sloglint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

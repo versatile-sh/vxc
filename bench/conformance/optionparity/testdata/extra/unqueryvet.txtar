@@ -326,3 +326,21 @@ import "github.com/go-jet/jet/v2/postgres"
 func F(t postgres.Table) postgres.Projection {
 	return t.AllColumns()
 }
+-- star/a.go --
+package star
+
+import "database/sql"
+
+func F(db *sql.DB) {
+	db.Query("SELECT * FROM users")
+}
+-- sb2/a.go --
+package sb2
+
+import "strings"
+
+func F() string {
+	var b strings.Builder
+	b.WriteString("SELECT * FROM users WHERE id = 1")
+	return b.String()
+}

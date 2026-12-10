@@ -18,22 +18,17 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- x-importsingle/a.go --
-package importsingle
+-- x-importsplit/importsplit.go --
+package importsplit
 
-import (
-	"fmt"
-)
+import "fmt"
+import "os"
 
-import (
-	"os"
-)
-
-var _ = fmt.Sprint(os.Args)
+func F() { fmt.Println(os.Args) }
 -- @recorded --
 exit: 1
-x-importsingle/a.go:7:1: should only use a single 'import' declaration, 2 found (grouper)
-import (
+x-importsplit/importsplit.go:4:1: should only use a single 'import' declaration, 2 found (grouper)
+import "os"
 ^
 1 issues:
 * grouper: 1

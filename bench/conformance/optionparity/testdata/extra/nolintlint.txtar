@@ -700,3 +700,8 @@ package n
 func A() int {
 	return 1 //nolint:zerologlint
 }
+-- selfnolint/selfnolint.go --
+package selfnolint
+
+//nolint:nolintlint
+func F() {}

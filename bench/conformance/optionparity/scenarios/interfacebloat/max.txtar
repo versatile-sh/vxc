@@ -1,0 +1,48 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity interfacebloat
+summary: interfacebloat max is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [interfacebloat]
+  settings:
+    interfacebloat:
+      max: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-bloat/bloat.go --
+package bloat
+
+type I interface {
+	A()
+	B()
+	C()
+	D()
+	E()
+}
+-- @recorded --
+exit: 1
+x-bloat/bloat.go:3:8: the interface has more than 1 methods: 5 (interfacebloat)
+type I interface {
+       ^
+1 issues:
+* interfacebloat: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [interfacebloat]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity depguard
+summary: depguard rules.*.files[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+          main:
+              deny:
+                  - desc: nope
+                    pkg: log
+              files:
+                  - $test
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-ignored/skip_ignore_file_rules.go --
+package ignored
+
+import "log"
+
+func F() { log.Println("c") }
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+          main:
+              deny:
+                  - desc: nope
+                    pkg: log
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-ignored/skip_ignore_file_rules.go:3:8: import 'log' is not allowed from list 'main': nope (depguard)
+import "log"
+       ^
+1 issues:
+* depguard: 1

@@ -1,0 +1,76 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity depguard
+summary: depguard rules.*.allow[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+          main:
+              allow:
+                  - log
+              deny:
+                  - desc: nope
+                    pkg: log
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-modes/modes.go --
+package modes
+
+import (
+	"compress/gzip"
+	"fmt"
+	"log"
+)
+
+var _ = gzip.BestSpeed
+
+func F() {
+	fmt.Println("a")
+	log.Println("b")
+}
+-- @recorded --
+exit: 1
+x-modes/modes.go:4:2: import 'compress/gzip' is not allowed from list 'main' (depguard)
+	"compress/gzip"
+	^
+x-modes/modes.go:5:2: import 'fmt' is not allowed from list 'main' (depguard)
+	"fmt"
+	^
+x-modes/modes.go:6:2: import 'log' is not allowed from list 'main': nope (depguard)
+	"log"
+	^
+3 issues:
+* depguard: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+          main:
+              deny:
+                  - desc: nope
+                    pkg: log
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-modes/modes.go:6:2: import 'log' is not allowed from list 'main': nope (depguard)
+	"log"
+	^
+1 issues:
+* depguard: 1

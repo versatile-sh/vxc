@@ -1,0 +1,14 @@
+A response body that is closed but never read.
+-- unread/unread.go --
+package unread
+
+import "net/http"
+
+func F(url string) error {
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	return nil
+}

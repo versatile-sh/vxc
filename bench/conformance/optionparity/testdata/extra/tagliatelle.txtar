@@ -1,0 +1,65 @@
+Structs whose tags are in no one naming case, one per tag kind, and fields that take their tag from the field name.
+-- tags/tags.go --
+package tags
+
+type Odd struct {
+	JSONField   string `json:"Some_odd-Name"`
+	YAMLField   string `yaml:"Some_odd-Name"`
+	XMLField    string `xml:"Some_odd-Name"`
+	TOMLField   string `toml:"Some_odd-Name"`
+	BSONField   string `bson:"Some_odd-Name"`
+	AvroField   string `avro:"Some_odd-Name"`
+	MapField    string `mapstructure:"Some_odd-Name"`
+	HeaderField string `header:"Some_odd-Name"`
+	EnvconfigF  string `envconfig:"Some_odd-Name"`
+	EnvField    string `env:"Some_odd-Name"`
+	DBField     string `db:"Some_odd-Name"`
+}
+-- fieldnames/fieldnames.go --
+package fieldnames
+
+type Unnamed struct {
+	HTTPServer string `json:",omitempty"`
+	Some_Field string `yaml:",omitempty"`
+	MixedCase  string `toml:",omitempty"`
+	DBName     string `db:",omitempty"`
+}
+-- ignored/ignored.go --
+package ignored
+
+type Item struct {
+	Name string `json:"Wrong_Name"`
+	ID   string `json:"Wrong_ID"`
+}
+
+type CommonServiceFooItem struct {
+	Value string `json:"Wrong_Value"`
+}
+-- initialisms/initialisms.go --
+package initialisms
+
+type Words struct {
+	UserID    string `json:"user_id"`
+	UserId    string `json:"userId"`
+	TargetURL string `json:"target_url"`
+	TargetUrl string `json:"targetUrl"`
+	LHSValue  string `json:"lhs_value"`
+	RHSValue  string `json:"rhsValue"`
+	AWSKey    string `json:"aws_key"`
+	AwsKey    string `json:"awsKey"`
+	IDList    string `json:"id_list"`
+	APIToken  string `json:"api_token"`
+	HTTPCode  string `json:"httpCode"`
+}
+-- overrides/overrides.go --
+package overrides
+
+type Refs struct {
+	LHSRef    string `json:"lhs_ref"`
+	RHSRef    string `json:"rhs_ref"`
+	AWSRegion string `json:"aws_region"`
+	IDRef     string `json:"id_ref"`
+	URLPath   string `json:"url_path"`
+	LHS       string `json:"lhs"`
+	AWS       string `json:"aws"`
+}

@@ -1,0 +1,47 @@
+Test, benchmark, fuzz and testing.TB helpers that break each rule: no Helper call first, the testing value not first, and
+the testing value named otherwise.
+-- helpers/helpers_test.go --
+package helpers
+
+import "testing"
+
+func noHelperT(t *testing.T) { t.Log("x") }
+
+func lateHelperT(t *testing.T) {
+	t.Log("x")
+	t.Helper()
+}
+
+func notFirstT(n int, t *testing.T) {
+	t.Helper()
+	_ = n
+}
+
+func misnamedT(tt *testing.T) { tt.Helper() }
+
+func noHelperB(b *testing.B) { b.Log("x") }
+
+func notFirstB(n int, b *testing.B) {
+	b.Helper()
+	_ = n
+}
+
+func misnamedB(bb *testing.B) { bb.Helper() }
+
+func noHelperF(f *testing.F) { f.Log("x") }
+
+func notFirstF(n int, f *testing.F) {
+	f.Helper()
+	_ = n
+}
+
+func misnamedF(ff *testing.F) { ff.Helper() }
+
+func noHelperTB(tb testing.TB) { tb.Log("x") }
+
+func notFirstTB(n int, tb testing.TB) {
+	tb.Helper()
+	_ = n
+}
+
+func misnamedTB(t testing.TB) { t.Helper() }

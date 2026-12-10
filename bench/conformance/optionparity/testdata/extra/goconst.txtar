@@ -70,3 +70,25 @@ func A() (string, string, string) {
 	c := "PRE_VALUE"
 	return a, b, c
 }
+-- repeated/repeated.go --
+package repeated
+
+func A() (string, string, string, string, string, string) {
+	a := "needconst"
+	b := "needconst"
+	c := "needconst"
+	d := "alreadyconst"
+	e := "alreadyconst"
+	f := "alreadyconst"
+	return a, b, c, d, e, f
+}
+-- dupconst/dupconst.go --
+package dupconst
+
+const First = "dupvalue"
+
+const Second = "dupvalue"
+
+func A() (string, string, string) {
+	return First, Second, "dupvalue"
+}

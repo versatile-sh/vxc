@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=append is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      disable:
+          - append
+      enable:
+          - append
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-appends/a.go --
+package appends
+
+func F(s []int) []int {
+	y := 1
+	s = append(s, 2)
+	return append(s, y)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - append
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-appends/a.go:5:2: missing whitespace above this line (no shared variables above append) (wsl_v5)
+	s = append(s, 2)
+	^
+1 issues:
+* wsl_v5: 1

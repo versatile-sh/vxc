@@ -1,0 +1,11 @@
+A test file in the package it tests.
+-- testpackage/testpackage.go --
+package testpackage
+
+func F() int { return 1 }
+-- testpackage/testpackage_test.go --
+package testpackage
+
+import "testing"
+
+func TestF(t *testing.T) { _ = F() }

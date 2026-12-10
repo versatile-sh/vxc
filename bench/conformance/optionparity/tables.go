@@ -1,9 +1,17 @@
 package optionparity
 
+var tagNames = []string{"json", "yaml", "xml", "toml", "bson", "avro", "mapstructure", "header", "envconfig", "env", "db"}
+
+func pairDisabled(check string) [2]map[string]any {
+	return [2]map[string]any{
+		{"default": "none", "enable": []any{check}},
+		{"default": "none", "enable": []any{check}, "disable": []any{check}},
+	}
+}
+
 // Probes are the probe tables of the linters the recorder covers: every linter of the inventory that has settings.
 var Probes = map[string]Table{
 	"wrapcheck": {
-		Upstream: "wrapcheck",
 		Values: map[string][]any{
 			"extra-ignore-sigs[]":        {".Marshal(", ".Open("},
 			"ignore-sigs[]":              {".Marshal(", ".Open("},
@@ -13,9 +21,7 @@ var Probes = map[string]Table{
 		},
 	},
 	"wsl_v5": {
-		Upstream: "wsl",
-		Match:    "v5",
-		Repo:     []string{"lint/typed/native/wslv5/testdata/src"},
+		Repo: []string{"lint/typed/native/wslv5/testdata/src"},
 		Context: map[string]map[string]any{
 			"enable":  {"default": "none"},
 			"disable": {"default": "all"},
@@ -24,6 +30,10 @@ var Probes = map[string]Table{
 			"enable[]=assign-exclusive": {{"default": "none", "enable": []any{"assign"}}, {"default": "none", "enable": []any{"assign", "assign-exclusive"}}},
 			"enable[]=assign-expr":      {{"default": "none", "enable": []any{"assign"}}, {"default": "none", "enable": []any{"assign", "assign-expr"}}},
 			"enable[]=cuddle-group":     {{"default": "none", "enable": []any{"if"}}, {"default": "none", "enable": []any{"if", "cuddle-group"}}},
+			"disable[]=after-go":        pairDisabled("after-go"),
+			"disable[]=append":          pairDisabled("append"),
+			"disable[]=decl":            pairDisabled("decl"),
+			"disable[]=expr":            pairDisabled("expr"),
 		},
 		Values: map[string][]any{
 			"branch-max-lines":      {1, 3, 5, 10},
@@ -32,8 +42,6 @@ var Probes = map[string]Table{
 		},
 	},
 	"exhaustruct_v5": {
-		Upstream: "exhaustruct",
-		Match:    "v5",
 		With: map[string]map[string]any{
 			"enforce-patterns[]": {"explicit-mode": true},
 		},
@@ -45,7 +53,6 @@ var Probes = map[string]Table{
 		},
 	},
 	"musttag": {
-		Upstream: "musttag",
 		Required: map[string]map[string]any{
 			"functions[]": {"name": "example.com/m/x-enc.Encode", "tag": "enc", "arg-pos": 1},
 		},
@@ -62,16 +69,17 @@ var Probes = map[string]Table{
 		},
 	},
 	"gofumpt": {
-		Upstream: "gofumpt",
 		Values: map[string][]any{
 			"module-path": {"encoding", "example.com/m", "github.com/golangci/golangci-lint"},
 		},
 	},
 	"gci": {
-		Upstream: "gci",
 		With: map[string]map[string]any{
 			"custom-order": {"sections": []any{"standard", "prefix(example.com/m/x-orders/b)", "default"}},
 			"no-lex-order": {"sections": []any{"standard", "prefix(example.com/m/x-orders/b)", "prefix(example.com/m/x-orders/a)"}},
+		},
+		Pairs: map[string][2]map[string]any{
+			"sections[]=standard": {{"sections": []any{"standard", "default"}}, {"sections": []any{"default", "standard"}}},
 		},
 		Values: map[string][]any{
 			"sections[]": {"prefix(example.com/m)", "prefix(github.com)", "prefix(golang.org)"},
@@ -89,7 +97,6 @@ var Probes = map[string]Table{
 		},
 	},
 	"gofmt": {
-		Upstream: "gofmt",
 		Required: map[string]map[string]any{
 			"rewrite-rules[]": {"pattern": "interface{}", "replacement": "any"},
 		},
@@ -99,7 +106,6 @@ var Probes = map[string]Table{
 		},
 	},
 	"exhaustive": {
-		Upstream: "exhaustive",
 		Values: map[string][]any{
 			"check[]":             {"map", "switch"},
 			"ignore-enum-members": {"West$", "Zero$", "."},
@@ -110,7 +116,6 @@ var Probes = map[string]Table{
 		},
 	},
 	"goconst": {
-		Upstream: "goconst",
 		With: map[string]map[string]any{
 			"ignore-functions[]": {"ignore-calls": false},
 			"min":                {"numbers": true},
@@ -136,20 +141,18 @@ var Probes = map[string]Table{
 		},
 	},
 	"golines": {
-		Upstream: "golines",
 		Values: map[string][]any{
 			"max-len": {40, 80},
 			"tab-len": {1, 8},
 		},
 	},
-	"grouper": {Upstream: "grouper"},
+	"grouper": {},
 	"loggercheck": {
 		Values: map[string][]any{
 			"rules[]": {"(*example.com/m/x-custom.Logger).Debugw", "example.com/m/x-custom.Printw"},
 		},
 	},
 	"misspell": {
-		Upstream: "misspell",
 		Required: map[string]map[string]any{
 			"extra-words[]": {"typo": "iff", "correction": "if"},
 		},
@@ -163,11 +166,9 @@ var Probes = map[string]Table{
 		},
 	},
 	"modernize": {
-		Upstream: "modernize",
-		Repo:     []string{"lint/typed/native/testdata/upstream/modernize/go1.27"},
+		Repo: []string{"lint/typed/native/testdata/upstream/modernize/go1.27"},
 	},
 	"nolintlint": {
-		Upstream: "nolintlint",
 		With: map[string]map[string]any{
 			"allow-no-explanation[]": {"require-explanation": true},
 			"require-specific":       {"allow-unused": true},
@@ -177,12 +178,12 @@ var Probes = map[string]Table{
 			"allow-unused":           {true},
 		},
 	},
-	"nonamedreturns": {Upstream: "nonamedreturns"},
+	"nonamedreturns": {},
 	"promlinter": {
-		Upstream: "promlinter",
-		Values:   map[string][]any{"strict": {true}},
+		Values: map[string][]any{"strict": {true}},
 	},
 	"protogetter": {
+		Generated: map[string]string{"skip-any-generated": "disable"},
 		Cases: map[string]Case{
 			"skip-any-generated-with-generated-disabled": {Unit: "anygen", Needs: []string{"pb"}, Settings: map[string]any{"skip-any-generated": true}, Extra: Extra{Generated: "disable"}},
 		},
@@ -192,7 +193,6 @@ var Probes = map[string]Table{
 		},
 	},
 	"sloglint": {
-		Upstream: "sloglint",
 		Required: map[string]map[string]any{
 			"custom-funcs[]": {"name": "example.com/m/x-log.Info", "msg-pos": 0, "args-pos": 1},
 		},
@@ -227,12 +227,15 @@ var Probes = map[string]Table{
 		},
 	},
 	"testifylint": {
-		Upstream: "testifylint",
 		Context: map[string]map[string]any{
 			"enable":  {"disable-all": true},
 			"disable": {"enable-all": true},
 		},
 		Pairs: map[string][2]map[string]any{
+			"formatter.require-f-funcs": {
+				{"disable-all": true, "enable": []any{"formatter"}},
+				{"disable-all": true, "enable": []any{"formatter"}, "formatter": map[string]any{"require-f-funcs": true}},
+			},
 			"formatter.require-string-msg": {
 				{"disable-all": true, "enable": []any{"formatter"}},
 				{"disable-all": true, "enable": []any{"formatter"}, "formatter": map[string]any{"require-string-msg": true}},
@@ -243,9 +246,8 @@ var Probes = map[string]Table{
 			"require-error.fn-pattern": {"^NoError$", "^Error", "Is$"},
 		},
 	},
-	"unparam": {Upstream: "unparam"},
+	"unparam": {},
 	"unqueryvet": {
-		Upstream: "unqueryvet",
 		Enable: map[string][]string{
 			"check-sql-builders": {"errcheck"},
 			"sql-builders":       {"errcheck"},
@@ -254,26 +256,29 @@ var Probes = map[string]Table{
 			"sql-builders-in-syntax-mode": {Unit: "squirrel", Needs: []string{"gorm", "sqlx", "pgx", "bun", "sqlboiler", "ent", "jet"}, Settings: map[string]any{"check-sql-builders": true}},
 		},
 		Required: map[string]map[string]any{
-			"custom-rules[]": {"id": "no-delete", "pattern": "DELETE FROM", "action": "report"},
+			"custom-rules[]": {"id": "star-rule", "pattern": "SELECT * FROM users", "action": "report", "message": "custom message"},
+		},
+		Pairs: map[string][2]map[string]any{
+			"custom-rules[].patterns[]": {
+				{"custom-rules": []any{map[string]any{"id": "star-rule", "pattern": "DELETE FROM", "action": "report", "message": "custom message"}}},
+				{"custom-rules": []any{map[string]any{"id": "star-rule", "pattern": "DELETE FROM", "action": "report", "message": "custom message", "patterns": []any{"SELECT * FROM users"}}}},
+			},
 		},
 		Values: map[string][]any{
-			"allow[]":                   {"SELECT \\* FROM", "SELECT *"},
-			"allowed-patterns[]":        {"SELECT \\* FROM", ".*"},
-			"custom-rules[].action":     {"report", "allow"},
-			"custom-rules[].id":         {"no-delete"},
-			"custom-rules[].message":    {"do not delete"},
-			"custom-rules[].pattern":    {"DELETE FROM", "UPDATE"},
-			"custom-rules[].patterns[]": {"DELETE FROM"},
-			"custom-rules[].when":       {"true"},
-			"ignored-functions[]":       {"fmt.Sprintf", `d\.Query`},
+			"allow[]":                {"SELECT \\* FROM", "SELECT *"},
+			"allowed-patterns[]":     {"SELECT \\* FROM", ".*"},
+			"custom-rules[].action":  {"allow", "ignore"},
+			"custom-rules[].id":      {"other-rule"},
+			"custom-rules[].message": {"another message"},
+			"custom-rules[].pattern": {"DELETE FROM"},
+			"custom-rules[].when":    {"isTest", "true"},
+			"ignored-functions[]":    {"fmt.Sprintf", `d\.Query`},
 		},
 	},
 	"unused": {
-		Upstream: "unused",
-		With:     map[string]map[string]any{"post-statements-are-reads": {"field-writes-are-uses": false}},
+		With: map[string]map[string]any{"post-statements-are-reads": {"field-writes-are-uses": false}},
 	},
 	"varnamelen": {
-		Upstream: "varnamelen",
 		Values: map[string][]any{
 			"ignore-decls[]":  {"ok bool", "i int", "t *testing.T"},
 			"ignore-names[]":  {"fn", "i", "x"},
@@ -281,4 +286,128 @@ var Probes = map[string]Table{
 			"min-name-length": {1, 2, 5},
 		},
 	},
+	"tagliatelle": {
+		Keys: map[string][]string{
+			"case.rules.*":          tagNames,
+			"case.extended-rules.*": tagNames,
+			"case.extended-rules.*.initialism-overrides.*":             {"LHS", "RHS", "AWS", "ID", "URL"},
+			"case.overrides[].rules.*":                                 tagNames,
+			"case.overrides[].extended-rules.*":                        tagNames,
+			"case.overrides[].extended-rules.*.initialism-overrides.*": {"LHS", "RHS", "AWS", "ID", "URL"},
+		},
+		Required: map[string]map[string]any{
+			"case.extended-rules.*":             {"case": "camel"},
+			"case.overrides[]":                  {"pkg": "$pkg"},
+			"case.overrides[].extended-rules.*": {"case": "camel"},
+		},
+		With: map[string]map[string]any{
+			"case.extended-rules.*.initialism-overrides.*":             {"extra-initialisms": true},
+			"case.overrides[].extended-rules.*.initialism-overrides.*": {"extra-initialisms": true},
+			"case.overrides[].pkg":                                     {"ignore": true},
+		},
+		Values: map[string][]any{
+			"case.ignored-fields[]":             {"CommonServiceFooItem", "Name", "ID"},
+			"case.overrides[].ignored-fields[]": {"CommonServiceFooItem", "Name", "ID"},
+			"case.overrides[].pkg":              {"$pkg"},
+		},
+	},
+	"goimports": {
+		Values: map[string][]any{
+			"local-prefixes[]": {"example.com/m", "github.com/golangci/golangci-lint", "golang.org"},
+		},
+	},
+	"bodyclose": {},
+	"canonicalheader": {
+		Values: map[string][]any{
+			"exclusions[]": {"XXX-XXX", "Test-HEader", "WWW-Authenticate"},
+		},
+	},
+	"cyclop": {
+		Values: map[string][]any{
+			"max-complexity":  {1, 5, 15},
+			"package-average": {0.5, 1, 3},
+		},
+	},
+	"depguard": {
+		Keys: map[string][]string{"rules.*": {"main"}},
+		Required: map[string]map[string]any{
+			"rules.*.deny[]": {"pkg": "log", "desc": "nope"},
+		},
+		With: map[string]map[string]any{
+			"rules.*.files[]":   {"deny": []any{map[string]any{"pkg": "log", "desc": "nope"}}},
+			"rules.*.allow[]":   {"deny": []any{map[string]any{"pkg": "log", "desc": "nope"}}},
+			"rules.*.list-mode": {"allow": []any{"compress/gzip"}, "deny": []any{map[string]any{"pkg": "compress", "desc": "nope"}}},
+		},
+		Values: map[string][]any{
+			"rules.*.allow[]":     {"$gostd", "log", "compress"},
+			"rules.*.deny[].pkg":  {"log", "compress", "fmt"},
+			"rules.*.deny[].desc": {"nope", "don't use it"},
+			"rules.*.files[]":     {"$test", "!$test", "!**/*_ignore_file_rules.go", "$all"},
+		},
+	},
+	"dogsled": {
+		Values: map[string][]any{"max-blank-identifiers": {1, 3}},
+	},
+	"errcheck": {
+		Values: map[string][]any{
+			"exclude-functions[]": {"io/ioutil.ReadFile", "io/ioutil.ReadDir", "fmt.Println", "os.Remove"},
+		},
+	},
+	"funlen": {
+		Values: map[string][]any{
+			"lines":      {5, 10, 20},
+			"statements": {3, 5, 10},
+		},
+	},
+	"gocognit": {
+		Values: map[string][]any{"min-complexity": {1, 2, 5}},
+	},
+	"goheader": {
+		Keys: map[string][]string{
+			"values.const.*":  {"title"},
+			"values.regexp.*": {"title"},
+		},
+		Context: map[string]map[string]any{
+			"values": {"template": "MY {{title}}"},
+		},
+		Values: map[string][]any{
+			"template":        {"MY TITLE.", "MY {{title}}"},
+			"template-path":   {"_header.tmpl", "${base-path}/_header.tmpl"},
+			"values.const.*":  {"TITLE."},
+			"values.regexp.*": {`TITLE\.`, "T.*"},
+		},
+	},
+	"gosmopolitan": {
+		Values: map[string][]any{
+			"escape-hatches[]":    {"fmt.Println", "example.com/m/x-hatch.Tr"},
+			"watch-for-scripts[]": {"Hiragana", "Latin", "Katakana", "Han"},
+		},
+	},
+	"lll": {
+		Values: map[string][]any{
+			"line-length": {40, 60, 80},
+			"tab-width":   {4, 8},
+		},
+	},
+	"maintidx": {
+		Values: map[string][]any{"under": {50, 100}},
+	},
+	"makezero": {},
+	"nlreturn": {
+		Values: map[string][]any{"block-size": {2, 3}},
+	},
+	"rowserrcheck": {
+		Values: map[string][]any{"packages[]": {"example.com/m/x-sqlx"}},
+	},
+	"testpackage": {
+		Values: map[string][]any{
+			"allow-packages[]": {"main", "testdata", "testpackage"},
+			"skip-regexp":      {"testpackage_test.go", "_test.go"},
+		},
+	},
+	"unconvert":      {},
+	"usetesting":     {},
+	"whitespace":     {},
+	"interfacebloat": {Values: map[string][]any{"max": {1, 3}}},
+	"thelper":        {},
 }

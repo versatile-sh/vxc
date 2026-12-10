@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity usetesting
+summary: usetesting os-setenv is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+  settings:
+    usetesting:
+      os-setenv: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-setenv/setenv_test.go --
+package setenv
+
+import (
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = os.Setenv("A", "b") }
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-setenv/setenv_test.go:8:32: os.Setenv() could be replaced by t.Setenv() in TestA (usetesting)
+func TestA(t *testing.T) { _ = os.Setenv("A", "b") }
+                               ^
+1 issues:
+* usetesting: 1

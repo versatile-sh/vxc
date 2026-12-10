@@ -1,0 +1,68 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity goimports
+summary: goimports local-prefixes[] decoded as golangci-lint does: "example.com/m,github.com/golangci/golangci-lint"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [goimports]
+  settings:
+    goimports:
+      local-prefixes: example.com/m,github.com/golangci/golangci-lint
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-localmix/a/a.go --
+package a
+
+// V is a value.
+const V = 1
+-- x-localmix/localmix.go --
+package localmix
+
+import (
+	"fmt"
+
+	"example.com/m/x-localmix/a"
+	"github.com/example/lib"
+)
+
+var _ = fmt.Sprint(a.V, lib.V)
+-- @recorded --
+exit: 1
+x-localmix/localmix.go:6:1: File is not properly formatted (goimports)
+	"example.com/m/x-localmix/a"
+^
+1 issues:
+* goimports: 1
+-- @recorded/fmt/x-localmix/localmix.go --
+package localmix
+
+import (
+	"fmt"
+
+	"github.com/example/lib"
+
+	"example.com/m/x-localmix/a"
+)
+
+var _ = fmt.Sprint(a.V, lib.V)
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [goimports]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
