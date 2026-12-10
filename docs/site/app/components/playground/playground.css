@@ -19,12 +19,12 @@
   width: 15rem;
   max-width: 100%;
 }
-.pg-bar .btn svg,
-.pg-head .btn svg {
+.pg-bar button svg,
+.pg-head button svg {
   width: 1rem;
   height: 1rem;
 }
-.pg-head .btn:disabled {
+.pg-head button:disabled {
   cursor: not-allowed;
 }
 

@@ -82,6 +82,20 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
     { side: 'before', label: t.bars.before, minutes: view.beforeMinutes, share: view.beforeShare },
     { side: 'after', label: t.bars.after, minutes: view.afterMinutes, share: view.afterShare },
   ] as const;
+  const slider = (field: FieldId) => (
+    <SliderField
+      key={field}
+      label={t.fields[field]}
+      text={raw[field]}
+      spec={FIELD_SPECS[field]}
+      invalid={parseField(raw[field]) === null}
+      hint={t.invalid}
+      decrease={t.decrease(t.fields[field])}
+      increase={t.increase(t.fields[field])}
+      valueText={field === 'usdPerMinute' ? (value) => usdRate(lang, value) : undefined}
+      onChange={(text) => commit({ ...raw, [field]: text }, picked)}
+    />
+  );
   return (
     <div className="savings">
       <div className="savings-layout">
@@ -97,6 +111,9 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
                   {t.groups[id]}
                 </legend>
                 <div className="savings-fields">
+                  {fields
+                    .filter((field) => field !== 'usdPerMinute')
+                    .map((field) => slider(field))}
                   {id === 'cost' ? (
                     <div className="savings-pricing">
                       <Segmented
@@ -111,25 +128,11 @@ export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang })
                       />
                       {pricing === 'github' ? (
                         <Select label={t.pricing.runner} hideLabel value={runner} options={RUNNERS.map((r) => ({ value: r.id, short: r.short, label: r.name, detail: `${usdRate(lang, r.usd)}/min` }))} onChange={pickRunner} />
-                      ) : null}
+                      ) : (
+                        slider('usdPerMinute')
+                      )}
                     </div>
                   ) : null}
-                  {fields
-                    .filter((field) => !(field === 'usdPerMinute' && pricing === 'github'))
-                    .map((field) => (
-                    <SliderField
-                      key={field}
-                      label={t.fields[field]}
-                      text={raw[field]}
-                      spec={FIELD_SPECS[field]}
-                      invalid={parseField(raw[field]) === null}
-                      hint={t.invalid}
-                      decrease={t.decrease(t.fields[field])}
-                      increase={t.increase(t.fields[field])}
-                      valueText={field === 'usdPerMinute' ? (value) => usdRate(lang, value) : undefined}
-                      onChange={(text) => commit({ ...raw, [field]: text }, picked)}
-                    />
-                  ))}
                 </div>
                 {id === 'cost' ? (
                   <p className="savings-source">

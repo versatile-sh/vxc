@@ -1,3 +1,4 @@
+import { isToolListed } from '../../src/visibility';
 import type { Acceptance, Phase } from './acceptance-model';
 import type { RaceTab } from './race-model';
 import { type Measure, type Strip, type StripRow, type StripScenario } from './strip';
@@ -96,8 +97,8 @@ export function headlineTab(h: Headline): HeroTab | null {
   return tab ? { ...tab, note: h.sub } : null;
 }
 
-/** The tabs of the hero card, every number from the benchmark strip's own rows, the records they stand on, or vtc's published run: a tab exists only where a measure exists, so a tool being measured again has none. */
+/** The tabs of the hero card, every number from the benchmark strip's own rows, the records they stand on, or a tool's published run, for listed tools only: a tab exists only where a measure exists, so a tool being measured again has none. */
 export function buildHeroCard({ acceptance, strip, race }: { acceptance: Acceptance; strip: Strip; race: RaceTab[] }): HeroCard {
-  const headlines = HEADLINES.map(headlineTab).filter((tab): tab is HeroTab => tab !== null);
+  const headlines = HEADLINES.filter((h) => isToolListed(h.tool)).map(headlineTab).filter((tab): tab is HeroTab => tab !== null);
   return { tabs: [...acceptanceTabs(acceptance, strip), ...headlines] };
 }

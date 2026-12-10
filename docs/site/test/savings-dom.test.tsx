@@ -52,12 +52,12 @@ async function mount(lang: Lang, options: { reduced?: boolean; savings?: Savings
       Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!.call(input, value);
       input.dispatchEvent(new window.Event("input", { bubbles: true }));
     });
-  const choose = (select: HTMLSelectElement, value: string) =>
-    act(() => {
-      Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value")!.set!.call(select, value);
-      select.dispatchEvent(new window.Event("change", { bubbles: true }));
-    });
   const click = (button: Element) => act(() => (button as HTMLElement).click());
+  const pick = async (box: Element, index: number) => {
+    await click(box.querySelector('[role="combobox"]')!);
+    await click(box.querySelectorAll('[role="option"]')[index]!);
+  };
+  const custom = () => click(host.querySelector('.savings-pricing [data-value="custom"]')!);
   const fields = () => [...host.querySelectorAll<HTMLElement>(".savings-field")];
   const field = (id: (typeof LABELS)[number]) => fields()[LABELS.indexOf(id)]!;
   const number = (id: (typeof LABELS)[number]) => field(id).querySelector<HTMLInputElement>('input[type="number"]')!;
@@ -70,7 +70,7 @@ async function mount(lang: Lang, options: { reduced?: boolean; savings?: Savings
     scope.requestAnimationFrame = realFrame.request;
     scope.cancelAnimationFrame = realFrame.cancel;
   };
-  return { host, act, frame, pending: () => queue.size, set, choose, click, fields, field, number, range, text, finish, data: savings };
+  return { host, act, frame, pending: () => queue.size, set, pick, custom, click, fields, field, number, range, text, finish, data: savings };
 }
 
 const start = (savings: Savings): Team => ({ ...defaultTeam, usdPerMinute: savings.usdPerMinute });
@@ -104,11 +104,11 @@ describe("the savings calculator", () => {
     const view = await mount("en", { reduced: true });
     const step = view.data.steps.find((s) => s.options.length > 1)!;
     const other = step.options[1]!;
-    const select = view.host.querySelector<HTMLSelectElement>(`.savings-step:nth-child(${view.data.steps.filter((s) => s.options.length).indexOf(step) + 1}) select`)!;
+    const box = view.host.querySelector(`.savings-step:nth-child(${view.data.steps.filter((s) => s.options.length).indexOf(step) + 1}) .select`)!;
     const reserved = () => view.host.querySelector<HTMLElement>(".savings-hero")!.style.getPropertyValue("--hero-ch");
     const slot = reserved();
     expect(Number(slot)).toBeGreaterThanOrEqual(6);
-    await view.choose(select, other.id);
+    await view.pick(box, 1);
     expect(reserved()).toBe(slot);
     const measured = view.data.steps.filter((s) => s.options.length).map((s) => (s === step ? other.measured : s.options[0]!.measured));
     const after = expected(view.data, {}, measured);
@@ -225,6 +225,7 @@ describe("the savings calculator", () => {
       await view.set(view.range("engineers"), "300");
       expect(view.number("engineers").value).toBe("300");
       expect(view.text(".savings-hero-num")).toBe(usd("en", expected(view.data, { engineers: 300 }).projection.usd));
+      await view.custom();
       await view.set(view.range("usdPerMinute"), "0.02");
       expect(view.number("usdPerMinute").value).toBe("0.02");
       await view.finish();
@@ -242,6 +243,7 @@ describe("the savings calculator", () => {
 
     test("have the range the brief names on every field", async () => {
       const view = await mount("en", { reduced: true });
+      await view.custom();
       for (const id of LABELS) {
         const slider = view.range(id);
         expect([Number(slider.min), Number(slider.max), Number(slider.step)]).toEqual([FIELD_SPECS[id].min, FIELD_SPECS[id].max, FIELD_SPECS[id].step]);
@@ -252,6 +254,7 @@ describe("the savings calculator", () => {
     test("share one label, the one the input is tied to", async () => {
       for (const lang of ["en", "pt-br"] as const) {
         const view = await mount(lang, { reduced: true });
+        await view.custom();
         for (const id of LABELS) {
           const field = view.field(id);
           const label = field.querySelector("label")!;
@@ -266,8 +269,21 @@ describe("the savings calculator", () => {
 
     test("say the price in dollars for a screen reader", async () => {
       const view = await mount("en", { reduced: true });
+      await view.custom();
       expect(view.range("usdPerMinute").getAttribute("aria-valuetext")).toBe("$0.012");
       expect(view.range("engineers").hasAttribute("aria-valuetext")).toBe(false);
+      await view.finish();
+    });
+  });
+
+  describe("the price of a runner minute", () => {
+    test("comes from a GitHub runner by default with no price slider, and from the reader's own price on the other tab", async () => {
+      const view = await mount("en", { reduced: true });
+      expect(view.host.querySelectorAll(".savings-field")).toHaveLength(5);
+      expect(view.host.querySelector(".savings-pricing .select")).not.toBeNull();
+      await view.custom();
+      expect(view.host.querySelectorAll(".savings-field")).toHaveLength(6);
+      expect(view.host.querySelector(".savings-pricing .select")).toBeNull();
       await view.finish();
     });
   });
@@ -296,6 +312,7 @@ describe("the savings calculator", () => {
 
     test("does not crash the maths on a field that is empty at every input at once", async () => {
       const view = await mount("pt-br", { reduced: true });
+      await view.custom();
       for (const id of LABELS) await view.set(view.number(id), "");
       expect(view.host.querySelectorAll('input[aria-invalid="true"]').length).toBe(6);
       expect(view.text(".savings-hero-num")).toBe(usd("pt-br", 0));
@@ -308,6 +325,7 @@ describe("the savings calculator", () => {
   describe("the stepper", () => {
     test("moves one step with no float drift, and stops at the minimum", async () => {
       const view = await mount("en", { reduced: true });
+      await view.custom();
       const [minus, plus] = [...view.field("usdPerMinute").querySelectorAll("button")];
       await view.click(plus!);
       expect(view.number("usdPerMinute").value).toBe("0.013");
@@ -351,6 +369,7 @@ describe("the savings calculator", () => {
     test("are three fieldsets, each named by its legend, holding the fields the brief names", async () => {
       for (const lang of ["en", "pt-br"] as const) {
         const view = await mount(lang, { reduced: true });
+        await view.custom();
         const sets = [...view.host.querySelectorAll("fieldset")];
         expect(sets.map((set) => set.querySelector("legend")!.textContent)).toEqual([savingsCopy[lang].groups.team, savingsCopy[lang].groups.pipeline, savingsCopy[lang].groups.cost]);
         expect(sets.map((set) => [...set.querySelectorAll("label")].map((label) => label.textContent))).toEqual([
@@ -438,7 +457,7 @@ describe("the savings calculator", () => {
       const rows = [...view.host.querySelectorAll(".savings-step")];
       expect(rows.length).toBe(steps.length);
       for (const [i, row] of rows.entries()) {
-        expect(row.querySelector("select")!.options.length).toBe(steps[i]!.options.length);
+        expect(row.querySelectorAll('[role="option"]').length).toBe(steps[i]!.options.length);
         expect(row.querySelector(".savings-run")!.textContent).toContain("→");
         expect(row.querySelector(".savings-ids a")!.getAttribute("href")).toContain("/");
       }

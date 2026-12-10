@@ -296,9 +296,9 @@ const en: Strings = {
     why: [
       { title: 'Why sponsor', text: 'Your pipeline runs a linter and a formatter on every pull request. A sponsor keeps both maintained and measured, and keeps them open under the MIT licence.' },
       { title: 'What it funds', text: 'The maintenance of the tools, and the hardware the benchmarks run on, so that every number on this site stays a recorded run.' },
-      { title: 'How to sponsor today', text: 'There is no sponsor programme page yet. Open an issue titled "Sponsor" on GitHub and tell us what your team needs.' },
+      { title: 'How to sponsor today', text: 'Sponsor vxc on Ko-fi, once or monthly. For a logo on this page or anything your team needs, open an issue titled "Sponsor" on GitHub.' },
     ],
-    ask: 'Open an issue titled "Sponsor"',
+    ask: 'Sponsor on Ko-fi',
     wall: 'Sponsors',
     empty: 'vxc has no sponsors yet.',
     slot: 'your logo here',
@@ -574,9 +574,9 @@ const ptBr: Strings = {
     why: [
       { title: 'Por que patrocinar', text: 'O seu pipeline roda um linter e um formatador em cada pull request. Um patrocinador mantém os dois cuidados e medidos, e abertos sob a licença MIT.' },
       { title: 'O que o patrocínio paga', text: 'A manutenção das ferramentas e o hardware em que os benchmarks rodam, para que cada número deste site continue sendo uma execução registrada.' },
-      { title: 'Como patrocinar hoje', text: 'Ainda não há uma página de programa de patrocínio. Abra uma issue com o título "Sponsor" no GitHub e conte o que o seu time precisa.' },
+      { title: 'Como patrocinar hoje', text: 'Patrocine o vxc no Ko-fi, uma vez ou todo mês. Para um logo nesta página ou algo que o seu time precise, abra uma issue com o título "Sponsor" no GitHub.' },
     ],
-    ask: 'Abrir uma issue "Sponsor"',
+    ask: 'Patrocinar no Ko-fi',
     wall: 'Patrocinadores',
     empty: 'O vxc ainda não tem patrocinadores.',
     slot: 'seu logo aqui',

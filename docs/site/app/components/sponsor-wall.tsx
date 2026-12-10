@@ -1,10 +1,9 @@
 import { Band } from '@/components/band';
 import type { Lang } from '@/lib/i18n';
-import { repoUrl } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 
-/** Where a team asks to sponsor vxc while there is no sponsor programme page. */
-export const sponsorIssue = `${repoUrl}/issues/new?title=Sponsor`;
+/** Where a person or a team sponsors vxc. */
+export const sponsorUrl = 'https://ko-fi.com/versatile_sh';
 const SLOTS = 5;
 
 /** The band of sponsor logos, with an open slot in each cell that asks to become one. */
@@ -21,7 +20,7 @@ export function SponsorWall({ lang }: { lang: Lang }) {
       <ul className="cells sponsor-wall">
         {Array.from({ length: SLOTS }, (_, index) => (
           <li key={index} className="cell">
-            <a className="sponsor-slot" href={sponsorIssue} target="_blank" rel="noopener noreferrer">
+            <a className="sponsor-slot" href={sponsorUrl} target="_blank" rel="noopener noreferrer">
               <strong aria-hidden="true">?</strong>
               <span>{t.slot}</span>
               <span className="sr-only"> ({ui[lang].resources.external})</span>

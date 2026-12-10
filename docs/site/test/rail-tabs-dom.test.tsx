@@ -266,7 +266,7 @@ describe("the rail of tools", () => {
       parser: [],
       kit: [],
     };
-    expect(expected.vxlint!.length).toBe(2);
+    expect(expected.vxlint!.length).toBe(1);
     for (const [index, tab] of tabs().entries()) {
       await act(() => tab.click());
       expect(q(".rail-bench")).toBe(bench);
@@ -279,7 +279,8 @@ describe("the rail of tools", () => {
   });
 
   test("shows no speedup for a tool whose row is still being measured", async () => {
-    const { host, tabs, act, finish } = await mount("en", real);
+    const pending: Strip = { ...real, rows: real.rows.map((row) => (row.tool === "vxfmt" || row.tool === "vxtest" ? { ...row, measure: null } : row)) };
+    const { host, tabs, act, finish } = await mount("en", pending);
     await act(() => tabs()[1]!.click());
     expect(host.querySelectorAll(".rail-stat")).toHaveLength(0);
     expect(host.querySelector(".rail-bench")).not.toBeNull();
@@ -292,7 +293,7 @@ describe("the rail of tools", () => {
     const { q, model, finish } = await mount();
     const root = q(".rail-tabs");
     expect(root.style.getPropertyValue("--rail-lines")).toBe(String(model.lines));
-    expect(root.style.getPropertyValue("--rail-rows")).toBe("2");
+    expect(root.style.getPropertyValue("--rail-rows")).toBe("1");
     expect(root.getAttribute("data-component")).toBe("rail-tabs");
     await finish();
   });

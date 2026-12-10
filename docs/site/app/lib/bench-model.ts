@@ -52,6 +52,7 @@ export type Verdict = {
   speed: { warm: Range; cold: Range; rerun: Range; ci95: Range; p: number | null } | null;
   cpu: Range;
   ram: Range;
+  earlier?: { session: string; date: string; warm: Range; cold: Range; rerun: Range; cpu: Range; ram: Range } | null;
   targets: Target[];
   floor?: { min: number; red: number; unmeasured: number };
 };

@@ -42,14 +42,16 @@ describe("barsOf", () => {
 });
 
 describe("buildHeroCard", () => {
-  test("has the vxlint tabs for empty caches and for a one-file edit, in the strip's order", () => {
-    expect(card.tabs.map((tab) => tab.id)).toEqual(["vxlint-cold", "vxlint-edit"]);
+  test("has the vxlint tab for empty caches, then one tab for the headline of each other listed tool, in the strip's order", () => {
+    expect(card.tabs.map((tab) => tab.id)).toEqual(["vxlint-cold", "vxfmt-rerun", "vxtest-edit"]);
   });
 
-  test("shows the strip's own median for each tab", () => {
+  test("shows the strip's own median on the vxlint tab and the published ratio of its single run on a headline tab", () => {
     for (const tab of card.tabs) {
-      const row = strip.rows.find((r) => r.tool === tab.tool && r.scenario === tab.scenario);
-      expect(tab.summary).toEqual(row!.measure!);
+      if (tab.tool === "vxlint") {
+        const row = strip.rows.find((r) => r.tool === tab.tool && r.scenario === tab.scenario);
+        expect(tab.summary).toEqual(row!.measure!);
+      } else expect(tab.summary).toEqual({ median: tab.ratio, lo: tab.ratio, hi: tab.ratio, repos: 1 });
     }
   });
 

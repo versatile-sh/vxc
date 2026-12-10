@@ -153,12 +153,12 @@
   font-size: 0.72rem;
   letter-spacing: 0.04em;
   font-weight: 600;
-  background: #f2d98c;
-  color: #3b2c06;
+  background: var(--pet-tag);
+  color: var(--pet-tag-ink);
   clip-path: polygon(50% 0, 100% 0.7rem, 100% 100%, 0 100%, 0 0.7rem);
   transform-origin: 50% calc(-1 * var(--pet-w) * 0.035);
   rotate: -6deg;
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
+  filter: drop-shadow(var(--pet-tag-shadow));
 }
 .pet-chip::before {
   content: '';
@@ -502,7 +502,7 @@
   display: block;
   width: max-content;
   translate: 0 -64%;
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  filter: drop-shadow(var(--pet-glyph-shadow));
 }
 .pet-glyph {
   display: block;

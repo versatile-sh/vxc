@@ -27,6 +27,9 @@ export function aimIris(root: HTMLElement, at: Point, w: number, h: number): voi
   root.style.setProperty('--iris-r', `${irisRadius(at.x, at.y, w, h)}px`);
 }
 
+/** How far past the farthest corner an iris ends, so the corner is covered while the circle still moves rather than on its last, slowest frame. */
+export const IRIS_OVERSHOOT = 1.25;
+
 const DOCS = /^(\/pt-br)?\/docs(\/|$)/;
 
 /** The link and address of another page of this site that a plain left click opens with the iris, or null when the browser, another handler or a plain move between docs pages must take it. */
@@ -48,7 +51,7 @@ export function revealSwap(at: Point, update: () => void): void {
     return;
   }
   const root = document.documentElement;
-  const r = irisRadius(at.x, at.y, window.innerWidth, window.innerHeight);
+  const r = irisRadius(at.x, at.y, window.innerWidth, window.innerHeight) * IRIS_OVERSHOOT;
   root.classList.add('theme-swap');
   const transition = document.startViewTransition(update);
   void transition.ready.then(() => {

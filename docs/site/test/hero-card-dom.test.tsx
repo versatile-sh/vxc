@@ -40,13 +40,13 @@ const visible = (host: HTMLElement) => host.querySelector<HTMLElement>('.bench-p
 const widthOf = (row: Element) => Number.parseFloat((row as HTMLElement).style.getPropertyValue("--share"));
 
 describe("the hero card", () => {
-  test("has a tab for each scenario in the design system's segmented control, with the first chosen", async () => {
+  test("has a tab for each headline tool in the design system's segmented control, with the first chosen", async () => {
     const { host, finish } = await mount();
     const tabs = [...host.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((tab) => tab.textContent)).toEqual(card.tabs.map((tab) => `${tab.tool} · ${ui.en.strip.scenario[tab.scenario]}`));
+    expect(tabs.map((tab) => tab.textContent)).toEqual(card.tabs.map((tab) => tab.tool));
     expect(host.querySelector('[role="tablist"]')!.getAttribute("data-component")).toBe("segmented");
     expect(host.querySelector('[role="tablist"]')!.className).toContain("segmented");
-    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(card.tabs.map((_, index) => String(index === 0)));
     await finish();
   });
 
@@ -104,12 +104,12 @@ describe("the hero card", () => {
     const { host, act, finish } = await mount();
     const tabs = () => [...host.querySelectorAll<HTMLElement>('[role="tab"]')];
     await act(() => tabs()[1]!.click());
-    expect(visible(host).id).toContain("vxlint-edit");
-    expect(tabs().map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true"]);
+    expect(visible(host).id).toContain(card.tabs[1]!.id);
+    expect(tabs().map((tab) => tab.getAttribute("aria-selected"))).toEqual(card.tabs.map((_, index) => String(index === 1)));
     await act(() => {
       tabs()[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
     });
-    expect(visible(host).id).toContain("vxlint-cold");
+    expect(visible(host).id).toContain(card.tabs[0]!.id);
     await finish();
   });
 
@@ -167,14 +167,14 @@ describe("the hero card", () => {
     await finish();
   });
 
-  test("labels the hats top to bottom with the tools and the foundation, and marks vxtest as a preview", async () => {
+  test("labels the hats top to bottom with the tools and the parser, and hangs the preview tag on the brim", async () => {
     const { host, finish } = await mount();
     const labels = [...host.querySelectorAll(".pet-label")].map((label) => label.firstChild?.textContent);
-    expect(labels).toEqual(["/vxlint", "/vxfmt", "/vxtest", "/loader", "/parser", "/kit"]);
+    expect(labels).toEqual(["/vxlint", "/vxfmt", "/parser", "/vxtest"]);
     expect(host.querySelector(".pet-label[data-top]")?.textContent).toContain("/vxlint");
     const chips = [...host.querySelectorAll(".pet-chip")];
     expect(chips).toHaveLength(1);
-    expect(chips[0]!.parentElement!.textContent).toContain("/vxtest");
+    expect(chips[0]!.parentElement!.classList.contains("pet-tag")).toBe(true);
     expect(chips[0]!.textContent).toBe("Preview");
     await finish();
   });
@@ -191,17 +191,17 @@ describe("the hero card", () => {
   test("draws the bar-end glyph from the approved art, never from a drawn hat", async () => {
     const { host, finish } = await mount();
     const glyph = host.querySelector<HTMLImageElement>(".bench-bar .pet-badge img.pet-glyph")!;
-    expect(glyph.getAttribute("src")).toContain("/mascot/vx-platypus-glyph");
+    expect(glyph.getAttribute("src")).toContain("/pet/vx-platypus-glyph");
     expect(host.querySelector("svg .tower-hat, .hat-brim, .hat-crown")).toBeNull();
     await finish();
   });
 });
 
 describe("the mascot art", () => {
-  const dir = join(import.meta.dir, "../public/mascot");
+  const dir = join(import.meta.dir, "../public/pet");
 
   test("ships each image as a WebP at two sizes, and a PNG fallback", () => {
-    for (const name of ["vx-platypus-peek-282.webp", "vx-platypus-peek-423.webp", "vx-platypus-peek-282.png", "vx-platypus-glyph-64.webp", "vx-platypus-glyph-96.webp", "vx-platypus-glyph-96.png"]) expect(existsSync(join(dir, name))).toBe(true);
+    for (const name of ["vx-platypus-peek5-480.webp", "vx-platypus-peek5-720.webp", "vx-platypus-peek5-480.png", "vx-platypus-glyph1-104.webp", "vx-platypus-glyph1-156.webp", "vx-platypus-glyph1-104.png"]) expect(existsSync(join(dir, name))).toBe(true);
   });
 
   test("keeps the peek light: no file over 80 KB", () => {

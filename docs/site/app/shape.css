@@ -31,7 +31,9 @@
 .round {
   border-radius: var(--radius-round);
 }
-.keycap {
+.keycap,
+.pg-error,
+.pg-findings button {
   border-radius: var(--radius-key);
 }
 

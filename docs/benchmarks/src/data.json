@@ -5438,6 +5438,31 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "golangci-equal-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 14.09,
+     "hi": 27.78,
+     "corpora": 3
+    },
+    "cold": {
+     "lo": 362.07,
+     "hi": 1961.88,
+     "corpora": 3
+    },
+    "rerun": null,
+    "cpu": {
+     "lo": 29.12,
+     "hi": 67.53,
+     "corpora": 3
+    },
+    "ram": {
+     "lo": 8.42,
+     "hi": 19.2,
+     "corpora": 3
+    }
+   },
    "cost": null,
    "targets": [
     {
@@ -5488,7 +5513,7 @@
    "peer": "revive",
    "peerVersion": null,
    "work": "syntax rules that both tools implement, with identical findings",
-   "status": "pending",
+   "status": "re-measuring",
    "sameResult": {
     "proof": null,
     "corpora": null,
@@ -5506,13 +5531,34 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "cases-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 1.49,
+     "hi": 6.39,
+     "corpora": 4
+    },
+    "cold": null,
+    "rerun": null,
+    "cpu": {
+     "lo": 1.71,
+     "hi": 10.13,
+     "corpora": 4
+    },
+    "ram": {
+     "lo": 1.47,
+     "hi": 2.98,
+     "corpora": 4
+    }
+   },
    "cost": null,
    "targets": [],
    "floor": {
     "min": 10,
     "red": 0,
-    "stale": 0,
-    "unmeasured": 1
+    "stale": 4,
+    "unmeasured": 0
    },
    "roadmap": null,
    "perCorpus": []
@@ -5540,6 +5586,7 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": null,
    "cost": null,
    "targets": [],
    "floor": {
@@ -5574,6 +5621,7 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": null,
    "cost": null,
    "targets": [
     {
@@ -5631,6 +5679,7 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": null,
    "cost": null,
    "targets": [],
    "floor": {
@@ -5665,6 +5714,7 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": null,
    "cost": null,
    "targets": [],
    "floor": {
@@ -5709,6 +5759,35 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "vxfmt-v1-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 1.25,
+     "hi": 1.52,
+     "corpora": 5
+    },
+    "cold": {
+     "lo": 1.04,
+     "hi": 1.76,
+     "corpora": 5
+    },
+    "rerun": {
+     "lo": 2.39,
+     "hi": 52.95,
+     "corpora": 5
+    },
+    "cpu": {
+     "lo": 1.22,
+     "hi": 1.36,
+     "corpora": 5
+    },
+    "ram": {
+     "lo": 0.37,
+     "hi": 1.24,
+     "corpora": 5
+    }
+   },
    "cost": null,
    "targets": [],
    "floor": {
@@ -5753,6 +5832,31 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "vxfmt-v1-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 0.78,
+     "hi": 1.44,
+     "corpora": 5
+    },
+    "cold": null,
+    "rerun": {
+     "lo": 0.96,
+     "hi": 8.97,
+     "corpora": 5
+    },
+    "cpu": {
+     "lo": 0.71,
+     "hi": 1.21,
+     "corpora": 5
+    },
+    "ram": {
+     "lo": 0.5,
+     "hi": 2.11,
+     "corpora": 5
+    }
+   },
    "cost": null,
    "targets": [],
    "floor": {
@@ -5798,6 +5902,35 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "vxfmt-v1-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 2.85,
+     "hi": 10.71,
+     "corpora": 5
+    },
+    "cold": {
+     "lo": 2.97,
+     "hi": 6.23,
+     "corpora": 5
+    },
+    "rerun": {
+     "lo": 6.5,
+     "hi": 53.54,
+     "corpora": 5
+    },
+    "cpu": {
+     "lo": 2.03,
+     "hi": 5.06,
+     "corpora": 5
+    },
+    "ram": {
+     "lo": 0.24,
+     "hi": 1.05,
+     "corpora": 5
+    }
+   },
    "cost": null,
    "targets": [],
    "floor": {
@@ -5842,6 +5975,31 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "vxfmt-v1-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 1.06,
+     "hi": 1.67,
+     "corpora": 5
+    },
+    "cold": null,
+    "rerun": {
+     "lo": 1.35,
+     "hi": 2.47,
+     "corpora": 5
+    },
+    "cpu": {
+     "lo": 1.16,
+     "hi": 1.7,
+     "corpora": 5
+    },
+    "ram": {
+     "lo": 0.86,
+     "hi": 3.15,
+     "corpora": 5
+    }
+   },
    "cost": null,
    "targets": [],
    "floor": {
@@ -5888,6 +6046,35 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "vxfmt-v1-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 4.8,
+     "hi": 15.79,
+     "corpora": 5
+    },
+    "cold": {
+     "lo": 4.79,
+     "hi": 13.23,
+     "corpora": 5
+    },
+    "rerun": {
+     "lo": 4.7,
+     "hi": 16.73,
+     "corpora": 5
+    },
+    "cpu": {
+     "lo": 1.78,
+     "hi": 5.04,
+     "corpora": 5
+    },
+    "ram": {
+     "lo": 0.37,
+     "hi": 1.96,
+     "corpora": 5
+    }
+   },
    "cost": null,
    "targets": [
     {
@@ -5956,6 +6143,31 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "kit-load-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 1.66,
+     "hi": 6.39,
+     "corpora": 5
+    },
+    "cold": {
+     "lo": 1.17,
+     "hi": 5.16,
+     "corpora": 5
+    },
+    "rerun": null,
+    "cpu": {
+     "lo": 1.96,
+     "hi": 4.68,
+     "corpora": 5
+    },
+    "ram": {
+     "lo": 1.79,
+     "hi": 5.51,
+     "corpora": 5
+    }
+   },
    "cost": null,
    "targets": [
     {
@@ -6012,6 +6224,27 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": {
+    "session": "kit-load-2026-11-22",
+    "date": "2026-11-22",
+    "warm": {
+     "lo": 1.62,
+     "hi": 12.33,
+     "corpora": 5
+    },
+    "cold": null,
+    "rerun": null,
+    "cpu": {
+     "lo": 1.46,
+     "hi": 8.23,
+     "corpora": 5
+    },
+    "ram": {
+     "lo": 2.23,
+     "hi": 10.16,
+     "corpora": 5
+    }
+   },
    "cost": null,
    "targets": [
     {
@@ -6071,6 +6304,7 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": null,
    "cost": null,
    "targets": [],
    "floor": {
@@ -6107,6 +6341,7 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": null,
    "cost": null,
    "targets": [],
    "floor": {
@@ -6147,6 +6382,7 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": null,
    "cost": null,
    "targets": [],
    "floor": {
@@ -6181,6 +6417,7 @@
    },
    "cpu": null,
    "ram": null,
+   "earlier": null,
    "cost": null,
    "targets": [],
    "floor": {

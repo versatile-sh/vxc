@@ -17,7 +17,12 @@ const recorded = (tool: string) => STRIP_RECORDS.find((record) => record.tool ==
 
 describe("buildStrip", () => {
   test("gives every tool exactly one row, in the order of the strip", () => {
-    expect(build().rows.map((row) => row.tool)).toEqual(["vxlint", "vxfmt", "vxtest", "vtc", "shinsoku"]);
+    const all = () => true;
+    expect(build(all, all).rows.map((row) => row.tool)).toEqual(["vxlint", "vxfmt", "vxtest", "vtc", "shinsoku"]);
+  });
+
+  test("gives no row to a hidden tool that is not in preview", () => {
+    expect(build().rows.map((row) => row.tool)).toEqual(["vxlint", "vxfmt", "vxtest"]);
   });
 
   test("takes vxlint from the empty-caches median of the acceptance run", () => {
@@ -49,13 +54,13 @@ describe("buildStrip", () => {
   });
 
   test("takes the vtc and shinsoku ratios from their published times", () => {
-    const rows = build().rows;
+    const rows = build(() => true, () => true).rows;
     expect(rows.find((r) => r.tool === "vtc")?.measure?.median).toBeCloseTo(65.14 / 27.93, 6);
     expect(rows.find((r) => r.tool === "shinsoku")?.measure?.median).toBeCloseTo(26.3 / 8.6, 6);
   });
 
   test("leaves out a tool the site does not show and does not list", () => {
-    const rows = build((tool) => !hiddenTools.includes(tool) && tool !== "vxfmt", (tool) => tool !== "vxtest").rows;
+    const rows = build((tool) => !hiddenTools.includes(tool) && tool !== "vxfmt", (tool) => tool !== "vxtest" && tool !== "vxfmt").rows;
     expect(rows.map((row) => row.tool)).toEqual(["vxlint", "vtc", "shinsoku"]);
   });
 

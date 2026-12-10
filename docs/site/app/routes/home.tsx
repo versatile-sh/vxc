@@ -195,7 +195,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
             <p className="lead">{t.suite.lead}</p>
           </div>
-          <ToolCards tools={tools} family={t.family.items} verdicts={bench.verdicts} lang={lang} p={p} t={{ ...t.suite, more: t.family.more, preview: t.status.preview }} />
+          <ToolCards tools={tools} family={t.family.items.filter((item) => item.id === 'versatile' || isToolListed(item.id))} verdicts={bench.verdicts} lang={lang} p={p} t={{ ...t.suite, more: t.family.more, preview: t.status.preview }} />
         </Band>
 
         <Band id="speed" labelledBy="speed-title">

@@ -67,8 +67,10 @@ describe("the savings stylesheet", () => {
   test("lays out by the width of the component, never by the width of the window", () => {
     expect(css).not.toMatch(/@media \((?:min|max)-(?:width|height)/);
     for (const name of ["savings-inputs", "savings-field", "savings-steps"]) expect(css).toMatch(new RegExp(`@container ${name} \\((?:min|max)-width`));
-    expect(rule(".savings-layout")).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*27rem\),\s*1fr\)\)/);
-    expect(rule(".savings-steps")).toMatch(/grid-column:\s*1 \/ -1/);
+    expect(rule(".savings-layout")).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule(".savings-layout > .savings-inputs")).toMatch(/flex:\s*1\.55 1 min\(100%,\s*27rem\)/);
+    expect(rule(".savings-layout > .savings-result")).toMatch(/flex:\s*1 1 min\(100%,\s*20rem\)/);
+    expect(rule(".savings-steps")).toMatch(/flex:\s*1 1 100%/);
   });
 
   test("keeps every element that holds a tooltip free of containment and transforms, which would pin its fixed position to them", () => {

@@ -50,7 +50,6 @@ export default function Playground({ lang }: { lang: Lang }) {
   }, []);
 
   useEffect(() => {
-    setFailed(false);
     loadEngine().then(setEngine, () => setFailed(true));
   }, [attempt]);
 
@@ -121,7 +120,7 @@ export default function Playground({ lang }: { lang: Lang }) {
             {failed ? (
               <div className="pg-state">
                 <p>{t.failed}</p>
-                <button type="button" className={button({ variant: 'secondary', size: 'sm' })} onClick={() => setAttempt((n) => n + 1)}>
+                <button type="button" className={button({ variant: 'secondary', size: 'sm' })} onClick={() => (setFailed(false), setAttempt((n) => n + 1))}>
                   {t.retry}
                 </button>
               </div>
@@ -146,7 +145,7 @@ export default function Playground({ lang }: { lang: Lang }) {
                   ))}
                 </fieldset>
                 {formatted?.err ? (
-                  <button type="button" className="pg-error keycap" onClick={() => jump(formatted.line, formatted.col)}>
+                  <button type="button" className="pg-error" onClick={() => jump(formatted.line, formatted.col)}>
                     <strong>{t.syntaxError}</strong>
                     <code>
                       {formatted.line}:{formatted.col}
@@ -194,7 +193,7 @@ export default function Playground({ lang }: { lang: Lang }) {
             ) : (
               <>
                 {linted?.err ? (
-                  <button type="button" className="pg-error keycap" onClick={() => jump(linted.line, linted.col)}>
+                  <button type="button" className="pg-error" onClick={() => jump(linted.line, linted.col)}>
                     <strong>{t.syntaxError}</strong>
                     <code>
                       {linted.line}:{linted.col}
@@ -211,7 +210,7 @@ export default function Playground({ lang }: { lang: Lang }) {
                     <ul className="pg-findings">
                       {linted.findings.map((finding, k) => (
                         <li key={k}>
-                          <button type="button" className="keycap" onClick={() => jump(finding.line, finding.col)}>
+                          <button type="button" onClick={() => jump(finding.line, finding.col)}>
                             <code className="pg-pos">
                               {finding.line}:{finding.col}
                             </code>

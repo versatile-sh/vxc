@@ -96,7 +96,7 @@ describe("the text of a field", () => {
     expect(sliderShare("9999", FIELD_SPECS.engineers)).toBe(1);
     expect(sliderShare("0", FIELD_SPECS.engineers)).toBe(0);
     expect(sliderShare("", FIELD_SPECS.engineers)).toBe(0);
-    expect(sliderShare("0.025", FIELD_SPECS.usdPerMinute)).toBeCloseTo(0.5, 12);
+    expect(sliderShare("0.1", FIELD_SPECS.usdPerMinute)).toBeCloseTo(0.5, 12);
   });
 
   test("holds the native slider inside its range", () => {
@@ -113,7 +113,7 @@ describe("the text of a field", () => {
       runsPerPr: { min: 0, max: 20, step: 1 },
       deploysPerDay: { min: 0, max: 100, step: 1 },
       days: { min: 1, max: 31, step: 1 },
-      usdPerMinute: { min: 0, max: 0.05, step: 0.001 },
+      usdPerMinute: { min: 0, max: 0.2, step: 0.001 },
     });
   });
 });

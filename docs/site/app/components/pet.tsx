@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { BRIM, BRIM_CUT } from '@/lib/brim';
 import { paperFall } from '@/lib/paper-fall';
@@ -50,35 +50,42 @@ const reachOf = (brim: number, room: Room) => ({ left: Math.min(grown(brim), roo
 
 const full = (brim: number, room: Room) => grown(brim) >= Math.max(room.left, room.right) - 0.5;
 
-const memory = { brims: [...START], fell: false };
+const memory: { brims: readonly number[]; fell: boolean } = { brims: START, fell: false };
 
-const load = (): number[] => [...memory.brims];
+const watchers = new Set<() => void>();
+
+const watch = (watcher: () => void) => {
+  watchers.add(watcher);
+  return () => void watchers.delete(watcher);
+};
+
+const read = () => memory.brims;
+
+const unread = () => START;
+
+const grow = (next: readonly number[]) => {
+  memory.brims = next;
+  watchers.forEach((watcher) => watcher());
+};
 
 /** The widths of the four brims, bottom hat first: each time the visitor leaves the tab the lowest brim that has not yet met the edges of the window grows 1.3 times (a hat above starts at a fifth of the window at once), so it is already wider when they come back; once all four meet the edges the page is cut along the bottom brim and falls, once. Kept in memory only, so a reload starts over. */
 export function useBrims(fig: RefObject<HTMLDivElement | null>) {
-  const [brims, setBrims] = useState<readonly number[]>(START);
+  const brims = useSyncExternalStore(watch, read, unread);
   const [room, setRoom] = useState<Room>(OPEN);
   useEffect(() => {
-    setBrims(load());
     const measure = () => setRoom(capOf(fig.current));
     measure();
     const leave = () => {
       const space = capOf(fig.current);
+      const now = memory.brims;
       if (document.visibilityState === 'hidden') {
-        flushSync(() =>
-          setBrims((now) => {
-            const at = now.findIndex((brim) => !full(brim, space));
-            if (at < 0) return now;
-            const most = 1 + Math.max(space.left, space.right) / REACH_PER_BRIM;
-            const start = at > 0 && now[at]! - 1 < (most - 1) * NEXT_START ? 1 + (most - 1) * NEXT_START : now[at]! * BRIM_GROWTH;
-            const next = now.map((brim, index) => (index === at ? Math.min(start, most) : brim));
-            memory.brims = next;
-            return next;
-          }),
-        );
+        const at = now.findIndex((brim) => !full(brim, space));
+        if (at < 0) return;
+        const most = 1 + Math.max(space.left, space.right) / REACH_PER_BRIM;
+        const start = at > 0 && now[at]! - 1 < (most - 1) * NEXT_START ? 1 + (most - 1) * NEXT_START : now[at]! * BRIM_GROWTH;
+        flushSync(() => grow(now.map((brim, index) => (index === at ? Math.min(start, most) : brim))));
         return;
       }
-      const now = load();
       if (memory.fell || !now.every((brim) => full(brim, space))) return;
       memory.fell = true;
       const line = fig.current?.querySelector('.pet-brim[data-hat="0"] .pet-brim-line');

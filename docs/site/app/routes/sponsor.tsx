@@ -6,7 +6,7 @@ import { Band } from '@/components/band';
 import { PageHead, PageShell } from '@/components/page-shell';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { SponsorWall, sponsorIssue } from '@/components/sponsor-wall';
+import { SponsorWall, sponsorUrl } from '@/components/sponsor-wall';
 import { langOf, type Lang } from '@/lib/i18n';
 import { baseOptions } from '@/lib/layout.shared';
 import { seo } from '@/lib/seo';
@@ -27,7 +27,7 @@ export default function Sponsor() {
       <main id="main">
         <PageHead lines={t.lines} lead={t.lead} mark={t.mark}>
           <div className="actions page-actions">
-            <a className={button({ variant: 'accent' })} href={sponsorIssue} target="_blank" rel="noopener noreferrer">
+            <a className={button({ variant: 'accent' })} href={sponsorUrl} target="_blank" rel="noopener noreferrer">
               {t.ask}
               <ExternalLink aria-hidden="true" />
               <span className="sr-only"> ({ui[lang].resources.external})</span>

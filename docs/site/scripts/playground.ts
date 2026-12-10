@@ -7,8 +7,8 @@ const out = join(import.meta.dir, "../public/playground");
 const wasm = join(out, "vxc.wasm");
 mkdirSync(out, { recursive: true });
 
-const go = Bun.spawnSync(["go", "env", "GOROOT"], { stdout: "pipe", stderr: "pipe" });
-if (go.exitCode === 0) {
+const go = Bun.which("go") ? Bun.spawnSync(["go", "env", "GOROOT"], { stdout: "pipe", stderr: "pipe" }) : null;
+if (go?.exitCode === 0) {
   const root = go.stdout.toString().trim();
   const shim = [join(root, "lib/wasm/wasm_exec.js"), join(root, "misc/wasm/wasm_exec.js")].find(existsSync);
   if (!shim) throw new Error(`playground: wasm_exec.js not found under ${root}`);

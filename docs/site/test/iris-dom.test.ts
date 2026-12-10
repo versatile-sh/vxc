@@ -25,21 +25,23 @@ describe("the iris", () => {
   describe("pageLink", () => {
     test("takes a plain click on a link to another page of the site", async () => {
       const { pageLink } = await import("../app/lib/iris");
-      expect(pageLink(clickOn("/docs/guide/benchmarks?x=1#top"))?.url.pathname).toBe("/docs/guide/benchmarks");
+      expect(pageLink(clickOn("/playground?x=1#top"))?.url.pathname).toBe("/playground");
       expect(pageLink(clickOn("/pt-br"))?.url.pathname).toBe("/pt-br");
     });
 
-    test("leaves the browser every link that is not a page of this site", async () => {
+    test("leaves the browser every link that is not a page of this site, and the router every move between docs pages", async () => {
       const { pageLink } = await import("../app/lib/iris");
       expect(pageLink(clickOn("https://github.com/versatile-sh/vxc"))).toBeNull();
       expect(pageLink(clickOn("/docs/guide"))).toBeNull();
+      expect(pageLink(clickOn("/docs/guide/benchmarks"))).toBeNull();
+      expect(pageLink(clickOn("/pt-br/docs/guide/benchmarks"))).toBeNull();
       expect(pageLink(clickOn("#install"))).toBeNull();
       expect(pageLink(clickOn("/llms.txt"))).toBeNull();
       expect(pageLink(clickOn("/api/search"))).toBeNull();
-      expect(pageLink(clickOn("/docs/learn", { target: "_blank" }))).toBeNull();
-      expect(pageLink(clickOn("/docs/learn", { download: "" }))).toBeNull();
-      expect(pageLink(clickOn("/docs/learn", {}, { metaKey: true }))).toBeNull();
-      expect(pageLink(clickOn("/docs/learn", {}, { button: 1 }))).toBeNull();
+      expect(pageLink(clickOn("/playground", { target: "_blank" }))).toBeNull();
+      expect(pageLink(clickOn("/playground", { download: "" }))).toBeNull();
+      expect(pageLink(clickOn("/playground", {}, { metaKey: true }))).toBeNull();
+      expect(pageLink(clickOn("/playground", {}, { button: 1 }))).toBeNull();
     });
   });
 
@@ -136,16 +138,19 @@ describe("the iris", () => {
 
     function record(): string[] {
       const calls: string[] = [];
+      document.documentElement.animate = ((frames: { clipPath: string[] }) => {
+        calls.push(frames.clipPath.join(" -> "));
+        return {} as Animation;
+      }) as unknown as typeof document.documentElement.animate;
       document.startViewTransition = ((update: () => void) => {
-        const root = document.documentElement;
-        calls.push(`start x=${root.style.getPropertyValue("--iris-x")} y=${root.style.getPropertyValue("--iris-y")}`);
+        calls.push("start");
         update();
-        return { finished: Promise.resolve() };
+        return { ready: Promise.resolve(), finished: Promise.resolve() };
       }) as typeof document.startViewTransition;
       return calls;
     }
 
-    test("a click opens the iris at the pointer, with the origin set before the transition starts", async () => {
+    test("a click opens the iris at the pointer, growing from it once the transition is ready", async () => {
       motion(false);
       const calls = record();
       const { button, unmount } = await mount();
@@ -153,8 +158,8 @@ describe("the iris", () => {
       await act(async () => {
         button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: 321, clientY: 123 }));
       });
-      expect(calls).toEqual(["start x=321px y=123px"]);
-      expect(document.documentElement.style.getPropertyValue("--iris-r")).toBe(`${Math.hypot(Math.max(321, 1280 - 321), Math.max(123, 800 - 123))}px`);
+      const r = Math.hypot(Math.max(321, 1280 - 321), Math.max(123, 800 - 123)) * 1.25;
+      expect(calls).toEqual(["start", `circle(0px at 321px 123px) -> circle(${r}px at 321px 123px)`]);
       await unmount();
     });
 
@@ -167,7 +172,8 @@ describe("the iris", () => {
       await act(async () => {
         button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 }));
       });
-      expect(calls).toEqual(["start x=1040px y=40px"]);
+      expect(calls[0]).toBe("start");
+      expect(calls[1]).toMatch(/^circle\(0px at 1040px 40px\) -> circle\([\d.]+px at 1040px 40px\)$/);
       await unmount();
     });
 

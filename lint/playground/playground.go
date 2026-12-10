@@ -64,7 +64,7 @@ type RuleInfo struct {
 }
 
 // Format formats src with the passes o selects; with none selected it runs gofmt alone.
-func Format(src string, o FormatOptions) FormatResult {
+func Format(ctx context.Context, src string, o FormatOptions) FormatResult {
 	p := &format.Pipeline{Project: &gomod.Project{}, Exact: true}
 	if o.Simplify {
 		p.GoFmt = &format.GoFmt{Simplify: true}
@@ -78,7 +78,7 @@ func Format(src string, o FormatOptions) FormatResult {
 	if p.GoFmt == nil && p.GoFumpt == nil && p.GoImports == nil {
 		p.GoFmt = &format.GoFmt{}
 	}
-	res, err := p.File(context.Background(), filename, []byte(src), true, false)
+	res, err := p.File(ctx, filename, []byte(src), true, false)
 	if err != nil {
 		line, col, msg := position(err)
 		return FormatResult{Err: msg, Line: line, Col: col}

@@ -12,11 +12,11 @@ const messy = "package orders\n\nimport (\n\t\"strings\"\n\t\"fmt\"\n)\n\nfunc J
 func TestFormatRewritesAndIsStable(t *testing.T) {
 	t.Parallel()
 	all := playground.FormatOptions{Simplify: true, Fumpt: true, Imports: true}
-	first := playground.Format(messy, all)
+	first := playground.Format(t.Context(), messy, all)
 	if first.Err != "" || first.Out == messy {
 		t.Fatalf("want a rewrite, got err %q and unchanged %v", first.Err, first.Out == messy)
 	}
-	second := playground.Format(first.Out, all)
+	second := playground.Format(t.Context(), first.Out, all)
 	if second.Err != "" || second.Out != first.Out {
 		t.Fatalf("want a fixed point, got err %q\n%s", second.Err, second.Out)
 	}
@@ -24,7 +24,7 @@ func TestFormatRewritesAndIsStable(t *testing.T) {
 
 func TestFormatReportsSyntaxErrorPosition(t *testing.T) {
 	t.Parallel()
-	got := playground.Format("package orders\n\nfunc (", playground.FormatOptions{})
+	got := playground.Format(t.Context(), "package orders\n\nfunc (", playground.FormatOptions{})
 	if got.Err == "" || got.Line != 3 {
 		t.Fatalf("want an error on line 3, got %+v", got)
 	}

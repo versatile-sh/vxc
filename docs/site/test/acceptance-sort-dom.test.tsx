@@ -195,7 +195,7 @@ describe("the column tips of the acceptance board", () => {
     await act(() => document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     expect(tip.hasAttribute("data-open")).toBe(false);
     await act(() => eventOn(host, "pointerout"));
-    await act(() => eventOn(button, "focusin"));
+    await act(() => button.focus());
     expect(tip.hasAttribute("data-open")).toBe(true);
     await act(() => button.click());
     expect(th.getAttribute("aria-sort")).toBe("descending");

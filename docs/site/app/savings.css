@@ -2,18 +2,19 @@
   min-width: 0;
 }
 .savings-layout {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1.25rem;
   min-width: 0;
 }
-@media (min-width: 64rem) {
-  .savings-layout {
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  }
+.savings-layout > .savings-inputs {
+  flex: 1.55 1 min(100%, 27rem);
+}
+.savings-layout > .savings-result {
+  flex: 1 1 min(100%, 20rem);
 }
 .savings-steps {
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
 }
 
 .savings-inputs,
@@ -479,7 +480,6 @@ html:not([data-input='pointer']) .savings-slider:has(input:focus-visible) .savin
   gap: 0.5rem;
   align-content: start;
   align-self: start;
-  order: 2;
   min-width: 0;
 }
 .savings-pricing > .segmented {

@@ -290,7 +290,7 @@ describe("the rail source", () => {
     expect(section).not.toMatch(/className="[^"]*\bbadge\b/);
   });
 
-  test("sits right after the hero band of the home page, with the site's usual heading and no mark", () => {
+  test("sits right after the hero band of the home page as the tool stack, with the site's usual heading and no mark", () => {
     const hero = home.indexOf('<Band className="hero">');
     const commands = home.indexOf('<Band id="commands" labelledBy="commands-title">');
     const tools = home.indexOf('<Band id="tools" labelledBy="tools-title">');
@@ -299,7 +299,8 @@ describe("the rail source", () => {
     expect(tools).toBeGreaterThan(commands);
     const band = home.slice(commands, tools);
     expect(band).toContain('<div className="band-head suite-head">');
-    expect(band).toContain("<Headline lines={railCopy[lang].lines} />");
+    expect(band).toContain("<Headline lines={stackCopy[lang].lines} />");
+    expect(band).toContain("<ToolStack ");
     expect(band).not.toMatch(/mark=|variant: 'accent'/);
     expect(home.slice(hero, commands)).not.toContain("<Band id=");
   });
