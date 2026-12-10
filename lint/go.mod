@@ -144,3 +144,6 @@ require (
 	google.golang.org/protobuf v1.28.1 // indirect
 	mvdan.cc/gofumpt v0.12.0 // indirect
 )
+
+// Tags of an earlier history of this repository, published before v0.1.0.
+retract [v0.2.0, v0.3.0]
