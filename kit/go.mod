@@ -13,3 +13,6 @@ require (
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	golang.org/x/sys v0.30.0 // indirect
 )
+
+// Tags of an earlier history of this repository, published before v0.1.0.
+retract [v0.2.0, v0.3.0]

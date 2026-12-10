@@ -180,9 +180,13 @@ function sameOrHidden(base: string, head: string, lang: Lang): boolean {
 
 /** The rules of the changelog gate: what a diff may change, given the base and head snapshots. */
 export function violations(base: Snapshot, head: Snapshot): string[] {
-  if (versions(head.changelog).some((v) => !versions(base.changelog).includes(v))) return [];
+  const [had, has] = [versions(base.changelog), versions(head.changelog)];
+  if (has.some((v) => !had.includes(v))) return [];
   const out: string[] = [];
-  if (unreleased(base.changelog) !== unreleased(head.changelog)) out.push(`CHANGELOG.md: the Unreleased section changed; ${FIX}`);
+  const entries = (changelog: string) => unreleased(changelog).replace(/^\[[^\]]+\]: \S+$/gm, "").trim();
+  if (entries(base.changelog) !== entries(head.changelog)) out.push(`CHANGELOG.md: the Unreleased section changed; ${FIX}`);
+  // a rewrite that drops a version regenerates both pages; the Unreleased section is still the fragments' to change
+  if (had.some((v) => !has.includes(v))) return out;
   if (!sameOrHidden(base.en, head.en, "en")) out.push(`docs/site/content/docs/guide/releases.mdx is generated; ${FIX}`);
   if (!sameOrHidden(base.pt, head.pt, "pt-br")) out.push(`docs/site/content/docs/guide/releases.pt-br.mdx is generated; ${FIX}`);
   return out;

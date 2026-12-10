@@ -94,6 +94,15 @@ describe("violations", () => {
     expect(violations(base, head)).toEqual([]);
   });
 
+  test("is green on a rewrite that drops a version heading, and red when it keeps every version", () => {
+    const rewritten = changelog.replace(/\n## \[0\.1\.0\][\s\S]*$/, "\n");
+    const head = { changelog: rewritten, en: page(rewritten), pt: "---\ntitle: \"x\"\n---\n\nrewritten\n" };
+    expect(violations(base, head)).toEqual([]);
+    expect(violations(base, { ...head, changelog })).toEqual([expect.stringContaining("releases.mdx is generated"), expect.stringContaining("releases.pt-br.mdx is generated")]);
+    const edited = rewritten.replace("## [Unreleased]\n", "## [Unreleased]\n\n### Added\n\n- By hand.\n");
+    expect(violations(base, { ...head, changelog: edited })).toEqual([expect.stringContaining("the Unreleased section changed")]);
+  });
+
   test("is green when a releases page only loses a hidden tool", () => {
     const withTool = { ...base, en: `${base.en}\n- Added vxtest, the test runner.\n- Kept this.\n` };
     const head = { ...withTool, en: `${base.en}\n- Kept this.\n` };

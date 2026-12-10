@@ -23,3 +23,6 @@ require (
 	go.uber.org/zap v1.24.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 )
+
+// Tags of an earlier history of this repository, published before v0.1.0.
+retract [v0.2.0, v0.3.0]
