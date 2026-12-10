@@ -14,6 +14,7 @@ type Copy = {
   verdict: Record<Metric, Record<Verdict, string>>;
   median: string;
   range: string;
+  beyond: string;
   repos: string;
   top: (shown: string, total: string) => string;
   seeAll: (total: string, without: string) => string;
@@ -50,6 +51,7 @@ const copy: Record<Lang, Copy> = {
     },
     median: 'median',
     range: 'lowest to highest',
+    beyond: 'beyond noise',
     repos: 'Every comparable repository, largest first',
     top: (shown, total) => `The ${shown} fastest of ${total} measured repositories`,
     seeAll: (total, without) => `See all ${total} (and the ${without} without a ratio)`,
@@ -120,6 +122,7 @@ const copy: Record<Lang, Copy> = {
     },
     median: 'mediana',
     range: 'do menor ao maior',
+    beyond: 'além do ruído',
     repos: 'Todos os repositórios comparáveis, o maior primeiro',
     top: (shown, total) => `Os ${shown} mais rápidos de ${total} repositórios medidos`,
     seeAll: (total, without) => `Ver os ${total} (e os ${without} sem razão)`,
@@ -214,7 +217,9 @@ function valueOf(r: Row, key: BoardKey): SortValue {
 function SpreadCell({ s, metric, lang }: { s: Spread; metric: Metric; lang: Lang }) {
   const t = copy[lang];
   const total = order.reduce((n, v) => n + s.count[v], 0);
-  const words = order.filter((v) => s.count[v] > 0).map((v) => `${s.count[v]} ${t.verdict[metric][v]}`);
+  const words = aheadOnAll(s)
+    ? [`${total} ${t.verdict[metric].faster}`, `${s.count.faster} ${t.beyond}`]
+    : order.filter((v) => s.count[v] > 0).map((v) => `${s.count[v]} ${t.verdict[metric][v]}`);
   return (
     <td data-ahead={aheadOnAll(s) || undefined} data-label={t.metric[metric]}>
       <span className="acc-median">{times(lang, s.median)}</span>
