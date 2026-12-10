@@ -23,3 +23,15 @@ func B() { _ = T{} }
 func P() U { return U{} }
 
 func L() []T { return []T{{}} }
+-- custom/custom.go --
+package custom
+
+type ExhaustructCustom struct{ A, B int }
+
+type ExhaustructCustom12 struct{ A, B int }
+
+type Plain struct{ A, B int }
+
+func F() (ExhaustructCustom, ExhaustructCustom12, Plain) {
+	return ExhaustructCustom{A: 1}, ExhaustructCustom12{A: 1}, Plain{A: 1}
+}

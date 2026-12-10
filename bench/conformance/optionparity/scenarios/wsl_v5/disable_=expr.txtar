@@ -1,0 +1,56 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=expr is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      disable:
+          - expr
+      enable:
+          - expr
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-incdec/a.go --
+package incdec
+
+func F() int {
+	x := 0
+	println()
+	x++
+	return x
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - expr
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-incdec/a.go:5:2: missing whitespace above this line (no shared variables above expr) (wsl_v5)
+	println()
+	^
+1 issues:
+* wsl_v5: 1

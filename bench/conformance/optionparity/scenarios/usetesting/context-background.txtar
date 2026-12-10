@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity usetesting
+summary: usetesting context-background is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+  settings:
+    usetesting:
+      context-background: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-background/background_test.go --
+package background
+
+import (
+	"context"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = context.Background() }
+-- @recorded --
+exit: 1
+x-background/background_test.go:8:32: context.Background() could be replaced by t.Context() in TestA (usetesting)
+func TestA(t *testing.T) { _ = context.Background() }
+                               ^
+1 issues:
+* usetesting: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

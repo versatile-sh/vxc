@@ -1,0 +1,54 @@
+Packages that import standard library packages, in a package and in a test file.
+-- imports/imports.go --
+package imports
+
+import (
+	"compress/flate"
+	"compress/gzip"
+	"fmt"
+	"log"
+)
+
+var _ = flate.BestSpeed
+var _ = gzip.BestSpeed
+
+func F() {
+	log.Println("a")
+	fmt.Println("b")
+}
+-- tested/tested.go --
+package tested
+
+func F() int { return 1 }
+-- tested/tested_test.go --
+package tested
+
+import (
+	"log"
+	"testing"
+)
+
+func TestF(t *testing.T) {
+	log.Println(F())
+}
+-- ignored/skip_ignore_file_rules.go --
+package ignored
+
+import "log"
+
+func F() { log.Println("c") }
+-- modes/modes.go --
+package modes
+
+import (
+	"compress/gzip"
+	"fmt"
+	"log"
+)
+
+var _ = gzip.BestSpeed
+
+func F() {
+	fmt.Println("a")
+	log.Println("b")
+}

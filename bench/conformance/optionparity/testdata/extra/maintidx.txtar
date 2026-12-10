@@ -1,0 +1,28 @@
+A function of moderate size and branching.
+-- moderate/moderate.go --
+package moderate
+
+func F(a, b, c int) int {
+	r := 0
+	if a > b {
+		r += a * b
+	} else if b > c {
+		r += b * c
+	} else {
+		r += a * c
+	}
+	for i := 0; i < a; i++ {
+		switch {
+		case i%2 == 0:
+			r += i
+		case i%3 == 0:
+			r -= i
+		default:
+			r *= 2
+		}
+	}
+	if r > 100 && a > 0 || b < 0 {
+		r = r % 100
+	}
+	return r
+}

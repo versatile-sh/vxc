@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity usetesting
+summary: usetesting os-temp-dir is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+  settings:
+    usetesting:
+      os-temp-dir: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-tempdir/tempdir_test.go --
+package tempdir
+
+import (
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = os.TempDir() }
+-- @recorded --
+exit: 1
+x-tempdir/tempdir_test.go:8:32: os.TempDir() could be replaced by t.TempDir() in TestA (usetesting)
+func TestA(t *testing.T) { _ = os.TempDir() }
+                               ^
+1 issues:
+* usetesting: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

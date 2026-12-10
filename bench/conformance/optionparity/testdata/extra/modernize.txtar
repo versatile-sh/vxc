@@ -70,3 +70,9 @@ import "unsafe"
 func F(p unsafe.Pointer) unsafe.Pointer {
 	return unsafe.Pointer(uintptr(p) + 1)
 }
+-- anyuse/anyuse.go --
+package anyuse
+
+func F(x interface{}) interface{} {
+	return x
+}

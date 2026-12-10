@@ -1,0 +1,86 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity errcheck
+summary: errcheck check-type-assertions is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+  settings:
+    errcheck:
+      check-type-assertions: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-dropped/dropped.go --
+package dropped
+
+import (
+	"bytes"
+	"fmt"
+	"io/ioutil"
+	"os"
+	"strings"
+)
+
+func F(v any) {
+	os.Remove("a")
+	_ = os.Remove("b")
+	ioutil.ReadFile("c")
+	ioutil.ReadDir("d")
+	_, _ = os.Open("e")
+	fmt.Println("f")
+	var b bytes.Buffer
+	b.Write(nil)
+	var sb strings.Builder
+	sb.WriteString("g")
+	s := v.(string)
+	_ = s
+	_ = v.(int)
+}
+-- @recorded --
+exit: 1
+x-dropped/dropped.go:12:11: Error return value of `os.Remove` is not checked (errcheck)
+	os.Remove("a")
+	         ^
+x-dropped/dropped.go:14:17: Error return value of `ioutil.ReadFile` is not checked (errcheck)
+	ioutil.ReadFile("c")
+	               ^
+x-dropped/dropped.go:15:16: Error return value of `ioutil.ReadDir` is not checked (errcheck)
+	ioutil.ReadDir("d")
+	              ^
+x-dropped/dropped.go:22:7: Error return value is not checked (errcheck)
+	s := v.(string)
+	     ^
+x-dropped/dropped.go:24:6: Error return value is not checked (errcheck)
+	_ = v.(int)
+	    ^
+5 issues:
+* errcheck: 5
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-dropped/dropped.go:12:11: Error return value of `os.Remove` is not checked (errcheck)
+	os.Remove("a")
+	         ^
+x-dropped/dropped.go:14:17: Error return value of `ioutil.ReadFile` is not checked (errcheck)
+	ioutil.ReadFile("c")
+	               ^
+x-dropped/dropped.go:15:16: Error return value of `ioutil.ReadDir` is not checked (errcheck)
+	ioutil.ReadDir("d")
+	              ^
+3 issues:
+* errcheck: 3

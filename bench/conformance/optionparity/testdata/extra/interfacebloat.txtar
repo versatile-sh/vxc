@@ -1,0 +1,11 @@
+An interface of five methods.
+-- bloat/bloat.go --
+package bloat
+
+type I interface {
+	A()
+	B()
+	C()
+	D()
+	E()
+}

@@ -1,0 +1,47 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity usetesting
+summary: usetesting os-chdir is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+  settings:
+    usetesting:
+      os-chdir: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-chdir/chdir_test.go --
+package chdir
+
+import (
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = os.Chdir("..") }
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usetesting]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-chdir/chdir_test.go:8:32: os.Chdir() could be replaced by t.Chdir() in TestA (usetesting)
+func TestA(t *testing.T) { _ = os.Chdir("..") }
+                               ^
+1 issues:
+* usetesting: 1

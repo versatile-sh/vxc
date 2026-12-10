@@ -1,0 +1,18 @@
+A multi-line signature and a multi-line condition, each followed by a body with no blank line first.
+-- multi/multi.go --
+package multi
+
+func F(
+	a int,
+	b int,
+) int {
+	return a + b
+}
+
+func G(a, b int) int {
+	if a > 0 &&
+		b > 0 {
+		return 1
+	}
+	return 0
+}

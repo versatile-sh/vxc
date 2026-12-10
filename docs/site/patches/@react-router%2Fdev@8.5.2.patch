@@ -1,0 +1,13 @@
+diff --git a/dist/vite.js b/dist/vite.js
+index 9507a2f2be78dba2843833c0857e96ef73b2062c..0fa8f72016e8865997e2c91aee535a71ee5b1e35 100644
+--- a/dist/vite.js
++++ b/dist/vite.js
+@@ -802,7 +802,7 @@ function prerender(options) {
+ 				try {
+ 					const prerenderRequests = (typeof requests === "function" ? await requests() : requests).map(normalizePrerenderRequest);
+ 					if (prerenderRequests.length === 0) return;
+-					const { buildDirectory = path.resolve(viteConfig.root, viteConfig.environments.client.build.outDir), concurrency = 1, retryCount = 0, retryDelay = 500, maxRedirects = 0, timeout = 1e4 } = (typeof config === "function" ? await config() : config) ?? {};
++					const { buildDirectory = path.resolve(viteConfig.root, viteConfig.environments.client.build.outDir), concurrency = 1, retryCount = 2, retryDelay = 500, maxRedirects = 0, timeout = 6e4 } = (typeof config === "function" ? await config() : config) ?? {};
+ 					process.env.IS_RR_BUILD_REQUEST = "yes";
+ 					const previewServer = await startPreviewServer(viteConfig);
+ 					try {

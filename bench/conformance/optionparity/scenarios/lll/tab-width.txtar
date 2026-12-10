@@ -1,0 +1,63 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity lll
+summary: lll tab-width is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [lll]
+  settings:
+    lll:
+      tab-width: 4
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-lines/lines.go --
+package lines
+
+var long = "a string that is made long enough to pass sixty characters of one line"
+
+func F(a int) string {
+	if a > 0 {
+		if a > 1 {
+			if a > 2 {
+				if a > 3 {
+					if a > 4 {
+						if a > 5 {
+							if a > 6 {
+								if a > 7 {
+									return "padding of a hundred characters long padding of a hundred characters long padding of ten"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return long
+}
+-- @recorded --
+exit: 1
+x-lines/lines.go:14:1: The line is 133 characters long, which exceeds the maximum of 120 characters. (lll)
+									return "padding of a hundred characters long padding of a hundred characters long padding of ten"
+^
+1 issues:
+* lll: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [lll]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

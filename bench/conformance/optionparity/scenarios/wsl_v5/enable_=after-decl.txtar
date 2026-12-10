@@ -20,31 +20,21 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-with_config-no_check_decl/no_check_decl.go --
-package testpkg
+-- x-cuddledecl/cuddledecl.go --
+package cuddledecl
 
-func fn1() {
-	var a = 1
-	var b = 2
-	const c = 3
-	const d = 4
-
-	e := 5
-	var f = 6
-	g := 7
-
-	_, _, _, _, _, _, _ = a, b, c, d, e, f, g
+func F() int {
+	a := 1
+	var b int
+	return a + b
 }
 -- @recorded --
 exit: 1
-repo-with_config-no_check_decl/no_check_decl.go:5:11: missing whitespace below this line (after-decl) (wsl_v5)
-	var b = 2
+x-cuddledecl/cuddledecl.go:5:11: missing whitespace below this line (after-decl) (wsl_v5)
+	var b int
 	         ^
-repo-with_config-no_check_decl/no_check_decl.go:10:11: missing whitespace below this line (after-decl) (wsl_v5)
-	var f = 6
-	         ^
-2 issues:
-* wsl_v5: 2
+1 issues:
+* wsl_v5: 1
 -- @base.golangci.yml --
 version: "2"
 linters:

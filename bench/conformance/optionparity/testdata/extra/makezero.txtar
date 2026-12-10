@@ -1,0 +1,14 @@
+Slices made with a length, one appended to and one not.
+-- made/made.go --
+package made
+
+func Appended(n int) []int {
+	s := make([]int, n)
+	s = append(s, 1)
+	return s
+}
+
+func Plain(n int) []int {
+	s := make([]int, n)
+	return s
+}

@@ -1,0 +1,59 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gosmopolitan
+summary: gosmopolitan escape-hatches[] decoded as golangci-lint does: "fmt.Println,example.com/m/x-hatch.Tr"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+  settings:
+    gosmopolitan:
+      escape-hatches: fmt.Println,example.com/m/x-hatch.Tr
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-scripts/scripts.go --
+package scripts
+
+import "fmt"
+
+func Han() string { return "你好" }
+
+func Hiragana() string { return "ひらがな" }
+
+func Katakana() string { return "カタカナ" }
+
+func Latin() string { return "latin text" }
+
+func Printed() { fmt.Println("你好") }
+-- @recorded --
+exit: 1
+x-scripts/scripts.go:5:29: string literal contains rune in Han script (gosmopolitan)
+func Han() string { return "你好" }
+                            ^
+1 issues:
+* gosmopolitan: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-scripts/scripts.go:5:29: string literal contains rune in Han script (gosmopolitan)
+func Han() string { return "你好" }
+                            ^
+x-scripts/scripts.go:13:31: string literal contains rune in Han script (gosmopolitan)
+func Printed() { fmt.Println("你好") }
+                              ^
+2 issues:
+* gosmopolitan: 2

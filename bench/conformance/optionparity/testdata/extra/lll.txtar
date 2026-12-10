@@ -1,0 +1,26 @@
+A line beyond sixty characters, and a line that passes the default length only when each tab counts as four.
+-- lines/lines.go --
+package lines
+
+var long = "a string that is made long enough to pass sixty characters of one line"
+
+func F(a int) string {
+	if a > 0 {
+		if a > 1 {
+			if a > 2 {
+				if a > 3 {
+					if a > 4 {
+						if a > 5 {
+							if a > 6 {
+								if a > 7 {
+									return "padding of a hundred characters long padding of a hundred characters long padding of ten"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return long
+}

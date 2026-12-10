@@ -3,3 +3,9 @@ Fixtures of gofmt: code a rewrite rule changes and the default settings leave as
 package rewrite
 
 func F() interface{} { return nil }
+-- simplify/simplify.go --
+package simplify
+
+func F(s []int) []int {
+	return s[1:len(s)]
+}

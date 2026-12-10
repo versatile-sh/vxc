@@ -1,0 +1,14 @@
+Assignments that blank two and three results.
+-- blanks/blanks.go --
+package blanks
+
+func three() (int, int, int) { return 1, 2, 3 }
+
+func two() (int, int) { return 1, 2 }
+
+func F() int {
+	_, _, _ = three()
+	_, _ = two()
+	_, b, _ := three()
+	return b
+}

@@ -1,0 +1,65 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity maintidx
+summary: maintidx under is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [maintidx]
+  settings:
+    maintidx:
+      under: 50
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-moderate/moderate.go --
+package moderate
+
+func F(a, b, c int) int {
+	r := 0
+	if a > b {
+		r += a * b
+	} else if b > c {
+		r += b * c
+	} else {
+		r += a * c
+	}
+	for i := 0; i < a; i++ {
+		switch {
+		case i%2 == 0:
+			r += i
+		case i%3 == 0:
+			r -= i
+		default:
+			r *= 2
+		}
+	}
+	if r > 100 && a > 0 || b < 0 {
+		r = r % 100
+	}
+	return r
+}
+-- @recorded --
+exit: 1
+x-moderate/moderate.go:3:1: Function name: F, Cyclomatic Complexity: 9, Halstead Volume: 483.31, Maintainability Index: 49 (maintidx)
+func F(a, b, c int) int {
+^
+1 issues:
+* maintidx: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [maintidx]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

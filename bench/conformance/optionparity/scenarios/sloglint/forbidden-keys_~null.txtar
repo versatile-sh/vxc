@@ -1,0 +1,46 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity sloglint
+summary: sloglint forbidden-keys[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      forbidden-keys:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-keys/keys.go --
+package keys
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "foo", 1)
+	slog.Info("msg", "bar", 1)
+	slog.Info("msg", "baz", 1)
+	slog.Info("msg", "qux", 1)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

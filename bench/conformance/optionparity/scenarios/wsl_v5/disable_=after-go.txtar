@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wsl_v5
+summary: wsl_v5 disable[]=after-go is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      disable:
+          - after-go
+      enable:
+          - after-go
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-cuddlego/cuddlego.go --
+package cuddlego
+
+func work() {}
+
+func F() {
+	go work()
+	a := 1
+	_ = a
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl_v5]
+  settings:
+    wsl_v5:
+      default: none
+      enable:
+          - after-go
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-cuddlego/cuddlego.go:6:11: missing whitespace below this line (after-go) (wsl_v5)
+	go work()
+	         ^
+1 issues:
+* wsl_v5: 1

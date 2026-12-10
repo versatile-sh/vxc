@@ -1,0 +1,49 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gosmopolitan
+summary: gosmopolitan watch-for-scripts[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+  settings:
+    gosmopolitan:
+      watch-for-scripts:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-hatch/hatch.go --
+package hatch
+
+func Tr(s string) string { return s }
+
+func F() string { return Tr("你好") }
+-- @recorded --
+exit: 1
+x-hatch/hatch.go:5:30: string literal contains rune in Han script (gosmopolitan)
+func F() string { return Tr("你好") }
+                             ^
+1 issues:
+* gosmopolitan: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosmopolitan]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-hatch/hatch.go:5:30: string literal contains rune in Han script (gosmopolitan)
+func F() string { return Tr("你好") }
+                             ^
+1 issues:
+* gosmopolitan: 1

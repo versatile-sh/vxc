@@ -1,0 +1,51 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity bodyclose
+summary: bodyclose check-consumption is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [bodyclose]
+  settings:
+    bodyclose:
+      check-consumption: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-unread/unread.go --
+package unread
+
+import "net/http"
+
+func F(url string) error {
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	return nil
+}
+-- @recorded --
+exit: 1
+x-unread/unread.go:6:23: response body must be closed and consumed (bodyclose)
+	resp, err := http.Get(url)
+	                     ^
+1 issues:
+* bodyclose: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [bodyclose]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

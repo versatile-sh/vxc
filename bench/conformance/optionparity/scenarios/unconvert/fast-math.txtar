@@ -1,0 +1,44 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity unconvert
+summary: unconvert fast-math is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unconvert]
+  settings:
+    unconvert:
+      fast-math: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-floats/floats.go --
+package floats
+
+func F(a, b float64) float64 {
+	return float64(a * b)
+}
+-- @recorded --
+exit: 1
+x-floats/floats.go:4:16: unnecessary conversion (unconvert)
+	return float64(a * b)
+	              ^
+1 issues:
+* unconvert: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [unconvert]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

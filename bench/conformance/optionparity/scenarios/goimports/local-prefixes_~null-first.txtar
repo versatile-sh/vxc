@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity goimports
+summary: goimports local-prefixes[] decoded as golangci-lint does: [null, example.com/m]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [goimports]
+  settings:
+    goimports:
+      local-prefixes:
+          - null
+          - example.com/m
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-localmix/a/a.go --
+package a
+
+// V is a value.
+const V = 1
+-- x-localmix/localmix.go --
+package localmix
+
+import (
+	"fmt"
+
+	"example.com/m/x-localmix/a"
+	"github.com/example/lib"
+)
+
+var _ = fmt.Sprint(a.V, lib.V)
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [goimports]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

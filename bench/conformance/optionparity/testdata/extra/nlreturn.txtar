@@ -1,0 +1,16 @@
+Blocks of two and three statements that end in a return.
+-- blocks/blocks.go --
+package blocks
+
+func F(a int) int {
+	if a > 0 {
+		a++
+		return a
+	}
+	if a < -1 {
+		a++
+		a++
+		return a
+	}
+	return 0
+}

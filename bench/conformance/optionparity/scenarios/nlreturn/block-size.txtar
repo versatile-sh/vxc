@@ -1,0 +1,66 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity nlreturn
+summary: nlreturn block-size is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nlreturn]
+  settings:
+    nlreturn:
+      block-size: 2
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-blocks/blocks.go --
+package blocks
+
+func F(a int) int {
+	if a > 0 {
+		a++
+		return a
+	}
+	if a < -1 {
+		a++
+		a++
+		return a
+	}
+	return 0
+}
+-- @recorded --
+exit: 1
+x-blocks/blocks.go:11:3: return with no blank line before (nlreturn)
+		return a
+		^
+x-blocks/blocks.go:13:2: return with no blank line before (nlreturn)
+	return 0
+	^
+2 issues:
+* nlreturn: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nlreturn]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-blocks/blocks.go:6:3: return with no blank line before (nlreturn)
+		return a
+		^
+x-blocks/blocks.go:11:3: return with no blank line before (nlreturn)
+		return a
+		^
+x-blocks/blocks.go:13:2: return with no blank line before (nlreturn)
+	return 0
+	^
+3 issues:
+* nlreturn: 3

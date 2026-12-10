@@ -1,0 +1,88 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gci
+summary: gci sections[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+  settings:
+    gci:
+      sections:
+          - prefix(example.com/m)
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-thirdparty/a/a.go --
+package a
+
+// V is a value.
+const V = 1
+-- x-thirdparty/thirdparty.go --
+package thirdparty
+
+import (
+	"fmt"
+	"github.com/example/lib"
+	"golang.org/x/example/pkg"
+	"example.com/m/x-thirdparty/a"
+	"os"
+)
+
+var _ = fmt.Sprint(os.Args, lib.V, pkg.V, a.V)
+-- @recorded --
+exit: 1
+x-thirdparty/thirdparty.go:7:1: File is not properly formatted (gci)
+	"example.com/m/x-thirdparty/a"
+^
+1 issues:
+* gci: 1
+-- @recorded/fmt/x-thirdparty/thirdparty.go --
+package thirdparty
+
+import (
+	"fmt"
+	"github.com/example/lib"
+	"golang.org/x/example/pkg"
+	"os"
+
+	"example.com/m/x-thirdparty/a"
+)
+
+var _ = fmt.Sprint(os.Args, lib.V, pkg.V, a.V)
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gci]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-thirdparty/thirdparty.go:4:1: File is not properly formatted (gci)
+	"fmt"
+^
+1 issues:
+* gci: 1
+-- @base/fmt/x-thirdparty/thirdparty.go --
+package thirdparty
+
+import (
+	"fmt"
+	"os"
+
+	"example.com/m/x-thirdparty/a"
+	"github.com/example/lib"
+	"golang.org/x/example/pkg"
+)
+
+var _ = fmt.Sprint(os.Args, lib.V, pkg.V, a.V)

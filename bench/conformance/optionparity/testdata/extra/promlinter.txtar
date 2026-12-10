@@ -237,3 +237,13 @@ func descOf() *prometheus.Desc { return nil }
 func Collect(ch chan<- prometheus.Metric) {
 	ch <- prometheus.MustNewConstMetric(descOf(), prometheus.GaugeValue, 1)
 }
+-- abbrev/abbrev.go --
+package abbrev
+
+import "github.com/prometheus/client_golang/prometheus"
+
+var (
+	a = prometheus.NewGauge(prometheus.GaugeOpts{Name: "elapsed_secs", Help: "h"})
+	b = prometheus.NewGauge(prometheus.GaugeOpts{Name: "cache_size_kb", Help: "h"})
+	c = prometheus.NewGauge(prometheus.GaugeOpts{Name: "idle_hr", Help: "h"})
+)

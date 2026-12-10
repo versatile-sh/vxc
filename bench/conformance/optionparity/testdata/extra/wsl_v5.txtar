@@ -52,3 +52,40 @@ func F(s []int) []int {
 	s = append(s, 2)
 	return append(s, y)
 }
+-- cuddleappend/cuddleappend.go --
+package cuddleappend
+
+func F(xs []int) []int {
+	y := 2
+	xs = append(xs, 1)
+	_ = y
+	return xs
+}
+-- cuddledecl/cuddledecl.go --
+package cuddledecl
+
+func F() int {
+	a := 1
+	var b int
+	return a + b
+}
+-- cuddleexpr/cuddleexpr.go --
+package cuddleexpr
+
+import "fmt"
+
+func F() {
+	a := 1
+	fmt.Println()
+	_ = a
+}
+-- cuddlego/cuddlego.go --
+package cuddlego
+
+func work() {}
+
+func F() {
+	go work()
+	a := 1
+	_ = a
+}

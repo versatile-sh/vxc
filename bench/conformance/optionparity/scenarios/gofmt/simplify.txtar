@@ -1,0 +1,52 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gofmt
+summary: gofmt simplify is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofmt]
+  settings:
+    gofmt:
+      simplify: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-simplify/simplify.go --
+package simplify
+
+func F(s []int) []int {
+	return s[1:len(s)]
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [gofmt]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-simplify/simplify.go:4:1: File is not properly formatted (gofmt)
+	return s[1:len(s)]
+^
+1 issues:
+* gofmt: 1
+-- @base/fmt/x-simplify/simplify.go --
+package simplify
+
+func F(s []int) []int {
+	return s[1:]
+}

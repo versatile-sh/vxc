@@ -1,0 +1,27 @@
+String literals in several scripts, a call that escapes them and the local time zone.
+-- scripts/scripts.go --
+package scripts
+
+import "fmt"
+
+func Han() string { return "你好" }
+
+func Hiragana() string { return "ひらがな" }
+
+func Katakana() string { return "カタカナ" }
+
+func Latin() string { return "latin text" }
+
+func Printed() { fmt.Println("你好") }
+-- hatch/hatch.go --
+package hatch
+
+func Tr(s string) string { return s }
+
+func F() string { return Tr("你好") }
+-- zone/zone.go --
+package zone
+
+import "time"
+
+func F() time.Time { return time.Now().In(time.Local) }

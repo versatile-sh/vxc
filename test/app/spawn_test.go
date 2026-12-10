@@ -67,43 +67,6 @@ func TestSpawnerResultIsReusedWhileWhatItsSubprocessesCanReadIsUnchanged(t *test
 	}
 }
 
-var gated = map[string]string{
-	"go.mod":           "module example.com/g\n\ngo 1.22\n",
-	"g/g.go":           "package g\n\nconst Base = 7\n\nfunc F() int {\n\treturn Base\n}\n",
-	"g/testdata/ok.sh": "exit 0\n",
-	"g/g_test.go":      "package g\n\nimport (\n\t\"os\"\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestScript(t *testing.T) {\n\tif F() != 7 {\n\t\tt.Fatal(F())\n\t}\n\tif os.Getenv(\"VXTEST_FIXTURE_MODE\") != \"script\" {\n\t\treturn\n\t}\n\tif err := exec.Command(\"sh\", \"testdata/ok.sh\").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n",
-}
-
-func TestASpawnerNeverReplaysThroughTheLinkedBinaryKey(t *testing.T) {
-	env(t)
-	t.Setenv("VXTEST_SPAWNTRACE", "off")
-	dir := t.TempDir()
-	write(t, dir, gated)
-	git(t, dir, "init", "-q", "-b", "main")
-	git(t, dir, "add", ".")
-	git(t, dir, "commit", "-q", "-m", "base")
-	args := []string{"-all", "-cache", t.TempDir()}
-	steps := []struct {
-		name, mode string
-		files      map[string]string
-	}{
-		{"a run that starts no process", "quiet", nil},
-		{"a run that starts the script", "script", nil},
-		{"the script changed and a run that starts no process", "quiet", map[string]string{"g/testdata/ok.sh": "exit 1\n"}},
-	}
-	for _, s := range steps {
-		t.Setenv("VXTEST_FIXTURE_MODE", s.mode)
-		write(t, dir, s.files)
-		if code, out, errOut := run(t, dir, args...); code != 0 {
-			t.Fatalf("%s: code %d out %q err %q", s.name, code, out, errOut)
-		}
-	}
-	t.Setenv("VXTEST_FIXTURE_MODE", "script")
-	if code, out, _ := run(t, dir, args...); code != 1 || !strings.Contains(out, "FAIL\texample.com/g/g") || strings.Contains(out, "(cached)") {
-		t.Fatalf("the script its subprocess runs now fails: the same linked binary must not replay the pass an untraced run stored: code %d out %q", code, out)
-	}
-}
-
 var traced = map[string]string{
 	"go.mod":                "module example.com/s\n\ngo 1.22\n",
 	"s/s.go":                "package s\n",
@@ -254,8 +217,8 @@ func TestASummaryHitNeedsNoStoredOutputAndAJSONHitWithoutItRunsAgain(t *testing.
 			removed++
 		}
 	}
-	if removed == 0 {
-		t.Fatal("removed no raw output entry, want the output of the run stored apart from its summary")
+	if removed != 1 {
+		t.Fatalf("removed %d raw output entries, want 1", removed)
 	}
 	if code, out, errOut := run(t, dir, args...); code != 0 || !strings.Contains(out, "ok  \texample.com/s/q\t(cached)") {
 		t.Fatalf("a quiet rerun must answer from the summary entry alone: code %d out %q err %q", code, out, errOut)

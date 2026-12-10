@@ -1,0 +1,83 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity tagliatelle
+summary: tagliatelle case.overrides[].rules.*=camel is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          overrides:
+              - pkg: x-tags
+                rules:
+                  xml: camel
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-tags/tags.go --
+package tags
+
+type Odd struct {
+	JSONField   string `json:"Some_odd-Name"`
+	YAMLField   string `yaml:"Some_odd-Name"`
+	XMLField    string `xml:"Some_odd-Name"`
+	TOMLField   string `toml:"Some_odd-Name"`
+	BSONField   string `bson:"Some_odd-Name"`
+	AvroField   string `avro:"Some_odd-Name"`
+	MapField    string `mapstructure:"Some_odd-Name"`
+	HeaderField string `header:"Some_odd-Name"`
+	EnvconfigF  string `envconfig:"Some_odd-Name"`
+	EnvField    string `env:"Some_odd-Name"`
+	DBField     string `db:"Some_odd-Name"`
+}
+-- @recorded --
+exit: 1
+x-tags/tags.go:4:21: json(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	JSONField   string `json:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:5:21: yaml(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	YAMLField   string `yaml:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:6:21: xml(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	XMLField    string `xml:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:11:21: header(header): got 'Some_odd-Name' want 'Some-Odd-Name' (tagliatelle)
+	HeaderField string `header:"Some_odd-Name"`
+	                   ^
+4 issues:
+* tagliatelle: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagliatelle]
+  settings:
+    tagliatelle:
+      case:
+          overrides:
+              - pkg: x-tags
+                rules: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-tags/tags.go:4:21: json(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	JSONField   string `json:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:5:21: yaml(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	YAMLField   string `yaml:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:11:21: header(header): got 'Some_odd-Name' want 'Some-Odd-Name' (tagliatelle)
+	HeaderField string `header:"Some_odd-Name"`
+	                   ^
+3 issues:
+* tagliatelle: 3

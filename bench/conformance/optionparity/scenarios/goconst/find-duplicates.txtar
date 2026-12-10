@@ -1,0 +1,48 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity goconst
+summary: goconst find-duplicates is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+  settings:
+    goconst:
+      find-duplicates: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-dupconst/dupconst.go --
+package dupconst
+
+const First = "dupvalue"
+
+const Second = "dupvalue"
+
+func A() (string, string, string) {
+	return First, Second, "dupvalue"
+}
+-- @recorded --
+exit: 1
+x-dupconst/dupconst.go:5:7: This constant is a duplicate of `First` at x-dupconst/dupconst.go:3:7 (goconst)
+const Second = "dupvalue"
+      ^
+1 issues:
+* goconst: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [goconst]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

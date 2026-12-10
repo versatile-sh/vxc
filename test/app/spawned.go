@@ -10,9 +10,8 @@ import (
 )
 
 type tracing struct {
-	keys      map[string]cache.Key
-	roots     []string
-	quietOnly bool
+	keys  map[string]cache.Key
+	roots []string
 }
 
 func traceRoots(root string) []string {

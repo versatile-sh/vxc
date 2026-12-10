@@ -1,0 +1,64 @@
+One test file per call the analyzer replaces with a method of the testing value.
+-- chdir/chdir_test.go --
+package chdir
+
+import (
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = os.Chdir("..") }
+-- createtemp/createtemp_test.go --
+package createtemp
+
+import (
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) { _, _ = os.CreateTemp("", "x") }
+-- mkdirtemp/mkdirtemp_test.go --
+package mkdirtemp
+
+import (
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) { _, _ = os.MkdirTemp("", "x") }
+-- setenv/setenv_test.go --
+package setenv
+
+import (
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = os.Setenv("A", "b") }
+-- tempdir/tempdir_test.go --
+package tempdir
+
+import (
+	"os"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = os.TempDir() }
+-- background/background_test.go --
+package background
+
+import (
+	"context"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = context.Background() }
+-- todo/todo_test.go --
+package todo
+
+import (
+	"context"
+	"testing"
+)
+
+func TestA(t *testing.T) { _ = context.TODO() }

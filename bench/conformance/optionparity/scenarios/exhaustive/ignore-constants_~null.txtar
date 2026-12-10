@@ -1,0 +1,78 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity exhaustive
+summary: exhaustive ignore-constants[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+  settings:
+    exhaustive:
+      ignore-constants:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-missing/missing.go --
+package missing
+
+type Direction int
+
+const (
+	North Direction = iota
+	East
+	South
+	West
+)
+
+func F(d Direction) string {
+	switch d {
+	case North:
+		return "n"
+	case East:
+		return "e"
+	case South:
+		return "s"
+	}
+	return ""
+}
+
+func WithDefault(d Direction) string {
+	switch d {
+	case North:
+		return "n"
+	default:
+		return "other"
+	}
+}
+
+func Map() map[Direction]string {
+	return map[Direction]string{North: "n"}
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-missing/missing.go:13:2: missing cases in expression switch: West (exhaustive)
+	switch d {
+	^
+x-missing/missing.go:25:2: missing cases in expression switch: East, South, West (exhaustive)
+	switch d {
+	^
+2 issues:
+* exhaustive: 2

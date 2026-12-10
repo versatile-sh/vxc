@@ -1,0 +1,217 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint custom-funcs[].name is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      custom-funcs:
+          - args-pos: 1
+            msg-pos: 0
+            name: example.com/m/x-log.Info
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-attrs/attrs.go --
+package attrs
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", slog.Int("k", 1))
+}
+-- x-camel/camel.go --
+package camel
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "userId", 1)
+}
+-- x-capital/capital.go --
+package capital
+
+import "log/slog"
+
+func F() {
+	slog.Info("Msg")
+}
+-- x-custom/custom.go --
+package custom
+
+import (
+	"log/slog"
+
+	"example.com/m/x-log"
+)
+
+func F() {
+	log.Info("msg", "k", 1, slog.Int("j", 2))
+}
+-- x-custommsg/custommsg.go --
+package custommsg
+
+import "example.com/m/x-log"
+
+func F() {
+	log.Info("Msg", "k", 1)
+}
+-- x-dynamic/dynamic.go --
+package dynamic
+
+import (
+	"fmt"
+	"log/slog"
+)
+
+func F(msg string) {
+	slog.Info(msg)
+	slog.Info(fmt.Sprintf("n=%d", 1))
+}
+-- x-globals/globals.go --
+package globals
+
+import (
+	"log/slog"
+	"os"
+)
+
+var logger = slog.New(slog.NewTextHandler(os.Stdout, nil))
+
+func F() {
+	logger.Info("msg")
+	slog.Default().Info("msg")
+}
+-- x-kebab/kebab.go --
+package kebab
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "user-id", 1)
+}
+-- x-keys/keys.go --
+package keys
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "foo", 1)
+	slog.Info("msg", "bar", 1)
+	slog.Info("msg", "baz", 1)
+	slog.Info("msg", "qux", 1)
+}
+-- x-kvs/kvs.go --
+package kvs
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "k", 1)
+}
+-- x-log/log.go --
+package log
+
+func Info(msg string, args ...any) {}
+-- x-mixed/mixed.go --
+package mixed
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "k", 1, slog.Int("j", 2))
+}
+-- x-noctx/noctx.go --
+package noctx
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg")
+}
+-- x-oneline/oneline.go --
+package oneline
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "a", 1, "b", 2)
+}
+-- x-pascal/pascal.go --
+package pascal
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "UserId", 1)
+}
+-- x-rawkeys/rawkeys.go --
+package rawkeys
+
+import "log/slog"
+
+const key = "k"
+
+func F() {
+	slog.Info("msg", "raw", 1)
+	slog.Info("msg", key, 1)
+}
+-- x-scope/scope.go --
+package scope
+
+import (
+	"context"
+	"log/slog"
+)
+
+func F(ctx context.Context) {
+	slog.Info("msg")
+	_ = ctx
+}
+-- x-snake/snake.go --
+package snake
+
+import "log/slog"
+
+func F() {
+	slog.Info("msg", "user_id", 1)
+}
+-- @recorded --
+exit: 1
+x-custom/custom.go:10:26: key-value pairs and attributes should not be mixed (sloglint)
+	log.Info("msg", "k", 1, slog.Int("j", 2))
+	                        ^
+x-mixed/mixed.go:6:27: key-value pairs and attributes should not be mixed (sloglint)
+	slog.Info("msg", "k", 1, slog.Int("j", 2))
+	                         ^
+2 issues:
+* sloglint: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      custom-funcs:
+          - args-pos: 1
+            msg-pos: 0
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-mixed/mixed.go:6:27: key-value pairs and attributes should not be mixed (sloglint)
+	slog.Info("msg", "k", 1, slog.Int("j", 2))
+	                         ^
+1 issues:
+* sloglint: 1

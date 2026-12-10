@@ -1,0 +1,105 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity funlen
+summary: funlen lines is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [funlen]
+  settings:
+    funlen:
+      lines: 5
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-long/long.go --
+package long
+
+func F() int {
+	x := 0
+	// one
+	// two
+	// three
+	// four
+	// five
+	// six
+	// seven
+	// eight
+	// nine
+	// ten
+	// eleven
+	// twelve
+	// thirteen
+	// fourteen
+	// fifteen
+	// sixteen
+	// seventeen
+	// eighteen
+	// nineteen
+	// twenty
+	// twenty-one
+	// twenty-two
+	// twenty-three
+	// twenty-four
+	// twenty-five
+	// twenty-six
+	// twenty-seven
+	// twenty-eight
+	// twenty-nine
+	// thirty
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	x++
+	return x
+}
+-- @recorded --
+exit: 1
+x-long/long.go:3:6: Function 'F' is too long (32 > 5) (funlen)
+func F() int {
+     ^
+1 issues:
+* funlen: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [funlen]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

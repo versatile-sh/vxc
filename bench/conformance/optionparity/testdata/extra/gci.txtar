@@ -56,3 +56,47 @@ package b
 
 // V is a value.
 const V = 2
+-- thirdparty/thirdparty.go --
+package thirdparty
+
+import (
+	"fmt"
+	"github.com/example/lib"
+	"golang.org/x/example/pkg"
+	"example.com/m/x-thirdparty/a"
+	"os"
+)
+
+var _ = fmt.Sprint(os.Args, lib.V, pkg.V, a.V)
+-- thirdparty/a/a.go --
+package a
+
+// V is a value.
+const V = 1
+-- unsortedcomments/unsortedcomments.go --
+package unsortedcomments
+
+import (
+	// about os
+	"os" // os inline
+	// about fmt
+	"fmt" // fmt inline
+)
+
+var _ = fmt.Sprint(os.Args)
+-- standardlast/standardlast.go --
+package standardlast
+
+import (
+	"fmt"
+	"strings"
+
+	"example.com/m/x-standardlast/a"
+)
+
+var _ = fmt.Sprint(strings.ToUpper(""), a.V)
+-- standardlast/a/a.go --
+package a
+
+// V is a value.
+const V = 1

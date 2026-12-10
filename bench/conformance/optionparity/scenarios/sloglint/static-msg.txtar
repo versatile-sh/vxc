@@ -1,0 +1,53 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity sloglint
+summary: sloglint static-msg is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+  settings:
+    sloglint:
+      static-msg: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-dynamic/dynamic.go --
+package dynamic
+
+import (
+	"fmt"
+	"log/slog"
+)
+
+func F(msg string) {
+	slog.Info(msg)
+	slog.Info(fmt.Sprintf("n=%d", 1))
+}
+-- @recorded --
+exit: 1
+x-dynamic/dynamic.go:9:12: message should be a string literal or a constant (sloglint)
+	slog.Info(msg)
+	          ^
+x-dynamic/dynamic.go:10:12: message should be a string literal or a constant (sloglint)
+	slog.Info(fmt.Sprintf("n=%d", 1))
+	          ^
+2 issues:
+* sloglint: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [sloglint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.

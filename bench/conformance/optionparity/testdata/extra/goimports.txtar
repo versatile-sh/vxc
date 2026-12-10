@@ -20,3 +20,19 @@ package b
 
 // V is a value.
 const V = 2
+-- localmix/localmix.go --
+package localmix
+
+import (
+	"fmt"
+
+	"example.com/m/x-localmix/a"
+	"github.com/example/lib"
+)
+
+var _ = fmt.Sprint(a.V, lib.V)
+-- localmix/a/a.go --
+package a
+
+// V is a value.
+const V = 1
