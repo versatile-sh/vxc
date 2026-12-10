@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assemble, readSource } from "../src/i18n";
+import { assemble, pending, readSource, readTranslation } from "../src/i18n";
 import labels from "../scripts/changes-labels.json";
 import { fold, releasesPage, translate, parseFragment, partial, PT, violations, type Snapshot } from "../scripts/changes";
 
@@ -70,10 +70,30 @@ describe("translate", () => {
   test("carries the translated Unreleased entries and the fragments into the released version", () => {
     const oldEn = page(changelog);
     const folded = fold(changelog, [fragment("Changed", "- new EN", "- new PT")], "0.2.0", "2026-02-01");
-    const out = translate(oldEn, legacyPt(oldEn), page(folded), [fragment("Changed", "- new EN", "- new PT")]);
+    const out = translate(oldEn, legacyPt(oldEn), page(folded), [fragment("Changed", "- new EN", "- new PT")], true);
     expect(out).toContain("## 0.2.0 - 2026-02-01");
     expect(out).toContain(`### ${PT.Changed}\n\n- legacy PT\n\n- new PT`);
     expect(out).toContain(`## ${labels.unreleased}`);
+  });
+});
+
+describe("translate without a release", () => {
+  const withVersion = `# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2026-02-01\n\n### Added\n\n- hand EN\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- old EN\n`;
+  const oldPt = (en: string) => {
+    const source = readSource(en);
+    const done = new Map<string, string>([[source.meta.hash, source.meta.text]]);
+    for (const s of source.sections) done.set(s.hash, s.text.replace("## Unreleased", `## ${labels.unreleased}`).replace("### Added", `### ${PT.Added}`).replace("old EN", "old PT"));
+    return assemble(source, done);
+  };
+
+  test("leaves a hand-added version untranslated and never copies pending fragments into it", () => {
+    const oldEn = page(`# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- old EN\n`);
+    const newEn = page(withVersion);
+    const out = translate(oldEn, oldPt(oldEn), newEn, [fragment("Added", "- frag EN", "- frag PT")]);
+    expect(out).not.toContain("frag PT");
+    expect(out).toContain("- old PT");
+    const todo = pending(readSource(newEn), readTranslation(out)).map((s) => s.text);
+    expect(todo).toEqual(["### Added\n\n- hand EN"]);
   });
 });
 

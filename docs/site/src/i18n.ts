@@ -80,8 +80,20 @@ export function readTranslation(source: string): Map<string, string> {
   return done;
 }
 
-/** The sections of an English page that its pt-BR page lacks or has from an older text. */
+const content = (text: string) => text.split("\n").filter((l) => l.trim() && !/^#{1,6} /.test(l));
+
+/** True when an English section has text under its heading and its translation has none. */
+export function hollow(en: string, pt: string): boolean {
+  return /^#{1,6} /.test(en) && content(en).length > 0 && content(pt).length === 0;
+}
+
+/** The sections of an English page that its pt-BR page lacks, has from an older text, or carries as a bare heading. */
 export function pending(page: Page, done: Map<string, string>): Section[] {
+  return [page.meta, ...page.sections].filter((s) => s.text && (!done.has(s.hash) || hollow(s.text, done.get(s.hash)!)));
+}
+
+/** The sections of an English page with no translation entry at all. */
+function untranslated(page: Page, done: Map<string, string>): Section[] {
   return [page.meta, ...page.sections].filter((s) => s.text && !done.has(s.hash));
 }
 
@@ -112,7 +124,7 @@ export function restore(text: string, kept: string[]): string {
 
 /** Writes the pt-BR page: every section in source order, each marked with its hash. */
 export function assemble(page: Page, done: Map<string, string>): string {
-  const missing = pending(page, done);
+  const missing = untranslated(page, done);
   if (missing.length) throw new Error(`${missing.length} section(s) have no translation: ${missing.map((s) => s.hash).join(", ")}`);
   const meta = page.meta.text ? done.get(page.meta.hash)! : "";
   const head = [meta, ...page.rest].filter(Boolean).join("\n");

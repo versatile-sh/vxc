@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { assemble, pending, protect, readSource, readTranslation, restore } from "../src/i18n";
+import { assemble, hollow, pending, protect, readSource, readTranslation, restore } from "../src/i18n";
 
 const pt = `---
 title: Arquitetura
@@ -56,4 +56,14 @@ test("only what changed is pending: editing one section asks for that section al
   const edited = readSource(pt.replace("Todo dia.", "Todo dia, às 04:17."));
   expect(pending(edited, readTranslation(en)).map((s) => s.text)).toEqual(["## Backup\n\nTodo dia, às 04:17."]);
   expect(() => assemble(edited, readTranslation(en))).toThrow("1 section(s) have no translation");
+});
+
+test("a translation that keeps only the heading of a section with text is pending", () => {
+  expect(hollow("### Added\n\n- one", "### Adicionado")).toBe(true);
+  expect(hollow("### Added\n\n- one", "")).toBe(true);
+  expect(hollow("### Added\n\n- one", "### Adicionado\n\n- um")).toBe(false);
+  expect(hollow("### Added", "### Adicionado")).toBe(false);
+  const page = readSource("Intro.\n\n### Added\n\n- one\n");
+  const done = new Map<string, string>([[page.meta.hash, ""], [page.sections[0]!.hash, "Introdução."], [page.sections[1]!.hash, "### Adicionado"]]);
+  expect(pending(page, done).map((s) => s.text)).toEqual(["### Added\n\n- one"]);
 });

@@ -1,7 +1,7 @@
 /** Builds the verdict scorecards from verdict-spec.json, history.jsonl and data.json, counting only current records (current.mjs): writes current.json, data.json `verdicts` and `verdictBacklog`, the Verdicts
  * and 10x floor sections of results.md, the floor line of README.md and the targets section of methodology.md. `--check` fails when any is stale;
  * `--floor` lists every scenario below the floor or unmeasured and exits 1 when any is; `--floor --report` prints the counts and exits 0. */
-import { currentness } from "./current.mjs";
+import { currentness, shallowError } from "./current.mjs";
 import { readRecords } from "./records.mjs";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -10,6 +10,11 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const bench = join(here, "..");
 const root = join(bench, "..", "..");
+const noHistory = shallowError(root);
+if (noHistory && !(process.argv.includes("--floor") && process.argv.includes("--report"))) {
+  console.error(`verdicts.mjs ${noHistory}`);
+  process.exit(1);
+}
 const spec = JSON.parse(readFileSync(join(here, "verdict-spec.json"), "utf8"));
 const dataText = readFileSync(join(here, "data.json"), "utf8");
 const data = JSON.parse(dataText);
