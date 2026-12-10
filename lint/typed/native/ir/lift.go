@@ -86,9 +86,6 @@ func lift(fn *Function) bool {
 	numAllocs := 0
 
 	instructions := make(BlockMap[liftInstructions], len(fn.Blocks))
-	for i := range instructions {
-		instructions[i].insertInstructions = map[Instruction][]Instruction{}
-	}
 
 	numberNodesPerBlock(fn)
 
@@ -439,6 +436,13 @@ type liftInstructions struct {
 	}
 }
 
+func (w *liftInstructions) insertBefore(before Instruction, instrs ...Instruction) {
+	if w.insertInstructions == nil {
+		w.insertInstructions = map[Instruction][]Instruction{}
+	}
+	w.insertInstructions[before] = append(w.insertInstructions[before], instrs...)
+}
+
 type liftableBlockDesc struct {
 	isUnliftable     bool
 	hasLiftableLoad  bool
@@ -592,8 +596,7 @@ func liftable(alloc *Alloc, instructions BlockMap[liftInstructions], heads Block
 	newAlloc.comment = "split alloc"
 
 	{
-		work := instructions[alloc.block.Index]
-		work.insertInstructions[alloc] = append(work.insertInstructions[alloc], newAlloc)
+		instructions[alloc.block.Index].insertBefore(alloc, newAlloc)
 	}
 
 	predHasStore := make(BlockMap[bool], len(fn.Blocks))
@@ -631,8 +634,7 @@ func liftable(alloc *Alloc, instructions BlockMap[liftInstructions], heads Block
 			updateOperandReferrers(store)
 			store.comment = "split alloc"
 
-			entry := &instructions[in.Index]
-			entry.insertInstructions[before] = append(entry.insertInstructions[before], load, store)
+			instructions[in.Index].insertBefore(before, load, store)
 		}
 
 		if desc.storeInPreds {

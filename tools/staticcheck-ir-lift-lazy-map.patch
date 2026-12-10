@@ -1,0 +1,48 @@
+diff --git c/go/ir/lift.go i/go/ir/lift.go
+index 77d861ca..fcce50c6 100644
+--- c/go/ir/lift.go
++++ i/go/ir/lift.go
+@@ -187,9 +187,6 @@ func lift(fn *Function) bool {
+ 	numAllocs := 0
+ 
+ 	instructions := make(BlockMap[liftInstructions], len(fn.Blocks))
+-	for i := range instructions {
+-		instructions[i].insertInstructions = map[Instruction][]Instruction{}
+-	}
+ 
+ 	// Number nodes, for liftable
+ 	numberNodesPerBlock(fn)
+@@ -583,6 +580,13 @@ type liftInstructions struct {
+ 	}
+ }
+ 
++func (w *liftInstructions) insertBefore(before Instruction, instrs ...Instruction) {
++	if w.insertInstructions == nil {
++		w.insertInstructions = map[Instruction][]Instruction{}
++	}
++	w.insertInstructions[before] = append(w.insertInstructions[before], instrs...)
++}
++
+ type liftableBlockDesc struct {
+ 	// is the block (partially) unliftable, because it contains unliftable
+ 	// instructions or is reachable by an unliftable block
+@@ -820,8 +824,7 @@ func liftable(alloc *Alloc, instructions BlockMap[liftInstructions], heads Block
+ 	newAlloc.comment = "split alloc"
+ 
+ 	{
+-		work := instructions[alloc.block.Index]
+-		work.insertInstructions[alloc] = append(work.insertInstructions[alloc], newAlloc)
++		instructions[alloc.block.Index].insertBefore(alloc, newAlloc)
+ 	}
+ 
+ 	predHasStore := make(BlockMap[bool], len(fn.Blocks))
+@@ -859,8 +862,7 @@ func liftable(alloc *Alloc, instructions BlockMap[liftInstructions], heads Block
+ 			updateOperandReferrers(store)
+ 			store.comment = "split alloc"
+ 
+-			entry := &instructions[in.Index]
+-			entry.insertInstructions[before] = append(entry.insertInstructions[before], load, store)
++			instructions[in.Index].insertBefore(before, load, store)
+ 		}
+ 
+ 		if desc.storeInPreds {
