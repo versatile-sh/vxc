@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 )
@@ -31,7 +30,12 @@ func (b binaries) take(pkg string, k cache.Key, dst string) bool {
 	if b == "" || os.MkdirAll(filepath.Dir(dst), 0o750) != nil {
 		return false
 	}
-	return os.Link(filepath.Join(b.dir(pkg), k.String()), dst) == nil
+	src := filepath.Join(b.dir(pkg), k.String())
+	if os.Link(src, dst) != nil {
+		return false
+	}
+	touch(src)
+	return true
 }
 
 const inertSuffix = ".inert"
@@ -53,6 +57,7 @@ func (b binaries) keep(pkg string, k cache.Key, bin string, inert bool) error {
 		return err
 	}
 	if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+		touch(filepath.Join(dir, name))
 		return mark(dir, name, inert)
 	}
 	tmp := filepath.Join(dir, ".tmp-"+name)
@@ -64,10 +69,10 @@ func (b binaries) keep(pkg string, k cache.Key, bin string, inert bool) error {
 		os.Remove(tmp)
 		return err
 	}
-	old, _ := os.ReadDir(dir)
-	for _, e := range old {
-		if e.Name() != name && !strings.HasPrefix(e.Name(), ".") {
-			os.Remove(filepath.Join(dir, e.Name()))
+	touch(filepath.Join(dir, name))
+	if vs := versions(dir, name); len(vs) > keptVersions {
+		for _, v := range vs[keptVersions:] {
+			drop(dir, v.name)
 		}
 	}
 	return mark(dir, name, inert)

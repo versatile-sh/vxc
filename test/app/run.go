@@ -377,6 +377,9 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		}
 		done(p, r)
 	})
+	if len(link) > 0 {
+		kept.trim(keptBytes)
+	}
 	if err := book.Save(); err != nil {
 		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
 	}
