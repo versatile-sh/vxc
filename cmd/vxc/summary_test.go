@@ -137,3 +137,11 @@ func TestMigrateLeavesOutAGolangciLintThatDoesNotAnswer(t *testing.T) {
 		t.Fatalf("took %v; stderr:\n%s", d, errOut.String())
 	}
 }
+
+func TestShellQuoteLeavesPlainPathsAlone(t *testing.T) {
+	for in, want := range map[string]string{"sub": "sub", "../a/b": "../a/b", "my dir": "'my dir'", "it's": `'it'\''s'`} {
+		if got := shellQuote(in); got != want {
+			t.Errorf("shellQuote(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

@@ -16,11 +16,8 @@ import (
 
 var installedGolangci = lintapp.InstalledGolangci
 
-// golangciProbe bounds the golangci-lint --version run: migrate only reads files, so a slow or hanging binary on the PATH
-// leaves the installed version out instead of stalling the summary.
 const golangciProbe = 3 * time.Second
 
-// isTerminal reports whether w is a terminal; a variable so tests can take the terminal path.
 var isTerminal = func(w io.Writer) bool {
 	f, ok := w.(*os.File)
 	if !ok {
@@ -34,8 +31,6 @@ var isTerminal = func(w io.Writer) bool {
 	return err != nil || !os.SameFile(st, null)
 }
 
-// summary prints the short report of vxc migrate; rel shows a path relative to the working directory and arg is the dir
-// argument the next commands need ("" for the working directory).
 func (c coverage) summary(ctx context.Context, w io.Writer, rel func(string) string, arg string, parts []part, written, piped bool) {
 	var from, kinds []string
 	golangci := false
@@ -90,6 +85,7 @@ func (c coverage) summary(ctx context.Context, w io.Writer, rel func(string) str
 	var next [][2]string
 	in := ""
 	if arg != "" {
+		arg = shellQuote(arg)
 		in = "cd " + arg + " && "
 		arg = " " + arg
 	}
@@ -163,6 +159,13 @@ func (c coverage) lintLine(r *lintmigrate.Result) string {
 		s += fmt.Sprintf(", %d not carried", unsupported)
 	}
 	return s
+}
+
+func shellQuote(s string) string {
+	if !strings.ContainsAny(s, " \t\n'\"$`\\&|;<>()*?[]{}~#!") {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 func plural(n int, noun string) string {

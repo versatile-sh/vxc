@@ -112,6 +112,9 @@ func migrateSuite(ctx context.Context, args []string, stdout, stderr io.Writer) 
 		cov.summary(ctx, stderr, rel, arg, parts, *write, piped)
 		fmt.Fprintln(stderr)
 	}
+	if ctx.Err() != nil {
+		return 130
+	}
 	trailer := func() {
 		if !*verbose && slices.ContainsFunc(parts, func(p part) bool { return p.lint != nil || p.fmt != nil }) {
 			fmt.Fprintln(stderr, "Per linter and setting: vxc migrate -v")
