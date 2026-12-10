@@ -4,9 +4,9 @@ description: "Rules are Go code compiled into vxlint. There is no plugin loader.
 status: available
 ---
 
-vxlint has no plugin system. It loads no rule at run time, from Go plugins, WebAssembly or another language, and a config file cannot define a pattern rule. Every rule is a Go type in the repository, registered in `lint/rules/rules.go` and compiled into the binary.
+vxlint loads no rule at run time and a config file cannot define a pattern rule. Every rule is a Go type registered in `lint/rules/rules.go` and compiled into the binary.
 
-## What you can configure without code
+## Configure without code
 
 | Need | Use |
 |---|---|
@@ -17,6 +17,4 @@ vxlint has no plugin system. It loads no rule at run time, from Go plugins, WebA
 
 ## Write a rule
 
-A rule implements the `SyntaxRule` contract: it receives one parsed file with its path, package path and module path, and reports positions with a message. Write it in a fork or contribute it upstream: [Adding rules](/docs/contribute/adding-rules) covers the contract, the folder layout, the golden fixtures, the bite check, the fuzz target and the parity test.
-
-A rule that needs types or another file's declarations cannot be written yet: see [Multi-file analysis](/docs/guide/linter/multi-file-analysis).
+A rule implements `SyntaxRule`: it receives one parsed file with its path, package path and module path, and reports positions with a message. Write it in a fork or send it upstream: [Adding rules](/docs/contribute/adding-rules). A rule that needs types or another file's declarations is not possible yet: [Multi-file analysis](/docs/guide/linter/multi-file-analysis).

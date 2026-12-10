@@ -4,57 +4,55 @@ description: "Every govet check vxlint runs: 46 checks with one line each."
 source: "lint/coverage"
 ---
 
-vxlint runs the analyzers of `go vet`. Which of them run for a given config follows the `govet` settings: `enable`, `disable`, `enable-all` and `disable-all`.
-
-The descriptions are the one-line summaries of the Go analysis passes (BSD-3-Clause licence). Upstream: [govet](https://pkg.go.dev/golang.org/x/tools/go/analysis/passes), BSD-3-Clause.
+Every `go vet` analyzer runs; the `govet` settings `enable`, `disable`, `enable-all` and `disable-all` choose which. Upstream: [govet](https://pkg.go.dev/golang.org/x/tools/go/analysis/passes).
 
 ## 46 checks
 
 | Id | Check |
 |---|---|
 | `appends` | check for missing values after append |
-| `asmdecl` | report mismatches between assembly files and Go declarations |
+| `asmdecl` | report mismatches between assembly files |
 | `assign` | check for useless assignments |
-| `atomic` | check for common mistakes using the sync/atomic package |
-| `atomicalign` | check for non-64-bits-aligned arguments to sync/atomic functions |
-| `bools` | check for common mistakes involving boolean operators |
+| `atomic` | check for common mistakes using |
+| `atomicalign` | check for non-64-bits-aligned arguments to sync/atomic |
+| `bools` | check for common mistakes involving boolean |
 | `buildtag` | check //go:build and // +build directives |
-| `cgocall` | detect some violations of the cgo pointer passing rules |
+| `cgocall` | detect some violations of the cgo |
 | `composites` | check for unkeyed composite literals |
-| `copylocks` | check for locks erroneously passed by value |
-| `deepequalerrors` | check for calls of reflect.DeepEqual on error values |
+| `copylocks` | check for locks erroneously passed |
+| `deepequalerrors` | check for calls of reflect.DeepEqual |
 | `defers` | report common mistakes in defer statements |
-| `directive` | check Go toolchain directives such as //go:debug |
-| `errorsas` | report passing non-pointer or non-error values to errors.As |
-| `fieldalignment` | find structs that would use less memory if their fields were sorted |
+| `directive` | check Go toolchain directives such |
+| `errorsas` | report passing non-pointer or non-error values |
+| `fieldalignment` | find structs |
 | `findcall` | find calls to a particular function |
-| `framepointer` | report assembly that clobbers the frame pointer before saving it |
-| `hostport` | check format of addresses passed to net.Dial |
-| `httpmux` | report using Go 1.22 enhanced ServeMux patterns in older Go versions |
+| `framepointer` | report assembly |
+| `hostport` | check format of addresses passed |
+| `httpmux` | report using Go 1.22 enhanced ServeMux |
 | `httpresponse` | check for mistakes using HTTP responses |
 | `ifaceassert` | detect impossible interface-to-interface type assertions |
-| `inline` | apply fixes based on 'go:fix inline' comment directives |
-| `loopclosure` | check references to loop variables from within nested functions |
-| `lostcancel` | check cancel func returned by context.WithCancel is called |
-| `nilfunc` | check for useless comparisons between functions and nil |
-| `nilness` | check for redundant or impossible nil comparisons |
-| `printf` | check consistency of Printf format strings and arguments |
-| `reflectvaluecompare` | check for comparing reflect.Value values with == or reflect.DeepEqual |
-| `shadow` | check for possible unintended shadowing of variables |
-| `shift` | check for shifts that equal or exceed the width of the integer |
+| `inline` | apply fixes based on 'go:fix inline' |
+| `loopclosure` | check references to loop variables |
+| `lostcancel` | check cancel func returned by context.WithCancel |
+| `nilfunc` | check for useless comparisons between functions |
+| `nilness` | check for redundant or impossible nil |
+| `printf` | check consistency of Printf format strings |
+| `reflectvaluecompare` | check for comparing reflect.Value values |
+| `shadow` | check for possible unintended shadowing |
+| `shift` | check for shifts |
 | `sigchanyzer` | check for unbuffered channel of os.Signal |
 | `slog` | check for invalid structured logging calls |
 | `sortslice` | check the argument type of sort.Slice |
-| `stdmethods` | check signature of methods of well-known interfaces |
-| `stdversion` | report uses of too-new standard library symbols |
+| `stdmethods` | check signature of methods of well-known |
+| `stdversion` | report uses of too-new standard library |
 | `stringintconv` | check for string(int) conversions |
-| `structtag` | check that struct field tags conform to reflect.StructTag.Get |
-| `testinggoroutine` | report calls to (*testing.T).Fatal from goroutines started by a test |
-| `tests` | check for common mistaken usages of tests and examples |
-| `timeformat` | check for calls of (time.Time).Format or time.Parse with 2006-02-01 |
-| `unmarshal` | report passing non-pointer or non-interface values to unmarshal |
+| `structtag` | check that struct field tags conform |
+| `testinggoroutine` | report calls to (*testing.T).Fatal from goroutines |
+| `tests` | check for common mistaken usages |
+| `timeformat` | check for calls of (time.Time).Format |
+| `unmarshal` | report passing non-pointer or non-interface values |
 | `unreachable` | check for unreachable code |
-| `unsafeptr` | check for invalid conversions of uintptr to unsafe.Pointer |
-| `unusedresult` | check for unused results of calls to some functions |
+| `unsafeptr` | check for invalid conversions of uintptr |
+| `unusedresult` | check for unused results of calls |
 | `unusedwrite` | checks for unused writes |
 | `waitgroup` | check for misuses of sync.WaitGroup |

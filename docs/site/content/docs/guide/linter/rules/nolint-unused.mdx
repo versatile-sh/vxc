@@ -4,20 +4,11 @@ description: "Reports a //nolint directive that silences nothing. Off by default
 source: "docs/configuration.md"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`pedantic`](/docs/guide/linter/configuration#categories) |
-| Default level | `off` |
-| In `vxc:recommended` | `off` |
-| Options | None |
-| Automatic fix | None |
-| golangci-lint equivalent | [`nolintlint`](https://github.com/golangci/golangci-lint/tree/main/pkg/golinters/nolintlint) |
+Reports a `//nolint` directive that silences nothing. Off by default.
 
-## What it does
+Category: [`pedantic`](/docs/guide/linter/configuration#categories). Default level: `off`. In `vxc:recommended`: `off`. golangci-lint: [`nolintlint`](https://github.com/golangci/golangci-lint/tree/main/pkg/golinters/nolintlint).
 
-`rules: {nolint-unused: warn}` is `nolintlint`: it reports a `//nolint` comment that is malformed, one written with blanks after the slashes, and one that silences nothing, in nolintlint's wording (``directive `//nolint:x` is unused for linter "x"``), once per unused linter name. A named directive is judged only for a linter that ran in the run (a vxlint rule, a typed analyzer or `typecheck`). A bare `//nolint` or `//nolint:all` is reported as unused only when the run sees every linter it enables, that is when a `.golangci.yml` is read and none of its linters is delegated to golangci-lint; otherwise vxlint cannot see what it silences and never reports it. It is off by default.
-
-`options: {nolint-unused: {require-specific: true, require-explanation: true}}` also reports a bare or `all` directive and a directive with no explanation, whether or not the rule it names ran; a `.golangci.yml` read directly and `vxlint migrate` fill the options from `linters.settings.nolintlint`, with the values read as golangci-lint reads them (`"true"`, `1`, `{}`, a string as a one-element list).
+A named directive is judged only for a linter that ran. A bare `//nolint` or `//nolint:all` is judged only when a `.golangci.yml` is read and none of its linters is delegated to golangci-lint.
 
 ## Why
 
@@ -41,9 +32,27 @@ $ echo $?
 1
 ```
 
-Line 35 holds `_ = time.Now() //nolint:env-root`: `env-root` reports nothing there and the directive does not name `clock-seam`, so the `clock-seam` finding is reported. The directive itself is not reported in this run, because `clock-seam` reports on the same line; with `-rules env-root,nolint-unused` it is. The file: [Inline ignore comments](/docs/guide/linter/ignore-comments#example).
+Line 35 holds `//nolint:env-root`, which silences nothing. It is not reported here because `clock-seam` reports on the same line; with `-rules env-root,nolint-unused` it is. The file: [Inline ignore comments](/docs/guide/linter/ignore-comments#example).
 
-## How to use
+## Options
+
+| Option | What it does | Default |
+|---|---|---|
+| `allow-unused` | Stops the report of a directive that silences nothing | `false` |
+| `require-explanation` | Reports a directive with no `// reason` | `false` |
+| `require-specific` | Reports a bare directive or one that starts with `all` | `false` |
+| `allow-no-explanation` | Linter names that may go without an explanation, written as in the directive | `[]` |
+
+Read from `linters.settings.nolintlint` of a `.golangci.yml`:
+
+```yaml
+options:
+  nolint-unused:
+    require-specific: true
+    require-explanation: true
+```
+
+## Use
 
 ```yaml
 rules:

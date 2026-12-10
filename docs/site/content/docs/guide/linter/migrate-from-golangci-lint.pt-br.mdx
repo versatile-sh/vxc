@@ -1,88 +1,35 @@
 ---
 title: "Migrar do golangci-lint"
-description: "Uma migração passo a passo do golangci-lint para o vxlint e o vxfmt: rode os dois lado a lado, confira se os achados batem, troque o CI e mantenha um caminho de volta."
+description: "Um passo a passo para sair do golangci-lint e ir para o vxlint e o vxfmt: rode os dois lado a lado, confira que os achados batem, troque o CI e mantenha um caminho de volta."
 status: available
 ---
 
 {/* i18n-meta:4d3e7cc34342 */}
 
-{/* i18n-section:8f5368a25da7 */}
+{/* i18n-section:0230fc329c26 */}
 
-Você pode mover um repositório do golangci-lint para o vxc em uma tarde, e nunca precisa parar de usar o golangci-lint no primeiro dia. Este guia segue a ordem em que você faria: ler sua config como ela está, comparar as duas ferramentas no seu próprio código, converter a config, trocar o CI e o hook de pre-commit, e manter um rollback.
-
-O que cada configuração vira está na [referência de Migrate](/docs/guide/linter/migrate). Esta página é o procedimento.
-
-{/* i18n-section:e1315097db50 */}
-
-## O que você ganha e o que você perde
-
-| | golangci-lint | vxc |
-|---|---|---|
-| Linters | Um binário que agrupa vários | Regras nativas e analyzers hospedados, listados um a um na [cobertura de linters](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md); um linter para o qual ele não tem nada é entregue ao golangci-lint |
-| Config | `.golangci.yml` (v1 ou v2) | Lê o mesmo `.golangci.yml` como está, ou os próprios `.vxlint.yml` e `.vxfmt.yml`, ou um único `vxc.yml` |
-| `//nolint` | `//nolint:name` | Mesmos comentários, mesma semântica, sem editar nada |
-| Formatadores | `golangci-lint fmt` | `vxfmt`, idêntico byte a byte ao gofmt, gofumpt, goimports, gci e golines fixados |
-| Cache | Resultados por linter | Cache de resultados por arquivo e cache tipado por pacote, local ou compartilhado entre máquinas |
-
-Os limites, sem enfeite, que os passos abaixo mostram como verificar no seu próprio repositório:
-
-- Um linter para o qual o vxc não tem nem regra nativa nem analyzer hospedado aparece como `missing` na tabela de cobertura. O vxlint o executa chamando o golangci-lint, então essa parte da execução não fica mais rápida.
-- Algumas saídas diferem de propósito. Cada uma está listada em [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md) com o motivo; as que afetam um repositório comum estão em [Divergências conhecidas](#known-divergences).
-- O formato de saída `html` não é renderizado.
-
-{/* i18n-section:524dd14f2dfe */}
-
-## Antes de começar
-
-Instale as ferramentas a partir da `main` atual. Um release depois da v0.3.0 vai trazer tudo o que está nesta página; até lá:
+Rode o vxlint ao lado do golangci-lint, prove que os achados batem e troque o CI. Mapeamento configuração a configuração: [referência de Migrate](/docs/guide/linter/migrate).
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@main
 go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@main
 ```
 
-Mantenha o golangci-lint instalado durante toda a migração. Você precisa dele para a comparação, para qualquer linter que o vxc devolva e para o rollback.
+Mantenha o golangci-lint instalado até o fim.
 
-{/* i18n-section:1e9f4e91e63a */}
+{/* i18n-section:41706ae03c74 */}
 
-## Passo 1. Rode o vxlint na sua config existente
+## Passo 1. Rode o vxlint na sua configuração
 
-Não mude nada. Em um repositório que tem um `.golangci.yml`:
+O vxlint lê o `.golangci.yml` como está e imprime no layout de texto do golangci-lint. Um linter que o vxc não tem é delegado ao golangci-lint (`-delegate`).
 
 ```sh
 vxlint -explain-config .
 ```
 
-```text
-vxlint: config .golangci.yml (golangci-lint config, read through)
-internal/store/store.go:9:2: import 'github.com/sirupsen/logrus' is not allowed from list 'logger': use log/slog (depguard)
-	"github.com/sirupsen/logrus"
-	^
-internal/store/store.go:22:9: Error return value of `f.Close` is not checked (errcheck)
-	f.Close()
-	       ^
-internal/store/store.go:13:2: use of `fmt.Println` forbidden because "use the injected logger" (forbidigo)
-	fmt.Println("store ready")
-	^
-internal/store/store.go:12:1: don't use `init` function (gochecknoinits)
-func init() {
-^
-4 issues:
-* depguard: 1
-* errcheck: 1
-* forbidigo: 1
-* gochecknoinits: 1
-```
+{/* i18n-section:1fe9c1cc7b39 */}
 
-Sem `-format`, o vxlint lê a config do golangci-lint diretamente e imprime no próprio layout de texto do golangci-lint, com as linhas citadas e o resumo por linter. Status de saída 1 significa achados, como no golangci-lint.
-
-Se a sua config habilita um linter que o vxc não implementa, o vxlint chama o golangci-lint para esse linter e junta os achados dele na mesma lista. Isso vem ligado por padrão (`-delegate`) e exige o golangci-lint no `PATH`. No exemplo acima, habilitar o `wrapcheck`, que a tabela de cobertura lista como `missing`, acrescenta o achado vindo do golangci-lint ao que o próprio vxlint encontrou.
-
-{/* i18n-section:0960ee7f6dc2 */}
-
-## Passo 2. Prove que os achados batem no seu repositório
-
-Não aceite a paridade na confiança: rode os dois no seu código e compare as duas listas com diff. Tire as linhas de código citadas para que só reste `file:line:col: message (linter)`, e depois ordene:
+## Passo 2. Prove que os achados batem no seu repositório [#step-2-prove-the-findings-match-on-your-repository]
 
 ```sh
 golangci-lint run --output.text.print-issued-lines=false --show-stats=false ./... 2>/dev/null | sort > old.txt
@@ -90,154 +37,69 @@ vxlint . 2>/dev/null | grep -E '^[^[:space:]]+:[0-9]+:[0-9]+: ' | sort > new.txt
 diff old.txt new.txt && echo identical
 ```
 
-No exemplo acima:
+| Diferença | Faça |
+|---|---|
+| Só em `old.txt` | Veja a [cobertura](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md): `partial` ou `missing` fica no golangci-lint; `native` ou `hosted` é bug, abra uma issue |
+| Só em `new.txt` | Veja as [Divergências conhecidas](#known-divergences) |
+| Mesma posição, outro texto | Abra uma issue |
 
-```text
-$ diff old.txt new.txt && echo identical
-identical
-```
+Formatadores: `golangci-lint fmt --diff ./...` contra `vxfmt -d .` ([vxfmt migrate](/docs/guide/formatter/migrate)).
 
-Um diff vazio é o objetivo. Quando houver diff, leia assim:
+{/* i18n-section:25c584e9d731 */}
 
-| Você vê | Significado | O que fazer |
-|---|---|---|
-| Uma linha só em `old.txt` | O vxlint deixou passar um achado | Procure o linter na [cobertura de linters](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md); se for `partial` ou `missing`, mantenha-o no golangci-lint por enquanto. Se for `native` ou `hosted`, é um bug: abra uma issue com o arquivo e as duas linhas |
-| Uma linha só em `new.txt` | O vxlint reporta algo que o golangci-lint não reporta | Veja primeiro as [Divergências conhecidas](#known-divergences) |
-| Mesma posição, outro texto | Uma mensagem difere | Um bug, ou uma diferença de versão fixada listada nas divergências; abra uma issue |
-
-Rode a comparação na branch para a qual você faz merge, não em uma pasta escolhida a dedo. Um repositório com muito código gerado, build tags ou cgo é onde as diferenças aparecem, então inclua um.
-
-Para comparar tempo no mesmo repositório, rode os dois comandos com o mesmo estado de cache, frio e quente, e leia os números gerais da máquina na página de [benchmarks](/docs/guide/benchmarks) para ver como o vxc mede. Não compare uma execução fria de uma ferramenta com uma execução quente da outra.
-
-{/* i18n-section:3b63463c89df */}
-
-### Formatadores
-
-```sh
-golangci-lint fmt --diff ./... > old.diff
-vxfmt -d . > new.diff
-```
-
-O `vxfmt migrate` converte a seção `formatters:` de uma config do golangci-lint v2, e o vxfmt imprime o que as ferramentas de referência fixadas imprimem, então um repositório formatado dá um diff vazio. Veja [Migrate (vxfmt)](/docs/guide/formatter/migrate).
-
-{/* i18n-section:65c6b4400485 */}
-
-## Passo 3. Converta a config
-
-A execução lado a lado já basta para continuar trabalhando. Quando você quiser que o vxc seja dono da config:
-
-```sh
-vxlint migrate .
-```
-
-O dry run imprime um relatório e o arquivo proposto. Leia as três listas:
-
-```text
-Migrated (5)
-  gochecknoinits -> no-init
-  depguard -> import-policy
-  errcheck -> typed: errcheck
-  forbidigo -> typed: forbidigo
-  revive -> typed: revive
-
-Partial (0)
-
-Unsupported: keep running the original linter for these (0)
-```
-
-- **Migrated**: o vxlint a executa com as suas configurações.
-- **Partial**: o vxlint executa a parte que consegue; o relatório diz qual. Mantenha o linter original para o resto, ou aceite de propósito a verificação mais estreita.
-- **Unsupported**: não convertido. Continue rodando o linter original para esses.
-
-Toda regra que não é migrada é escrita como `off`, então o arquivo novo roda só o que a config antiga rodava. Nada novo liga de surpresa.
-
-Depois escreva o arquivo:
+## Passo 3. Converta a configuração
 
 ```sh
 vxlint migrate -write .        # .vxlint.yml
 vxfmt migrate -write           # .vxfmt.yml
+vxc migrate -write .           # one vxc.yml
 ```
 
-ou, se você quiser um arquivo só para a suíte inteira:
+Regras não migradas são escritas como `off`. O `.golangci.yml` nunca é editado. Os comentários `//nolint` não mudam. Repita o Passo 2.
 
-```sh
-vxc migrate -write .           # vxc.yml with a lint: and an fmt: section
-```
-
-O `migrate` nunca edita nem apaga seu `.golangci.yml`, scripts, CI ou código-fonte. Ele se recusa a sobrescrever um destino existente sem `-force` e sai com 1 quando não há nada a migrar. Rode de novo a comparação do Passo 2, agora com o arquivo convertido, e espere o mesmo diff vazio.
-
-Os comentários `//nolint` não precisam de mudança.
-
-{/* i18n-section:250051c731e9 */}
+{/* i18n-section:e857a4a03bf7 */}
 
 ## Passo 4. Mova o CI
 
-Mantenha o job do golangci-lint por uma ou duas semanas e adicione o vxlint ao lado dele, para que um pull request mostre os dois. Quando os dois concordarem, remova o job antigo.
-
-Para GitHub Actions:
+Rode os dois jobs por uma semana e remova o antigo:
 
 ```yaml
 - run: go install github.com/versatile-sh/vxc/lint/cmd/vxlint@main
 - run: vxlint -full-parse -format github .
 ```
 
-`-format github` mostra cada achado como uma annotation na linha alterada; `-format sarif` alimenta o code scanning. Os dois, o job do GitLab, os códigos de saída e o cache estão em [CI e outras configurações](/docs/guide/linter/ci).
+`-new-from-rev origin/main` bloqueia só achados novos; `-timeout 5m` sai com 4. [CI](/docs/guide/linter/ci), [Códigos de saída](/docs/guide/linter/exit-codes).
 
-Duas flags trazem para cá o que um pipeline de golangci-lint já faz:
+{/* i18n-section:32058a9793ea */}
 
-- **Só código novo.** O `--new-from-rev` do golangci-lint tem o mesmo nome e o mesmo significado no vxlint, então um time com achados antigos pode bloquear só os novos. Em um job de pull request: `vxlint -new-from-rev origin/main .` depois de um fetch que traga essa ref.
-- **Timeout.** `-timeout 5m` faz a execução falhar com status de saída 4 quando demora mais, como no golangci-lint, e um `run.timeout` em um `.golangci.yml` lido é respeitado.
+## Passo 5. Hooks e editores
 
-Antes de montar scripts em volta do status de saída: o vxlint sai com 1 para achados e com 2 para uma falha como um `.vxlint.yml` inválido ou um arquivo ilegível, de modo que um script distingue uma árvore suja de uma execução quebrada. Com um `.golangci.yml`, ele dá os códigos do golangci-lint 2.15.0: 3 para uma configuração inválida, 4 para um timeout, 5 quando não há arquivo Go para analisar, 7 para um pacote que não carrega. [Códigos de saída](/docs/guide/linter/exit-codes).
+Troque o hook `golangci-lint run` por `vxlint -full-parse` com `pass_filenames: false`: [CI](/docs/guide/linter/ci#git-hooks), [Editores](/docs/guide/linter/editors).
 
-Para os analyzers tipados, o CI é o caso em que um cache compartilhado mais compensa: todo runner começa vazio. [Cache no CI](/docs/guide/linter/ci#cache).
+{/* i18n-section:6298feb4cfe1 */}
 
-{/* i18n-section:06d981e31cc9 */}
+## Passo 6. Remova o golangci-lint
 
-## Passo 5. Pre-commit e editores
+Apague o job, o hook e o `.golangci.yml` antigos. Mantenha o golangci-lint para os linters das listas Partial ou Unsupported.
 
-Troque o hook `golangci-lint run` por `vxlint -full-parse`. Ele recebe uma pasta, não uma lista de arquivos, então defina `pass_filenames: false` no pre-commit. Para o vxfmt, use `vxfmt -w` nos arquivos em stage. Os arquivos de hook para lefthook, pre-commit e um hook git simples estão em [CI e outras configurações](/docs/guide/linter/ci#git-hooks); os editores, com o language server, estão em [Editores](/docs/guide/linter/editors).
-
-{/* i18n-section:2a3672ddf659 */}
-
-## Passo 6. Remova o golangci-lint, ou mantenha uma parte dele
-
-Remova o job de CI antigo e o hook quando a comparação tiver ficado limpa por um período em que você confie. Mantenha o `.golangci.yml` se o vxlint ainda o lê diretamente; ele é a config da execução. Se você converteu para `.vxlint.yml` ou `vxc.yml`, apague o arquivo do golangci no mesmo pull request, para haver uma única fonte da verdade.
-
-Se as listas `Partial` ou `Unsupported` não estavam vazias, o golangci-lint fica, com apenas esses linters habilitados na config dele.
-
-{/* i18n-section:a92862795b40 */}
+{/* i18n-section:846d8ee1188d */}
 
 ## Rollback
 
-Tudo neste guia é reversível apagando o que você adicionou:
+Restaure o job e o hook pelo git e apague `.vxlint.yml`, `.vxfmt.yml` ou `vxc.yml`. O código não muda.
 
-1. Restaure o job do golangci-lint e o hook a partir do git; eles nunca foram editados.
-2. Apague `.vxlint.yml`, `.vxfmt.yml` ou `vxc.yml`.
-3. Os comentários `//nolint` são os mesmos para as duas ferramentas, então o código-fonte não precisa de revert.
+{/* i18n-section:cfdcf2dea661 */}
 
-Se você substituiu a config do golangci por um arquivo convertido, um `git revert` daquele pull request a restaura.
+## Divergências conhecidas [#known-divergences]
 
-{/* i18n-section:d3e2e529b1ad */}
-
-## Divergências conhecidas
-
-Estas diferenças em relação ao golangci-lint 2.15.0 são aceitas e documentadas; a lista completa, com cenários, está em [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md).
+Em relação ao golangci-lint 2.15.0, nenhuma em código comum que compila: [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md).
 
 | Área | Diferença |
 |---|---|
-| Analyzers hospedados em código que não compila | Um analyzer hospedado roda dentro do engine tipado, que precisa que o pacote passe na checagem de tipos. `revive` e `whitespace` leem só a sintaxe no golangci-lint, então em um pacote que não compila eles reportam onde a versão hospedada do vxlint não reporta nada |
-| `modernize` | Roda a suíte de analyzers de `golang.org/x/tools` v0.53.0; o golangci-lint 2.15.0 fixa a v0.52.0. As mensagens são as mesmas; a v0.53.0 traz correções |
-| `forbidigo` com `analyze-types` desligado | O vxlint reconhece uma chamada por um import com alias (`fmt2.Printf`); o golangci-lint compara o texto do código-fonte e não reconhece |
-| `misspell --fix` | O vxlint reporta o achado e não tem flag de correção |
-| Pastas com nomes que o `go list` rejeita | O golangci-lint termina com erro; o vxlint analisa os arquivos |
+| Analisadores hospedados | Precisam de um pacote que passe na checagem de tipos; `revive` e `whitespace` não precisam no golangci-lint |
+| `modernize` | `x/tools` v0.53.0, não v0.52.0 |
+| `forbidigo`, `analyze-types` desligado | Casa imports com alias |
+| `misspell --fix` | Sem flag de correção |
+| Pastas que o `go list` rejeita | Analisadas, sem erro |
 | Saída `html` | Não é renderizada |
-| Flags de código novo | Uma linha de patch de 4.096 bytes ou mais conta como nova no vxlint; o golangci-lint a descarta |
-
-Nenhuma delas muda um achado em código comum que compila.
-
-{/* i18n-section:18b587e0259f */}
-
-## Para onde ir depois
-
-[Adotando o vxc em um time](/docs/guide/adopting) cobre o plano de adoção, riscos e versões. [Solução de problemas](/docs/guide/troubleshooting) traz as falhas comuns e um FAQ.
+| Flags de código novo | Uma linha de patch de 4.096 bytes ou mais conta como nova |

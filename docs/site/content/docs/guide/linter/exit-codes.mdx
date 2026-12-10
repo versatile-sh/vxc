@@ -4,55 +4,38 @@ description: "What each exit status of vxlint means, and what counts as a failur
 source: "docs/configuration.md"
 ---
 
+Read the exit status to decide pass or fail.
+
+```sh
+vxlint ./... ; echo $?
+```
+
 | Exit code | Meaning |
 |---|---|
-| 0 | No finding of severity `error` (warnings may exist); with a golangci-lint config read directly, no finding |
+| 0 | No finding of severity `error` (warnings may exist) |
 | 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |
-| 2 | A failure, whatever the findings: see below |
-| 3 | An error in a golangci-lint config that vxlint reads (`.golangci.yml`, `.yaml`, `.toml`, `.json`), as golangci-lint 2.15.0 exits: see below; or a setting of a hosted linter that it refuses (`gocritic`, `forbidigo`), reported by the run itself |
-| 4 | The run took longer than `-timeout` or the `run.timeout` of a golangci-lint config it reads, as golangci-lint 2.15.0 exits: nothing on stdout, `Timeout exceeded: try increasing it by passing --timeout option` on stderr, and the golangci-lint and `go` children of the run are killed with all their descendants on Linux and macOS; the default is no limit |
-| 5 | No Go file to lint: none under the directory, or every one excluded by build constraints (see `-tags`), as golangci-lint 2.15.0 exits; with a golangci-lint config or with no config, standard error carries golangci-lint's line, ``level=error msg="Running error: context loading failed: no go files to analyze: running `go mod tidy` may solve the problem"`` |
-| 7 | A `revive` setting that golangci-lint 2.15.0 refuses (an unknown rule, an argument a rule cannot read), as it exits; or a typed run with a load error that has no position in a package with no Go file to place it on, logged as `typechecking error: ...` on standard error with `0 issues.` on standard output |
+| 2 | A failure, whatever the findings (see [Failures](#failures)) |
+| 3 | An error in a golangci-lint config that vxlint reads (`.golangci.yml`, `.yaml`, `.toml`, `.json`) |
+| 4 | The run took longer than `-timeout` or the `run.timeout` of a golangci-lint config it reads: nothing on stdout, `Timeout exceeded: try increasing it by passing --timeout option` on stderr, and the golangci-lint and `go` children of the run are killed with all their descendants on Linux and macOS |
+| 5 | No Go file to lint: none under the directory, or every one excluded by build constraints (see `-tags`) |
+| 7 | A `revive` setting that golangci-lint 2.15.0 refuses (an unknown rule, an argument a rule cannot read) |
 
-A golangci-lint config read directly sets the status of a run with findings through `run.issues-exit-code`, as golangci-lint does: `0` exits 0 with the findings printed, any other value exits with it (the system keeps its low 8 bits, so `-1` gives 255), and the value decodes as golangci-lint 2.15.0 decodes it (`2.5` is 2, `true` 1, `false` and `""` 0, `"0x10"` 16). A value golangci-lint refuses (`abc`, `"2.5"`, a list) is a configuration error, exit 3. Delegated linters run with `--issues-exit-code=1`, so their findings merge under the same status. `vxlint migrate` lists a value other than 1 as unsupported: `vxc.yml` has no such setting.
+A golangci-lint config read directly sets the status of a run with findings through `run.issues-exit-code`, as golangci-lint does: `0` exits 0 with the findings printed, any other value exits with it (the system keeps its low 8 bits, so `-1` gives 255), and the value decodes as golangci-lint 2.15.0 decodes it (`2.5` is 2, `true` 1, `false` and `""` 0, `"0x10"` 16). A value golangci-lint refuses (`abc`, `"2.5"`, a list) is a configuration error, exit 3.
 
-A golangci-lint config read directly fails the run with exit 3, as golangci-lint 2.15.0 does, and prints golangci-lint's message with the file and line: YAML, TOML or JSON that does not parse, a value of the wrong type (`run.concurrency: abc`, `run.timeout: abc`, `linters: 5`), a `version` other than `2` (a config with no `version` is read as version 1, as `golangci-lint migrate` writes it), a value golangci-lint refuses (`run.modules-download-mode`, `run.relative-path-mode`, `output.sort-order`, `output.path-mode`, an unknown `linters.default`, a formatter in `linters.enable` or a linter in `formatters.enable`), an unknown linter in `linters.enable` (reported by the delegated golangci-lint), and a config file that cannot be read. A single value where golangci-lint expects a list (`enable: gochecknoinits`) is read as a one-item list, as golangci-lint reads it. A `.vxlint.yml` or `vxc.yml` error still exits 2.
+## Failures
 
 A failure is reported on standard error with the file and line where there is one, and it wins over findings: the findings of the files that did load are still printed.
 
 - A bad flag or argument, an unknown rule or format, a `-config` and `-no-config` together, or a path that does not exist.
 - An invalid configuration: every problem is listed as `path:line: message`, and a `-config` file that is missing or unreadable is named.
-- A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied): `file:line:col: message`. An unreadable directory fails the run. A malformed `//go:build` line fails its file.
-- A `go.mod` without a module directive, or a path under a `go.work` that is not inside a module. No Go file under the path, or every Go file excluded by build constraints, exits 5 (see the table).
-- A typed run that cannot list its packages (a missing module), a cgo package that the cgo preprocessor cannot build, an unknown analyzer, lever or typed engine, a typed engine executable that cannot be found or is of another release, or `-typed-engine inprocess` in a syntax-only vxlint. A typed cache that cannot be written is only a warning.
-- A write to standard output that fails, for example a full disk. A reader that closes the pipe ends the process with SIGPIPE, and an interrupt (SIGINT) ends it at once; both leave a non-zero status and print no partial findings.
+- A file that cannot be read (a dangling or looping symlink, and with `-fail-unreadable` permission denied): `file:line:col: message`.
+- A `go.mod` without a module directive, or a path under a `go.work` that is not inside a module.
+- A typed run that cannot list its packages (a missing module), a cgo package that the cgo preprocessor cannot build, an unknown analyzer, lever or typed engine, a typed engine executable that cannot be found or is of another release, or `-typed-engine inprocess` in a syntax-only vxlint.
+- A write to standard output that fails, for example a full disk.
 
-A file that does not parse (or holds invalid UTF-8) is not a failure but a finding, as in golangci-lint 2.15.0: the run prints only the `typecheck` findings, on standard output, and exits 1. A run from a subfolder names them from the folder golangci-lint names files from (`run.relative-path-mode`, the folder of the config by default) when it reads a golangci-lint config. golangci-lint has no counterpart for the `.proto` rules, so their findings are still printed next to the `typecheck` findings.
-
-What does not fail: a `//nolint` that names nothing (read as a bare directive), a byte order mark at the start of a file, nested modules, `testdata`, `vendor`, and files that start with `.` or `_` (all skipped). Positions of the syntax rules ignore `//line` directives, so a finding always names the real file and line; typed findings follow them, as golangci-lint does.
+A file that does not parse (or holds invalid UTF-8) is not a failure but a finding, as in golangci-lint 2.15.0: the run prints only the `typecheck` findings, on standard output, and exits 1.
 
 ## Examples
-
-Run in an example module, `example.com/shop`. 0, nothing to report:
-
-```text
-$ vxlint internal/clean
-files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0 cached=0
-$ echo $?
-0
-```
-
-0, warnings only. `recommended.yml` extends `vxc:recommended`, turns `nolint-unused` on at `warn` and sets `clock-seam` to `warn` for `internal/quiet/**`:
-
-```text
-$ vxlint -config recommended.yml internal/quiet
-internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
-files=1 excluded=0 bytes=713 findings=1 errors=0 warnings=1 cached=0
-$ echo $?
-0
-```
-
-1, at least one `error` finding:
 
 ```text
 $ vxlint -rules no-init internal/store
@@ -61,23 +44,6 @@ files=1 excluded=0 bytes=501 findings=1 errors=0 warnings=0 cached=0
 $ echo $?
 1
 ```
-
-1, a file that does not parse: the run prints only its `typecheck` findings, with or without `-full-parse`:
-
-```text
-$ vxlint .
-broken.go:7:1: expected operand, found '}'
-files=1 excluded=0 bytes=113 findings=1 errors=0 warnings=0 cached=0
-$ echo $?
-1
-$ vxlint -full-parse .
-broken.go:7:1: expected operand, found '}'
-files=1 excluded=0 bytes=113 findings=1 errors=0 warnings=0 cached=0
-$ echo $?
-1
-```
-
-2, a bad flag value:
 
 ```text
 $ vxlint -format xml .
@@ -88,9 +54,8 @@ $ echo $?
 
 ## The totals line
 
-`errors=` in the totals counts files that failed to load, not findings at `error` level. A run with `errors=0` and error-level findings exits 1. To decide pass or fail, read the exit status; to count findings by level, read `severity` in [JSON](/docs/guide/linter/output-formats#json).
+`errors=` in the totals counts files that failed to load, not findings at `error` level. To count findings by level, read `severity` in [JSON](/docs/guide/linter/output-formats#json).
 
-## There is no
+## Not available
 
-- Threshold flag other than `-max-warnings N`, which exits 1 when more than N warnings are left; to make a rule fail the run, set it to `error`.
-- Flag that turns warnings into a failure.
+A threshold flag other than `-max-warnings N`, and a flag that turns warnings into a failure. To make a rule fail the run, set it to `error`.

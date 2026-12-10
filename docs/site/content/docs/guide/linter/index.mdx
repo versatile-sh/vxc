@@ -6,64 +6,22 @@ status: available
 
 <ToolBenchmarks tool="vxlint" compact />
 
-vxlint is a Go linter. Each rule reads one parsed file and never sees types, so a run loads no package, compiles nothing and needs no build cache. On prometheus (751 files) it takes about 0.15 s on four cores, cold or warm: [Benchmarks](/docs/guide/linter/benchmarks).
+vxlint is a Go linter: 18 [rules](/docs/guide/linter/rules) that read one file each, so a run loads no package. [Benchmarks](/docs/guide/linter/benchmarks).
 
 ```sh
-cd your-module
-vxlint
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
+vxlint                  # lint the module
+vxlint -typed .         # add the typed analyzers
+vxlint migrate .        # read a golangci-lint config
 ```
-
-## What it lints
-
-- Go modules: the files `go list ./...` would see under the folder, against the nearest `go.mod`. A subfolder lints that subtree; a `go.work` root on its own is not a module.
-- The build constraints of your platform: file name suffixes and `//go:build` lines, under `GOOS`, `GOARCH`, cgo and the tags of `-tags` or `GOFLAGS`.
-- Test files, with the rules that apply to them.
-
-It skips nested modules, `testdata`, `vendor`, and names that start with `.` or `_`: [Ignore files](/docs/guide/linter/ignore-files).
-
-## What it checks
-
-[18 rules](/docs/guide/linter/rules), each with a category:
-
-| Category | Rules |
-|---|---|
-| `suspicious` | `clock-seam`, `env-root` |
-| `style` | `doc-comment`, `named-result`, `file-header`, `decl-groups` |
-| `restriction` | `layout`, `no-init`, `forbid-call`, `deny-import`, `import-policy` |
-| `pedantic` | `adr-ref`, `nolint-unused`, `blank-assign`, `max-line-length` |
-| `perf` | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
-
-`no-init`, `forbid-call` and `deny-import` report the same findings as golangci-lint's `gochecknoinits`, `forbidigo` and `depguard`. With a `.vxlint.yml` or `-rules`, every rule runs at `error` except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules. With no configuration file at all, vxlint runs golangci-lint's default set and none of its own rules: [Configuration](/docs/guide/linter/configuration).
-
-## Features
 
 | Feature | Page |
 |---|---|
-| `.vxlint.yml` with levels, categories, per-rule options, overrides by glob, `extends` and a preset | [Configuration](/docs/guide/linter/configuration) |
-| JSON Schema for completion and validation in editors | [Config file reference](/docs/guide/linter/config-file-reference) |
-| `//nolint` comments with the semantics of golangci-lint, and a rule for unused ones | [Inline ignore comments](/docs/guide/linter/ignore-comments) |
-| Text, JSON, SARIF 2.1.0 and GitHub Actions output | [Output formats](/docs/guide/linter/output-formats) |
-| Exit status 0, 1, 2, 3, 4, 5 or 7 | [Exit codes](/docs/guide/linter/exit-codes) |
-| `vxlint migrate`, from golangci-lint, revive and staticcheck configs | [Migrate](/docs/guide/linter/migrate) |
-| The same findings, in the same order, on every run | [Output formats](/docs/guide/linter/output-formats) |
 | Typed analyzers with `-typed`: the go vet passes of golangci-lint's `govet`, the 160 checks of staticcheck (95 SA, 35 S, 18 ST and 12 QF), the typed linters of golangci-lint under their own names and two Versatile analyzers, with the findings of `go vet`, `staticcheck` and golangci-lint, and a cache per package | [Type-aware linting](/docs/guide/linter/type-aware) |
 
-## Not in this release
-
-| Missing | Instead |
+| Read | For |
 |---|---|
-| `testifylint` in full, and the `swaggo` formatter | Keep golangci-lint for them; [linters-coverage.md](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md) lists every linter with its status |
-| Automatic fixes | Fix by hand; the message says what to change |
-| A language server or editor extension | Run the CLI on save: [Editor setup](/docs/guide/linter/editors) |
-| Rules from other packages or plugins | Rules are Go code compiled in: [Custom rules](/docs/guide/linter/custom-rules) |
-| A config file per folder | One file per run, with `overrides`: [Nested configs](/docs/guide/linter/nested-configs) |
-
-## Verdict
-
-The verdict of vxlint against each peer that does the same work is a row of the [Verdicts](/docs/guide/benchmarks#verdicts) table: whether the result is the same, then warm and cold time, CPU time and peak memory as the peer over vxlint, the cost per 1,000 pull requests and the target. A peer without a proven same result has no ratio.
-
-## Start
-
-1. [Getting started](/docs/guide/getting-started): install.
-2. [Quickstart](/docs/guide/linter/quickstart): the commands you will use.
-3. [CI](/docs/guide/linter/ci) and [Coding agents](/docs/guide/linter/coding-agents).
+| [Quickstart](/docs/guide/linter/quickstart) | Tutorial |
+| [Migrate from golangci-lint](/docs/guide/linter/migrate-from-golangci-lint), [CI](/docs/guide/linter/ci), [Editors](/docs/guide/linter/editors) | How-to |
+| [CLI](/docs/guide/linter/cli), [Configuration](/docs/guide/linter/configuration), [Rules](/docs/guide/linter/rules) | Reference |
+| [Type-aware](/docs/guide/linter/type-aware), [Cache](/docs/guide/linter/cache) | Explanation |

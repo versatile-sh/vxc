@@ -1,58 +1,33 @@
 ---
-title: "Lint com verificação de tipos"
-description: "Camada T: analisadores do go vet, do staticcheck SA e da Versatile em pacotes com tipos verificados, com os achados das ferramentas originais e um cache persistente."
+title: "Linting com tipos"
+description: "Tier T: go vet, SA do staticcheck e analisadores Versatile sobre pacotes com tipos verificados, com os achados das ferramentas originais e um cache persistente."
 status: available
 ---
 
 {/* i18n-meta:3f511919ecf9 */}
 
-{/* i18n-section:7e19d64b2ca9 */}
+{/* i18n-section:1f625bb9c636 */}
 
-`vxlint -typed a,b` roda analisadores `go/analysis` em pacotes que o engine da Camada T verifica quanto a tipos, junto com as regras de sintaxe. `typed: [a, b]` no `.vxlint.yml` faz o mesmo, e `-rules none -typed all` roda apenas os analisadores tipados.
+`vxlint -typed a,b` roda analisadores `go/analysis` sobre pacotes com tipos verificados, junto das regras de sintaxe. `typed: [a, b]` em `.vxlint.yml` faz o mesmo.
 
-{/* i18n-section:381e9b66371f */}
+```sh
+vxlint -rules none -typed all ./...
+```
+
+{/* i18n-section:7031d103e563 */}
 
 ## O que roda
 
-`-typed` recebe o nome de um linter ou de um grupo. Os grupos são `govet` (os passes do go vet que o `govet` do golangci-lint roda por padrão), `staticcheck` (as verificações SA, S, ST e QF que o golangci-lint habilita por padrão) e `versatile` (`errstring` e `noskipenv`). Todo outro linter roda sob o nome que tem no golangci-lint, então um `.golangci.yml` que o habilita o executa.
+`-typed` aceita um linter ou um grupo: `govet` (os passes que o `govet` do golangci-lint roda por padrão), `staticcheck` (suas verificações SA, S, ST e QF padrão) ou `versatile` (`errstring`, `noskipenv`). Todo outro linter roda sob o nome que tem no golangci-lint. `//nolint:govet` e `//nolint:staticcheck` silenciam seus grupos.
 
-Cada linter tem um destes status na [cobertura de linters](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md), uma tabela gerada a partir do código e verificada por um teste:
+A tabela de [cobertura de linters](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md) dá a cada linter um status: native (reimplementado, mesmos achados), hosted (código upstream, sem modificação), partial ou missing (repassado ao golangci-lint quando instalado). Testes de paridade comparam cada achado com o original em cobra, etcd e prometheus. `-typed-off native` roda as portas nos analisadores hospedados: [CLI](/docs/guide/linter/cli).
 
-| Status | Significado |
-|---|---|
-| native | O vxc o reimplementou; os findings são iguais aos do original por conformidade |
-| hosted | O código `go/analysis` upstream roda sem modificação no motor tipado |
-| partial | Algumas verificações ou opções são cobertas; a nota diz quais |
-| missing | Não coberto; o vxlint o entrega ao golangci-lint quando há um instalado |
+{/* i18n-section:fc670f92db5f */}
 
-A tabela também traz o módulo upstream, a versão e a licença de cada linter, e as configurações que cada um lê por `typed-options`. Os testes de paridade comparam cada finding, posição e mensagem com a ferramenta original no cobra, no etcd e no prometheus, com violações plantadas em uma amostra de pacotes. `//nolint:govet` silencia os passes do go vet e `//nolint:staticcheck` as verificações do staticcheck, como no golangci-lint.
+## Por que continua rápido
 
-Para ver onde um port nativo e o seu upstream hospedado diferem em velocidade, `-typed-off native` roda as verificações portadas nos seus analisadores hospedados, e `-typed-off native:<check>` faz isso para uma; os findings são os mesmos. Os outros valores de `-typed-off` desligam otimizações do motor para medição, e estão listados na [referência da CLI](/docs/guide/linter/cli).
+- Cada pacote é verificado sozinho contra os dados de exportação das dependências diretas. As dependências são verificadas pela assinatura, a menos que um analisador precise dos fatos delas (`printf`, `lostcancel`).
+- Os resultados ficam em cache por pacote pelo conteúdo dos arquivos, nunca pela data de modificação. Uma dependência entra nas chaves de quem depende dela por um hash da sua API e dos fatos, então editar o corpo de uma função reverifica um pacote.
+- Um pacote que não importa nada que um analisador habilitado procura é pulado.
 
-{/* i18n-section:0e08c7fc2e43 */}
-
-## Como se mantém barato
-
-- Cada pacote tem os tipos verificados sozinho, contra os dados de exportação das suas dependências diretas. As dependências são verificadas só pela assinatura, a menos que um analisador habilitado precise dos seus facts (`printf`, e `lostcancel` por meio de `ctrlflow`).
-- Dados de exportação, facts e findings são guardados por pacote em um cache sob o diretório de cache do usuário (`-cache-dir`, `-no-cache`), identificados pelo conteúdo dos arquivos, a versão do Go, o ambiente de build, os analisadores e o build do vxlint, nunca pelo horário de modificação. O cache, seus dois níveis tipados e como compartilhá-lo entre máquinas: [Cache](/docs/guide/linter/cache).
-- Uma dependência entra nas chaves dos seus dependentes por um hash da sua API e dos seus facts, então uma edição dentro do corpo de uma função reverifica só aquele pacote.
-- Um pacote que não importa nada que um analisador habilitado procura (`errors` para `errorsas`, `context` para `lostcancel`, `testing` para `noskipenv`) não é analisado em busca de findings.
-- O resultado do `go list` também é guardado em cache, identificado pelos arquivos do módulo e pelo conteúdo de cada arquivo `.go`.
-
-{/* i18n-section:643b76e06455 */}
-
-## Onde ele roda
-
-Onde os analisadores tipados rodam é configurável com `typed-engine` no `.vxlint.yml`, `VXLINT_TYPED_ENGINE` ou `-typed-engine`; toda opção dá os mesmos achados.
-
-| Opção | Roda os analisadores tipados |
-|---|---|
-| `auto` (padrão) | No próprio processo no `vxlint`, que linka o motor tipado; em um subprocesso no `vxlint` só de sintaxe e no `vxc` |
-| `inprocess` | No processo do vxlint |
-| `subprocess` | Em um processo `vxlint-typed` iniciado para a execução |
-| `daemon` | Em um daemon em segundo plano que mantém o cache tipado na memória |
-| `off` | Em lugar nenhum; o stderr diz quantos foram pulados |
-
-O `vxlint` só de sintaxe (`go install github.com/versatile-sh/vxc/lint/cmd/lean/vxlint@latest`) não linka nada do motor tipado, então uma execução só com as regras de sintaxe começa mais rápido; instale o `vxlint-typed` ao lado dele para os analisadores tipados, ou indique-o com `typed-executable`. O `vxc` também não linka o motor tipado: instale o `vxc-typed` ao lado dele (`go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest`); o `vxc lint` sai com 2 e mostra esse comando quando uma execução precisa de um analisador tipado e não há motor.
-
-A configuração, o cache e os limites (pacotes cgo, erros de tipo) estão em [Configuração](/docs/guide/linter/configuration); o design está em [Arquitetura](/docs/learn/architecture).
+Cache, posicionamento do motor (`typed-engine`) e limites: [Cache](/docs/guide/linter/cache). Projeto: [Arquitetura](/docs/learn/architecture).

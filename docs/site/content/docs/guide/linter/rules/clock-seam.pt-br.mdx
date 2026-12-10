@@ -6,37 +6,21 @@ source: "lint/rules/clockseam"
 
 {/* i18n-meta:8878f89b4d0e */}
 
-{/* i18n-section:20349226a570 */}
+{/* i18n-section:6b7b13dca442 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`suspicious`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `error` |
-| Opções | `allow-dirs` |
-| Correção automática | Nenhuma |
+Categoria: [`suspicious`](/docs/guide/linter/configuration#categories). Nível padrão: `error`. Em `vxc:recommended`: `error`.
 
-{/* i18n-section:8e774457a0c4 */}
-
-## O que faz
-
-Reporta time.Now, time.Since e time.Until, como chamadas ou valores de função, fora de app/, cmd/, pacotes main, testes e pacotes de relógio.
-
-{/* i18n-section:e3a60b51656a */}
+{/* i18n-section:5b09ae3eb463 */}
 
 ## Por quê
 
-Uma função que chama `time.Now` tem uma entrada que o chamador não vê nem define. O resultado muda com o relógio de parede, então um teste dela dorme, aceita uma faixa ou não consegue verificar o valor. Leia o tempo em um só lugar, a raiz de composição, e passe um relógio (uma interface ou um `func() time.Time`) ao código que precisa dele; o teste passa então um relógio fixo.
+Uma função que chama `time.Now` tem uma entrada que o chamador não vê nem define. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/clock-seam.md).
 
-A regra permite a chamada onde o relógio é ligado ou simulado: as pastas de nível superior em `allow-dirs` (`app/` e `cmd/` por padrão), todo pacote `main`, todo arquivo `_test.go`, kits de teste (uma pasta de pacote cujo nome termina em `test`) e pacotes de relógio (uma pasta ou pacote cujo nome começa ou termina com `clock`). Um valor de função conta como leitura: `var now = time.Now` é reportado.
+{/* i18n-section:9bf34f44c9d1 */}
 
-{/* i18n-section:6dd1338b0554 */}
+## Exemplo
 
-## Exemplos
-
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:f0699318ca4b */}
+{/* i18n-section:e14379d3a347 */}
 
 ### Incorreto
 
@@ -61,13 +45,7 @@ func Fixed() time.Time {
 }
 ```
 
-| Linha | Achado (padrão) |
-|---|---|
-| 6 | `time.Now: read time through the injected clock port` |
-| 9 | `time.Now: read time through the injected clock port` |
-| 13 | `time.Since: read time through the injected clock port` |
-
-{/* i18n-section:1067da307938 */}
+{/* i18n-section:8e168a5a5b5e */}
 
 ### Correto
 
@@ -79,34 +57,13 @@ import "time"
 var Now = time.Now
 ```
 
-```go title="m/clock/clock.go"
-package clock
-
-import "time"
-
-func Now() time.Time { return time.Now() }
-```
-
-```go title="m/service/service_test.go"
-package service
-
-import (
-	"testing"
-	"time"
-)
-
-func TestStamp(t *testing.T) {
-	_ = time.Now()
-}
-```
-
-{/* i18n-section:60aba1f12585 */}
+{/* i18n-section:3f26f8aec33a */}
 
 ## Opções
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `allow-dirs` | Pastas de nível superior onde a chamada é permitida, além de pacotes main, testes e kits de teste | `[app, cmd]` |
+| `allow-dirs` | Pastas de nível superior onde a chamada é permitida, além | `[app, cmd]` |
 
 ```yaml
 options:
@@ -114,36 +71,15 @@ options:
     allow-dirs: [app, cmd, wiring]
 ```
 
-{/* i18n-section:5fd593d087ac */}
+{/* i18n-section:5c12dc6ea435 */}
 
-## Como usar
-
-No `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   clock-seam: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules clock-seam .
-```
-
-{/* i18n-section:abea3666b3e5 */}
-
-## Silenciar um achado
-
 ```go
 //nolint:clock-seam // the reason
 ```
-
-Na linha do achado, ou na sua própria linha acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:2b620b6d04f0 */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/clockseam/clockseam.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/clockseam/clockseam.go)
-- Justificativa e exemplos: [`docs/rules/clock-seam.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/clock-seam.md)

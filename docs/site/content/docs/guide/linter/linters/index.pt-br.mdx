@@ -6,134 +6,134 @@ source: "lint/coverage"
 
 {/* i18n-meta:b86e4de2a79e */}
 
-{/* i18n-section:87a1e6da793a */}
+{/* i18n-section:134aa074008c */}
 
-O vxlint executa 115 dos linters do golangci-lint 2.15.0: 57 nativos, escritos para o vxlint, e 58 hospedados, cujos analisadores de origem rodam sem alteração. Cada linter mantém o nome do golangci-lint, então um `.golangci.yml` e os comentários `//nolint:nome` continuam valendo. Um linter com várias verificações as lista na própria página.
+O vxlint executa 115 dos linters do golangci-lint 2.15.0: 57 nativos e 58 hospedados, cujos analisadores de origem rodam sem alteração. Cada um mantém o nome do golangci-lint, então um `.golangci.yml` e os comentários `//nolint:nome` continuam valendo.
 
-{/* i18n-section:7ad4b66b6b42 */}
+{/* i18n-section:a3271ad47f3c */}
 
 ## Todos os linters
 
-| Linter | O que verifica | Tipo | Verificações | Projeto de origem | Licença |
-|---|---|---|---|---|---|
-| `arangolint` | Aponta chamadas do driver do ArangoDB que fogem do uso recomendado. | Nativo |  | [go.augendre.info/arangolint](https://pkg.go.dev/go.augendre.info/arangolint) | MIT |
-| `asasalint` | Aponta um slice passado como valor único a um parâmetro variádico `...any`. | Hospedado |  | [github.com/alingse/asasalint](https://pkg.go.dev/github.com/alingse/asasalint) | MIT |
-| `asciicheck` | Aponta identificadores com caracteres fora do ASCII. | Hospedado |  | [github.com/golangci/asciicheck](https://pkg.go.dev/github.com/golangci/asciicheck) | MIT |
-| `bidichk` | Aponta caracteres Unicode de controle bidirecional perigosos no código-fonte. | Hospedado |  | [github.com/breml/bidichk](https://pkg.go.dev/github.com/breml/bidichk) | MIT |
-| `bodyclose` | Aponta corpos de resposta HTTP que nunca são fechados. | Nativo |  | [github.com/timakin/bodyclose](https://pkg.go.dev/github.com/timakin/bodyclose) | MIT |
-| `canonicalheader` | Aponta chaves de cabeçalho de `net/http` fora da forma canônica. | Nativo |  | [github.com/golangci/canonicalheader](https://pkg.go.dev/github.com/golangci/canonicalheader) | MIT |
-| `clickhouselint` | Aponta lotes do driver do ClickHouse não fechados e linhas cujo erro não é verificado. | Nativo |  | [github.com/ClickHouse/clickhouse-go-linter](https://pkg.go.dev/github.com/ClickHouse/clickhouse-go-linter) | Apache-2.0 |
-| `containedctx` | Aponta structs que guardam um `context.Context` em um campo. | Nativo |  | [github.com/sivchari/containedctx](https://pkg.go.dev/github.com/sivchari/containedctx) | MIT |
-| `contextcheck` | Aponta funções que criam um contexto novo em vez de repassar o que receberam. | Hospedado |  | [github.com/kkHAIKE/contextcheck](https://pkg.go.dev/github.com/kkHAIKE/contextcheck) | Apache-2.0 |
-| `copyloopvar` | Aponta cópias da variável de laço que o Go 1.22 tornou desnecessárias. | Hospedado |  | [github.com/karamaru-alpha/copyloopvar](https://pkg.go.dev/github.com/karamaru-alpha/copyloopvar) | MIT |
-| `cyclop` | Aponta funções e pacotes com complexidade ciclomática acima de um limite. | Nativo |  | [github.com/bkielbasa/cyclop](https://pkg.go.dev/github.com/bkielbasa/cyclop) | MIT |
-| `decorder` | Verifica a ordem e a quantidade de declarações de type, const, var e func. | Hospedado |  | [gitlab.com/bosi/decorder](https://pkg.go.dev/gitlab.com/bosi/decorder) | MIT |
-| `depguard` | Restringe quais pacotes um arquivo pode importar, por listas de permissão e de bloqueio. | Nativo ([`import-policy`](/docs/guide/linter/rules/import-policy), regra) |  | [github.com/OpenPeeDeeP/depguard/v2](https://pkg.go.dev/github.com/OpenPeeDeeP/depguard/v2) | GPL-3.0 |
-| `dogsled` | Aponta atribuições que descartam valores demais em identificadores em branco. | Nativo ([`blank-assign`](/docs/guide/linter/rules/blank-assign), regra) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
-| `dupl` | Aponta trechos de código duplicados. | Hospedado |  | [github.com/golangci/dupl](https://pkg.go.dev/github.com/golangci/dupl) | MIT |
-| `dupword` | Aponta palavra repetida em sequência em comentários e strings. | Hospedado |  | [github.com/Abirdcfly/dupword](https://pkg.go.dev/github.com/Abirdcfly/dupword) | MIT |
-| `durationcheck` | Aponta dois valores `time.Duration` multiplicados entre si. | Nativo |  | [github.com/charithe/durationcheck](https://pkg.go.dev/github.com/charithe/durationcheck) | Apache-2.0 |
-| `embeddedstructfieldcheck` | Exige campos embutidos no topo do struct, separados por uma linha em branco. | Hospedado |  | [github.com/manuelarte/embeddedstructfieldcheck](https://pkg.go.dev/github.com/manuelarte/embeddedstructfieldcheck) | Apache-2.0 |
-| `err113` | Aponta erros criados ou comparados de formas que o encapsulamento de erros do Go 1.13 não suporta. | Hospedado |  | [github.com/Djarvur/go-err113](https://pkg.go.dev/github.com/Djarvur/go-err113) | MIT |
-| `errcheck` | Aponta chamadas cujo erro retornado é ignorado. | Nativo |  | [github.com/kisielk/errcheck](https://pkg.go.dev/github.com/kisielk/errcheck) | MIT |
-| `errchkjson` | Aponta valores que o `encoding/json` não consegue codificar e verificações de erro que podem ser omitidas. | Hospedado |  | [github.com/breml/errchkjson](https://pkg.go.dev/github.com/breml/errchkjson) | MIT |
-| `errname` | Exige que erros sentinela se chamem `ErrX` e tipos de erro `XError`. | Nativo |  | [github.com/Antonboom/errname](https://pkg.go.dev/github.com/Antonboom/errname) | MIT |
-| `errorlint` | Aponta comparações de erro, asserções de tipo e verbos de `fmt.Errorf` que quebram com erros encapsulados. | Hospedado |  | [codeberg.org/polyfloyd/go-errorlint](https://pkg.go.dev/codeberg.org/polyfloyd/go-errorlint) | MIT |
-| `exhaustive` | Aponta `switch` sobre um enum que deixa um membro de fora. | Nativo |  | [github.com/nishanths/exhaustive](https://pkg.go.dev/github.com/nishanths/exhaustive) | BSD-3-Clause |
-| `exhaustruct` (descontinuado) | Aponta literais de struct que deixam campos sem valor. | Hospedado |  | [dev.gaijin.team/go/exhaustruct/v4](https://pkg.go.dev/dev.gaijin.team/go/exhaustruct/v4) | MIT |
-| `exhaustruct_v5` | Aponta literais de struct que deixam campos obrigatórios sem valor, com diretivas `//exhaustruct:` para incluir ou excluir tipos, literais e campos. | Nativo |  | [dev.gaijin.team/go/exhaustruct/v5](https://pkg.go.dev/dev.gaijin.team/go/exhaustruct/v5) | MIT |
-| `exptostd` | Aponta funções de `golang.org/x/exp` que a biblioteca padrão já oferece. | Hospedado |  | [github.com/ldez/exptostd](https://pkg.go.dev/github.com/ldez/exptostd) | Apache-2.0 |
-| `fatcontext` | Aponta contextos aninhados de novo a cada volta de laço ou em funções literais. | Hospedado |  | [go.augendre.info/fatcontext](https://pkg.go.dev/go.augendre.info/fatcontext) | MIT |
-| `forbidigo` | Aponta usos de identificadores que uma lista de padrões proíbe. | Hospedado |  | [github.com/ashanbrown/forbidigo/v2](https://pkg.go.dev/github.com/ashanbrown/forbidigo/v2) | Apache-2.0 |
-| `forcetypeassert` | Aponta asserções de tipo sem a verificação `ok`, que podem causar pânico. | Nativo |  | [github.com/gostaticanalysis/forcetypeassert](https://pkg.go.dev/github.com/gostaticanalysis/forcetypeassert) | MIT |
-| `funcorder` | Verifica a ordem de construtores, métodos exportados e não exportados em um arquivo. | Hospedado |  | [github.com/manuelarte/funcorder](https://pkg.go.dev/github.com/manuelarte/funcorder) | Apache-2.0 |
-| `funlen` | Aponta funções longas demais, por linhas ou instruções. | Nativo |  | [github.com/ultraware/funlen](https://pkg.go.dev/github.com/ultraware/funlen) | MIT |
-| `ginkgolinter` | Impõe o uso correto das bibliotecas de teste Ginkgo e Gomega. | Hospedado |  | [github.com/nunnatsa/ginkgolinter](https://pkg.go.dev/github.com/nunnatsa/ginkgolinter) | MIT |
-| `gocheckcompilerdirectives` | Aponta diretivas de compilador `//go:` malformadas. | Hospedado |  | [4d63.com/gocheckcompilerdirectives](https://pkg.go.dev/4d63.com/gocheckcompilerdirectives) | MIT |
-| `gochecknoglobals` | Aponta variáveis de nível de pacote. | Hospedado |  | [4d63.com/gochecknoglobals](https://pkg.go.dev/4d63.com/gochecknoglobals) | MIT |
-| `gochecknoinits` | Aponta funções `init`. | Nativo ([`no-init`](/docs/guide/linter/rules/no-init), regra) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
-| `gochecksumtype` | Aponta `switch` sobre um tipo soma que deixa uma variante de fora. | Hospedado |  | [github.com/alecthomas/go-check-sumtype](https://pkg.go.dev/github.com/alecthomas/go-check-sumtype) | MIT |
-| `gocognit` | Aponta funções com complexidade cognitiva acima de um limite. | Nativo |  | [github.com/uudashr/gocognit](https://pkg.go.dev/github.com/uudashr/gocognit) | MIT |
-| `goconst` | Aponta literais de string repetidos que poderiam ser constantes. | Nativo |  | [github.com/jgautheron/goconst](https://pkg.go.dev/github.com/jgautheron/goconst) | MIT |
-| [`gocritic`](/docs/guide/linter/linters/gocritic) | Executa um grande conjunto de verificações opinativas sobre bugs, estilo e desempenho. | Hospedado | [67](/docs/guide/linter/linters/gocritic) | [github.com/go-critic/go-critic](https://pkg.go.dev/github.com/go-critic/go-critic) | MIT |
-| `gocyclo` | Aponta funções com complexidade ciclomática acima de um limite. | Hospedado |  | [github.com/fzipp/gocyclo](https://pkg.go.dev/github.com/fzipp/gocyclo) | BSD-3-Clause |
-| `godoclint` | Verifica a forma e a posição dos comentários de documentação. | Hospedado |  | [github.com/godoc-lint/godoc-lint](https://pkg.go.dev/github.com/godoc-lint/godoc-lint) | MIT |
-| `godot` | Exige que comentários terminem com ponto final. | Hospedado |  | [github.com/tetafro/godot](https://pkg.go.dev/github.com/tetafro/godot) | MIT |
-| `godox` | Aponta comentários com marcadores como `TODO`, `BUG` ou `FIXME`. | Hospedado |  | [github.com/matoous/godox](https://pkg.go.dev/github.com/matoous/godox) | MIT |
-| `goheader` | Verifica se todo arquivo começa com um comentário de cabeçalho configurado. | Nativo ([`file-header`](/docs/guide/linter/rules/file-header), regra) |  | [github.com/denis-tingaikin/go-header](https://pkg.go.dev/github.com/denis-tingaikin/go-header) | GPL-3.0 |
-| `gomoddirectives` | Restringe as diretivas permitidas no `go.mod`, como `replace` e `retract`. | Hospedado |  | [github.com/ldez/gomoddirectives](https://pkg.go.dev/github.com/ldez/gomoddirectives) | Apache-2.0 |
-| `gomodguard` (descontinuado) | Bloqueia importações de módulos que uma lista nega. Descontinuado em favor do gomodguard_v2. | Hospedado |  | [github.com/ryancurrah/gomodguard](https://pkg.go.dev/github.com/ryancurrah/gomodguard) | MIT |
-| `gomodguard_v2` | Bloqueia importações de módulos que uma lista nega, com regras de versão. | Hospedado |  | [github.com/ryancurrah/gomodguard/v2](https://pkg.go.dev/github.com/ryancurrah/gomodguard/v2) | MIT |
-| `goprintffuncname` | Exige que funções no estilo printf terminem o nome em `f`. | Hospedado |  | [github.com/golangci/go-printf-func-name](https://pkg.go.dev/github.com/golangci/go-printf-func-name) | MIT |
-| [`gosec`](/docs/guide/linter/linters/gosec) | Encontra problemas de segurança: criptografia fraca, injeção, uso inseguro de arquivos e credenciais fixas no código. | Hospedado | [61](/docs/guide/linter/linters/gosec) | [github.com/securego/gosec/v2](https://pkg.go.dev/github.com/securego/gosec/v2) | Apache-2.0 |
-| `gosmopolitan` | Aponta literais de string em sistemas de escrita vigiados e usos de `time.Local`. | Nativo |  | [github.com/xen0n/gosmopolitan](https://pkg.go.dev/github.com/xen0n/gosmopolitan) | GPL-3.0 |
-| [`govet`](/docs/guide/linter/linters/govet) | Executa os analisadores do `go vet` para construções suspeitas. | Hospedado | [46](/docs/guide/linter/linters/govet) | [golang.org/x/tools](https://pkg.go.dev/golang.org/x/tools) | BSD-3-Clause |
-| `grouper` | Verifica como as declarações `import`, `const`, `type` e `var` são agrupadas. | Nativo ([`decl-groups`](/docs/guide/linter/rules/decl-groups), regra) |  | [github.com/leonklingele/grouper](https://pkg.go.dev/github.com/leonklingele/grouper) | GPL-3.0 |
-| `iface` | Aponta poluição de interfaces: interfaces idênticas, sem uso ou opacas. | Hospedado |  | [github.com/uudashr/iface](https://pkg.go.dev/github.com/uudashr/iface) | Apache-2.0 |
-| `importas` | Impõe apelidos de importação consistentes. | Hospedado |  | [github.com/julz/importas](https://pkg.go.dev/github.com/julz/importas) | Apache-2.0 |
-| `inamedparam` | Exige que parâmetros de métodos de interface tenham nome. | Hospedado |  | [github.com/macabu/inamedparam](https://pkg.go.dev/github.com/macabu/inamedparam) | MIT |
-| `ineffassign` | Aponta atribuições cujo valor nunca é usado. | Hospedado |  | [github.com/gordonklaus/ineffassign](https://pkg.go.dev/github.com/gordonklaus/ineffassign) | MIT |
-| `interfacebloat` | Aponta interfaces com métodos demais. | Nativo |  | [github.com/sashamelentyev/interfacebloat](https://pkg.go.dev/github.com/sashamelentyev/interfacebloat) | MIT |
-| `intrange` | Aponta laços `for` que poderiam iterar sobre um inteiro. | Hospedado |  | [github.com/ckaznocha/intrange](https://pkg.go.dev/github.com/ckaznocha/intrange) | MIT |
-| `iotamixing` | Aponta blocos const que misturam `iota` com outras declarações. | Hospedado |  | [github.com/AdminBenni/iota-mixing](https://pkg.go.dev/github.com/AdminBenni/iota-mixing) | MIT |
-| `ireturn` | Aponta funções que retornam uma interface em vez de um tipo concreto. | Hospedado |  | [github.com/butuzov/ireturn](https://pkg.go.dev/github.com/butuzov/ireturn) | MIT |
-| `lll` | Aponta linhas mais longas que um limite. | Nativo ([`max-line-length`](/docs/guide/linter/rules/max-line-length), regra) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
-| `loggercheck` | Verifica os pares chave e valor passados a loggers comuns. | Nativo |  | [github.com/timonwong/loggercheck](https://pkg.go.dev/github.com/timonwong/loggercheck) | MIT |
-| `maintidx` | Aponta funções com índice de manutenibilidade abaixo de um limite. | Nativo |  | [github.com/yagipy/maintidx](https://pkg.go.dev/github.com/yagipy/maintidx) | MIT |
-| `makezero` | Aponta slices criados com tamanho e depois usados com `append`. | Nativo |  | [github.com/ashanbrown/makezero/v2](https://pkg.go.dev/github.com/ashanbrown/makezero/v2) | Apache-2.0 |
-| `mirror` | Aponta chamadas de `bytes` e `strings` que alocam onde a função espelho não alocaria. | Hospedado |  | [github.com/butuzov/mirror](https://pkg.go.dev/github.com/butuzov/mirror) | MIT |
-| `misspell` | Aponta erros comuns de grafia em inglês em comentários e strings. | Nativo |  | [github.com/golangci/misspell](https://pkg.go.dev/github.com/golangci/misspell) | MIT |
-| `mnd` | Aponta números mágicos. | Hospedado |  | [github.com/tommy-muehle/go-mnd/v2](https://pkg.go.dev/github.com/tommy-muehle/go-mnd/v2) | MIT |
-| `modernize` | Sugere construções e chamadas da biblioteca padrão mais novas no lugar de código antigo. | Nativo |  | [golang.org/x/tools](https://pkg.go.dev/golang.org/x/tools) | BSD-3-Clause |
-| `musttag` | Aponta structs passados a funções de codificação cujos campos exportados não têm a tag de struct desse formato. | Nativo |  | [go-simpler.org/musttag](https://pkg.go.dev/go-simpler.org/musttag) | MPL-2.0 |
-| `nakedret` | Aponta retornos nus em funções mais longas que um limite. | Hospedado |  | [github.com/alexkohler/nakedret/v2](https://pkg.go.dev/github.com/alexkohler/nakedret/v2) | MIT |
-| `nestif` | Aponta instruções `if` muito aninhadas. | Hospedado |  | [github.com/nakabonne/nestif](https://pkg.go.dev/github.com/nakabonne/nestif) | BSD-2-Clause |
-| `nilerr` | Aponta funções que retornam `nil` logo após verificar que um erro não é nulo. | Nativo |  | [github.com/gostaticanalysis/nilerr](https://pkg.go.dev/github.com/gostaticanalysis/nilerr) | MIT |
-| `nilnesserr` | Aponta uma verificação `err != nil` que retorna outro valor de erro nulo. | Nativo |  | [github.com/alingse/nilnesserr](https://pkg.go.dev/github.com/alingse/nilnesserr) | MIT |
-| `nilnil` | Aponta funções que retornam `nil, nil`. | Hospedado |  | [github.com/Antonboom/nilnil](https://pkg.go.dev/github.com/Antonboom/nilnil) | MIT |
-| `nlreturn` | Exige uma linha em branco antes de `return` e de instruções de desvio. | Nativo |  | [github.com/ssgreg/nlreturn/v2](https://pkg.go.dev/github.com/ssgreg/nlreturn/v2) | MIT |
-| `noctx` | Aponta requisições HTTP e outras chamadas feitas sem contexto. | Nativo |  | [github.com/sonatard/noctx](https://pkg.go.dev/github.com/sonatard/noctx) | MIT |
-| `noinlineerr` | Aponta tratamento de erro na forma `if err := ...; err != nil`. | Nativo |  | [github.com/AlwxSin/noinlineerr](https://pkg.go.dev/github.com/AlwxSin/noinlineerr) | MIT |
-| `nolintlint` | Verifica a forma das diretivas `//nolint` e aponta as sem efeito. | Nativo ([`nolint-unused`](/docs/guide/linter/rules/nolint-unused), regra) |  | `github.com/golangci/golangci-lint/v2 (in-tree)` | GPL-3.0 |
-| `nonamedreturns` | Aponta resultados de função nomeados. | Nativo ([`named-result`](/docs/guide/linter/rules/named-result), regra) |  | [github.com/firefart/nonamedreturns](https://pkg.go.dev/github.com/firefart/nonamedreturns) | GPL-3.0 |
-| `nosprintfhostport` | Aponta chamadas de `fmt.Sprintf` que montam host e porta para uma URL. | Hospedado |  | [github.com/stbenjam/no-sprintf-host-port](https://pkg.go.dev/github.com/stbenjam/no-sprintf-host-port) | MIT |
-| `paralleltest` | Exige que os testes chamem `t.Parallel`. | Hospedado |  | [github.com/kunwardeep/paralleltest](https://pkg.go.dev/github.com/kunwardeep/paralleltest) | MIT |
-| `perfsprint` | Aponta chamadas de `fmt.Sprintf` que uma conversão mais rápida pode substituir. | Hospedado |  | [github.com/catenacyber/perfsprint](https://pkg.go.dev/github.com/catenacyber/perfsprint) | MIT |
-| `prealloc` | Aponta slices que poderiam ser alocados já com a capacidade final. | Hospedado |  | [github.com/alexkohler/prealloc](https://pkg.go.dev/github.com/alexkohler/prealloc) | MIT |
-| `predeclared` | Aponta declarações que sombreiam identificadores pré-declarados do Go. | Hospedado |  | [github.com/nishanths/predeclared](https://pkg.go.dev/github.com/nishanths/predeclared) | BSD-3-Clause |
-| `promlinter` | Verifica nomes e textos de ajuda de métricas do Prometheus. | Nativo |  | [github.com/yeya24/promlinter](https://pkg.go.dev/github.com/yeya24/promlinter) | Apache-2.0 |
-| `protogetter` | Aponta leituras diretas de campos protobuf onde um getter é mais seguro. | Nativo |  | [github.com/ghostiam/protogetter](https://pkg.go.dev/github.com/ghostiam/protogetter) | MIT |
-| `reassign` | Aponta atribuições a variáveis de outros pacotes. | Hospedado |  | [github.com/curioswitch/go-reassign](https://pkg.go.dev/github.com/curioswitch/go-reassign) | MIT |
-| `recvcheck` | Aponta tipos cujos métodos misturam receptores por valor e por ponteiro. | Hospedado |  | [github.com/raeperd/recvcheck](https://pkg.go.dev/github.com/raeperd/recvcheck) | MIT |
-| [`revive`](/docs/guide/linter/linters/revive) | Executa um conjunto configurável de regras de estilo e correção, sucessor do golint. | Hospedado | [105](/docs/guide/linter/linters/revive) | [github.com/mgechev/revive](https://pkg.go.dev/github.com/mgechev/revive) | MIT |
-| `rowserrcheck` | Aponta `sql.Rows` cujo método `Err` não é verificado. | Nativo |  | [github.com/golangci/rowserrcheck](https://pkg.go.dev/github.com/golangci/rowserrcheck) | MIT |
-| `sloglint` | Verifica chamadas de `log/slog`: estilo dos argumentos, uso de contexto e forma de chaves e mensagens. | Nativo |  | [go-simpler.org/sloglint](https://pkg.go.dev/go-simpler.org/sloglint) | MPL-2.0 |
-| `spancheck` | Aponta spans do OpenTelemetry e do OpenCensus que não são encerrados ou ficam sem tratamento de erro. | Nativo |  | [github.com/jjti/go-spancheck](https://pkg.go.dev/github.com/jjti/go-spancheck) | MIT |
-| `sqlclosecheck` | Aponta `sql.Rows` e prepared statements que nunca são fechados. | Nativo |  | [github.com/ryanrolds/sqlclosecheck](https://pkg.go.dev/github.com/ryanrolds/sqlclosecheck) | MIT |
-| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Executa o conjunto Staticcheck de verificações de bugs, simplificações, estilo e correções rápidas. | Hospedado | [160](/docs/guide/linter/linters/staticcheck) | [honnef.co/go/tools](https://pkg.go.dev/honnef.co/go/tools) | MIT |
-| `tagalign` | Verifica se as tags de struct estão alinhadas e ordenadas. | Hospedado |  | [github.com/4meepo/tagalign](https://pkg.go.dev/github.com/4meepo/tagalign) | MIT |
-| `tagliatelle` | Verifica se os nomes nas tags de struct seguem uma convenção, como camelCase em `json`. | Nativo |  | [github.com/ldez/tagliatelle](https://pkg.go.dev/github.com/ldez/tagliatelle) | Apache-2.0 |
-| `testableexamples` | Aponta funções de exemplo sem saída esperada. | Hospedado |  | [github.com/maratori/testableexamples](https://pkg.go.dev/github.com/maratori/testableexamples) | MIT |
-| `testifylint` | Aponta mau uso da biblioteca de asserções `testify`. | Hospedado |  | [github.com/Antonboom/testifylint](https://pkg.go.dev/github.com/Antonboom/testifylint) | MIT |
-| `testpackage` | Exige que os testes fiquem em um pacote `_test` separado. | Nativo |  | [github.com/maratori/testpackage](https://pkg.go.dev/github.com/maratori/testpackage) | MIT |
-| `thelper` | Exige que auxiliares de teste recebam `*testing.T` primeiro e chamem `t.Helper`. | Nativo |  | [github.com/kulti/thelper](https://pkg.go.dev/github.com/kulti/thelper) | MIT |
-| `tparallel` | Aponta uso inconsistente de `t.Parallel` entre um teste e seus subtestes. | Nativo |  | [github.com/moricho/tparallel](https://pkg.go.dev/github.com/moricho/tparallel) | MIT |
-| `unconvert` | Aponta conversões de tipo que não mudam nada. | Nativo |  | [github.com/golangci/unconvert](https://pkg.go.dev/github.com/golangci/unconvert) | BSD-3-Clause |
-| `unparam` | Aponta parâmetros e resultados de funções que nunca são usados ou são sempre iguais. | Nativo |  | [mvdan.cc/unparam](https://pkg.go.dev/mvdan.cc/unparam) | BSD-3-Clause |
-| `unqueryvet` | Aponta `SELECT *` em strings SQL e construtores de consultas. | Nativo |  | [github.com/MirrexOne/unqueryvet](https://pkg.go.dev/github.com/MirrexOne/unqueryvet) | MIT |
-| `unused` | Aponta constantes, variáveis, funções, tipos e campos sem uso. | Nativo |  | [honnef.co/go/tools](https://pkg.go.dev/honnef.co/go/tools) | MIT |
-| `usestdlibvars` | Aponta literais que uma constante ou variável da biblioteca padrão já nomeia. | Hospedado |  | [github.com/sashamelentyev/usestdlibvars](https://pkg.go.dev/github.com/sashamelentyev/usestdlibvars) | MIT |
-| `usetesting` | Aponta chamadas de `os` e `context` que o pacote `testing` substitui em testes. | Nativo |  | [github.com/ldez/usetesting](https://pkg.go.dev/github.com/ldez/usetesting) | Apache-2.0 |
-| `varnamelen` | Aponta nomes de variável curtos demais para o tamanho do escopo. | Nativo |  | [github.com/blizzy78/varnamelen](https://pkg.go.dev/github.com/blizzy78/varnamelen) | MIT |
-| `wastedassign` | Aponta atribuições cujo valor é sobrescrito antes de ser lido. | Nativo |  | [github.com/sanposhiho/wastedassign/v2](https://pkg.go.dev/github.com/sanposhiho/wastedassign/v2) | MIT |
-| `whitespace` | Aponta linhas em branco desnecessárias no início e no fim de blocos. | Nativo |  | [github.com/ultraware/whitespace](https://pkg.go.dev/github.com/ultraware/whitespace) | MIT |
-| `wrapcheck` | Aponta erros retornados de outro pacote ou de uma interface sem serem encapsulados. | Nativo |  | [github.com/tomarrell/wrapcheck/v2](https://pkg.go.dev/github.com/tomarrell/wrapcheck/v2) | MIT |
-| `wsl` (descontinuado) | Impõe linhas em branco entre instruções de tipos diferentes. | Hospedado |  | [github.com/bombsimon/wsl/v4](https://pkg.go.dev/github.com/bombsimon/wsl/v4) | MIT |
-| `wsl_v5` | Impõe linhas em branco entre instruções de tipos diferentes, no conjunto de regras reescrito da v5. | Nativo |  | [github.com/bombsimon/wsl/v5](https://pkg.go.dev/github.com/bombsimon/wsl/v5) | MIT |
-| `zerologlint` | Aponta eventos do `zerolog` que nunca são enviados com `Msg`, `Msgf`, `MsgFunc` ou `Send`. | Nativo |  | [github.com/ykadowak/zerologlint](https://pkg.go.dev/github.com/ykadowak/zerologlint) | MIT |
+| Linter | O que verifica | Tipo | Verificações | Licença |
+|---|---|---|---|---|
+| `arangolint` | Aponta chamadas do driver do ArangoDB | Nativo |  | MIT |
+| `asasalint` | Aponta um slice passado como valor único | Hospedado |  | MIT |
+| `asciicheck` | Aponta identificadores com caracteres fora do ASCII. | Hospedado |  | MIT |
+| `bidichk` | Aponta caracteres Unicode de controle bidirecional perigosos no código-fonte. | Hospedado |  | MIT |
+| `bodyclose` | Aponta corpos de resposta HTTP que nunca são fechados. | Nativo |  | MIT |
+| `canonicalheader` | Aponta chaves | Nativo |  | MIT |
+| `clickhouselint` | Aponta lotes do driver do ClickHouse não fechados | Nativo |  | Apache-2.0 |
+| `containedctx` | Aponta structs que guardam um `context.Context` em um campo. | Nativo |  | MIT |
+| `contextcheck` | Aponta funções | Hospedado |  | Apache-2.0 |
+| `copyloopvar` | Aponta cópias da variável | Hospedado |  | MIT |
+| `cyclop` | Aponta funções e pacotes | Nativo |  | MIT |
+| `decorder` | Verifica a ordem e a quantidade | Hospedado |  | MIT |
+| `depguard` | Restringe quais pacotes um arquivo pode importar, por listas | Nativo ([`import-policy`](/docs/guide/linter/rules/import-policy), regra) |  | GPL-3.0 |
+| `dogsled` | Aponta atribuições | Nativo ([`blank-assign`](/docs/guide/linter/rules/blank-assign), regra) |  | GPL-3.0 |
+| `dupl` | Aponta trechos de código duplicados. | Hospedado |  | MIT |
+| `dupword` | Aponta palavra repetida em sequência em comentários e strings. | Hospedado |  | MIT |
+| `durationcheck` | Aponta dois valores `time.Duration` multiplicados entre si. | Nativo |  | Apache-2.0 |
+| `embeddedstructfieldcheck` | Exige campos embutidos no topo do struct, separados | Hospedado |  | Apache-2.0 |
+| `err113` | Aponta erros criados ou comparados | Hospedado |  | MIT |
+| `errcheck` | Aponta chamadas cujo erro retornado é ignorado. | Nativo |  | MIT |
+| `errchkjson` | Aponta valores | Hospedado |  | MIT |
+| `errname` | Exige que erros sentinela se chamem `ErrX` e tipos | Nativo |  | MIT |
+| `errorlint` | Aponta comparações | Hospedado |  | MIT |
+| `exhaustive` | Aponta `switch` sobre um enum | Nativo |  | BSD-3-Clause |
+| `exhaustruct` (descontinuado) | Aponta literais de struct que deixam campos sem valor. | Hospedado |  | MIT |
+| `exhaustruct_v5` | Aponta literais | Nativo |  | MIT |
+| `exptostd` | Aponta funções | Hospedado |  | Apache-2.0 |
+| `fatcontext` | Aponta contextos aninhados | Hospedado |  | MIT |
+| `forbidigo` | Aponta usos | Hospedado |  | Apache-2.0 |
+| `forcetypeassert` | Aponta asserções | Nativo |  | MIT |
+| `funcorder` | Verifica a ordem | Hospedado |  | Apache-2.0 |
+| `funlen` | Aponta funções longas demais, por linhas ou instruções. | Nativo |  | MIT |
+| `ginkgolinter` | Impõe o uso correto das bibliotecas | Hospedado |  | MIT |
+| `gocheckcompilerdirectives` | Aponta diretivas de compilador `//go:` malformadas. | Hospedado |  | MIT |
+| `gochecknoglobals` | Aponta variáveis de nível de pacote. | Hospedado |  | MIT |
+| `gochecknoinits` | Aponta funções `init`. | Nativo ([`no-init`](/docs/guide/linter/rules/no-init), regra) |  | GPL-3.0 |
+| `gochecksumtype` | Aponta `switch` sobre um tipo soma | Hospedado |  | MIT |
+| `gocognit` | Aponta funções com complexidade cognitiva acima de um limite. | Nativo |  | MIT |
+| `goconst` | Aponta literais de string repetidos que poderiam ser constantes. | Nativo |  | MIT |
+| [`gocritic`](/docs/guide/linter/linters/gocritic) | Executa um grande conjunto | Hospedado | [67](/docs/guide/linter/linters/gocritic) | MIT |
+| `gocyclo` | Aponta funções com complexidade ciclomática acima de um limite. | Hospedado |  | BSD-3-Clause |
+| `godoclint` | Verifica a forma e a posição dos comentários | Hospedado |  | MIT |
+| `godot` | Exige que comentários terminem com ponto final. | Hospedado |  | MIT |
+| `godox` | Aponta comentários com marcadores como `TODO`, `BUG` ou `FIXME`. | Hospedado |  | MIT |
+| `goheader` | Verifica se todo arquivo começa | Nativo ([`file-header`](/docs/guide/linter/rules/file-header), regra) |  | GPL-3.0 |
+| `gomoddirectives` | Restringe as diretivas permitidas no `go.mod`, como `replace` | Hospedado |  | Apache-2.0 |
+| `gomodguard` (descontinuado) | Bloqueia importações de módulos que uma lista nega | Hospedado |  | MIT |
+| `gomodguard_v2` | Bloqueia importações | Hospedado |  | MIT |
+| `goprintffuncname` | Exige que funções no estilo printf terminem o nome | Hospedado |  | MIT |
+| [`gosec`](/docs/guide/linter/linters/gosec) | Encontra problemas de segurança | Hospedado | [61](/docs/guide/linter/linters/gosec) | Apache-2.0 |
+| `gosmopolitan` | Aponta literais | Nativo |  | GPL-3.0 |
+| [`govet`](/docs/guide/linter/linters/govet) | Executa os analisadores do `go vet` para construções suspeitas. | Hospedado | [46](/docs/guide/linter/linters/govet) | BSD-3-Clause |
+| `grouper` | Verifica como as declarações `import`, `const`, `type` e `var` | Nativo ([`decl-groups`](/docs/guide/linter/rules/decl-groups), regra) |  | GPL-3.0 |
+| `iface` | Aponta poluição de interfaces | Hospedado |  | Apache-2.0 |
+| `importas` | Impõe apelidos de importação consistentes. | Hospedado |  | Apache-2.0 |
+| `inamedparam` | Exige que parâmetros de métodos de interface tenham nome. | Hospedado |  | MIT |
+| `ineffassign` | Aponta atribuições cujo valor nunca é usado. | Hospedado |  | MIT |
+| `interfacebloat` | Aponta interfaces com métodos demais. | Nativo |  | MIT |
+| `intrange` | Aponta laços `for` que poderiam iterar sobre um inteiro. | Hospedado |  | MIT |
+| `iotamixing` | Aponta blocos const que misturam `iota` com outras declarações. | Hospedado |  | MIT |
+| `ireturn` | Aponta funções | Hospedado |  | MIT |
+| `lll` | Aponta linhas mais longas que um limite. | Nativo ([`max-line-length`](/docs/guide/linter/rules/max-line-length), regra) |  | GPL-3.0 |
+| `loggercheck` | Verifica os pares chave e valor passados a loggers | Nativo |  | MIT |
+| `maintidx` | Aponta funções | Nativo |  | MIT |
+| `makezero` | Aponta slices criados | Nativo |  | Apache-2.0 |
+| `mirror` | Aponta chamadas | Hospedado |  | MIT |
+| `misspell` | Aponta erros comuns | Nativo |  | MIT |
+| `mnd` | Aponta números mágicos. | Hospedado |  | MIT |
+| `modernize` | Sugere construções e chamadas da biblioteca padrão mais novas | Nativo |  | BSD-3-Clause |
+| `musttag` | Aponta structs passados a funções | Nativo |  | MPL-2.0 |
+| `nakedret` | Aponta retornos nus em funções mais longas | Hospedado |  | MIT |
+| `nestif` | Aponta instruções `if` muito aninhadas. | Hospedado |  | BSD-2-Clause |
+| `nilerr` | Aponta funções | Nativo |  | MIT |
+| `nilnesserr` | Aponta uma verificação `err != nil` | Nativo |  | MIT |
+| `nilnil` | Aponta funções que retornam `nil, nil`. | Hospedado |  | MIT |
+| `nlreturn` | Exige uma linha em branco antes | Nativo |  | MIT |
+| `noctx` | Aponta requisições HTTP e outras chamadas feitas sem contexto. | Nativo |  | MIT |
+| `noinlineerr` | Aponta tratamento | Nativo |  | MIT |
+| `nolintlint` | Verifica a forma das diretivas `//nolint` e aponta | Nativo ([`nolint-unused`](/docs/guide/linter/rules/nolint-unused), regra) |  | GPL-3.0 |
+| `nonamedreturns` | Aponta resultados de função nomeados. | Nativo ([`named-result`](/docs/guide/linter/rules/named-result), regra) |  | GPL-3.0 |
+| `nosprintfhostport` | Aponta chamadas | Hospedado |  | MIT |
+| `paralleltest` | Exige que os testes chamem `t.Parallel`. | Hospedado |  | MIT |
+| `perfsprint` | Aponta chamadas | Hospedado |  | MIT |
+| `prealloc` | Aponta slices | Hospedado |  | MIT |
+| `predeclared` | Aponta declarações que sombreiam identificadores pré-declarados do Go. | Hospedado |  | BSD-3-Clause |
+| `promlinter` | Verifica nomes e textos | Nativo |  | Apache-2.0 |
+| `protogetter` | Aponta leituras diretas | Nativo |  | MIT |
+| `reassign` | Aponta atribuições a variáveis de outros pacotes. | Hospedado |  | MIT |
+| `recvcheck` | Aponta tipos cujos métodos misturam receptores por valor | Hospedado |  | MIT |
+| [`revive`](/docs/guide/linter/linters/revive) | Executa um conjunto configurável | Hospedado | [105](/docs/guide/linter/linters/revive) | MIT |
+| `rowserrcheck` | Aponta `sql.Rows` cujo método `Err` não é verificado. | Nativo |  | MIT |
+| `sloglint` | Verifica chamadas de `log/slog` | Nativo |  | MPL-2.0 |
+| `spancheck` | Aponta spans do OpenTelemetry e do OpenCensus | Nativo |  | MIT |
+| `sqlclosecheck` | Aponta `sql.Rows` e prepared statements que nunca são fechados. | Nativo |  | MIT |
+| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Executa o conjunto Staticcheck | Hospedado | [160](/docs/guide/linter/linters/staticcheck) | MIT |
+| `tagalign` | Verifica se as tags | Hospedado |  | MIT |
+| `tagliatelle` | Verifica se os nomes nas tags | Nativo |  | Apache-2.0 |
+| `testableexamples` | Aponta funções de exemplo sem saída esperada. | Hospedado |  | MIT |
+| `testifylint` | Aponta mau uso da biblioteca de asserções `testify`. | Hospedado |  | MIT |
+| `testpackage` | Exige que os testes fiquem em um pacote `_test` | Nativo |  | MIT |
+| `thelper` | Exige que auxiliares | Nativo |  | MIT |
+| `tparallel` | Aponta uso inconsistente | Nativo |  | MIT |
+| `unconvert` | Aponta conversões de tipo que não mudam nada. | Nativo |  | BSD-3-Clause |
+| `unparam` | Aponta parâmetros e resultados | Nativo |  | BSD-3-Clause |
+| `unqueryvet` | Aponta `SELECT *` em strings SQL e construtores | Nativo |  | MIT |
+| `unused` | Aponta constantes, variáveis, funções, tipos e campos sem uso. | Nativo |  | MIT |
+| `usestdlibvars` | Aponta literais | Hospedado |  | MIT |
+| `usetesting` | Aponta chamadas | Nativo |  | Apache-2.0 |
+| `varnamelen` | Aponta nomes | Nativo |  | MIT |
+| `wastedassign` | Aponta atribuições cujo valor é sobrescrito antes | Nativo |  | MIT |
+| `whitespace` | Aponta linhas em branco desnecessárias no início | Nativo |  | MIT |
+| `wrapcheck` | Aponta erros retornados | Nativo |  | MIT |
+| `wsl` (descontinuado) | Impõe linhas em branco entre instruções de tipos diferentes. | Hospedado |  | MIT |
+| `wsl_v5` | Impõe linhas em branco entre instruções | Nativo |  | MIT |
+| `zerologlint` | Aponta eventos do `zerolog` | Nativo |  | MIT |
 
-{/* i18n-section:90b05f9ea3b9 */}
+{/* i18n-section:8c8dfb2c2e07 */}
 
 ## Origem das descrições
 
-As descrições deste site foram escritas para o vxlint ou vêm do próprio projeto de origem de cada linter, de licença permissiva, nunca da documentação do golangci-lint. A coluna de licença é a do projeto de origem. Um projeto de origem GPL é reimplementado a partir do comportamento documentado, nunca hospedado.
+As descrições foram escritas para o vxlint ou vêm do projeto de origem permissivo de cada linter. A coluna de licença é a do projeto de origem; um projeto GPL é reimplementado, nunca hospedado.

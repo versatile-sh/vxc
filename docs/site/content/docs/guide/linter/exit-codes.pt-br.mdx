@@ -1,64 +1,49 @@
 ---
 title: "Códigos de saída"
-description: "O que cada código de saída do vxlint significa e o que conta como falha."
+description: "O que cada status de saída do vxlint significa, e o que conta como falha."
 source: "docs/configuration.md"
 ---
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:903eae6b5092 */}
+{/* i18n-section:24d6db699bd6 */}
+
+Leia o status de saída para decidir se passou ou falhou.
+
+```sh
+vxlint ./... ; echo $?
+```
 
 | Código de saída | Significado |
 |---|---|
-| 0 | Nenhum achado de severidade `error` (pode haver avisos); com uma configuração do golangci-lint lida diretamente, nenhum achado |
-| 1 | Pelo menos um achado de severidade `error`, ou mais avisos do que `-max-warnings N` (quando N é 0 ou mais), e nenhuma falha |
-| 2 | Uma falha, quaisquer que sejam os achados: veja abaixo |
-| 3 | Um erro numa configuração do golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`), como o golangci-lint 2.15.0 sai: veja abaixo; ou uma configuração de um linter hospedado que ele recusa (`gocritic`, `forbidigo`), informada pela própria execução |
-| 4 | A execução demorou mais que `-timeout` ou que o `run.timeout` de uma configuração do golangci-lint que ele lê, como o golangci-lint 2.15.0 sai: nada na saída padrão, `Timeout exceeded: try increasing it by passing --timeout option` no stderr, e os filhos golangci-lint e `go` da execução são mortos com todos os descendentes no Linux e no macOS; o padrão é sem limite |
-| 5 | Nenhum arquivo Go para analisar: nenhum sob o diretório, ou todos excluídos por restrições de build (veja `-tags`), como o golangci-lint 2.15.0 sai; com uma configuração do golangci-lint ou sem configuração, a saída de erro traz a linha do golangci-lint, ``level=error msg="Running error: context loading failed: no go files to analyze: running `go mod tidy` may solve the problem"`` |
-| 7 | Uma configuração de `revive` que o golangci-lint 2.15.0 recusa (uma regra desconhecida, um argumento que a regra não consegue ler), como ele sai; ou uma execução tipada com um erro de carga sem posição num pacote sem arquivo Go onde colocá-lo, registrado como `typechecking error: ...` na saída de erro, com `0 issues.` na saída padrão |
+| 0 | Nenhum achado de severidade `error` (pode haver avisos) |
+| 1 | Pelo menos um achado de severidade `error`, ou mais avisos que `-max-warnings N` (quando N é 0 ou mais), e nenhuma falha |
+| 2 | Uma falha, quaisquer que sejam os achados (veja [Falhas](#failures)) |
+| 3 | Um erro em uma configuração golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`) |
+| 4 | A execução passou de `-timeout` ou do `run.timeout` de uma configuração golangci-lint que ele lê: nada no stdout, `Timeout exceeded: try increasing it by passing --timeout option` no stderr, e os filhos golangci-lint e `go` da execução são mortos com todos os seus descendentes no Linux e no macOS |
+| 5 | Nenhum arquivo Go para analisar: nenhum sob a pasta, ou todos excluídos por restrições de build (veja `-tags`) |
+| 7 | Uma configuração do `revive` que o golangci-lint 2.15.0 recusa (uma regra desconhecida, um argumento que uma regra não consegue ler) |
 
-Uma configuração do golangci-lint lida diretamente define o código de uma execução com achados por `run.issues-exit-code`, como o golangci-lint faz: `0` sai com 0 com os achados impressos, qualquer outro valor sai com ele (o sistema guarda os 8 bits baixos, então `-1` dá 255), e o valor é decodificado como o golangci-lint 2.15.0 o decodifica (`2.5` é 2, `true` é 1, `false` e `""` são 0, `"0x10"` é 16). Um valor que o golangci-lint recusa (`abc`, `"2.5"`, uma lista) é um erro de configuração, saída 3. Os linters delegados rodam com `--issues-exit-code=1`, então seus achados se juntam sob o mesmo código. O `vxlint migrate` lista um valor diferente de 1 como não suportado: o `vxc.yml` não tem essa configuração.
+Uma configuração golangci-lint lida diretamente define o status de uma execução com achados por `run.issues-exit-code`, como o golangci-lint faz: `0` sai com 0 com os achados impressos, qualquer outro valor sai com ele (o sistema mantém seus 8 bits baixos, então `-1` dá 255), e o valor é decodificado como o golangci-lint 2.15.0 o decodifica (`2.5` é 2, `true` 1, `false` e `""` 0, `"0x10"` 16). Um valor que o golangci-lint recusa (`abc`, `"2.5"`, uma lista) é um erro de configuração, exit 3.
 
-Uma configuração do golangci-lint lida diretamente faz a execução falhar com 3, como o golangci-lint 2.15.0 faz, e imprime a mensagem do golangci-lint com o arquivo e a linha: YAML, TOML ou JSON que não faz parse, um valor do tipo errado (`run.concurrency: abc`, `run.timeout: abc`, `linters: 5`), uma `version` diferente de `2` (uma configuração sem `version` é lida como versão 1, como o `golangci-lint migrate` a escreve), um valor que o golangci-lint recusa (`run.modules-download-mode`, `run.relative-path-mode`, `output.sort-order`, `output.path-mode`, um `linters.default` desconhecido, um formatter em `linters.enable` ou um linter em `formatters.enable`), um linter desconhecido em `linters.enable` (reportado pelo golangci-lint delegado) e um arquivo de configuração que não pode ser lido. Um valor único onde o golangci-lint espera uma lista (`enable: gochecknoinits`) é lido como uma lista de um item, como o golangci-lint o lê. Um erro no `.vxlint.yml` ou no `vxc.yml` continua saindo com 2.
+{/* i18n-section:982fb78ec528 */}
 
-Uma falha é reportada na saída de erro com o arquivo e a linha, quando há, e vence os achados: os achados dos arquivos que carregaram ainda são impressos.
+## Falhas [#failures]
 
-- Uma flag ou argumento inválido, uma regra ou formato desconhecido, `-config` e `-no-config` juntos, ou um caminho que não existe.
-- Uma configuração inválida: cada problema é listado como `path:line: message`, e um arquivo `-config` ausente ou ilegível é nomeado.
-- Um arquivo que não pode ser lido (um symlink quebrado ou em loop, e com `-fail-unreadable` permissão negada): `file:line:col: message`. Um diretório ilegível faz a execução falhar. Uma linha `//go:build` malformada faz seu arquivo falhar.
-- Um `go.mod` sem diretiva module, ou um caminho sob um `go.work` que não está dentro de um módulo. Nenhum arquivo Go sob o caminho, ou todo arquivo Go excluído por restrições de build, sai com 5 (veja a tabela).
-- Uma execução tipada que não consegue listar seus pacotes (um módulo ausente), um pacote cgo que o pré-processador cgo não consegue compilar, um analisador, uma alavanca ou um motor tipado desconhecido, um executável do motor tipado que não é encontrado ou é de outra versão, ou `-typed-engine inprocess` em um vxlint só de sintaxe. Um cache tipado que não pode ser gravado é só um aviso.
-- Uma escrita na saída padrão que falha, por exemplo disco cheio. Um leitor que fecha o pipe encerra o processo com SIGPIPE, e uma interrupção (SIGINT) o encerra de imediato; ambos deixam um código diferente de zero e não imprimem achados parciais.
+Uma falha é reportada no erro padrão com arquivo e linha quando há, e vence os achados: os achados dos arquivos que carregaram continuam impressos.
 
-Um arquivo que não faz parse (ou que tem UTF-8 inválido) não é uma falha, mas um achado, como no golangci-lint 2.15.0: a execução imprime só os achados `typecheck`, na saída padrão, e sai com 1. Uma execução a partir de uma subpasta os nomeia a partir da pasta da qual o golangci-lint nomeia os arquivos (`run.relative-path-mode`, por padrão a pasta da configuração) quando lê uma configuração do golangci-lint. O golangci-lint não tem equivalente para as regras de `.proto`, então os achados delas ainda são impressos ao lado dos achados `typecheck`.
+- Uma flag ou argumento ruim, uma regra ou formato desconhecido, `-config` junto com `-no-config`, ou um caminho que não existe.
+- Uma configuração inválida: cada problema é listado como `path:line: message`, e um arquivo de `-config` ausente ou ilegível é nomeado.
+- Um arquivo que não pode ser lido (um symlink pendente ou em laço, e com `-fail-unreadable` permissão negada): `file:line:col: message`.
+- Um `go.mod` sem diretiva de módulo, ou um caminho sob um `go.work` que não está dentro de um módulo.
+- Uma execução tipada que não consegue listar seus pacotes (um módulo ausente), um pacote cgo que o pré-processador não consegue construir, um analisador, alavanca ou motor tipado desconhecido, um executável do motor tipado que não é encontrado ou é de outra versão, ou `-typed-engine inprocess` em um vxlint só de sintaxe.
+- Uma escrita na saída padrão que falha, por exemplo um disco cheio.
 
-O que não falha: um `//nolint` que não nomeia nada (lido como diretiva simples), um byte order mark no início de um arquivo, módulos aninhados, `testdata`, `vendor` e arquivos que começam com `.` ou `_` (todos ignorados). As posições das regras de sintaxe ignoram diretivas `//line`, então um achado sempre nomeia o arquivo e a linha reais; os achados tipados as seguem, como o golangci-lint faz.
+Um arquivo que não faz parse (ou tem UTF-8 inválido) não é uma falha, mas um achado, como no golangci-lint 2.15.0: a execução imprime só os achados `typecheck`, na saída padrão, e sai com 1.
 
-{/* i18n-section:ab0dbf25f57a */}
+{/* i18n-section:ec0190f9767e */}
 
 ## Exemplos
-
-Executado em um módulo de exemplo, `example.com/shop`. 0, nada a reportar:
-
-```text
-$ vxlint internal/clean
-files=1 excluded=0 bytes=120 findings=0 errors=0 warnings=0 cached=0
-$ echo $?
-0
-```
-
-0, só avisos. `recommended.yml` estende `vxc:recommended`, liga `nolint-unused` em `warn` e define `clock-seam` como `warn` para `internal/quiet/**`:
-
-```text
-$ vxlint -config recommended.yml internal/quiet
-internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
-files=1 excluded=0 bytes=713 findings=1 errors=0 warnings=1 cached=0
-$ echo $?
-0
-```
-
-1, pelo menos um achado `error`:
 
 ```text
 $ vxlint -rules no-init internal/store
@@ -68,23 +53,6 @@ $ echo $?
 1
 ```
 
-1, um arquivo que não faz parse: a execução imprime só os achados `typecheck` dele, com ou sem `-full-parse`:
-
-```text
-$ vxlint .
-broken.go:7:1: expected operand, found '}'
-files=1 excluded=0 bytes=113 findings=1 errors=0 warnings=0 cached=0
-$ echo $?
-1
-$ vxlint -full-parse .
-broken.go:7:1: expected operand, found '}'
-files=1 excluded=0 bytes=113 findings=1 errors=0 warnings=0 cached=0
-$ echo $?
-1
-```
-
-2, um valor de flag inválido:
-
 ```text
 $ vxlint -format xml .
 unknown format "xml"; known formats: text, json, sarif, github
@@ -92,15 +60,14 @@ $ echo $?
 2
 ```
 
-{/* i18n-section:6ff87b2a3eba */}
+{/* i18n-section:1fd13101b5fb */}
 
-## A linha de totais
+## A linha de totais [#the-totals-line]
 
-`errors=` nos totais conta arquivos que falharam ao carregar, não achados de nível `error`. Uma execução com `errors=0` e achados de nível error sai com 1. Para decidir aprovação ou falha, leia o código de saída; para contar achados por nível, leia `severity` no [JSON](/docs/guide/linter/output-formats#json).
+`errors=` nos totais conta os arquivos que falharam ao carregar, não os achados de nível `error`. Para contar achados por nível, leia `severity` no [JSON](/docs/guide/linter/output-formats#json).
 
-{/* i18n-section:0db809324090 */}
+{/* i18n-section:52e270d5e9a2 */}
 
-## Não existe
+## Não disponível
 
-- Flag de limite além de `-max-warnings N`, que sai com 1 quando sobram mais de N avisos; para fazer uma regra falhar a execução, defina-a como `error`.
-- Flag que transforma avisos em falha.
+Uma flag de limite além de `-max-warnings N`, e uma flag que transforma avisos em falha. Para uma regra falhar a execução, defina-a como `error`.

@@ -6,41 +6,23 @@ source: "lint/rules/hotfmt"
 
 {/* i18n-meta:431f06b735a6 */}
 
-{/* i18n-section:cf368fd6820f */}
+{/* i18n-section:f8e0ef0e1a91 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`perf`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `off` |
-| Em `vxc:recommended` | `warn` |
-| Opções | `hot` |
-| Correção automática | Nenhuma |
+Categoria: [`perf`](/docs/guide/linter/configuration#categories). Nível padrão: `off`. Em `vxc:recommended`: `warn`.
 
-{/* i18n-section:02e82c7ac4e2 */}
-
-## O que faz
-
-Reporta fmt.Sprintf, Fprintf e Appendf com formato constante e sem argumento, e fmt.Sprintf("%d" ou "%s", x), dentro de um laço, e toda chamada de formatação do fmt em uma função quente.
-
-{/* i18n-section:c682dec24788 */}
+{/* i18n-section:924da3822274 */}
 
 ## Por quê
 
-O `fmt` interpreta o formato e formata cada argumento por reflexão a cada chamada. Em um laço, `fmt.Sprintf("header")`, `fmt.Fprintf(w, "---\n")` e `fmt.Appendf(b, "\n")` repetem isso para um texto que nunca muda (use a string, `io.WriteString` ou `append`), e `fmt.Sprintf("%d", n)` ou `fmt.Sprintf("%s", s)` pagam por reflexão onde `strconv.Itoa` ou o próprio valor dá o mesmo texto.
+O `fmt` interpreta o formato e formata cada argumento por reflexão a cada chamada. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/fmt-on-hot-path.md).
 
-Em código que roda por nó ou por achado, qualquer chamada `fmt` se acumula: um reporter que formata uma mensagem sem verbos, ou uma chave de cache calculada com `fmt.Fprintf`, aparece no profile. A regra não sabe quais funções rodam com tanta frequência, então `hot` as nomeia, a partir de um profile de CPU, e toda chamada `fmt.Sprint*`, `Fprint*` e `Append*` ali é reportada.
+{/* i18n-section:9d69c9500caa */}
 
-Os achados em laço são sempre verdadeiros (uma chamada mais barata dá o mesmo texto), mas custam pouco quando o laço é curto, e por isso a regra vem desligada por padrão. Uma chamada seguida de `break` ou `return` no seu bloco roda uma vez por laço e não é reportada. `fmt.Errorf` nunca é reportado. Chamadas em arquivos de teste e em arquivos gerados não são reportadas. O perfsprint reporta as mesmas reescritas em todo lugar, com informação de tipos; esta regra as reporta só onde se repetem, e lê a lista de funções quentes.
+## Exemplo
 
-Os exemplos abaixo rodam com `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
+Rodando com `hot: [example.com/m/hot, example.com/m.T.Method, example.com/m.hotFunc]`.
 
-{/* i18n-section:6dd1338b0554 */}
-
-## Exemplos
-
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:3781c9fbb6fc */}
+{/* i18n-section:be7764ea89eb */}
 
 ### Incorreto
 
@@ -107,17 +89,6 @@ func stack(w io.Writer, frames []string) {
 }
 ```
 
-| Linha | Achado (padrão) |
-|---|---|
-| 15 | `fmt.Fprintf with a constant format and no argument parses the format on every iteration; use io.WriteString` |
-| 16 | `use the string itself` |
-| 17 | `strconv.Itoa` |
-| 18 | `String or Error method` |
-| 19 | `use append` |
-| 34 | `fmt.Sprint in the hot function T.Method formats through reflection` |
-| 38 | `fmt.Fprintf in the hot function hotFunc` |
-| 58 | `io.WriteString` |
-
 {/* i18n-section:81e582879ffa */}
 
 ### Correto
@@ -140,13 +111,13 @@ func rows(w io.Writer, ns []int) []string {
 }
 ```
 
-{/* i18n-section:1a414da4bb05 */}
+{/* i18n-section:2b574c8d7f93 */}
 
 ## Opções
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `hot` | Funções em que toda chamada do tipo é reportada: `import/path` para um pacote inteiro, `import/path.Func` ou `import/path.Type.Method`; os literais de função dentro delas contam. Tire os nomes de um profile de CPU | `[]`: só os laços são verificados |
+| `hot` | Funções em que toda chamada do tipo é reportada | `[]`: só os laços são verificados |
 
 ```yaml
 options:
@@ -156,36 +127,15 @@ options:
       - example.com/m/cache.sum
 ```
 
-{/* i18n-section:93fab543f222 */}
+{/* i18n-section:f30c154f4c55 */}
 
-## Como usar
-
-Em `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   fmt-on-hot-path: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules fmt-on-hot-path .
-```
-
-{/* i18n-section:63d9391db4bb */}
-
-## Silenciar um achado
-
 ```go
 //nolint:fmt-on-hot-path // the reason
 ```
-
-Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:fce5599d1bb7 */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/hotfmt/hotfmt.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/hotfmt/hotfmt.go)
-- Justificativa e exemplos: [`docs/rules/fmt-on-hot-path.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/fmt-on-hot-path.md)

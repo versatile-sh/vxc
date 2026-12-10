@@ -4,27 +4,13 @@ description: "Reports missing, long or misplaced doc comments and every inline, 
 source: "lint/rules/doccomment"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`style`](/docs/guide/linter/configuration#categories) |
-| Default level | `error` |
-| In `vxc:recommended` | `warn` |
-| Options | None |
-| Automatic fix | None |
-
-## What it does
-
-Reports missing, long or misplaced doc comments and every inline, trailing or block comment.
+Category: [`style`](/docs/guide/linter/configuration#categories). Default level: `error`. In `vxc:recommended`: `warn`.
 
 ## Why
 
-A doc comment is the contract of an exported symbol: `go doc` and editors show it to every caller. Kept to two lines, it states what the symbol does and stays true longer. Every other comment is reported: an inline, trailing or block comment inside code usually explains what better names or a smaller function should say, and it goes stale without failing anything.
+A doc comment is the contract of an exported symbol: `go doc` and editors show it to every caller. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/doc-comment.md).
 
-What it reports: an exported declaration with no doc comment, a doc comment longer than two lines, a doc comment on an unexported symbol or group, and every inline, trailing and block comment. What it accepts: a header comment before the `package` clause, a doc comment on a group of declarations, directives such as `//go:generate` and `//nolint:rule`, and the `// Output:` block of an example function. Generated files are skipped.
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+## Example
 
 ### Incorrect
 
@@ -57,28 +43,7 @@ func helper() int {
 }
 ```
 
-| Line | Finding (pattern) |
-|---|---|
-| 50 | `trailing comment` |
-| 57 | `trailing comment` |
-| 60 | `doc comment has 3 lines, the limit is 2` |
-| 65 | `exported Missing has no doc comment`, `inline comment` |
-| 67 | `doc comment on unexported helper` |
-| 69 | `inline comment` |
-
 ### Correct
-
-```go title="port/port.go, lines 1 to 9"
-// Copyright header before the package clause is allowed.
-
-// Package port is the contract.
-package port
-
-import "errors"
-
-// ErrNotFound is returned when the record does not exist.
-var ErrNotFound = errors.New("not found")
-```
 
 ```go title="port/port.go, lines 13 to 17"
 // Codes are the wire codes.
@@ -88,42 +53,13 @@ const (
 )
 ```
 
-```go title="port/port.go, lines 78 to 82"
-// Method on an exported type is documented.
-func (Record) Method() {}
-
-//go:generate echo ok
-func directive() {}
-```
-
-## Options
-
-This rule has no options.
-
-## How to use
-
-In `.vxlint.yml`:
+## Use
 
 ```yaml
 rules:
   doc-comment: error
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules doc-comment .
-```
-
-## Silence one finding
-
 ```go
 //nolint:doc-comment // the reason
 ```
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/doccomment/doccomment.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/doccomment/doccomment.go)
-- Rationale and examples: [`docs/rules/doc-comment.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/doc-comment.md)

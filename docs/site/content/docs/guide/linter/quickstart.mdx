@@ -4,7 +4,7 @@ description: "Install vxlint, run it, choose rules and levels, and wire it into 
 status: available
 ---
 
-The commands you will use every day, with their real output. The examples run in a small module, `example.com/shop`, with two packages that break rules on purpose.
+Install vxlint, lint a module and add a config file. The example module has two packages that break rules on purpose.
 
 ## Install
 
@@ -12,19 +12,9 @@ The commands you will use every day, with their real output. The examples run in
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 ```
 
-The binary lands in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Any Go from 1.21 on works: `go install` fetches the Go 1.27.3 toolchain vxlint is built with when yours is older. `vxc lint` is the same linter inside the one `vxc` binary; see [Getting started](/docs/guide/getting-started).
-
-## Usage
-
-```text
-vxlint [flags] [dir]
-```
-
-`dir` defaults to the current folder. Every flag: [CLI reference](/docs/guide/linter/cli).
-
 ## Run every rule
 
-The example module has a `.vxlint.yml` that holds `rules: {}`, which runs every rule at its default level:
+With `rules: {}` in `.vxlint.yml`:
 
 ```text
 $ vxlint
@@ -41,117 +31,22 @@ $ echo $?
 1
 ```
 
-With such a file, every rule runs at `error` except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules, which a file or `-rules` turns on. With no `.vxlint.yml`, no `vxc.yml` and no `.golangci.yml`, `vxlint` runs golangci-lint's default set instead: [Configuration](/docs/guide/linter/configuration). Findings go to standard output, sorted by file, line and column; the totals line goes to standard error. `errors=` counts files that failed to parse, not findings. Exit status 1 means at least one `error` finding: [Exit codes](/docs/guide/linter/exit-codes).
+Exit status 1 means an `error` finding: [Exit codes](/docs/guide/linter/exit-codes). `-rules a,b` runs only those rules: [Rules](/docs/guide/linter/rules).
 
-## Common workflows
-
-### Run a few rules
-
-```text
-$ vxlint -rules doc-comment,no-init .
-internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:31:6: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=2 errors=0 warnings=0 cached=0
-```
-
-`-rules` runs exactly those rules for this run and beats the config file. The rule ids: [Rules](/docs/guide/linter/rules).
-
-### Create a config file
-
-There is no `init` command. Write `.vxlint.yml` at the module root, or generate it from a golangci-lint config with [`vxlint migrate -write`](/docs/guide/linter/migrate). A starting point that keeps the rules that point at likely problems and leaves the policy rules off:
+## Add a config file
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 extends: [vxc:recommended]
-
 rules:
   no-init: error
   nolint-unused: warn
-
 overrides:
   - files: ["internal/quiet/**"]
     rules: {clock-seam: warn}
 ```
 
-```text
-$ vxlint -config recommended.yml
-internal/quiet/quiet.go:35:11: warning: time.Now: read time through the injected clock port
-internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:23:37: time.Now: read time through the injected clock port
-internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-internal/store/store.go:31:6: warning: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
-```
+Every key: [Configuration](/docs/guide/linter/configuration). Silence one finding with `//nolint:clock-seam // reason`: [Ignore comments](/docs/guide/linter/ignore-comments).
 
-Named `.vxlint.yml`, the file is found without `-config`. A `warn` finding prints `warning:` and does not fail the run. Every key: [Configuration](/docs/guide/linter/configuration).
+## Next
 
-### Silence one finding
-
-```go
-return time.Now() //nolint:clock-seam // benchmarks need wall time
-```
-
-Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-### Skip files
-
-```yaml
-exclude:
-  - "*.pb.go"
-  - internal/legacy/**
-```
-
-[Ignore files](/docs/guide/linter/ignore-files).
-
-### Count only
-
-```text
-$ vxlint -count .
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
-```
-
-### Machine-readable output
-
-```sh
-vxlint -format json .
-```
-
-`json`, `sarif` and `github`, with samples: [Output formats](/docs/guide/linter/output-formats).
-
-### Fail CI on findings
-
-```sh
-vxlint -full-parse .
-```
-
-vxlint reports a syntax error inside a function body with or without `-full-parse`, as a `typecheck` finding and exit status 1. The flag builds every function body into the tree even when no rule reads it, and is kept for compatibility: [CI](/docs/guide/linter/ci).
-
-### Before every commit
-
-With [lefthook](https://github.com/evilmartians/lefthook), in `lefthook.yml`:
-
-```yaml
-pre-commit:
-  jobs:
-    - name: vxlint
-      glob: "*.go"
-      run: vxlint -full-parse
-```
-
-vxlint lints the whole module in well under a second on most modules, so the hook does not pass the staged files. More hooks: [CI](/docs/guide/linter/ci#git-hooks).
-
-## There is no
-
-| Command | Instead |
-|---|---|
-| `--fix` | Fix by hand |
-| `--init` | Write the file, or `vxlint migrate -write` |
-| A rule list command | [Rules](/docs/guide/linter/rules) |
-| A print-config command | Read the file; the precedence is in [Configuration](/docs/guide/linter/configuration#precedence) |
-
-## Next steps
-
-- [Configuration](/docs/guide/linter/configuration)
-- [CI](/docs/guide/linter/ci) and [Editor setup](/docs/guide/linter/editors)
-- [Coding agents](/docs/guide/linter/coding-agents)
-- [Migrate](/docs/guide/linter/migrate) from golangci-lint
+[Commit hooks and CI](/docs/guide/linter/ci), [migrate from golangci-lint](/docs/guide/linter/migrate-from-golangci-lint).

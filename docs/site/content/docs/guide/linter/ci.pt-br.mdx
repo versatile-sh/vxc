@@ -6,33 +6,35 @@ status: available
 
 {/* i18n-meta:a1169a6fc5f6 */}
 
-{/* i18n-section:7cafd1d18935 */}
+{/* i18n-section:2fe9c5c0784e */}
 
-Um job de CI instala uma versão fixada, roda e falha com qualquer código de saída diferente de 0. As regras de sintaxe só leem o código-fonte; os analisadores tipados também precisam de um comando `go` e das dependências do módulo, como o `go vet`.
+Instale uma versão fixada, rode e falhe em qualquer código de saída diferente de zero: [Códigos de saída](/docs/guide/linter/exit-codes).
 
-{/* i18n-section:ba7be9fb8cf5 */}
+```sh
+vxlint -full-parse .
+```
+
+{/* i18n-section:36119617893f */}
 
 ## Uma regra para todo job de CI
 
-Falhe pelo código de saída: 0 limpo, 1 achados `error`, 2 uma falha como um `.vxlint.yml` inválido ou um arquivo ilegível, e 3, 4, 5 e 7 os códigos que o golangci-lint 2.15.0 dá (um `.golangci.yml` inválido, um timeout, nenhum arquivo Go para analisar, um pacote que não carrega). Não faça parse da linha de totais: o `errors=` dela conta falhas de carga, não achados. Um erro de sintaxe dentro de um corpo de função é reportado com ou sem `-full-parse`. [Códigos de saída](/docs/guide/linter/exit-codes).
+Falhe pelo código de saída. Não analise a linha de totais: `errors=` conta falhas de carga, não achados.
 
-{/* i18n-section:092ab9100ae7 */}
+{/* i18n-section:6557c11abc35 */}
 
 ## Instalar na CI
-
-Fixe uma versão, para que uma regra nova não mude um build por conta própria. Use o arquivo da versão para o runner, conferido com o `SHA256SUMS` da versão ([Primeiros passos](/docs/guide/getting-started)), ou compile:
 
 ```sh
 go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
 ```
 
-O build leva alguns segundos e precisa do Go 1.21 ou mais recente, que baixa o toolchain Go 1.27.3 com que o vxc é compilado. O `vxc lint` aceita as flags do vxlint; `go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.4.0` instala só o vxlint.
+Ou use um arquivo de versão: [Primeiros passos](/docs/guide/getting-started#from-a-release-archive). O `vxc lint` aceita as flags do vxlint.
 
-{/* i18n-section:87bcc836e41a */}
+{/* i18n-section:3c7a4cb7028c */}
 
 ## GitHub Actions
 
-A action do vxc instala o arquivo da versão da sua tag, conferido com o `SHA256SUMS`, guarda o cache do vxc entre execuções e roda `vxc lint -format github`. `.github/workflows/vxc.yml`:
+`.github/workflows/vxc.yml`:
 
 ```yaml
 name: vxc
@@ -58,38 +60,17 @@ jobs:
 
 | Entrada | Padrão | Faz |
 |---|---|---|
-| `version` | a versão da tag da action | A versão do vxc a instalar, como `0.4.0`. Obrigatória quando a action é fixada por SHA de commit |
+| `version` | a tag da action | Versão do vxc; obrigatória quando fixada por SHA |
 | `working-directory` | `.` | Onde o `vxc lint` roda |
-| `args` | `-full-parse` | Flags e um diretório para o `vxc lint`, depois de `-format github` |
-| `only-new-issues` | `false` | `true` mostra só os achados em linhas que a mudança adiciona: o patch do pull request (`-new-from-patch`) em `pull_request`, o intervalo enviado (`-new-from-rev`) em `push`, todos os achados em outros eventos ou quando o commit anterior de um push não pode ser baixado |
-| `cache` | `true` | Guarda o cache do vxc com `actions/cache`, com chave pela versão, pelo runner e pelo hash do `go.sum` e das configurações de lint; ele é salvo também quando o passo de lint falha |
-| `golangci-lint-version` | `2.15.0` | A versão do golangci-lint instalada junto com o vxc, para os linters de um `.golangci.yml` que o `vxc lint` delega ao golangci-lint, só quando o workspace tem um `.golangci.yml`, `.yaml`, `.toml` ou `.json`. A 2.15.0 é conferida contra o SHA-256 que a action fixa para cada plataforma e contra o `golangci-lint-2.15.0-checksums.txt` da sua release no GitHub; outra versão só contra esse arquivo de checksums, com um aviso. Vazio não instala nenhuma; o vxc segue a 2.15.0 e avisa em qualquer outra versão |
-| `github-token` | `github.token` | Lê o patch do pull request para `only-new-issues`; precisa de `pull-requests: read` |
+| `args` | `-full-parse` | Flags para o `vxc lint` |
+| `only-new-issues` | `false` | Só achados em linhas adicionadas |
+| `cache` | `true` | Mantém o cache do vxc |
+| `golangci-lint-version` | `2.15.0` | Para linters delegados; vazio não instala nenhum |
+| `github-token` | `github.token` | Lê o patch; precisa de `pull-requests: read` |
 
-O runner precisa ser Linux ou macOS. Para fixar a action por SHA de commit, defina também `version`: `uses: versatile-sh/vxc@<sha>` com `version: 0.4.0`.
+Só runners Linux e macOS. Exemplos de anotações: [Formatos de saída](/docs/guide/linter/output-formats).
 
-Sem a action, o mesmo job com `go install`:
-
-```yaml
-      - run: go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
-      - run: vxc lint -full-parse -format github .
-```
-
-`-format github` imprime cada achado como um comando de workflow, que o GitHub mostra como uma anotação na linha alterada. Um achado `warn` vira `::warning`:
-
-```text
-$ vxlint -config recommended.yml -format github .
-::warning file=internal/quiet/quiet.go,line=35,col=11,title=clock-seam::time.Now: read time through the injected clock port
-::error file=internal/store/store.go,line=17,col=1,title=no-init::don't use `init` function
-::error file=internal/store/store.go,line=23,col=37,title=clock-seam::time.Now: read time through the injected clock port
-::error file=internal/store/store.go,line=28,col=12,title=env-root::os.Getenv: read configuration once in the composition root
-::warning file=internal/store/store.go,line=31,col=6,title=doc-comment::exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
-```
-
-O vxlint não detecta o GitHub Actions: sem `-format github` ele imprime texto simples. Fixe cada action em um SHA de commit no seu próprio workflow.
-
-{/* i18n-section:763ac8e39477 */}
+{/* i18n-section:59fd0b6e4165 */}
 
 ### Code scanning (SARIF)
 
@@ -102,9 +83,9 @@ O vxlint não detecta o GitHub Actions: sem `-format github` ele imprime texto s
           category: vxlint
 ```
 
-O job precisa de `security-events: write`. `if: always()` envia o arquivo quando o vxlint sai com 1. O formato SARIF: [Formatos de saída](/docs/guide/linter/output-formats#sarif).
+Precisa de `security-events: write`. [Formatos de saída](/docs/guide/linter/output-formats#sarif).
 
-{/* i18n-section:e73cd74ad9e9 */}
+{/* i18n-section:22ef17201929 */}
 
 ## GitLab CI
 
@@ -117,25 +98,11 @@ vxlint:
     - vxc lint -full-parse .
 ```
 
-O vxlint não tem formato GitLab Code Quality nem JUnit. O job falha com qualquer código de saída diferente de 0, e o log lista cada achado como `arquivo:linha:coluna: mensagem`.
+{/* i18n-section:3dc621ff6e77 */}
 
-{/* i18n-section:3192e39c775f */}
+## Hooks do git [#git-hooks]
 
-## Qualquer outra CI
-
-Compile como em [Instalar na CI](#install-in-ci), depois rode `vxlint -full-parse .` e deixe o código de saída falhar a etapa. Use `-format json` quando uma etapa posterior ler os achados.
-
-{/* i18n-section:695ddaff112e */}
-
-## Hooks do git
-
-O vxlint analisa um módulo inteiro em bem menos de um segundo na maioria dos módulos, então o hook o executa no módulo e não nos arquivos em stage.
-
-{/* i18n-section:b30211e06955 */}
-
-### lefthook
-
-`lefthook.yml`:
+Hooks analisam o módulo, não os arquivos em stage.
 
 ```yaml
 pre-commit:
@@ -145,56 +112,10 @@ pre-commit:
       run: vxlint -full-parse
 ```
 
-`glob` pula o hook quando nenhum arquivo Go está em stage. Um achado bloqueia o commit; o fim da saída do lefthook:
+Esse é o lefthook. No pre-commit, use `entry: vxlint -full-parse` com `language: system`, `types: [go]` e `pass_filenames: false`. Num hook simples, ponha `exec vxlint -full-parse` em `.git/hooks/pre-commit`.
 
-```text
-internal/store/store.go:31:6: exported Save has no doc comment
-internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
-files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
-
-exit status 1
-```
-
-{/* i18n-section:eb7571c752cd */}
-
-### pre-commit
-
-`.pre-commit-config.yaml`, com o vxlint no `PATH`:
-
-```yaml
-repos:
-  - repo: local
-    hooks:
-      - id: vxlint
-        name: vxlint
-        entry: vxlint -full-parse
-        language: system
-        types: [go]
-        pass_filenames: false
-```
-
-```text
-$ pre-commit run --all-files
-vxlint...................................................................Failed
-- hook id: vxlint
-- exit code: 1
-```
-
-`pass_filenames: false` importa: o vxlint recebe uma pasta, não uma lista de arquivos.
-
-{/* i18n-section:5c0ab62d2111 */}
-
-### Um hook do git simples
-
-`.git/hooks/pre-commit`, executável:
-
-```sh
-#!/bin/sh
-exec vxlint -full-parse
-```
-
-{/* i18n-section:ce704379e7e2 */}
+{/* i18n-section:07b1f4065983 */}
 
 ## Cache
 
-As regras de sintaxe só analisam o código-fonte, então não precisam de cache. Os analisadores tipados guardam os pacotes que verificaram no cache do vxc (`-cache-dir`, padrão `vxc` no diretório de cache do usuário), e uma execução sobre pacotes sem mudança os lê de volta. A action guarda essa pasta entre execuções; em outra CI, guarde-a com o cache da CI e passe `-cache-dir`. Um armazenamento compartilhado para muitos runners: `-remote-cache`. Os números a frio e a quente: [Benchmarks](/docs/guide/benchmarks).
+Os analisadores tipados guardam pacotes em `-cache-dir`. A action o mantém; em outro lugar, faça cache dessa pasta. Muitos runners: `-remote-cache`. Veja [Cache](/docs/guide/linter/cache).

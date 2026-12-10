@@ -4,28 +4,13 @@ description: "Reports imports that a list of the shared depguard config denies f
 source: "lint/rules/denyimport"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`restriction`](/docs/guide/linter/configuration#categories) |
-| Default level | `error` |
-| In `vxc:recommended` | `off` |
-| Options | `lists` |
-| Automatic fix | None |
-| golangci-lint equivalent | [`depguard`](https://github.com/OpenPeeDeeP/depguard) |
-
-## What it does
-
-Reports imports that a list of the shared depguard config denies for the file.
+Category: [`restriction`](/docs/guide/linter/configuration#categories). Default level: `error`. In `vxc:recommended`: `off`. golangci-lint: [`depguard`](https://github.com/OpenPeeDeeP/depguard).
 
 ## Why
 
-Some imports are a project decision rather than a bug. The two default lists hold the decisions of the shared config: no mock-generation framework in tests (`gomock`, `testify/mock`), because generated mocks assert call sequences and break on every refactor while a hand-written fake checks behaviour; and one logger outside `cmd/`, `log/slog`, because a second logging library means a second format, a second level scheme and a second place to configure output.
+Some imports are a project decision rather than a bug. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/deny-import.md).
 
-A `deny` entry is an import path prefix, so `go.uber.org/zap` also denies `go.uber.org/zap/zapcore`; end it with `$` to match one path exactly, as `log$` does so that `log/slog` stays allowed. `files` limits a list to `tests`, `sources` or `all` files, and `skip-dirs` names folders it does not apply to, matched against every folder of the module-relative path.
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+## Example
 
 ### Incorrect
 
@@ -42,14 +27,6 @@ import (
 )
 ```
 
-| Line | Finding (pattern) |
-|---|---|
-| 4 | `import 'github.com/golang/mock/gomock' is not allowed from list 'no-mocks': write a hand fake` |
-| 5 | `import 'github.com/golang/mocks' is not allowed from list 'no-mocks'` |
-| 7 | `list 'no-mocks'` |
-| 8 | `list 'no-mocks'` |
-| 9 | `import 'log' is not allowed from list 'one-logger'` |
-
 ### Correct
 
 ```go title="src/example.com/m/cmd/x/b.go"
@@ -65,52 +42,15 @@ import (
 
 | Option | What it does | Default |
 |---|---|---|
-| `lists` | List of `{name, files, skip-dirs, deny}`; `files` is `tests`, `sources` or `all`; `deny` is a list of `{pkg, message}` where `pkg` is an import path prefix, exact when it ends in `$` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
+| `lists` | List of `{name, files, skip-dirs, deny}` | `no-mocks` (tests) and `one-logger` (skips `cmd`) |
 
-A `lists` you give replaces both default lists:
-
-```yaml
-options:
-  deny-import:
-    lists:
-      - name: no-mocks
-        files: tests
-        deny:
-          - {pkg: github.com/golang/mock, message: write a hand fake}
-      - name: no-orm
-        files: sources
-        skip-dirs: [tools]
-        deny:
-          - {pkg: gorm.io/gorm, message: use database/sql}
-```
-
-## How to use
-
-In `.vxlint.yml`:
+## Use
 
 ```yaml
 rules:
   deny-import: error
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules deny-import .
-```
-
-## Silence one finding
-
 ```go
 //nolint:deny-import // the reason
 ```
-
-The golangci-lint name works too: `//nolint:depguard`.
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/denyimport/denyimport.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/denyimport/denyimport.go)
-- Rationale and examples: [`docs/rules/deny-import.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/deny-import.md)
-- golangci-lint equivalent: [depguard](https://github.com/OpenPeeDeeP/depguard)

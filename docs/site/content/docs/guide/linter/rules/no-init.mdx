@@ -4,28 +4,13 @@ description: "Reports every package-level func init() with no receiver, in test 
 source: "lint/rules/noinit"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`restriction`](/docs/guide/linter/configuration#categories) |
-| Default level | `error` |
-| In `vxc:recommended` | `off` |
-| Options | None |
-| Automatic fix | None |
-| golangci-lint equivalent | [`gochecknoinits`](https://github.com/leighmcculloch/gochecknoinits) |
-
-## What it does
-
-Reports every package-level func init() with no receiver, in test files too, as golangci-lint does.
+Category: [`restriction`](/docs/guide/linter/configuration#categories). Default level: `error`. In `vxc:recommended`: `off`. golangci-lint: [`gochecknoinits`](https://github.com/leighmcculloch/gochecknoinits).
 
 ## Why
 
-`func init()` runs when the package is imported, in an order the importer does not control, and it cannot take arguments or return an error. Its side effects (registering a driver, reading a file, setting a global) happen in every program and every test that imports the package, whether it wants them or not. Do the work in a constructor or a `Register` function that `main` calls.
+`func init()` runs when the package is imported, in an order the importer does not control, and it cannot take arguments or return an error. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/no-init.md).
 
-A method named `init`, a local variable named `init` and a function named `Init` are not reported. Generated files are skipped. `_test.go` files are checked, as golangci-lint's `gochecknoinits` does.
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+## Example
 
 ### Incorrect
 
@@ -56,12 +41,6 @@ func f() {
 func init[P any]() {}
 ```
 
-| Line | Finding (pattern) |
-|---|---|
-| 3 | `don't use .init. function` |
-| 5 | `don't use .init. function` |
-| 24 | `don't use .init. function` |
-
 ### Correct
 
 ```go title="src/example.com/m/gen.go"
@@ -72,37 +51,13 @@ package m
 func init() {}
 ```
 
-## Options
-
-This rule has no options.
-
-## How to use
-
-In `.vxlint.yml`:
+## Use
 
 ```yaml
 rules:
   no-init: error
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules no-init .
-```
-
-## Silence one finding
-
 ```go
 //nolint:no-init // the reason
 ```
-
-The golangci-lint name works too: `//nolint:gochecknoinits`.
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/noinit/noinit.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/noinit/noinit.go)
-- Rationale and examples: [`docs/rules/no-init.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/no-init.md)
-- golangci-lint equivalent: [gochecknoinits](https://github.com/leighmcculloch/gochecknoinits)

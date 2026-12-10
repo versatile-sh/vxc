@@ -1,46 +1,30 @@
 ---
-title: "Configuração de editores"
-description: "Completação de schema para .vxlint.yml e achados do vxlint no VS Code, GoLand e Neovim pela CLI."
+title: "Configurar o editor"
+description: "Autocompletar o schema do .vxlint.yml e ver os achados do vxlint no VS Code, GoLand e Neovim pela CLI."
 status: available
 ---
 
 {/* i18n-meta:d25c92e43e7b */}
 
-{/* i18n-section:e147b6510650 */}
+{/* i18n-section:9dc891785376 */}
 
-O vxlint não tem language server nem extensão de editor. Duas coisas funcionam hoje: o JSON Schema valida o `.vxlint.yml` enquanto você digita, e qualquer editor que leia linhas `file:line:col: message` pode rodar a CLI e listar os achados.
+O vxlint não tem language server (LSP). O JSON Schema valida o `.vxlint.yml`, e qualquer editor pode rodar a CLI e ler as linhas `file:line:col: message` a partir da raiz do módulo.
 
-{/* i18n-section:cac20187a0e2 */}
+{/* i18n-section:1c4bd4ae0c9e */}
 
-## O arquivo de configuração
+## Schema da configuração
 
-Editores que usam o YAML language server (VS Code com a extensão Red Hat YAML, Neovim com `yamlls`) completam e validam o `.vxlint.yml` pelo schema. Adicione esta primeira linha:
+Adicione esta primeira linha ao `.vxlint.yml` para o YAML language server. Todas as chaves: [Referência do arquivo de configuração](/docs/guide/linter/config-file-reference).
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxlint.schema.json
 ```
 
-Uma chave, id de regra, categoria ou nível desconhecido é sublinhado. Todas as chaves: [Referência do arquivo de configuração](/docs/guide/linter/config-file-reference).
-
-{/* i18n-section:0e5406d09032 */}
-
-## A saída que os editores leem
-
-Três linhas de `vxlint -config recommended.yml` no módulo de exemplo:
-
-```text
-internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:31:6: warning: exported Save has no doc comment
-files=5 excluded=1 bytes=1489 findings=5 errors=0 warnings=2 cached=0
-```
-
-Um achado por linha na saída padrão, `warning:` depois da posição para um achado `warn`, e uma linha de totais na saída de erro que um matcher deve ignorar. Os caminhos são relativos à pasta onde o vxlint roda, então rode-o da raiz do módulo.
-
-{/* i18n-section:c0fa82e0398d */}
+{/* i18n-section:cac65892d4e5 */}
 
 ## VS Code
 
-Uma task com um problem matcher coloca os achados na aba Problems. `.vscode/tasks.json`:
+`.vscode/tasks.json`, exibido no painel Problemas. O VS Code não roda uma task ao salvar.
 
 ```json
 {
@@ -71,56 +55,25 @@ Uma task com um problem matcher coloca os achados na aba Problems. `.vscode/task
 }
 ```
 
-Execute com **Tasks: Run Task**, ou associe a uma tecla em `keybindings.json`:
-
-```json
-{ "key": "ctrl+alt+l", "command": "workbench.action.tasks.runTask", "args": "vxlint" }
-```
-
-O VS Code não tem forma nativa de rodar uma task ao salvar. O padrão foi verificado contra os dois tipos de linha de achado e não casa com a linha de totais.
-
-{/* i18n-section:31c39e308092 */}
+{/* i18n-section:39f88ad1c171 */}
 
 ## GoLand
 
-Adicione um File Watcher (Settings, Tools, File Watchers, `+`, Custom):
+Um File Watcher personalizado: programa `vxlint`, argumentos `-full-parse`, diretório de trabalho `$ProjectFileDir$`, filtro de saída `$FILE_PATH$:$LINE$:$COLUMN$: $MESSAGE$`.
 
-| Campo | Valor |
-|---|---|
-| File type | Go |
-| Program | `vxlint` (ou seu caminho completo) |
-| Arguments | `-full-parse` |
-| Working directory | `$ProjectFileDir$` |
-| Output filters | `$FILE_PATH$:$LINE$:$COLUMN$: $MESSAGE$` |
-| Show console | On error |
-| Trigger the watcher on external changes | Off |
-
-O watcher roda ao salvar e liga cada achado no console ao arquivo e à linha. O GoLand não mostra esses achados como inspeções inline.
-
-{/* i18n-section:34c0362a3b64 */}
+{/* i18n-section:5bdeed56f65d */}
 
 ## Neovim
 
-`makeprg` e `errorformat` colocam os achados na lista quickfix; um autocommand os executa ao salvar. Em `init.lua`:
-
 ```lua
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = "go",
-  callback = function()
-    vim.opt_local.makeprg = "vxlint -full-parse"
-    vim.opt_local.errorformat = "%f:%l:%c: %tarning: %m,%f:%l:%c: %m,%-G%.%#"
-  end,
-})
-vim.api.nvim_create_autocmd("BufWritePost", {
-  pattern = "*.go",
-  command = "silent make! | cwindow",
-})
+vim.opt_local.makeprg = "vxlint -full-parse"
+vim.opt_local.errorformat = "%f:%l:%c: %tarning: %m,%f:%l:%c: %m,%-G%.%#"
 ```
 
-Inicie o Neovim da raiz do módulo. `%tarning` marca as linhas `warning:` como avisos, e `%-G%.%#` descarta a linha de totais. Com o módulo de exemplo aberto em `internal/store/store.go`, `:write` preenche a lista quickfix com seus 8 achados.
+Defina os dois num autocomando `FileType go` e rode `silent make! | cwindow` em `BufWritePost`.
 
-{/* i18n-section:fde272c50b1b */}
+{/* i18n-section:4494c4f9626e */}
 
-## Outros editores
+## Emacs
 
-No Emacs, `M-x compile` com `vxlint -full-parse` a partir da raiz do módulo: o `compilation-mode` lê as linhas `file:line:col: message` e salta para cada uma. Qualquer editor com um executor de build ou de tasks que faça parse desse formato funciona da mesma forma.
+`M-x compile` com `vxlint -full-parse`.

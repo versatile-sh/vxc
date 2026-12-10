@@ -6,38 +6,21 @@ source: "lint/rules/denyimport"
 
 {/* i18n-meta:9ed3f1a77408 */}
 
-{/* i18n-section:1eb5d782417e */}
+{/* i18n-section:1b087b13dbb5 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`restriction`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `error` |
-| Em `vxc:recommended` | `off` |
-| Opções | `lists` |
-| Correção automática | Nenhuma |
-| Equivalente no golangci-lint | [`depguard`](https://github.com/OpenPeeDeeP/depguard) |
+Categoria: [`restriction`](/docs/guide/linter/configuration#categories). Nível padrão: `error`. Em `vxc:recommended`: `off`. golangci-lint: [`depguard`](https://github.com/OpenPeeDeeP/depguard).
 
-{/* i18n-section:105924c3741c */}
-
-## O que faz
-
-Reporta imports que uma lista da configuração depguard compartilhada nega para o arquivo.
-
-{/* i18n-section:f5b703040c5f */}
+{/* i18n-section:39a8229a0398 */}
 
 ## Por quê
 
-Alguns imports são uma decisão do projeto, não um bug. As duas listas padrão guardam as decisões da configuração compartilhada: nenhum framework de geração de mocks em testes (`gomock`, `testify/mock`), porque mocks gerados afirmam sequências de chamadas e quebram a cada refatoração, enquanto um fake escrito à mão verifica comportamento; e um único logger fora de `cmd/`, `log/slog`, porque uma segunda biblioteca de log significa um segundo formato, um segundo esquema de níveis e um segundo lugar para configurar a saída.
+Alguns imports são uma decisão do projeto, não um bug. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/deny-import.md).
 
-Uma entrada `deny` é um prefixo de caminho de import, então `go.uber.org/zap` também nega `go.uber.org/zap/zapcore`; termine com `$` para casar um caminho exato, como `log$` faz para que `log/slog` continue permitido. `files` limita uma lista a arquivos `tests`, `sources` ou `all`, e `skip-dirs` nomeia pastas às quais ela não se aplica, casadas contra cada pasta do caminho relativo ao módulo.
+{/* i18n-section:9bf34f44c9d1 */}
 
-{/* i18n-section:6dd1338b0554 */}
+## Exemplo
 
-## Exemplos
-
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:df30c40a871f */}
+{/* i18n-section:02e1f947859d */}
 
 ### Incorreto
 
@@ -54,14 +37,6 @@ import (
 )
 ```
 
-| Linha | Achado (padrão) |
-|---|---|
-| 4 | `import 'github.com/golang/mock/gomock' is not allowed from list 'no-mocks': write a hand fake` |
-| 5 | `import 'github.com/golang/mocks' is not allowed from list 'no-mocks'` |
-| 7 | `list 'no-mocks'` |
-| 8 | `list 'no-mocks'` |
-| 9 | `import 'log' is not allowed from list 'one-logger'` |
-
 {/* i18n-section:f626098f6266 */}
 
 ### Correto
@@ -75,64 +50,23 @@ import (
 )
 ```
 
-{/* i18n-section:8ba65ed10d39 */}
+{/* i18n-section:a307039ec5a8 */}
 
 ## Opções
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| `lists` | Lista de `{name, files, skip-dirs, deny}`; `files` é `tests`, `sources` ou `all`; `deny` é uma lista de `{pkg, message}` em que `pkg` é um prefixo de caminho de import, exato quando termina em `$` | `no-mocks` (tests) e `one-logger` (ignora `cmd`) |
+| `lists` | Lista de `{name, files, skip-dirs, deny}` | `no-mocks` (tests) e `one-logger` (ignora `cmd`) |
 
-Um `lists` que você informa substitui as duas listas padrão:
+{/* i18n-section:393791e16b13 */}
 
-```yaml
-options:
-  deny-import:
-    lists:
-      - name: no-mocks
-        files: tests
-        deny:
-          - {pkg: github.com/golang/mock, message: write a hand fake}
-      - name: no-orm
-        files: sources
-        skip-dirs: [tools]
-        deny:
-          - {pkg: gorm.io/gorm, message: use database/sql}
-```
-
-{/* i18n-section:72c3c3ded6ac */}
-
-## Como usar
-
-Em `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   deny-import: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules deny-import .
-```
-
-{/* i18n-section:396000d00b3b */}
-
-## Silenciar um achado
-
 ```go
 //nolint:deny-import // the reason
 ```
-
-O nome do golangci-lint também funciona: `//nolint:depguard`.
-
-Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:504ea743aa7d */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/denyimport/denyimport.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/denyimport/denyimport.go)
-- Justificativa e exemplos: [`docs/rules/deny-import.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/deny-import.md)
-- Equivalente no golangci-lint: [depguard](https://github.com/OpenPeeDeeP/depguard)

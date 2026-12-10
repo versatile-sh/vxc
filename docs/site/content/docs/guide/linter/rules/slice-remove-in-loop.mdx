@@ -4,27 +4,13 @@ description: "Reports s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) and
 source: "lint/rules/sliceremove"
 ---
 
-| Property | Value |
-|---|---|
-| Category | [`perf`](/docs/guide/linter/configuration#categories) |
-| Default level | `off` |
-| In `vxc:recommended` | `warn` |
-| Options | None |
-| Automatic fix | None |
-
-## What it does
-
-Reports s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) and s = removeX(s, ...) inside a loop that goes on after the removal.
+Category: [`perf`](/docs/guide/linter/configuration#categories). Default level: `off`. In `vxc:recommended`: `warn`.
 
 ## Why
 
-`s = append(s[:i], s[i+1:]...)` and `slices.Delete(s, i, i+1)` copy every element after `i` one place to the left. Done once, that is fine. Done once per iteration of a loop that keeps going, each removal pays for the whole tail again, so removing k elements from n costs about n times k copies: quadratic. Collect what to drop and compact once, with `slices.DeleteFunc` or a write index: one pass, whatever the number of removals.
+`s = append(s[:i], s[i+1:]...)` and `slices.Delete(s, i, i+1)` copy every element after `i` one place to the left. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/slice-remove-in-loop.md).
 
-The rule reports the removal when the slice outlives the iteration and the loop goes on after it. It is quiet when a `break`, `return` or `goto` follows the removal in its block (a find-and-remove-one loop), when the slice is declared inside the loop, when the slice is an index expression such as `m[k]` (a different slice per key), inside a function literal, in test files and in generated files. A function of the same file whose name starts with `remove` or `delete` and that takes and returns the slice type counts as a removal too; one in another file is not seen.
-
-## Examples
-
-From the rule's test fixtures. The test fails if the rule's findings differ from these.
+## Example
 
 ### Incorrect
 
@@ -92,14 +78,6 @@ func inSwitch(xs []int) []int {
 	return xs
 }
 ```
-
-| Line | Finding (pattern) |
-|---|---|
-| 15 | `removing one element per loop iteration copies the rest of the slice` |
-| 25 | `quadratic` |
-| 34 | `slices.DeleteFunc` |
-| 49 | `removing one element` |
-| 57 | `removing one element` |
 
 ### Correct
 
@@ -171,34 +149,13 @@ func shadowed(xs []int) []int {
 }
 ```
 
-## Options
-
-This rule has no options.
-
-## How to use
-
-In `.vxlint.yml`:
+## Use
 
 ```yaml
 rules:
   slice-remove-in-loop: error
 ```
 
-For one run, only this rule:
-
-```sh
-vxlint -rules slice-remove-in-loop .
-```
-
-## Silence one finding
-
 ```go
 //nolint:slice-remove-in-loop // the reason
 ```
-
-On the line of the finding, or on its own line above the declaration or statement. Every placement: [Inline ignore comments](/docs/guide/linter/ignore-comments).
-
-## References
-
-- Source: [`lint/rules/sliceremove/sliceremove.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/sliceremove/sliceremove.go)
-- Rationale and examples: [`docs/rules/slice-remove-in-loop.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/slice-remove-in-loop.md)

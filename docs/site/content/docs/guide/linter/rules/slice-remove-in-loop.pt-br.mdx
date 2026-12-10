@@ -6,37 +6,21 @@ source: "lint/rules/sliceremove"
 
 {/* i18n-meta:f15ec5567a6f */}
 
-{/* i18n-section:1499bc5c2eb5 */}
+{/* i18n-section:f8e0ef0e1a91 */}
 
-| Propriedade | Valor |
-|---|---|
-| Categoria | [`perf`](/docs/guide/linter/configuration#categories) |
-| Nível padrão | `off` |
-| Em `vxc:recommended` | `warn` |
-| Opções | Nenhuma |
-| Correção automática | Nenhuma |
+Categoria: [`perf`](/docs/guide/linter/configuration#categories). Nível padrão: `off`. Em `vxc:recommended`: `warn`.
 
-{/* i18n-section:af69da774675 */}
-
-## O que faz
-
-Reporta s = append(s[:i], s[j:]...), s = slices.Delete(s, ...) e s = removeX(s, ...) dentro de um laço que continua depois da remoção.
-
-{/* i18n-section:2a137fb6a004 */}
+{/* i18n-section:29a406f57089 */}
 
 ## Por quê
 
-`s = append(s[:i], s[i+1:]...)` e `slices.Delete(s, i, i+1)` copiam cada elemento depois de `i` uma posição para a esquerda. Feito uma vez, tudo bem. Feito uma vez por iteração de um laço que continua, cada remoção paga de novo pela cauda inteira, então remover k elementos de n custa cerca de n vezes k cópias: quadrático. Colete o que descartar e compacte uma vez, com `slices.DeleteFunc` ou um índice de escrita: uma passada, seja qual for o número de remoções.
+`s = append(s[:i], s[i+1:]...)` e `slices.Delete(s, i, i+1)` copiam cada elemento depois de `i` uma posição para a esquerda. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/slice-remove-in-loop.md).
 
-A regra reporta a remoção quando o slice sobrevive à iteração e o laço continua depois dela. Ela fica quieta quando um `break`, `return` ou `goto` vem depois da remoção no seu bloco (um laço de achar e remover um), quando o slice é declarado dentro do laço, quando o slice é uma expressão de índice como `m[k]` (um slice diferente por chave), dentro de um literal de função, em arquivos de teste e em arquivos gerados. Uma função do mesmo arquivo cujo nome começa com `remove` ou `delete` e que recebe e devolve o tipo do slice conta como remoção também; uma em outro arquivo não é vista.
+{/* i18n-section:9bf34f44c9d1 */}
 
-{/* i18n-section:6dd1338b0554 */}
+## Exemplo
 
-## Exemplos
-
-Das fixtures de teste da regra. O teste falha se os achados da regra diferirem destes.
-
-{/* i18n-section:df5f93cab7b2 */}
+{/* i18n-section:6864b0248a22 */}
 
 ### Incorreto
 
@@ -104,14 +88,6 @@ func inSwitch(xs []int) []int {
 	return xs
 }
 ```
-
-| Linha | Achado (padrão) |
-|---|---|
-| 15 | `removing one element per loop iteration copies the rest of the slice` |
-| 25 | `quadratic` |
-| 34 | `slices.DeleteFunc` |
-| 49 | `removing one element` |
-| 57 | `removing one element` |
 
 {/* i18n-section:e69776435334 */}
 
@@ -185,42 +161,15 @@ func shadowed(xs []int) []int {
 }
 ```
 
-{/* i18n-section:86cc3e5730fe */}
+{/* i18n-section:0a7835607c18 */}
 
-## Opções
-
-Esta regra não tem opções.
-
-{/* i18n-section:edd787a4cfaa */}
-
-## Como usar
-
-Em `.vxlint.yml`:
+## Uso
 
 ```yaml
 rules:
   slice-remove-in-loop: error
 ```
 
-Para uma execução, só esta regra:
-
-```sh
-vxlint -rules slice-remove-in-loop .
-```
-
-{/* i18n-section:7b90e64b43b0 */}
-
-## Silenciar um achado
-
 ```go
 //nolint:slice-remove-in-loop // the reason
 ```
-
-Na linha do achado, ou em uma linha própria acima da declaração ou da instrução. Todas as posições: [Comentários de ignore inline](/docs/guide/linter/ignore-comments).
-
-{/* i18n-section:4c1c8c1f6c5b */}
-
-## Referências
-
-- Código-fonte: [`lint/rules/sliceremove/sliceremove.go`](https://github.com/versatile-sh/vxc/blob/main/lint/rules/sliceremove/sliceremove.go)
-- Justificativa e exemplos: [`docs/rules/slice-remove-in-loop.md`](https://github.com/versatile-sh/vxc/blob/main/docs/rules/slice-remove-in-loop.md)
