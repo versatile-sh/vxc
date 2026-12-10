@@ -51,6 +51,17 @@ type Words struct {
 	APIToken  string `json:"api_token"`
 	HTTPCode  string `json:"httpCode"`
 }
+-- traces/traces.go --
+package traces
+
+type Trace struct {
+	EventTS   string `json:"event_ts"`
+	SIPTrunk  string `json:"sip_trunk"`
+	GIDNumber string `json:"gid_number"`
+	RTPPort   string `json:"rtp_port"`
+	AMQPQueue string `json:"amqp_queue"`
+	UserDB    string `json:"user_db"`
+}
 -- overrides/overrides.go --
 package overrides
 

@@ -213,6 +213,10 @@
   "sections[]=localmodule": {
    "status": "live",
    "scenario": "gci/sections_=localmodule"
+  },
+  "sections[]=standard": {
+   "status": "live",
+   "scenario": "gci/sections_=standard"
   }
  },
  "gocognit": {
@@ -1370,6 +1374,10 @@
    "status": "live",
    "scenario": "tagliatelle/case.extended-rules.~.case=upperSnake"
   },
+  "case.extended-rules.*.extra-initialisms": {
+   "status": "live",
+   "scenario": "tagliatelle/case.extended-rules.~.extra-initialisms"
+  },
   "case.extended-rules.*.initialism-overrides.*": {
    "status": "live",
    "scenario": "tagliatelle/case.extended-rules.~.initialism-overrides.~"
@@ -1429,6 +1437,10 @@
   "case.overrides[].extended-rules.*.case=upperSnake": {
    "status": "live",
    "scenario": "tagliatelle/case.overrides_.extended-rules.~.case=upperSnake"
+  },
+  "case.overrides[].extended-rules.*.extra-initialisms": {
+   "status": "live",
+   "scenario": "tagliatelle/case.overrides_.extended-rules.~.extra-initialisms"
   },
   "case.overrides[].extended-rules.*.initialism-overrides.*": {
    "status": "live",

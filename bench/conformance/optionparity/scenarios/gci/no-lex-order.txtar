@@ -20,6 +20,7 @@ formatters:
           - standard
           - prefix(example.com/m/x-orders/b)
           - prefix(example.com/m/x-orders/a)
+          - default
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
@@ -76,6 +77,7 @@ formatters:
           - standard
           - prefix(example.com/m/x-orders/b)
           - prefix(example.com/m/x-orders/a)
+          - default
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0

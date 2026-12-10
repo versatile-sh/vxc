@@ -76,10 +76,10 @@ var Probes = map[string]Table{
 	"gci": {
 		With: map[string]map[string]any{
 			"custom-order": {"sections": []any{"standard", "prefix(example.com/m/x-orders/b)", "default"}},
-			"no-lex-order": {"sections": []any{"standard", "prefix(example.com/m/x-orders/b)", "prefix(example.com/m/x-orders/a)"}},
+			"no-lex-order": {"sections": []any{"standard", "prefix(example.com/m/x-orders/b)", "prefix(example.com/m/x-orders/a)", "default"}},
 		},
 		Pairs: map[string][2]map[string]any{
-			"sections[]=standard": {{"sections": []any{"standard", "default"}}, {"sections": []any{"default", "standard"}}},
+			"sections[]=standard": {{"sections": []any{"default", "prefix(example.com/m)"}}, {"sections": []any{"standard", "default", "prefix(example.com/m)"}}},
 		},
 		Values: map[string][]any{
 			"sections[]": {"prefix(example.com/m)", "prefix(github.com)", "prefix(golang.org)"},
