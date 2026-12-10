@@ -357,21 +357,22 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		p := missed[i]
 		prf, ks, psp := rf, keys, sp
 		k, linked := links[p.ImportPath]
+		static := spawners[p.ImportPath] && anchored().inert(bin[i])
 		candidate := spawners[p.ImportPath] && linked
-		inert := candidate && (kept.inert(p.ImportPath, k) || anchored().inert(bin[i]))
+		inert := candidate && (kept.inert(p.ImportPath, k) || static)
 		var alt cache.Key
 		switch {
 		case inert:
-			ks, psp = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}, tracing{roots: sp.roots}
+			ks, psp = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}, tracing{roots: sp.roots, quietOnly: !static}
 		case candidate:
 			alt = resultcache.ArgsKey(k, rf.test)
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		default:
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		}
-		r := runOne(ctx, conv, store, book, o.tr, ks, recs, psp, alt, p, bin[i], prf, stderr)
+		r := runOne(ctx, conv, store, book, o.tr, ks, recs, psp, alt, !spawners[p.ImportPath] || static, p, bin[i], prf, stderr)
 		if linked {
-			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (inert || r.quiet)); err != nil {
+			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (static || r.quiet)); err != nil {
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
 			}
 		}
@@ -399,7 +400,7 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-func runOne(ctx context.Context, conv func() (string, error), store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
+func runOne(ctx context.Context, conv func() (string, error), store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, cutoff bool, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
 	key, keyed := keys[p.ImportPath]
 	if run, narrowed := rf.runs[p.ImportPath]; narrowed {
 		rf.test = append(slices.Clone(rf.test), "-test.run="+run)
@@ -407,12 +408,23 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}
 	rec, sourced := recs[p.ImportPath]
 	sourced = sourced && keyed
-	if !keyed && !rf.fresh {
+	var linkedKey cache.Key
+	if !rf.fresh && (!keyed || cutoff) {
 		k, err := resultcache.BinaryKey(bin, rf.test)
-		key, keyed = k, err == nil
 		var cached outcome
-		if keyed && hit(store, key, p, rf, &cached) {
+		if err == nil && hit(store, k, p, rf, &cached) {
+			if keyed {
+				if err := promote(store, k, key); err != nil {
+					fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
+				}
+			}
 			return cached
+		}
+		switch {
+		case err == nil && !keyed:
+			key, keyed = k, true
+		case err == nil:
+			linkedKey = k
 		}
 	}
 	logf := bin + ".log"
@@ -511,7 +523,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	stored := false
 	note := noRun(output)
 	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
-	if keyed && logged && !rf.fresh {
+	if keyed && logged && !rf.fresh && (quiet || !sp.quietOnly) {
 		k, in := key, ins
 		if traced && spawned.Complete {
 			k, in = tk, tracedInputs(store, ins, spawned, sp.roots, os.Environ())
@@ -521,6 +533,11 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
 		stored = err == nil
+		if linkedKey != (cache.Key{}) {
+			if err := store.Put(linkedKey, in, result); err != nil {
+				fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
+			}
+		}
 	}
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
 		if err := store.Put(alt, ins, result); err != nil {
@@ -531,6 +548,18 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 }
 
 var errUntraced = errors.New("spawn tracing unavailable")
+
+func promote(store resultcache.Results, from, to cache.Key) error {
+	ins, ok := store.Inputs(from)
+	if !ok {
+		return nil
+	}
+	r, err := store.Get(from, true)
+	if err != nil {
+		return err
+	}
+	return store.Put(to, ins, r)
+}
 
 var plainRun = observe(nil)
 
