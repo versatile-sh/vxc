@@ -1,5 +1,3 @@
-import { posix } from "node:path";
-
 const blob = "https://github.com/versatile-sh/vxc/blob/main/";
 
 const routes: Record<string, string> = {
@@ -19,7 +17,7 @@ const routes: Record<string, string> = {
 export function siteLink(href: string, from: string): string {
   if (/^([a-z]+:|#|\/)/.test(href)) return href;
   const [path, anchor] = href.split("#") as [string, string | undefined];
-  const target = posix.normalize(posix.join(posix.dirname(from), path));
+  const target = decodeURI(new URL(path, `file:///${from}`).pathname.slice(1));
   const route = routes[target];
   if (route) return anchor && route.startsWith("/docs") ? `${route}#${anchor}` : route;
   return `${blob}${target}${anchor ? `#${anchor}` : ""}`;

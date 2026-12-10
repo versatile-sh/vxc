@@ -1,5 +1,5 @@
 import { createContext, use, useId, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronsUpDown, Info, Minus, X, Zap } from 'lucide-react';
+import { Check, Info, Minus, X, Zap } from 'lucide-react';
 import type { Bench } from '@/lib/bench-model';
 import { viewsCopy } from '@/lib/bench-copy';
 import { gridCopy, type GridCopy } from '@/lib/grid-copy';
@@ -25,9 +25,12 @@ import {
 } from '@/lib/grid-model';
 import { defaultQuery, isDefaultQuery, readQuery, writeQuery, type GridChoices, type GridQuery } from '@/lib/grid-query';
 import type { Lang } from '@/lib/i18n';
+import { nextSort } from '@/lib/sort';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useSearch } from '@/lib/use-search';
 import { Segmented } from './segmented';
+import { SortHead, SortStatus } from './sort-head';
+import { Tooltip } from './tooltip';
 import { badge, button, iconButton } from '@/lib/skin';
 import { CorpusLink } from './corpus-link';
 import { repoUrl } from '@/lib/shared';
@@ -59,32 +62,17 @@ function CorpusName({ id, bench, lang, plain = false }: { id: string; bench: Ben
   return plain ? <>{name}</> : <CorpusLink refs={bench.refs} id={id} lang={lang}>{name}</CorpusLink>;
 }
 
-function Tip({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <span role="tooltip" id={id} className="grid-tip bubble-word">
-      {children}
-    </span>
-  );
-}
-
-function Head({ k, sort, onSort, t, last }: { k: SortKey; sort: Sort; onSort: (k: SortKey) => void; t: GridCopy; last: boolean }) {
-  const tip = useId();
-  const on = sort.key === k;
+function Head({ k, sort, onSort, t, last }: { k: SortKey; sort: Sort; onSort: (k: OrderKey) => void; t: GridCopy; last: boolean }) {
   const metric = k === 'latency' || k === 'cpu' || k === 'rss';
   return (
-    <th scope="col" data-k={k} data-edge={last || undefined} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" className="grid-sort" aria-describedby={tip} onClick={() => onSort(k)}>
-        <span>{t.heads[k].label}</span>
-        {on ? sort.dir === 'asc' ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" /> : <ChevronsUpDown aria-hidden="true" data-idle="" />}
-      </button>
+    <SortHead k={k} sort={sort} onSort={onSort} label={t.heads[k].label} tip={t.heads[k].tip} cell={{ 'data-k': k, 'data-edge': last || undefined }}>
       {metric ? (
         <span className="grid-sub" aria-hidden="true">
           <i data-ours="">{t.sub.ours}</i>
           <i>{t.sub.peer}</i>
         </span>
       ) : null}
-      <Tip id={tip}>{t.heads[k].tip}</Tip>
-    </th>
+    </SortHead>
   );
 }
 
@@ -196,7 +184,7 @@ function Row({ r, bench, lang, t, maxRatio, selectedId, onSelect, dock }: { r: G
   );
 }
 
-function CaseTable({ id, rows, sort, onSort, ...row }: { id: string; rows: GridRow[]; sort: Sort; onSort: (k: SortKey) => void } & Omit<Parameters<typeof Row>[0], 'r'>) {
+function CaseTable({ id, rows, sort, onSort, ...row }: { id: string; rows: GridRow[]; sort: Sort; onSort: (k: OrderKey) => void } & Omit<Parameters<typeof Row>[0], 'r'>) {
   return (
     <div className="grid-frame">
       <div className="grid-scroll" role="region" aria-labelledby={id} tabIndex={0}>
@@ -340,11 +328,14 @@ function Strip({ s, t, lang, price }: { s: Summary; t: GridCopy; lang: Lang; pri
           <div key={c.key} data-k={c.key}>
             <dt>{c.label}</dt>
             <dd>
-              <span className="grid-fn" tabIndex={0} aria-describedby={`${note}-${c.key}`}>
-                <b>{c.saved}</b>
-                <sup aria-hidden="true">1</sup> <span className="grid-peer">{t.strip.saved}</span>
-              </span>
-              <Tip id={`${note}-${c.key}`}>{how}</Tip>
+              <Tooltip text={how}>
+                {(describedBy) => (
+                  <span className="grid-fn" tabIndex={0} aria-describedby={describedBy}>
+                    <b>{c.saved}</b>
+                    <sup aria-hidden="true">1</sup> <span className="grid-peer">{t.strip.saved}</span>
+                  </span>
+                )}
+              </Tooltip>
               <span className="grid-peer">
                 {t.strip.peers} {c.from} → {t.strip.sdk} {c.to}
               </span>
@@ -431,6 +422,7 @@ export function BenchGrid() {
   const dock = useId();
   const [search, setSearch] = useSearch();
   const [selected, setSelected] = useState<string | null>(null);
+  const [sorted, setSorted] = useState(false);
   const ready = useHydrated();
   if (!ctx) return null;
   const { grid, bench, lang } = ctx;
@@ -451,7 +443,10 @@ export function BenchGrid() {
   const update = (next: Partial<GridQuery>) => setSearch(writeQuery(search, { filters, sort, ...next }));
   const set = (key: keyof Filters) => (v: string) => update({ filters: { ...filters, [key]: v } });
   const order = (next: Sort) => update({ sort: next });
-  const onSort = (key: SortKey) => order(sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: firstDirection[key] });
+  const onSort = (key: OrderKey) => {
+    setSorted(true);
+    order(nextSort(sort, key, firstDirection));
+  };
   const fastest = isFastestFirst(sort);
   const orders: OrderKey[] = [...barOrders, ...((barOrders as readonly OrderKey[]).includes(sort.key) ? [] : [sort.key])];
   const orderNames: Record<string, string> = { ...Object.fromEntries(sortKeys.map((k) => [k, t.heads[k].label])), ratio: t.sort.speedup, tool: t.sort.tool, scenario: t.sort.scenario };
@@ -479,6 +474,7 @@ export function BenchGrid() {
         <p className="grid-count" role="status">
           {t.sort.count(visible.length, grid.rows.length)}
         </p>
+        <SortStatus text={sorted ? t.sort.announce(orderNames[sort.key] ?? sort.key, sort.dir) : ''} />
       </div>
       {blocks.length === 0 ? (
         <p className="grid-empty">

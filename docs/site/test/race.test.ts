@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildRace, buildSavings, raceSpec } from "../app/lib/race";
+import { buildRace, buildSavings, raceSpec, savingSpec } from "../app/lib/race";
 import { defaultTeam, project } from "../app/lib/race-model";
 import { readRecords } from "../../benchmarks/src/records.mjs";
 
@@ -53,7 +53,7 @@ describe("buildRace", () => {
   });
 
   describe("when the records are of an older binary or peer", () => {
-    test("draws no record pair and marks each recorded one re-measuring, the calculator with no record option", () => {
+    test("draws no record pair and marks each recorded one re-measuring, the calculator with no option but the ones that stand on every record", () => {
       const stale = buildRace(dir, "en", () => false);
       for (const [t, tab] of stale.entries())
         for (const [i, p] of tab.pairs.entries()) {
@@ -62,7 +62,8 @@ describe("buildRace", () => {
           expect(p.remeasuring).toBe(race[t]!.pairs[i]!.measured !== null);
         }
       for (const s of buildSavings(dir, "en", () => false).steps) {
-        expect(s.options.filter((o) => !o.measured.source)).toEqual([]);
+        const everyRecord = new Set(savingSpec.find((spec) => spec.id === s.id)!.options.filter((o) => o.recorded).map((o) => o.id));
+        expect(s.options.filter((o) => !o.measured.source && !everyRecord.has(o.id))).toEqual([]);
         expect(s.remeasuring).toBe(true);
       }
     });

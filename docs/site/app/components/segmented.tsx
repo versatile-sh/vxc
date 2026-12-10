@@ -27,13 +27,13 @@ function reveal(row: HTMLElement | null, tab: HTMLElement | null | undefined) {
   else if (t.right > r.right) row.scrollLeft += t.right - r.right;
 }
 
-/** A choice between a few things as a speech bubble whose thumb glides to the chosen one, with arrow keys. Tabs when it controls panels (with ids, tab <ids>-tab-<v> controls panel <ids>-panel-<v>), a radio group otherwise. */
-export function Segmented<T extends string>({ label, value, options, names, onChange, mono = false, tabs = false, ids }: { label: string; value: T; options: readonly T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean; tabs?: boolean; ids?: string }) {
+/** A choice between a few things as a pill whose thumb glides to the chosen one, with arrow keys. The one control for every choice between a few things: the install methods, the hero card's scenarios, the results filters. Tabs when it controls panels (with ids, tab <ids>-tab-<v> controls panel <ids>-panel-<v>, or the one panel named by `panel` when a single panel changes its content), a radio group otherwise. */
+export function Segmented<T extends string>({ label, value, options, names, onChange, mono = false, tabs = false, attached = false, ids, panel }: { label: string; value: T; options: readonly T[]; names: Record<string, string>; onChange: (v: T) => void; mono?: boolean; tabs?: boolean; attached?: boolean; ids?: string; panel?: string }) {
   const list = useRef<HTMLDivElement>(null);
   const pill = (v: T) => list.current?.querySelector(`[data-value="${v}"] [data-pill]`);
   const select = (next: T) => {
     if (next === value) return;
-    slide(pill(value), pill(next));
+    if (!attached) slide(pill(value), pill(next));
     reveal(list.current, list.current?.querySelector<HTMLElement>(`[data-value="${next}"]`));
     onChange(next);
   };
@@ -46,7 +46,7 @@ export function Segmented<T extends string>({ label, value, options, names, onCh
     list.current?.querySelector<HTMLElement>(`[data-value="${next}"]`)?.focus();
   };
   return (
-    <div ref={list} role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} className={mono ? 'segmented bubble-word mono-options' : 'segmented bubble-word'} onKeyDown={step}>
+    <div ref={list} role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} className={['segmented', attached ? 'attached' : 'round', mono ? 'mono-options' : ''].filter(Boolean).join(' ')} data-component="segmented" data-variant={attached ? 'attached' : undefined} onKeyDown={step}>
       {options.map((o) => {
         const on = o === value;
         return (
@@ -55,12 +55,12 @@ export function Segmented<T extends string>({ label, value, options, names, onCh
             type="button"
             data-value={o}
             id={ids ? `${ids}-tab-${o}` : undefined}
-            aria-controls={ids ? `${ids}-panel-${o}` : undefined}
+            aria-controls={panel ?? (ids ? `${ids}-panel-${o}` : undefined)}
             role={tabs ? 'tab' : 'radio'}
             aria-selected={tabs ? on : undefined}
             aria-checked={tabs ? undefined : on}
             tabIndex={on ? 0 : -1}
-            className="bubble-word"
+            className={attached ? undefined : 'round'}
             onClick={() => select(o)}
           >
             <span data-pill="" aria-hidden="true" data-on={on || undefined} />

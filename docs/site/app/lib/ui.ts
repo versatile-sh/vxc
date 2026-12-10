@@ -11,12 +11,12 @@ type Strings = {
   status: Record<Status, string>;
   tools: Tool[];
   meta: { title: string; description: string };
-  hero: { lines: [string, string]; mark: string; lead: string; note: string; start: string; numbers: string; github: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew' | 'agent', string>; coming: string; tower: string };
+  hero: { lines: [string, string]; mark: string; lead: string; note: string; start: string; numbers: string; github: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew' | 'agent', string>; coming: string };
   race: { lines: [string, string]; mark: string; lead: string; report: string; method: string; gridLink: string };
   savings: { lines: [string, string]; mark: string; lead: string };
   acceptance: { lines: [string, string]; fallback: [string, string]; lead: string; leadFallback: string };
   suite: { lines: [string, string]; lead: string; same: string; guide: string; bench: string };
-  strip: { lines: [string, string]; lead: string; scenario: Record<'cold' | 'edit' | 'runs', string>; median: string; range: string; faster: string; pending: string; vs: string; axis: string; all: string };
+  strip: { lines: [string, string]; lead: string; scenario: Record<'cold' | 'edit' | 'runs', string>; median: string; range: string; faster: string; preview: string; record: string; vs: string; axis: string; all: string };
   parity: { lines: [string, string]; lead: string; tool: string; peer: string; on: string; proof: string; partial: string };
   grid: { lines: [string, string]; lead: string };
   how: { lines: [string, string]; steps: { title: string; text: string }[]; output: string };
@@ -27,7 +27,45 @@ type Strings = {
   family: { more: string; items: { id: string; name: string; what: string; href: string; preview: boolean }[] };
   resources: { title: string; description: string; lines: [string, string]; lead: string; groups: { title: string; items: { name: string; what: string; href: string }[] }[]; repositories: { title: string; what: string }; external: string };
   sponsor: { title: string; description: string; lines: [string, string]; mark: string; lead: string; why: { title: string; text: string }[]; ask: string; wall: string; empty: string; slot: string };
+  playground: PlaygroundStrings;
   preview: string;
+};
+
+type PlaygroundStrings = {
+  title: string;
+  description: string;
+  lines: [string, string];
+  lead: string;
+  mode: string;
+  examples: string;
+  exampleNames: Record<string, string>;
+  editor: string;
+  loading: string;
+  failed: string;
+  retry: string;
+  formatted: string;
+  changed: (n: number) => string;
+  views: string;
+  diff: string;
+  output: string;
+  apply: string;
+  copy: string;
+  copied: string;
+  share: string;
+  shared: string;
+  options: Record<'simplify' | 'fumpt' | 'imports', { name: string; hint: string }>;
+  optionsLabel: string;
+  findings: (n: number) => string;
+  none: string;
+  syntaxError: string;
+  rulesTitle: string;
+  rulesLead: string;
+  rulesOnly: string;
+  optIn: string;
+  categories: Record<string, string>;
+  unchanged: (n: number) => string;
+  private: string;
+  size: string;
 };
 
 const en: Strings = {
@@ -60,12 +98,11 @@ const en: Strings = {
     start: 'Get started',
     numbers: 'See the benchmarks',
     github: 'GitHub',
-    copy: 'Copy the command',
+    copy: 'Copy',
     copied: 'Copied',
     install: 'Install',
-    tabs: { go: 'go install', mise: 'mise', script: 'Install script', brew: 'Homebrew', agent: 'Agent' },
+    tabs: { go: 'go install', mise: 'mise', script: 'Install script', brew: 'Homebrew', agent: 'Set up with your agent' },
     coming: 'Coming with the first release that ships prebuilt binaries, which need no Go at all. Until then, use go install.',
-    tower: 'The layers of vxc as hats on the platypus: the shared foundation at the bottom, the tools on top. Each hat opens its page.',
   },
   race: {
     lines: ['Same work, same findings.', 'A fraction of the time.'],
@@ -95,12 +132,13 @@ const en: Strings = {
   },
   strip: {
     lines: ['Faster, measured.', 'Same findings, less time.'],
-    lead: 'Median wall-time speedup over the tool you run today, on pinned public repositories with the same findings on both sides.',
+    lead: 'Median wall-time speedup of each tool over the tool you run today, from the published record behind each number.',
     scenario: { cold: 'empty caches', edit: 'after a one-file edit', runs: 'recorded runs' },
     median: 'median of {n} repositories',
     range: '{lo} to {hi}',
     faster: 'faster',
-    pending: 'Re-measuring on the current binary',
+    preview: 'Preview',
+    record: 'Record',
     vs: 'vs',
     axis: 'Speedup, log scale',
     all: 'All the numbers',
@@ -258,12 +296,52 @@ const en: Strings = {
     why: [
       { title: 'Why sponsor', text: 'Your pipeline runs a linter and a formatter on every pull request. A sponsor keeps both maintained and measured, and keeps them open under the MIT licence.' },
       { title: 'What it funds', text: 'The maintenance of the tools, and the hardware the benchmarks run on, so that every number on this site stays a recorded run.' },
-      { title: 'How to sponsor today', text: 'There is no sponsor programme page yet. Open an issue titled "Sponsor" on GitHub and tell us what your team needs.' },
+      { title: 'How to sponsor today', text: 'Sponsor vxc on Ko-fi, once or monthly. For a logo on this page or anything your team needs, open an issue titled "Sponsor" on GitHub.' },
     ],
-    ask: 'Open an issue titled "Sponsor"',
+    ask: 'Sponsor on Ko-fi',
     wall: 'Sponsors',
     empty: 'vxc has no sponsors yet.',
     slot: 'your logo here',
+  },
+  playground: {
+    title: 'Playground',
+    description: 'Paste Go code and run vxfmt and the syntax rules of vxlint in your browser. Nothing is uploaded: both tools run as WebAssembly on your machine.',
+    lines: ['Try vxfmt and vxlint', 'right here.'],
+    lead: 'Paste Go code. vxfmt shows the diff it would apply and vxlint lists its findings with line and column. Both run as WebAssembly in this tab, so your code never leaves the page.',
+    mode: 'Tool',
+    examples: 'Examples',
+    exampleNames: { format: 'Imports and spacing', fumpt: 'Blank lines and var', lint: 'Init and comments', hot: 'Hot-path rules' },
+    editor: 'Go source',
+    loading: 'Loading the WebAssembly build',
+    failed: 'The WebAssembly build did not load.',
+    retry: 'Try again',
+    formatted: 'Already formatted. vxfmt changes nothing.',
+    changed: (n) => `${n} ${n === 1 ? 'line' : 'lines'} changed`,
+    views: 'Result view',
+    diff: 'Diff',
+    output: 'Output',
+    apply: 'Apply to editor',
+    copy: 'Copy',
+    copied: 'Copied',
+    share: 'Copy link',
+    shared: 'Link copied',
+    options: {
+      simplify: { name: 'gofmt -s', hint: 'Simplify composite literals, slices and ranges' },
+      fumpt: { name: 'gofumpt', hint: 'The stricter style of gofumpt' },
+      imports: { name: 'goimports', hint: 'Group and sort imports; it adds and removes none here' },
+    },
+    optionsLabel: 'Passes',
+    findings: (n) => `${n} ${n === 1 ? 'finding' : 'findings'}`,
+    none: 'No findings from the rules switched on.',
+    syntaxError: 'Syntax error',
+    rulesTitle: 'Rules',
+    rulesLead: 'The playground runs the syntax rules of vxlint: they read one file and need no packages. Rules that read a module, a layout or a configuration file, and every typed rule, run only in the command.',
+    rulesOnly: 'Run only in the command: layout, deny-import, import-policy, file-header, adr-ref, nolint-unused and the typed rules.',
+    optIn: 'off by default',
+    categories: { correctness: 'Correctness', suspicious: 'Suspicious', style: 'Style', perf: 'Performance', restriction: 'Restriction', pedantic: 'Pedantic' },
+    unchanged: (n) => `${n} unchanged ${n === 1 ? 'line' : 'lines'}`,
+    private: 'Runs in your browser. Nothing is sent to a server.',
+    size: 'WebAssembly build, downloaded once when this page opens.',
   },
   preview: 'Its flags, configuration and output can change between releases, and it has no published benchmark.',
 };
@@ -298,12 +376,11 @@ const ptBr: Strings = {
     start: 'Começar',
     numbers: 'Ver os benchmarks',
     github: 'GitHub',
-    copy: 'Copiar o comando',
+    copy: 'Copiar',
     copied: 'Copiado',
     install: 'Instalar',
-    tabs: { go: 'go install', mise: 'mise', script: 'Script de instalação', brew: 'Homebrew', agent: 'Agente' },
+    tabs: { go: 'go install', mise: 'mise', script: 'Script de instalação', brew: 'Homebrew', agent: 'Configurar com seu agente' },
     coming: 'Chega com a primeira versão que publicar binários prontos, que não precisam de Go. Até lá, use go install.',
-    tower: 'As camadas do vxc como chapéus no ornitorrinco: a base compartilhada embaixo, as ferramentas em cima. Cada chapéu abre a sua página.',
   },
   race: {
     lines: ['Mesmo trabalho, mesmos achados.', 'Uma fração do tempo.'],
@@ -333,12 +410,13 @@ const ptBr: Strings = {
   },
   strip: {
     lines: ['Mais rápido, medido.', 'Mesmos achados, menos tempo.'],
-    lead: 'Ganho mediano de tempo de parede sobre a ferramenta que você roda hoje, em repositórios públicos fixos com os mesmos achados dos dois lados.',
+    lead: 'Ganho mediano de tempo de parede de cada ferramenta sobre a que você roda hoje, com o registro publicado por trás de cada número.',
     scenario: { cold: 'caches vazios', edit: 'depois de editar um arquivo', runs: 'execuções registradas' },
     median: 'mediana de {n} repositórios',
     range: '{lo} a {hi}',
     faster: 'mais rápido',
-    pending: 'Medindo de novo no binário atual',
+    preview: 'Prévia',
+    record: 'Registro',
     vs: 'contra',
     axis: 'Ganho, escala logarítmica',
     all: 'Todos os números',
@@ -496,12 +574,52 @@ const ptBr: Strings = {
     why: [
       { title: 'Por que patrocinar', text: 'O seu pipeline roda um linter e um formatador em cada pull request. Um patrocinador mantém os dois cuidados e medidos, e abertos sob a licença MIT.' },
       { title: 'O que o patrocínio paga', text: 'A manutenção das ferramentas e o hardware em que os benchmarks rodam, para que cada número deste site continue sendo uma execução registrada.' },
-      { title: 'Como patrocinar hoje', text: 'Ainda não há uma página de programa de patrocínio. Abra uma issue com o título "Sponsor" no GitHub e conte o que o seu time precisa.' },
+      { title: 'Como patrocinar hoje', text: 'Patrocine o vxc no Ko-fi, uma vez ou todo mês. Para um logo nesta página ou algo que o seu time precise, abra uma issue com o título "Sponsor" no GitHub.' },
     ],
-    ask: 'Abrir uma issue "Sponsor"',
+    ask: 'Patrocinar no Ko-fi',
     wall: 'Patrocinadores',
     empty: 'O vxc ainda não tem patrocinadores.',
     slot: 'seu logo aqui',
+  },
+  playground: {
+    title: 'Playground',
+    description: 'Cole código Go e rode o vxfmt e as regras de sintaxe do vxlint no navegador. Nada é enviado: as duas ferramentas rodam como WebAssembly na sua máquina.',
+    lines: ['Experimente o vxfmt e o vxlint', 'aqui mesmo.'],
+    lead: 'Cole código Go. O vxfmt mostra o diff que aplicaria e o vxlint lista os achados com linha e coluna. As duas rodam como WebAssembly nesta aba, então o código nunca sai da página.',
+    mode: 'Ferramenta',
+    examples: 'Exemplos',
+    exampleNames: { format: 'Imports e espaçamento', fumpt: 'Linhas em branco e var', lint: 'Init e comentários', hot: 'Regras de caminho quente' },
+    editor: 'Código Go',
+    loading: 'Carregando a versão em WebAssembly',
+    failed: 'A versão em WebAssembly não carregou.',
+    retry: 'Tentar de novo',
+    formatted: 'Já está formatado. O vxfmt não muda nada.',
+    changed: (n) => `${n} ${n === 1 ? 'linha alterada' : 'linhas alteradas'}`,
+    views: 'Visão do resultado',
+    diff: 'Diff',
+    output: 'Saída',
+    apply: 'Aplicar no editor',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    share: 'Copiar link',
+    shared: 'Link copiado',
+    options: {
+      simplify: { name: 'gofmt -s', hint: 'Simplifica literais compostos, fatias e ranges' },
+      fumpt: { name: 'gofumpt', hint: 'O estilo mais estrito do gofumpt' },
+      imports: { name: 'goimports', hint: 'Agrupa e ordena os imports; aqui não adiciona nem remove nenhum' },
+    },
+    optionsLabel: 'Passos',
+    findings: (n) => `${n} ${n === 1 ? 'achado' : 'achados'}`,
+    none: 'Nenhum achado das regras ligadas.',
+    syntaxError: 'Erro de sintaxe',
+    rulesTitle: 'Regras',
+    rulesLead: 'O playground roda as regras de sintaxe do vxlint: elas leem um arquivo e não precisam de pacotes. As regras que leem um módulo, um layout ou um arquivo de configuração, e todas as regras tipadas, rodam só no comando.',
+    rulesOnly: 'Rodam só no comando: layout, deny-import, import-policy, file-header, adr-ref, nolint-unused e as regras tipadas.',
+    optIn: 'desligada por padrão',
+    categories: { correctness: 'Correção', suspicious: 'Suspeitas', style: 'Estilo', perf: 'Desempenho', restriction: 'Restrição', pedantic: 'Pedantes' },
+    unchanged: (n) => `${n} ${n === 1 ? 'linha igual' : 'linhas iguais'}`,
+    private: 'Roda no seu navegador. Nada é enviado a um servidor.',
+    size: 'Versão em WebAssembly, baixada uma vez ao abrir esta página.',
   },
   preview: 'As flags, a configuração e a saída podem mudar entre versões, e ele não tem benchmark publicado.',
 };

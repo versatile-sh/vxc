@@ -1,7 +1,7 @@
 import type { Range, Verdict } from '@/lib/bench-model';
 import type { Lang } from '@/lib/i18n';
 
-const copy: Record<Lang, { title: string; same: string; pending: string; more: string; less: string; warm: string; cold: string; cpu: string; ram: string; targets: string; floor: string; below: (n: number) => string; unmeasured: (n: number) => string; met: string; gap: (x: string) => string; peer: string; faster: string; less_: string; status: Record<Verdict['status'], string>; proof: string; corpora: (n: number) => string }> = {
+const copy: Record<Lang, { title: string; same: string; pending: string; more: string; less: string; warm: string; cold: string; cpu: string; ram: string; targets: string; floor: string; below: (n: number) => string; unmeasured: (n: number) => string; met: string; gap: (x: string) => string; peer: string; faster: string; less_: string; status: Record<Verdict['status'], string>; proof: string; corpora: (n: number) => string; earlier: (date: string) => string; ratio: string }> = {
   en: {
     title: 'Verdicts',
     same: 'same result',
@@ -23,6 +23,8 @@ const copy: Record<Lang, { title: string; same: string; pending: string; more: s
     less_: 'less',
     status: { measured: 'measured', partial: 'partly measured', 're-measuring': 're-measuring on the current binary', pending: 'pending' },
     proof: 'Proof',
+    earlier: (d) => `measured ${d} on an earlier build`,
+    ratio: 'peer time ÷ vxc time',
     corpora: (n) => `on ${n} repositories`,
   },
   'pt-br': {
@@ -46,6 +48,8 @@ const copy: Record<Lang, { title: string; same: string; pending: string; more: s
     less_: 'menos',
     status: { measured: 'medido', partial: 'medido em parte', 're-measuring': 'remedindo no binário atual', pending: 'pendente' },
     proof: 'Prova',
+    earlier: (d) => `medido em ${d} num build anterior`,
+    ratio: 'tempo do par ÷ tempo do vxc',
     corpora: (n) => `em ${n} repositórios`,
   },
 };
@@ -57,6 +61,15 @@ function x(v: number, lang: Lang) {
 function range(r: Range, lang: Lang, pending: string, floor?: number) {
   if (!r) return <span className="missing">{pending}</span>;
   return <strong data-floor={floor === undefined ? undefined : r.lo >= floor ? 'met' : 'below'}>{r.lo === r.hi ? x(r.lo, lang) : `${x(r.lo, lang)}–${x(r.hi, lang)}`}</strong>;
+}
+
+type Shown = { warm: Range; cold: Range; cpu: Range; ram: Range; date: string | null };
+
+/** The ranges a verdict shows: the current binary's when recorded, else the latest recorded session with its date. */
+function shown(v: Verdict): Shown | null {
+  if (v.speed?.warm) return { warm: v.speed.warm, cold: v.speed.cold, cpu: v.cpu, ram: v.ram, date: null };
+  const e = v.earlier;
+  return e?.warm ? { warm: e.warm, cold: e.cold, cpu: e.cpu, ram: e.ram, date: e.date } : null;
 }
 
 function Floor({ v, t }: { v: Verdict; t: (typeof copy)['en'] }) {
@@ -91,7 +104,7 @@ function Targets({ v, lang, t }: { v: Verdict; lang: Lang; t: (typeof copy)['en'
 /** Each peer of a tool: the same result and its proof, what each side has, the speed, CPU and memory ranges, and the targets. */
 export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: Verdict[]; lang: Lang; tool?: string; compact?: boolean }) {
   const t = copy[lang];
-  const list = tool ? verdicts.filter((v) => v.tool === tool) : verdicts;
+  const list = (tool ? verdicts.filter((v) => v.tool === tool) : verdicts).filter((v) => shown(v));
   if (!list.length) return null;
   if (compact)
     return (
@@ -105,13 +118,15 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
               </span>
               <Same v={v} t={t} />
               <span className="verdict-speed">
-                {v.speed?.warm ? (
-                  <>
-                    {range(v.speed.warm, lang, t.pending, v.floor?.min)} {t.faster} ({t.warm.toLowerCase()})
-                  </>
-                ) : (
-                  <span className="missing">{t.pending}</span>
-                )}
+                {(() => {
+                  const sh = shown(v)!;
+                  return (
+                    <>
+                      {range(sh.warm, lang, t.pending, sh.date ? undefined : v.floor?.min)} {sh.warm!.lo >= 1 ? t.faster : t.ratio} ({t.warm.toLowerCase()})
+                      {sh.date ? <span className="ranked-setup"> · {t.earlier(sh.date)}</span> : null}
+                    </>
+                  );
+                })()}
               </span>
             </li>
           ))}
@@ -147,6 +162,7 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
                   <span className="metric-repo">
                     {v.peerVersion ? `${v.peerVersion} · ` : ''}
                     {t.status[v.status]}
+                    {shown(v)!.date ? ` · ${t.earlier(shown(v)!.date!)}` : ''}
                   </span>
                 </th>
                 <td>
@@ -154,10 +170,10 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
                 </td>
                 <td>{v.more.length ? <ul className="verdict-list">{v.more.map((m) => <li key={m}>{m}</li>)}</ul> : '—'}</td>
                 <td>{v.less.length ? <ul className="verdict-list">{v.less.map((m) => <li key={m}>{m}</li>)}</ul> : '—'}</td>
-                <td className="num">{range(v.speed?.warm ?? null, lang, t.pending, v.floor?.min)}</td>
-                <td className="num">{range(v.speed?.cold ?? null, lang, t.pending, v.floor?.min)}</td>
-                <td className="num">{range(v.cpu, lang, t.pending, v.floor?.min)}</td>
-                <td className="num">{range(v.ram, lang, t.pending, v.floor?.min)}</td>
+                <td className="num">{range(shown(v)!.warm, lang, t.pending, shown(v)!.date ? undefined : v.floor?.min)}</td>
+                <td className="num">{range(shown(v)!.cold, lang, t.pending, shown(v)!.date ? undefined : v.floor?.min)}</td>
+                <td className="num">{range(shown(v)!.cpu, lang, t.pending, shown(v)!.date ? undefined : v.floor?.min)}</td>
+                <td className="num">{range(shown(v)!.ram, lang, t.pending, shown(v)!.date ? undefined : v.floor?.min)}</td>
                 <td>
                   <Targets v={v} lang={lang} t={t} />
                 </td>

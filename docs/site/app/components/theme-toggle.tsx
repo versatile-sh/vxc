@@ -3,7 +3,7 @@ import { useTheme } from 'next-themes';
 import { flushSync } from 'react-dom';
 import { pointOf, revealSwap } from '@/lib/iris';
 
-/** The theme switch: the new theme opens as an iris from the click; CSS marks the current icon, so the swap re-renders nothing visible. */
+/** The theme switch: the new theme opens as an iris from the click; the thumb is one stable element that CSS slides and cross-fades from the theme class, so the swap never remounts it. */
 export function ThemeToggle({ label }: { label: string }) {
   const { setTheme } = useTheme();
   return (
@@ -24,8 +24,12 @@ export function ThemeToggle({ label }: { label: string }) {
         });
       }}
     >
-      <Sun aria-hidden="true" data-sun="" />
-      <Moon aria-hidden="true" data-moon="" />
+      <Sun aria-hidden="true" />
+      <Moon aria-hidden="true" />
+      <span data-thumb="" aria-hidden="true">
+        <Sun data-sun="" />
+        <Moon data-moon="" />
+      </span>
     </button>
   );
 }

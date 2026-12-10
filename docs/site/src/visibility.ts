@@ -16,12 +16,15 @@ export function isHiddenFile(text: string): boolean {
 /** Tools with no tile, tab, ranking, number or mention on the site outside their own pages. Remove a name to bring the tool back, and set its pages back to `status: available`. */
 export const hiddenTools: readonly string[] = ["vxtest", "vxbench"];
 
-/** Hidden tools in preview: their pages (`status: preview`) and a menu entry are built, labelled Preview, still with no number. */
+/** Hidden tools in preview: their pages (`status: preview`) and a menu entry are built, labelled Preview, with only the numbers their published records allow. */
 export const previewTools: readonly string[] = ["vxtest"];
+
+/** Sibling products with no docs here, switched off on the site for now: no row, tab, card or menu entry. Remove a name to show it again. */
+export const offProducts: readonly string[] = ["vtc", "shinsoku"];
 
 /** Whether a tool is shown on the site, with its tiles, tabs and numbers. */
 export function isToolShown(id: string): boolean {
-  return !hiddenTools.includes(id);
+  return !hiddenTools.includes(id) && !offProducts.includes(id);
 }
 
 /** Whether a tool has an entry in the Tools menu: a shown tool or a tool in preview. */

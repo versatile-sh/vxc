@@ -30,6 +30,7 @@
   {
    "tool": "vxlint",
    "peer": "revive",
+   "match": { "session": "cases-2026-11-22", "ours": "vxlint", "peer": "revive", "warm": "case 2: revive" },
    "work": "syntax rules that both tools implement, with identical findings",
    "more": [], "less": [], "targets": []
   },

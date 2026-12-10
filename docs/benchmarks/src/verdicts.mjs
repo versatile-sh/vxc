@@ -157,6 +157,20 @@ const verdicts = spec.pairs.map((p) => {
   const counts = parity.length
     ? Object.entries(Object.groupBy(parity, (q) => q.corpus)).map(([corpus, qs]) => ({ corpus, ours: qs.reduce((n, q) => n + q.vxlint, 0), peer: qs.reduce((n, q) => n + q.vlint, 0) }))
     : null;
+  const before = (mode) => (p.match && !warm.length ? pairs(p.match, mode) : []);
+  const ratios = (list, f) => list.map((x) => (f(x.ours) != null && f(x.peer) != null ? f(x.peer) / f(x.ours) : null)).filter((x) => x != null).map(r2);
+  const oldPairs = ["warm", "cold", "rerun"].map(before);
+  const earlier = oldPairs.some((l) => l.length)
+    ? {
+        session: p.match.session,
+        date: oldPairs.flat()[0].ours.date,
+        warm: range(ratios(oldPairs[0], (r) => r.median_s)),
+        cold: range(ratios(oldPairs[1], (r) => r.median_s)),
+        rerun: range(ratios(oldPairs[2], (r) => r.median_s)),
+        cpu: range(ratios(oldPairs[0], (r) => r.cpu_s)),
+        ram: range(ratios(oldPairs[0], (r) => r.rss_mb)),
+      }
+    : null;
   const proven = Boolean(p.proof);
   const timed = warm.length > 0;
   const status = proven && timed ? "measured" : !timed && everRecorded ? "re-measuring" : proven || timed ? "partial" : "pending";
@@ -194,6 +208,7 @@ const verdicts = spec.pairs.map((p) => {
     speed: { warm: range(metric.warm), cold: range(metric.cold), rerun: range(metric.rerun), ci95: cis.length ? { lo: r2(Math.min(...cis.map((c) => c[0]))), hi: r2(Math.max(...cis.map((c) => c[1]))) } : null, p: ps.length ? Math.max(...ps) : null },
     cpu: range(metric.cpu),
     ram: range(metric.ram),
+    earlier,
     cost: null,
     targets,
     floor,

@@ -28,48 +28,50 @@ Medido em 2026-11-21 em um AMD Ryzen 7 5700X de 8 núcleos com 48 GB de RAM inst
 | Escopo da execução de 100 repositórios | 67 de 100 repositórios trazem razão: nesses, as duas ferramentas fizeram o mesmo trabalho. Os outros 33 não (27 não deram os mesmos achados ou falharam do mesmo jeito, 6 têm uma config da versão 1 que a execução não cronometra); veja [a execução de 100 repositórios](/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers) |
 | Dentro da faixa de ruído | Uma razão dentro da faixa de ruído A/A da sua fase e métrica é um empate, não uma vitória; uma razão de um toolchain sem faixa medida não é avaliada |
 
-{/* i18n-section:6c92dbdf0d2f */}
+{/* i18n-section:0a0486d075af */}
 
-## Vereditos
+## Veredictos
 
-Uma linha por ferramenta do vxc e par que faz o mesmo trabalho: se o resultado é o mesmo, depois as razões do par sobre o vxc (tempo, tempo de CPU, pico de memória) como a faixa sobre os corpora medidos. Uma razão só aparece onde o mesmo resultado foi provado antes da medição de tempo; linhas `pending`, `partial` e `re-measuring` não trazem nenhuma: uma razão vem só de registros do binário atual e da versão atual do par, e um par cujos registros mais novos são mais antigos fica `re-measuring` até ser registrado de novo ([methodology.md](/docs/learn/benchmark-methodology#now-only)). Gerado por `node docs/benchmarks/src/verdicts.mjs` a partir de `history.jsonl`, dos dados de paridade e de `src/verdict-spec.json`; as metas e seus motivos estão em [methodology.md](/docs/learn/benchmark-methodology#verdict-targets).
+Uma linha por ferramenta do vxc e par que fazem o mesmo trabalho: se o resultado é o mesmo, depois as razões do par sobre o vxc (tempo, tempo de CPU, pico de memória) como a faixa sobre os corpora medidos. Uma razão só aparece onde o mesmo resultado foi provado antes da medição; as linhas `pending`, `partial` e `re-measuring` não têm nenhuma: uma razão vem só de registros do binário atual e da versão atual do par, e um par cujos registros mais novos são mais antigos fica `re-measuring` até ser registrado de novo ([methodology.md](/docs/learn/benchmark-methodology#now-only)). Gerado por `node docs/benchmarks/src/verdicts.mjs` a partir de `history.jsonl`, dos dados de paridade e de `src/verdict-spec.json`; as metas e seus motivos estão em [methodology.md](/docs/learn/benchmark-methodology#verdict-targets).
 
-| Ferramenta | Par | Mesmo resultado | A quente | A frio | CPU | Memória | Custo por 1,000 PRs | Meta | Status |
+| Ferramenta | Par | Mesmo resultado | Quente | Frio | CPU | Memória | Custo por 1.000 PRs | Meta | Estado |
 |---|---|---|---|---|---|---|---|---|---|
-| vxc_parser | go/parser | sim, 6 corpora |  |  |  |  | ainda sem preço | nenhuma definida | parcial |
-| vxlint | golangci-lint | sim, 5 corpora |  |  |  |  | ainda sem preço | a quente \>= 30x: não medido; a frio \>= 100x: não medido; cpu \>= 30x: não medido | remedindo |
-| vxfmt | gofmt Go 1.27.3 | sim, 5 corpora |  |  |  |  | ainda sem preço | nenhuma definida | remedindo |
-| vxfmt | gofumpt v0.12.0 | sim, 5 corpora |  |  |  |  | ainda sem preço | nenhuma definida | remedindo |
-| vxfmt | goimports x/tools v0.53.0 | sim, 5 corpora |  |  |  |  | ainda sem preço | nenhuma definida | remedindo |
-| vxfmt | gci v0.14.0 | sim, 5 corpora |  |  |  |  | ainda sem preço | nenhuma definida | remedindo |
-| vxfmt | golangci-lint fmt 2.15.0 | sim, 5 corpora |  |  |  |  | ainda sem preço | reexecução \>= 10x: não medido; a frio \>= 3x: não medido | remedindo |
-| kit/load | go list | sim, 5 corpora |  |  |  |  | ainda sem preço | a quente \>= 5x: não medido | remedindo |
-| kit/load | go list (all fields) | sim, 5 corpora |  |  |  |  | ainda sem preço | a quente \>= 5x: não medido | remedindo |
-| vxlint | revive | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxlint | staticcheck | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxlint camada tipada | staticcheck | não provado |  |  |  |  | ainda sem preço | a quente \>= 5x (bloqueante): não medido; ram \>= 1x (bloqueante): não medido | pendente |
-| vxlint camada tipada | go vet | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
-| vxlint camada tipada | golangci-lint | não provado |  |  |  |  | ainda sem preço | nenhuma definida | pendente |
+| vxc_parser | go/parser | sim, 6 corpora |  |  |  |  | sem preço ainda | nenhuma | partial |
+| vxlint | golangci-lint | sim, 5 corpora |  |  |  |  | sem preço ainda | warm \>= 30x: sem medição; cold \>= 100x: sem medição; cpu \>= 30x: sem medição | re-measuring |
+| vxlint | revive | não provado |  |  |  |  | sem preço ainda | nenhuma | re-measuring |
+| vxfmt | gofmt Go 1.27.3 | sim, 5 corpora |  |  |  |  | sem preço ainda | nenhuma | re-measuring |
+| vxfmt | gofumpt v0.12.0 | sim, 5 corpora |  |  |  |  | sem preço ainda | nenhuma | re-measuring |
+| vxfmt | goimports x/tools v0.53.0 | sim, 5 corpora |  |  |  |  | sem preço ainda | nenhuma | re-measuring |
+| vxfmt | gci v0.14.0 | sim, 5 corpora |  |  |  |  | sem preço ainda | nenhuma | re-measuring |
+| vxfmt | golangci-lint fmt 2.15.0 | sim, 5 corpora |  |  |  |  | sem preço ainda | rerun \>= 10x: sem medição; cold \>= 3x: sem medição | re-measuring |
+| kit/load | go list | sim, 5 corpora |  |  |  |  | sem preço ainda | warm \>= 5x: sem medição | re-measuring |
+| kit/load | go list (todos os campos) | sim, 5 corpora |  |  |  |  | sem preço ainda | warm \>= 5x: sem medição | re-measuring |
+| vxlint | staticcheck | não provado |  |  |  |  | sem preço ainda | nenhuma | pending |
+| vxlint typed tier | staticcheck | não provado |  |  |  |  | sem preço ainda | warm \>= 5x (bloqueante): sem medição; ram \>= 1x (bloqueante): sem medição | pending |
+| vxlint typed tier | go vet | não provado |  |  |  |  | sem preço ainda | nenhuma | pending |
+| vxlint typed tier | golangci-lint | não provado |  |  |  |  | sem preço ainda | nenhuma | pending |
 
-**vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore completa de cada arquivo com todo corpo, no armazenamento do próprio vxc, a mesma informação da árvore go/ast do go/parser (I7, dono, 2026-11-22: mesmo trabalho é a mesma informação, não a saída go/ast; aceitação escalonada em 4x, 6x, 10x)); ainda não medido como mesmo trabalho. Mais: Corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. Menos: Os corpos de função ainda não são analisados para o armazenamento; sem API pública.
+**vxc_parser contra go/parser.** Mesmo resultado provado (uma árvore completa de cada arquivo com cada corpo, no armazenamento próprio do vxc, a mesma informação da árvore go/ast do go/parser (I7, dono, 2026-11-22: trabalho igual é informação igual, não saída go/ast; aceitação em etapas 4x, 6x, 10x)); ainda não medido como trabalho igual. A mais: corpos de função preguiçosos; armazenamento plano de nós com acessores e visitantes gerados. A menos: os corpos de função ainda não entram no armazenamento; sem API pública.
 
-**vxlint contra golangci-lint.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Sem carregamento de pacotes e sem cache de build: uma execução a frio custa o que custa uma a quente; migração de configuração de outros linters. Menos: Regras tipadas (go/types); regras de SSA e de fluxo de dados; executa analisadores go/analysis existentes; correção automática; seis linters e formatadores do golangci-lint ainda não cobertos (cinco linters tipados, um formatador; docs/linters-coverage.md).
+**vxlint contra golangci-lint.** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual. A mais: sem carregar pacotes e sem cache de build: uma execução fria custa o mesmo que uma quente; migração de configuração de outros linters. A menos: regras tipadas (go/types); regras SSA e de fluxo de dados; roda analisadores go/analysis existentes; autofix; seis linters e formatadores do golangci-lint ainda não cobertos (cinco linters tipados, um formatador; docs/linters-coverage.md).
 
-**vxfmt contra gofmt.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; paralelismo limitado por arquivo; agrupamento e ordenação de imports.
+**vxlint contra revive.** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual.
 
-**vxfmt contra gofumpt.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; agrupamento e ordenação de imports; regras de reescrita -r.
+**vxfmt contra gofmt.** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual. A mais: cache de arquivos inalterados; paralelismo limitado por arquivo; agrupamento e ordenação de imports.
 
-**vxfmt contra goimports.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; regras de estilo mais estritas. Menos: Resolução de imports ausentes.
+**vxfmt contra gofumpt.** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual. A mais: cache de arquivos inalterados; agrupamento e ordenação de imports; regras de reescrita -r.
 
-**vxfmt contra gci.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; regras de estilo mais estritas; regras de reescrita -r.
+**vxfmt contra goimports.** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual. A mais: cache de arquivos inalterados; regras de estilo mais estritas. A menos: resolução de imports ausentes.
 
-**vxfmt contra golangci-lint fmt.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de arquivos inalterados; regras de reescrita -r. Menos: Encurtamento de linhas longas; resolução de imports ausentes.
+**vxfmt contra gci.** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual. A mais: cache de arquivos inalterados; regras de estilo mais estritas; regras de reescrita -r.
 
-**kit/load contra go list.** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Cache de índice em disco próprio, separado do GOCACHE; lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
+**vxfmt contra golangci-lint fmt.** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual. A mais: cache de arquivos inalterados; regras de reescrita -r. A menos: encurtamento de linhas longas; resolução de imports ausentes.
 
-**kit/load contra go list (todos os campos).** Seus registros são de um binário ou de uma versão de par mais antigos, então não mostra razão até ser registrado de novo no atual. Mais: Lista pacotes sem executar o comando go. Menos: Apenas os campos do loader: sem arquivos compilados, dados de exportação nem obsolescência.
+**kit/load contra go list.** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual. A mais: cache de índice próprio em disco, separado do GOCACHE; lista pacotes sem rodar o comando go. A menos: só os campos do carregador: sem arquivos compilados, dados de exportação ou desatualização.
 
-Razões de CPU abaixo de 0,05 s de tempo de CPU do vxc são grosseiras: o relógio que as registra avança de 10 em 10 ms. O custo fica vazio até a economia dos casos de uso ser incorporada.
+**kit/load contra go list (todos os campos).** Seus registros são de um binário ou versão do par mais antigos, então não mostra razão até ser registrado de novo na atual. A mais: lista pacotes sem rodar o comando go. A menos: só os campos do carregador: sem arquivos compilados, dados de exportação ou desatualização.
+
+Razões de CPU abaixo de 0,05 s de tempo de CPU do vxc são grosseiras: o relógio que as registra avança em passos de 10 ms. O custo fica vazio até a economia dos casos de uso entrar.
 
 {/* i18n-section:e1adeb90ed7f */}
 

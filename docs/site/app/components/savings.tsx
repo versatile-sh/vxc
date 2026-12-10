@@ -1,192 +1,251 @@
-import { useId, useState } from 'react';
-import type { Lang } from '@/lib/i18n';
-import { defaultTeam, project, type Measured, type Savings, type SavingStep, type Team } from '@/lib/race-model';
+import { useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Coins, Cpu, Hourglass, ListChecks, Timer, Users, Workflow, Zap, type LucideIcon } from 'lucide-react';
+import { createCountUp, type CountUp } from '@/lib/count-up';
+import { prefix, type Lang } from '@/lib/i18n';
+import { defaultTeam, type Measured, type Projection, type Savings, type SavingStep } from '@/lib/race-model';
+import { savingsCopy, type GroupId, type TileId } from '@/lib/savings-copy';
+import { FIELD_SPECS, hasCpu, heroReserve, num, parseField, secs, stat, teamOf, usd, usdRate, usdYear, viewOf, type FieldId, type RawTeam } from '@/lib/savings-view';
 import { repoUrl } from '@/lib/shared';
-import { Field } from './field';
+import { badge } from '@/lib/skin';
+import { previewTools } from '../../src/visibility';
 import { RunLink, times } from './hero-race';
+import { DEFAULT_RUNNER, RUNNERS, RUNNER_SOURCE } from '@/lib/runner-prices';
+import { Segmented } from './segmented';
+import { Select } from './select';
+import { SliderField } from './slider-field';
+import { Tooltip } from './tooltip';
 
-type FieldId = keyof Team;
-
-type Copy = {
-  inputs: string;
-  fields: Record<FieldId, string>;
-  steps: string;
-  step: Record<SavingStep['id'], string>;
-  scenario: string;
-  perRun: (peer: string, ours: string, saved: string) => string;
-  records: string;
-  results: string;
-  out: { ciMinutes: string; usd: string; waitHours: string; cpuHours: string; kwh: string };
-  pipelines: (n: string, pr: string) => string;
-  assumptions: string;
-  price: string;
-};
-
-const copy: Record<Lang, Copy> = {
-  en: {
-    inputs: 'Your team',
-    fields: { engineers: 'Engineers', prsPerDay: 'Pull requests per engineer per day', runsPerPr: 'CI runs per pull request', deploysPerDay: 'Deploys per day', days: 'Working days per month', usdPerMinute: 'USD per runner minute' },
-    steps: 'Pipeline steps, from recorded runs',
-    step: { lint: 'Lint', test: 'Test', fmt: 'Format check' },
-    scenario: 'Scenario',
-    perRun: (peer, ours, saved) => `${peer} → ${ours} per run, ${saved} saved`,
-    records: 'records',
-    results: 'Saved per month',
-    out: { ciMinutes: 'CI runner minutes', usd: 'USD of runner time', waitHours: 'Hours engineers wait on CI', cpuHours: 'CPU-hours', kwh: 'kWh of CPU energy' },
-    pipelines: (n, pr) => `${n} pipelines a month, ${pr} of them on pull requests`,
-    assumptions:
-      'Each pipeline runs lint and format once, one after another, on a 4-core Linux runner; deploys run the same pipeline; the author waits on every pull-request run. The seconds are medians of the recorded runs named on each step, on the repository it names, so a larger codebase saves more. CPU energy is 3.76 W per busy vCPU, as the economics model states.',
-    price: 'GitHub Actions price',
-  },
-  'pt-br': {
-    inputs: 'O seu time',
-    fields: { engineers: 'Engenheiros', prsPerDay: 'Pull requests por engenheiro por dia', runsPerPr: 'Execuções de CI por pull request', deploysPerDay: 'Deploys por dia', days: 'Dias úteis por mês', usdPerMinute: 'USD por minuto de runner' },
-    steps: 'Etapas do pipeline, de execuções registradas',
-    step: { lint: 'Lint', test: 'Testes', fmt: 'Checagem de formato' },
-    scenario: 'Cenário',
-    perRun: (peer, ours, saved) => `${peer} → ${ours} por execução, ${saved} economizados`,
-    records: 'registros',
-    results: 'Economia por mês',
-    out: { ciMinutes: 'Minutos de runner de CI', usd: 'USD de tempo de runner', waitHours: 'Horas de engenheiros esperando o CI', cpuHours: 'Horas de CPU', kwh: 'kWh de energia de CPU' },
-    pipelines: (n, pr) => `${n} pipelines por mês, ${pr} deles em pull requests`,
-    assumptions:
-      'Cada pipeline roda lint e formato uma vez, um depois do outro, num runner Linux de 4 núcleos; os deploys rodam o mesmo pipeline; o autor espera cada execução de pull request. Os segundos são medianas das execuções registradas citadas em cada etapa, no repositório que ela cita, então um código maior economiza mais. A energia de CPU é 3,76 W por vCPU ocupada, como diz o modelo econômico.',
-    price: 'Preço do GitHub Actions',
-  },
-};
-
-const fields: { id: FieldId; step: number; min: number }[] = [
-  { id: 'engineers', step: 1, min: 1 },
-  { id: 'prsPerDay', step: 0.1, min: 0 },
-  { id: 'runsPerPr', step: 1, min: 0 },
-  { id: 'deploysPerDay', step: 1, min: 0 },
-  { id: 'days', step: 1, min: 1 },
-  { id: 'usdPerMinute', step: 0.001, min: 0 },
+const GROUPS: { id: GroupId; Icon: LucideIcon; fields: FieldId[] }[] = [
+  { id: 'team', Icon: Users, fields: ['engineers', 'prsPerDay'] },
+  { id: 'pipeline', Icon: Workflow, fields: ['runsPerPr', 'deploysPerDay'] },
+  { id: 'cost', Icon: Coins, fields: ['days', 'usdPerMinute'] },
 ];
 
-const num = (lang: Lang, v: number, digits = 0) => new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+const TILES: { id: TileId; Icon: LucideIcon; of: (p: Projection) => number }[] = [
+  { id: 'ciMinutes', Icon: Timer, of: (p) => p.ciMinutes },
+  { id: 'waitHours', Icon: Hourglass, of: (p) => p.waitHours },
+  { id: 'cpuHours', Icon: Cpu, of: (p) => p.cpuHours },
+  { id: 'kwh', Icon: Zap, of: (p) => p.kwh },
+];
 
-const secs = (lang: Lang, s: number) => (s < 1 ? `${num(lang, s * 1000)} ms` : `${num(lang, s, s < 10 ? 2 : 1)} s`);
+const startTeam = (data: Savings): RawTeam => {
+  const start = { ...defaultTeam, usdPerMinute: data.usdPerMinute };
+  return Object.fromEntries(Object.entries(start).map(([id, value]) => [id, String(value)])) as RawTeam;
+};
 
-/** The monthly savings of a team, from the recorded per-run savings of lint, test and format: every assumption is an input, every step names its records and repository. */
+const firstPicks = (steps: SavingStep[]): Record<string, string> => Object.fromEntries(steps.map((s) => [s.id, s.options[0]!.id]));
+
+const measuredOf = (steps: SavingStep[], picked: Record<string, string>): Measured[] =>
+  steps.flatMap((s) => {
+    const option = s.options.find((x) => x.id === picked[s.id]) ?? s.options[0];
+    return option ? [option.measured] : [];
+  });
+
+function HeroNumber({ count, lang, ready }: { count: CountUp; lang: Lang; ready: boolean }) {
+  const shown = useSyncExternalStore(count.subscribe, count.get, count.get);
+  return (
+    <span className="savings-hero-num" aria-hidden="true">
+      {ready ? usd(lang, shown) : '—'}
+    </span>
+  );
+}
+
+/** The monthly savings of a team, from the recorded per-run savings of lint, test and format: every assumption is an input (a slider and a stepper that are one value), the result is the dollars of runner time saved with their year, a before and after bar of runner minutes and four stat tiles, and every step names its records and repository. */
 export function SavingsCalculator({ data, lang }: { data: Savings; lang: Lang }) {
-  const t = copy[lang];
+  const t = savingsCopy[lang];
   const uid = useId();
-  const [raw, setRaw] = useState<Record<FieldId, string>>(() => {
-    const start: Team = { ...defaultTeam, usdPerMinute: data.usdPerMinute };
-    return Object.fromEntries(fields.map((f) => [f.id, String(start[f.id])])) as Record<FieldId, string>;
-  });
   const steps = data.steps.filter((s) => s.options.length);
-  const [picked, setPicked] = useState<Record<string, string>>(() => Object.fromEntries(steps.map((s) => [s.id, s.options[0]!.id])));
-  const value = (f: FieldId) => {
-    const v = Number(raw[f]);
-    return Number.isFinite(v) && v >= 0 ? v : 0;
+  const usdOf = (team: RawTeam, picks: Record<string, string>) => viewOf(teamOf(team), measuredOf(steps, picks), data.wattsPerCpu).projection.usd;
+  const [raw, setRaw] = useState<RawTeam>(() => startTeam(data));
+  const [picked, setPicked] = useState<Record<string, string>>(() => firstPicks(steps));
+  const [pricing, setPricing] = useState<'github' | 'custom'>('github');
+  const [runner, setRunner] = useState(DEFAULT_RUNNER);
+  const [count] = useState(() => createCountUp(usdOf(startTeam(data), firstPicks(steps))));
+  const commit = (team: RawTeam, picks: Record<string, string>) => {
+    setRaw(team);
+    setPicked(picks);
+    count.to(usdOf(team, picks));
   };
-  const team = Object.fromEntries(fields.map((f) => [f.id, value(f.id)])) as Team;
-  const chosen = steps.flatMap((s) => {
-    const o = s.options.find((x) => x.id === picked[s.id]) ?? s.options[0];
-    return o ? [{ step: s, option: o }] : [];
-  });
-  const p = project(team, chosen.map((c) => c.option.measured), data.wattsPerCpu);
-  const saved = (m: Measured) => Math.max(0, m.peer.s - m.ours.s);
-  const outputs: [keyof Copy['out'], string][] = [
-    ['usd', num(lang, p.usd)],
-    ['ciMinutes', num(lang, p.ciMinutes)],
-    ['waitHours', num(lang, p.waitHours)],
-    ['cpuHours', num(lang, p.cpuHours)],
-    ['kwh', num(lang, p.kwh)],
-  ];
+  const pickRunner = (id: string) => {
+    setRunner(id);
+    const found = RUNNERS.find((r) => r.id === id);
+    if (found) commit({ ...raw, usdPerMinute: String(found.usd) }, picked);
+  };
+  const chosen = measuredOf(steps, picked);
+  const ready = chosen.length > 0;
+  const view = viewOf(teamOf(raw), chosen, data.wattsPerCpu);
+  const p = view.projection;
+  const heroText = ready ? usd(lang, p.usd) : '—';
+  const yearText = ready ? t.year(usdYear(lang, view.yearUsd)) : '—';
+  const reserve = Math.max(6, heroReserve(lang, steps, data.wattsPerCpu));
+  const bars = [
+    { side: 'before', label: t.bars.before, minutes: view.beforeMinutes, share: view.beforeShare },
+    { side: 'after', label: t.bars.after, minutes: view.afterMinutes, share: view.afterShare },
+  ] as const;
+  const slider = (field: FieldId) => (
+    <SliderField
+      key={field}
+      label={t.fields[field]}
+      text={raw[field]}
+      spec={FIELD_SPECS[field]}
+      invalid={parseField(raw[field]) === null}
+      hint={t.invalid}
+      decrease={t.decrease(t.fields[field])}
+      increase={t.increase(t.fields[field])}
+      valueText={field === 'usdPerMinute' ? (value) => usdRate(lang, value) : undefined}
+      onChange={(text) => commit({ ...raw, [field]: text }, picked)}
+    />
+  );
   return (
     <div className="savings">
-      <form className="savings-inputs bubble" onSubmit={(e) => e.preventDefault()} aria-labelledby={`${uid}-inputs`}>
-        <h3 id={`${uid}-inputs`} className="savings-title">
-          {t.inputs}
-        </h3>
-        <div className="savings-fields">
-          {fields.map((f) => (
-            <Field
-              key={f.id}
-              inline
-              label={t.fields[f.id]}
-              invalid={!(Number(raw[f.id]) >= 0) || raw[f.id].trim() === ''}
-              hint={
-                f.id === 'usdPerMinute' ? (
-                  <a href={data.priceSource} target="_blank" rel="noopener noreferrer">
-                    {t.price}
-                  </a>
-                ) : undefined
-              }
-            >
-              {(control) => <input {...control} type="number" inputMode="decimal" min={f.min} step={f.step} value={raw[f.id]} onChange={(e) => setRaw((r) => ({ ...r, [f.id]: e.target.value }))} />}
-            </Field>
-          ))}
-        </div>
-      </form>
-      <section className="savings-results bubble" aria-labelledby={`${uid}-results`}>
-        <h3 id={`${uid}-results`} className="savings-title">
-          {t.results}
-        </h3>
-        <dl className="savings-out">
-          {outputs.map(([k, v]) => (
-            <div key={k} data-key={k}>
-              <dt>{t.out[k]}</dt>
-              <dd>{chosen.length ? v : '—'}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="savings-note">{t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns))}</p>
-      </section>
-      <section className="savings-steps bubble" aria-labelledby={`${uid}-steps`}>
-        <h3 id={`${uid}-steps`} className="savings-title">
-          {t.steps}
-        </h3>
-        <ul>
-          {steps.map((s) => {
-            const o = s.options.find((x) => x.id === picked[s.id]) ?? s.options[0];
-            return (
-              <li key={s.id} className="savings-step">
-                <div className="savings-step-head">
-                  <strong>{t.step[s.id]}</strong>
-                  <span className="savings-pair">
-                    {s.tool} vs {s.peer}
-                    {o ? ` · ${o.corpus}` : ''}
-                  </span>
-                  {o?.measured.ratio ? <span className="race-factor">{times(lang, o.measured.ratio)}</span> : null}
-                </div>
-                {o ? (
-                  <>
-                    <Field label={`${t.step[s.id]}: ${t.scenario}`} hideLabel chevron>
-                      {(control) => (
-                        <select {...control} value={o.id} onChange={(e) => setPicked((x) => ({ ...x, [s.id]: e.target.value }))}>
-                          {s.options.map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.label}
-                            </option>
-                          ))}
-                        </select>
+      <div className="savings-layout">
+        <form className="savings-inputs bubble" onSubmit={(e) => e.preventDefault()} aria-labelledby={`${uid}-inputs`}>
+          <h3 id={`${uid}-inputs`} className="savings-title">
+            {t.inputs}
+          </h3>
+          <div className="savings-groups">
+            {GROUPS.map(({ id, Icon, fields }) => (
+              <fieldset key={id} className="savings-group">
+                <legend className="savings-legend">
+                  <Icon aria-hidden="true" />
+                  {t.groups[id]}
+                </legend>
+                <div className="savings-fields">
+                  {fields
+                    .filter((field) => field !== 'usdPerMinute')
+                    .map((field) => slider(field))}
+                  {id === 'cost' ? (
+                    <div className="savings-pricing">
+                      <Segmented
+                        label={t.pricing.label}
+                        value={pricing}
+                        options={['github', 'custom'] as const}
+                        names={t.pricing.names}
+                        onChange={(next) => {
+                          setPricing(next);
+                          if (next === 'github') pickRunner(runner);
+                        }}
+                      />
+                      {pricing === 'github' ? (
+                        <Select label={t.pricing.runner} hideLabel value={runner} options={RUNNERS.map((r) => ({ value: r.id, short: r.short, label: r.name, detail: `${usdRate(lang, r.usd)}/min` }))} onChange={pickRunner} />
+                      ) : (
+                        slider('usdPerMinute')
                       )}
-                    </Field>
-                    <div className="savings-step-source">
-                      <p className="savings-run">{t.perRun(secs(lang, o.measured.peer.s), secs(lang, o.measured.ours.s), secs(lang, saved(o.measured)))}</p>
-                      <p className="savings-ids">
-                        {o.cpu} ·{' '}
-                        {o.measured.source ? (
-                          <RunLink source={o.measured.source} lang={lang} />
-                        ) : (
-                          <>
-                            <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.records}</a> <code>{`${o.measured.ours.id} ${o.measured.peer.id}`}</code>
-                          </>
-                        )}
-                      </p>
                     </div>
-                  </>
+                  ) : null}
+                </div>
+                {id === 'cost' ? (
+                  <p className="savings-source">
+                    <a href={RUNNER_SOURCE.url} target="_blank" rel="noopener noreferrer">
+                      {t.price}
+                    </a>
+                  </p>
                 ) : null}
+              </fieldset>
+            ))}
+          </div>
+        </form>
+
+        <section className="savings-result bubble" aria-labelledby={`${uid}-results`}>
+          <h3 id={`${uid}-results`} className="savings-title">
+            {t.results}
+          </h3>
+          <div className="savings-hero" style={{ '--hero-ch': reserve } as CSSProperties} aria-live="polite" aria-atomic="true">
+            <span className="sr-only">{`${heroText} ${t.heroUnit}. ${yearText}`}</span>
+            <HeroNumber count={count} lang={lang} ready={ready} />
+            <span className="savings-hero-unit" aria-hidden="true">
+              {t.heroUnit}
+            </span>
+            <span className="savings-year" aria-hidden="true">
+              {yearText}
+            </span>
+          </div>
+          <figure className="savings-bars" aria-labelledby={`${uid}-bars`}>
+            <figcaption id={`${uid}-bars`} className="savings-bars-title">
+              {t.bars.title}
+            </figcaption>
+            {bars.map((bar) => (
+              <div key={bar.side} className="savings-bar" data-side={bar.side}>
+                <span className="savings-bar-label">{bar.label}</span>
+                <span className="savings-bar-value">{ready ? `${stat(lang, bar.minutes)} ${t.bars.unit}` : '—'}</span>
+                <span className="savings-bar-rail round" aria-hidden="true">
+                  <span className="savings-bar-fill" style={{ '--share': bar.share } as CSSProperties} />
+                </span>
+              </div>
+            ))}
+          </figure>
+          <ul className="savings-tiles">
+            {TILES.map(({ id, Icon, of }) => (
+              <li key={id}>
+                <Tooltip text={id === 'kwh' ? t.tips.kwh(num(lang, data.wattsPerCpu, 2)) : t.tips[id]}>
+                  {(describedBy) => (
+                    <div className="savings-tile bubble" data-key={id} tabIndex={0} role="group" aria-labelledby={`${uid}-${id}-value ${uid}-${id}-label`} aria-describedby={describedBy}>
+                      <Icon aria-hidden="true" />
+                      <span id={`${uid}-${id}-value`} className="savings-tile-value">
+                        {ready ? stat(lang, of(p)) : '—'}
+                      </span>
+                      <span id={`${uid}-${id}-label`} className="savings-tile-label">
+                        {t.out[id]}
+                      </span>
+                    </div>
+                  )}
+                </Tooltip>
               </li>
-            );
-          })}
-        </ul>
-      </section>
-      <p className="savings-note savings-assumptions">{t.assumptions}</p>
+            ))}
+          </ul>
+          <p className="savings-note">{t.pipelines(num(lang, p.pipelines), num(lang, p.prRuns))}</p>
+          <details className="acc-out savings-assumptions">
+            <summary>{t.assumptionsTitle}</summary>
+            <p>{t.assumptions}</p>
+            <a href={`${prefix(lang)}/docs/learn/benchmark-methodology`}>{t.method}</a>
+          </details>
+        </section>
+
+        <section className="savings-steps bubble" aria-labelledby={`${uid}-steps`}>
+          <h3 id={`${uid}-steps`} className="savings-title">
+            <ListChecks aria-hidden="true" />
+            {t.steps}
+          </h3>
+          <ul>
+            {steps.map((s) => {
+              const o = s.options.find((x) => x.id === picked[s.id]) ?? s.options[0];
+              return (
+                <li key={s.id} className="savings-step">
+                  <div className="savings-step-head">
+                    <strong>{t.step[s.id]}</strong>
+                    <span className="savings-pair">
+                      {s.tool} vs {o?.measured.peer.tool ?? s.peer}
+                      {o ? ` · ${o.corpus}` : ''}
+                    </span>
+                    {previewTools.includes(s.tool) ? <span className={badge('planned')}>{t.preview}</span> : null}
+                    {o?.measured.ratio ? <span className="race-factor">{times(lang, o.measured.ratio)}</span> : null}
+                  </div>
+                  {o ? (
+                    <>
+                      <Select label={`${t.step[s.id]}: ${t.scenario}`} hideLabel value={o.id} options={s.options.map((x) => ({ value: x.id, short: x.label }))} onChange={(next) => commit(raw, { ...picked, [s.id]: next })} />
+                      <div className="savings-step-source">
+                        <p className="savings-run">{t.perRun(secs(lang, o.measured.peer.s), secs(lang, o.measured.ours.s), secs(lang, Math.max(0, o.measured.peer.s - o.measured.ours.s)))}</p>
+                        <p className="savings-ids">
+                          {o.cpu} · {t.runs(o.measured.ours.runs ?? 0)} ·{' '}
+                          {o.measured.source ? (
+                            <RunLink source={o.measured.source} lang={lang} />
+                          ) : (
+                            <>
+                              <a href={`${repoUrl}/blob/main/docs/benchmarks/history.jsonl`}>{t.records}</a> <code>{`${o.measured.ours.id} ${o.measured.peer.id}`}</code>
+                            </>
+                          )}
+                        </p>
+                        {hasCpu(o.measured) ? null : <p className="savings-foot">{t.noCpu}</p>}
+                        {previewTools.includes(s.tool) ? <p className="savings-foot">{t.previewNote}</p> : null}
+                      </div>
+                    </>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }
