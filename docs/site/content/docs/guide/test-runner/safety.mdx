@@ -4,89 +4,31 @@ description: "Why vxtest selects more tests than it needs: Rice's theorem, every
 status: preview
 ---
 
-## Why a selector must over-approximate
+vxtest selects more than a change needs, never fewer than it can see. Whether a change alters a test is undecidable in general, so when vxtest cannot see a dependency it selects more, up to every package.
 
-"Can this change alter the outcome of this test?" is a question about what two programs do, not about their text. Rice's theorem (H. G. Rice, 1953) says that no algorithm answers such a question correctly for every program. A test selector therefore has two options: run too many tests (safe), or risk skipping a test that would fail (unsafe). Regression test selection research calls a technique *safe* when it never skips a test whose output can change (Rothermel and Harrold, 1996), and the practical tools that keep that property do it with dependency sets that are larger than strictly needed: whole files a test touched (Ekstazi), whole classes (STARTS), declared or observed action inputs (Bazel, the `go test` cache).
+## When vxtest runs everything
 
-vxtest is built to be safe. When it cannot see a dependency, it selects more, up to every package. The full run without caches stays the safety net.
+- No git, a shallow clone with no merge base, or an unknown `--since`.
+- A `go.mod`, `go.sum`, `go.work` or `vendor/` change beyond `require` bumps.
+- A `.go` file in no package.
+- With `--outside all`, any file outside every package.
 
-## Every decision that skips work
+## Force a full run
 
-Each decision is (a) sound by construction, an over-approximation of all behaviour inside the model, or (b) sound because of an explicit conservative fallback. Opt-ins that trade safety for speed are marked.
-
-| Decision | Class | Why it is sound |
-|---|---|---|
-| A package outside the reverse import closure of the changed packages is not run | (a) | A test binary links exactly its import closure. Reflection, `init` registries, blank imports, `go:linkname`, assembly and cgo all live inside it |
-| Test imports and external test packages extend the closure | (a) | The same argument for the test variant |
-| A `_test.go` change selects only its package | (a) | No other binary compiles another package's test files |
-| A file excluded by build tags selects its package and dependents | (a) | The graph is loaded with the same tags `go test` uses: `-tags` and `-race` after `--`, and `GOFLAGS` |
-| An embedded file selects the embedding package; a deleted one also every ancestor package that embeds files | (a) | Embed patterns resolve at the head; a deleted file is matched upwards |
-| A change inside a `main`'s closure selects every test that runs a subprocess, directly or through a helper | (b) | A test that builds and runs a binary does not import it |
-| A C, assembly or header file selects every cgo package | (b) | Over-approximates `#include` |
-| A pure `require` bump selects the importers of the bumped modules | (b) | A tidy `go.mod` (Go 1.17+) lists every module that provides a package |
-| Any other module change, an orphan `.go` file, no git, no merge base, a load failure | (b) | Every package runs |
-| A file read by a literal path, or read in the last run with the same source key, selects its readers | (b) | With the same code and the same inputs, a deterministic test reads the same files: the argument behind Ekstazi and the `go test` cache |
-| A non-Go file selects every tested package with no complete record of its reads | (b) | No record (no cached run yet, `--no-cache`, other flags) or an incomplete one (a binary that can start a process or load a plugin and did in its last run) means "may read anything" |
-| The result cache answers for a package | (b) | Same source key (every file of every linked package, each `go.mod`, `go.work`, toolchain, flags) and same content of every file and variable the last run read; binaries that can start a process or load a plugin and started one in their last run always run; one that only imports `os/exec`, or never started a child process in its last run, is keyed like any other |
-| `--ignore`, `--vet auto` | opt-in | Unsafe by request |
-
-## End-to-end proof
-
-Each hole the audit found is a reproducible case that failed before its fix and passes after it.
-
-| Case | Where |
-|---|---|
-| A file outside every package read through a path built at run time | `bench/conformance/scenarios/vxtest/soundness/computed-path-outside.txtar` |
-| A data file of a package read by another package's test through a computed path | `soundness/computed-path-other-package.txtar` |
-| A test that runs a binary through a helper the binary's `main` also imports | `soundness/exec-helper-in-main.txtar` |
-| A deleted embedded file in a subdirectory that is another package | `soundness/embed-deleted-subpackage.txtar` |
-| `GOFLAGS=-race` and a race-only test file | `soundness/goflags-race-tag.txtar` |
-| A `go` directive change (loop variable semantics), a stat'ed file's size, a script run in a subprocess, a file read by a package variable, the `CI` variable | `test/app/soundness_test.go`, `TestResultCacheNeverServesAStalePass` |
-
-```sh
-mise run conform:fast                    # every scenario, vxtest against go test -count=1
-mise run conform                         # also the slow ones
-cd test && go test -run 'StalePass|RecordedReads' ./app
-VXTEST_REPLAY_ETCD=<etcd> VXTEST_REPLAY_PROM=<prometheus> mise run replay
-```
-
-A conformance scenario commits its files to a fresh repository, applies its change, and runs `vxtest -since HEAD ./...` and `go test ./...`, both with `-json -count=1`: the exit class and the set of failing packages must be equal. `mise run replay` injects an `init` panic into one library file of etcd or prometheus, runs the full `go test`, and checks that every failing package was selected; it also replays recorded commits against full runs.
-
-What has been observed (sources: the conformance suite, [results](/docs/guide/benchmarks), `test/DIVERGENCES.md`): 148 vxtest conformance scenarios with no divergence, 10 injected faults on etcd and prometheus with 0 missed, the etcd e2e exec case selected, 13 recorded commits with no miss caused by the change, and 3 etcd commits compared test by test against full runs at the commit and its parent with 0 mismatches. These are observations, not a proof that no failure can be missed.
-
-## Test granularity
-
-`--granularity test` narrows a selected package to the tests whose call graph reaches a changed declaration. A call graph is a static over-approximation only for what it can see, so every construct it cannot see widens the answer to the whole package. Ten adversarial cases from the audit failed before these rules (vxtest passed, `go test` failed) and pass after; they are in `bench/conformance/scenarios/vxtest/granular/`.
-
-| Case | Rule that closes it |
-|---|---|
-| Only an `Example`'s `// Output:` comment changes | A changed `Example` comment, directive, build constraint or cgo preamble widens the package |
-| Only a `//go:embed` pattern changes | Same rule |
-| A `//go:build` line that hid a failing test file is removed | Same rule |
-| A file rename reorders `init` functions | An added or removed file with an `init` or a package initializer widens the package |
-| A changed test writes package state an unreached test reads | A change that may write package or process state widens every package with a reached test |
-| A new method changes a type assertion that never calls it | A type assertion or type switch on an interface uses every method of the interface |
-| `TestMain` in the external test package | `TestMain` counts in both test packages |
-| The only implementer of an interface is an anonymous struct | An interface call reaches every method of that name |
-| A package pulls a function of another through `go:linkname` | A `go:linkname` anywhere in the binary's closure widens it when the closure changed |
-| A change no test reaches breaks `go test`'s vet | Packages that run no test are built with their tests and vetted, `go test -run '^()$'` |
-
-## Declared limits
-
-- A `.go` file read as data through a path built at run time, by a package with no recorded run.
-- A file read through a computed path during package initialization, before the test log starts.
-- A subprocess started with `os.StartProcess` or `syscall` instead of `os/exec`.
-- With `--granularity test`: reflection by name inside a third-party library, state another module keeps and the change writes through its API (`log.SetOutput`, `http.Handle`), a test that asserts on source line numbers.
-- Anything outside the repository: the toolchain, environment variables, the network, services, the clock. Selection compares commits, not machines, and the result cache assumes hermetic tests, as `go test`'s own cache does.
-
-## The safety net
-
-Run the full suite without caches on a schedule or after merge:
+Selection compares commits, not machines. Environment variables, network, clock and the toolchain are outside it. Run the whole suite without caches on `main` or nightly:
 
 ```sh
 vxtest --all -- -count=1
 ```
 
-`vxtest --all` alone is not a safety net: it still answers from the result cache. A failure a selected run missed is caught by this run, on the same commit.
+`vxtest --all` alone still answers from the result cache.
 
-See also [Selection](/docs/guide/test-runner/selection) and [Result cache](/docs/guide/test-runner/result-cache).
+## Limits
+
+- A `.go` file read as data through a path built at run time, by a package with no recorded run.
+- A file read through a computed path during package initialization.
+- A subprocess started with `os.StartProcess` or `syscall`.
+- With `--granularity test`: reflection by name in third-party libraries, state another module keeps, tests that assert on source line numbers.
+- `--ignore` and `--vet auto` skip safeguards by request.
+
+The audit, the conformance scenarios, and the measured results on etcd and prometheus are in the [benchmark results](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md) and [`test/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/test/DIVERGENCES.md).

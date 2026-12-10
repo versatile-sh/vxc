@@ -6,22 +6,20 @@ status: developer
 
 {/* i18n-meta:06ad32740437 */}
 
-{/* i18n-section:c4e060fab176 */}
+{/* i18n-section:6f650cfae620 */}
 
 ```sh
 vxbench compare -runs 20 -ok-exit 0,1 -dir corpus -a "vxlint -rules no-init,forbid-call,deny-import ." -b "golangci-lint run -c golangci-equal.yml ./..."
 ```
 
-A e B rodam alternadamente depois de `-warmup` pares descartados, para que a lenta deriva da máquina afete os dois lados. Para tempo de parede (wall time), tempo de CPU e pico de RSS, ele imprime a mediana e o mínimo de cada lado, a razão das medianas B/A com um intervalo de bootstrap de 95%, o p-valor bilateral do Mann-Whitney U e um veredito.
+A e B alternam depois de `-warmup` pares descartados. Para tempo de relógio, tempo de CPU e RSS de pico ele imprime a mediana e o mínimo de cada lado, a razão B/A com um intervalo bootstrap de 95%, o p-valor U de Mann-Whitney e um veredito. Um lado só é mais rápido quando p < 0,05 e o intervalo exclui 1 ([metodologia](/docs/learn/benchmark-methodology)).
 
 | Flag | Faz |
 |---|---|
-| `-runs`, `-warmup` | Execuções medidas por lado, com os pares descartados primeiro |
-| `-cpus`, `-memory` | Lista de CPUs e limite de memória por execução |
-| `-seed` | Semente do bootstrap, para que as mesmas execuções gerem o mesmo intervalo |
-| `-ok-exit` | Códigos de saída que contam como execução válida (padrão 0 e 1) |
-| `-reset-a`, `-reset-b` | Um comando executado, sem medição, antes de cada execução daquele lado, como uma limpeza de cache |
-| `-findings` | A contagem de achados compartilhada, registrada nas linhas do histórico |
-| `-out`, `-history` | Execuções brutas em TSV; linhas acrescentadas a um arquivo de histórico |
-
-O veredito diz que um lado é mais rápido somente quando p < 0,05 e o intervalo não inclui 1. As estatísticas e seus limites: [Metodologia de benchmark](/docs/learn/benchmark-methodology).
+| `-runs`, `-warmup` | Execuções medidas por lado; pares descartados |
+| `-cpus`, `-memory` | Lista de CPUs, limite de memória |
+| `-seed` | Semente do bootstrap |
+| `-ok-exit` | Códigos de saída válidos (0 e 1) |
+| `-reset-a`, `-reset-b` | Comando sem medição antes de cada execução daquele lado |
+| `-findings` | Contagem de achados compartilhada para as linhas do histórico |
+| `-out`, `-history` | Execuções brutas em TSV; arquivo de histórico |

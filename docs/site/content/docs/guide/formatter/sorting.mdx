@@ -4,25 +4,14 @@ description: "How vxfmt orders and groups imports: gofmt, gofumpt, goimports and
 status: available
 ---
 
-Each enabled formatter sorts imports its own way, and vxfmt applies them in order, so the last word belongs to the last formatter enabled.
+Each enabled formatter sorts imports its own way, in order. The last one enabled has the last word.
 
 | Formatter | What it does to imports |
 |---|---|
-| gofmt | Sorts each run of consecutive import lines, removes exact duplicates |
-| gofumpt | Moves standard library imports into their own group at the top when the block has several groups |
-| goimports | Adds missing imports and removes unused ones, then separates standard, third-party and `local-prefixes` imports with a blank line |
-| gci | Rewrites the import block into the configured sections, each sorted, separated by a blank line |
-
-## goimports without the go command
-
-goimports needs to know the real package name of an import and where to find a package that provides a missing name. The goimports command asks the go command; vxfmt reads `go.work`, `go.mod`, `vendor/modules.txt` and the module cache from disk:
-
-- the main modules come from `GOWORK` or the go.work above the current directory, else the go.mod above it;
-- with a `vendor` directory (and go 1.14 or later, unless `GOFLAGS` says `-mod=`), packages resolve in `vendor/`, as the go command decides;
-- otherwise the build list is the required modules of the main modules, found in the module cache or through `replace`;
-- a missing name is searched in the main modules, the build list or `vendor/`, and GOROOT, with a package index kept in the user cache directory for module cache and GOROOT directories, which never change.
-
-## gci sections
+| gofmt | Sorts runs of import lines, removes exact duplicates |
+| gofumpt | Moves standard library imports to their own top group |
+| goimports | Adds missing, removes unused, separates standard, third-party and `local-prefixes` |
+| gci | Rewrites the block into the configured sections |
 
 ```yaml
 settings:
@@ -30,4 +19,6 @@ settings:
     sections: [standard, default, prefix(github.com/acme), blank, dot, localmodule]
 ```
 
-`localmodule` is the module path of the `go.mod` in the current directory, or every module of the `go.work` there, as the gci command reads them.
+`localmodule` is the module path of the go.mod in the current directory, or every module of the go.work there.
+
+goimports resolves packages from `go.work`, `go.mod`, `vendor/` and the module cache, without the `go` command. Missing names are searched in the main modules, the build list or `vendor/`, and GOROOT.

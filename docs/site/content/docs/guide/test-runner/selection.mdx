@@ -4,52 +4,43 @@ description: "Which packages vxtest selects for a change, and why: one class per
 status: preview
 ---
 
-vxtest lists the files changed since the merge base of `--base` (default `origin/main`) and `HEAD`, or since `--since <rev>`, including staged, unstaged and untracked files. It loads the package graph with vxc's own loader, without `go list`, and selects every package that owns a changed file plus every package whose test binary imports one of those: through its own imports, its tests' imports, or its external `_test` package. When it is unsure, it selects more.
+vxtest lists the files changed since the merge base of `--base` (default `origin/main`) and `HEAD`, or since `--since <rev>`, including staged, unstaged and untracked files. It selects each package that owns a changed file and each package whose test binary imports one. When unsure, it selects more.
+
+```sh
+vxtest --dry-run --explain       # each package and the file that selected it
+vxtest --dry-run --format json   # the same as JSON
+```
 
 ## Rules
-
-Each changed file gets a class, shown by `--explain` and in the JSON output.
 
 | Changed file | Selects | Class |
 |---|---|---|
 | A `.go` file of a package, also one excluded by build constraints or deleted | That package and its dependents | `go`, `build-constraint` |
 | A `_test.go` file | That package only | `test` |
 | An embedded file, a file under `testdata/` or `_dir/`, any other file in a package directory | The owning package and its dependents | `embed`, `testdata`, `data` |
-| A C, C++, assembly or header file | Its package, every cgo package, and their dependents | `cgo` |
-| A package that a `main` package imports | Also every test package that runs a subprocess, directly or through a helper package, because a test that builds and runs a binary does not import it | `exec` |
-| A `go.mod` whose diff only changes `require` versions | The packages of the bumped modules and their dependents | `require` |
+| C, C++, assembly or header | Its package, every cgo package, dependents | `cgo` |
+| Package imported by a `main` | Also tests that run a subprocess | `exec` |
+| `go.mod` diff of only `require` versions | Packages of the bumped modules, dependents | `require` |
 | Any other `go.mod`, `go.sum`, `go.work`, `go.work.sum` change, `vendor/` | Every package | `module` |
-| A `.go` file in a directory with no package | Every package | `orphan-go` |
-| A file a test opens by a literal path, names in a godog-style `Paths` list, or opened or stat'ed in its last recorded run | That test package | `test-input` |
-| Any file that is not a `.go` file, wherever it is | Also every package with tests and no complete record of what its last run read: no run with the result cache yet, a run with other flags, or a test binary that can start a process or load a plugin and did so in its last run | `unrecorded` |
-| A deleted file under a package that embeds files | That package too | `embed` |
+| `.go` file in no package | Every package | `orphan-go` |
+| File a test opens by literal path, or opened in its last recorded run | That test package | `test-input` |
+| Any file that is not a `.go` file, wherever it is | Also every package with tests and no complete record of what its last run read: none yet, other flags, or a binary that can start a process or load a plugin and did | `unrecorded` |
 | Any other file outside every package: CI, config, docs, scripts | Only the tests above by default; `--outside all` runs every package | `outside` |
-| A file that `--ignore` matches | Nothing | `ignored` |
-| No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning | — |
+| File matched by `--ignore` (`docs/**`; repeatable) | Nothing | `ignored` |
+| No git, an unknown `--since`, no merge base (a shallow clone), a module that fails to load | Every package, with a warning | none |
 
-`--ignore 'docs/**'` drops a path from the change everywhere; it is repeatable and relative to the repository root. `-tags` after `--` also applies to the package graph.
+`-tags` after `--` also applies to the package graph. Godog `.feature` files named in a `Paths` list select the reading package.
 
-## Gherkin feature files
+## JSON fields
 
-A `.feature` file named in a godog-style `Paths: []string{...}` list selects the test package that reads it, wherever the file is. Scenarios that run as subtests get their own times in [`vxtest stats`](/docs/guide/test-runner/stats).
+`base`, `rev`, `warning` (why it fell back to every package), `cost` (recorded time of selected and all), and `result`: `all`, `why`, `selected` (package, `trigger`), `exec`, `total`, `files`. With `--granularity test`, `result.granular`: `whole`, `tests`, `build`, `changed_decls`, `skipped`.
 
-## Read the selection
+## Test granularity
 
-```sh
-vxtest --dry-run --explain         # each package and the file that selected it
-vxtest --dry-run --format json     # the same as JSON, every changed file with its class
-```
+`--granularity test` narrows a selected package to the tests whose call graph reaches a changed declaration, and runs them with an anchored `-run`. The default, `package`, runs every test of a selected package.
 
-The JSON object holds `base`, `rev`, `warning` (why vxtest fell back to every package, when it did), `cost` (the recorded run time of the selected packages and of all, with how many have a record) and `result`: `all` (every package selected), `why` (the files that forced it), `selected` (each package with its `trigger` file and class), `exec` (the packages selected because a test runs a process built from a changed `main` closure), `total`, and `files` (every changed file with its class). With `--granularity test` it also holds `granular`: `whole` (the packages that run every test, with the reason), `tests` (the tests to run in the others), `build` (the packages only compiled), `changed_decls` and, when narrowing was not applied, `skipped`.
+vxtest hashes each top-level declaration of changed files at base and head, type-checks the repository and builds a call graph. A test runs when it reaches a changed declaration, or when an initializer or `TestMain` of its binary does. A package whose tests all miss is only built with its tests and vetted (`go test -run '^()$'`), so a break still fails.
 
-## Why it selects more than it needs
+Anything it cannot see through widens to the whole package: `init`, `unsafe`, `go:linkname`, cgo, `go:embed`, generated code, dot and blank imports, state writes, and changed directives or `Example` comments. `-run`, `-skip`, `-bench`, `-fuzz` and `-list` keep the package selection.
 
-Whether a test's outcome depends on a change is undecidable in general (Rice's theorem), so a selector either runs too much or can miss a failure. vxtest runs too much: the import graph covers every code path a test binary links, and files read at run time are covered by the literal-path rule, the reads recorded by the test log of the last run with the same source key (`-test.testlogfile`, the mechanism of `go test`'s own cache), and, for packages with no such record, by selecting them on any non-Go change. The full argument, every decision that skips work and the end-to-end proof are in [Safety](/docs/guide/test-runner/safety).
-
-## Known limits
-
-- A `.go` file read as data at run time, through a path built at run time, by a package with no recorded run: its change selects only the importers of its package.
-- A file read during package initialization through a path built at run time, before the test log starts.
-- What a test depends on outside the repository: the toolchain, environment variables, the network, the clock, other services. Selection compares commits, not machines.
-
-Run the full suite without caches periodically, for example nightly or before a release, as the safety net: `vxtest --all -- -count=1` (`--all` alone still answers from the result cache).
+Limits and the full run: [Safety](/docs/guide/test-runner/safety).

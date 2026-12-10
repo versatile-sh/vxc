@@ -6,51 +6,15 @@ status: preview
 
 {/* i18n-meta:7f3b47e49ed1 */}
 
-{/* i18n-section:4599951111ed */}
+{/* i18n-section:39a849bd0fcb */}
 
-O vxtest roda `go test` nos pacotes que uma mudança pode afetar, e em nenhum outro. As flags depois de `--` vão para o `go test` sem mudança, a saída padrão continua sendo o que o `go test` imprime, e o código de saída é o do `go test`.
+O vxtest está em preview. Ele roda `go test` nos pacotes que uma mudança pode afetar, e em nenhum outro. As flags depois de `--` vão para o `go test`; a saída e o status de saída são os do `go test`.
 
 ```sh
-vxtest                          # go test on the packages the change since origin/main can affect
-vxtest --dry-run --explain      # the selection and the reason for each package, nothing run
-vxtest --all ./...              # no selection
+go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
+vxtest                      # packages changed since origin/main
+vxtest --dry-run --explain  # the selection and why, nothing run
+vxtest --all ./...          # no selection
 ```
 
-{/* i18n-section:1844279af25a */}
-
-## O que ele faz
-
-| Recurso | Página |
-|---|---|
-| Seleção a partir do diff do git, com um motivo por pacote | [Seleção](/docs/guide/test-runner/selection) |
-| Um cache de resultados por conteúdo, compartilhável entre máquinas, e um cache remoto para as saídas de build do Go | [Cache de resultados](/docs/guide/test-runner/result-cache) |
-| Núcleos, threads, afinidade de CPU, um orçamento de memória e prioridade para a execução inteira | [Controles de recursos](/docs/guide/test-runner/resources) |
-| Shards de CI balanceados pelo tempo de execução registrado | [Sharding](/docs/guide/test-runner/sharding) |
-| Um resumo de fases depois de cada execução, um arquivo de trace, estatísticas por teste e candidatos a teste instável | [Estatísticas e fases](/docs/guide/test-runner/stats) |
-
-{/* i18n-section:eaf2bc07a5e7 */}
-
-## Granularidade por teste
-
-`--granularity test` reduz um pacote selecionado aos testes que alcançam uma declaração alterada e os executa com um `-run` ancorado. O padrão, `package`, executa todos os testes do pacote selecionado, como o `go test`.
-
-1. O vxtest calcula o hash de cada declaração de topo (função, método, tipo, variável, constante) dos arquivos alterados na base e no head, ignorando comentários e layout. O conjunto alterado são as declarações cujo hash difere, mais as removidas.
-2. Ele faz a checagem de tipos do repositório (e das assinaturas de tudo que ele importa) e monta um grafo de chamadas a partir do que o código nomeia: chamadas, valores de função, valores de método, tipos, campos. Uma chamada por interface alcança todo método de um tipo que a implementa, inclusive os promovidos; um método de um tipo que implementa uma interface declarada por uma biblioteca (`fmt.Stringer`, `sort.Interface`, `error`) é alcançável por toda função que chama essa biblioteca.
-3. Um teste roda quando alcança uma declaração alterada, ou quando um inicializador de pacote ou o `TestMain` do seu binário a alcança. Um subteste roda com o teste de nível superior.
-4. Um pacote cujos testes não alcançam a mudança não é compilado, ligado nem verificado pelo vet. Quando as declarações dele mudaram, ou uma assinatura, tipo, variável ou constante mudou num pacote que ele importa, ele é compilado com seus testes e passa pelo vet (`go test -run '^()$'`), para que uma quebra ou um achado do vet ainda falhe a execução.
-
-Tudo que o vxtest não enxerga volta a rodar todos os testes do pacote e dos dependentes: um `init`, um inicializador de variável de pacote que chama função, um `TestMain` alterado, `unsafe`, `go:linkname`, cgo, `go:embed`, código gerado, um import com ponto, um import em branco, um arquivo que não faz parse, uma diretiva, restrição de build, preâmbulo cgo ou comentário de saída de `Example` alterado, um arquivo adicionado ou removido que tem `init`, um `go:linkname` em qualquer ponto do fecho do binário, e uma mudança que pode escrever estado do pacote ou do processo (uma variável de pacote, o endereço dela, uma chamada de método sobre ela, `os.Setenv`, `os.Chdir`, escrita de arquivos) que um teste não alcançado pela mudança poderia ler. Uma asserção de tipo ou type switch sobre uma interface conta como uso de todo método dessa interface, e uma chamada por interface alcança todo método com esse nome. Um arquivo alterado que não é Go (embutido, testdata, restrições de build, `go.mod`) mantém a seleção por pacote, assim como qualquer um de `-run`, `-skip`, `-bench`, `-fuzz` ou `-list`, e também um erro de tipo num pacote do repositório. Um teste que executa um binário construído a partir da mudança (uma função que inicia um processo) roda sempre que a mudança está no fecho de um `main`.
-
-Limites conhecidos: um método chamado por um nome escolhido em tempo de execução por uma biblioteca que embrulha `reflect` ou `text/template` (exceto `Execute` e `ExecuteTemplate` dos templates padrão, e as chamadas a `reflect` no código do próprio repositório); estado de outro módulo que a mudança escreve pela API dele (`log.SetOutput`, `http.Handle`); um teste que confere números de linha do código. A auditoria e seus dez casos reproduzíveis estão em [Segurança](/docs/guide/test-runner/safety). Mantenha a execução completa periódica.
-
-{/* i18n-section:550294eae940 */}
-
-## Mantenha uma execução completa
-
-A seleção lê código e arquivos, não o ambiente. Um teste que depende de uma variável de ambiente, da rede, do relógio, ou de outro GOOS ou conjunto de tags pode falhar sem nenhuma mudança que o vxtest veja. Toda empresa que seleciona testes em produção também roda a suíte inteira de forma agendada ou depois do merge. Faça o mesmo: por exemplo `vxtest --all -- -count=1` toda noite ou no `main` (`-count=1` impede o cache de resultados de responder).
-
-{/* i18n-section:06048baca9f4 */}
-
-## Prova
-
-No etcd e no prometheus, todo pacote que falhou numa execução completa de `go test` depois de uma falha injetada num arquivo de biblioteca (10 falhas, até 59 pacotes falhando) foi selecionado. Uma mudança no binário do servidor do etcd seleciona os testes ponta a ponta que o executam. A repetição de 13 commits gravados também passa, mas cada uma dessas execuções completas tinha um pacote falhando, o mesmo em todos os commits do repositório, então mostra pouco. Nos últimos 200 commits do etcd e do prometheus, o padrão roda todos os pacotes em 22 e 5 commits e seleciona em média 22% e 14% dos pacotes. Em três commits reais do etcd, o vxtest deu o mesmo resultado que o `go test` na suíte inteira para cada teste que rodou e para cada pacote que pulou (9.216 resultados de teste comparados, 0 divergências).
+[Início rápido](/docs/guide/test-runner/quickstart) · [Seleção](/docs/guide/test-runner/selection) · [Cache de resultados](/docs/guide/test-runner/result-cache) · [Recursos](/docs/guide/test-runner/resources) · [Sharding](/docs/guide/test-runner/sharding) · [Estatísticas](/docs/guide/test-runner/stats) · [CI](/docs/guide/test-runner/ci) · [Segurança](/docs/guide/test-runner/safety) · [CLI](/docs/guide/test-runner/cli)

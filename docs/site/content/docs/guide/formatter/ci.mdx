@@ -4,13 +4,11 @@ description: "Fail a CI run on unformatted Go files with vxfmt -check, and keep 
 status: available
 ---
 
-## The check
-
 ```sh
 vxfmt -check .
 ```
 
-lists every file that is not formatted and exits 1 when there is one; a file that does not parse exits 2. `-d` prints the diff instead, with the same exit status.
+Lists unformatted files and exits 1. A file that does not parse exits 2. `-d` prints the diff instead.
 
 ## GitHub Actions
 
@@ -33,19 +31,18 @@ jobs:
       - run: vxfmt -check .
 ```
 
-Pin the actions by commit and vxc by tag in your own workflow. The release archives carry `vxfmt` too ([Getting started](/docs/guide/getting-started#from-a-release-archive)); `vxc fmt -check .` is the same check from the `vxc` binary that the vxc action installs.
+Release archives carry `vxfmt` too ([Getting started](/docs/guide/getting-started#from-a-release-archive)); `vxc fmt -check .` is the same check.
 
-## The cache
+## Cache
 
-vxfmt keeps, under the user cache directory (`~/.cache/vxc/fmt` on Linux, or `$VXFMT_CACHE`, or `-cache-dir`), the files it found formatted, keyed by its version, the pinned formatter versions, the Go release, the config and the module context. A file whose size, modification time and change time match is skipped without being read; one whose content matches is skipped without being parsed. On CI a fresh checkout changes modification times, so the content check does the work. `-no-cache` turns it off, and `-stats` prints how many files came from the cache, passed the single pass, were reformatted and changed, so a CI log shows whether the cache restored.
+| Item | Value |
+|---|---|
+| Location | `~/.cache/vxc/fmt`, `$VXFMT_CACHE` or `-cache-dir` |
+| Off | `-no-cache` |
 
-## Only the lines you changed
-
-`-lines start:end` keeps the changes that touch those lines of one file, for a hook or a bot that formats a diff. It formats the file whole and drops the other changes.
+`-stats` prints how many files came from the cache.
 
 ## Pre-commit
-
-A file named on the command line is always formatted, so a hook can pass the staged files:
 
 ```sh
 git diff --cached --name-only --diff-filter=ACM -- '*.go' | xargs -r vxfmt -check

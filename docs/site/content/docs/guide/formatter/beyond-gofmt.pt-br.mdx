@@ -6,35 +6,19 @@ status: available
 
 {/* i18n-meta:4276bd066e75 */}
 
-{/* i18n-section:2f4178a05195 */}
+{/* i18n-section:af3c3e0c0609 */}
 
-O vxfmt não tem estilo próprio. Tudo o que ele faz em um arquivo é o que uma de cinco ferramentas de referência faz, em uma versão fixada, e sua saída é idêntica byte a byte à delas. O que ele acrescenta é a forma como o trabalho é feito.
+O vxfmt não tem estilo próprio. Toda mudança que ele faz é uma que uma ferramenta de referência faz, numa versão fixada. Ele acrescenta como o trabalho é feito.
 
 | | Os cinco comandos | golangci-lint fmt | vxfmt |
 |---|---|---|---|
-| Parse por arquivo | um por ferramenta, goimports duas vezes | um por formatador, goimports duas vezes | um quando o arquivo já está formatado |
-| Paralelo | gofmt, gofumpt, gci | não | sim, um worker por núcleo |
-| Subprocessos `go` | goimports: `go env` e `go list` por processo | goimports: `go env` por arquivo | nenhum |
-| Cache de arquivos formatados | não | não | sim, por stat e hash do conteúdo |
-| Ordem dos formatadores | a sua | gofmt, gofumpt, goimports, gci, golines | gofmt, gofumpt, goimports, gci, golines |
+| Análises por arquivo | uma por ferramenta | uma por formatador | uma quando já formatado |
+| Paralelo | alguns | não | um worker por núcleo |
+| Subprocessos `go` | goimports | goimports | nenhum |
+| Cache de arquivos formatados | não | não | stat e hash do conteúdo |
 
-{/* i18n-section:e7d5c876dca2 */}
+Um arquivo é analisado uma vez. O vxfmt confere que goimports e gci não mudariam nada, aplica as regras do gofumpt (ou `-s`) e imprime uma vez. Se a impressão é igual à entrada, o arquivo está pronto; senão ele passa por cada formatador em sequência. Um teste de fuzz confere a passada única contra a cadeia.
 
-## A passada única
+Com só o gofmt, ou só o gofumpt, habilitado, o vxfmt comprova um arquivo formatado com o próprio parser e printer antes de o `go/printer` rodar. `-token-check=false` desliga isso.
 
-Um arquivo passa por parse uma vez. Nessa árvore o vxfmt confere que o goimports não adicionaria, removeria nem reordenaria nada e que o bloco de imports do gci já está no lugar, aplica as regras do gofumpt (ou o `-s` do gofmt) e imprime uma vez. Quando o que foi impresso é igual à entrada, o arquivo está pronto. Qualquer outro arquivo passa por cada formatador em sequência, como fazem os comandos. A passada única só diz "sem mudanças"; um teste de fuzz a compara com a cadeia simples.
-
-{/* i18n-section:960bb8b84a6e */}
-
-## A checagem de tokens
-
-Com apenas gofmt, ou apenas gofumpt, habilitado, um arquivo já formatado é comprovado com o parser e o printer do próprio projeto antes de o pipeline do `go/printer` rodar. A saída é a mesma e o trabalho é menor. `-token-check=false` desliga a checagem para comparar ou para descartá-la.
-
-{/* i18n-section:5622e92d10b9 */}
-
-## Prova de compatibilidade
-
-- O testdata do próprio gofmt, os scripts de teste do gofumpt e as tabelas de teste do gci e do goimports rodam pelo vxfmt.
-- Todo arquivo de cobra, etcd, prometheus, hugo e kubernetes, como estão e com ruído de formatação adicionado, formatado por cada ferramenta de referência e pelo vxfmt, por formatador e para a cadeia: nenhum arquivo difere.
-
-O [relatório de benchmarks](/docs/guide/benchmarks) traz os números de velocidade e de hardware, medidos contra cada ferramenta nos mesmos arquivos com os mesmos formatadores.
+Velocidade e prova de compatibilidade: [Formatadores](/docs/guide/formatter/formatters) e o [relatório de benchmarks](/docs/guide/benchmarks).

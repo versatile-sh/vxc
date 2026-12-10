@@ -6,17 +6,15 @@ status: available
 
 {/* i18n-meta:4643139534f4 */}
 
-{/* i18n-section:3da8f0f5d0ff */}
-
-## A verificação
+{/* i18n-section:7a5375ac883f */}
 
 ```sh
 vxfmt -check .
 ```
 
-lista todo arquivo que não está formatado e sai com 1 quando há algum; um arquivo que não faz parse sai com 2. `-d` imprime o diff no lugar, com o mesmo código de saída.
+Lista os arquivos não formatados e sai com 1. Um arquivo que não compila sai com 2. `-d` imprime o diff em vez disso.
 
-{/* i18n-section:a3dc176f750b */}
+{/* i18n-section:e4e29e955c9a */}
 
 ## GitHub Actions
 
@@ -39,25 +37,22 @@ jobs:
       - run: vxfmt -check .
 ```
 
-No seu próprio workflow, fixe as actions por commit e o vxc por tag. Os arquivos de versão também trazem o `vxfmt` ([Primeiros passos](/docs/guide/getting-started)); `vxc fmt -check .` é a mesma verificação pelo binário `vxc` que a action do vxc instala.
+Os arquivos de release também trazem o `vxfmt` ([Primeiros passos](/docs/guide/getting-started)); `vxc fmt -check .` é a mesma verificação.
 
-{/* i18n-section:6846c01f9abf */}
+{/* i18n-section:234fa223857f */}
 
-## O cache
+## Cache
 
-O vxfmt guarda, no diretório de cache do usuário (`~/.cache/vxc/fmt` no Linux, ou `$VXFMT_CACHE`, ou `-cache-dir`), os arquivos que encontrou formatados, indexados por sua versão, pelas versões fixas dos formatadores, pela versão do Go, pela configuração e pelo contexto do módulo. Um arquivo cujo tamanho, data de modificação e data de alteração (`ctime`) coincidem é ignorado sem ser lido; um cujo conteúdo coincide é ignorado sem ser analisado. No CI, um checkout novo altera as datas de modificação, então quem faz o trabalho é a verificação do conteúdo. `-no-cache` desliga o cache, e `-stats` imprime quantos arquivos vieram do cache, passaram pela passada única, foram reformatados e mudaram, de modo que o log do CI mostra se o cache foi restaurado.
+| Item | Valor |
+|---|---|
+| Local | `~/.cache/vxc/fmt`, `$VXFMT_CACHE` ou `-cache-dir` |
+| Desligar | `-no-cache` |
 
-{/* i18n-section:f7062a803516 */}
+`-stats` imprime quantos arquivos vieram do cache.
 
-## Só as linhas que você mudou
-
-`-lines start:end` mantém as mudanças que tocam essas linhas de um arquivo, para um hook ou um bot que formata um diff. Ele formata o arquivo inteiro e descarta as outras mudanças.
-
-{/* i18n-section:6b8a7a085b3c */}
+{/* i18n-section:f7bc8c6aad51 */}
 
 ## Pre-commit
-
-Um arquivo informado na linha de comando é sempre formatado, então um hook pode passar os arquivos em stage:
 
 ```sh
 git diff --cached --name-only --diff-filter=ACM -- '*.go' | xargs -r vxfmt -check

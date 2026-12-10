@@ -4,14 +4,12 @@ description: "Run vxtest in CI: full history for the merge base, a cached cost b
 status: preview
 ---
 
-## What CI needs
+CI needs four things:
 
-- **History.** The selection needs the merge base of the base branch and `HEAD`. A shallow clone has none, so vxtest runs every package with a warning. Fetch the history (`fetch-depth: 0`) or at least the base branch.
-- **The cache folder.** The result cache and the cost book live in `vxc/test` under the user cache directory (`--cache dir` or `VXTEST_CACHE` moves it). Restore it between runs, or share it with [`--remote`](/docs/guide/test-runner/result-cache#remote-cache).
-- **A full run.** Run `vxtest --all` on `main` or on a schedule: selection does not see the environment.
-- **Records from `main`.** The `vxtest --all` run on `main` also writes, per package, the files its tests read. A pull request that changes a non-Go file (docs, CI, scripts) then selects only the packages that read it; a package with no record of its own may read anything and is selected. Share the cache between `main` and pull requests (restore it, or `--remote`) and pass the same test flags on both: records are keyed by the code and the flags. On etcd's last 20 commits, the share of packages selected fell from 0.47 (mean; median 0.55) with no records to 0.21 (median 0.15) with the parent's records.
-
-## GitHub Actions
+- **History.** A shallow clone has no merge base, so vxtest runs every package with a warning. Use `fetch-depth: 0`.
+- **The cache folder.** Restore `vxc/test` under the user cache directory between runs, or use [`--remote`](/docs/guide/test-runner/result-cache#remote-cache).
+- **A full run.** `vxtest --all` on `main` or a schedule.
+- **Same flags on `main` and pull requests.** The `main` run records the files each package reads, so a non-Go change selects only its readers.
 
 ```yaml title=".github/workflows/test.yml"
 on:
@@ -42,13 +40,7 @@ jobs:
         run: vxtest --all ./... -- -race
 ```
 
-## Other CI
-
-The same three steps apply anywhere: a checkout with history, the cache folder restored, `vxtest --base origin/<target>` on a change and `vxtest --all` on the main branch. Split a long run with [`--shard`](/docs/guide/test-runner/sharding).
-
-## Readable output
-
-The selection summary and the phase line go to standard error, so standard output stays what `go test` prints and `-json` passes through:
+Split a long run with [`--shard`](/docs/guide/test-runner/sharding). The summary goes to standard error, so `-json` passes through:
 
 ```sh
 gotestsum --raw-command -- vxtest -- -json

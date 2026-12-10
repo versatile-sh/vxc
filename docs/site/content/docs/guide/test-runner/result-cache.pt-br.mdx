@@ -6,28 +6,18 @@ status: preview
 
 {/* i18n-meta:6e0020b7548c */}
 
-{/* i18n-section:3dc406d879f1 */}
+{/* i18n-section:90848f738ca3 */}
 
-## O cache de resultados
+O vxtest guarda resultados que passaram em `vxc/test` sob o diretório de cache do usuário (`--cache dir` ou `VXTEST_CACHE` o move; `--no-cache` roda o `go test` puro).
 
-O vxtest guarda os resultados aprovados em `vxc/test` dentro da pasta de cache do usuário. `--cache dir` ou `VXTEST_CACHE` muda o lugar; `--no-cache` roda o `go test` puro.
+Um resultado é reaproveitado quando a chave do binário, as flags de teste e o conteúdo de todo arquivo e variável que a última execução leu não mudaram. A chave cobre o toolchain, a plataforma, as flags, as versões de módulo linkadas, cada `go.mod` e `go.work`, e os bytes dos arquivos de cada pacote linkado. Um acerto não custa compilação, link nem execução. Diferente do cache do próprio Go, que compara datas de modificação, um checkout novo acerta.
 
-Ele identifica cada binário de teste pelo que entra nele, sem compilá-lo: o toolchain, a plataforma e as flags, as versões de módulo que ele linka e os bytes de cada arquivo nas pastas dos outros pacotes dele. Um binário que linka um pacote cgo fora da biblioteca padrão é compilado primeiro e identificado pelos bytes. Um resultado é reaproveitado quando essa chave, as flags de teste e o conteúdo de cada arquivo e variável de ambiente que a última execução leu (`-test.testlogfile`) não mudaram, então um acerto não custa compilação, link nem execução.
-
-Um binário que o vxtest precisou linkar fica guardado em `bin`, na mesma pasta, por essa chave, então uma execução seguinte que não acerta o resultado o reaproveita sem linkar. Até quatro versões ficam guardadas por pacote, então um revert, uma troca de branch, um bisect ou ligar e desligar `-race` encontra o binário anterior; passando de quatro sai o usado há mais tempo, e enquanto os binários guardados passam de 4 GiB saem os usados há mais tempo, menos o mais recente de cada pacote, então o limite é flexível: um armazenamento de muitos pacotes grandes pode ficar acima dele.
-
-O cache de testes do próprio Go compara datas de modificação, então um checkout novo no CI não acerta. Este compara conteúdo, então um checkout novo no mesmo caminho com o mesmo toolchain acerta, e a pasta pode ser compartilhada entre máquinas.
-
-- Falhas nunca são guardadas.
-- A chave também cobre o `go.mod` de cada módulo e o `go.work`: uma linha `go` ou `godebug` muda o que o mesmo código significa.
-- Um arquivo que o teste só consulta com stat conta pelo tamanho; um arquivo que um arquivo de teste nomeia por caminho literal conta mesmo quando lido antes de o log de teste começar.
-- Um pacote cujo binário de teste pode iniciar um processo ou carregar um plugin sempre roda depois da primeira execução que iniciou um processo filho: o que outro processo lê não aparece no log de teste. Um binário que só importa `os/exec`, ou cuja última execução (Linux) não iniciou nenhum processo filho, entra no cache como qualquer outro.
-
-Por que cada regra mantém o cache seguro, e seus limites: [Segurança](/docs/guide/test-runner/safety).
-- Variáveis locais da máquina (`HOME`, `PATH`, `TMPDIR`, os caminhos de cache do Go) não contam.
+- Falhas nunca são guardadas. `HOME`, `PATH`, `TMPDIR` e os caminhos de cache do Go não contam.
+- Um pacote cujo binário de teste pode iniciar um processo ou carregar um plugin sempre roda depois de uma execução que iniciou um processo filho.
 - Uma flag fora de `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags`, `-race` e `-vet` roda o `go test` puro.
+- Binários linkados ficam em `bin`: quatro versões por pacote, limite flexível de 4 GiB.
 
-{/* i18n-section:59edfd3de211 */}
+{/* i18n-section:26d7e582bd73 */}
 
 ## Cache remoto
 
@@ -36,14 +26,10 @@ vxtest --remote https://cache.example.com/vxtest
 vxtest --remote s3://bucket/prefix
 ```
 
-`--remote URL` (ou `VXTEST_REMOTE`) compartilha o cache de build e os resultados de teste entre máquinas. O vxtest roda cada comando go com `GOCACHEPROG` apontando para `vxtest cacheprog`, um servidor do protocolo de cache do Go que guarda as saídas ao lado da pasta do cache de resultados e lê e grava no remoto, e põe o cache de resultados sobre o mesmo remoto. Um runner de CI novo, com `GOCACHE` vazio, reaproveita os pacotes e os resultados de teste que outro runner produziu.
+`--remote URL` (ou `VXTEST_REMOTE`) compartilha saídas de build e resultados de teste entre máquinas, por meio de `GOCACHEPROG` apontando para `vxtest cacheprog`. O remoto é um servidor `http(s)` como `vxlint cache-server -dir`, ou um bucket S3 (variáveis `AWS_*`). Um remoto inalcançável custa uma falha por execução, nunca a execução. `vxtest cacheprog [-dir d] [-remote url]` também funciona como `GOCACHEPROG` para `go` comum.
 
-O remoto é um servidor `http(s)` como `vxlint cache-server -dir`, ou um `s3://bucket/prefix` (AWS Signature Version 4, variáveis `AWS_*`): os mesmos armazenamentos de `vxlint -remote-cache`. Um remoto inacessível custa uma falha por execução, nunca a execução.
-
-`vxtest cacheprog [-dir d] [-remote url]` também pode ser usado como `GOCACHEPROG` em comandos go comuns.
-
-{/* i18n-section:07019ec751fd */}
+{/* i18n-section:6516a191876f */}
 
 ## Livro de custos
 
-Cada binário de teste que o vxtest roda tem o tempo e o pico de memória registrados na pasta de cache, por repositório. O resumo então dá a fatia selecionada do tempo de teste registrado, não só dos pacotes (`cost` em `--dry-run --format json`), as execuções começam pelas mais longas, [`--memory`](/docs/guide/test-runner/resources) agenda pelos picos registrados e [`--shard`](/docs/guide/test-runner/sharding) balanceia pelos tempos registrados.
+O vxtest registra o tempo e o pico de memória de cada binário de teste, por repositório. As execuções começam pela mais longa, [`--memory`](/docs/guide/test-runner/resources) escalona pelos picos, [`--shard`](/docs/guide/test-runner/sharding) balanceia pelos tempos, e o resumo informa a fatia selecionada do tempo registrado.

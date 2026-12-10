@@ -6,31 +6,33 @@ status: available
 
 {/* i18n-meta:1fe27007c938 */}
 
-{/* i18n-section:77276e0dc74e */}
+{/* i18n-section:111070c626ab */}
+
+As chaves ficam no `.vxfmt.yml` ou sob `fmt:` no `vxc.yml`, e coincidem com as chaves `formatters:` do golangci-lint v2, exceto `settings.gofumpt.lang-version` (o `run.go` dele) e as chaves marcadas "só do vxfmt".
 
 | Chave | Tipo | Padrão | Significado |
 |---|---|---|---|
-| `enable` | lista de `gofmt`, `gofumpt`, `goimports`, `gci`, `golines` | `[gofmt]` sem arquivo | Os formatadores que rodam, sempre na ordem gofmt, gofumpt, goimports, gci, golines |
-| `settings.gofmt.simplify` | bool | `true` | gofmt `-s` |
-| `settings.gofmt.token-check` | bool | `true` | Com apenas o gofmt, ou apenas o gofumpt (depois do gofmt sem regras de reescrita), ligado, prova que um arquivo já está formatado com o vxc_parser e o vxc_printer em vez de imprimi-lo com o go/printer: mesma saída, menos instruções. `false` (ou `-token-check=false`) sempre segue pelo go/printer |
-| `settings.gofmt.rewrite-rules` | lista de `{pattern, replacement}` | nenhuma | Regras `-r` do gofmt, aplicadas em ordem |
-| `settings.gofumpt.module-path` | string | o go.mod de cada arquivo | gofumpt `-modpath` |
-| `settings.gofumpt.lang-version` | string como `go1.22` | a diretiva `go` do go.mod de cada arquivo, `go1.16` sem ela | gofumpt `-lang` |
-| `settings.gofumpt.ignore-go-mod` | bool | `false` | Passa `module-path` como foi dado e, com `lang-version` vazio, toma a versão do go.mod do diretório de execução, como o golangci-lint faz; o `vxfmt migrate` a define |
-| `settings.gofumpt.extra-rules` | bool | `false` | Todas as regras extras do gofumpt |
-| `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | bool | `false` | Uma regra extra cada |
-| `settings.gofumpt.fixed-point` | bool | `false` | `false` imprime a primeira passada do gofumpt, como o comando gofumpt faz. `true` (ou `-gofumpt-fixed-point`, `VXFMT_GOFUMPT_FIXED_POINT=true`) roda o gofumpt de novo até a saída ficar estável, então uma segunda execução do vxfmt nunca muda um arquivo; custa uma segunda passada em cada arquivo alterado |
-| `settings.goimports.local-prefixes` | lista de strings | nenhuma | goimports `-local`: caminhos de import que ficam depois dos de terceiros |
-| `settings.gci.sections` | lista | `[standard, default]` | Seções do gci: `standard`, `default`, `prefix(a,b)`, `blank`, `dot`, `alias`, `localmodule` |
+| `enable` | lista | `[gofmt]` | Formatadores: `gofmt`, `gofumpt`, `goimports`, `gci`, `golines`; sempre rodam nessa ordem |
+| `settings.gofmt.simplify` | bool | `true` | `-s` |
+| `settings.gofmt.rewrite-rules` | lista de `{pattern, replacement}` | nenhuma | Regras `-r` |
+| `settings.gofmt.token-check` | bool | `true` | Só do vxfmt. Comprova um arquivo formatado sem o `go/printer` |
+| `settings.gofumpt.module-path` | string | go.mod do arquivo | `-modpath` |
+| `settings.gofumpt.lang-version` | string | `go` do go.mod do arquivo, senão `go1.16` | `-lang` |
+| `settings.gofumpt.ignore-go-mod` | bool | `false` | Só do vxfmt. Comporta-se como o golangci-lint: `module-path` como dado, `lang-version` do go.mod do diretório da execução (`go1.17` sem um). O `migrate` o define |
+| `settings.gofumpt.extra-rules` | bool | `false` | Todas as regras extras |
+| `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | bool | `false` | Só do vxfmt. Uma regra extra cada |
+| `settings.gofumpt.fixed-point` | bool | `false` | Só do vxfmt. Repete até estabilizar, então uma segunda execução nunca muda um arquivo |
+| `settings.goimports.local-prefixes` | lista | nenhuma | `-local` |
+| `settings.gci.sections` | lista | `[standard, default]` | `standard`, `default`, `prefix(a,b)`, `blank`, `dot`, `alias`, `localmodule` |
 | `settings.gci.custom-order` | bool | `false` | Mantém as seções na ordem escrita |
-| `settings.gci.no-lex-order` | bool | `false` | Não ordena as seções personalizadas pelo nome |
-| `settings.gci.no-inline-comments`, `no-prefix-comments` | bool | `false` | Descarta os comentários na linha e acima de um import |
-| `settings.gci.golangci-standard` | bool | `false` | Compara `standard` com a tabela de pacotes padrão do golangci-lint 2.15.0 em vez da do toolchain; o `vxfmt migrate` a define |
-| `settings.golines.max-len` | inteiro | `100` | Linha mais longa |
-| `settings.golines.tab-len` | inteiro | `4` | Largura de um tab ao medir uma linha |
+| `settings.gci.no-lex-order` | bool | `false` | Não ordena as seções personalizadas |
+| `settings.gci.no-inline-comments`, `no-prefix-comments` | bool | `false` | Descarta comentários na linha do import, ou acima dele |
+| `settings.gci.golangci-standard` | bool | `false` | Só do vxfmt. Usa a tabela de pacotes padrão do golangci-lint 2.15.0. O `migrate` o define |
+| `settings.golines.max-len` | int | `100` | Linha mais longa |
+| `settings.golines.tab-len` | int | `4` | Largura do tab |
 | `settings.golines.shorten-comments` | bool | `false` | Quebra comentários longos |
-| `settings.golines.reformat-tags` | bool | `true` | Alinha as tags de struct |
-| `settings.golines.chain-split-dots` | bool | `true` | Quebra encadeamentos de métodos nos pontos |
-| `exclusions.generated` | `lax`, `strict` ou `disable` | `lax` | Deixa os arquivos gerados em paz: `lax` casa os marcadores do golangci-lint nos comentários antes da cláusula package, `strict` só a linha `// Code generated ... DO NOT EDIT.`, `disable` os formata |
-| `exclusions.warn-unused` | bool | `false` | Avisa na saída de erro sobre um padrão que não casou com nenhum arquivo percorrido |
-| `exclusions.paths` | lista de expressões regulares | nenhuma | Ignora os arquivos percorridos cujo caminho, com barras, casa |
+| `settings.golines.reformat-tags` | bool | `true` | Alinha tags de struct |
+| `settings.golines.chain-split-dots` | bool | `true` | Quebra cadeias de métodos nos pontos |
+| `exclusions.generated` | `lax`, `strict`, `disable` | `lax` | [Ignorar arquivos](/docs/guide/formatter/ignore-files) |
+| `exclusions.paths` | lista de regexps | nenhuma | Pula arquivos percorridos que casam com o caminho com barras |
+| `exclusions.warn-unused` | bool | `false` | Avisa sobre um padrão que não casou com nada |

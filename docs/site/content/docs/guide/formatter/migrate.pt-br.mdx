@@ -6,36 +6,28 @@ status: available
 
 {/* i18n-meta:6297433fb486 */}
 
-{/* i18n-section:8ea8cbbad44a */}
+{/* i18n-section:74f545534a71 */}
 
 ## Do golangci-lint fmt
 
 ```sh
-vxfmt migrate            # dry run: prints the .vxfmt.yml and a report
-vxfmt migrate -write     # writes .vxfmt.yml; -force replaces an existing one
+vxfmt migrate             # dry run: prints the .vxfmt.yml and a report
+vxfmt migrate -write      # writes .vxfmt.yml; -force replaces one
 vxfmt migrate -write -vxc # writes the fmt: section of vxc.yml instead
-vxfmt migrate -format json
 ```
 
-`migrate` lê `.golangci.yml`, `.golangci.yaml`, `.golangci.toml` ou `.golangci.json` no diretório ou em `.config/lint/`. De uma configuração v2 ele leva `formatters.enable`, `formatters.settings` e `formatters.exclusions`, e `run.go` como a versão da linguagem do gofumpt; de uma configuração v1, os linters formatadores de `linters.enable` e seus `linters-settings`. Nunca edita o original e sai com 1 quando não há nada a migrar.
+`migrate` lê `.golangci.{yml,yaml,toml,json}` no diretório ou em `.config/lint/`, e nunca o edita. Sai com 1 quando não há nada a migrar. O swaggo não é suportado; o `migrate` avisa.
 
-| golangci-lint 2.15.0 fmt | vxfmt |
-|---|---|
-| gci v0.13.7 e goimports do x/tools v0.52.0, embutidos | gci v0.14.0 e x/tools v0.53.0, as versões das ferramentas avulsas |
-| gofumpt com caminho de módulo vazio | gofumpt com o go.mod de cada arquivo, como faz o comando gofumpt; defina `module-path` para fixar um |
-| golines | o golines v0.16.0 fixado, a versão que o golangci-lint embute, portado para o fluxo de tokens; `formatters.settings.golines` é levado junto |
-| swaggo | não suportado; o `migrate` o relata |
-
-{/* i18n-section:ca2a521ee78c */}
+{/* i18n-section:9890f86957b4 */}
 
 ## Dos comandos
 
 | Você rodava | `.vxfmt.yml` |
 |---|---|
-| `gofmt -s -w .` | nenhum necessário |
+| `gofmt -s -w .` | nada necessário |
 | `gofmt -w .` | `enable: [gofmt]` com `settings: {gofmt: {simplify: false}}` |
 | `gofumpt -w .` | `enable: [gofumpt]` |
 | `goimports -local example.com -w .` | `enable: [goimports]` com `settings: {goimports: {local-prefixes: [example.com]}}` |
 | `gci write -s standard -s default .` | `enable: [gci]` |
 
-A saída é idêntica byte a byte à das versões fixadas: gofmt do Go 1.27.3, gofumpt v0.12.0, goimports do x/tools v0.53.0, gci v0.14.0. A seleção de arquivos segue o golangci-lint, então `vendor` e `testdata` são pulados ao percorrer, onde o gofmt e o goimports os formatariam.
+Ao percorrer, `vendor` e `testdata` são pulados, como no golangci-lint. As versões diferem um pouco das embutidas no golangci-lint: [Formatadores](/docs/guide/formatter/formatters).

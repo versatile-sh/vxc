@@ -6,18 +6,14 @@ status: preview
 
 {/* i18n-meta:5d801631378b */}
 
-{/* i18n-section:be1c19189ffb */}
+{/* i18n-section:8b1a5c69e1f9 */}
 
-## O que o CI precisa
+O CI precisa de quatro coisas:
 
-- **Histórico.** A seleção precisa da base de merge do branch base e de `HEAD`. Um clone raso não tem, então o vxtest roda todos os pacotes com um aviso. Busque o histórico (`fetch-depth: 0`) ou pelo menos o branch base.
-- **A pasta de cache.** O cache de resultados e o livro de custos ficam em `vxc/test` dentro da pasta de cache do usuário (`--cache dir` ou `VXTEST_CACHE` muda o lugar). Restaure-a entre execuções, ou compartilhe com [`--remote`](/docs/guide/test-runner/result-cache#cache-remoto).
-- **Uma execução completa.** Rode `vxtest --all` na `main` ou de forma agendada: a seleção não enxerga o ambiente.
-- **Registros da `main`.** A execução de `vxtest --all` na `main` também grava, por pacote, os arquivos que seus testes leram. Um pull request que muda um arquivo que não é Go (docs, CI, scripts) então seleciona só os pacotes que o leram; um pacote sem registro próprio pode ler qualquer coisa e é selecionado. Compartilhe o cache entre a `main` e os pull requests (restaure-o, ou use `--remote`) e passe as mesmas flags de teste nos dois: os registros têm como chave o código e as flags. Nos últimos 20 commits do etcd, a fração de pacotes selecionados caiu de 0,47 (média; mediana 0,55) sem registros para 0,21 (mediana 0,15) com os registros do commit pai.
-
-{/* i18n-section:79e4d39890cc */}
-
-## GitHub Actions
+- **Histórico.** Um clone raso não tem base de merge, então o vxtest roda todos os pacotes com um aviso. Use `fetch-depth: 0`.
+- **A pasta de cache.** Restaure `vxc/test` sob o diretório de cache do usuário entre execuções, ou use [`--remote`](/docs/guide/test-runner/result-cache#cache-remoto).
+- **Uma execução completa.** `vxtest --all` na `main` ou em agenda.
+- **As mesmas flags na `main` e nos pull requests.** A execução da `main` registra os arquivos que cada pacote lê, então uma mudança que não é Go seleciona só quem a lê.
 
 ```yaml title=".github/workflows/test.yml"
 on:
@@ -48,17 +44,7 @@ jobs:
         run: vxtest --all ./... -- -race
 ```
 
-{/* i18n-section:7358d4724aae */}
-
-## Outros CIs
-
-Os mesmos três passos valem em qualquer lugar: um checkout com histórico, a pasta de cache restaurada, `vxtest --base origin/<target>` numa mudança e `vxtest --all` no branch principal. Divida uma execução longa com [`--shard`](/docs/guide/test-runner/sharding).
-
-{/* i18n-section:46bba6478017 */}
-
-## Saída legível
-
-O resumo da seleção e a linha de fases vão para a saída de erro, então a saída padrão continua sendo o que o `go test` imprime e `-json` passa direto:
+Divida uma execução longa com [`--shard`](/docs/guide/test-runner/sharding). O resumo vai para a saída de erro padrão, então `-json` passa direto:
 
 ```sh
 gotestsum --raw-command -- vxtest -- -json

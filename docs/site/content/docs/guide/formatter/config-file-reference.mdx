@@ -4,29 +4,31 @@ description: "Every key of .vxfmt.yml, with its type, default and meaning."
 status: available
 ---
 
+Keys live in `.vxfmt.yml` or under `fmt:` in `vxc.yml`, and match golangci-lint v2's `formatters:` keys, except `settings.gofumpt.lang-version` (its `run.go`) and the keys marked "vxfmt only".
+
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `enable` | list of `gofmt`, `gofumpt`, `goimports`, `gci`, `golines` | `[gofmt]` without a file | The formatters to run, always in the order gofmt, gofumpt, goimports, gci, golines |
-| `settings.gofmt.simplify` | bool | `true` | gofmt `-s` |
-| `settings.gofmt.token-check` | bool | `true` | With only gofmt, or only gofumpt (after gofmt without rewrite rules), enabled, prove an already formatted file with vxc_parser and vxc_printer instead of printing it with go/printer: same output, fewer instructions. `false` (or `-token-check=false`) always takes the go/printer path |
-| `settings.gofmt.rewrite-rules` | list of `{pattern, replacement}` | none | gofmt `-r` rules, applied in order |
-| `settings.gofumpt.module-path` | string | each file's go.mod | gofumpt `-modpath` |
-| `settings.gofumpt.lang-version` | string such as `go1.22` | each file's go.mod `go` directive, `go1.16` without one | gofumpt `-lang` |
-| `settings.gofumpt.ignore-go-mod` | bool | `false` | Pass `module-path` as given and take `lang-version` from the run directory's go.mod when empty, as golangci-lint does; `vxfmt migrate` sets it |
-| `settings.gofumpt.extra-rules` | bool | `false` | All of gofumpt's extra rules |
-| `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | bool | `false` | One extra rule each |
-| `settings.gofumpt.fixed-point` | bool | `false` | `false` prints gofumpt's first pass, as the gofumpt command does. `true` (or `-gofumpt-fixed-point`, `VXFMT_GOFUMPT_FIXED_POINT=true`) reruns gofumpt until its output is stable, so a second vxfmt run never changes a file; it costs a second pass on every changed file |
-| `settings.goimports.local-prefixes` | list of strings | none | goimports `-local`: import paths that sort after third-party ones |
-| `settings.gci.sections` | list | `[standard, default]` | gci sections: `standard`, `default`, `prefix(a,b)`, `blank`, `dot`, `alias`, `localmodule` |
-| `settings.gci.custom-order` | bool | `false` | Keep the sections in the order written |
-| `settings.gci.no-lex-order` | bool | `false` | Do not sort custom sections by name |
-| `settings.gci.no-inline-comments`, `no-prefix-comments` | bool | `false` | Drop the comments on and above an import |
-| `settings.gci.golangci-standard` | bool | `false` | Match `standard` against golangci-lint 2.15.0's table of standard packages instead of the toolchain's; `vxfmt migrate` sets it |
-| `settings.golines.max-len` | integer | `100` | Longest line |
-| `settings.golines.tab-len` | integer | `4` | Width of a tab when measuring a line |
+| `enable` | list | `[gofmt]` | Formatters: `gofmt`, `gofumpt`, `goimports`, `gci`, `golines`; always run in that order |
+| `settings.gofmt.simplify` | bool | `true` | `-s` |
+| `settings.gofmt.rewrite-rules` | list of `{pattern, replacement}` | none | `-r` rules |
+| `settings.gofmt.token-check` | bool | `true` | vxfmt only. Prove a formatted file without `go/printer` |
+| `settings.gofumpt.module-path` | string | file's go.mod | `-modpath` |
+| `settings.gofumpt.lang-version` | string | file's go.mod `go`, else `go1.16` | `-lang` |
+| `settings.gofumpt.ignore-go-mod` | bool | `false` | vxfmt only. Behave as golangci-lint: `module-path` as given, `lang-version` from the run directory's go.mod (`go1.17` without one). `migrate` sets it |
+| `settings.gofumpt.extra-rules` | bool | `false` | All extra rules |
+| `settings.gofumpt.extra.group-params`, `clothe-returns`, `balance-calls` | bool | `false` | vxfmt only. One extra rule each |
+| `settings.gofumpt.fixed-point` | bool | `false` | vxfmt only. Rerun until stable, so a second run never changes a file |
+| `settings.goimports.local-prefixes` | list | none | `-local` |
+| `settings.gci.sections` | list | `[standard, default]` | `standard`, `default`, `prefix(a,b)`, `blank`, `dot`, `alias`, `localmodule` |
+| `settings.gci.custom-order` | bool | `false` | Keep sections in the order written |
+| `settings.gci.no-lex-order` | bool | `false` | Do not sort custom sections |
+| `settings.gci.no-inline-comments`, `no-prefix-comments` | bool | `false` | Drop comments on, or above, an import |
+| `settings.gci.golangci-standard` | bool | `false` | vxfmt only. Use golangci-lint 2.15.0's standard-package table. `migrate` sets it |
+| `settings.golines.max-len` | int | `100` | Longest line |
+| `settings.golines.tab-len` | int | `4` | Tab width |
 | `settings.golines.shorten-comments` | bool | `false` | Wrap long comments |
 | `settings.golines.reformat-tags` | bool | `true` | Align struct tags |
-| `settings.golines.chain-split-dots` | bool | `true` | Split method chains at the dots |
-| `exclusions.generated` | `lax`, `strict` or `disable` | `lax` | Leave generated files alone: `lax` matches golangci-lint's markers in the comments before the package clause, `strict` only the `// Code generated ... DO NOT EDIT.` line, `disable` formats them |
-| `exclusions.warn-unused` | bool | `false` | Warn on standard error about a pattern that matched no walked file |
-| `exclusions.paths` | list of regular expressions | none | Skip walked files whose slash-separated path matches |
+| `settings.golines.chain-split-dots` | bool | `true` | Split method chains at dots |
+| `exclusions.generated` | `lax`, `strict`, `disable` | `lax` | [Ignore files](/docs/guide/formatter/ignore-files) |
+| `exclusions.paths` | list of regexps | none | Skip walked files matching the slash-separated path |
+| `exclusions.warn-unused` | bool | `false` | Warn on a pattern that matched nothing |

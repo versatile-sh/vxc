@@ -6,64 +6,51 @@ status: preview
 
 {/* i18n-meta:4fa1d406e207 */}
 
-{/* i18n-section:7d191912c6c0 */}
+{/* i18n-section:00343cdf3746 */}
 
-O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão `origin/main`) e `HEAD`, ou desde `--since <rev>`, incluindo arquivos staged, não staged e não rastreados. Ele carrega o grafo de pacotes com o carregador do próprio vxc, sem `go list`, e seleciona todo pacote dono de um arquivo alterado mais todo pacote cujo binário de teste importa um deles: pelos próprios imports, pelos imports dos testes ou pelo pacote `_test` externo. Na dúvida, seleciona mais.
+O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão `origin/main`) e `HEAD`, ou desde `--since <rev>`, incluindo arquivos staged, não staged e não rastreados. Ele seleciona cada pacote dono de um arquivo alterado e cada pacote cujo binário de teste importa um deles. Na dúvida, seleciona mais.
 
-{/* i18n-section:6c695fd0108d */}
+```sh
+vxtest --dry-run --explain       # each package and the file that selected it
+vxtest --dry-run --format json   # the same as JSON
+```
+
+{/* i18n-section:86fa07cb2b05 */}
 
 ## Regras
-
-Cada arquivo alterado recebe uma classe, mostrada por `--explain` e na saída JSON.
 
 | Arquivo alterado | Seleciona | Classe |
 |---|---|---|
 | Um arquivo `.go` de um pacote, inclusive um excluído por build constraints ou apagado | Esse pacote e os dependentes | `go`, `build-constraint` |
 | Um arquivo `_test.go` | Só esse pacote | `test` |
 | Um arquivo embutido, um arquivo em `testdata/` ou `_dir/`, qualquer outro arquivo na pasta de um pacote | O pacote dono e os dependentes | `embed`, `testdata`, `data` |
-| Um arquivo C, C++, assembly ou de cabeçalho | O pacote dele, todo pacote cgo e os dependentes | `cgo` |
-| Um pacote que um pacote `main` importa | Também todo pacote de teste que roda um subprocesso, direto ou por um pacote auxiliar, porque um teste que compila e roda um binário não o importa | `exec` |
-| Um `go.mod` cujo diff só muda versões em `require` | Os pacotes dos módulos atualizados e os dependentes | `require` |
+| C, C++, assembly ou cabeçalho | O pacote dele, todo pacote cgo, dependentes | `cgo` |
+| Pacote importado por um `main` | Também testes que rodam um subprocesso | `exec` |
+| Diff do `go.mod` só de versões em `require` | Pacotes dos módulos atualizados, dependentes | `require` |
 | Qualquer outra mudança em `go.mod`, `go.sum`, `go.work`, `go.work.sum`, `vendor/` | Todos os pacotes | `module` |
-| Um arquivo `.go` numa pasta sem pacote | Todos os pacotes | `orphan-go` |
-| Um arquivo que um teste abre por um caminho literal, ou cita numa lista `Paths` no estilo godog | Esse pacote de teste | `test-input` |
-| Qualquer arquivo que não seja `.go`, onde estiver | Também todo pacote com testes sem registro completo do que sua última execução leu: nenhuma execução com o cache de resultados ainda, outras flags, ou um binário de teste que pode iniciar um processo ou carregar um plugin e o fez na última execução | `unrecorded` |
-| Um arquivo apagado sob um pacote que embute arquivos | Esse pacote também | `embed` |
-| Qualquer outro arquivo fora de todos os pacotes: CI, configuração, docs, scripts | Só os testes acima por padrão; `--outside all` roda todos os pacotes | `outside` |
-| Um arquivo que `--ignore` casa | Nada | `ignored` |
-| Sem git, um `--since` desconhecido, sem base de merge (um clone raso), um módulo que não carrega | Todos os pacotes, com um aviso | — |
+| Arquivo `.go` fora de pacote | Todos os pacotes | `orphan-go` |
+| Arquivo que um teste abre por caminho literal, ou abriu na última execução registrada | Esse pacote de teste | `test-input` |
+| Qualquer arquivo que não seja `.go`, onde estiver | Também todo pacote com testes sem registro completo do que a última execução leu: nenhum ainda, outras flags, ou um binário que pode iniciar um processo ou carregar um plugin e o fez | `unrecorded` |
+| Qualquer outro arquivo fora de todo pacote: CI, configuração, docs, scripts | Só os testes acima por padrão; `--outside all` roda todos os pacotes | `outside` |
+| Arquivo que `--ignore` casa (`docs/**`; repetível) | Nada | `ignored` |
+| Sem git, um `--since` desconhecido, sem base de merge (um clone raso), um módulo que falha ao carregar | Todos os pacotes, com um aviso | nenhuma |
 
-`--ignore 'docs/**'` tira um caminho da mudança em qualquer lugar; pode ser repetido e é relativo à raiz do repositório. `-tags` depois de `--` também vale para o grafo de pacotes.
+`-tags` depois de `--` também vale para o grafo de pacotes. Arquivos `.feature` do godog citados numa lista `Paths` selecionam o pacote que os lê.
 
-{/* i18n-section:10c36c32b807 */}
+{/* i18n-section:54994d325d99 */}
 
-## Arquivos de feature Gherkin
+## Campos do JSON
 
-Um arquivo `.feature` citado numa lista `Paths: []string{...}` no estilo godog seleciona o pacote de teste que o lê, onde quer que o arquivo esteja. Cenários que rodam como subtestes ganham tempos próprios em [`vxtest stats`](/docs/guide/test-runner/stats).
+`base`, `rev`, `warning` (por que voltou a todos os pacotes), `cost` (tempo registrado dos selecionados e de todos), e `result`: `all`, `why`, `selected` (pacote, `trigger`), `exec`, `total`, `files`. Com `--granularity test`, `result.granular`: `whole`, `tests`, `build`, `changed_decls`, `skipped`.
 
-{/* i18n-section:f8227221a0a0 */}
+{/* i18n-section:5bced1a6012a */}
 
-## Ler a seleção
+## Granularidade de teste
 
-```sh
-vxtest --dry-run --explain         # each package and the file that selected it
-vxtest --dry-run --format json     # the same as JSON, every changed file with its class
-```
+`--granularity test` reduz um pacote selecionado aos testes cujo grafo de chamadas alcança uma declaração alterada, e os roda com um `-run` ancorado. O padrão, `package`, roda todos os testes de um pacote selecionado.
 
-O objeto JSON tem `base`, `rev`, `warning` (por que o vxtest recuou para todos os pacotes, quando recuou), `cost` (o tempo de execução registrado dos pacotes selecionados e de todos, com quantos têm registro) e `result`: `all` (todos os pacotes selecionados), `why` (os arquivos que forçaram isso), `selected` (cada pacote com o arquivo `trigger` e a classe), `exec` (os pacotes selecionados porque um teste roda um processo construído a partir de um fecho `main` alterado), `total` e `files` (cada arquivo alterado com a classe). Com `--granularity test` ele também tem `granular`: `whole` (os pacotes que rodam todos os testes, com o motivo), `tests` (os testes a rodar nos outros), `build` (os pacotes só compilados), `changed_decls` e, quando o estreitamento não foi aplicado, `skipped`.
+O vxtest calcula o hash de cada declaração de nível superior dos arquivos alterados na base e no head, faz a checagem de tipos do repositório e monta um grafo de chamadas. Um teste roda quando alcança uma declaração alterada, ou quando um inicializador ou o `TestMain` do seu binário a alcança. Um pacote cujos testes todos não alcançam é só compilado com seus testes e verificado pelo vet (`go test -run '^()$'`), então uma quebra ainda falha.
 
-{/* i18n-section:a86403f0e12c */}
+O que ele não consegue enxergar amplia para o pacote inteiro: `init`, `unsafe`, `go:linkname`, cgo, `go:embed`, código gerado, imports com ponto e em branco, escritas de estado, e diretivas ou comentários de `Example` alterados. `-run`, `-skip`, `-bench`, `-fuzz` e `-list` mantêm a seleção por pacote.
 
-## Por que seleciona mais do que precisa
-
-Saber se o resultado de um teste depende de uma mudança é indecidível em geral (teorema de Rice), então um seletor ou roda demais ou pode perder uma falha. O vxtest roda demais: o grafo de imports cobre todo código que um binário de teste liga, e arquivos lidos em tempo de execução são cobertos pela regra de caminho literal, pelas leituras registradas no log de teste da última execução com a mesma chave de fonte (`-test.testlogfile`, o mecanismo do próprio cache do `go test`) e, para pacotes sem esse registro, pela seleção em qualquer mudança que não seja `.go`. O argumento completo, cada decisão que pula trabalho e a prova de ponta a ponta estão em [Segurança](/docs/guide/test-runner/safety).
-
-{/* i18n-section:ada1fa6d58ad */}
-
-## Limites conhecidos
-
-- Um arquivo `.go` lido como dado em tempo de execução, por um caminho montado em tempo de execução, por um pacote sem execução registrada: a mudança seleciona só quem importa o pacote dele.
-- Um arquivo lido na inicialização do pacote por um caminho montado em tempo de execução, antes de o log de teste começar.
-- O que o teste usa fora do repositório: o toolchain, variáveis de ambiente, a rede, o relógio, outros serviços. A seleção compara commits, não máquinas.
-
-Rode a suíte completa sem caches periodicamente, por exemplo à noite ou antes de uma versão, como rede de segurança: `vxtest --all -- -count=1` (`--all` sozinho ainda responde pelo cache de resultados).
+Limites e a execução completa: [Segurança](/docs/guide/test-runner/safety).

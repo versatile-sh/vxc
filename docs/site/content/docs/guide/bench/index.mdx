@@ -4,9 +4,7 @@ description: "The benchmark runner, comparison, mutation testing and probes used
 status: developer
 ---
 
-vxbench is how every number in these docs is produced. It is a developer tool: it measures commands and parts of a lint run, and it lints nothing.
-
-Build it from a clone of the repository, where the Go workspace resolves its modules:
+vxbench produces the numbers in these docs. Build it from a clone:
 
 ```sh
 git clone https://github.com/versatile-sh/vxc
@@ -14,11 +12,4 @@ cd vxc
 go build -o vxbench ./bench/cmd/vxbench
 ```
 
-| Command | Does |
-|---|---|
-| [`vxbench run`](/docs/guide/bench/run) | Runs a suite file and reports wall time, CPU time and peak memory of every command |
-| [`vxbench compare`](/docs/guide/bench/compare) | Interleaves two commands and reports medians, the ratio with a bootstrap interval and a Mann-Whitney p-value |
-| [`vxbench mutate`](/docs/guide/bench/mutate) | Injects known violations into a copy of a module and reports each tool's recall |
-| [`vxbench probe`](/docs/guide/bench/probe) | Measures package listing, type checking, parsing, scanning and in-memory rechecks |
-
-`vxbench run` runs the commands of the suite you give it: treat a suite file like a script, and run only suites you trust.
+[`run`](/docs/guide/bench/run) (suite of commands) · [`compare`](/docs/guide/bench/compare) (two commands, interleaved) · [`mutate`](/docs/guide/bench/mutate) (recall on injected violations) · [`probe`](/docs/guide/bench/probe) (parts of a lint run). `run` executes the commands of the suite you give it: run only suites you trust.

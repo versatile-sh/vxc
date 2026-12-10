@@ -11,47 +11,32 @@ vxtest cacheprog [-dir d] [-remote url]
 vxtest -version
 ```
 
-## Selection
-
-| Flag | Does |
-|---|---|
-| `-base ref` | Compare with the merge base of this ref and `HEAD` (default `origin/main`) |
-| `-since rev` | Compare with this revision directly instead of a merge base |
-| `-all` | Run every package, no selection |
-| `-dry-run` | Print the selection and do not run `go test` |
-| `-explain` | Print why each package was selected |
-| `-format text\|json` | Dry-run output (default `text`) |
-| `-ignore glob` | Changed files that select nothing, relative to the repository root; repeatable, `dir/**` for a tree |
-| `-outside none\|all` | What a changed file outside every package selects: `none` (default) only the tests that read it, by a literal path or in a recorded run, and the tested packages with no recorded run; `all` every package |
-| `-granularity package\|test` | `test` narrows a selected package to the tests that reach a changed declaration, see [Test granularity](/docs/guide/test-runner#test-granularity) (default `package`) |
-
-## Cache
-
-| Flag | Does |
-|---|---|
-| `-cache dir` | Directory of the content-addressed result cache (default `vxc/test` under the user cache directory) |
-| `-no-cache` | Run plain `go test`, with only go test's own cache |
-| `-remote url` | Remote cache for go's build outputs and the test results: `http(s)://host/path` or `s3://bucket/prefix` |
-
-## Resources
-
-| Flag | Does |
-|---|---|
-| `-procs n` | Test binaries running at once, go test's `-p` (default `-p`, else `-cpus`) |
-| `-threads n` | `GOMAXPROCS` inside each test binary (default: unchanged, or `-cpus` divided by `-procs`) |
-| `-cpus n` | Cores for the whole run: caps `-procs` times `-threads` (default: every core, or the `-cpuset` count) |
-| `-cpuset list` | CPUs vxtest, go and the test binaries may run on, such as `0-3,8` (Linux) |
-| `-memory size` | Memory budget of the test binaries running at once: `auto` (default), `0`, or a size such as `512M` or `8G` |
-| `-nice n` | Scheduling niceness of the run (Linux) |
-| `-shard i/n` | Run only shard `i` of `n`, balanced by recorded run time |
-| `-vet on\|off\|auto` | go test's vet: `on` (default) leaves it unchanged, `off` turns it off, `auto` drops the analyzers that the `typed:` list of the vxlint config already runs, see [Resource controls](/docs/guide/test-runner/resources#vet) |
-| `-trace file` | Write the run's phases per package as JSON to this file |
-
 Flags take one dash or two.
+
+| Flag | Does |
+|---|---|
+| `-base ref` | Merge base of this ref and `HEAD` (`origin/main`) |
+| `-since rev` | Compare with this revision |
+| `-all` | Run every package |
+| `-dry-run` | Print the selection only |
+| `-explain` | Print why each package was selected |
+| `-format text\|json` | Dry-run output |
+| `-ignore glob` | Changed files that select nothing; repeatable |
+| `-outside none\|all` | What a file outside every package selects (`none`) |
+| `-granularity package\|test` | Narrow to tests that reach a change ([Selection](/docs/guide/test-runner/selection#test-granularity)) |
+| `-cache dir`, `-no-cache` | Move the result cache, or run plain `go test` |
+| `-remote url` | Remote cache: `http(s)://host/path` or `s3://bucket/prefix` |
+| `-procs n`, `-threads n`, `-cpus n` | Binaries at once, `GOMAXPROCS` each, cores overall |
+| `-cpuset list`, `-nice n` | CPU affinity, niceness (Linux) |
+| `-memory size` | `auto` (default), `0`, or `512M`, `8G` |
+| `-shard i/n` | Run shard `i` of `n` |
+| `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
+| `-trace file` | Write phases per package as JSON |
+| `-config file`, `-no-config`, `-explain-config` | Pick, ignore, or print the config file |
 
 ## Config file
 
-Every flag above can be set in a file, under the flag's name: the `test:` section of `vxc.yml`, or a `.vxtest.yml` (also `.vxtest.yaml`), the nearest one from the run directory up to the repository root. A flag on the command line beats the file, and so do `VXTEST_CACHE` and `VXTEST_REMOTE`; `ignore` takes a list. An unknown key is an error that names the closest flag.
+Every flag can be set under its own name in the `test:` section of `vxc.yml`, or in a `.vxtest.yml`: the nearest from the run directory up. Flags, `VXTEST_CACHE` and `VXTEST_REMOTE` beat the file. Unknown keys are errors. Precedence: [One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
 
 ```yaml title="vxc.yml"
 test:
@@ -61,25 +46,14 @@ test:
   ignore: [docs/**, '*.md']
 ```
 
-| Flag | Does |
-|---|---|
-| `-config file` | Use this `.vxtest.yml`, or the `test:` section of this `vxc.yml` |
-| `-no-config` | Ignore every config file |
-| `-explain-config` | Print the config file the run uses, and any it ignores, to stderr |
-
-The precedence of every vxc tool: [One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
-
 ## Environment
 
-| Variable | Does |
-|---|---|
-| `VXTEST_CACHE` | Moves the result cache, as `-cache`; an absolute path, as Go requires of `GOCACHE` |
-| `VXTEST_REMOTE` | Sets the remote cache, as `-remote` |
+`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache.
 
 ## Exit codes
 
 | Code | When |
 |---|---|
 | 0 | Nothing selected, or `go test` passed |
-| `go test`'s status | Otherwise: 1 when a test or a build fails |
-| 2 | A bad vxtest flag, a bad config file or another setup error |
+| `go test`'s | Otherwise (1 for a test or build failure) |
+| 2 | Bad flag, bad config or setup error |

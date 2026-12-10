@@ -4,25 +4,16 @@ description: "Where a vxtest run spends its time: the phase line, the trace file
 status: preview
 ---
 
-## The phase line
-
-Every run ends with one line on standard error: wall and CPU seconds of the whole run and of each phase (selection, compile, link, vet, test execution, the go command's own work), with the actions that ran and those served from a cache, and the tests run and skipped. It comes from go's `-debug-actiongraph` for the build and from the rusage of each test process.
-
-## Trace file
-
 ```sh
 vxtest --trace run.json
-```
-
-`--trace FILE` writes the same per package as JSON and, next to it, the file with `.chrome.json` in place of `.json` (`run.chrome.json` for `run.json`) in the Chrome Trace Event format. Open it in ui.perfetto.dev or chrome://tracing: one row per worker, a bar per compile, link, vet or test action, idle gaps visible.
-
-## vxtest stats
-
-```sh
 vxtest stats                         # slowest packages and tests, flaky candidates
 vxtest stats --top 20 --format json
-vxtest stats --phases                # the last run's phases, costliest packages first
+vxtest stats --phases                # the last run's phases
 vxtest stats --phases --from run.json --html phases.html
 ```
 
-Test binaries run under `go tool test2json`, so every test's time and outcome go into the cost book. `vxtest stats` lists the slowest packages and tests and the tests that have both passed and failed (flaky candidates). `--phases` prints the last run's phases; `--from FILE` reads a trace file instead, and `--html PAGE` writes a self-contained page with stacked phase bars per package, cache hits and tests run and skipped.
+Every run ends with one line on standard error: wall and CPU seconds per phase (selection, compile, link, vet, tests), actions run and cached, tests run and skipped.
+
+`--trace FILE` writes phases per package as JSON, plus `run.chrome.json` for `run.json` in Chrome Trace Event format (open in ui.perfetto.dev). `--phases` prints the last run's phases, `--from FILE` reads a trace instead, `--html PAGE` writes a self-contained page.
+
+Test binaries run under `go tool test2json`, so each test's time and outcome go into the cost book. `vxtest stats` lists the slowest ones and tests that have both passed and failed (flaky candidates).

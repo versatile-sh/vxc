@@ -4,35 +4,18 @@ description: "Install vxtest, see what it would run, then run it."
 status: preview
 ---
 
-## Install
-
 ```sh
 go install github.com/versatile-sh/vxc/test/cmd/vxtest@latest
 ```
 
-## See the selection
-
-Run it from inside a git repository, at the module root or below it. vxtest compares the working tree, staged, unstaged and untracked files included, with the merge base of `origin/main` and `HEAD`.
+Run inside a git repository. vxtest compares the working tree (untracked files included) with the merge base of `origin/main` and `HEAD`.
 
 ```sh
-vxtest --dry-run --explain
-```
-
-The selected packages go to standard output; the summary and the reason for each package go to standard error. Nothing is built or run.
-
-## Run it
-
-```sh
+vxtest --dry-run --explain        # selection to stdout, reasons to stderr; nothing runs
 vxtest
 vxtest -- -race -count=1          # flags after -- go to go test unchanged
 vxtest --since HEAD~1             # compare with a revision instead of a merge base
 vxtest --base origin/develop      # another base branch
 ```
 
-When nothing is selected, vxtest exits 0 without running `go test`. Otherwise the exit status is `go test`'s.
-
-## Next
-
-- Why a package is selected: [Selection](/docs/guide/test-runner/selection).
-- Set it up in CI with a full run on a schedule: [CI and other setup](/docs/guide/test-runner/ci).
-- Every flag: [CLI reference](/docs/guide/test-runner/cli).
+Nothing selected: exit 0 without running `go test`. Otherwise the exit status is `go test`'s. Next: [Selection](/docs/guide/test-runner/selection), [CI](/docs/guide/test-runner/ci), [CLI](/docs/guide/test-runner/cli).

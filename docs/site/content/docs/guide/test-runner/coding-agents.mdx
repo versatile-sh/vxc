@@ -4,44 +4,34 @@ description: "How an AI coding agent should run vxtest: run only the tests its c
 status: preview
 ---
 
-An agent that runs the whole suite after every edit also runs packages its change cannot reach. vxtest runs the packages the change can affect, with the reason for each, and keeps `go test`'s output and exit status.
-
-## The commands
-
 ```sh
 vxtest --dry-run --format json    # what would run and why, nothing built
-vxtest -- -json                   # run the selection; go test's JSON events on standard output
-vxtest                            # run the selection; go test's usual output
+vxtest -- -json                   # run; stdout is go test -json events
+vxtest                            # run; go test's usual output
 ```
 
-The selection summary and the phase line go to standard error, so standard output is exactly what `go test` prints. With `-- -json` every line of standard output parses as a `go test -json` event.
-
-## Read the selection
+The selection summary and the phase line go to standard error, so standard output is exactly what `go test` prints.
 
 ```json
 {
   "base": "origin/main",
-  "rev": "dd228b431a98…",
   "result": {
     "all": false,
     "selected": [
       { "package": "./internal/store", "trigger": { "class": "go", "file": "internal/store/store.go" } }
     ],
-    "total": 1,
-    "files": [{ "class": "go", "file": "internal/store/store.go" }]
+    "total": 1
   }
 }
 ```
 
-`all: true` means every package runs, and `why` names the files that forced it: a `go.mod` change, no merge base, a file in no package. The classes are listed on [Selection](/docs/guide/test-runner/selection#rules).
+`all: true` means every package runs; `why` names the files that forced it. Fields and classes: [Selection](/docs/guide/test-runner/selection).
 
-## The exit status
-
-| Status | Meaning | What the agent does |
-|---|---|---|
-| 0 | Nothing selected, or every selected test passed | Done |
-| 1 | A test or a build failed | Read the failing test in `go test`'s output, fix, run again |
-| 2 | A bad vxtest flag, a bad config file or another setup error | Fix the command or the file |
+| Status | Meaning |
+|---|---|
+| 0 | Nothing selected, or all passed |
+| 1 | A test or build failed: read it, fix, run again |
+| 2 | Bad flag, config or setup error |
 
 ## AGENTS.md or CLAUDE.md
 
@@ -54,7 +44,3 @@ After a change to Go code, run `vxtest` from the module root: it runs go test on
 - Pass go test flags after --: `vxtest -- -race -run TestName`.
 - Before a release or when unsure, run the full suite: `vxtest --all ./...`.
 ```
-
-## With vxlint and vxfmt
-
-The whole loop for an agent, cheapest first: [Coding agents with vxlint](/docs/guide/linter/coding-agents#the-whole-loop).

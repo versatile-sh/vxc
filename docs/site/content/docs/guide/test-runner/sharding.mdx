@@ -8,9 +8,7 @@ status: preview
 vxtest --shard 2/4
 ```
 
-`--shard i/n` runs only shard `i` of `n`. Packages go to shards longest recorded run first, each to the least loaded shard, by their run time in the [cost book](/docs/guide/test-runner/result-cache#cost-book), so each shard takes about the same time. A package with no record weighs the mean of the recorded ones, or one second; every package lands in exactly one shard.
-
-Shards of one CI run must read the same cost book: restore the cache folder before the matrix starts, or share it through a [remote cache](/docs/guide/test-runner/result-cache#remote-cache).
+`--shard i/n` runs shard `i` of `n`. Packages go longest recorded first to the least loaded shard, by their time in the [cost book](/docs/guide/test-runner/result-cache#cost-book). A package with no record weighs the mean, or one second. Every package lands in one shard. All shards must read the same cost book: restore the cache folder, or use a [remote cache](/docs/guide/test-runner/result-cache#remote-cache).
 
 ```yaml title=".github/workflows/test.yml"
 jobs:

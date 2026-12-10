@@ -4,7 +4,7 @@ description: "The .vxfmt.yml file: which formatters run, their settings, and the
 status: available
 ---
 
-vxfmt reads the nearest `.vxfmt.yml` from the current directory up to the filesystem root; `-config` names another file and `-no-config` ignores it. With no `.vxfmt.yml` and no `fmt:` section of a `vxc.yml`, it reads the formatters of the nearest golangci-lint config (`.golangci.yml`, `.yaml`, `.toml` or `.json`) as `vxfmt migrate` translates them. The file has the shape of the `formatters:` section of a golangci-lint v2 config, so [`vxfmt migrate`](/docs/guide/formatter/migrate) is close to a copy.
+vxfmt reads the nearest `.vxfmt.yml` from the current directory up. It has the shape of golangci-lint v2's `formatters:` section. Every key: [config file reference](/docs/guide/formatter/config-file-reference).
 
 ```yaml
 enable: [gofmt, gofumpt, goimports, gci, golines]
@@ -14,43 +14,25 @@ settings:
     rewrite-rules:
       - pattern: 'interface{}'
         replacement: 'any'
-  gofumpt:
-    extra-rules: false
   goimports:
     local-prefixes: [example.com/me]
   gci:
     sections: [standard, default, prefix(example.com/me)]
   golines:
     max-len: 100
-    tab-len: 4
 exclusions:
   generated: lax
   paths: ['^third_party/']
 ```
 
-## golines
+## Where the config comes from
 
-golines splits lines longer than `max-len` (default 100, with `tab-len` 4). The other keys are `shorten-comments` (default false), `reformat-tags` (default true) and `chain-split-dots` (default true), golines' own defaults. vxfmt ports golines v0.16.0, the fork golangci-lint embeds, from its decorated tree to line breaks on the token stream, and it runs last, as in golangci-lint.
+First match wins:
 
-## In vxc.yml
+1. `-config file` (a `.vxfmt.yml` or `vxc.yml`); `-no-config` ignores every file.
+2. The `fmt:` section of the nearest `vxc.yml` ([One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml)).
+3. The nearest `.vxfmt.yml` or `.vxfmt.yaml`.
+4. The formatters of the nearest golangci-lint config, as [`vxfmt migrate`](/docs/guide/formatter/migrate) translates them.
+5. Plain gofmt, without `-s`.
 
-The same keys can live under `fmt:` in a `vxc.yml`, the one file for the whole suite; `.vxfmt.yml` (or `.vxfmt.yaml`) keeps working. When the nearest `vxc.yml` has a `fmt:` section it wins whole and a `.vxfmt.yml` is ignored with a warning; `-explain-config` prints the file vxfmt uses. Flags beat the file, then `VXFMT_GOFUMPT_FIXED_POINT`. See [One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
-
-## Why its own file
-
-`.vxfmt.yml` is separate from `.vxlint.yml`, and `vxc.yml` keeps one section per tool: the formatter and the linter release and validate their configuration independently, and a team can adopt one without the other.
-
-## Validation
-
-Unknown keys (with the closest known key: `did you mean "enable"?`), unknown formatters, a bad generated mode, an invalid path pattern or rewrite rule are errors, reported before any file is read. vxfmt exits 2.
-
-## Defaults
-
-| Situation | Formatters |
-|---|---|
-| No `.vxfmt.yml`, no `vxc.yml` section and no golangci-lint config | gofmt, without `-s` |
-| A file with no `enable`, or an empty one | gofmt, without `-s` unless `settings.gofmt.simplify` is `true` |
-| `-enable a,b` | those formatters, with the file's settings |
-| `generated` not set | `lax`, golangci-lint's default: files that look generated are left alone |
-
-Every key is listed in the [config file reference](/docs/guide/formatter/config-file-reference).
+`-explain-config` prints the file in use. Flags beat the file. A file with no `enable` runs gofmt. Unknown keys, formatters or modes, and bad patterns, exit 2 before any file is read.

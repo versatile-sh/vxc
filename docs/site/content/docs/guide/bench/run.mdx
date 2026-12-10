@@ -8,8 +8,14 @@ status: developer
 vxbench run [-out dir] [-history file] [-session id] [-note text] suite.json
 ```
 
-A suite file names a directory, an environment, a CPU list, a niceness, the warm-up and run counts, and the commands. A command may set `ok_exit` (accepted exit codes, default 0 and 1), `cold_runs` with `reset` paths or a `reset_cmd` (a cache reset before each cold run). `${VAR}` is expanded from the environment, and an unset one is an error. Runs can sweep CPU sets (`cpu_sets`), cap memory with a cgroup (`memory_max`) and stop at `timeout_s`.
+A suite file names a directory, environment, CPU list, niceness, warm-up and run counts, and the commands (`${VAR}` expands from the environment). `-history` appends one row per result to a history file. Examples: `bench/suites/go/suite.json`, `bench/suites/typescript/suite.json`.
 
-Each command's wall time, user and system CPU time and peak RSS come from the kernel's accounting of the child at `wait4`. Peak RSS is the largest single process in the tree, not the sum.
+| Command key | Does |
+|---|---|
+| `ok_exit` | Accepted exit codes (0 and 1) |
+| `cold_runs` | Cold runs, with `reset` paths or `reset_cmd` before each |
+| `cpu_sets` | Sweep CPU sets |
+| `memory_max` | Cap memory with a cgroup |
+| `timeout_s` | Stop the command |
 
-Examples in the repository: `bench/suites/go/suite.json`, `bench/suites/typescript/suite.json`. `-history docs/benchmarks/history.jsonl` appends one row per result to the append-only history.
+Times and peak RSS come from the kernel's accounting at `wait4`; peak RSS is the largest single process, not the sum.
