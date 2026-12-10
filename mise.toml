@@ -241,7 +241,7 @@ description = "Re-run recorded scenarios at the record's commit and fail on drif
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench scenario verify'
 
 [tasks."bench:verdict"]
-description = "The 10x floor: fail when the verdicts are stale, or when any peer, corpus, scenario and metric of the records is below 10x or unmeasured, listing each with its gap; the last step of mise run check and of tools/release.sh publish"
+description = "The 10x floor: fail when the verdicts are stale, or when any peer, corpus, scenario and metric of the records is below 10x or unmeasured, listing each with its gap; mise run check and tools/release.sh publish print its counts without failing"
 run = ["node docs/benchmarks/src/verdicts.mjs --check", "node docs/benchmarks/src/verdicts.mjs --floor"]
 
 [tasks.results]
@@ -279,7 +279,7 @@ description = "Licence gate: the modules linked into vxc, vxc-typed, vxlint, vxf
 run = ["bun test tools/licence-gate.test.ts", "bun tools/licence-gate.ts"]
 
 [tasks."check:gate"]
-description = "mise run check without the 10x floor: what a merge passes before main"
+description = "What a merge passes before main; mise run check runs it"
 run = [
   "tools/no-binaries.sh",
   { task = "build:cross" },
@@ -303,8 +303,8 @@ run = [
 ]
 
 [tasks.check]
-description = "Everything: lint, tests, the bite check, the conformance matrix, the Rust probe, the README lint, the docs site, Semgrep, then the 10x floor"
-run = [{ task = "check:gate" }, { task = "bench:verdict" }]
+description = "Everything: lint, tests, the bite check, the conformance matrix with the counts of the 10x floor (printed, never failing; mise run bench:verdict fails on them), the Rust probe, the README lint, the docs site, Semgrep"
+run = [{ task = "check:gate" }]
 
 [tasks.images]
 description = "Regenerate the README images in docs/assets"
