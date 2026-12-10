@@ -9,42 +9,7 @@ function motion(reduced: boolean) {
   window.matchMedia = ((q: string) => ({ matches: reduced && q.includes("reduce"), media: q, addListener: noop, removeListener: noop, addEventListener: noop, removeEventListener: noop })) as unknown as typeof window.matchMedia;
 }
 
-function clickOn(href: string, attrs: Record<string, string> = {}, init: MouseEventInit = {}) {
-  document.body.innerHTML = "";
-  const link = document.createElement("a");
-  link.setAttribute("href", href);
-  for (const [k, v] of Object.entries(attrs)) link.setAttribute(k, v);
-  link.innerHTML = "<span>go</span>";
-  document.body.append(link);
-  const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, detail: 1, clientX: 40, clientY: 60, ...init });
-  Object.defineProperty(event, "target", { value: link.firstElementChild });
-  return event;
-}
-
 describe("the iris", () => {
-  describe("pageLink", () => {
-    test("takes a plain click on a link to another page of the site", async () => {
-      const { pageLink } = await import("../app/lib/iris");
-      expect(pageLink(clickOn("/playground?x=1#top"))?.url.pathname).toBe("/playground");
-      expect(pageLink(clickOn("/pt-br"))?.url.pathname).toBe("/pt-br");
-    });
-
-    test("leaves the browser every link that is not a page of this site, and the router every move between docs pages", async () => {
-      const { pageLink } = await import("../app/lib/iris");
-      expect(pageLink(clickOn("https://github.com/versatile-sh/vxc"))).toBeNull();
-      expect(pageLink(clickOn("/docs/guide"))).toBeNull();
-      expect(pageLink(clickOn("/docs/guide/benchmarks"))).toBeNull();
-      expect(pageLink(clickOn("/pt-br/docs/guide/benchmarks"))).toBeNull();
-      expect(pageLink(clickOn("#install"))).toBeNull();
-      expect(pageLink(clickOn("/llms.txt"))).toBeNull();
-      expect(pageLink(clickOn("/api/search"))).toBeNull();
-      expect(pageLink(clickOn("/playground", { target: "_blank" }))).toBeNull();
-      expect(pageLink(clickOn("/playground", { download: "" }))).toBeNull();
-      expect(pageLink(clickOn("/playground", {}, { metaKey: true }))).toBeNull();
-      expect(pageLink(clickOn("/playground", {}, { button: 1 }))).toBeNull();
-    });
-  });
-
   describe("pointOf", () => {
     test("is the pointer for a pointer click and the middle of the box for a key press", async () => {
       const { pointOf } = await import("../app/lib/iris");
@@ -52,17 +17,6 @@ describe("the iris", () => {
       expect(pointOf(new MouseEvent("click", { detail: 1, clientX: 7, clientY: 9 }), box)).toEqual({ x: 7, y: 9 });
       expect(pointOf(new MouseEvent("click", { detail: 0 }), box)).toEqual({ x: 120, y: 20 });
       expect(pointOf(new MouseEvent("click", { detail: 1, clientX: 0, clientY: 0 }), box)).toEqual({ x: 120, y: 20 });
-    });
-  });
-
-  describe("aimIris", () => {
-    test("puts the circle's centre on the point and its end past the farthest corner", async () => {
-      const { aimIris } = await import("../app/lib/iris");
-      const root = document.createElement("div");
-      aimIris(root, { x: 100, y: 200 }, 1280, 800);
-      expect(root.style.getPropertyValue("--iris-x")).toBe("100px");
-      expect(root.style.getPropertyValue("--iris-y")).toBe("200px");
-      expect(parseFloat(root.style.getPropertyValue("--iris-r"))).toBe(Math.hypot(1180, 600));
     });
   });
 

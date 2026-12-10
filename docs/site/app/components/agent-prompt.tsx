@@ -6,14 +6,14 @@ import { useCopy } from '@/lib/use-copy';
 
 const LINK_HOLD_MS = 2000;
 
-/** A quiet button for a page that has no install block: it copies the ready-to-paste prompt for a coding agent, the words swap for two seconds in a fixed box, and a prompt the browser cannot copy is shown over the page, never in the flow, to select by hand. */
-export function AgentPromptButton({ lang, scope = 'both', size = 'sm' }: { lang: Lang; scope?: AgentScope; size?: ControlSize }) {
+/** The call to action of a tool page's hero: a lime button that copies the ready-to-paste prompt for a coding agent, the words swap for two seconds in a fixed box, and a prompt the browser cannot copy is shown over the page, never in the flow, to select by hand. */
+export function AgentPromptButton({ lang, scope = 'both', size = 'lg' }: { lang: Lang; scope?: AgentScope; size?: ControlSize }) {
   const { button: label, copied } = agentPromptWords(lang);
   const prompt = agentPrompt(lang, scope);
   const { state, copy } = useCopy(prompt, LINK_HOLD_MS);
   return (
     <span className="agent-prompt-wrap">
-      <button type="button" className={`${button({ variant: 'quiet', size })} swap`} onClick={copy} data-copied={state === 'copied' || undefined}>
+      <button type="button" className={`${button({ variant: 'accent', size })} swap`} onClick={copy} data-copied={state === 'copied' || undefined}>
         <span className="idle">
           <Copy aria-hidden="true" />
           {label}

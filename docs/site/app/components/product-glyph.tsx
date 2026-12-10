@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import { AlignLeft, FlaskConical, Layers, ScanSearch, Workflow, Zap, type LucideIcon } from 'lucide-react';
 
 const glyphs = {

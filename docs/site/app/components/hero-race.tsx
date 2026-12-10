@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link } from '@/components/site-link';
 import { RotateCcw } from 'lucide-react';
 import type { Refs } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
