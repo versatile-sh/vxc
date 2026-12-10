@@ -1,5 +1,5 @@
 /** Decides which records of history.jsonl were taken on the current binary and the current peer version (the now-only rule of
- * methodology.md); every verdict, table and site number reads it. Without git it falls back to current.json, which verdicts.mjs writes. */
+ * methodology.md); every verdict, table and site number reads it. Without git, or in a shallow clone, it falls back to current.json, which verdicts.mjs writes. */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,6 +15,16 @@ function git(root, args) {
   } catch {
     return null;
   }
+}
+
+/** True when the clone at root holds only part of the history, so a record's commit cannot be resolved reliably. */
+export function isShallow(root = defaultRoot) {
+  return git(root, ["rev-parse", "--is-shallow-repository"]) === "true";
+}
+
+/** The message that refuses a verdict run in a shallow clone, or null when the history is complete. */
+export function shallowError(root = defaultRoot) {
+  return isShallow(root) ? "needs the full git history to judge which records are current: run git fetch --unshallow and retry" : null;
 }
 
 /** The vxc module paths a tool is built from: its module, the vxc modules its go.mod requires (transitively) and the shared paths. */
@@ -42,18 +52,25 @@ function pins(root) {
 
 const commitOf = (r) => r.vxlint_commit || r.gvlint_commit || (/^vxc@([0-9a-f]+)$/.exec(String(r.tool_version ?? "")) ?? [])[1] || null;
 
-/** Returns judge(record) -> { current, why }: a vxc record is current when every source path of its tool has the same git tree at the
- * record's commit (or in its source_trees) as at HEAD; a peer record when its version equals the pin of kit/peers/peers.toml. */
+/** Returns judge(record) -> { current, why }: a vxc record is current when each source path of its tool has the same tree at its commit
+ * (an ancestor of HEAD) as at HEAD; a peer record when its version is the pin. */
 export function currentness({ root = defaultRoot, spec, fallback } = {}) {
   const cfg = (spec ?? JSON.parse(readFileSync(join(here, "verdict-spec.json"), "utf8"))).current;
   const head = git(root, ["rev-parse", "HEAD"]);
-  if (!head) {
+  if (!head || isShallow(root)) {
     const file = fallback ?? join(here, "current.json");
     const ids = new Set(existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).current : []);
-    return (r) => (ids.has(r.id) ? { current: true, why: "listed in current.json" } : { current: false, why: "not listed in current.json (no git to check)" });
+    return (r) => (ids.has(r.id) ? { current: true, why: "listed in current.json" } : { current: false, why: "not listed in current.json (no full git history to check)" });
   }
   const trees = new Map();
+  const reachable = new Map();
+  const inHistory = (rev) => {
+    if (rev === "HEAD") return true;
+    if (!reachable.has(rev)) reachable.set(rev, git(root, ["merge-base", "--is-ancestor", rev, "HEAD"]) !== null);
+    return reachable.get(rev);
+  };
   const treeAt = (rev, path) => {
+    if (!inHistory(rev)) return null;
     const key = `${rev}:${path}`;
     if (!trees.has(key)) trees.set(key, git(root, ["rev-parse", "-q", "--verify", `${key}^{tree}`]) ?? git(root, ["rev-parse", "-q", "--verify", key]));
     return trees.get(key);

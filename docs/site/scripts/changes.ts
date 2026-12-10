@@ -127,18 +127,26 @@ function legacyTranslations(page: Page, done: Map<string, string>): Map<string, 
   return out;
 }
 
-/** The pt-BR page for a new English page: keeps every translation it has, and derives the new categories and the Unreleased heading. */
-export function translate(oldEn: string, oldPt: string, newEn: string, fragments: Fragment[]): string {
+/** The pt-BR page for a new English page; only a release (`folding`) derives the new version's categories from the fragments.
+ * Any other new section is a bare heading that `i18n check` lists until translated. */
+export function translate(oldEn: string, oldPt: string, newEn: string, fragments: Fragment[], folding = false): string {
   const done = readTranslation(oldPt);
   const legacy = legacyTranslations(readSource(oldEn), done);
   const source = readSource(newEn);
+  let inUnreleased = false;
+  let versions = 0;
   for (const s of [source.meta, ...source.sections]) {
+    if (/^## /.test(s.text)) {
+      inUnreleased = /^## Unreleased\b/.test(s.text);
+      if (!inUnreleased) versions++;
+    }
     if (!s.text || done.has(s.hash)) continue;
     const heading = /^### (\S+)/.exec(s.text)?.[1];
     if (/^## Unreleased\b/.test(s.text)) done.set(s.hash, s.text.replace("## Unreleased", UNRELEASED_PT).replace("changes.en.mdx", "changes.pt-br.mdx"));
     else if (heading && KIND.includes(heading)) {
-      const mine = fragments.filter((f) => f.section === heading).map((f) => prose(f.pt));
-      done.set(s.hash, [legacy.get(heading) ?? `### ${PT[heading]}`, ...mine].join("\n\n"));
+      const released = folding && !inUnreleased && versions === 1;
+      const mine = released ? fragments.filter((f) => f.section === heading).map((f) => prose(f.pt)) : [];
+      done.set(s.hash, [(released ? legacy.get(heading) : undefined) ?? `### ${PT[heading]}`, ...mine].join("\n\n"));
     } else if (/^## \d/.test(s.text)) done.set(s.hash, s.text);
     else throw new Error(`no pt-BR rule for the section "${s.text.split("\n")[0]}"`);
   }
@@ -146,10 +154,10 @@ export function translate(oldEn: string, oldPt: string, newEn: string, fragments
 }
 
 /** Writes both releases pages from a CHANGELOG.md text, translating what is new. */
-export function syncPages(changelog: string, fragments = readFragments()): void {
+export function syncPages(changelog: string, fragments = readFragments(), folding = false): void {
   const oldEn = readFileSync(enPage, "utf8");
   const en = `${/^---\n[\s\S]*?\n---\n/.exec(oldEn)![0]}\n${releasesPage(changelog).trim()}\n`;
-  writeFileSync(ptPage, translate(oldEn, readFileSync(ptPage, "utf8"), en, fragments));
+  writeFileSync(ptPage, translate(oldEn, readFileSync(ptPage, "utf8"), en, fragments, folding));
   writeFileSync(enPage, en);
 }
 
@@ -226,7 +234,7 @@ if (import.meta.main) {
     const changelogPath = join(repo, "CHANGELOG.md");
     const fragments = readFragments();
     const next = fold(readFileSync(changelogPath, "utf8"), fragments, args[0]!, args[1]!);
-    syncPages(next, fragments);
+    syncPages(next, fragments, true);
     writeFileSync(changelogPath, next);
     for (const f of fragments) rmSync(join(repo, f.file));
     writePartials([]);
