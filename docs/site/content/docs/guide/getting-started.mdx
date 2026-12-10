@@ -1,23 +1,15 @@
 ---
 title: "Getting started"
-description: "Install vxc from a release archive, with go install or as a GitHub Action, move a golangci-lint config with vxc migrate, and run it on a module."
+description: "Install vxc, optionally migrate a golangci-lint config, and lint a module."
 ---
+
+Install vxc, then run it in a Go module. `vxc lint` runs the typed analyzers in a second binary, `vxc-typed`, found next to `vxc` or on `PATH`. Install both.
 
 ## Install
 
-One binary runs every tool:
-
-```sh
-vxc lint      # the linter
-vxc fmt -l .  # the formatter
-vxc migrate   # one vxc.yml from a .golangci.yml
-```
-
-`vxc lint` runs the typed analyzers (`govet`, `staticcheck` and the hosted golangci-lint linters) in a second binary, `vxc-typed`, which it finds next to itself, else on `PATH`. Install both.
-
 ### From a release archive
 
-Each release has an archive per platform, Linux and macOS on amd64 and arm64, and a `SHA256SUMS` file. Check the archive against it before you run anything from it:
+Each release has an archive per platform (Linux and macOS, amd64 and arm64) and a `SHA256SUMS` file. Check the archive before you run it:
 
 ```sh
 v=0.4.0 os=linux arch=amd64   # os: linux or darwin; arch: amd64 or arm64
@@ -29,24 +21,22 @@ tar -xzf "vxc_${v}_${os}_${arch}.tar.gz"
 install "vxc_${v}_${os}_${arch}/vxc" "vxc_${v}_${os}_${arch}/vxc-typed" ~/.local/bin/
 ```
 
-The archive also holds `vxlint` and `vxfmt`, the same tools as their own binaries, with `LICENSE`, `NOTICE`, `README.md` and `CHANGELOG.md`.
+The archive also holds `vxlint` and `vxfmt` as separate binaries.
 
-### With go install
+### go install
 
 ```sh
 go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
 ```
 
-Each tool also installs as its own binary, with the same flags; this `vxlint` links the typed engine, so it needs no `vxc-typed`:
+Binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin`. Pin a release with `@v0.4.0`. Each tool also installs alone, with the same flags. This `vxlint` links the typed engine, so it needs no `vxc-typed`:
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
 go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
 ```
 
-The binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset. Put that folder on your `PATH`. To pin a release, use its version instead of `latest`, such as `@v0.4.0`.
-
-### In GitHub Actions
+### GitHub Actions
 
 ```yaml
 - uses: actions/checkout@v7
@@ -58,71 +48,48 @@ The binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` i
     only-new-issues: true
 ```
 
-The action installs the release archive of its own tag, checked against `SHA256SUMS`, keeps the vxc cache between runs, and prints findings as annotations. Its inputs and a complete workflow: [CI](/docs/guide/linter/ci#github-actions).
+Inputs and a full workflow: [CI](/docs/guide/linter/ci#github-actions).
 
-### Supported platforms
+### Requirements
 
-Linux and macOS, on amd64 and arm64, from the release archives. Windows builds (`mise run build:cross` compiles every module of `go.work` for it; the benchmark module `bench` does not build there) but is untested and not part of the releases or the Action: no behaviour there is checked, and the typed engine's daemon and process cleanup do nothing special on it.
+Linux and macOS, amd64 and arm64. Release binaries need no Go for the syntax rules and the formatter. Typed analyzers need a `go` command and the module's dependencies, as `go vet` does. `go install` needs Go 1.21 or later and fetches Go 1.27.3 itself (`GOTOOLCHAIN=auto`). Windows builds but is untested.
 
-vxc is built and tested with Go 1.27.3. Repositories with the go1.27.4 toolchain were also exercised; older Go versions are not yet compared.
-
-### Which Go you need
-
-A binary from a release archive runs without Go for the syntax rules and the formatter. The typed analyzers type-check your packages, so they need a `go` command on `PATH` and the module's dependencies, as `go vet` does.
-
-With `go install`, any Go from 1.21 on runs the commands above. vxlint, vxfmt and `vxc` are built with Go 1.27.3; when your Go is older, `go install` downloads that toolchain by itself (`GOTOOLCHAIN=auto`, the default) and your own Go stays as it is. vxfmt needs that exact release because its output is byte-identical to gofmt of Go 1.27.3.
-
-The code you lint or format can declare any `go` version in its `go.mod`.
-
-An install script, a Homebrew tap and a mise entry are not available yet.
-
-## Move from golangci-lint
-
-With a `.golangci.yml` in the module, `vxc lint` reads it as it is. To move to one `vxc.yml`, run `vxc migrate` first: it prints a short summary of what it carries over in full, in part, or not at all, and names the golangci-lint release vxc matches, 2.15.0, with the one installed when it is another.
-
-```sh
-vxc migrate          # dry run: the summary; piped, the proposed vxc.yml on standard output
-vxc migrate -v       # the report per linter and setting, and the proposed vxc.yml
-vxc migrate -write   # write vxc.yml
-vxc migrate -strict  # exit 3 and write nothing when vxc.yml would not carry every linter, formatter and setting
-```
-
-`vxc migrate` never edits or deletes the `.golangci.yml`. When the report names a linter that vxc does not run, keep golangci-lint for it. Every mapping: [Migrate](/docs/guide/linter/migrate).
-
-## Run it
+## Run
 
 ```sh
 cd your-module
 vxlint
 ```
 
-The output below is from the example module of this guide, which has a `.vxlint.yml` that holds `rules: {}`. In a module with no config file, `vxlint` runs golangci-lint's default set and none of vxlint's own rules: [Configuration](/docs/guide/linter/configuration).
-
-vxlint lints the current folder and every package below it, as `go list ./...` would see them, under the build constraints of your platform. Each finding is one line on standard output, and the totals go to standard error. In an example module:
+vxlint lints the current folder and every package below it. Findings go to standard output, one per line; totals go to standard error. With no config file it runs golangci-lint's default set ([Configuration](/docs/guide/linter/configuration)).
 
 ```text
 $ vxlint
-internal/quiet/quiet.go:27:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/quiet/quiet.go:35:11: time.Now: read time through the injected clock port
 internal/store/store.go:17:1: don't use `init` function
-internal/store/store.go:18:2: use of `fmt.Println` forbidden because "write through an injected writer or logger"
-internal/store/store.go:23:37: time.Now: read time through the injected clock port
-internal/store/store.go:28:12: os.Getenv: read configuration once in the composition root
-internal/store/store.go:31:6: exported Save has no doc comment
-internal/store/store.go:32:6: use of `context.Background` forbidden because "inherit the caller context"
 files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 ```
 
-## Read the exit status
-
-| Status | Meaning |
+| Exit status | Meaning |
 |---|---|
 | 0 | No finding of severity `error` |
 | 1 | At least one `error` finding |
-| 2 | A failure: a bad flag, a bad config file, or a file that cannot be read |
-| 3, 4, 5, 7 | As golangci-lint 2.15.0: a bad `.golangci.yml`, a timeout, no Go file to lint, a package that does not load |
+| 2 | A bad flag, a bad config file or an unreadable file |
+| 3, 4, 5, 7 | As golangci-lint 2.15.0: bad `.golangci.yml`, timeout, no Go file, a package that does not load |
 
-Details: [Exit codes](/docs/guide/linter/exit-codes).
+[Exit codes](/docs/guide/linter/exit-codes) has the details.
+
+## Migrate from golangci-lint
+
+`vxc lint` reads a `.golangci.yml` as it is. To get one `vxc.yml`, run `vxc migrate`. It never edits or deletes the `.golangci.yml`.
+
+```sh
+vxc migrate          # dry run: a summary; piped, the proposed vxc.yml
+vxc migrate -v       # the report per linter and setting, and the proposed vxc.yml
+vxc migrate -write   # write vxc.yml
+vxc migrate -strict  # exit 3 and write nothing if vxc.yml would not carry everything
+```
+
+Keep golangci-lint for any linter the report says vxc does not run. Every mapping: [Migrate](/docs/guide/linter/migrate).
 
 ## Next
 

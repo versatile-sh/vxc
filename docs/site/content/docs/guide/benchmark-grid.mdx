@@ -1,11 +1,11 @@
 ---
 title: "Benchmark grid"
-description: "Every measured comparison of vxc against its peers in one table: latency, CPU, memory, how many times and percent better, rank, proof of equal output and what it saves in CI, grouped by tier."
+description: "Every measured comparison of vxc against its peers in one table: latency, CPU, memory, rank and proof of equal output."
 full: true
 ---
 
-Every row is one tool against one peer on one repository, and a row appears only after both tools reported the same findings. Each block opens with what its case checks and who the peer is. Hover or focus a column header to read what it measures; the info button of a row shows how that row was measured: runs, caches, machine load and commits. A row marked prelim was measured on a loaded machine or with few runs, so read its order, not its digits.
+One row is one tool against one peer on one repository. A row appears only after both tools gave the same findings. A row marked prelim ran on a loaded machine or with few runs: read its order, not its digits. Hover a column header for what it measures, and use a row's info button for runs, caches, load and commits.
 
-The procedure is in [Benchmark methodology](/docs/learn/benchmark-methodology), and every number comes from the same files as [All benchmark results](/docs/guide/benchmarks).
+Method: [Benchmark methodology](/docs/learn/benchmark-methodology). Every number comes from the files behind [Benchmarks](/docs/guide/benchmarks).
 
 <BenchGrid />

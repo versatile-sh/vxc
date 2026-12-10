@@ -6,14 +6,8 @@ status: research
 
 {/* i18n-meta:0149f962ae92 */}
 
-{/* i18n-section:4479051de37b */}
+{/* i18n-section:a60a173c346a */}
 
 Não existe transformer no vxc. Nada está projetado ou construído.
 
-Um transformer em um toolchain JavaScript reduz a sintaxe para motores mais antigos e remove tipos. Go não tem necessidade equivalente: o compilador aceita uma versão de linguagem por módulo e não há sintaxe para remover. O que um transformer Go neste conjunto vai fazer é uma questão em aberto. Os candidatos são as reescritas que a equipe do Go já entrega como `go fix` e `gofmt -r`, feitas na velocidade do vxlint, e as correções que um futuro fixer do vxlint aplicaria.
-
-{/* i18n-section:8300105256c3 */}
-
-## As páginas desta seção
-
-Cada página abaixo ocupa o lugar onde a documentação do transformer estará, para os tópicos que têm significado em Go. Tópicos que existem só em toolchains JavaScript (TypeScript, JSX, React Compiler) não têm equivalente em Go e não têm página.
+Um transformer de JavaScript reduz a sintaxe para motores mais antigos e remove tipos. O Go não tem essa necessidade: o compilador aceita uma versão de linguagem por módulo e não há sintaxe para remover. Os candidatos a um transformer Go são as reescritas que a equipe do Go entrega como `go fix` e `gofmt -r`, feitas na velocidade do vxlint, e as correções que um futuro fixer do vxlint aplicaria. O Go não tem equivalente para TypeScript, JSX ou React Compiler.

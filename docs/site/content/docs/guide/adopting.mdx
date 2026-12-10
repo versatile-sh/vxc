@@ -1,116 +1,40 @@
 ---
 title: "Adopting vxc in a team"
-description: "A rollout plan for a team or a company: what to check first, how to stage the change, what vxc guarantees, what it does not, and how versions and support work."
+description: "A staged rollout of vxlint and vxfmt that never blocks a pull request."
 status: available
 ---
 
-This page is for the person who has to decide whether a team moves its Go lint and format steps to vxc, and who has to explain the decision to others. The commands are in [Migrate from golangci-lint](/docs/guide/linter/migrate-from-golangci-lint); this page is the plan around them.
-
-## What you are deciding
-
-vxc replaces two steps of a Go pipeline:
-
-- the linter, `vxlint`, in place of golangci-lint and the linters it bundles;
-- the formatter, `vxfmt`, in place of gofmt, gofumpt, goimports, gci and golines run one after another.
-
-It reads the config you already have, so the decision does not start with a config rewrite. The case for it is time and CI minutes, which the site measures on public repositories; the case against it is the list of things vxc does not do yet. Both are on this page, with where each number comes from.
+Move a team's Go lint and format steps to vxc in four reversible stages. The commands are in [Migrate from golangci-lint](/docs/guide/linter/migrate-from-golangci-lint).
 
 <ToolBenchmarks tool="vxlint" compact />
 
-## Before you commit to a rollout
+## Check first
 
-Answer four questions on your own repository. Each takes minutes.
-
-| Question | How | Go if |
+| Check | How | Go if |
 |---|---|---|
-| Does vxc cover the linters I enable? | Read your `.golangci.yml` against [linter coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md), or run `vxlint migrate .` and read the Partial and Unsupported lists | The lists are empty, or the linters on them can stay on golangci-lint |
-| Are the findings the same? | The diff in [Step 2 of the migration guide](/docs/guide/linter/migrate-from-golangci-lint#step-2-prove-the-findings-match-on-your-repository) | The diff is empty, or every line is a [known divergence](/docs/guide/linter/migrate-from-golangci-lint#known-divergences) |
-| Is the formatting the same? | `vxfmt -d .` on a formatted tree | The diff is empty |
-| Is it faster on my code? | Run both with the same cache state; the [benchmarks](/docs/guide/benchmarks) say how vxc measures | You see the saving on your hardware, not only on ours |
+| Linter coverage | `vxlint migrate .`, then read the Partial and Unsupported lists ([coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md)) | Empty, or those linters stay on golangci-lint |
+| Same findings | The diff in [step 2 of the migration guide](/docs/guide/linter/migrate-from-golangci-lint#step-2-prove-the-findings-match-on-your-repository) | Empty, or each line is a [known divergence](/docs/guide/linter/migrate-from-golangci-lint#known-divergences) |
+| Same formatting | `vxfmt -d .` on a formatted tree | Empty |
 
-A no on any of them is not a reason to stop: it tells you what stays on the old tool.
+## Rollout
 
-## Rollout plan
+| Stage | Do | Exit when |
+|---|---|---|
+| 1. Local | Run vxlint and vxfmt on one checkout with the existing `.golangci.yml`. Commit nothing | Differences are understood |
+| 2. CI beside the old job | Add a non-blocking vxlint job. Keep golangci-lint as the gate for one to two weeks | No unexplained finding in one tool only |
+| 3. Switch the gate | Require vxlint. Keep golangci-lint only for linters vxc hands back. Use `vxfmt -check`. Switch the pre-commit hook in the same change | Two weeks with no revert |
+| 4. Clean up | Delete the old job and config. Run `vxc migrate -write .`. Remove the `golangci-lint` pin | Done |
 
-A rollout that never blocks anyone's pull request has four stages. Each one ends with a decision you can reverse.
+Back out with [Rollback](/docs/guide/linter/migrate-from-golangci-lint#rollback): nothing was edited.
 
-### 1. Local and informational
+## Guarantees
 
-A volunteer runs vxlint and vxfmt on their own checkout, with the existing `.golangci.yml`. Nothing is committed.
+Checked on every change:
 
-Exit when: the comparison is clean or its differences are understood.
+- vxfmt output equals gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of x/tools v0.53.0, gci v0.14.0 and golines v0.16.0, in golangci-lint's order.
+- vxlint findings equal golangci-lint 2.15.0's for the same config, except [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md). An unlisted difference fails the build ([Conformance](/docs/learn/conformance)).
+- `//nolint` follows golangci-lint's semantics.
 
-### 2. CI next to the old job
+Not guaranteed: other golangci-lint versions, linters marked `missing`, stable flags before 1.0.0, a service level. Pin an exact version in CI and in the pre-commit hook.
 
-Add a vxlint job that does not block merges. Keep the golangci-lint job as the gate. Let both run on every pull request for one to two weeks.
-
-Exit when: no pull request in that window had a finding in one and not the other that you could not explain.
-
-### 3. Switch the gate
-
-Make vxlint the required check, keep the golangci-lint job for the linters vxc hands back (or remove it if there are none), and move the format check to `vxfmt -check`. Switch the pre-commit hook in the same change, so a developer never sees two answers.
-
-Exit when: two weeks pass with no revert.
-
-### 4. Clean up
-
-Delete the old job and config, convert the config with `vxc migrate -write .` if you want one file, and remove the `golangci-lint` pin from the toolchain file. Record the versions you run.
-
-## Risk, and what limits it
-
-| Risk | How it is limited |
-|---|---|
-| A finding the old tool reported goes missing | Stage 2 compares both tools on real pull requests; [conformance](/docs/learn/conformance) runs hundreds of scenarios on both tools in CI and fails on any difference that is not written down |
-| A finding appears that the old tool did not report | Same comparison. `migrate` writes every rule it does not convert as `off`, so a converted config does not turn on new checks |
-| Formatting churn lands in a big diff | `vxfmt` is byte-identical to the pinned reference tools at their pinned versions: gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of x/tools v0.53.0, gci v0.14.0. Stage 1 shows an empty diff when the tree is already formatted by them |
-| A linter you rely on is not covered | It runs through golangci-lint, which stays in the pipeline for those linters |
-| The tool changes under you | Pin a version. Minor versions can change flags before 1.0.0, and the release notes say how to migrate: [Versioning](/docs/guide/linter/versioning) |
-| You need to back out | [Rollback](/docs/guide/linter/migrate-from-golangci-lint#rollback): nothing was edited, so deleting what you added restores the old setup |
-
-## What vxc guarantees, and what it does not
-
-**Guaranteed, and checked on every change:**
-
-- vxfmt output equals the output of the pinned reference tools, run in golangci-lint's order.
-- vxlint findings equal golangci-lint 2.15.0's for the same config, at the same positions with the same text, except the divergences listed in [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md). A scenario that differs and is not listed fails the build.
-- `//nolint` comments are read with golangci-lint's semantics.
-- vxc never runs your program or your tests. The linters it hosts are the upstream analyzers, unmodified, or ports written from them.
-
-**Not guaranteed:**
-
-- Parity with a golangci-lint version other than the pinned one.
-- Linters the coverage table marks `missing`, and `partial` linters outside the options the note names.
-- Stable flags and config keys before 1.0.0.
-- A service level. See below.
-
-The proof for each tool, with the scenario counts, is on [Conformance](/docs/learn/conformance); the method for the speed numbers is on [Benchmark methodology](/docs/learn/benchmark-methodology).
-
-## Versions
-
-- vxc follows semantic versioning. Before 1.0.0 a minor version may change flags or rule behaviour, and each release has notes: [Releases](/docs/guide/releases).
-- A release records the versions it was proven against: Go 1.27.3 for gofmt, gofumpt v0.12.0, goimports from x/tools v0.53.0, gci v0.14.0, golines v0.16.0, and golangci-lint 2.15.0 for linter parity. `vxfmt version` prints the formatter pins.
-- Pin an exact version in CI and in the pre-commit hook, so a new rule never reaches a build by itself, and move it in a pull request like any other dependency.
-- The code you lint can declare any `go` version; only building the tools needs Go 1.27.3, which `go install` fetches by itself (`GOTOOLCHAIN=auto`).
-
-Until v0.1.0 is released, the current behaviour described on this site comes from `main`; pin a commit if you adopt before then.
-
-## Support
-
-vxc is open source under the MIT licence and has no support contract or service level.
-
-- Bugs and questions: [GitHub issues](https://github.com/versatile-sh/vxc/issues) and [Discord](https://discord.gg/h92jrzRK2H). A report with the two outputs from the comparison diff is the fastest to act on.
-- Security: report privately through [versatile.sh/contact](https://versatile.sh/contact), as [SECURITY.md](https://github.com/versatile-sh/vxc/blob/main/SECURITY.md) says. Do not open a public issue.
-- Sponsorship funds the maintenance and the benchmark hardware.
-
-If your company needs a guaranteed response time, treat vxc as a dependency you can fork and pin, the way you would any open-source tool, and keep the old linter available as the fallback the migration plan already leaves in place.
-
-## What to tell the team
-
-A short note that works for the pull request that starts stage 2:
-
-1. What changes: the lint and format steps; nothing about the code or the rules you enforce.
-2. What does not: `//nolint` comments, your config, your editor setup.
-3. What to do if a result looks wrong: compare with the old tool (the command is in the migration guide), and open an issue with both outputs.
-4. How to go back: one pull request.
-
-See [A real CI month](/docs/guide/ci-month) for what three large projects spend on these steps today, and [Troubleshooting](/docs/guide/troubleshooting) for the common failures.
+Support is open source under MIT: [GitHub](https://github.com/versatile-sh/vxc/issues), [Discord](https://discord.gg/h92jrzRK2H). Report security issues privately through [versatile.sh/contact](https://versatile.sh/contact). See also [A real CI month](/docs/guide/ci-month) and [Troubleshooting](/docs/guide/troubleshooting).

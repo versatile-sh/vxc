@@ -56,45 +56,6 @@ On a fresh runner with no cache the same 1,000 PRs cost 3,727 runner minutes, 44
 
 The developer-wait row is arithmetic on the measured 1-file medians: 42,000 x 0.955 s = 11.1 hours against 42,000 x 0.031 s = 0.36 hours. It is time a developer waits for the hook, not money; no wage is assumed.
 
-## How the use cases were measured
+## Method
 
-The tables above time one tool on one corpus. The use cases time the same equal-work pair in the situations where a company pays for linting, and turn the measured seconds into money and energy. Each one is a script in `bench/usecases/`, run under the isolation above (`flock` on the measurement lock, the paired comparison with `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` and a `systemd-run` scope of `MemoryMax=8G`, `MemorySwapMax=0`). The scripts work on clones of the corpora under `~/.cache/gvl-bench/usecases/work`; the corpora themselves are never written.
-
-How large companies run these checks, from the market notes of the study (`vxfmt-market.md`, `bench-market.md`, `peers.md` in the research harness): every one that selects work per change also runs everything on a schedule (Google post-submit, Meta every few hours, Microsoft TIA, Shopify every deploy); Uber validates thousands of diffs a day through a merge queue on a Bazel monorepo; CI runners start from a fresh clone and restore build caches when they can, and Go's own test cache misses on a fresh checkout because it keys files by modification time. The five use cases follow that shape.
-
-| Use case | Script | What runs | Statistic |
-|---|---|---|---|
-| Developer inner loop | `uc1-inner-loop.sh` | kubernetes at `43cbb94ee`, the files of a real merged PR edited again before every run: the most recent of the last 200 PR merges that touched exactly one `.go` file of the root module outside `test/` (`112c4b98a8b`, `pkg/features/kube_features.go`), and the most recent that touched exactly ten (`5ea8f9b0cf0`); both tools lint the smallest set of directories that holds the files, recursively; build and lint caches warm, as on a developer machine. The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass | the paired comparison, 20 interleaved runs, bootstrap interval and Mann-Whitney p |
-| Pull-request CI | `uc2-pr-replay.sh` | real merged PRs checked out one at a time: 8 prometheus commits from the study's replay list, stratified by changed files, and 4 kubernetes PR merges, stratified the same way from the last 200 first-parent merges; the whole module linted, once with every cache empty (a fresh runner) and once with the build and lint caches restored from a snapshot taken at the pinned head (a runner that restores the cache of `main`) | one run per tool per PR, both from the same checkout; the ratio is the median over PRs of the per-PR ratio, with a seeded bootstrap interval over PRs and an exact two-sided sign test |
-| Monorepo full run | `uc3-full-run.sh` | kubernetes, whole module, warm build cache with the lint result cache emptied (20 runs), and cold (3 runs); vxlint always with `-no-cache` (the first session ran it cached, so its rows are invalid) | as in Runs and statistics; cold rows carry no interval |
-| Nightly full run | none, derived | the cold full run of the previous row, priced | arithmetic on measured medians |
-| Merge-queue throughput | none, derived | PRs per hour one runner validates one at a time: 3600 divided by the median per-PR wall time of the PR-CI rows | arithmetic on measured medians |
-
-Cache state is part of each scenario. The inner loop is a cached rerun on both sides: golangci-lint keeps its build and result caches and misses only on the edited packages, and vxlint keeps its per-file result cache the same way. Pull-request CI on a fresh runner and the cold full run start with every cache of both tools empty; there `VX_NOCACHE=-no-cache` makes the scripts run vxlint without its cache. The vxlint measured in session `usecases-2026-11-22` (main at `048f231`) has no cache, so its warm and cold runs do the same work.
-
-Before any ratio, the findings of both tools are compared line by line for that exact scope and commit (`parity.sh` for the inner loop and the full run; the outputs of the measured runs themselves for the PR replay). A PR whose findings differ, or where golangci-lint fails instead of reporting, is dropped and counted.
-
-Out of every number: the clone, the module download (the module cache stays filled, which favours golangci-lint, the only side that needs modules), restoring the cache (unmeasured, before the timed run), the build and the tests. The use-case session measured the lint pair; its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md.
-
-## The economics model
-
-Every money or energy figure is a projection from a measured row, marked as such and kept apart from the measurements. Prices were read from the official pages on 2026-11-22:
-
-| Input | Value | Source |
-|---|---|---|
-| GitHub-hosted runner, Linux 4-core x64 (`linux_4_core`) | 0.012 USD per minute; each job is rounded up to the whole minute | [GitHub Actions runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing) |
-| GitHub-hosted runner, Linux 2-core x64 (`actions_linux`) | 0.006 USD per minute | same page |
-| Cloud vCPU, Azure `Standard_D4s_v5`, Linux, East US, pay-as-you-go | 0.192 USD per hour for 4 vCPU, so 0.048 USD per vCPU-hour | [Azure Retail Prices API](https://prices.azure.com/api/retail/prices) |
-| Energy per busy vCPU | 3.76 W (Azure average maximum, no data-centre overhead added) | [Cloud Carbon Footprint methodology](https://www.cloudcarbonfootprint.org/docs/methodology) |
-
-| Projection | Formula |
-|---|---|
-| Runner minutes per 1,000 PRs | 1,000 x median wall seconds / 60 |
-| GitHub cost, lint as a step | runner minutes x 0.012 USD; the step lives in a job that runs anyway, so no rounding is charged to it |
-| GitHub cost, lint as its own job | 1,000 x ceil(median wall seconds / 60) x 0.012 USD |
-| Cloud CPU cost | 1,000 x median CPU seconds x 0.048 / 3600 USD; one measured core counted as one vCPU |
-| Energy | 1,000 x median CPU seconds x 3.76 W / 3600 / 1000 kWh |
-| PRs per runner-hour | 3600 / median wall seconds |
-| Developer wait, 100 engineers | 100 x 20 linted edits a day x 21 workdays x median inner-loop wall seconds / 3600 hours |
-
-The assumptions lean against vxc: the four measured cores are physical cores, priced as four cloud vCPUs (two physical cores); the measured machine was loaded, which slows both sides; restoring a multi-gigabyte cache costs the incumbent time that is not counted; the team figures (10 PRs per engineer a month, 20 linted edits a day) are round numbers chosen for the arithmetic, not survey data. The savings apply to this equal workload, not to a project's whole golangci-lint configuration.
+The scripts, the cache state of each case, the prices and the formulas are in [Benchmark methodology](/docs/learn/benchmark-methodology#market-use-cases).

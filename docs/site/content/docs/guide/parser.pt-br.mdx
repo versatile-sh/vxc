@@ -6,30 +6,24 @@ status: internal
 
 {/* i18n-meta:f76d46edef64 */}
 
-{/* i18n-section:e58149d46e26 */}
+{/* i18n-section:1bafb50698c9 */}
 
-O vxlint não usa um parser de design próprio: usa o `go/parser` da biblioteca padrão, alimentado de uma de duas formas.
+O vxlint faz o parse com o `go/parser` da biblioteca padrão, alimentado de uma de duas formas. Os dois pacotes são internos: sem API pública e sem caminho de import estável.
 
-{/* i18n-section:09e4dae5b202 */}
+{/* i18n-section:4fb9ee891cf6 */}
 
-## O scanner
+## Scanner
 
-`lint/golang/scan` é um scanner Go que grava um fluxo plano de tokens em buffers reutilizados, sem alocação por token. Ele é verificado token a token e erro a erro contra `go/scanner` em cerca de 21.000 arquivos de cinco corpora, e sob fuzzing. Medido nesses arquivos com quatro workers: 1.835 MB/s contra 678 MB/s do `go/scanner`, 2,7 vezes mais rápido.
+O `lint/golang/scan` grava um fluxo plano de tokens em buffers reutilizados, sem alocação por token. Ele coincide com o `go/scanner` token a token e erro a erro em cerca de 21.000 arquivos de cinco corpora, e sob fuzzing. Com quatro workers: 1.835 MB/s contra 678 MB/s do `go/scanner`, 2,7 vezes mais rápido.
 
-{/* i18n-section:a37524796a6a */}
+{/* i18n-section:fe7f40b74925 */}
 
-## O parse raso
+## Parse raso
 
-Quando nenhuma regra lê um corpo de função, `lint/golang/shallow` escaneia o arquivo uma vez, reduz cada corpo aos seus comentários e entrega esse texto ao `go/parser`. A árvore tem as declarações reais, imports, comentários, linhas e colunas, e corpos vazios. Um arquivo vai para o parse completo quando uma regra precisa de um corpo nele, em caso de erro léxico, chaves desbalanceadas ou uma diretiva `//line`. Os achados são idênticos ao parse completo nos cinco corpora. `-full-parse` faz o parse de cada corpo de cada arquivo, uma única vez, com o vxc_parser.
+Quando nenhuma regra lê um corpo de função, o `lint/golang/shallow` escaneia o arquivo uma vez, reduz cada corpo aos seus comentários e entrega esse texto ao `go/parser`. A árvore mantém declarações, imports, comentários e posições reais, com corpos vazios. Os achados são iguais aos do parse completo nos cinco corpora; `-full-parse` faz o parse de todo corpo.
 
-{/* i18n-section:83c166c3e026 */}
+{/* i18n-section:2d84e5c5dc26 */}
 
-## Veredito
+## Por que o `go/parser` fica
 
-O veredito do vxc_parser contra cada par que faz o mesmo trabalho é uma linha da tabela [Vereditos](/docs/guide/benchmarks#vereditos): se o resultado é o mesmo, depois o tempo a quente e a frio, o tempo de CPU e o pico de memória como o par sobre o vxc_parser, o custo por 1.000 pull requests e a meta. Um par sem resultado igual comprovado não tem razão.
-
-{/* i18n-section:eb83bf950f0c */}
-
-## Status
-
-Os dois pacotes são internos ao vxc: não há API pública de parser nem caminho de import com estabilidade prometida. Uma comparação com tree-sitter-go constatou que ele é cerca de 4 a 5 vezes mais lento que o `go/parser` nos mesmos arquivos, então o parser continua sendo `go/parser`. Detalhes: [Arquitetura](/docs/learn/architecture) e [Desempenho](/docs/learn/performance).
+O tree-sitter-go foi cerca de 4 a 5 vezes mais lento que o `go/parser` nos mesmos arquivos. Linhas de veredito: [Vereditos](/docs/guide/benchmarks#vereditos). Design: [Arquitetura](/docs/learn/architecture), [Desempenho](/docs/learn/performance).

@@ -1,88 +1,34 @@
 ---
 title: "Solução de problemas"
-description: "As falhas que o vxlint e o vxfmt reportam, o que significam, como corrigi-las e as perguntas que as pessoas fazem primeiro."
+description: "O que as falhas do vxlint e do vxfmt significam e como corrigi-las."
 ---
 
-{/* i18n-meta:10edba3791c4 */}
+{/* i18n-meta:8a6a7c6e5212 */}
 
-{/* i18n-section:e7c59e481ffb */}
+{/* i18n-section:29a9d7618ac6 */}
 
-## Código de saída 2
+## vxlint
 
-Uma falha, qualquer que seja o número de achados. A saída de erro informa a causa, com o arquivo e a linha quando houver:
-
-| Mensagem sobre | Correção |
+| Sintoma | Causa e correção |
 |---|---|
-| `.vxlint.yml:<line>: ...` | Uma chave, id de regra ou nível desconhecido, um glob ou expressão regular inválido, ou um override sem `files`. Corrija essa linha; o [schema](/docs/guide/linter/config-file-reference) detecta esses casos no editor |
-| `file:line:col: ...` | Um arquivo que não pode ser lido. Uma linha `//go:build` malformada faz o arquivo dela falhar. Um arquivo que não faz parse é um achado `typecheck` na saída padrão (código 1), não um erro |
-| sem módulo | Execute de dentro de um módulo, ou passe a pasta dele. Uma raiz só de `go.work` não é um módulo |
-| `-config` e `-no-config` | Informe apenas um deles |
+| Saída 2, `.vxlint.yml:<line>: ...` | Uma chave, id de regra ou nível desconhecido, um glob ou expressão regular inválido, ou um override sem `files`. Corrija essa linha; o [schema](/docs/guide/linter/config-file-reference) pega isso no editor |
+| Saída 2, `file:line:col: ...` | Um arquivo não pode ser lido ou tem uma linha `//go:build` malformada. Um arquivo que não faz parse é um achado `typecheck` (saída 1), não um erro |
+| Saída 2, sem módulo | Rode de dentro de um módulo ou passe a pasta dele. Uma raiz `go.work` sozinha não é um módulo |
+| Saída 5 | Nenhum arquivo Go para analisar, ou todos excluídos por restrições de build. Defina `-tags` ou `GOOS`/`GOARCH`, ou passe a pasta que tem os arquivos |
+| Saída 1 com `errors=0` | `errors=` conta arquivos que falharam ao carregar. Achados de nível `error` ficam em `findings=` e fazem a saída ser 1: [Códigos de saída](/docs/guide/linter/exit-codes#the-totals-line) |
+| Um erro de sintaxe não é reportado | Ele é um achado `typecheck`, com ou sem `-full-parse`. Se nenhum aparece, o arquivo está excluído ou uma restrição de build o pula |
+| Um arquivo não é analisado | Módulos aninhados, `testdata`, `vendor`, nomes que começam com `.` ou `_`, um glob `exclude` e restrições de build são pulados: [Ignorar arquivos](/docs/guide/linter/ignore-files) |
 
-{/* i18n-section:4ddf11ea9f29 */}
-
-## Código de saída 5
-
-Nenhum arquivo Go para analisar: nenhum sob o diretório, ou todos excluídos por restrições de build. Com uma configuração do vxlint, a saída de erro diz `no Go files to lint under <dir>: all N are excluded by build constraints (see -tags)`; sem nenhuma, traz a linha do golangci-lint. Defina `-tags` ou `GOOS`/`GOARCH` para a plataforma para a qual os arquivos são feitos, ou passe a pasta que os contém. [Códigos de saída](/docs/guide/linter/exit-codes).
-
-{/* i18n-section:378733747924 */}
-
-## Código de saída 1 com `errors=0`
-
-`errors=` na linha de totais conta arquivos que falharam ao carregar. Achados de nível `error` são contados em `findings=`, e qualquer um deles faz o código de saída ser 1. Veja [Códigos de saída](/docs/guide/linter/exit-codes#the-totals-line).
-
-{/* i18n-section:53738ab66578 */}
-
-## Um erro de sintaxe não é reportado
-
-O vxlint reporta um erro de sintaxe dentro de um corpo de função com ou sem `-full-parse`, como um achado `typecheck`, e sai com 1. Se nenhum aparece, o arquivo está excluído ou uma restrição de build o pula: [Arquivos ignorados](/docs/guide/linter/ignore-files).
-
-{/* i18n-section:7519dd748b8e */}
-
-## Um arquivo não passa pelo lint
-
-Provavelmente ele é pulado de propósito: módulos aninhados, `testdata`, `vendor`, nomes que começam com `.` ou `_`, um glob de `exclude` ou uma restrição de build. Veja [Arquivos ignorados](/docs/guide/linter/ignore-files).
-
-{/* i18n-section:7a53ada62dd7 */}
-
-## Um achado aponta a linha errada
-
-As posições ignoram as diretivas `//line`, então um achado sempre aponta para o arquivo e a linha reais, e não para os que um gerador escreveu. Isso é intencional.
-
-{/* i18n-section:f98a3c15591d */}
+{/* i18n-section:1f81c231959c */}
 
 ## vxfmt
 
 | Sintoma | Causa e correção |
 |---|---|
-| `vxfmt -check` sai com 2 | Um arquivo não pôde ser lido, analisado ou gravado, ou uma flag ou a configuração é inválida. A saída de erro padrão o nomeia; os outros arquivos continuam sendo verificados |
-| O vxfmt deixa em paz um arquivo que o gofumpt alteraria | O arquivo parece gerado (`exclusions.generated: lax`, o padrão), ou `exclusions.paths` o casa. Um arquivo nomeado na linha de comando é sempre formatado |
-| Uma segunda execução altera um arquivo | O gofumpt nem sempre é idempotente na primeira passada. Defina `settings.gofumpt.fixed-point: true`, ou passe `-gofumpt-fixed-point`, para rodá-lo de novo até estabilizar |
-| A saída difere do meu gofmt | A saída do gofmt depende da versão do Go. O vxfmt reproduz o Go 1.27.3; outra versão pode imprimir de forma diferente |
-| `-w` reclama sem caminho | A entrada padrão não tem arquivo para gravar. Informe um caminho, ou retire o `-w` |
-| Um formatador falhou e o status de saída é 0 | Sob uma configuração, o vxfmt registra um aviso, deixa o arquivo como estava e sai com 0, como faz o `golangci-lint fmt`. Procure `level=warning` na saída de erro padrão |
+| `vxfmt -check` sai com 2 | Um arquivo não pôde ser lido, analisado ou gravado, ou uma flag ou a configuração está inválida. O erro padrão o nomeia; os outros arquivos ainda são checados |
+| Um arquivo que o gofumpt mudaria fica intacto | Ele parece gerado (`exclusions.generated: lax`, o padrão), ou `exclusions.paths` o cobre. Um arquivo nomeado na linha de comando é sempre formatado |
+| Uma segunda execução muda um arquivo | O gofumpt nem sempre é idempotente na primeira passada. Defina `settings.gofumpt.fixed-point: true` ou passe `-gofumpt-fixed-point` |
+| A saída difere do meu gofmt | A saída do gofmt depende da versão do Go. O vxfmt reproduz o Go 1.27.3 |
+| Um formatador falhou e a saída é 0 | Com configuração, o vxfmt avisa, deixa o arquivo como estava e sai com 0, como o `golangci-lint fmt`. Procure `level=warning` no erro padrão |
 
-{/* i18n-section:abd3fae83c6c */}
-
-## Perguntas frequentes
-
-**Preciso remover o golangci-lint?** Não. O vxlint lê seu `.golangci.yml` como está e entrega ao golangci-lint os linters que não cobre, então você pode adotá-lo uma tarefa por vez.
-
-**Os resultados do meu CI vão mudar?** Os mesmos achados são reportados no formato de texto do golangci-lint. Compare as duas ferramentas na mesma revisão antes de trocar.
-
-**O vxfmt muda o estilo do meu código?** Não. Ele não tem estilo próprio: sua saída é idêntica byte a byte à do gofmt, gofumpt, goimports, gci e golines, na ordem do golangci-lint, em versões fixas.
-
-**Qual versão do Go preciso?** O vxfmt reproduz o `go/printer` do Go 1.27.3, então compile-o com essa versão. O código que ele formata pode usar diretivas `go` mais antigas; as regras do gofumpt seguem o go.mod de cada arquivo.
-
-**De onde vem a velocidade?** Um parse e uma impressão por arquivo já formatado, workers paralelos, um cache e nenhum subprocesso `go`. O [relatório de benchmarks](/docs/guide/benchmarks) traz cada número com seu corpus.
-
-**Ele roda no meu editor?** Sim: `vxfmt lsp` oferece formatar ao salvar e formatação por intervalo. Veja [Configuração de editores](/docs/guide/formatter/editors).
-
-**Como desligo o cache?** `-no-cache` no vxfmt. Para o vxlint, veja [CI](/docs/guide/linter/ci).
-
-**Onde reporto um bug?** No [GitHub](https://github.com/versatile-sh/vxc/issues), ou pergunte no Discord abaixo.
-
-{/* i18n-section:70a3595856b0 */}
-
-## Ainda com problemas
-
-Pergunte no [Discord](https://discord.gg/h92jrzRK2H).
+Ainda travado? Abra uma [issue no GitHub](https://github.com/versatile-sh/vxc/issues) ou pergunte no [Discord](https://discord.gg/h92jrzRK2H).

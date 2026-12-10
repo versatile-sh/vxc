@@ -1,26 +1,26 @@
 ---
 title: "Parity on 100 repositories"
-description: "golangci-lint and vxc run on the same pinned commits of 100 public Go repositories: through the existing config, 90 give the same findings and 10 differ only for documented causes; none differs and none fails. Functional results only."
+description: "golangci-lint and vxc on the same pinned commits of 100 public Go repositories: 90 give the same findings, 10 differ only for documented causes, none differs or fails."
 ---
 
-The acceptance harness (`accept/` in the repository) runs golangci-lint 2.15.0 and vxc on the same pinned commit of each repository, normalizes the findings and the formatter results of both, and compares them. vxc runs two ways: `vxc-readthrough` (vxlint reads the existing `.golangci.yml`) and `vxc-migrate` (`vxc migrate`, then vxlint and vxfmt). A repository is **identical** when every finding and every exit code matches.
+On 100 public Go repositories, vxc gives the same findings as golangci-lint 2.15.0 on 90 and differs on 10 only for documented causes. None differs undocumented and none fails.
 
-Run [48100708524](https://github.com/versatile-labs/acceptance/actions/runs/48100708524) of 2026-12-08 on GitHub-hosted runners: vxc commit `9ccb1ec9`, golangci-lint 2.15.0 built with go1.27.3, 100 repositories, 5 more excluded with the reason (a book with no `go.mod`, the Go project itself, a config that loads a plugin only a custom golangci-lint build has). Its verdicts, the full comparison and the excluded list are committed in `accept/results/2026-12-08-gha/` (`summary.json`, `report.md`, `runs.json`), with `vs-baseline.md` listing every cell that changed since the previous run.
+The harness (`accept/`) compares findings, formatter results and exit codes of both tools on one pinned commit per repository, with `vxc-readthrough` (vxlint reads the existing `.golangci.yml`) and `vxc-migrate` (`vxc migrate` first).
 
-## Verdict per vxc path
+Run [48100708524](https://github.com/versatile-labs/acceptance/actions/runs/48100708524), 2026-12-08, GitHub-hosted runners: vxc `9ccb1ec9`, golangci-lint 2.15.0 built with go1.27.3. Five more repositories were excluded with a reason. Results are in `accept/results/2026-12-08-gha/`.
 
-A repository is **known** when every difference matches a documented cause (`accept/known-differences.jsonl`, `accept/causes.jsonl`), for example the order in which golangci-lint keeps one of several revive reports on the same line.
+## Verdict per path
+
+A repository is identical when every finding and exit code matches. It is known when each difference matches a documented cause (`accept/known-differences.jsonl`, `accept/causes.jsonl`).
 
 | vxc path | Identical | Known | Different | Failed |
 | --- | ---: | ---: | ---: | ---: |
 | vxc-readthrough | 90 | 10 | 0 | 0 |
 | vxc-migrate | 89 | 11 | 0 | 0 |
 
-The extra known repository on the migrate path is photoprism/photoprism: golangci-lint reports two type-check errors in `internal/ai/tensorflow/image.go` on an import it could not load (`github.com/wamuir/graft/tensorflow`), a documented difference; the read-through path matches it exactly.
+The extra known repository on the migrate path is photoprism/photoprism: golangci-lint fails to load one import.
 
 ## Robustness
-
-How each tool ended on each of the 100 repositories, whatever the verdict.
 
 | Tool | ok | crash | timeout | OOM |
 | --- | ---: | ---: | ---: | ---: |
@@ -28,8 +28,4 @@ How each tool ended on each of the 100 repositories, whatever the verdict.
 | vxc-readthrough | 99 | 1 | 0 | 0 |
 | vxc-migrate | 99 | 1 | 0 | 0 |
 
-There is no repository where one tool completes and another fails. The one crash is mudler/LocalAI, where golangci-lint itself fails on the tree (a package with no non-test Go files) and vxc fails the same way, with the same exit code; the difference is documented, so the repository is known.
-
-## Scope
-
-This page states functional results only: whether the findings match. It carries no speed or memory figure; the speed and memory of the same release on the same repositories are in [Benchmarks](/docs/guide/benchmarks#vxlint).
+The one crash is mudler/LocalAI: both tools fail the same way on a package with no non-test Go files. Speed and memory: [Benchmarks](/docs/guide/benchmarks#vxlint).

@@ -1,28 +1,19 @@
 ---
 title: "What is vxc?"
-description: "A suite of high-performance Go tools, each its own binary. vxlint ships today."
+description: "A suite of fast Go tools in one binary: a linter, a formatter and a golangci-lint migrator."
 ---
 
-vxc is a suite of Go tools: the repository is the suite and each tool is its own binary. The name stands for versatile experience compiler.
+vxc is a suite of Go tools in one binary. The linter and the formatter also ship alone as `vxlint` and `vxfmt`.
 
-Today it ships `vxlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking. It is for teams whose linter is slow enough to be skipped before a commit.
-
-## The tools
+```sh
+vxc lint      # the linter
+vxc fmt -l .  # the formatter
+vxc migrate   # one vxc.yml from a .golangci.yml
+```
 
 | Tool | Does |
 |---|---|
-| [vxlint](/docs/guide/linter) | Linter: 18 syntax rules per file, in parallel, the typed analyzers with `-typed`, and `vxlint migrate` |
-| [vxfmt](/docs/guide/formatter) | Formatter: gofmt, gofumpt, goimports, gci and golines in one pass, byte-identical to each |
+| [vxlint](/docs/guide/linter) | Syntax rules per file in parallel, typed analyzers with `-typed` |
+| [vxfmt](/docs/guide/formatter) | gofmt, gofumpt, goimports, gci and golines in one pass |
 
-## Why it is fast
-
-A syntax rule needs one parsed file. A typed linter loads every package with types first, which on a fresh CI runner means compiling every dependency. The syntax rules of vxlint never do that: they parse each file once, share the tree with every rule, and skip function bodies that no rule reads. On the same three rules and the same findings, vxlint runs faster than golangci-lint with a warm build cache and with an empty one. The recorded runs, with their method and how each is backed, are on the [Benchmarks](/docs/guide/benchmarks) page.
-
-## What it is not
-
-vxlint does not yet replace golangci-lint in full. Of its 115 linters, 57 run native, 57 run hosted and 1 is partial, and 5 of its 6 formatters are in vxfmt; a fixer, editor integration and the swaggo formatter are not in this release. Where you rely on those, run both: vxlint before every commit, golangci-lint for the rest.
-
-## Next
-
-- [Getting started](/docs/guide/getting-started): install vxlint and run it.
-- [Architecture](/docs/learn/architecture): how a run flows.
+vxlint does not replace golangci-lint in full: 57 of its 115 linters run native, 57 hosted, 1 partial. Speed: [Benchmarks](/docs/guide/benchmarks). Start: [Getting started](/docs/guide/getting-started).
