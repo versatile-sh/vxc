@@ -37,7 +37,7 @@ func TestRepoRootMatchesGitWithoutRunningIt(t *testing.T) {
 	}
 	link := filepath.Join(t.TempDir(), "link")
 	if err := os.Symlink(deep, link); err != nil {
-		t.Skip("symlinks unavailable")
+		t.Fatal("symlink: ", err)
 	}
 	shim := t.TempDir()
 	if err := os.WriteFile(filepath.Join(shim, "git"), []byte("#!/bin/sh\nexit 97\n"), 0o700); err != nil {
