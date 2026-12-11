@@ -1,27 +1,14 @@
 ---
 title: "Contribuindo"
-description: "O toolchain, as checagens de cada mudança, o estilo de commit e como um pull request é mergeado."
+description: "A verificação por que toda mudança passa, as regras de código, o estilo de commit e como um pull request é integrado."
 source: "CONTRIBUTING.md"
 ---
 
-{/* i18n-meta:e23f723a4747 */}
+{/* i18n-meta:a5089f92bac6 */}
 
-{/* i18n-section:49f26526cbe4 */}
+{/* i18n-section:f57a181c4368 */}
 
-Obrigado por ajudar. Este guia cobre o toolchain, as checagens que uma mudança passa, o estilo de commit e como um pull request é mergeado. Ao participar, você concorda com o [Código de Conduta](https://github.com/versatile-sh/vxc/blob/main/CODE_OF_CONDUCT.md).
-
-{/* i18n-section:3d2a8f4584f1 */}
-
-## Toolchain
-
-O [mise](https://mise.jdx.dev) instala o toolchain fixado em `mise.toml` (Go, golangci-lint, revive e os formatadores com que os testes de conformidade comparam). O repositório é um workspace Go (`go.work`) com os módulos `kit`, `lint`, `fmt`, `parser`, `test`, `cmd/vxc` e `tools/staticcheck`; `bench` tem o próprio `bench/go.work`.
-
-```sh
-mise install
-lefthook install
-```
-
-`lefthook install` liga os hooks de `lefthook.yml`: formatação e lint rápido antes do commit, a checagem completa antes do push.
+Configure primeiro o toolchain: [Desenvolvimento](/docs/contribute/development). Toda mudança passa por `mise run check`. Ao participar, você concorda com o [Código de Conduta](https://github.com/versatile-sh/vxc/blob/main/CODE_OF_CONDUCT.md).
 
 {/* i18n-section:34458caa64ac */}
 
