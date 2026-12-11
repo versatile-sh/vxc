@@ -6,16 +6,18 @@ status: preview
 
 {/* i18n-meta:357494034ea6 */}
 
-{/* i18n-section:89500be5479b */}
+{/* i18n-section:2febe6f6c6d2 */}
 
 ```
-vxtest [flags e flags do go test] [packages]
+vxtest [flags and go test flags] [packages]
 vxtest stats [-top n] [-format text|json] [-phases [-from file] [-html page]] [-cache dir]
 vxtest cacheprog [-dir d] [-remote url]
 vxtest -version
 ```
 
 As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go test`: toda flag do `go test` e do `go build` e todo padrão de pacote funcionam em qualquer ordem, então `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` roda como no `go test`. O `--` continua aceito: tudo depois dele, e tudo depois de `-args`, vai ao `go test` sem alteração.
+
+{/* i18n-section:a37445c630b8 */}
 
 ## Mesmo comando do go test
 
@@ -65,7 +67,7 @@ test:
 
 `VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto.
 
-{/* i18n-section:a6b628611268 */}
+{/* i18n-section:3994566c7f1c */}
 
 ## Códigos de saída
 
@@ -73,4 +75,4 @@ test:
 |---|---|
 | 0 | Nada selecionado, ou o `go test` passou |
 | o do `go test` | Caso contrário (1 para falha de teste ou de build) |
-| 2 | Valor inválido de flag do vxtest, configuração inválida ou erro de setup (uma flag que o go test rejeita sai como no go test) |
+| 2 | Valor inválido de flag do vxtest, configuração inválida ou erro de setup (uma flag que o `go test` rejeita sai como no `go test`) |
