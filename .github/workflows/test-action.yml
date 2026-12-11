@@ -1,0 +1,41 @@
+name: test-action
+
+on:
+  pull_request:
+    paths:
+      - "test/action/**"
+      - ".github/workflows/test-action.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-action-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GOWORK: off
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: stage the fixture module in its own directory
+        run: |
+          set -euo pipefail
+          mkdir fixture
+          cp -a test/action/testdata/fixture/. fixture/
+      - uses: ./test/action
+        with:
+          working-directory: fixture
+          shard: ${{ matrix.shard }}
+          shards: "2"
