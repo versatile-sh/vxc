@@ -242,6 +242,7 @@ type tracer struct {
 	scratch  [chunk]byte
 	page     uintptr
 	live     map[int]struct{}
+	root     int
 }
 
 func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
@@ -254,7 +255,7 @@ func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- 
 		return
 	}
 	attached <- nil
-	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}}
+	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid}
 	t.serve(pid, tid)
 	delete(t.live, pid)
 	delete(t.live, tid)
@@ -359,7 +360,10 @@ func (t *tracer) stopped(pid int, ws unix.WaitStatus) {
 	sig := int(ws.StopSignal())
 	switch int(uint32(ws) >> 16) {
 	case unix.PTRACE_EVENT_SECCOMP:
-		t.syscall(pid)
+		if t.syscall(pid) {
+			t.abandon(pid)
+			return
+		}
 		_ = unix.PtraceCont(pid, 0)
 	case unix.PTRACE_EVENT_FORK, unix.PTRACE_EVENT_VFORK, unix.PTRACE_EVENT_CLONE:
 		if child, err := unix.PtraceGetEventMsg(pid); err == nil {
@@ -379,25 +383,34 @@ func (t *tracer) stopped(pid int, ws unix.WaitStatus) {
 	}
 }
 
-func (t *tracer) syscall(pid int) {
+func (t *tracer) abandon(pid int) {
+	t.complete = false
+	_ = unix.Kill(pid, unix.SIGKILL)
+	_ = unix.Kill(t.root, unix.SIGKILL)
+}
+
+func (t *tracer) syscall(pid int) bool {
 	var r regs
 	iov := unix.Iovec{Base: (*byte)(unsafe.Pointer(&r)), Len: uint64(unsafe.Sizeof(r))}
 	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_GETREGSET, uintptr(pid), unix.NT_PRSTATUS, uintptr(unsafe.Pointer(&iov)), 0, 0); e != 0 {
 		t.complete = false
-		return
+		return false
 	}
 	nr, a := decode(&r)
 	c, ok := calls[nr]
 	if !ok {
 		t.complete = false
-		return
+		return false
+	}
+	if (nr == unix.SYS_EXECVE || nr == unix.SYS_EXECVEAT) && t.privilegedExec(pid, nr, a, c) {
+		return true
 	}
 	if c.flags != noFlags && a[c.flags]&unix.O_ACCMODE == unix.O_WRONLY {
-		return
+		return false
 	}
 	p, ok := t.readString(pid, uintptr(a[c.path]))
 	if !ok || p == "" {
-		return
+		return false
 	}
 	dirfd := atFDCWD
 	if c.dirfd != noDir {
@@ -405,14 +418,66 @@ func (t *tracer) syscall(pid int) {
 	}
 	abs, ok := resolve(pid, dirfd, p)
 	if !ok {
-		return
+		return false
 	}
 	for _, root := range t.roots {
 		if abs == root || strings.HasPrefix(abs, root+"/") {
 			t.reads[Read{Op: c.op, Path: abs}] = struct{}{}
-			return
+			return false
 		}
 	}
+	return false
+}
+
+func (t *tracer) privilegedExec(pid int, nr uint64, a [5]uint64, c call) bool {
+	p, ok := t.readString(pid, uintptr(a[c.path]))
+	if !ok {
+		return true
+	}
+	dirfd := atFDCWD
+	if c.dirfd != noDir {
+		dirfd = int(int32(a[c.dirfd]))
+	}
+	if !sharesRoot(pid) {
+		return true
+	}
+	switch {
+	case p == "" && nr == unix.SYS_EXECVEAT && a[4]&unix.AT_EMPTY_PATH != 0:
+		link, err := os.Readlink("/proc/" + strconv.Itoa(pid) + "/fd/" + strconv.Itoa(dirfd))
+		return err != nil || !strings.HasPrefix(link, "/") || elevates(link)
+	case p == "":
+		return false
+	}
+	abs, ok := resolve(pid, dirfd, p)
+	return !ok || elevates(abs)
+}
+
+func sharesRoot(pid int) bool {
+	dir := "/proc/" + strconv.Itoa(pid)
+	root, err := os.Readlink(dir + "/root")
+	if err != nil || root != "/" {
+		return false
+	}
+	theirs, err := os.Readlink(dir + "/ns/mnt")
+	if err != nil {
+		return false
+	}
+	ours, err := os.Readlink("/proc/self/ns/mnt")
+	return err == nil && ours == theirs
+}
+
+func elevates(path string) bool {
+	info, err := os.Stat(path)
+	switch {
+	case errors.Is(err, os.ErrNotExist) || errors.Is(err, unix.ENOTDIR):
+		return false
+	case err != nil:
+		return true
+	case info.Mode()&(os.ModeSetuid|os.ModeSetgid) != 0:
+		return true
+	}
+	n, err := unix.Getxattr(path, "security.capability", nil)
+	return n > 0 || err != nil && !errors.Is(err, unix.ENODATA) && !errors.Is(err, unix.ENOTSUP) && !errors.Is(err, unix.ENOENT)
 }
 
 func resolve(pid, dirfd int, p string) (string, bool) {
