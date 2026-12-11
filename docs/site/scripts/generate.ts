@@ -33,6 +33,8 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
     ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],
   ],
   "learn/benchmark-methodology": [
+    ["[same-work cases](#same-work-cases)", "[same-work cases](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#same-work-cases)"],
+    ["[Statistics of a case](#statistics-of-a-case)", "[Statistics of a case](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#statistics-of-a-case)"],
     ["`studies/go-versatile-lint/notes/vxtest-market.md`, ", ""],
     ["The gofmt, goimports and `go test` runs of the same edit are recorded beside it, with no vxc side until vxfmt and vxtest ship", "The gofmt and goimports runs of the same edit are recorded beside it, with no vxc side in this pass"],
     ["its formatter and test rows hold the incumbent's time only. vxfmt and vxtest against their incumbents are measured in their own sections of results.md.", "its formatter rows hold the incumbent's time only. vxfmt against its incumbents is measured in its own section of results.md."],
@@ -43,7 +45,7 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
 /** Sections that belong to a hidden tool though their heading does not name it, per page. */
 const hiddenSections: Record<string, string[]> = {
   "learn/architecture": ["Test selection"],
-  "learn/benchmark-methodology": ["Reproduce"],
+  "learn/benchmark-methodology": ["Reproduce", "Same-work cases"],
 };
 
 /** Table rows and column headers of a hidden tool that do not name it, per page. */
@@ -299,7 +301,7 @@ page(
 page(
   "learn/benchmark-methodology",
   { title: "Benchmark methodology", description: "The procedure every published number follows: equal work, pinned cores, warm-up, medians and the statistics." },
-  fromRepo("docs/benchmarks/methodology.md", goOnly(stripTitle(read("docs/benchmarks/methodology.md")))),
+  fromRepo("docs/benchmarks/methodology.md", goOnly(stripTitle(read("docs/benchmarks/methodology.md"))) + "\n\n## Cases\n\nThe same-work cases (each one job, its peers, five corpora and two scenarios, with their parity and statistics) are written out in [`methodology.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#same-work-cases)."),
   "docs/benchmarks/methodology.md",
 );
 

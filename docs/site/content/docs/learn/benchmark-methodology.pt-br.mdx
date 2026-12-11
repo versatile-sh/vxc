@@ -20,7 +20,7 @@ Todo número em [results.md](/docs/guide/benchmarks) vem do procedimento abaixo.
 
 O resto desta página descreve cada etapa com precisão.
 
-{/* i18n-section:798dac3dc12a */}
+{/* i18n-section:eccc86ef68f4 */}
 
 ## Mesmo trabalho
 
@@ -36,7 +36,7 @@ Cada linha dos resultados tem um tier:
 | `per-linter` | Um linter do golangci-lint sozinho | Não: contexto |
 | `parser`, `typecheck` | Uma fase, não um linter | Não: contexto |
 
-Os pares `equal` estão agrupados em [casos de mesmo trabalho](#casos-de-mesmo-trabalho): `no-init`, `forbid-call` e `deny-import` do vxlint contra o golangci-lint com apenas `gochecknoinits`, `forbidigo` e `depguard` ativados e contra o forbidigo avulso (caso 1), e a parte de documentação ausente do `doc-comment` contra o `exported` do revive, sozinho e dentro do golangci-lint (caso 2).
+Os pares `equal` estão agrupados em [casos de mesmo trabalho](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#same-work-cases): `no-init`, `forbid-call` e `deny-import` do vxlint contra o golangci-lint com apenas `gochecknoinits`, `forbidigo` e `depguard` ativados e contra o forbidigo avulso (caso 1), e a parte de documentação ausente do `doc-comment` contra o `exported` do revive, sozinho e dentro do golangci-lint (caso 2).
 
 {/* i18n-section:677da46302db */}
 
@@ -170,7 +170,7 @@ A execução publica razões para 67 de 100 repositórios. Um repositório só c
 
 Toda razão é avaliada contra a faixa de ruído A/A da sua fase e métrica: a mesma ferramenta rodada duas vezes no mesmo job, cujo maior desvio observado define a faixa, com piso de 5%. Uma razão dentro da faixa é um empate, não uma vitória, diga o que disser a mediana. A execução mediu a faixa nos jobs do Go 1.27.3; os 15 repositórios que rodaram no Go 1.27.4 têm as razões sem avaliação; a execução também deixa sem avaliação as razões de parede e de memória do noop do k3s-io/k3s e do hashicorp/consul. Nesta execução, cada um dos 67 tem o vxlint à frente em tempo de parede e de CPU, a frio e depois de uma edição, com a menor razão sem avaliação (2,71x a frio, 1,57x depois de uma edição) acima da faixa. A nova execução sem mudança e o pico de memória não pendem para um lado só: 27 das 50 razões de parede do noop avaliadas são empates, e o vxlint usou mais memória que o golangci-lint em 11 repositórios na fase noop.
 
-{/* i18n-section:01b9181cfe16 */}
+{/* i18n-section:1a44dc5a9439 */}
 
 ## Execuções e estatística
 
@@ -187,7 +187,7 @@ Com precisão, a comparação pareada:
 | Bootstrap, percentil | Intervalo de 95% da razão das medianas: os dois lados são reamostrados com reposição 10.000 vezes a partir de um gerador com semente, e os percentis 2,5 e 97,5 das razões reamostradas são os limites. As mesmas execuções e a mesma semente dão o mesmo intervalo | As execuções são independentes dentro de um lado. Com cerca de 10 execuções o intervalo fica um pouco estreito demais, por isso as razões publicadas usam 20 ou mais |
 | Mann–Whitney U, bilateral | Se os tempos de um lado tendem a ser maiores, sem assumir distribuição normal | Amostras independentes. Distribuição exata sem empates e com no máximo 25 execuções por lado; caso contrário, aproximação normal com correção de empates e de continuidade. Testa um deslocamento, não a razão |
 
-O veredito diz "A faster" ou "B faster" só quando p \< 0,05 e o intervalo exclui 1; caso contrário diz "no significant difference", o que não é evidência de igualdade. Em um caso de mesmo trabalho vários pares são comparados com o vxlint no mesmo corpus, então seus valores p são ajustados em conjunto pelo método de Holm (veja [Estatística de um caso](#estatística-de-um-caso)). As execuções a frio da sessão `golangci-equal-2026-11-22` usaram o executor de suítes com três execuções por lado e trazem só uma razão das medianas; as execuções de CI a frio dos casos usam a comparação pareada, com um intervalo e um valor p. Com três execuções por lado, o menor p bilateral de Mann–Whitney é 0,1, com cinco 0,008, então um par de três execuções reporta a razão e o intervalo, mas nenhum veredito, por maior que seja a diferença.
+O veredito diz "A faster" ou "B faster" só quando p \< 0,05 e o intervalo exclui 1; caso contrário diz "no significant difference", o que não é evidência de igualdade. Em um caso de mesmo trabalho vários pares são comparados com o vxlint no mesmo corpus, então seus valores p são ajustados em conjunto pelo método de Holm (veja [Estatística de um caso](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#statistics-of-a-case)). As execuções a frio da sessão `golangci-equal-2026-11-22` usaram o executor de suítes com três execuções por lado e trazem só uma razão das medianas; as execuções de CI a frio dos casos usam a comparação pareada, com um intervalo e um valor p. Com três execuções por lado, o menor p bilateral de Mann–Whitney é 0,1, com cinco 0,008, então um par de três execuções reporta a razão e o intervalo, mas nenhum veredito, por maior que seja a diferença.
 
 `-ok-exit` lista os códigos de saída que contam como execução válida (padrão 0 e 1, já que um linter sai com 1 quando há achados); uma execução fora da lista é descartada e reportada. `-reset-a` e `-reset-b` rodam um comando, sem medir, antes de cada execução daquele lado, como uma limpeza de cache. `-out` grava cada execução bruta em TSV.
 
@@ -203,96 +203,6 @@ O executor de benchmarks lê a contabilidade do kernel de cada processo filho em
 | `user_s`, `sys_s` | `rusage` do filho e dos descendentes que ele aguardou | Um daemon que a ferramenta deixa rodando não é contado |
 | `maxrss_kib` | `ru_maxrss` | O pico do maior processo individual da árvore, não a soma |
 | `exit` | Status de saída | 1 geralmente significa achados; 2 significa erro de configuração ou fatal |
-
-{/* i18n-section:46eec665a55e */}
-
-## Casos de mesmo trabalho
-
-Um **caso** é um trabalho que o vxlint e uma ferramenta Go conhecida fazem os dois: as mesmas regras, nos mesmos arquivos, reportando os mesmos achados. Só assim "N vezes mais rápido" significa algo, porque os dois programas responderam à mesma pergunta. Uma ferramenta que verifica mais, ou menos, ou outros arquivos, é um trabalho diferente, e seu tempo nada diz sobre o nosso.
-
-Cada caso tem um comando do vxlint, um ou mais **pares** (as outras ferramentas, cada uma com versão e configuração registradas), cinco corpora e dois **cenários**:
-
-| Cenário | O que simula | Como |
-|---|---|---|
-| `warm` | Um desenvolvedor executando o linter de novo em uma máquina que já compilou o projeto | O cache de build do Go (`GOCACHE`) está aquecido; o cache de resultados do golangci-lint é limpo antes de cada execução do golangci-lint, então ele reanalisa em vez de repetir uma resposta em cache. O vxlint executa com `-no-cache` para regras de sintaxe; com regras tipadas, suas camadas de resultados (`lint/`, `typed/`) são esvaziadas antes de cada execução (`vxlint cache clean -results`) e sua camada de dependências (`typed-deps/`, `load/`) fica aquecida, como o `GOCACHE` |
-| `cold-ci` | Um runner de CI novo | Antes de cada execução de **ambas** as ferramentas: um `git clone` novo do corpus em seu commit fixado, um `GOCACHE` vazio e um cache do golangci-lint vazio (`bench/suites/go/cases` não tem outro cache a esvaziar: revive e forbidigo não mantêm nenhum próprio, staticcheck não é um par). O clone e a limpeza de cache ficam fora do cronômetro. O cache de módulos (`GOMODCACHE`) fica aquecido, então nenhum número inclui um download de rede |
-
-Nenhum cache de resultados serve uma resposta em nenhum dos cenários: o do golangci-lint é limpo ou esvaziado, revive e forbidigo não mantêm nenhum, e o vxlint executa com `-no-cache` (o binário da sessão `cases-2026-11-22` é anterior ao cache de resultados por arquivo do vxlint e não tem nenhum). Uma repetição servida por caches de resultados é outro trabalho e, quando medida, um cenário `cached` separado com as duas ferramentas em cache.
-
-As configurações ficam em [`bench/suites/go/cases`](https://github.com/versatile-sh/vxc/blob/main/bench/suites/go/cases): `golangci-equal.yml`, `golangci-revive.yml`, `revive-exported.toml` e `forbid-noexcl.vxlint.yml`.
-
-{/* i18n-section:da240f518594 */}
-
-### Caso 1 · funções init, chamadas proibidas, importações negadas
-
-O vxlint roda `vxlint -no-config -rules no-init,forbid-call,deny-import .`; o par é o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo` (`analyze-types: true`) e `depguard`, as configurações da configuração compartilhada da Versatile (`golangci-equal.yml`), `--max-issues-per-linter=0 --max-same-issues=0`. A paridade é `TestGolangciRulesMatchGolangciLint`, um linter por vez.
-
-Os três linters existem como programas avulsos só em parte:
-
-| Linter | Programa avulso | No caso |
-|---|---|---|
-| `forbidigo` | `github.com/ashanbrown/forbidigo/v2` v2.3.1, a versão dentro do golangci-lint 2.15.0 | Sim, como par próprio: ele não consegue expressar as exclusões de caminho do golangci-lint, então o vxlint roda `forbid-call` sem pastas nem arquivos excluídos (`forbid-noexcl.vxlint.yml`) e o forbidigo roda `-tests=false -analyze_types` com os dois padrões compartilhados. Paridade: `TestForbidCallMatchesForbidigoCLI` |
-| `gochecknoinits` | `github.com/leighmcculloch/gochecknoinits` v0.0.0-20210416043744, uma base de código diferente da cópia embutida no golangci-lint | Não: ele percorre todo arquivo `.go` sob o caminho, entre módulos aninhados (etcd `api/`, prometheus `documentation/examples`), arquivos excluídos por restrições de build (hugo `commands/hugo_windows.go`, `magefile.go`) e arquivos gerados, e não tem opção para parar. No etcd ele reporta 68 funções init onde o vxlint e o golangci-lint reportam 14 |
-| `depguard` | Nenhum: a v2 é uma biblioteca, executada só pelo golangci-lint | Não |
-
-{/* i18n-section:894705bb15a3 */}
-
-### Caso 2 · comentários de documentação em símbolos exportados
-
-O `doc-comment` do vxlint verifica mais que qualquer par: um comentário de documentação ausente em um símbolo exportado, mas também comentários de documentação com mais de duas linhas, comentários de documentação em símbolos não exportados e todo comentário inline, de fim de linha ou de bloco. Ele não tem opção para verificar menos. Os pares verificam, segundo sua documentação e seu código-fonte:
-
-| Ferramenta e verificação | O que reporta | Sobreposição com `doc-comment` |
-|---|---|---|
-| revive 1.17.1 `exported` | Uma função, método, tipo, const ou var exportado sem comentário de documentação (uma vez por grupo de declaração para const e var); um comentário de documentação que não começa com o nome; nomes que repetem o nome do pacote. Ele ignora arquivos de teste, o pacote `main`, métodos chamados `Error`, `Read`, `ServeHTTP`, `String`, `Write`, `Unwrap`, e `Len`, `Less`, `Swap` em tipos ordenáveis, e trata um comentário de documentação que começa com `Deprecated: ` como ausente | O comentário de documentação ausente de uma função, método ou tipo exportado |
-| revive `package-comments` | Um pacote sem comentário de pacote, ou com um de forma errada | Nenhuma: o vxlint não exige comentário de pacote |
-| staticcheck 2026.2.2 `ST1000` | Um pacote sem comentário de pacote | Nenhuma |
-| staticcheck `ST1020`, `ST1021`, `ST1022` | A **forma** de um comentário de documentação existente de uma função, tipo, var ou const exportado | Nenhuma: o vxlint nunca lê a primeira palavra de um comentário de documentação |
-| golangci-lint `revive`, `stylecheck` (as verificações ST do staticcheck, incorporadas ao `staticcheck` na v2) | O mesmo que a ferramenta que ele envolve | Como acima |
-
-O staticcheck, `ST1000`/`ST1020`/`ST1021`/`ST1022` pelo golangci-lint, e o `package-comments` do revive, portanto, **não têm paridade** com o `doc-comment` e não são pares: no prometheus o staticcheck reporta 342 achados `ST1000` e 4 `ST1020` e nenhum deles é um comentário de documentação ausente em um símbolo. Os pares são o revive e o golangci-lint executando o revive, com o `exported` configurado para a semântica mais próxima (`disableChecksOnConstants`, `disableChecksOnVariables`, `disableStutteringCheck`). O revive roda só no módulo raiz, como o vxlint e o golangci-lint: `-exclude vendor/...` e um `-exclude <dir>/...` por `go.mod` aninhado.
-
-Os achados são comparados no **maior subconjunto comum**, definido por propriedades da declaração e aplicado de forma idêntica aos dois lados (`TestDocCommentMatchesRevive`, `TestDocCommentMatchesGolangciRevive`):
-
-1. Mantenha só os achados de documentação ausente: `exported X has no doc comment` do vxlint, `exported function|method|type X should have comment or be unexported` do revive.
-2. Normalize os dois para `file:line: Name` (o revive nomeia um método `T.Name`, o vxlint `Name`; o revive aponta para `func`, o vxlint para o nome, na mesma linha).
-3. Descarte, nos dois lados: declarações de const e var, arquivos do pacote `main`, arquivos gerados, métodos chamados `Error`, `Read`, `ServeHTTP`, `String`, `Write`, `Unwrap`, `Len`, `Less` ou `Swap`, símbolos cujo comentário de documentação começa com `Deprecated: `, e arquivos que o comando go não compila para o host (nenhum foi encontrado).
-4. As duas listas ordenadas precisam ser iguais.
-
-O teste registra quantos achados cada cláusula removeu de cada lado; as contagens estão em [results.md](/docs/guide/benchmarks). O vxlint ainda executa a regra inteira no comando cronometrado, então seu tempo inclui as verificações que nenhum par faz.
-
-{/* i18n-section:ea50529d3cd2 */}
-
-### Caso 5 · CI a frio
-
-O cenário `cold-ci` de todo par dos casos 1 e 2, reunido em um caso porque é o que um runner de CI paga em todo checkout novo: os pares tipados compilam toda dependência em um cache de build vazio antes de poderem verificar qualquer coisa, e o vxlint lê só a sintaxe.
-
-{/* i18n-section:5ca5a1846fb7 */}
-
-### Paridade dos casos
-
-Antes de qualquer medição de tempo, cada par roda seu teste de paridade nos cinco corpora (`VX_PARITY_DIR=<corpus> mise run parity`, com os binários dos pares primeiro no `PATH`; um shim `revive` quebrado do mise não deve esconder o binário real). A comparação é sobre linhas `file:line:col: message` ordenadas, após esta normalização e nada além dela:
-
-- caminhos tornados relativos à raiz do corpus, sufixo ` (linter)` do golangci-lint e prefixo `exported: ` removidos;
-- o forbidigo imprime `message at path:line:col` e é convertido em `path:line:col: message`; o forbidigo avulso não tem opção para ignorar arquivos gerados, então seus achados em arquivos que `go/ast.IsGenerated` reporta como gerados são removidos e contados (prometheus 7, todos em `promql/parser/generated_parser.y.go`; nenhum nos outros corpora);
-- o gochecknoinits não imprime coluna: ele não é um par, então isso nunca se aplica;
-- o caso 2 aplica o subconjunto acima.
-
-Um par só é publicado quando as listas são iguais em **todo** corpus; uma diferença em qualquer lugar tira o par, com o motivo, daquele caso. O comando cronometrado de um forbidigo avulso passa os padrões sem suas mensagens, porque o a comparação pareada divide um comando nos espaços; as mensagens mudam o texto de um achado, não o trabalho.
-
-{/* i18n-section:79166a4c09ab */}
-
-### Estatística de um caso
-
-Todo par é medido pela comparação pareada com o par como A e o vxlint como B, sob o [isolamento](#isolamento) acima: intercalado, quatro núcleos físicos, `nice 19`, `GOMAXPROCS=4`, o limite de 8 GB, o bloqueio de medição (`flock ~/.cache/gvl-bench/measure.lock`), e só quando há pelo menos 10 GB de memória disponíveis. Todo corpus é um clone privado no commit fixado, então nenhuma outra sessão pode adicionar ou mudar um arquivo durante uma medição.
-
-| Cenário | Execuções por lado | Aquecimento |
-|---|---|---|
-| `warm` | 20 | um par descartado |
-| `cold-ci` | 5 (3 para os pares tipados em hugo e kubernetes, onde uma execução a frio leva muitos minutos) | nenhum: toda execução é a frio |
-
-Cada linha do histórico registra a mediana, o mínimo, o intervalo de bootstrap de 95% da mediana (`ci95`), o tempo de CPU mediano e o pico de memória; a linha do vxlint também registra a razão das medianas, seu intervalo de bootstrap de 95% (`ratio_ci95`) e o p de Mann-Whitney bilateral do tempo de parede (`p_value`). Dentro de um caso, cenário e corpus, os pares formam uma família, e seus valores p são ajustados pelo método de Holm (`p_holm` nos `cases` do `data.json`), então uma afirmação de que todo par é mais lento vale a 5% para a família, não só para cada par. Núcleos ocupados é o tempo de CPU sobre o tempo de parede. Com 5 execuções por lado, o menor p bilateral possível de Mann-Whitney é 0,008, com 3 execuções 0,1: um par a frio de 3 execuções reporta sua razão e seu intervalo, mas não pode alcançar significância, e diz isso.
-
-Cada par tem suas próprias execuções do vxlint, então um caso tem uma mediana do vxlint por par; o bloco `cases` mostra cada par contra as execuções do vxlint do seu próprio par.
 
 {/* i18n-section:5c6d597dc477 */}
 
@@ -413,3 +323,9 @@ Todo número de dinheiro ou energia é uma projeção a partir de uma linha medi
 | Espera do desenvolvedor, 100 engenheiros | 100 x 20 edições com lint por dia x 21 dias úteis x segundos de parede medianos do ciclo interno / 3600 horas |
 
 As premissas pendem contra o vxc: os quatro núcleos medidos são núcleos físicos, precificados como quatro vCPUs na nuvem (dois núcleos físicos); a máquina medida estava carregada, o que atrasa os dois lados; restaurar um cache de vários gigabytes custa à ferramenta atual um tempo que não é contado; os números das equipes (10 PRs por engenheiro ao mês, 20 edições com lint por dia) são números redondos escolhidos para a aritmética, não dados de pesquisa. As economias valem para esta carga de trabalho igual, não para a configuração inteira do golangci-lint de um projeto.
+
+{/* i18n-section:e57b0d6f320a */}
+
+## Casos
+
+Os casos de mesmo trabalho (cada um um trabalho, seus pares, cinco corpora e dois cenários, com sua paridade e estatísticas) estão escritos em [`methodology.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#same-work-cases).
