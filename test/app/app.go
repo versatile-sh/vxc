@@ -55,6 +55,7 @@ type options struct {
 	patterns, goFlags                                                                                                  []string
 	gran                                                                                                               *Granular
 	runs                                                                                                               map[string]string
+	std                                                                                                                *stdBundle
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -101,6 +102,8 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		fmt.Fprintln(stderr, "vxtest:", err)
 		return 2
 	}
+	o.std = startStdBundle(ctx, dir, o)
+	defer o.std.stop(stderr)
 	o.goFlags = vetFlag(o.vet, o.root, o.goFlags)
 	if o.format == "agent" && !o.dry {
 		o.goFlags = append([]string{"-json"}, o.goFlags...)

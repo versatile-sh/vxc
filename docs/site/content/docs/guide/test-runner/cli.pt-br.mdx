@@ -6,17 +6,18 @@ status: preview
 
 {/* i18n-meta:357494034ea6 */}
 
-{/* i18n-section:5681e455f96e */}
+{/* i18n-section:f97dd1e5a203 */}
 
 ```
 vxtest [flags and go test flags] [packages]
 vxtest stats [-top n] [-format text|json] [-phases [-from file] [-html page]] [-cache dir]
 vxtest last [-format agent|json|text] [-cache dir]
 vxtest cacheprog [-dir d] [-remote url]
+vxtest cache seed-std [-remote url]
 vxtest -version
 ```
 
-As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go test`: toda flag do `go test` e do `go build` e todo padrão de pacote funcionam em qualquer ordem, então `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` roda como no `go test`. O `--` continua aceito: tudo depois dele, e tudo depois de `-args`, vai ao `go test` sem alteração.
+As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go test`: toda flag do `go test` e do `go build` e todo padrão de pacote funcionam em qualquer ordem, então `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` roda como rodaria sob o `go test`. O `--` ainda é aceito: tudo depois dele, e tudo depois de `-args`, vai ao `go test` sem alteração.
 
 {/* i18n-section:aafa338c99d9 */}
 
@@ -65,11 +66,11 @@ test:
   ignore: [docs/**, '*.md']
 ```
 
-{/* i18n-section:483bb059e407 */}
+{/* i18n-section:c95418cea1a1 */}
 
 ## Ambiente
 
-`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e configuram a [exportação OTLP](/docs/guide/test-runner/telemetry).
+`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. `VXTEST_STD_BUNDLE` com o valor `off` pula o [bundle da biblioteca padrão](/docs/guide/test-runner/result-cache), e com `verbose` informa o que baixou. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e moldam a [exportação OTLP](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
 
 {/* i18n-section:3994566c7f1c */}
 

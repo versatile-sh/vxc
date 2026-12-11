@@ -33,3 +33,18 @@ vxtest --remote s3://bucket/prefix
 ## Livro de custos
 
 O vxtest registra o tempo e o pico de memória de cada binário de teste, por repositório. As execuções começam pela mais longa, [`--memory`](/docs/guide/test-runner/resources) escalona pelos picos, [`--shard`](/docs/guide/test-runner/sharding) balanceia pelos tempos, e o resumo informa a fatia selecionada do tempo registrado.
+
+{/* i18n-section:8d935e0c2a80 */}
+
+## Bundle da biblioteca padrão
+
+```sh
+vxtest cache seed-std -remote https://cache.example.com/vxtest
+```
+
+Numa máquina fria, a maior parte da primeira execução vai para a compilação da biblioteca padrão. `vxtest cache seed-std` compila a biblioteca uma vez, empacota as saídas do build num único objeto de cerca de 40 MB e o envia ao remoto. Uma execução `--remote` posterior baixa esse objeto enquanto carrega os pacotes e o instala antes do primeiro `go` build, e assim uma execução a frio pula a biblioteca padrão.
+
+- A chave é a versão do Go, `GOOS`, `GOARCH`, as variáveis de nível de arquitetura, `GOEXPERIMENT`, `CGO_ENABLED` e as flags de build do `GOFLAGS`. Faça o seed uma vez para cada combinação que as execuções usam. Um build com `-race` ou `-gcflags` compila a sua própria cópia.
+- Um bundle nunca altera um resultado. Um corpo só é mantido quando o seu nome é o hash dos seus bytes, uma entrada só é mantida quando o corpo que ela nomeia está presente com o tamanho que ela declara, e o comando `go` ainda consulta cada saída pelo seu próprio action ID. Um bundle danificado ou incompatível custa apenas misses.
+- Nenhum bundle no remoto é uma execução a frio normal. Um remoto que falha custa uma nota na saída de erro padrão.
+- O seed precisa de acesso de escrita ao remoto, então falha com `VXC_CACHE_READONLY=1`. `VXTEST_STD_BUNDLE=off` pula o download, e `VXTEST_STD_BUNDLE=verbose` imprime o que foi baixado e quanto tempo levou.
