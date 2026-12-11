@@ -2,6 +2,9 @@ package app_test
 
 import (
 	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -205,5 +208,34 @@ func TestSinceKeepsTheBareBuildCheckToTheSelectedPackages(t *testing.T) {
 	code, out, _ = run(t, dir, "-since", "HEAD", "-cache", t.TempDir(), "./...", "--", "-count=1")
 	if code != 1 || !strings.Contains(out, "FAIL\texample.com/p/a/dep [build failed]") || !strings.Contains(out, "FAIL\texample.com/p/d/gen [build failed]") {
 		t.Fatalf("a change to the broken package fails it and its dependents: code %d out %q", code, out)
+	}
+}
+
+func TestPackagesWithoutTestFilesAreCheckedWithoutRunningGoTest(t *testing.T) {
+	env(t)
+	real, err := exec.LookPath("go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin, logFile := t.TempDir(), filepath.Join(t.TempDir(), "calls")
+	shim := "#!/bin/sh\necho \"$@\" >> '" + logFile + "'\nexec '" + real + "' \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(shim), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	dir := t.TempDir()
+	write(t, dir, brokenModule)
+	code, out, errOut := run(t, dir, "-all", "-cache", t.TempDir(), "./...", "--", "-count=1")
+	calls, err := os.ReadFile(logFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, call := range strings.Split(strings.TrimSpace(string(calls)), "\n") {
+		if strings.HasPrefix(call, "test ") && !strings.Contains(call, " -c ") {
+			t.Fatalf("vxtest never runs go test, only compile and link: %q", call)
+		}
+	}
+	if code != 1 || !strings.Contains(out, "FAIL\texample.com/p/a/dep [build failed]") || !strings.Contains(out, "?   \texample.com/p/e/none\t[no test files]") {
+		t.Fatalf("the build failures and the test-less package are reported natively: code %d out %q err %q", code, out, errOut)
 	}
 }
