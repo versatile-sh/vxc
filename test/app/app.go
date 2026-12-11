@@ -44,7 +44,9 @@ type options struct {
 	startAt                                                                                       time.Time
 	cpuAt                                                                                         float64
 	res                                                                                           resources
-	noCache                                                                                       bool
+	noCache, noTUI                                                                                bool
+	rec                                                                                           *recorder
+	ui                                                                                            *tui
 	all, dry, explain                                                                             bool
 	ignore                                                                                        globs
 	patterns, goFlags                                                                             []string
@@ -93,6 +95,22 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		return 2
 	}
 	o.goFlags = vetFlag(o.vet, o.root, o.goFlags)
+	if o.format == "agent" && !o.dry {
+		o.goFlags = append([]string{"-json"}, o.goFlags...)
+	}
+	if !o.dry {
+		o.rec = newRecorder(o, dir, start)
+		realOut := stdout
+		if o.rec.agent {
+			stdout = o.rec
+		}
+		code := selectAndRun(ctx, dir, o, stdout, o.rec.stderr(stderr))
+		return o.rec.finish(code, realOut)
+	}
+	return selectAndRun(ctx, dir, o, stdout, stderr)
+}
+
+func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.Writer) int {
 	if o.all {
 		if o.dry {
 			return dryRun(stdout, Plan{Result: selection.Result{All: true, Why: []selection.Trigger{}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}}, o)
@@ -112,6 +130,7 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 		fmt.Fprintln(stderr, "vxtest: warning:", plan.Warning)
 	}
 	recordPlan(plan)
+	o.rec.setPlan(plan)
 	if o.cache != "" && plan.loaded.res != nil {
 		plan.Cost = weigh(cost.Open(o.cache, o.root), plan)
 	}
@@ -174,6 +193,7 @@ func (o options) failingOutside(ld loaded, selected []*load.Package, stderr io.W
 
 func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load.Package, stdout, stderr io.Writer) int {
 	o.markSelected()
+	o.rec.setLoaded(ld)
 	if o.res.shards > 0 {
 		if ld.res == nil {
 			if o.res.shard != 1 {
@@ -289,8 +309,8 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 		return o, errors.New("-cpus, -procs and -threads take a positive count")
 	case o.vet != "on" && o.vet != "off" && o.vet != "auto":
 		return o, fmt.Errorf("unknown -vet %q: on, off or auto", o.vet)
-	case o.format != "text" && o.format != "json":
-		return o, fmt.Errorf("unknown format %q: text or json", o.format)
+	case o.format != "text" && o.format != "json" && o.format != "agent":
+		return o, fmt.Errorf("unknown format %q: text, json or agent", o.format)
 	case o.granularity != "package" && o.granularity != "test":
 		return o, fmt.Errorf("unknown -granularity %q: package or test", o.granularity)
 	case o.outside != "all" && o.outside != "none":
@@ -307,7 +327,8 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration)")
 	fs.BoolVar(&o.all, "all", false, "run every package, no selection")
 	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
-	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json")
+	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json; agent runs the tests and prints only what a coding agent needs per failure, then one JSON summary line")
+	fs.BoolVar(&o.noTUI, "no-tui", false, "never draw the live terminal view")
 	fs.BoolVar(&o.explain, "explain", false, "print why each package was selected")
 	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package selects: none (only the tests that read it, by a literal path or a recorded run, and the tested packages with no recorded run), or all")
 	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
@@ -569,10 +590,14 @@ func summary(w io.Writer, plan Plan, explain bool) {
 		}
 	}
 	if explain {
+		imports := importGraph(plan.loaded)
 		for _, s := range r.Selected {
 			fmt.Fprintf(w, "  %s  %s %s", s.Package, s.Trigger.Class, s.Trigger.File)
 			if s.Trigger.Package != "" && s.Trigger.Package != s.Package {
 				fmt.Fprintf(w, " via %s", s.Trigger.Package)
+				if chain := ImportChain(imports, s.Package, s.Trigger.Package); len(chain) >= 2 {
+					fmt.Fprintf(w, " [%s]", strings.Join(chain, " imports "))
+				}
 			}
 			fmt.Fprintln(w)
 		}
@@ -594,7 +619,7 @@ func short(rev string) string {
 }
 
 func dryRun(w io.Writer, plan Plan, o options) int {
-	if o.format == "json" {
+	if o.format == "json" || o.format == "agent" {
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", " ")
 		if err := enc.Encode(plan); err != nil {

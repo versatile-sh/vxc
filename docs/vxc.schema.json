@@ -327,10 +327,11 @@
           "type": "boolean"
         },
         "format": {
-          "description": "Dry-run output. Default: text. Configurable; one of text, json.",
+          "description": "Dry-run output. Default: text. Configurable; one of text, json, agent.",
           "enum": [
             "text",
-            "json"
+            "json",
+            "agent"
           ]
         },
         "explain": {
@@ -355,6 +356,10 @@
         "trace": {
           "description": "Write the run's phases per package as JSON to this file. Configurable; a string.",
           "type": "string"
+        },
+        "no-tui": {
+          "description": "Never draw the live terminal view. Default: false. Configurable; true or false.",
+          "type": "boolean"
         },
         "no-cache": {
           "description": "Run plain go test, with only go test's own cache. Default: false. Configurable; true or false.",
