@@ -116,3 +116,94 @@ func TestAPackageWithoutTestFilesThatCannotBeLoadedFailsTheRunAsGoTestDoes(t *te
 		t.Fatalf("-json exits 1: code %d out %q", code, out)
 	}
 }
+
+var brokenModule = map[string]string{
+	"go.mod":          "module example.com/p\n\ngo 1.22\n",
+	"a/dep/d.go":      "package dep\n\nfunc F() int { return undefinedThing }\n",
+	"b/ok/ok.go":      "package ok\n",
+	"b/ok/ok_test.go": "package ok\n\nimport \"testing\"\n\nfunc TestOK(t *testing.T) {}\n",
+	"c/emb/e.go":      "package emb\n\nimport _ \"embed\"\n\n//go:embed missing.txt\nvar s string\n",
+	"d/gen/main.go":   "package main\n\nimport \"example.com/p/a/dep\"\n\nfunc main() { _ = dep.F() }\n",
+	"e/none/n.go":     "package none\n",
+}
+
+func TestAPackageWithoutTestFilesThatDoesNotCompileFailsTheRunAsGoTestDoes(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, brokenModule)
+	cache := t.TempDir()
+	for range 2 {
+		code, out, errOut := run(t, dir, "-all", "-cache", cache, "./...", "--", "-count=1")
+		want := []string{
+			"dep/d.go:3:23: undefined: undefinedThing",
+			"FAIL\texample.com/p/a/dep [build failed]",
+			"ok  \texample.com/p/b/ok\t",
+			"c/emb/e.go:5:12: pattern missing.txt: no matching files found",
+			"FAIL\texample.com/p/c/emb [setup failed]",
+			"FAIL\texample.com/p/d/gen [build failed]",
+			"?   \texample.com/p/e/none\t[no test files]",
+		}
+		at := -1
+		for _, w := range want {
+			i := strings.Index(out, w)
+			if i < at || i < 0 {
+				t.Fatalf("go test prints %q after the previous line, in import path order: code %d out %q err %q", w, code, out, errOut)
+			}
+			at = i
+		}
+		if code != 1 || strings.Count("\n"+out, "\nFAIL\n") != 1 || !strings.HasSuffix(out, "FAIL\n") {
+			t.Fatalf("go test exits 1 and ends with one FAIL line: code %d out %q", code, out)
+		}
+	}
+}
+
+func TestBuildFailuresOfPackagesWithoutTestFilesAreInTheJSONEventsAndTheAgentOutput(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, brokenModule)
+	code, out, errOut := run(t, dir, "-all", "-cache", t.TempDir(), "./...", "--", "-json")
+	got := map[string]bool{}
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		var e struct{ Action, Package, ImportPath, Test string }
+		if err := json.Unmarshal([]byte(line), &e); err != nil {
+			t.Fatalf("bad event %q: %v", line, err)
+		}
+		got[e.Action+" "+e.Package+e.ImportPath] = true
+	}
+	for _, want := range []string{"build-fail example.com/p/a/dep", "fail example.com/p/a/dep", "fail example.com/p/d/gen", "build-fail example.com/p/c/emb", "skip example.com/p/e/none", "pass example.com/p/b/ok"} {
+		if !got[want] {
+			t.Fatalf("-json lacks %q: code %d out %q err %q", want, code, out, errOut)
+		}
+	}
+	if code != 1 {
+		t.Fatalf("-json exits 1: code %d", code)
+	}
+	code, out, errOut = run(t, dir, "-all", "-cache", t.TempDir(), "./...", "-format", "agent")
+	for _, want := range []string{"BUILD example.com/p/a/dep", "at a/dep/d.go:3", "FAIL example.com/p/d/gen", `"exit":1`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("agent output lacks %q: code %d out %q err %q", want, code, out, errOut)
+		}
+	}
+	if code != 1 {
+		t.Fatalf("agent exits 1: code %d", code)
+	}
+}
+
+func TestSinceKeepsTheBareBuildCheckToTheSelectedPackages(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, brokenModule)
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	write(t, dir, map[string]string{"b/ok/ok.go": "package ok\n\nconst X = 1\n"})
+	code, out, errOut := run(t, dir, "-since", "HEAD", "-cache", t.TempDir(), "./...", "--", "-count=1")
+	if code != 0 || strings.Contains(out, "dep") || strings.Contains(out, "none") || !strings.Contains(out, "ok  \texample.com/p/b/ok\t") {
+		t.Fatalf("a change to an unrelated package selects only it: code %d out %q err %q", code, out, errOut)
+	}
+	write(t, dir, map[string]string{"a/dep/d.go": "package dep\n\nfunc F() int { return undefinedThing }\n\nconst X = 1\n"})
+	code, out, _ = run(t, dir, "-since", "HEAD", "-cache", t.TempDir(), "./...", "--", "-count=1")
+	if code != 1 || !strings.Contains(out, "FAIL\texample.com/p/a/dep [build failed]") || !strings.Contains(out, "FAIL\texample.com/p/d/gen [build failed]") {
+		t.Fatalf("a change to the broken package fails it and its dependents: code %d out %q", code, out)
+	}
+}
