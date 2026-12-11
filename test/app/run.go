@@ -29,6 +29,7 @@ import (
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/resultcache"
 	"github.com/versatile-sh/vxc/test/spawntrace"
+	"github.com/versatile-sh/vxc/test/telemetry"
 	"github.com/versatile-sh/vxc/test/trace"
 )
 
@@ -40,6 +41,8 @@ type outcome struct {
 	failed  bool
 	stored  bool
 	quiet   bool
+	cached  bool
+	events  []byte
 }
 
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
@@ -50,6 +53,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	rf.workers = o.res.workers(rf.workers, rf.pSet)
 	rf.env = o.res.env(rf.workers)
 	rf.runs = o.runs
+	rf.keepEvents = o.rep != nil
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
@@ -58,7 +62,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	keys, links := resultKeys(rf, ld, pkgs)
 	spawners := resultcache.Spawners(ld.res.Packages)
 	spawns, sp := treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
-	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
+	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), rec: o.rep}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
 	var wg sync.WaitGroup
@@ -120,18 +124,28 @@ type printer struct {
 	ready  []bool
 	next   int
 	failed bool
+	rec    *telemetry.Collector
 }
 
 func (p *printer) done(i int, r outcome) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.outs[i], p.ready[i] = r, true
+	p.record(i, r)
 	for ; p.next < len(p.outs) && p.ready[p.next]; p.next++ {
 		if r := p.outs[p.next]; r.summary != "" {
 			p.failed = p.failed || r.failed
 			report(p.w, r, p.rf)
 		}
 	}
+}
+
+func (p *printer) record(i int, r outcome) {
+	stream := r.output
+	if len(stream) == 0 {
+		stream = r.events
+	}
+	p.rec.AddResult(p.pkgs[i].ImportPath, stream, r.failed, strings.HasPrefix(r.summary, "?   "), r.cached)
 }
 
 func (p *printer) Write(b []byte) (int, error) {
@@ -213,11 +227,14 @@ func testMains(all, selected []*load.Package) []*load.Package {
 
 func hit(store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, out *outcome) bool {
 	full := rf.json || rf.verbose
-	r, err := store.Get(k, full)
+	r, err := store.Get(k, full || rf.keepEvents)
 	if err != nil {
 		return false
 	}
-	*out = outcome{summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true}
+	*out = outcome{summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true, cached: true}
+	if rf.keepEvents {
+		out.events = r.Output
+	}
 	if r.NoTests {
 		out.summary += noTestsNote
 	}

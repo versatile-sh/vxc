@@ -1,0 +1,604 @@
+{
+ "resourceSpans": [
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "vxtest"
+      }
+     },
+     {
+      "key": "telemetry.sdk.name",
+      "value": {
+       "stringValue": "vxtest"
+      }
+     },
+     {
+      "key": "telemetry.sdk.language",
+      "value": {
+       "stringValue": "go"
+      }
+     },
+     {
+      "key": "service.version",
+      "value": {
+       "stringValue": "v1.2.3"
+      }
+     },
+     {
+      "key": "go.version",
+      "value": {
+       "stringValue": "go1.27.3"
+      }
+     },
+     {
+      "key": "vcs.revision",
+      "value": {
+       "stringValue": "abc123"
+      }
+     },
+     {
+      "key": "ci.provider",
+      "value": {
+       "stringValue": "github"
+      }
+     },
+     {
+      "key": "ci.run_id",
+      "value": {
+       "stringValue": "42"
+      }
+     },
+     {
+      "key": "deployment.environment",
+      "value": {
+       "stringValue": "ci"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "vxtest",
+      "version": "v1.2.3"
+     },
+     "spans": [
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "6432ba02550d4bda",
+       "name": "vxtest run",
+       "kind": 1,
+       "startTimeUnixNano": "1796983200000000000",
+       "endTimeUnixNano": "1796983203500000000",
+       "attributes": [
+        {
+         "key": "vxtest.base",
+         "value": {
+          "stringValue": "origin/main"
+         }
+        },
+        {
+         "key": "vxtest.selection.all",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.selection.selected",
+         "value": {
+          "intValue": "3"
+         }
+        },
+        {
+         "key": "vxtest.selection.total",
+         "value": {
+          "intValue": "4"
+         }
+        },
+        {
+         "key": "vxtest.exit_code",
+         "value": {
+          "intValue": "1"
+         }
+        },
+        {
+         "key": "vxtest.cache.hits",
+         "value": {
+          "intValue": "1"
+         }
+        },
+        {
+         "key": "vxtest.cache.misses",
+         "value": {
+          "intValue": "2"
+         }
+        },
+        {
+         "key": "vxtest.shard",
+         "value": {
+          "stringValue": "1/2"
+         }
+        }
+       ],
+       "status": {
+        "code": 2,
+        "message": "exit code 1"
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "bc0d835fcfc1c0b5",
+       "parentSpanId": "6432ba02550d4bda",
+       "name": "select",
+       "kind": 1,
+       "startTimeUnixNano": "1796983200000000000",
+       "endTimeUnixNano": "1796983200500000000",
+       "attributes": [
+        {
+         "key": "vxtest.phase",
+         "value": {
+          "stringValue": "select"
+         }
+        },
+        {
+         "key": "vxtest.selection.all",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.selection.selected",
+         "value": {
+          "intValue": "3"
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "48b4588582a52f4a",
+       "parentSpanId": "6432ba02550d4bda",
+       "name": "package example.com/m/b",
+       "kind": 1,
+       "startTimeUnixNano": "1796983200500000000",
+       "endTimeUnixNano": "1796983200500000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/b"
+         }
+        },
+        {
+         "key": "vxtest.outcome",
+         "value": {
+          "stringValue": "fail"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.selected.class",
+         "value": {
+          "stringValue": "go"
+         }
+        },
+        {
+         "key": "vxtest.selected.file",
+         "value": {
+          "stringValue": "b/b.go"
+         }
+        },
+        {
+         "key": "vxtest.shard",
+         "value": {
+          "stringValue": "1/2"
+         }
+        }
+       ],
+       "status": {
+        "code": 2,
+        "message": "package failed"
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "6fa6d00dedb38211",
+       "parentSpanId": "6432ba02550d4bda",
+       "name": "package example.com/m/x",
+       "kind": 1,
+       "startTimeUnixNano": "1796983200600000000",
+       "endTimeUnixNano": "1796983202300000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/x"
+         }
+        },
+        {
+         "key": "vxtest.outcome",
+         "value": {
+          "stringValue": "fail"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.selected.class",
+         "value": {
+          "stringValue": "go"
+         }
+        },
+        {
+         "key": "vxtest.selected.file",
+         "value": {
+          "stringValue": "x/x.go"
+         }
+        },
+        {
+         "key": "vxtest.shard",
+         "value": {
+          "stringValue": "1/2"
+         }
+        }
+       ],
+       "status": {
+        "code": 2,
+        "message": "package failed"
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "33eccc6757f903b2",
+       "parentSpanId": "6fa6d00dedb38211",
+       "name": "compile example.com/m/x",
+       "kind": 1,
+       "startTimeUnixNano": "1796983200600000000",
+       "endTimeUnixNano": "1796983201000000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/x"
+         }
+        },
+        {
+         "key": "vxtest.phase",
+         "value": {
+          "stringValue": "compile"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": false
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "8222b8363a416e5d",
+       "parentSpanId": "6fa6d00dedb38211",
+       "name": "test example.com/m/x",
+       "kind": 1,
+       "startTimeUnixNano": "1796983201500000000",
+       "endTimeUnixNano": "1796983202300000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/x"
+         }
+        },
+        {
+         "key": "vxtest.phase",
+         "value": {
+          "stringValue": "test"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.outcome",
+         "value": {
+          "stringValue": "fail"
+         }
+        }
+       ],
+       "status": {
+        "code": 2,
+        "message": "package failed"
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "353f702ba147f540",
+       "parentSpanId": "8222b8363a416e5d",
+       "name": "test TestA",
+       "kind": 1,
+       "startTimeUnixNano": "1796983201500000000",
+       "endTimeUnixNano": "1796983202000000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/x"
+         }
+        },
+        {
+         "key": "vxtest.test",
+         "value": {
+          "stringValue": "TestA"
+         }
+        },
+        {
+         "key": "vxtest.outcome",
+         "value": {
+          "stringValue": "pass"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.selected.class",
+         "value": {
+          "stringValue": "go"
+         }
+        },
+        {
+         "key": "vxtest.selected.file",
+         "value": {
+          "stringValue": "x/x.go"
+         }
+        },
+        {
+         "key": "vxtest.shard",
+         "value": {
+          "stringValue": "1/2"
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "75027f4da54006fd",
+       "parentSpanId": "8222b8363a416e5d",
+       "name": "test TestB",
+       "kind": 1,
+       "startTimeUnixNano": "1796983202000000000",
+       "endTimeUnixNano": "1796983202200000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/x"
+         }
+        },
+        {
+         "key": "vxtest.test",
+         "value": {
+          "stringValue": "TestB"
+         }
+        },
+        {
+         "key": "vxtest.outcome",
+         "value": {
+          "stringValue": "fail"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.selected.class",
+         "value": {
+          "stringValue": "go"
+         }
+        },
+        {
+         "key": "vxtest.selected.file",
+         "value": {
+          "stringValue": "x/x.go"
+         }
+        },
+        {
+         "key": "vxtest.shard",
+         "value": {
+          "stringValue": "1/2"
+         }
+        }
+       ],
+       "status": {
+        "code": 2,
+        "message": "test failed"
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "97d0879263ae642d",
+       "parentSpanId": "8222b8363a416e5d",
+       "name": "test TestC",
+       "kind": 1,
+       "startTimeUnixNano": "1796983202200000000",
+       "endTimeUnixNano": "1796983202200000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/x"
+         }
+        },
+        {
+         "key": "vxtest.test",
+         "value": {
+          "stringValue": "TestC"
+         }
+        },
+        {
+         "key": "vxtest.outcome",
+         "value": {
+          "stringValue": "skip"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.selected.class",
+         "value": {
+          "stringValue": "go"
+         }
+        },
+        {
+         "key": "vxtest.selected.file",
+         "value": {
+          "stringValue": "x/x.go"
+         }
+        },
+        {
+         "key": "vxtest.shard",
+         "value": {
+          "stringValue": "1/2"
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "d3eb0d2348b397b3",
+       "parentSpanId": "6432ba02550d4bda",
+       "name": "package example.com/m/y",
+       "kind": 1,
+       "startTimeUnixNano": "1796983200500000000",
+       "endTimeUnixNano": "1796983200500000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/y"
+         }
+        },
+        {
+         "key": "vxtest.outcome",
+         "value": {
+          "stringValue": "pass"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": true
+         }
+        },
+        {
+         "key": "vxtest.selected.class",
+         "value": {
+          "stringValue": "dependent"
+         }
+        },
+        {
+         "key": "vxtest.selected.file",
+         "value": {
+          "stringValue": "x/x.go"
+         }
+        },
+        {
+         "key": "vxtest.selected.via",
+         "value": {
+          "stringValue": "example.com/m/x"
+         }
+        },
+        {
+         "key": "vxtest.shard",
+         "value": {
+          "stringValue": "1/2"
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "0123456789abcdef0123456789abcdef",
+       "spanId": "18ad20b292ddfdd7",
+       "parentSpanId": "6432ba02550d4bda",
+       "name": "package example.com/m/z",
+       "kind": 1,
+       "startTimeUnixNano": "1796983200500000000",
+       "endTimeUnixNano": "1796983200500000000",
+       "attributes": [
+        {
+         "key": "vxtest.package",
+         "value": {
+          "stringValue": "example.com/m/z"
+         }
+        },
+        {
+         "key": "vxtest.outcome",
+         "value": {
+          "stringValue": "no-tests"
+         }
+        },
+        {
+         "key": "vxtest.cached",
+         "value": {
+          "boolValue": false
+         }
+        },
+        {
+         "key": "vxtest.shard",
+         "value": {
+          "stringValue": "1/2"
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
