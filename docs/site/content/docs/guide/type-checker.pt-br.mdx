@@ -6,17 +6,24 @@ status: available
 
 {/* i18n-meta:779b3850af44 */}
 
-{/* i18n-section:6b2a0878ac61 */}
+{/* i18n-section:e78aca4ea2d4 */}
 
-O vxc não tem verificador de tipos próprio e não planeja substituir o `go/types`. A Camada T trata de quando e como os tipos são carregados.
+O vxc não tem verificador de tipos próprio e não planeja substituir o `go/types`. A Camada T trata de quando e como os tipos são carregados. Ligue com `-typed`: [Lint com verificação de tipos](/docs/guide/linter/type-aware).
 
-{/* i18n-section:f72c6e10bb93 */}
+```sh
+vxlint -typed govet,staticcheck ./...
+```
+
+{/* i18n-section:dc627148699d */}
 
 ## O que roda
 
-Cada pacote é verificado isoladamente com `go/types`, contra o export data (`gcexportdata`) de suas dependências diretas. Uma dependência é verificada apenas pela assinatura (`IgnoreFuncBodies`), a menos que um analisador habilitado precise de seus fatos. Os pacotes são agendados ao longo do grafo de importação, com o caminho restante mais longo primeiro. Export data, fatos e achados vão para um cache endereçado por conteúdo, e o hash da API e dos fatos de uma dependência decide se seus dependentes são verificados de novo.
+- Cada pacote é verificado isoladamente com `go/types`, contra o export data (`gcexportdata`) de suas dependências diretas.
+- Uma dependência é verificada apenas pela assinatura (`IgnoreFuncBodies`), a menos que um analisador habilitado precise de seus fatos.
+- Os pacotes são agendados ao longo do grafo de importação, com o caminho restante mais longo primeiro.
+- Export data, fatos e achados vão para um cache endereçado por conteúdo. O hash da API e dos fatos de uma dependência decide se seus dependentes são verificados de novo.
 
-{/* i18n-section:bd37e6abc3dd */}
+{/* i18n-section:058189986a53 */}
 
 ## Medido antes de ser construído
 
@@ -27,4 +34,4 @@ Cada pacote é verificado isoladamente com `go/types`, contra o export data (`gc
 | Tipos das raízes a partir de export data, cache de build frio | 130 s |
 | Nova verificação de um pacote com o restante residente | 1,9 ms p50, 25 ms p90, 100 ms máx. |
 
-Esses números vêm da sonda phases e a sonda daemon. Os números do próprio engine estão em [Desempenho](/docs/learn/performance); seu uso está em [Lint com verificação de tipos](/docs/guide/linter/type-aware).
+Esses números vêm das sondas phases e daemon. Os números do próprio engine estão em [Desempenho](/docs/learn/performance).

@@ -4,11 +4,18 @@ description: "Tier T uses go/types, one package at a time, against the export da
 status: available
 ---
 
-vxc has no type checker of its own and does not plan to replace `go/types`. Tier T is about when and how types are loaded.
+vxc has no type checker of its own and does not plan to replace `go/types`. Tier T is about when and how types are loaded. Turn it on with `-typed`: [Type-aware linting](/docs/guide/linter/type-aware).
+
+```sh
+vxlint -typed govet,staticcheck ./...
+```
 
 ## What runs
 
-Each package is checked alone with `go/types`, against the export data (`gcexportdata`) of its direct dependencies. A dependency is checked by signature only (`IgnoreFuncBodies`) unless an enabled analyzer needs its facts. Packages are scheduled along the import graph, the longest remaining path first. Export data, facts and findings go to a content-addressed cache, and a dependency's API and facts hash decides whether its dependents are checked again.
+- Each package is checked alone with `go/types`, against the export data (`gcexportdata`) of its direct dependencies.
+- A dependency is checked by signature only (`IgnoreFuncBodies`) unless an enabled analyzer needs its facts.
+- Packages are scheduled along the import graph, the longest remaining path first.
+- Export data, facts and findings go to a content-addressed cache. A dependency's API and facts hash decides whether its dependents are checked again.
 
 ## Measured before it was built
 
@@ -19,4 +26,4 @@ Each package is checked alone with `go/types`, against the export data (`gcexpor
 | Types for the roots from export data, cold build cache | 130 s |
 | Recheck of one package with the rest resident | 1.9 ms p50, 25 ms p90, 100 ms max |
 
-These come from the phases and daemon probes. The engine's own numbers are on [Performance](/docs/learn/performance); its use is in [Type-aware linting](/docs/guide/linter/type-aware).
+These come from the phases and daemon probes. The engine's own numbers are on [Performance](/docs/learn/performance).

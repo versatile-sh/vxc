@@ -4,13 +4,17 @@ description: "How vxlint decides which files belong to a run: modules, build con
 status: internal
 ---
 
-Before any rule runs, vxlint resolves the file set the go command would build.
+Before any rule runs, vxlint resolves the file set the go command would build. This is a reference of what it decides.
 
-- **The module.** A run is linted against the nearest `go.mod`. A `go.work` root without a module, or a path that is not inside one, is an error.
-- **The files.** `source.Files` lists what `go list ./...` would see, in lexical order: it stops at nested modules and skips `testdata`, `vendor` and names starting with `.` or `_`. Symlinked roots are resolved.
-- **Build constraints.** Decided from the file name and the leading `//go:build` lines, under the tags, cgo setting, `GOOS` and `GOARCH` that `go env` reports. A differential test equals `build.Default.MatchFile` on every file of four corpora, and a parity test compares the file set with `go list -json ./...`.
-- **Import paths.** Each file gets its package import path, its module-relative folder and the module path, which rules such as `layout` use.
+| Decision | Rule |
+|---|---|
+| Module | The nearest `go.mod`. A `go.work` root without a module, or a path outside one, is an error |
+| Files | What `go list ./...` sees, in lexical order. Stops at nested modules; skips `testdata`, `vendor` and names starting with `.` or `_`. Symlinked roots are resolved |
+| Build constraints | The file name and the leading `//go:build` lines, under the tags, cgo setting, `GOOS` and `GOARCH` that `go env` reports |
+| Import paths | Each file gets its package import path, its module-relative folder and the module path, which rules such as `layout` use |
+
+`source.Files` lists the files. A differential test equals `build.Default.MatchFile` on every file of four corpora, and a parity test compares the file set with `go list -json ./...`.
 
 ## Status
 
-This lives in `lint/golang`, internal to vxc, with no public API. A resolver of import paths to packages, the job of a typed tool, is part of the [typed tier](/docs/guide/type-checker).
+This lives in `lint/golang`, internal to vxc, with no public API. Resolving import paths to packages, the job of a typed tool, is part of the [typed tier](/docs/guide/type-checker).
