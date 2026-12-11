@@ -20,7 +20,7 @@ func TestADeniedTracerRunsTheTestAgainUntracedAndKeepsItsFailure(t *testing.T) {
 		newCmd := func() *exec.Cmd { starts++; return exec.Command("sh", "-c", tc.script) }
 		deny := func(*exec.Cmd) error { denied++; return errUntraced }
 		var out bytes.Buffer
-		cmd, err := converted(newCmd, "p", &out, deny, plainRun, noNote)
+		cmd, err := converted(inProcess, newCmd, "p", &out, deny, plainRun, noNote)
 		if denied != 1 || starts != 2 || cmd.ProcessState == nil {
 			t.Fatalf("%q: denied %d starts %d: the untraced rerun must follow the refusal once", tc.script, denied, starts)
 		}

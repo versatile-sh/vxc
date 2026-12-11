@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -50,6 +51,15 @@ func inputs(t *testing.T) map[string][]byte {
 func normalize(t *testing.T, stream []byte) string {
 	t.Helper()
 	var b strings.Builder
+	var held map[string]any
+	flush := func() {
+		if held != nil {
+			out, _ := json.Marshal(held)
+			b.Write(out)
+			b.WriteByte('\n')
+			held = nil
+		}
+	}
 	for line := range bytes.SplitSeq(stream, []byte("\n")) {
 		if len(line) == 0 {
 			continue
@@ -62,13 +72,17 @@ func normalize(t *testing.T, stream []byte) string {
 			t.Fatalf("event without Time: %s", line)
 		}
 		delete(m, "Time")
-		if _, ok := m["Elapsed"]; ok {
+		if _, wall := m["Elapsed"]; wall && m["Test"] == nil {
 			m["Elapsed"] = true
 		}
-		out, _ := json.Marshal(m)
-		b.Write(out)
-		b.WriteByte('\n')
+		if m["Action"] == "output" && held != nil && held["Action"] == "output" && held["Test"] == m["Test"] && held["OutputType"] == m["OutputType"] {
+			held["Output"] = held["Output"].(string) + m["Output"].(string)
+			continue
+		}
+		flush()
+		held = m
 	}
+	flush()
 	return b.String()
 }
 
@@ -78,16 +92,23 @@ func TestMatchesTheGoTool(t *testing.T) {
 		t.Fatalf("go tool -n test2json: %v", err)
 	}
 	tool := strings.TrimSpace(string(path))
-	for name, in := range inputs(t) {
+	all := inputs(t)
+	if len(all) < 20 {
+		t.Fatalf("only %d inputs, the parity claim needs the Go testdata", len(all))
+	}
+	for name, in := range all {
 		cmd := exec.Command(tool, "-t", "-p", "example.com/p")
 		cmd.Stdin = bytes.NewReader(in)
 		want, err := cmd.Output()
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		got := convert(in, "example.com/p", Timestamp, 0)
-		if g, w := normalize(t, got), normalize(t, want); g != w {
-			t.Errorf("%s differs from the go tool:\n got %s\nwant %s", name, g, w)
+		wantNorm := normalize(t, want)
+		for _, chunk := range []int{0, 1, 2, 3, 5, 7, 64, 1023, 1024, 1025, 4095, 4096, 4097} {
+			got := convert(slices.Clone(in), "example.com/p", Timestamp, chunk)
+			if g := normalize(t, got); g != wantNorm {
+				t.Errorf("%s chunk %d differs from the go tool:\n got %s\nwant %s", name, chunk, g, wantNorm)
+			}
 		}
 	}
 }

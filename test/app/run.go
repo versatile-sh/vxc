@@ -23,7 +23,6 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/proc"
-	"github.com/versatile-sh/vxc/test/app/test2json"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/cover"
 	"github.com/versatile-sh/vxc/test/gitdiff"
@@ -106,6 +105,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	failed := false
 	if len(missed) > 0 {
+		rf.conv = pickConverter(ctx, o.cacheRoot(), ld.env)
 		done := func(p *load.Package, r outcome) { pr.done(at[p], r) }
 		buildFailed, err := runMissed(ctx, dir, o, ld, store, cost.Open(o.cache, store.Root), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, stripped(ld.env["GOFLAGS"]), done, pr, stderr)
 		if err != nil {
@@ -515,7 +515,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		start = time.Now()
 		cmd, runErr = nil, errors.New("split")
 		if parts != nil {
-			cmd, runErr = splitConverted(p.ImportPath, logf, parts, newCmdWith, plain, killNote, &out)
+			cmd, runErr = splitConverted(rf.conv, p.ImportPath, logf, parts, newCmdWith, plain, killNote, &out)
 			if runErr != nil {
 				parts, splitFell = nil, true
 				out.Reset()
@@ -523,7 +523,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 			}
 		}
 		if parts == nil {
-			cmd, runErr = converted(newCmd, p.ImportPath, &out, run, plain, killNote)
+			cmd, runErr = converted(rf.conv, newCmd, p.ImportPath, &out, run, plain, killNote)
 		}
 		if runErr == nil || !traced || spawned.Complete {
 			break
@@ -600,8 +600,11 @@ func observe(quiet *bool) func(*exec.Cmd) error {
 	}
 }
 
-func converted(newCmd func() *exec.Cmd, pkg string, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
-	in := test2json.NewConverter(out, pkg, test2json.Timestamp)
+func converted(conv converter, newCmd func() *exec.Cmd, pkg string, out *bytes.Buffer, run, plain func(*exec.Cmd) error, killNote func(error) string) (*exec.Cmd, error) {
+	in, finish, err := conv(pkg, out)
+	if err != nil {
+		return nil, err
+	}
 	t := &tail{w: in}
 	start := time.Now()
 	var cmd *exec.Cmd
@@ -631,7 +634,9 @@ func converted(newCmd func() *exec.Cmd, pkg string, out *bytes.Buffer, run, plai
 		}
 		fmt.Fprintf(in, "ok  \t%s\t%.3fs%s\n", pkg, time.Since(start).Seconds(), t.norun())
 	}
-	in.Close()
+	if err := finish(); err != nil && runErr == nil {
+		return cmd, err
+	}
 	return cmd, runErr
 }
 

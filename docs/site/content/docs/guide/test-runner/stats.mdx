@@ -16,4 +16,4 @@ Every run ends with one line on standard error: wall and CPU seconds per phase (
 
 `--trace FILE` writes phases per package as JSON, plus `run.chrome.json` for `run.json` in Chrome Trace Event format (open in ui.perfetto.dev). `--phases` prints the last run's phases, `--from FILE` reads a trace instead, `--html PAGE` writes a self-contained page.
 
-vxtest converts the test binaries' output to events in process, with a port of the `test2json` converter, so each test's time and outcome go into the cost book. `vxtest stats` lists the slowest ones and tests that have both passed and failed (flaky candidates).
+vxtest converts the test binaries' output to events in process, with a port of the `test2json` converter (Go 1.27; other toolchains use `go tool test2json`), so each test's time and outcome go into the cost book. `vxtest stats` lists the slowest ones and tests that have both passed and failed (flaky candidates).
