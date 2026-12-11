@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -9,11 +10,14 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const goEnvCacheKeep = 256
 
 var goEnvPrefixes = []string{"GO", "CGO_", "PKG_CONFIG", "MISE_", "ASDF_"}
+
+var goEnvSelectors = []string{"go.mod", "go.work", ".tool-versions", ".mise.toml", "mise.toml", ".go-version"}
 
 var goEnvNames = []string{"CC", "CXX", "AR", "FC", "HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "APPDATA", "LOCALAPPDATA", "USERPROFILE"}
 
@@ -58,7 +62,9 @@ func goEnvKey(dir string) (string, bool) {
 	slices.Sort(vars)
 	put(vars...)
 	put(fileOrAbsent(goEnvFile()))
-	put(nearest(dir, "go.mod"), nearest(dir, "go.work"))
+	for _, name := range goEnvSelectors {
+		put(nearest(dir, name))
+	}
 	return hex.EncodeToString(h.Sum(nil)), true
 }
 
@@ -73,7 +79,18 @@ func goEnvFile() string {
 	return filepath.Join(dir, "go", "env")
 }
 
+func goRootPresent(root string) bool {
+	if root == "" {
+		return true
+	}
+	info, err := os.Stat(filepath.Clean(root))
+	return err == nil && info.IsDir()
+}
+
 func fileOrAbsent(path string) string {
+	if path == "off" {
+		return "off"
+	}
 	b, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return "absent"
@@ -122,18 +139,29 @@ func writeGoEnv(key string, raw []byte) {
 
 func trimGoEnv(root string) {
 	entries, err := os.ReadDir(root)
-	if err != nil || len(entries) <= goEnvCacheKeep {
+	if err != nil {
 		return
 	}
-	slices.SortFunc(entries, func(a, b os.DirEntry) int {
-		ia, _ := a.Info()
-		ib, _ := b.Info()
-		if ia == nil || ib == nil {
-			return 0
+	type entry struct {
+		name string
+		mod  time.Time
+	}
+	var kept []entry
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".tmp-") {
+			continue
 		}
-		return ia.ModTime().Compare(ib.ModTime())
+		if info, err := e.Info(); err == nil {
+			kept = append(kept, entry{e.Name(), info.ModTime()})
+		}
+	}
+	if len(kept) <= goEnvCacheKeep {
+		return
+	}
+	slices.SortFunc(kept, func(a, b entry) int {
+		return cmp.Or(a.mod.Compare(b.mod), strings.Compare(a.name, b.name))
 	})
-	for _, e := range entries[:len(entries)-goEnvCacheKeep] {
-		_ = os.Remove(filepath.Join(root, e.Name()))
+	for _, e := range kept[:len(kept)-goEnvCacheKeep] {
+		_ = os.Remove(filepath.Join(root, e.name))
 	}
 }

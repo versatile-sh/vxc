@@ -530,7 +530,10 @@ func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, err
 		raw, hit = readGoEnv(key)
 	}
 	env := map[string]string{}
-	if !hit || json.Unmarshal(raw, &env) != nil {
+	if hit {
+		hit = json.Unmarshal(raw, &env) == nil && goRootPresent(env["GOROOT"])
+	}
+	if !hit {
 		cmd := exec.CommandContext(ctx, "go", append([]string{"env", "-json"}, envKeys...)...)
 		cmd.Dir = dir
 		out, err := cmd.Output()

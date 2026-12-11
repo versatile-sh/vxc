@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -82,8 +83,10 @@ func TestGoEnvIsAskedAgainWhenAnythingItReadsChanges(t *testing.T) {
 	step("GOTOOLCHAIN", func() { t.Setenv("GOTOOLCHAIN", "auto") })
 	step("GOENV file", func() { write(os.Getenv("GOENV"), "GOFLAGS=-tags=x\n") })
 	step("HOME", func() { t.Setenv("HOME", t.TempDir()) })
+	step(".tool-versions", func() { write(filepath.Join(dir, ".tool-versions"), "golang 1.99.0\n") })
+	step(".tool-versions content", func() { write(filepath.Join(dir, ".tool-versions"), "golang 1.100.0\n") })
 	step("go binary", func() {
-		write(filepath.Join(bin, "go"), "#!/bin/sh\necho x >> "+count+"\necho '{\"GOROOT\":\"/other\",\"GOOS\":\"linux\",\"GOARCH\":\"amd64\",\"GOVERSION\":\"go1.100\"}'\n# a different toolchain\n")
+		write(filepath.Join(bin, "go"), "#!/bin/sh\necho x >> "+count+"\necho y >> "+count+"\necho '{\"GOROOT\":\"/other\",\"GOOS\":\"linux\",\"GOARCH\":\"amd64\",\"GOVERSION\":\"go1.100\"}'\n")
 		if err := os.Chmod(filepath.Join(bin, "go"), 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -103,5 +106,60 @@ func TestGoEnvCacheCanBeSwitchedOff(t *testing.T) {
 	}
 	if n := runs(t, count); n != 2 {
 		t.Fatalf("with the cache off go env ran %d times, want 2", n)
+	}
+}
+
+func TestGoEnvIsAskedAgainWhenTheCachedGoRootIsGone(t *testing.T) {
+	root := t.TempDir()
+	_, count := fakeGo(t, root)
+	dir := t.TempDir()
+	for range 2 {
+		if _, _, err := goEnv(context.Background(), dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := runs(t, count); n != 1 {
+		t.Fatalf("go env ran %d times before the toolchain went away, want 1", n)
+	}
+	if err := os.RemoveAll(root); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := goEnv(context.Background(), dir); err != nil {
+		t.Fatal(err)
+	}
+	if n := runs(t, count); n != 2 {
+		t.Fatalf("go env ran %d times after the cached GOROOT was removed, want 2", n)
+	}
+}
+
+func TestTrimGoEnvKeepsTheNewestEntriesAndLeavesTemporaryFiles(t *testing.T) {
+	root := t.TempDir()
+	base := time.Now().Add(-time.Hour)
+	for i := range goEnvCacheKeep + 3 {
+		p := filepath.Join(root, "k"+strconv.Itoa(i))
+		if err := os.WriteFile(p, []byte("{}"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		at := base.Add(time.Duration(i) * time.Second)
+		_ = os.Chtimes(p, at, at)
+	}
+	tmp := filepath.Join(root, ".tmp-writer")
+	if err := os.WriteFile(tmp, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Chtimes(tmp, base.Add(-time.Hour), base.Add(-time.Hour))
+	trimGoEnv(root)
+	if _, err := os.Stat(tmp); err != nil {
+		t.Fatalf("temporary file of a concurrent writer was removed: %v", err)
+	}
+	entries, _ := os.ReadDir(root)
+	if len(entries) != goEnvCacheKeep+1 {
+		t.Fatalf("%d entries left, want %d", len(entries), goEnvCacheKeep+1)
+	}
+	if _, err := os.Stat(filepath.Join(root, "k0")); err == nil {
+		t.Fatal("oldest entry was kept")
+	}
+	if _, err := os.Stat(filepath.Join(root, "k"+strconv.Itoa(goEnvCacheKeep+2))); err != nil {
+		t.Fatalf("newest entry was dropped: %v", err)
 	}
 }
