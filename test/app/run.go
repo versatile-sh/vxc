@@ -91,8 +91,8 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	for i, p := range pkgs {
 		r := hits[i]
 		switch {
-		case p.Err != nil && len(p.GoFiles)+len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
-			r = setupFailed(p)
+		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && loadFailure(p) != nil:
+			r = setupFailed(dir, p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 			r = noTestFiles(p.ImportPath, rf.json)
 		case found[i]:
@@ -826,13 +826,15 @@ func noTestFiles(pkg string, asJSON bool) outcome {
 	return r
 }
 
-func setupFailed(p *load.Package) outcome {
+func setupFailed(dir string, p *load.Package) outcome {
+	cause := loadFailure(p)
+	text := positioned(dir, cause.owner, cause.err)
 	now := time.Now()
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
 	for _, e := range []any{
 		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": "# " + p.ImportPath + "\n"},
-		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": p.Err.Error() + "\n"},
+		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": text + "\n"},
 		map[string]string{"ImportPath": p.ImportPath, "Action": "build-fail"},
 		event{Time: now, Action: "start", Package: p.ImportPath},
 		map[string]any{"Time": now, "Action": "output", "Package": p.ImportPath, "Output": "FAIL\t" + p.ImportPath + " [setup failed]\n", "OutputType": "frame"},
@@ -841,6 +843,71 @@ func setupFailed(p *load.Package) outcome {
 		_ = enc.Encode(e)
 	}
 	return outcome{output: b.Bytes(), summary: "FAIL\t" + p.ImportPath + " [setup failed]", failed: true}
+}
+
+type failure struct {
+	owner *load.Package
+	err   error
+}
+
+func loadFailure(p *load.Package) *failure {
+	seen := map[*load.Package]bool{}
+	var walk func(q *load.Package) *failure
+	walk = func(q *load.Package) *failure {
+		if seen[q] {
+			return nil
+		}
+		seen[q] = true
+		if q.Err != nil {
+			return &failure{q, q.Err}
+		}
+		for _, d := range q.Imported {
+			if f := walk(d); f != nil {
+				return f
+			}
+		}
+		return nil
+	}
+	return walk(p)
+}
+
+func positioned(dir string, p *load.Package, err error) string {
+	text := err.Error()
+	rest, ok := strings.CutPrefix(text, "pattern ")
+	if !ok {
+		return text
+	}
+	pattern, _, ok := strings.Cut(rest, ": ")
+	if !ok {
+		return text
+	}
+	for _, name := range slices.Concat(p.GoFiles, p.CgoFiles) {
+		file := filepath.Join(p.Dir, name)
+		src, readErr := os.ReadFile(filepath.Clean(file))
+		if readErr != nil {
+			continue
+		}
+		for n, line := range strings.Split(string(src), "\n") {
+			args, found := strings.CutPrefix(line, "//go:embed")
+			if !found {
+				continue
+			}
+			i := strings.Index(args, pattern)
+			if i < 0 {
+				continue
+			}
+			col := len("//go:embed") + i + 1
+			if i > 0 && strings.ContainsAny(args[i-1:i], "\"`") {
+				col--
+			}
+			rel, relErr := filepath.Rel(dir, file)
+			if relErr != nil {
+				rel = file
+			}
+			return fmt.Sprintf("%s:%d:%d: %s", filepath.ToSlash(rel), n+1, col, text)
+		}
+	}
+	return text
 }
 
 func inertPackages(o options, spawners map[string]bool, links map[string]cache.Key) map[string]bool {
