@@ -62,6 +62,10 @@ func (o options) cacheProgEnv() []string {
 	return []string{"GOCACHEPROG=" + exe + " cacheprog -dir " + goCacheDir(o.cacheRoot()) + " -remote " + o.remote}
 }
 
+func (o options) testEnv(workers int) []string {
+	return append(o.res.env(workers), o.cacheProgEnv()...)
+}
+
 func (o options) cacheRoot() string {
 	if o.cache != "" {
 		return o.cache

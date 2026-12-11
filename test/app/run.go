@@ -48,7 +48,7 @@ var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOAR
 func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package, ld loaded, stdout, stderr io.Writer) int {
 	rf := flagsFrom(ld.env, o.goFlags)
 	rf.workers = o.res.workers(rf.workers, rf.pSet)
-	rf.env = o.res.env(rf.workers)
+	rf.env = o.testEnv(rf.workers)
 	rf.runs = o.runs
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
