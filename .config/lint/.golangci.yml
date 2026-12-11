@@ -243,6 +243,10 @@ linters:
       - path: '(^|/)(memory/memory|load/buildmatch)\.go$'
         linters: [gosec]
         text: 'G(115|304)'
+      # The kept-binary cache removes entries under a directory the run computed.
+      - path: '(^|/)app/binaries_lru\.go$'
+        linters: [gosec]
+        text: 'G703'
       # The memory limit file of the cgroup and the coverage profile are read from paths the run computed.
       - path: '(^|/)(app/delegatemem|cover/cover)\.go$'
         linters: [gosec]
