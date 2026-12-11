@@ -34,3 +34,13 @@ func TestProfileLinesFailWhenAProfileIsMissingOrEmpty(t *testing.T) {
 		}
 	}
 }
+
+func TestACgoScenarioIsSkippedWithoutCgoAndNeverEqual(t *testing.T) {
+	t.Setenv("CGO_ENABLED", "0")
+	s := &Scenario{Name: "race", Peers: []string{"go-test"}, Tags: []string{"cgo"}}
+	tool := Tool{Peers: []Side{{Name: "go-test"}}}
+	cells := runScenario(t.Context(), tool, s, map[string]string{"go-test": "1"}, nil)
+	if len(cells) != 1 || cells[0].Status != Skip || !strings.Contains(cells[0].Detail, "needs cgo") {
+		t.Fatalf("want one skipped cell naming cgo, got %+v", cells)
+	}
+}

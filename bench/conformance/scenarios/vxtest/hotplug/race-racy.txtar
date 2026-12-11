@@ -1,7 +1,7 @@
 tool: vxtest
 peers: go-test
 category: finding
-tags: vxtest hotplug fail
+tags: vxtest hotplug fail cgo
 summary: -race fails a racy test and names it
 args: -race
 -- go.mod --
