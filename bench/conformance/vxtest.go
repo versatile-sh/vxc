@@ -72,7 +72,7 @@ func testResults(o *Observation, exit int, stdout []byte) {
 
 var profileFlags = []string{"-coverprofile=", "-cpuprofile=", "-memprofile="}
 
-func profileLines(dir string, args []string) []string {
+func profileLines(dir string, args []string) ([]string, error) {
 	var out []string
 	for _, a := range args {
 		for _, f := range profileFlags {
@@ -83,21 +83,23 @@ func profileLines(dir string, args []string) []string {
 			data, err := os.ReadFile(filepath.Join(dir, name))
 			switch {
 			case err != nil:
-				out = append(out, f+name+" missing")
+				return nil, fmt.Errorf("%s%s was not written: %w", f, name, err)
+			case len(data) == 0:
+				return nil, fmt.Errorf("%s%s is empty", f, name)
 			case f == "-coverprofile=":
 				out = append(out, fmt.Sprintf("%s%s sha256 %x", f, name, sha256.Sum256(data)))
 			default:
-				out = append(out, fmt.Sprintf("%s%s written %t", f, name, len(data) > 0))
+				out = append(out, f+name+" written")
 			}
 		}
 	}
-	return out
+	return out, nil
 }
 
 var testFlags = []string{"-json", "-count=1", "-timeout=20s"}
 
 // Vxtest is the vxtest side: the scenario committed to a fresh repository, its .change/ files applied, then vxtest
-// -since HEAD ./... with go test -json and the scenario's args (a hotplug one without --); observed are the exit class and the failing packages.
+// -since HEAD ./... with go test -json and the scenario's args (a hotplug one without --); observed are the exit class, the failing packages and tests and, for a profile flag, the file it wrote (a missing or empty one is an error).
 func Vxtest(base []string, bin string) Side {
 	return Side{
 		Name:    "vxtest",
@@ -134,13 +136,17 @@ func Vxtest(base []string, bin string) Side {
 			}
 			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
 			testResults(&o, r.exit, r.stdout)
-			o.Lines = append(o.Lines, profileLines(dir, s.Args)...)
+			lines, err := profileLines(dir, s.Args)
+			if err != nil {
+				return Observation{}, err
+			}
+			o.Lines = append(o.Lines, lines...)
 			return o, nil
 		},
 	}
 }
 
-// GoTest is the go test side: the scenario with its .change/ files applied, every package run.
+// GoTest is the go test side: the scenario with its .change/ files applied, every package run; observed as on the vxtest side.
 func GoTest(base []string) Side {
 	return Side{
 		Name:    "go-test",
@@ -155,7 +161,11 @@ func GoTest(base []string) Side {
 			}
 			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
 			testResults(&o, r.exit, r.stdout)
-			o.Lines = append(o.Lines, profileLines(dir, s.Args)...)
+			lines, err := profileLines(dir, s.Args)
+			if err != nil {
+				return Observation{}, err
+			}
+			o.Lines = append(o.Lines, lines...)
 			return o, nil
 		},
 	}
