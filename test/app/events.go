@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -15,6 +16,22 @@ func events(stream []byte) []event {
 	for line := range bytes.SplitSeq(stream, []byte("\n")) {
 		var e event
 		if json.Unmarshal(line, &e) == nil && e.Action != "" {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+var outcomeActions = [][]byte{[]byte(`"Action":"pass"`), []byte(`"Action":"fail"`), []byte(`"Action":"skip"`)}
+
+func testOutcomes(stream []byte) []event {
+	var out []event
+	for line := range bytes.SplitSeq(stream, []byte("\n")) {
+		if !bytes.Contains(line, []byte(`"Test":"`)) || !slices.ContainsFunc(outcomeActions, func(a []byte) bool { return bytes.Contains(line, a) }) {
+			continue
+		}
+		var e event
+		if json.Unmarshal(line, &e) == nil && e.Test != "" {
 			out = append(out, e)
 		}
 	}
