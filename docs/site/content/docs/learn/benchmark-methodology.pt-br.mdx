@@ -20,7 +20,7 @@ Todo número em [results.md](/docs/guide/benchmarks) vem do procedimento abaixo.
 
 O resto desta página descreve cada etapa com precisão.
 
-{/* i18n-section:798dac3dc12a */}
+{/* i18n-section:eccc86ef68f4 */}
 
 ## Mesmo trabalho
 
@@ -36,7 +36,7 @@ Cada linha dos resultados tem um tier:
 | `per-linter` | Um linter do golangci-lint sozinho | Não: contexto |
 | `parser`, `typecheck` | Uma fase, não um linter | Não: contexto |
 
-Os pares `equal` estão agrupados em [casos de mesmo trabalho](#casos-de-mesmo-trabalho): `no-init`, `forbid-call` e `deny-import` do vxlint contra o golangci-lint com apenas `gochecknoinits`, `forbidigo` e `depguard` ativados e contra o forbidigo avulso (caso 1), e a parte de documentação ausente do `doc-comment` contra o `exported` do revive, sozinho e dentro do golangci-lint (caso 2).
+Os pares `equal` estão agrupados em [casos de mesmo trabalho](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#same-work-cases): `no-init`, `forbid-call` e `deny-import` do vxlint contra o golangci-lint com apenas `gochecknoinits`, `forbidigo` e `depguard` ativados e contra o forbidigo avulso (caso 1), e a parte de documentação ausente do `doc-comment` contra o `exported` do revive, sozinho e dentro do golangci-lint (caso 2).
 
 {/* i18n-section:677da46302db */}
 
@@ -170,7 +170,7 @@ A execução publica razões para 67 de 100 repositórios. Um repositório só c
 
 Toda razão é avaliada contra a faixa de ruído A/A da sua fase e métrica: a mesma ferramenta rodada duas vezes no mesmo job, cujo maior desvio observado define a faixa, com piso de 5%. Uma razão dentro da faixa é um empate, não uma vitória, diga o que disser a mediana. A execução mediu a faixa nos jobs do Go 1.27.3; os 15 repositórios que rodaram no Go 1.27.4 têm as razões sem avaliação; a execução também deixa sem avaliação as razões de parede e de memória do noop do k3s-io/k3s e do hashicorp/consul. Nesta execução, cada um dos 67 tem o vxlint à frente em tempo de parede e de CPU, a frio e depois de uma edição, com a menor razão sem avaliação (2,71x a frio, 1,57x depois de uma edição) acima da faixa. A nova execução sem mudança e o pico de memória não pendem para um lado só: 27 das 50 razões de parede do noop avaliadas são empates, e o vxlint usou mais memória que o golangci-lint em 11 repositórios na fase noop.
 
-{/* i18n-section:01b9181cfe16 */}
+{/* i18n-section:1a44dc5a9439 */}
 
 ## Execuções e estatística
 
@@ -187,7 +187,7 @@ Com precisão, a comparação pareada:
 | Bootstrap, percentil | Intervalo de 95% da razão das medianas: os dois lados são reamostrados com reposição 10.000 vezes a partir de um gerador com semente, e os percentis 2,5 e 97,5 das razões reamostradas são os limites. As mesmas execuções e a mesma semente dão o mesmo intervalo | As execuções são independentes dentro de um lado. Com cerca de 10 execuções o intervalo fica um pouco estreito demais, por isso as razões publicadas usam 20 ou mais |
 | Mann–Whitney U, bilateral | Se os tempos de um lado tendem a ser maiores, sem assumir distribuição normal | Amostras independentes. Distribuição exata sem empates e com no máximo 25 execuções por lado; caso contrário, aproximação normal com correção de empates e de continuidade. Testa um deslocamento, não a razão |
 
-O veredito diz "A faster" ou "B faster" só quando p \< 0,05 e o intervalo exclui 1; caso contrário diz "no significant difference", o que não é evidência de igualdade. Em um caso de mesmo trabalho vários pares são comparados com o vxlint no mesmo corpus, então seus valores p são ajustados em conjunto pelo método de Holm (veja [Estatística de um caso](#estatística-de-um-caso)). As execuções a frio da sessão `golangci-equal-2026-11-22` usaram o executor de suítes com três execuções por lado e trazem só uma razão das medianas; as execuções de CI a frio dos casos usam a comparação pareada, com um intervalo e um valor p. Com três execuções por lado, o menor p bilateral de Mann–Whitney é 0,1, com cinco 0,008, então um par de três execuções reporta a razão e o intervalo, mas nenhum veredito, por maior que seja a diferença.
+O veredito diz "A faster" ou "B faster" só quando p \< 0,05 e o intervalo exclui 1; caso contrário diz "no significant difference", o que não é evidência de igualdade. Em um caso de mesmo trabalho vários pares são comparados com o vxlint no mesmo corpus, então seus valores p são ajustados em conjunto pelo método de Holm (veja [Estatística de um caso](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#statistics-of-a-case)). As execuções a frio da sessão `golangci-equal-2026-11-22` usaram o executor de suítes com três execuções por lado e trazem só uma razão das medianas; as execuções de CI a frio dos casos usam a comparação pareada, com um intervalo e um valor p. Com três execuções por lado, o menor p bilateral de Mann–Whitney é 0,1, com cinco 0,008, então um par de três execuções reporta a razão e o intervalo, mas nenhum veredito, por maior que seja a diferença.
 
 `-ok-exit` lista os códigos de saída que contam como execução válida (padrão 0 e 1, já que um linter sai com 1 quando há achados); uma execução fora da lista é descartada e reportada. `-reset-a` e `-reset-b` rodam um comando, sem medir, antes de cada execução daquele lado, como uma limpeza de cache. `-out` grava cada execução bruta em TSV.
 
