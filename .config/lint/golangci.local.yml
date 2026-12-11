@@ -47,11 +47,11 @@ exclusions:
       text: 'G(204|301|304|306|122|703)'
     # vxtest runs git, go test and the test binaries it built with the flags and packages its user gave or it selected,
     # and reads the test files and inputs of the packages it loaded.
-    - path: '(^|/)(app/(app|run|inputs|vet|spawn|deadline)|gitdiff/gitdiff|resultcache/(resultcache|source)|cacheprog/cacheprog|app/cacheprog|trace/trace)\.go$'
+    - path: '(^|/)(app/(app|run|inputs|vet|spawn|split|deadline)|gitdiff/gitdiff|resultcache/(resultcache|source)|cacheprog/cacheprog|app/cacheprog|trace/trace)\.go$'
       linters: [gosec]
       text: 'G(204|304)'
     # vxtest reads the test2json path it cached in its own cache directory.
-    - path: '(^|/)app/events\.go$'
+    - path: '(^|/)app/(events|split)\.go$'
       linters: [gosec]
       text: 'G(304|703)'
     # The spawn tracer re-executes the command it traces behind a seccomp filter, and packs kernel ABI fields of fixed widths.

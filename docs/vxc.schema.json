@@ -361,6 +361,18 @@
           "description": "Never draw the live terminal view. Default: false. Configurable; true or false.",
           "type": "boolean"
         },
+        "otlp": {
+          "description": "Export the run as OTLP/HTTP JSON traces and metrics to this endpoint. Default: $OTEL_EXPORTER_OTLP_ENDPOINT. Configurable; a string.",
+          "type": "string"
+        },
+        "junit": {
+          "description": "Write the run as JUnit XML to this file. Configurable; a string.",
+          "type": "string"
+        },
+        "report": {
+          "description": "Write the run as one JSON document (vxtest.report/v1) to this file. Configurable; a string.",
+          "type": "string"
+        },
         "no-cache": {
           "description": "Run plain go test, with only go test's own cache. Default: false. Configurable; true or false.",
           "type": "boolean"
@@ -395,6 +407,11 @@
         "shard": {
           "description": "Run only shard i of n, such as 2/4. Configurable; a string.",
           "type": "string"
+        },
+        "split": {
+          "description": "Run a package of slow tests, by its recorded costs, in up to this many processes of its one binary; 0 turns it off and auto splits by itself the packages whose last run waited more than it computed. Default: 0. Configurable; a whole number or auto.",
+          "type": ["integer", "string"],
+          "minimum": 0
         },
         "vet": {
           "description": "go test's vet: unchanged, off, or without the analyzers vxlint's typed list runs. Default: on. Configurable; one of on, off, auto.",

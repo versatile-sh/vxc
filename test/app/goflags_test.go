@@ -59,3 +59,42 @@ func TestStrippedKeepsTheUserLdflags(t *testing.T) {
 		}
 	}
 }
+
+func TestParseGoFlagsReadsBooleansLikeTheFlagPackage(t *testing.T) {
+	cases := []struct {
+		flag          string
+		json, verbose bool
+		race          bool
+		short         bool
+		valid         bool
+	}{
+		{"-json", true, false, false, false, true},
+		{"-json=true", true, false, false, false, true},
+		{"-json=false", false, false, false, false, true},
+		{"-json=0", false, false, false, false, true},
+		{"-json=F", false, false, false, false, true},
+		{"-json=1", true, false, false, false, true},
+		{"-json=maybe", false, false, false, false, false},
+		{"-v=false", false, false, false, false, true},
+		{"-v=T", false, true, false, false, true},
+		{"-race=false", false, false, false, false, true},
+		{"-race=1", false, false, true, false, true},
+		{"-short=false", false, false, false, false, true},
+		{"-short=true", false, false, false, true, true},
+	}
+	for _, tc := range cases {
+		g := parseGoFlags([]string{tc.flag})
+		short := slices.Contains(g.test, "-test.short")
+		if g.json != tc.json || g.verbose != tc.verbose || g.race != tc.race || short != tc.short || g.cacheable != tc.valid {
+			t.Errorf("%s: json %v verbose %v race %v short %v cacheable %v", tc.flag, g.json, g.verbose, g.race, short, g.cacheable)
+		}
+	}
+}
+
+func TestCompileOnlyReadsItsBooleanLikeTheFlagPackage(t *testing.T) {
+	for flag, want := range map[string]bool{"-c": true, "-c=true": true, "-c=false": false, "-c=0": false, "-c=1": true} {
+		if got := compileOnly([]string{flag}); got != want {
+			t.Errorf("%s: got %v, want %v", flag, got, want)
+		}
+	}
+}

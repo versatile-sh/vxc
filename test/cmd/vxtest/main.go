@@ -1,4 +1,4 @@
-// Command vxtest runs go test on only the packages a change can affect: vxtest [flags] [packages] [-- go test flags].
+// Command vxtest runs go test on only the packages a change can affect: vxtest [flags and go test flags] [packages].
 // vxtest last reprints the failures of the last run.
 package main
 

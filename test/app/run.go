@@ -2,7 +2,6 @@ package app
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,6 +28,7 @@ import (
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/resultcache"
 	"github.com/versatile-sh/vxc/test/spawntrace"
+	"github.com/versatile-sh/vxc/test/telemetry"
 	"github.com/versatile-sh/vxc/test/trace"
 )
 
@@ -40,6 +40,8 @@ type outcome struct {
 	failed  bool
 	stored  bool
 	quiet   bool
+	cached  bool
+	events  []byte
 }
 
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
@@ -49,7 +51,9 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	rf := flagsFrom(ld.env, o.goFlags)
 	rf.workers = o.res.workers(rf.workers, rf.pSet)
 	rf.env = o.testEnv(rf.workers)
+	rf.split = o.split
 	rf.runs = o.runs
+	rf.keepEvents = o.rep != nil
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
@@ -65,7 +69,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		stdout, stderr = ui.wrap(stdout), ui.wrap(stderr)
 		o.ui = ui
 	}
-	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), rec: o.rec, ui: ui}
+	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), rec: o.rec, ui: ui, tel: o.rep}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
 	var wg sync.WaitGroup
@@ -86,8 +90,8 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	for i, p := range pkgs {
 		r := hits[i]
 		switch {
-		case p.Err != nil && len(p.GoFiles)+len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
-			r = setupFailed(p)
+		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && loadFailure(p) != nil:
+			r = setupFailed(dir, p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 			r = noTestFiles(p.ImportPath, rf.json)
 		case found[i]:
@@ -129,6 +133,7 @@ type printer struct {
 	failed bool
 	rec    *recorder
 	ui     *tui
+	tel    *telemetry.Collector
 }
 
 func (p *printer) done(i int, r outcome) {
@@ -137,12 +142,21 @@ func (p *printer) done(i int, r outcome) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.outs[i], p.ready[i] = r, true
+	p.record(i, r)
 	for ; p.next < len(p.outs) && p.ready[p.next]; p.next++ {
 		if r := p.outs[p.next]; r.summary != "" {
 			p.failed = p.failed || r.failed
 			report(p.w, r, p.rf)
 		}
 	}
+}
+
+func (p *printer) record(i int, r outcome) {
+	stream := r.output
+	if len(stream) == 0 {
+		stream = r.events
+	}
+	p.tel.AddResult(p.pkgs[i].ImportPath, stream, r.failed, strings.HasPrefix(r.summary, "?   "), r.cached)
 }
 
 func (p *printer) Write(b []byte) (int, error) {
@@ -224,11 +238,14 @@ func testMains(all, selected []*load.Package) []*load.Package {
 
 func hit(store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, out *outcome) bool {
 	full := rf.json || rf.verbose
-	r, err := store.Get(k, full)
+	r, err := store.Get(k, full || rf.keepEvents)
 	if err != nil {
 		return false
 	}
-	*out = outcome{summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true}
+	*out = outcome{summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true, cached: true}
+	if rf.keepEvents {
+		out.events = r.Output
+	}
 	if r.NoTests {
 		out.summary += noTestsNote
 	}
@@ -264,7 +281,6 @@ func cachedEvents(output []byte, pkg string) []byte {
 }
 
 func runMissed(ctx context.Context, conv func() (string, error), dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), out io.Writer, stderr io.Writer) (bool, error) {
-	go func() { _, _ = conv() }()
 	kept := o.binaries()
 	anchored := sync.OnceValue(func() anchors { return newAnchors(reachable(testMains(ld.res.Packages, missed))) })
 	bins, err := kept.scratch()
@@ -288,9 +304,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		link = append(link, p)
 	}
 	slices.SortStableFunc(link, func(a, b *load.Package) int {
-		x, _ := book.Get(a.ImportPath)
-		y, _ := book.Get(b.ImportPath)
-		return cmp.Compare(y.Seconds, x.Seconds)
+		return book.Compare(a.ImportPath, b.ImportPath)
 	})
 	var failed atomic.Bool
 	go func() {
@@ -446,22 +460,36 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		return fmt.Sprintf("*** Test killed with quit: ran too long (%v).\n", rf.timeout()+quitGrace)
 	}
 	var stops []context.CancelFunc
+	var stopsMu sync.Mutex
 	defer func() {
 		for _, stop := range stops {
 			stop()
 		}
 	}()
-	newCmd := func() *exec.Cmd {
-		cmd, stop := guarded(ctx, rf.timeout(), &quit, bin, append(slices.Clone(rf.test), "-test.testlogfile="+logf))
+	parts := splitParts(ctx, book, p, bin, rf)
+	prior, _ := book.Get(p.ImportPath)
+	if parts != nil && rf.split < 0 {
+		fmt.Fprintf(stderr, "vxtest: %s: split across %d processes, recorded %.1fs wall and %.1fs CPU (-split=0 turns it off)\n", p.ImportPath, len(parts), prior.Seconds, prior.CPUSeconds)
+	}
+	splitFell := false
+	newCmdWith := func(log, only string) *exec.Cmd {
+		args := append(slices.Clone(rf.test), "-test.testlogfile="+log)
+		if only != "" {
+			args = append(args, "-test.run="+only)
+		}
+		cmd, stop := guarded(ctx, rf.timeout(), &quit, bin, args)
+		stopsMu.Lock()
 		stops = append(stops, stop)
+		stopsMu.Unlock()
 		cmd.Dir = p.Dir
 		if len(rf.env) > 0 {
 			cmd.Env = append(os.Environ(), rf.env...)
 		}
 		return cmd
 	}
+	newCmd := func() *exec.Cmd { return newCmdWith(logf, "") }
 	tk, canTrace := sp.keys[p.ImportPath]
-	canTrace = canTrace && keyed && !rf.fresh
+	canTrace = canTrace && keyed && !rf.fresh && parts == nil
 	var out bytes.Buffer
 	var spawned spawntrace.Trace
 	traced := false
@@ -488,7 +516,18 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	for {
 		out.Reset()
 		start = time.Now()
-		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
+		cmd, runErr = nil, errors.New("split")
+		if parts != nil {
+			cmd, runErr = splitConverted(ctx, convPath, p.ImportPath, logf, parts, newCmdWith, plain, killNote, &out)
+			if runErr != nil {
+				parts, splitFell = nil, true
+				out.Reset()
+				start = time.Now()
+			}
+		}
+		if parts == nil {
+			cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
+		}
 		if runErr == nil || !traced || spawned.Complete {
 			break
 		}
@@ -496,7 +535,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}
 	elapsed := time.Since(start).Seconds()
 	if cmd != nil && cmd.ProcessState != nil {
-		entry := cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)}
+		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil}
 		if k, ok := recs[p.ImportPath]; ok && runErr != nil && ctx.Err() == nil {
 			entry.FailedKey = k.String()
 		}
@@ -786,13 +825,15 @@ func noTestFiles(pkg string, asJSON bool) outcome {
 	return r
 }
 
-func setupFailed(p *load.Package) outcome {
+func setupFailed(dir string, p *load.Package) outcome {
+	cause := loadFailure(p)
+	text := positioned(dir, cause.owner, cause.err)
 	now := time.Now()
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
 	for _, e := range []any{
 		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": "# " + p.ImportPath + "\n"},
-		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": p.Err.Error() + "\n"},
+		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": text + "\n"},
 		map[string]string{"ImportPath": p.ImportPath, "Action": "build-fail"},
 		event{Time: now, Action: "start", Package: p.ImportPath},
 		map[string]any{"Time": now, "Action": "output", "Package": p.ImportPath, "Output": "FAIL\t" + p.ImportPath + " [setup failed]\n", "OutputType": "frame"},
@@ -801,6 +842,71 @@ func setupFailed(p *load.Package) outcome {
 		_ = enc.Encode(e)
 	}
 	return outcome{output: b.Bytes(), summary: "FAIL\t" + p.ImportPath + " [setup failed]", failed: true}
+}
+
+type failure struct {
+	owner *load.Package
+	err   error
+}
+
+func loadFailure(p *load.Package) *failure {
+	seen := map[*load.Package]bool{}
+	var walk func(q *load.Package) *failure
+	walk = func(q *load.Package) *failure {
+		if seen[q] {
+			return nil
+		}
+		seen[q] = true
+		if q.Err != nil {
+			return &failure{q, q.Err}
+		}
+		for _, d := range q.Imported {
+			if f := walk(d); f != nil {
+				return f
+			}
+		}
+		return nil
+	}
+	return walk(p)
+}
+
+func positioned(dir string, p *load.Package, err error) string {
+	text := err.Error()
+	rest, ok := strings.CutPrefix(text, "pattern ")
+	if !ok {
+		return text
+	}
+	pattern, _, ok := strings.Cut(rest, ": ")
+	if !ok {
+		return text
+	}
+	for _, name := range slices.Concat(p.GoFiles, p.CgoFiles) {
+		file := filepath.Join(p.Dir, name)
+		src, readErr := os.ReadFile(filepath.Clean(file))
+		if readErr != nil {
+			continue
+		}
+		for n, line := range strings.Split(string(src), "\n") {
+			args, found := strings.CutPrefix(line, "//go:embed")
+			if !found {
+				continue
+			}
+			i := strings.Index(args, pattern)
+			if i < 0 {
+				continue
+			}
+			col := len("//go:embed") + i + 1
+			if i > 0 && strings.ContainsAny(args[i-1:i], "\"`") {
+				col--
+			}
+			rel, relErr := filepath.Rel(dir, file)
+			if relErr != nil {
+				rel = file
+			}
+			return fmt.Sprintf("%s:%d:%d: %s", filepath.ToSlash(rel), n+1, col, text)
+		}
+	}
+	return text
 }
 
 func inertPackages(o options, spawners map[string]bool, links map[string]cache.Key) map[string]bool {

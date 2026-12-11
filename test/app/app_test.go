@@ -270,10 +270,28 @@ func TestRequireBumpSelectsOnlyItsImporters(t *testing.T) {
 
 func TestUsageErrors(t *testing.T) {
 	env(t)
-	for _, args := range [][]string{{"-format", "xml"}, {"-outside", "some"}, {"-nope"}} {
+	for _, args := range [][]string{{"-format", "xml"}, {"-outside", "some"}} {
 		if code, _, _ := run(t, t.TempDir(), args...); code != 2 {
 			t.Errorf("%v: code %d, want 2", args, code)
 		}
+	}
+}
+
+func TestAnUnknownFlagReachesGoTestAndExitsOneAsGoTestDoes(t *testing.T) {
+	dir := repo(t)
+	for _, args := range [][]string{{"-all", "./a", "-nope"}, {"-all", "./a", "-nope", "x"}, {"-all", "./a", "-nope=1"}} {
+		code, out, errOut := run(t, dir, args...)
+		if code != 1 || !strings.Contains(out+errOut, "flag provided but not defined: -nope") {
+			t.Errorf("%v: code %d out %q err %q", args, code, out, errOut)
+		}
+	}
+}
+
+func TestTraceBeforeTheDoubleDashSaysItIsVxtestsOwn(t *testing.T) {
+	dir := repo(t)
+	_, _, errOut := run(t, dir, "-dry-run", "-trace", filepath.Join(t.TempDir(), "t.json"))
+	if !strings.Contains(errOut, "-trace writes vxtest's phase trace") {
+		t.Fatalf("err %q", errOut)
 	}
 }
 

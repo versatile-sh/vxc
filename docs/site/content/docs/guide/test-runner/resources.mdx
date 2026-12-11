@@ -19,7 +19,7 @@ vxtest --cpus 4 --memory 6G --nice 10
 | Memory | `--memory 8G` | no |
 | Priority | `--nice N` (Linux) | no |
 
-Runs start longest recorded first. `--memory` starts a binary only while the recorded peaks fit, and sets each `GOMEMLIMIT`; `auto` (default) is half the available memory for the scheduler; `0` turns it off.
+Runs start longest recorded first, and so do the links of the test binaries; a package with no record starts before every recorded one, because it may be the longest. `--memory` starts a binary only while the recorded peaks fit, and sets each `GOMEMLIMIT`; `auto` (default) is half the available memory for the scheduler; `0` turns it off.
 
 ## Vet
 
@@ -30,3 +30,21 @@ Runs start longest recorded first. `--memory` starts a binary only while the rec
 | `on` (default) | Leaves `go test` as is |
 | `off` | Passes `-vet=off` |
 | `auto` | Drops analyzers the `typed:` list of the lint config already runs (`errorsas`, `printf`), passes the rest |
+
+## Split a slow package
+
+Most unit tests wait: on `time.Sleep`, timers and timeouts, not on the CPU. A package whose tests run one after another then takes the sum of their sleeps, however many cores are idle. `--split N` runs such a package as up to `N` processes of its one test binary, each with a `-run` list of whole tests balanced by their recorded seconds.
+
+```sh
+vxtest --split 4
+```
+
+`--split auto` picks the packages by itself, and it is opt-in: splitting can break tests that depend on the order they run in. With the default `0` nothing is split. A package whose last run used under half as much CPU as wall time, with recorded tests adding up to two seconds or more, is split into up to 8 processes. A run with no CPU record, from an older cost book, is not automatic until the package runs once more. vxtest prints one line to stderr for each package it splits that way. A package is split only when all of these hold; otherwise it runs whole, as before:
+
+- its recorded top-level tests add up to at least one second (the first run only records them);
+- the balanced groups cut the longest group to 75% of the total or less;
+- it has no `TestMain`, and no `-run`, `-skip`, `-shuffle`, `-bench` or `-fuzz` narrows the run;
+- its last run did not fail, and no earlier split of it failed.
+
+The merged result is one event stream with one package result. If any process fails, the package runs whole and that run is the one reported, so a failure is never different from an unsplit run. A split run is not spawn-traced. Splitting can still change an outcome that the failure rerun cannot see: tests that pass only in the order of one process, or that share a fixed port or file, are for you to know. Peak memory is recorded for the longest process only.
+

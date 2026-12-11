@@ -1,0 +1,208 @@
+{
+ "resourceMetrics": [
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "vxtest"
+      }
+     },
+     {
+      "key": "telemetry.sdk.name",
+      "value": {
+       "stringValue": "vxtest"
+      }
+     },
+     {
+      "key": "telemetry.sdk.language",
+      "value": {
+       "stringValue": "go"
+      }
+     },
+     {
+      "key": "service.version",
+      "value": {
+       "stringValue": "v1.2.3"
+      }
+     },
+     {
+      "key": "go.version",
+      "value": {
+       "stringValue": "go1.27.3"
+      }
+     },
+     {
+      "key": "vcs.revision",
+      "value": {
+       "stringValue": "abc123"
+      }
+     },
+     {
+      "key": "ci.provider",
+      "value": {
+       "stringValue": "github"
+      }
+     },
+     {
+      "key": "ci.run_id",
+      "value": {
+       "stringValue": "42"
+      }
+     },
+     {
+      "key": "deployment.environment",
+      "value": {
+       "stringValue": "ci"
+      }
+     }
+    ]
+   },
+   "scopeMetrics": [
+    {
+     "metrics": [
+      {
+       "description": "Wall time of the run",
+       "gauge": {
+        "dataPoints": [
+         {
+          "asDouble": 3.5,
+          "attributes": [],
+          "timeUnixNano": "1796983203500000000"
+         }
+        ]
+       },
+       "name": "vxtest.run.duration",
+       "unit": "s"
+      },
+      {
+       "description": "Run time of packages that ran",
+       "histogram": {
+        "aggregationTemporality": 1,
+        "dataPoints": [
+         {
+          "attributes": [],
+          "startTimeUnixNano": "1796983200000000000",
+          "timeUnixNano": "1796983203500000000",
+          "count": "2",
+          "sum": 0.8,
+          "bucketCounts": [
+           "1",
+           "0",
+           "0",
+           "1",
+           "0",
+           "0",
+           "0"
+          ],
+          "explicitBounds": [
+           0.001,
+           0.01,
+           0.1,
+           1,
+           10,
+           60
+          ],
+          "min": 0,
+          "max": 0.8
+         }
+        ]
+       },
+       "name": "vxtest.package.duration",
+       "unit": "s"
+      },
+      {
+       "description": "Run time of tests that ran",
+       "histogram": {
+        "aggregationTemporality": 1,
+        "dataPoints": [
+         {
+          "attributes": [],
+          "startTimeUnixNano": "1796983200000000000",
+          "timeUnixNano": "1796983203500000000",
+          "count": "3",
+          "sum": 0.7,
+          "bucketCounts": [
+           "1",
+           "0",
+           "0",
+           "2",
+           "0",
+           "0",
+           "0"
+          ],
+          "explicitBounds": [
+           0.001,
+           0.01,
+           0.1,
+           1,
+           10,
+           60
+          ],
+          "min": 0,
+          "max": 0.5
+         }
+        ]
+       },
+       "name": "vxtest.test.duration",
+       "unit": "s"
+      },
+      {
+       "description": "Packages served from the result cache",
+       "name": "vxtest.cache.hits",
+       "sum": {
+        "aggregationTemporality": 1,
+        "dataPoints": [
+         {
+          "asInt": "1",
+          "attributes": [],
+          "startTimeUnixNano": "1796983200000000000",
+          "timeUnixNano": "1796983203500000000"
+         }
+        ],
+        "isMonotonic": true
+       },
+       "unit": "{package}"
+      },
+      {
+       "description": "Packages that ran",
+       "name": "vxtest.cache.misses",
+       "sum": {
+        "aggregationTemporality": 1,
+        "dataPoints": [
+         {
+          "asInt": "2",
+          "attributes": [],
+          "startTimeUnixNano": "1796983200000000000",
+          "timeUnixNano": "1796983203500000000"
+         }
+        ],
+        "isMonotonic": true
+       },
+       "unit": "{package}"
+      },
+      {
+       "description": "Share of packages selected",
+       "gauge": {
+        "dataPoints": [
+         {
+          "asDouble": 0.75,
+          "attributes": [],
+          "timeUnixNano": "1796983203500000000"
+         }
+        ]
+       },
+       "name": "vxtest.selection.share",
+       "unit": "1"
+      }
+     ],
+     "scope": {
+      "name": "vxtest",
+      "version": "v1.2.3"
+     }
+    }
+   ]
+  }
+ ]
+}

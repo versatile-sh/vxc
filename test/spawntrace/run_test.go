@@ -179,3 +179,67 @@ func running(t *testing.T, pid int) bool {
 	state := b[bytes.LastIndexByte(b, ')')+2]
 	return state != 'Z' && state != 'X'
 }
+
+func setuidHelper(t *testing.T) string {
+	t.Helper()
+	for _, name := range []string{"fusermount3", "fusermount", "passwd", "su", "mount", "umount", "chsh", "newgrp", "sudo", "ping"} {
+		path, err := exec.LookPath(name)
+		if err != nil {
+			continue
+		}
+		if info, err := os.Stat(path); err == nil && info.Mode()&(os.ModeSetuid|os.ModeSetgid) != 0 {
+			return path
+		}
+	}
+	return ""
+}
+
+func TestRunGivesUpOnAPrivilegedExecSoTheCallerRunsItUntraced(t *testing.T) {
+	helper := setuidHelper(t)
+	if testing.Short() || helper == "" {
+		t.Skip("no setuid helper on this runner")
+	}
+	dir := fixture(t)
+	marker := filepath.Join(dir, "after")
+	cmd := exec.Command("sh", "-c", `"$0" -V >/dev/null 2>&1; touch "`+marker+`"`, helper)
+	tr, err := traced(t, dir, cmd)
+	if tr.Complete {
+		t.Fatalf("a trace that ran a setuid helper without its privilege must not be complete: err %v", err)
+	}
+	if err == nil {
+		t.Fatal("the traced command ran on after the privileged exec")
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("the command went past the privileged exec")
+	}
+}
+
+func TestRunKeepsTracingAnExecOfAnOrdinaryBinary(t *testing.T) {
+	dir := fixture(t)
+	tr, err := traced(t, dir, exec.Command("sh", "-c", "/bin/true; cat a.txt >/dev/null"))
+	if err != nil || !tr.Complete || !has(tr, "open", dir+"/a.txt") {
+		t.Fatalf("err %v complete %v reads %v", err, tr.Complete, tr.Reads)
+	}
+}
+
+func TestElevatesFlagsOnlyFilesThatGainPrivilege(t *testing.T) {
+	plain := filepath.Join(t.TempDir(), "plain")
+	if err := os.WriteFile(plain, nil, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if elevates(plain) || elevates(plain+".missing") {
+		t.Fatal("an ordinary or missing file does not elevate")
+	}
+	if err := os.Chmod(plain, 0o700|os.ModeSetuid); err != nil {
+		t.Fatal(err)
+	}
+	if !elevates(plain) {
+		t.Fatal("a setuid file elevates")
+	}
+	if err := os.Chmod(plain, 0o700|os.ModeSetgid); err != nil {
+		t.Fatal(err)
+	}
+	if !elevates(plain) {
+		t.Fatal("a setgid file elevates")
+	}
+}

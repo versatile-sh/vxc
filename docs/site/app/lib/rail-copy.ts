@@ -36,7 +36,7 @@ const formatBlock: Sample = [
 
 const testBlock: Sample = [
   { kind: 'cmd', text: 'vxtest' },
-  { kind: 'cmd', text: 'vxtest -- -race -count=1          # flags after -- go to go test unchanged' },
+  { kind: 'cmd', text: "vxtest -race -count=1             # go test's flags work as they are" },
   { kind: 'cmd', text: 'vxtest --since HEAD~1             # compare with a revision instead of a merge base' },
   { kind: 'cmd', text: 'vxtest --base origin/develop      # another base branch' },
 ];

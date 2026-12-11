@@ -14,12 +14,14 @@ import (
 	"sync"
 )
 
-// Entry is the last measured run of one package: wall seconds, peak resident memory in KiB and, when that run failed,
-// the source key it ran with.
+// Entry is the last measured run of one package: wall seconds, CPU seconds of its longest process, peak resident memory in KiB and, when that run failed,
+// the source key it ran with, and whether a run split across processes failed and the package then ran whole.
 type Entry struct {
-	Seconds   float64 `json:"seconds"`
-	RSSKiB    int64   `json:"rss_kib"`
-	FailedKey string  `json:"failed_key,omitempty"`
+	Seconds     float64 `json:"seconds"`
+	CPUSeconds  float64 `json:"cpu_seconds,omitempty"`
+	RSSKiB      int64   `json:"rss_kib"`
+	FailedKey   string  `json:"failed_key,omitempty"`
+	SplitFailed bool    `json:"split_failed,omitempty"`
 }
 
 // TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.
@@ -221,12 +223,25 @@ func (b *Book) first(jobs []string, queue []int) int {
 }
 
 func (b *Book) before(x, y string) bool {
+	return b.Compare(x, y) < 0
+}
+
+// Compare orders two packages for starting: a package without a record first, as it may be the longest, then the
+// longer recorded run; equal ones compare 0.
+func (b *Book) Compare(x, y string) int {
 	ex, okx := b.Get(x)
 	ey, oky := b.Get(y)
-	if okx != oky {
-		return !okx
+	switch {
+	case okx != oky && !okx:
+		return -1
+	case okx != oky:
+		return 1
+	case ex.Seconds > ey.Seconds:
+		return -1
+	case ex.Seconds < ey.Seconds:
+		return 1
 	}
-	return ex.Seconds > ey.Seconds
+	return 0
 }
 
 // Shard returns the packages of shard i of n (1-based): longest recorded run first, each to the least loaded shard,
@@ -272,5 +287,18 @@ func (b *Book) Shard(pkgs []string, i, n int) []string {
 		}
 	}
 	slices.Sort(out)
+	return out
+}
+
+// TopLevelSeconds returns the last wall seconds of every top-level test recorded for pkg.
+func (b *Book) TopLevelSeconds(pkg string) map[string]float64 {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := map[string]float64{}
+	for k, e := range b.Tests {
+		if name, ok := strings.CutPrefix(k, pkg+" "); ok && !strings.Contains(name, "/") {
+			out[name] = e.Seconds
+		}
+	}
 	return out
 }
