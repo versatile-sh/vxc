@@ -33,6 +33,7 @@ const (
 	drainTick  = time.Millisecond
 	handshake  = 10 * time.Second
 	execTries  = 5000
+	procTries  = 3
 	cldExited  = 1
 	cldKilled  = 2
 	cldDumped  = 3
@@ -59,6 +60,8 @@ type result struct {
 	reads    []Read
 	complete bool
 }
+
+var startTracer = func(f func()) { go f() }
 
 var (
 	armed    atomic.Bool
@@ -130,7 +133,8 @@ func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, er
 	done := make(chan result, 1)
 	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
-	go trace(pid, int(binary.LittleEndian.Uint32(tidb[:])), roots, attached, rootGone, done)
+	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
+	startTracer(func() { trace(pid, tracerTid, roots, attached, rootGone, done) })
 	if err := <-attached; err != nil {
 		<-done
 		return abort()
@@ -300,21 +304,41 @@ func (t *tracer) serve(pid, tid int) {
 	}
 }
 
+func tracerOf(p int) (int, bool) {
+	for range procTries {
+		b, err := os.ReadFile("/proc/" + strconv.Itoa(p) + "/status")
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, unix.ESRCH) {
+			return 0, false
+		}
+		if err != nil {
+			time.Sleep(drainTick)
+			continue
+		}
+		_, rest, ok := strings.Cut(string(b), "\nTracerPid:")
+		if !ok {
+			return 0, false
+		}
+		line, _, _ := strings.Cut(rest, "\n")
+		n, err := strconv.Atoi(strings.TrimSpace(line))
+		return n, err == nil
+	}
+	return 0, false
+}
+
 func (t *tracer) owns(p int) bool {
 	if _, ok := t.live[p]; ok {
 		return true
 	}
-	b, err := os.ReadFile("/proc/" + strconv.Itoa(p) + "/status")
-	if err != nil {
-		return false
+	n, ok := tracerOf(p)
+	return ok && n == t.self
+}
+
+func (t *tracer) prune() {
+	for p := range t.live {
+		if n, ok := tracerOf(p); !ok || n != t.self {
+			delete(t.live, p)
+		}
 	}
-	_, rest, ok := strings.Cut(string(b), "\nTracerPid:")
-	if !ok {
-		return false
-	}
-	line, _, _ := strings.Cut(rest, "\n")
-	n, err := strconv.Atoi(strings.TrimSpace(line))
-	return err == nil && n == t.self
 }
 
 func (t *tracer) poll(pid, tid int) bool {
@@ -344,6 +368,7 @@ func (t *tracer) fail(pid int) {
 }
 
 func (t *tracer) drain() {
+	t.prune()
 	for range grace / drainTick {
 		if len(t.live) == 0 {
 			return
@@ -363,6 +388,7 @@ func (t *tracer) drain() {
 }
 
 func (t *tracer) reap() {
+	t.prune()
 	for p := range t.live {
 		_ = unix.Kill(p, unix.SIGKILL)
 		var ws unix.WaitStatus

@@ -1,39 +1,55 @@
+//go:build linux && (amd64 || arm64)
+
 package spawntrace
 
 import (
+	"os"
 	"os/exec"
-	"sync"
-	"sync/atomic"
+	"runtime"
+	"strconv"
 	"testing"
+	"time"
 )
+
+func zombie(pid int) bool {
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	return err == nil && stateOf(b) == 'Z'
+}
+
+func stateOf(b []byte) byte {
+	for i := len(b) - 1; i >= 0; i-- {
+		if b[i] == ')' {
+			return b[i+2]
+		}
+	}
+	return 0
+}
 
 func TestRunDoesNotReapAChildItsThreadStartedForSomeoneElse(t *testing.T) {
 	dir := fixture(t)
-	var stop atomic.Bool
-	var wg sync.WaitGroup
-	var bad atomic.Value
-	for range 6 {
-		wg.Go(func() {
-			for !stop.Load() {
-				if err := exec.Command("/bin/true").Run(); err != nil {
-					bad.CompareAndSwap(nil, err)
-					return
-				}
+	foreign := exec.Command("/bin/true")
+	started := make(chan error, 1)
+	prev := startTracer
+	startTracer = func(f func()) {
+		go func() {
+			runtime.LockOSThread()
+			err := foreign.Start()
+			for err == nil && !zombie(foreign.Process.Pid) {
+				time.Sleep(time.Millisecond)
 			}
-		})
+			started <- err
+			f()
+		}()
 	}
-	for i := range 100 {
-		cmd := exec.Command("sh", "-c", "cat a.txt >/dev/null")
-		if _, err := traced(t, dir, cmd); err != nil {
-			t.Fatalf("traced run %d: %v", i, err)
-		}
-		if bad.Load() != nil {
-			break
-		}
+	defer func() { startTracer = prev }()
+	tr, err := traced(t, dir, exec.Command("sh", "-c", "cat a.txt >/dev/null"))
+	if err != nil || !tr.Complete {
+		t.Fatalf("traced run: err %v complete %v", err, tr.Complete)
 	}
-	stop.Store(true)
-	wg.Wait()
-	if err := bad.Load(); err != nil {
-		t.Fatalf("a child started elsewhere lost its exit status to a tracer: %v", err)
+	if err := <-started; err != nil {
+		t.Fatal(err)
+	}
+	if err := foreign.Wait(); err != nil {
+		t.Fatalf("a child started on the tracer's thread lost its exit status to the tracer: %v", err)
 	}
 }
