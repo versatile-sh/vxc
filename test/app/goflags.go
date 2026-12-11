@@ -17,6 +17,7 @@ type goFlags struct {
 	json, verbose bool
 	fresh         bool
 	workers       int
+	split         int
 	pSet          bool
 	env           []string
 	cacheable     bool
