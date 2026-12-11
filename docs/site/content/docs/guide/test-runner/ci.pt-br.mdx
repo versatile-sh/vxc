@@ -50,22 +50,39 @@ Divida uma execução longa com [`--shard`](/docs/guide/test-runner/sharding). O
 gotestsum --raw-command -- vxtest -- -json
 ```
 
-## Relatórios e telemetria
+{/* i18n-section:5ee82980baf5 */}
 
-Publique a execução no painel do CI e no backend de tracing com [`--junit`, `--report` e `--otlp`](/docs/guide/test-runner/telemetry):
+## GitHub Actions
+
+`versatile-sh/vxc/test/action` substitui `go test ./...` em um único passo. Ela instala o Go, instala o vxtest, restaura e salva os caches dele, roda os testes que a mudança pode afetar e escreve a seleção e as falhas no resumo do job. Pull requests selecionam contra o commit base; os outros eventos rodam todos os pacotes.
 
 ```yaml title=".github/workflows/test.yml"
-      - run: vxtest --base origin/${{ github.base_ref }} --junit junit.xml -- -race
-        env:
-          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTLP_ENDPOINT }}
-          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTLP_HEADERS }}
-      - if: always()
-        uses: mikepenz/action-junit-report@v4
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
         with:
-          report_paths: junit.xml
+          fetch-depth: 0
+      - uses: versatile-sh/vxc/test/action@vX.Y.Z
 ```
 
-Uma exportação que falha imprime um aviso e nunca muda o código de saída. No GitHub Actions os spans levam `ci.provider`, `ci.run_id`, `ci.job` e `vcs.revision`, então uma execução lenta leva de volta à sua execução do workflow.
+Fixe a action em uma tag de release. Uma tag instala o vxtest com `go install` nessa versão; outra referência compila o vxtest a partir do checkout da própria action.
+
+| Entrada | Padrão | Faz |
+|---|---|---|
+| `packages` | `./...` | Padrões de pacote, separados por espaço |
+| `shard`, `shards` | vazio | Roda o shard `shard` de `shards` (`--shard`); informe os dois ou nenhum |
+| `remote` | vazio | Cache remoto de resultados, `https://` ou `s3://` (`--remote`) |
+| `split` | `0` | `--split`: `0` desliga; `auto` deixa o vxtest escolher os pacotes |
+| `args` | vazio | Argumentos extras do vxtest, depois dos da action; `-- -race` passa flags ao `go test` |
+| `go-version-file` | `go.mod` | O arquivo cuja diretiva `go` define a versão do Go |
+
+A saída `junit` é o caminho do relatório JUnit XML da execução. Publique-o com o passo do seu painel de CI, como em [Relatórios e telemetria](#relatórios-e-telemetria).
 
 {/* i18n-section:e3609c9629dd */}
 
