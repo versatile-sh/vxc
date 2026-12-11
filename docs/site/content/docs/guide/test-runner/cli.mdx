@@ -5,14 +5,21 @@ status: preview
 ---
 
 ```
-vxtest [flags] [packages] [-- go test flags]
+vxtest [flags and go test flags] [packages]
 vxtest stats [-top n] [-format text|json] [-phases [-from file] [-html page]] [-cache dir]
 vxtest last [-format agent|json|text] [-cache dir]
 vxtest cacheprog [-dir d] [-remote url]
 vxtest -version
 ```
 
-Flags take one dash or two.
+Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go test` and `go build` flag and package pattern works in any order, so `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` runs as it does under `go test`. `--` is still accepted: everything after it, and everything after `-args`, goes to `go test` untouched.
+
+## Same command as go test
+
+- A name vxtest knows as its own is vxtest's. A `go test` flag goes to `go test`, with `GOFLAGS` honoured as `go test` does. A name neither knows is a flag of the test binary: as under `go test`, it and every argument after it go to `go test` untouched, and the test binary reports it.
+- Selection is on by default: only the packages a change can affect run, among the packages the patterns name (`./...` when none). `-all` turns selection off and runs every package the patterns name; `-no-cache` runs plain `go test` on the selection.
+- With `-all`, standard output and the exit status are those of `go test` with the same arguments.
+- Two names exist in both. `-vet`: `on`, `off` and `auto` are vxtest's ([Vet](/docs/guide/test-runner/resources#vet); `off` means the same in both); an analyzer list such as `-vet=atomic,printf` goes to `go test`. `-trace file` is vxtest's before `--` (vxtest says so on standard error); for `go test`'s execution trace write `-- -trace file`.
 
 | Flag | Does |
 |---|---|
@@ -35,6 +42,7 @@ Flags take one dash or two.
 | `-split n` | Run a package of slow tests in up to `n` processes ([Splitting](/docs/guide/test-runner/resources#split-a-slow-package)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Write phases per package as JSON |
+| `-otlp url`, `-junit file`, `-report file` | Export the run as OTLP/HTTP, JUnit XML or versioned JSON ([Telemetry](/docs/guide/test-runner/telemetry)) |
 | `-config file`, `-no-config`, `-explain-config` | Pick, ignore, or print the config file |
 
 ## Config file
@@ -51,7 +59,7 @@ test:
 
 ## Environment
 
-`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache.
+`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache. The standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` variables turn on and shape the [OTLP export](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
 
 ## Exit codes
 
@@ -59,4 +67,4 @@ test:
 |---|---|
 | 0 | Nothing selected, or `go test` passed |
 | `go test`'s | Otherwise (1 for a test or build failure) |
-| 2 | Bad flag, bad config or setup error |
+| 2 | Bad value of a vxtest flag, bad config or setup error (a flag go test rejects exits as go test does) |

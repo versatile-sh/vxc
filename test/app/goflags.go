@@ -21,6 +21,7 @@ type goFlags struct {
 	pSet          bool
 	env           []string
 	cacheable     bool
+	keepEvents    bool
 	runs          map[string]string
 	invalid       error
 }
@@ -39,11 +40,17 @@ var goTestFlags = map[string]flagRule{
 		g.tags, g.hasTags = strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' }), true
 		return true
 	}},
-	"vet":   {value: true, apply: func(g *goFlags, v string) bool { g.vet = v; return true }},
-	"race":  {apply: func(g *goFlags, v string) bool { g.race = v == "" || v == "true"; return true }},
-	"json":  {apply: func(g *goFlags, _ string) bool { g.json = true; return true }},
-	"v":     {apply: func(g *goFlags, _ string) bool { g.verbose = true; return true }},
-	"short": {apply: func(g *goFlags, _ string) bool { g.test = append(g.test, "-test.short"); return true }},
+	"vet":  {value: true, apply: func(g *goFlags, v string) bool { g.vet = v; return true }},
+	"race": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.race = b; return ok }},
+	"json": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.json = b; return ok }},
+	"v":    {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.verbose = b; return ok }},
+	"short": {apply: func(g *goFlags, v string) bool {
+		b, ok := boolValue(v)
+		if b {
+			g.test = append(g.test, "-test.short")
+		}
+		return ok
+	}},
 	"count": {value: true, apply: func(g *goFlags, v string) bool { g.fresh = true; return v == "1" }},
 	"p": {value: true, apply: func(g *goFlags, v string) bool {
 		n, err := strconv.Atoi(v)
@@ -56,6 +63,14 @@ var goTestFlags = map[string]flagRule{
 	"parallel": testArg("parallel"),
 	"cpu":      testArg("cpu"),
 	"shuffle":  testArg("shuffle"),
+}
+
+func boolValue(v string) (value, ok bool) {
+	if v == "" {
+		return true, true
+	}
+	b, err := strconv.ParseBool(v)
+	return b, err == nil
 }
 
 func parseGoFlags(flags []string) goFlags {
@@ -119,7 +134,7 @@ func compileOnly(flags []string) bool {
 		if name == "args" {
 			return false
 		}
-		if name == "c" && strings.HasPrefix(f, "-") && val != "false" {
+		if b, _ := boolValue(val); name == "c" && strings.HasPrefix(f, "-") && b {
 			return true
 		}
 	}

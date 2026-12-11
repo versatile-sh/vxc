@@ -26,6 +26,7 @@ import (
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/resultcache"
 	"github.com/versatile-sh/vxc/test/selection"
+	"github.com/versatile-sh/vxc/test/telemetry"
 	"github.com/versatile-sh/vxc/test/trace"
 )
 
@@ -39,20 +40,21 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root string
-	tr                                                                                            *trace.Trace
-	startAt                                                                                       time.Time
-	cpuAt                                                                                         float64
-	res                                                                                           resources
-	noCache, noTUI                                                                                bool
-	rec                                                                                           *recorder
-	ui                                                                                            *tui
-	split                                                                                         int
-	all, dry, explain                                                                             bool
-	ignore                                                                                        globs
-	patterns, goFlags                                                                             []string
-	gran                                                                                          *Granular
-	runs                                                                                          map[string]string
+	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report string
+	tr                                                                                                                 *trace.Trace
+	startAt                                                                                                            time.Time
+	cpuAt                                                                                                              float64
+	res                                                                                                                resources
+	noCache, noTUI                                                                                                     bool
+	rep                                                                                                                *telemetry.Collector
+	rec                                                                                                                *recorder
+	ui                                                                                                                 *tui
+	split                                                                                                              int
+	all, dry, explain                                                                                                  bool
+	ignore                                                                                                             globs
+	patterns, goFlags                                                                                                  []string
+	gran                                                                                                               *Granular
+	runs                                                                                                               map[string]string
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -77,13 +79,17 @@ type Cost struct {
 var testRun = debug.NewSpan("test.run")
 
 // Test runs vxtest in dir with args and returns the exit code: go test's, or 2 for a usage or setup error.
-func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) int {
+func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) (exit int) {
 	defer testRun.Start()()
 	start := time.Now()
 	o, err := parse(dir, args, stderr)
 	if err == nil {
 		o.tr, o.startAt, o.cpuAt, o.root = trace.New(), start, selfCPU(), repoRoot(ctx, dir)
-		defer o.finishTrace(start, stderr)
+		o.rep = o.collector(start)
+		defer func() {
+			o.finishTrace(start, stderr)
+			o.exportRun(context.WithoutCancel(ctx), dir, exit, stderr)
+		}()
 	}
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
@@ -120,6 +126,7 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 		if err != nil {
 			return execute(ctx, dir, o, loaded{}, nil, stdout, stderr)
 		}
+		o.rep.SetSelection(allSelected(len(ld.universe)))
 		return execute(ctx, dir, o, ld, ld.universe, stdout, stderr)
 	}
 	plan, err := choose(ctx, dir, o)
@@ -131,6 +138,7 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 		fmt.Fprintln(stderr, "vxtest: warning:", plan.Warning)
 	}
 	recordPlan(plan)
+	o.rep.SetSelection(planSelection(plan))
 	o.rec.setPlan(plan)
 	if o.cache != "" && plan.loaded.res != nil {
 		plan.Cost = weigh(cost.Open(o.cache, o.root), plan)
@@ -194,6 +202,7 @@ func (o options) failingOutside(ld loaded, selected []*load.Package, stderr io.W
 
 func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load.Package, stdout, stderr io.Writer) int {
 	o.markSelected()
+	o.rep.SetMeta(func(m *telemetry.Meta) { m.GoVersion = ld.env["GOVERSION"] })
 	o.rec.setLoaded(ld)
 	if o.res.shards > 0 {
 		if ld.res == nil {
@@ -261,14 +270,15 @@ func runRegex(tests []string) string {
 
 func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	var o options
-	own := args
-	if i := slices.Index(args, "--"); i >= 0 {
-		own, o.goFlags = args[:i], args[i+1:]
-	}
 	var cf configFlags
 	fs := flagSet(&o, &cf, stderr)
+	own, goFlags, patterns := splitArgs(fs, args)
+	o.goFlags = goFlags
 	if err := fs.Parse(own); err != nil {
 		return o, err
+	}
+	if isSet(fs, "trace") {
+		fmt.Fprintln(stderr, "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file")
 	}
 	if err := applyConfig(fs, dir, cf, stderr); err != nil {
 		return o, err
@@ -278,7 +288,7 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 		fs.VisitAll(func(f *flag.Flag) { resolved[f.Name] = f.Value.String() })
 		debug.RecordConfig("vxtest flags", resolved)
 	}
-	o.patterns = fs.Args()
+	o.patterns = patterns
 	if len(o.patterns) == 0 {
 		o.patterns = []string{"./..."}
 	}
@@ -337,6 +347,9 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
 	fs.StringVar(&o.remote, "remote", os.Getenv("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
 	fs.StringVar(&o.traceFile, "trace", "", "write the run's phases (select, compile, link, vet, test) per package as JSON to this file")
+	fs.StringVar(&o.otlp, "otlp", "", "export the run as OTLP/HTTP JSON traces and metrics to this endpoint (default: OTEL_EXPORTER_OTLP_ENDPOINT)")
+	fs.StringVar(&o.junit, "junit", "", "write the run as JUnit XML to this file")
+	fs.StringVar(&o.report, "report", "", "write the run as one JSON document (vxtest.report/v1) to this file")
 	fs.BoolVar(&o.noCache, "no-cache", false, "run plain go test, with only go test's own cache")
 	fs.StringVar(&o.res.memory, "memory", "auto", "memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G")
 	fs.IntVar(&o.res.cpus, "cpus", 0, "cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)")
@@ -350,7 +363,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: vxtest [flags] [packages] [-- go test flags]")
+		fmt.Fprintln(stderr, "usage: vxtest [flags and go test flags] [packages]")
 		fs.PrintDefaults()
 	}
 	return fs
