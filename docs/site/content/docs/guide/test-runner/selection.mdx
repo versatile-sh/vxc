@@ -7,8 +7,14 @@ status: preview
 vxtest lists the files changed since the merge base of `--base` (default `origin/main`) and `HEAD`, or since `--since <rev>`, including staged, unstaged and untracked files. It selects each package that owns a changed file and each package whose test binary imports one. When unsure, it selects more.
 
 ```sh
-vxtest --dry-run --explain       # each package and the file that selected it
+vxtest --dry-run --explain       # each package, the file that selected it and the import chain
 vxtest --dry-run --format json   # the same as JSON
+```
+
+For a package selected through an import, `--explain` names the changed file, the package that owns it and the chain of imports that reaches the selected package:
+
+```text
+example.com/m/b  go a/a.go via example.com/m/a [example.com/m/b imports example.com/m/a]
 ```
 
 ## Rules
