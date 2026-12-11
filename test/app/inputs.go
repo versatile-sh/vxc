@@ -136,30 +136,70 @@ func literalPaths(src string) []string {
 
 func bumps(ctx context.Context, diff gitdiff.Diff) map[string][]string {
 	out := map[string][]string{}
+	changed := map[string]bool{}
 	for _, c := range diff.Changes {
-		if filepath.Base(c.Path) != "go.mod" || c.Deleted {
+		changed[c.Path] = true
+	}
+	for _, c := range diff.Changes {
+		if c.Deleted {
 			continue
 		}
-		rel, err := filepath.Rel(diff.Root, c.Path)
-		if err != nil {
-			continue
-		}
-		old, err := gitdiff.Show(ctx, diff.Root, diff.Rev, rel)
-		if err != nil {
-			continue
-		}
-		cur, err := os.ReadFile(c.Path)
-		if err != nil {
-			continue
-		}
-		if mods, ok := requireOnly([]byte(old), cur); ok {
-			out[c.Path] = mods
+		switch filepath.Base(c.Path) {
+		case "go.mod":
+			if mods, ok := changedModules(ctx, diff, c.Path, moduleDelta); ok {
+				out[c.Path] = mods
+			}
+		case "go.sum":
+			if changed[filepath.Join(filepath.Dir(c.Path), "go.mod")] {
+				continue
+			}
+			if mods, ok := changedModules(ctx, diff, c.Path, sumDelta); ok {
+				out[c.Path] = mods
+			}
 		}
 	}
 	return out
 }
 
-func requireOnly(before, after []byte) ([]string, bool) {
+func changedModules(ctx context.Context, diff gitdiff.Diff, file string, delta func(before, after []byte) ([]string, bool)) ([]string, bool) {
+	rel, err := filepath.Rel(diff.Root, file)
+	if err != nil {
+		return nil, false
+	}
+	old, err := gitdiff.Show(ctx, diff.Root, diff.Rev, rel)
+	if err != nil {
+		return nil, false
+	}
+	cur, err := os.ReadFile(file)
+	if err != nil {
+		return nil, false
+	}
+	return delta([]byte(old), cur)
+}
+
+func sumDelta(before, after []byte) ([]string, bool) {
+	lines := func(b []byte) map[string]bool {
+		m := map[string]bool{}
+		for l := range strings.SplitSeq(string(b), "\n") {
+			if f := strings.Fields(l); len(f) == 3 {
+				m[l] = true
+			}
+		}
+		return m
+	}
+	a, b := lines(before), lines(after)
+	mods := map[string]bool{}
+	for _, side := range []struct{ x, y map[string]bool }{{a, b}, {b, a}} {
+		for l := range side.x {
+			if !side.y[l] {
+				mods[strings.Fields(l)[0]] = true
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(mods)), true
+}
+
+func moduleDelta(before, after []byte) ([]string, bool) {
 	a, errA := modfile.Parse("go.mod", before, nil)
 	b, errB := modfile.Parse("go.mod", after, nil)
 	if errA != nil || errB != nil || a.Module == nil || b.Module == nil || a.Go == nil || b.Go == nil {
@@ -169,10 +209,12 @@ func requireOnly(before, after []byte) ([]string, bool) {
 	if err != nil || minor < minPruned || a.Module.Mod != b.Module.Mod || a.Go.Version != b.Go.Version || toolchain(a) != toolchain(b) {
 		return nil, false
 	}
-	if !slices.EqualFunc(a.Replace, b.Replace, func(x, y *modfile.Replace) bool { return x.Old == y.Old && x.New == y.New }) ||
-		!slices.EqualFunc(a.Exclude, b.Exclude, func(x, y *modfile.Exclude) bool { return x.Mod == y.Mod }) {
+	if !slices.EqualFunc(a.Godebug, b.Godebug, func(x, y *modfile.Godebug) bool { return x.Key == y.Key && x.Value == y.Value }) ||
+		!slices.EqualFunc(a.Tool, b.Tool, func(x, y *modfile.Tool) bool { return x.Path == y.Path }) ||
+		!slices.EqualFunc(a.Ignore, b.Ignore, func(x, y *modfile.Ignore) bool { return x.Path == y.Path }) {
 		return nil, false
 	}
+	changed := map[string]bool{}
 	versions := func(f *modfile.File) map[string]string {
 		m := map[string]string{}
 		for _, r := range f.Require {
@@ -180,19 +222,45 @@ func requireOnly(before, after []byte) ([]string, bool) {
 		}
 		return m
 	}
-	va, vb := versions(a), versions(b)
-	changed := []string{}
-	for _, p := range slices.Sorted(maps.Keys(vb)) {
-		if va[p] != vb[p] {
-			changed = append(changed, p)
+	for k := range diffKeys(versions(a), versions(b)) {
+		changed[k] = true
+	}
+	replaces := func(f *modfile.File) map[string]string {
+		m := map[string]string{}
+		for _, r := range f.Replace {
+			m[r.Old.Path+"@"+r.Old.Version] = r.New.Path + "@" + r.New.Version
+		}
+		return m
+	}
+	for k := range diffKeys(replaces(a), replaces(b)) {
+		changed[strings.Split(k, "@")[0]] = true
+	}
+	excludes := func(f *modfile.File) map[string]string {
+		m := map[string]string{}
+		for _, e := range f.Exclude {
+			m[e.Mod.Path+"@"+e.Mod.Version] = ""
+		}
+		return m
+	}
+	for k := range diffKeys(excludes(a), excludes(b)) {
+		changed[strings.Split(k, "@")[0]] = true
+	}
+	return slices.Sorted(maps.Keys(changed)), true
+}
+
+func diffKeys(a, b map[string]string) map[string]bool {
+	out := map[string]bool{}
+	for k, v := range a {
+		if w, ok := b[k]; !ok || w != v {
+			out[k] = true
 		}
 	}
-	for p := range va {
-		if _, ok := vb[p]; !ok {
-			changed = append(changed, p)
+	for k := range b {
+		if _, ok := a[k]; !ok {
+			out[k] = true
 		}
 	}
-	return changed, true
+	return out
 }
 
 func toolchain(f *modfile.File) string {

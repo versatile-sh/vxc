@@ -9,7 +9,7 @@ vxtest selects more than a change needs, never fewer than it can see. Whether a 
 ## When vxtest runs everything
 
 - No git, a shallow clone with no merge base, or an unknown `--since`.
-- A `go.mod`, `go.sum`, `go.work` or `vendor/` change beyond `require` bumps.
+- A `go.mod`, `go.sum`, `go.work` or `vendor/` change beyond `require`, `replace`, `exclude` and `retract` lines (a `go.sum` change alone narrows to the modules whose lines changed).
 - A `.go` file in no package.
 - With `--outside all`, any file outside every package.
 
