@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
+notice() {
+  echo "::notice title=vxtest::$1"
+  echo "> $1" >>"${GITHUB_STEP_SUMMARY:?}"
+}
 read -r -a packages <<<"${VXTEST_PACKAGES:-}"
 read -r -a extra <<<"${VXTEST_ARGS:-}"
 select=(-all)
 if [[ ${VXTEST_EVENT:-} == pull_request ]]; then
-  [[ -n ${VXTEST_BASE:-} ]] || { echo "::error title=vxtest::the pull request has no base commit" >&2; exit 2; }
-  select=(-base "$VXTEST_BASE")
+  base=${VXTEST_BASE:-}
+  if [[ -z $base ]]; then
+    notice "the pull request has no base commit, so every package runs"
+  elif git cat-file -e "$base^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$base" 2>/dev/null; then
+    select=(-base "$base")
+  else
+    notice "the base commit $base cannot be fetched, so every package runs"
+  fi
 fi
 shard=()
 if [[ -n ${VXTEST_SHARD:-} || -n ${VXTEST_SHARDS:-} ]]; then

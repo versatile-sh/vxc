@@ -18,6 +18,8 @@ jobs:
   fixture:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      GOWORK: off
     strategy:
       fail-fast: false
       matrix:
@@ -27,15 +29,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: make the fixture module the workspace
+      - name: stage the fixture module in its own directory
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/fixture"
-          cp -a test/action/testdata/fixture/. "$RUNNER_TEMP/fixture/"
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp -a "$RUNNER_TEMP/fixture/." .
-      - uses: versatile-sh/vxc/test/action@${{ github.sha }}
+          mkdir fixture
+          cp -a test/action/testdata/fixture/. fixture/
+      - uses: ./test/action
         with:
+          working-directory: fixture
           shard: ${{ matrix.shard }}
           shards: "2"
-          args: -all

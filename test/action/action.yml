@@ -6,6 +6,9 @@ branding:
   color: green
 
 inputs:
+  working-directory:
+    description: The directory of the Go module to test, relative to the workspace. Its go.mod sets the Go version unless go-version-file says otherwise.
+    default: "."
   packages:
     description: Package patterns to test, separated by spaces. vxtest selects among them.
     default: "./..."
@@ -25,7 +28,7 @@ inputs:
     description: Extra vxtest arguments, after the ones the action adds. go test flags work as they are; put them after -- to pass them untouched, such as -- -race.
     default: ""
   go-version-file:
-    description: The file whose go directive sets the Go version, such as go.mod.
+    description: The file, relative to working-directory, whose go directive sets the Go version.
     default: go.mod
 
 outputs:
@@ -38,7 +41,7 @@ runs:
   steps:
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version-file: ${{ inputs.go-version-file }}
+        go-version-file: ${{ inputs.working-directory }}/${{ inputs.go-version-file }}
         cache: false
     - id: install
       shell: bash
@@ -47,24 +50,31 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/install.sh"
     - id: go
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       run: |
         {
           echo "version=$(go env GOVERSION)"
           echo "gocache=$(go env GOCACHE)"
           echo "gomodcache=$(go env GOMODCACHE)"
         } >>"$GITHUB_OUTPUT"
-    - id: restore
+    - id: vxtest-restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/vxtest-cache
+        key: vxtest-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', '**/go.mod') }}
+    - id: go-restore
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
-          ${{ runner.temp }}/vxtest-cache
           ${{ steps.go.outputs.gocache }}
           ${{ steps.go.outputs.gomodcache }}
-        key: vxtest-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', inputs.go-version-file) }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', '**/go.mod') }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
-          vxtest-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-
+          go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', '**/go.mod') }}-
+          go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-
     - id: run
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         VXTEST_CACHE: ${{ runner.temp }}/vxtest-cache
         VXTEST_EVENT: ${{ github.event_name }}
@@ -78,6 +88,7 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/run.sh"
     - if: always() && steps.install.outcome == 'success'
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         VXTEST_CACHE: ${{ runner.temp }}/vxtest-cache
       run: |
@@ -87,11 +98,15 @@ runs:
           vxtest last --format agent 2>&1 || echo "no vxtest run was recorded"
           echo '```'
         } >>"$GITHUB_STEP_SUMMARY"
+    - if: always() && steps.install.outcome == 'success' && steps.vxtest-restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/vxtest-cache
+        key: vxtest-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', '**/go.mod') }}
     - if: always() && steps.install.outcome == 'success'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
-          ${{ runner.temp }}/vxtest-cache
           ${{ steps.go.outputs.gocache }}
           ${{ steps.go.outputs.gomodcache }}
-        key: vxtest-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', inputs.go-version-file) }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', '**/go.mod') }}-${{ github.run_id }}-${{ github.run_attempt }}
