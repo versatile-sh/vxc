@@ -4,16 +4,16 @@ description: "Move from go test or gotestsum to vxtest without changing your tes
 status: preview
 ---
 
-Your tests, tags and reports stay. Flags after `--` go to `go test`.
+Your tests, tags and reports stay. The command is the same: `vxtest` takes `go test`'s flags and patterns as they are, and `--` still works.
 
 | go test | vxtest |
 |---|---|
 | `go test ./...` | `vxtest` (selection) or `vxtest --all ./...` |
-| `go test -race -count=1 ./...` | `vxtest -- -race -count=1` |
+| `go test -race -count=1 ./...` | `vxtest -race -count=1` |
 | `go test -p 4 ./...` | `vxtest --procs 4` |
-| `go test -tags integration ./...` | `vxtest -- -tags integration` |
-| `go test -json ./...` | `vxtest -- -json` |
-| `gotestsum --format ... ./...` | `gotestsum --raw-command -- vxtest -- -json` |
+| `go test -tags integration ./...` | `vxtest -tags integration` |
+| `go test -json ./...` | `vxtest -json` |
+| `gotestsum --format ... ./...` | `gotestsum --raw-command -- vxtest -json` |
 | `gotestsum tool ci-matrix` | `vxtest --shard i/n` |
 
 Keep a full run on `main` or nightly: [CI](/docs/guide/test-runner/ci).

@@ -1,0 +1,38 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest hotplug fail
+summary: -run=value selects the test that now fails
+args: -run=^TestBroken$
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestKeep(t *testing.T) {
+	if N() < 1 {
+		t.Fatal(N())
+	}
+}
+
+func TestBroken(t *testing.T) {
+	if N() != 1 {
+		t.Fatal(N())
+	}
+}
+-- .change/a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 2 }
