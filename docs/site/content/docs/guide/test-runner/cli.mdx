@@ -30,6 +30,7 @@ Flags take one dash or two.
 | `-cpuset list`, `-nice n` | CPU affinity, niceness (Linux) |
 | `-memory size` | `auto` (default), `0`, or `512M`, `8G` |
 | `-shard i/n` | Run shard `i` of `n` |
+| `-split n` | Run a package of slow tests in up to `n` processes ([Splitting](/docs/guide/test-runner/resources#split-a-slow-package)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Write phases per package as JSON |
 | `-config file`, `-no-config`, `-explain-config` | Pick, ignore, or print the config file |

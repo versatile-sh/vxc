@@ -49,6 +49,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	rf := flagsFrom(ld.env, o.goFlags)
 	rf.workers = o.res.workers(rf.workers, rf.pSet)
 	rf.env = o.res.env(rf.workers)
+	rf.split = o.split
 	rf.runs = o.runs
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
@@ -434,22 +435,33 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 		return fmt.Sprintf("*** Test killed with quit: ran too long (%v).\n", rf.timeout()+quitGrace)
 	}
 	var stops []context.CancelFunc
+	var stopsMu sync.Mutex
 	defer func() {
 		for _, stop := range stops {
 			stop()
 		}
 	}()
-	newCmd := func() *exec.Cmd {
-		cmd, stop := guarded(ctx, rf.timeout(), &quit, bin, append(slices.Clone(rf.test), "-test.testlogfile="+logf))
+	parts := splitParts(book, p, bin, rf)
+	prior, _ := book.Get(p.ImportPath)
+	splitFell := false
+	newCmdWith := func(log, only string) *exec.Cmd {
+		args := append(slices.Clone(rf.test), "-test.testlogfile="+log)
+		if only != "" {
+			args = append(args, "-test.run="+only)
+		}
+		cmd, stop := guarded(ctx, rf.timeout(), &quit, bin, args)
+		stopsMu.Lock()
 		stops = append(stops, stop)
+		stopsMu.Unlock()
 		cmd.Dir = p.Dir
 		if len(rf.env) > 0 {
 			cmd.Env = append(os.Environ(), rf.env...)
 		}
 		return cmd
 	}
+	newCmd := func() *exec.Cmd { return newCmdWith(logf, "") }
 	tk, canTrace := sp.keys[p.ImportPath]
-	canTrace = canTrace && keyed && !rf.fresh
+	canTrace = canTrace && keyed && !rf.fresh && parts == nil
 	var out bytes.Buffer
 	var spawned spawntrace.Trace
 	traced := false
@@ -476,7 +488,18 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	for {
 		out.Reset()
 		start = time.Now()
-		cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
+		cmd, runErr = nil, errors.New("split")
+		if parts != nil {
+			cmd, runErr = splitConverted(ctx, convPath, p.ImportPath, logf, parts, newCmdWith, plain, killNote, &out)
+			if runErr != nil {
+				parts, splitFell = nil, true
+				out.Reset()
+				start = time.Now()
+			}
+		}
+		if parts == nil {
+			cmd, runErr = converted(exec.CommandContext(ctx, convPath, "-t", "-p", p.ImportPath), newCmd, p.ImportPath, &out, run, plain, killNote)
+		}
 		if runErr == nil || !traced || spawned.Complete {
 			break
 		}
@@ -484,7 +507,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}
 	elapsed := time.Since(start).Seconds()
 	if cmd != nil && cmd.ProcessState != nil {
-		entry := cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState)}
+		entry := cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil}
 		if k, ok := recs[p.ImportPath]; ok && runErr != nil && ctx.Err() == nil {
 			entry.FailedKey = k.String()
 		}
