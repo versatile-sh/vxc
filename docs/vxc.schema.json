@@ -361,6 +361,18 @@
           "description": "Never draw the live terminal view. Default: false. Configurable; true or false.",
           "type": "boolean"
         },
+        "otlp": {
+          "description": "Export the run as OTLP/HTTP JSON traces and metrics to this endpoint. Default: $OTEL_EXPORTER_OTLP_ENDPOINT. Configurable; a string.",
+          "type": "string"
+        },
+        "junit": {
+          "description": "Write the run as JUnit XML to this file. Configurable; a string.",
+          "type": "string"
+        },
+        "report": {
+          "description": "Write the run as one JSON document (vxtest.report/v1) to this file. Configurable; a string.",
+          "type": "string"
+        },
         "no-cache": {
           "description": "Run plain go test, with only go test's own cache. Default: false. Configurable; true or false.",
           "type": "boolean"

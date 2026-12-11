@@ -6,7 +6,7 @@ status: preview
 
 {/* i18n-meta:357494034ea6 */}
 
-{/* i18n-section:bf31e15aef26 */}
+{/* i18n-section:df6fd7ec67bd */}
 
 ```
 vxtest [flags] [packages] [-- go test flags]
@@ -39,6 +39,7 @@ As flags aceitam um traço ou dois.
 | `-split n` | Roda um pacote de testes lentos em até `n` processos ([Divisão](/docs/guide/test-runner/resources#dividir-um-pacote-lento)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Grava as fases por pacote como JSON |
+| `-otlp url`, `-junit arquivo`, `-report arquivo` | Exporta a execução como OTLP/HTTP, JUnit XML ou JSON versionado ([Telemetria](/docs/guide/test-runner/telemetry)) |
 | `-config file`, `-no-config`, `-explain-config` | Escolhe, ignora ou imprime o arquivo de configuração |
 
 {/* i18n-section:afe54bb91e3f */}
@@ -55,11 +56,11 @@ test:
   ignore: [docs/**, '*.md']
 ```
 
-{/* i18n-section:0e35306f54b0 */}
+{/* i18n-section:483bb059e407 */}
 
 ## Ambiente
 
-`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto.
+`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e configuram a [exportação OTLP](/docs/guide/test-runner/telemetry).
 
 {/* i18n-section:a6b628611268 */}
 
