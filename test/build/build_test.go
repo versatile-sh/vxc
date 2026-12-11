@@ -32,6 +32,16 @@ var fixtures = []fixture{
 		xtestGoFiles: []string{"x_test.go"},
 	},
 	{
+		name:      "testing-reports-a-test-binary",
+		goVersion: "1.27",
+		files: map[string]string{
+			"p/p.go":      "package p\n\nimport \"testing\"\n\nfunc InTest() bool { return testing.Testing() }\n",
+			"p/p_test.go": "package p\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {\n\tif !InTest() {\n\t\tt.Fatal(\"testing.Testing() is false\")\n\t}\n}\n",
+		},
+		goFiles:     []string{"p.go"},
+		testGoFiles: []string{"p_test.go"},
+	},
+	{
 		name:      "testmain",
 		goVersion: "1.27",
 		files: map[string]string{
@@ -57,6 +67,17 @@ var fixtures = []fixture{
 		files: map[string]string{
 			"p/p.go":      "package p\n\nconst V = 7\n",
 			"p/x_test.go": "package p_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/p\"\n)\n\nfunc TestV(t *testing.T) { t.Log(p.V) }\n",
+		},
+		goFiles:      []string{"p.go"},
+		xtestGoFiles: []string{"x_test.go"},
+	},
+	{
+		name:      "a-dependency-of-the-external-test-imports-the-package",
+		goVersion: "1.27",
+		files: map[string]string{
+			"p/p.go":      "package p\n\nfunc F() int { return 1 }\n",
+			"q/q.go":      "package q\n\nimport \"example.com/m/p\"\n\nfunc G() int { return p.F() + 1 }\n",
+			"p/x_test.go": "package p_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/p\"\n\t\"example.com/m/q\"\n)\n\nfunc TestG(t *testing.T) {\n\tif q.G() != p.F()+1 {\n\t\tt.Fatal(\"G\")\n\t}\n}\n",
 		},
 		goFiles:      []string{"p.go"},
 		xtestGoFiles: []string{"x_test.go"},
@@ -151,14 +172,17 @@ func TestWhatTheSkeletonCannotBuildIsUnsupported(t *testing.T) {
 		files map[string]string
 		pkg   build.Package
 	}{
-		{"embed", map[string]string{"p/p.go": "package p\n", "p/p_test.go": "package p\n\nimport _ \"embed\"\n"}, build.Package{GoFiles: []string{"p.go"}, TestGoFiles: []string{"p_test.go"}}},
-		{"cgo", map[string]string{"p/p.go": "package p\n\nimport \"C\"\n"}, build.Package{GoFiles: []string{"p.go"}}},
-		{"assembly", map[string]string{"p/p.go": "package p\n"}, build.Package{GoFiles: []string{"p.go"}, OtherFiles: []string{"p_amd64.s"}}},
-		{"a dependency of the external test imports the package", map[string]string{
-			"p/p.go":      "package p\n",
-			"q/q.go":      "package q\n\nimport _ \"example.com/m/p\"\n",
-			"p/x_test.go": "package p_test\n\nimport (\n\t\"testing\"\n\n\t_ \"example.com/m/q\"\n)\n\nfunc TestQ(t *testing.T) {}\n",
-		}, build.Package{GoFiles: []string{"p.go"}, XTestGoFiles: []string{"x_test.go"}}},
+		{"embed pattern without matches", map[string]string{"p/p.go": "package p\n\nimport _ \"embed\"\n\n//go:embed missing.txt\nvar s string\n"}, build.Package{GoFiles: []string{"p.go"}}},
+		{"embed file with a reserved name", map[string]string{"p/p.go": "package p\n\nimport _ \"embed\"\n\n//go:embed aux.txt\nvar s string\n", "p/aux.txt": "a\n"}, build.Package{GoFiles: []string{"p.go"}}},
+		{"embed pattern into another module", map[string]string{"p/p.go": "package p\n\nimport _ \"embed\"\n\n//go:embed sub\nvar s string\n", "p/sub/go.mod": "module sub\n", "p/sub/a.txt": "a\n"}, build.Package{GoFiles: []string{"p.go"}}},
+		{"import C outside the cgo files", map[string]string{"p/p.go": "package p\n\nimport \"C\"\n"}, build.Package{GoFiles: []string{"p.go"}}},
+		{"cgo with C++", map[string]string{"p/p.go": "package p\n\nimport \"C\"\n", "p/x.cc": "int x() { return 1; }\n"}, build.Package{CgoFiles: []string{"p.go"}}},
+		{"cgo with pkg-config", map[string]string{"p/p.go": "package p\n\n// #cgo pkg-config: zlib\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
+		{"cgo flag outside the allow-list", map[string]string{"p/p.go": "package p\n\n// #cgo CFLAGS: -fplugin=x.so\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
+		{"cgo -fno flag go does not allow", map[string]string{"p/p.go": "package p\n\n// #cgo CFLAGS: -fno-builtin\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
+		{"cgo -lto_library", map[string]string{"p/p.go": "package p\n\n// #cgo LDFLAGS: -lto_library x\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
+		{"cgo -l with a dash", map[string]string{"p/p.go": "package p\n\n// #cgo LDFLAGS: -l-foo\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
+		{"cgo -march with a dash", map[string]string{"p/p.go": "package p\n\n// #cgo CFLAGS: -march=-x\nimport \"C\"\n"}, build.Package{CgoFiles: []string{"p.go"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -4,38 +4,50 @@ package build
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"go/ast"
+	gobuild "go/build"
 	"go/parser"
+	"go/scanner"
 	"go/token"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // ErrUnsupported marks a package the native build does not handle yet; the caller builds it another way.
 var ErrUnsupported = errors.New("native build: unsupported")
 
-// Package is the package under test: its import path, directory, module and Go files by role.
+// Package is the package under test: its import path, directory, module, Go files by role, and its
+// assembly (SFiles), object (SysoFiles) and cgo files.
 type Package struct {
 	ImportPath, Dir, ModulePath, GoVersion string
+	ModuleVersion                          string
 	GoFiles, TestGoFiles, XTestGoFiles     []string
-	OtherFiles                             []string
+	SFiles, SysoFiles, CgoFiles            []string
 }
 
-// Request builds the test binary of Package at Binary, with Work as scratch space and Env for every tool.
+// Request builds the test binary of Package at Binary with Work, Env and Instrument; Batch, when set, shares the go
+// env and go list answers, and Objects, when set, reuses compiled test variants.
 type Request struct {
-	Package Package
-	Binary  string
-	Work    string
-	Env     []string
+	Package    Package
+	Binary     string
+	Work       string
+	Env        []string
+	Instrument Instrument
+	Batch      *Batch
+	Objects    *Objects
 }
 
 type listed struct {
@@ -49,116 +61,302 @@ type listed struct {
 // Build writes the test binary of r.Package to r.Binary; ErrUnsupported names what it cannot build yet.
 func Build(ctx context.Context, r Request) error {
 	p := r.Package
-	if len(p.OtherFiles) > 0 {
-		return fmt.Errorf("%w: non-Go source files", ErrUnsupported)
+	if len(p.CgoFiles) > 0 && r.Instrument.Cover != nil {
+		return fmt.Errorf("%w: cgo with coverage", ErrUnsupported)
+	}
+	if len(p.CgoFiles) > 0 && r.Instrument.Trimpath {
+		return fmt.Errorf("%w: cgo with -trimpath", ErrUnsupported)
+	}
+	if r.Instrument.Fuzz && len(r.Instrument.Gcflags) > 0 {
+		return fmt.Errorf("%w: fuzzing with -gcflags", ErrUnsupported)
+	}
+	user, err := r.Instrument.userFlags(p)
+	if err != nil {
+		return err
 	}
 	fset := token.NewFileSet()
-	variant, err := parseAll(fset, p.Dir, slices.Concat(p.GoFiles, p.TestGoFiles))
-	if err != nil {
-		return err
-	}
-	xtest, err := parseAll(fset, p.Dir, p.XTestGoFiles)
-	if err != nil {
-		return err
-	}
 	funcs := &testFuncs{}
-	for i, f := range variant {
-		if i < len(p.GoFiles) {
-			continue
-		}
-		if err := funcs.load(fset, f, "_test", &funcs.importTest, &funcs.needTest); err != nil {
+	tests, err := loadTests(fset, p.Dir, p.TestGoFiles, func(f *ast.File) error {
+		return funcs.load(fset, f, "_test", &funcs.importTest, &funcs.needTest)
+	})
+	var xtest []*ast.File
+	if err == nil {
+		xtest, err = loadTests(fset, p.Dir, p.XTestGoFiles, func(f *ast.File) error {
+			return funcs.load(fset, f, "_xtest", &funcs.importXtest, &funcs.needXtest)
+		})
+	}
+	setup, held := errors.AsType[*TestFileError](err)
+	switch {
+	case held:
+		if tests, err = importsOnly(fset, p.Dir, p.TestGoFiles); err != nil {
 			return err
 		}
-	}
-	for _, f := range xtest {
-		if err := funcs.load(fset, f, "_xtest", &funcs.importXtest, &funcs.needXtest); err != nil {
+		if xtest, err = importsOnly(fset, p.Dir, p.XTestGoFiles); err != nil {
 			return err
 		}
+	case err != nil:
+		return err
 	}
-	funcs.importTest = len(variant) > 0
+	goFiles, syntax := parseAll(fset, p.ImportPath, p.Dir, p.GoFiles)
+	if syntax != nil && goFiles == nil {
+		return syntax
+	}
+	variant := slices.Concat(goFiles, tests)
+	cgoFiles, err := parseAll(fset, p.ImportPath, p.Dir, p.CgoFiles)
+	if err != nil {
+		return err
+	}
+	compiled := len(variant)+len(cgoFiles) > 0
+	funcs.importTest = compiled
 	funcs.importXtest = len(xtest) > 0
 	vImports, err := imports(variant)
 	if err != nil {
 		return err
 	}
+	cImports, err := cgoImports(cgoFiles)
+	if err != nil {
+		return err
+	}
+	vImports = append(vImports, cImports...)
 	xImports, err := imports(xtest)
 	if err != nil {
 		return err
 	}
-	roots := slices.Concat(vImports, xImports, []string{"os", "reflect", "testing", "testing/internal/testdeps"})
-	roots = slices.DeleteFunc(slices.Compact(sorted(roots)), func(s string) bool { return s == p.ImportPath })
-	env, err := goEnv(ctx, p.Dir, r.Env, "GOTOOLDIR", "CC")
-	if err != nil {
-		return err
+	in := r.Instrument
+	name := ""
+	switch {
+	case len(p.GoFiles) > 0:
+		name = variant[0].Name.Name
+	case len(cgoFiles) > 0:
+		name = cgoFiles[0].Name.Name
 	}
-	deps, err := list(ctx, p.Dir, r.Env, append([]string{"-export", "-deps"}, roots...))
-	if err != nil {
-		return err
-	}
-	cfg := importcfg{}
-	for _, d := range deps {
-		switch {
-		case d.ImportPath == "unsafe":
-			continue
-		case d.Error != nil || d.Export == "":
-			return fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, d.ImportPath)
-		case slices.Contains(d.Deps, p.ImportPath):
-			return fmt.Errorf("%w: %s imports the package under test", ErrUnsupported, d.ImportPath)
-		case strings.Contains(d.ImportPath, "/vendor/"):
-			return fmt.Errorf("%w: vendored dependency %s", ErrUnsupported, d.ImportPath)
+	own := ownArchive(p, in, name)
+	roots := testRoots(p.ImportPath, slices.Concat(vImports, xImports), in, own)
+	b := r.Batch
+	if b == nil {
+		if b, err = Resolve(ctx, p.Dir, r.Env, in, []Package{p}); err != nil {
+			return err
 		}
-		cfg[d.ImportPath] = d.Export
 	}
-	main, err := list(ctx, p.Dir, r.Env, []string{"-test", p.ImportPath})
+	env := b.env
+	cfg, recompiled, err := b.importcfg(p.ImportPath, roots)
 	if err != nil {
 		return err
 	}
-	godebug := ""
-	for _, m := range main {
-		if m.ImportPath == p.ImportPath+".test" {
-			godebug = m.DefaultGODEBUG
-		}
+	if held {
+		return setup
 	}
 	if err := os.MkdirAll(r.Work, 0o750); err != nil {
 		return err
 	}
-	c := compiler{tools: env[0], work: r.Work, env: r.Env, lang: lang(p.GoVersion)}
-	if _, ok := cfg["runtime/cgo"]; ok {
-		c.extld = env[1]
+	var scan *gobuild.Package
+	if len(p.CgoFiles) > 0 || slices.Contains(vImports, "embed") || slices.Contains(xImports, "embed") {
+		if scan, err = scanDir(p, env, in.fileTags()); err != nil {
+			return err
+		}
 	}
-	if len(variant) > 0 {
-		out, err := c.compile(ctx, p.ImportPath, cfg, abs(p.Dir, slices.Concat(p.GoFiles, p.TestGoFiles)))
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), test: p.ImportPath, user: user}
+	if in.Trimpath {
+		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
+	}
+	if in.Cover == nil && !in.Fuzz && (in.PGO == "" || in.PGO == "off") {
+		c.objs = r.Objects
+	}
+	if _, ok := cfg["runtime/cgo"]; ok {
+		c.extld = env["CC"]
+	}
+	if pre, ok := b.prebuilt(p.ImportPath, compiled && !own, len(xtest) > 0, in); ok && syntax == nil {
+		maps.Copy(cfg, pre)
+		return c.testMain(ctx, b, p, funcs, in, cfg, r.Binary)
+	}
+	if recompiled {
+		return fmt.Errorf("%w: a dependency imports the package under test and go's test archives are not usable", ErrUnsupported)
+	}
+	if in.Cover != nil {
+		c.coverTool = filepath.Join(env["GOTOOLDIR"], "cover")
+	}
+	if compiled && !own {
+		files, extra := abs(p.Dir, p.GoFiles), in.gcflags(env["GOOS"], env["GOARCH"])
+		if in.covers(p.ImportPath) && len(p.GoFiles) > 0 {
+			var coveragecfg string
+			if files, coveragecfg, err = c.cover(ctx, "variant", p.ImportPath, variant[0].Name.Name, p.ModulePath, in.Cover.Mode, files); err != nil {
+				return err
+			}
+			extra = append(extra, "-coveragecfg="+coveragecfg)
+		}
+		u := asmUnit{pkg: p.ImportPath, dir: p.Dir, obj: filepath.Join(r.Work, "variant.obj"), sfiles: p.SFiles, syso: p.SysoFiles, tags: in.fileTags()}
+		var cgoGo, cgoObj []string
+		if len(p.CgoFiles) > 0 {
+			cenv, err := goEnv(ctx, p.Dir, r.Env, cgoEnvKeys...)
+			if err != nil {
+				return err
+			}
+			maps.Copy(cenv, env)
+			cu, err := planCgo(p, scan, cenv, r.Env, filepath.Join(r.Work, "cgo.obj"))
+			if err != nil {
+				return err
+			}
+			if cgoGo, cgoObj, err = c.runCgo(ctx, cu, cenv); err != nil {
+				return err
+			}
+			u.objects = cgoObj
+			extra = append(extra, "-trimpath", strings.TrimSuffix(cu.obj, string(filepath.Separator))+"=>")
+		}
+		asmExtra, err := c.prepareAsm(ctx, u, env)
 		if err != nil {
+			return err
+		}
+		var embedExtra []string
+		if scan != nil {
+			ec, err := resolveEmbed(p.Dir, slices.Concat(scan.EmbedPatterns, scan.TestEmbedPatterns))
+			if err != nil {
+				return err
+			}
+			if embedExtra, err = c.embedcfg("variant", ec); err != nil {
+				return err
+			}
+		}
+		out, err := c.compile(ctx, p.ImportPath, cfg, slices.Concat(files, abs(p.Dir, p.TestGoFiles), cgoGo), u.complete() && len(p.CgoFiles) == 0, slices.Concat(extra, asmExtra, embedExtra)...)
+		if err != nil {
+			if len(p.CgoFiles) > 0 {
+				if ce, ok := errors.AsType[*CompileError](err); ok {
+					ce.Output = cgoTypeSig().ReplaceAllString(ce.Output, "C.")
+				}
+			}
+			return described(err, variantDesc(p, name, in))
+		}
+		if err := c.finishAsm(ctx, u, env, out); err != nil {
 			return err
 		}
 		cfg[p.ImportPath] = out
 	}
 	if len(xtest) > 0 {
-		out, err := c.compile(ctx, p.ImportPath+"_test", cfg, abs(p.Dir, p.XTestGoFiles))
+		var embedExtra []string
+		if scan != nil {
+			ec, err := resolveEmbed(p.Dir, scan.XTestEmbedPatterns)
+			if err != nil {
+				return err
+			}
+			if embedExtra, err = c.embedcfg("xtest", ec); err != nil {
+				return err
+			}
+		}
+		out, err := c.compile(ctx, p.ImportPath+"_test", cfg, abs(p.Dir, p.XTestGoFiles), true, embedExtra...)
 		if err != nil {
-			return err
+			return described(err, p.ImportPath+"_test ["+p.ImportPath+".test]")
 		}
 		cfg[p.ImportPath+"_test"] = out
 	}
-	src := filepath.Join(r.Work, "_testmain.go")
-	if err := os.WriteFile(src, testmain(funcs, p.ImportPath, p.ModulePath), 0o600); err != nil {
+	if syntax != nil {
+		return syntax
+	}
+	return c.testMain(ctx, b, p, funcs, in, cfg, r.Binary)
+}
+
+func (c compiler) testMain(ctx context.Context, b *Batch, p Package, funcs *testFuncs, in Instrument, cfg importcfg, binary string) error {
+	src := filepath.Join(c.work, "_testmain.go")
+	if err := os.WriteFile(src, testmain(funcs, p.ImportPath, p.ModulePath, in.Cover), 0o600); err != nil {
 		return err
 	}
-	mainA, err := c.compile(ctx, "main", cfg, []string{src})
+	mainFiles, mainExtra := []string{src}, []string(nil)
+	if in.Cover != nil {
+		var coveragecfg string
+		var err error
+		if mainFiles, coveragecfg, err = c.cover(ctx, "main", p.ImportPath+".test", "main", p.ModulePath, "testmain", mainFiles); err != nil {
+			return err
+		}
+		mainExtra = []string{"-coveragecfg=" + coveragecfg}
+	}
+	mainA, err := c.compile(ctx, "main", cfg, mainFiles, true, mainExtra...)
 	if err != nil {
 		return err
 	}
-	return c.link(ctx, cfg, mainA, r.Binary, godebug)
+	godebug, err := b.godebug(p.ImportPath)
+	if err != nil {
+		return err
+	}
+	return c.link(ctx, cfg, mainA, binary, godebug)
 }
 
-func parseAll(fset *token.FileSet, dir string, names []string) ([]*ast.File, error) {
+var cgoTypeSig = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`\b_C2?(type|func|var|macro)_\B`) })
+
+// TestFileError is a test file that does not parse; go test reports it as a setup failure of the test binary.
+type TestFileError struct {
+	Pos token.Position
+	Msg string
+}
+
+// Error prints the position and the parser message as go reports them.
+func (e *TestFileError) Error() string { return e.Pos.String() + ": " + e.Msg }
+
+func importsOnly(fset *token.FileSet, dir string, names []string) ([]*ast.File, error) {
 	out := make([]*ast.File, 0, len(names))
 	for _, n := range names {
-		f, err := parser.ParseFile(fset, filepath.Join(dir, n), nil, parser.ParseComments|parser.SkipObjectResolution)
+		f, err := parser.ParseFile(fset, filepath.Join(dir, n), nil, parser.ImportsOnly|parser.SkipObjectResolution)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, f)
+	}
+	return out, nil
+}
+
+func loadTests(fset *token.FileSet, dir string, names []string, load func(*ast.File) error) ([]*ast.File, error) {
+	out := make([]*ast.File, 0, len(names))
+	for _, n := range names {
+		f, err := parser.ParseFile(fset, filepath.Join(dir, n), nil, parser.ParseComments|parser.SkipObjectResolution)
+		if list, ok := errors.AsType[scanner.ErrorList](err); ok && len(list) > 0 {
+			return nil, &TestFileError{Pos: list[0].Pos, Msg: list[0].Msg}
+		}
+		if err != nil {
+			return nil, err
+		}
+		if err := load(f); err != nil {
+			return nil, err
+		}
+		out = append(out, f)
+	}
+	return out, nil
+}
+
+func variantDesc(p Package, name string, in Instrument) string {
+	if len(p.TestGoFiles) > 0 || name == "main" || in.Cover != nil && len(in.Cover.Patterns) == 0 {
+		return p.ImportPath + " [" + p.ImportPath + ".test]"
+	}
+	return p.ImportPath
+}
+
+func parseAll(fset *token.FileSet, pkg, dir string, names []string) ([]*ast.File, error) {
+	out := make([]*ast.File, 0, len(names))
+	var first error
+	for _, n := range names {
+		f, err := parser.ParseFile(fset, filepath.Join(dir, n), nil, parser.ParseComments|parser.SkipObjectResolution)
+		if err != nil {
+			if f == nil {
+				return nil, &CompileError{Package: pkg, Tool: "parse", Output: err.Error() + "\n"}
+			}
+			first = cmp.Or(first, error(&CompileError{Package: pkg, Tool: "parse", Output: err.Error() + "\n"}))
+		}
+		out = append(out, f)
+	}
+	return out, first
+}
+
+func cgoImports(files []*ast.File) ([]string, error) {
+	var out []string
+	for _, f := range files {
+		for _, s := range f.Imports {
+			path, err := strconv.Unquote(s.Path.Value)
+			if err != nil {
+				return nil, err
+			}
+			if path != "C" {
+				out = append(out, path)
+			}
+		}
+	}
+	if len(files) > 0 {
+		out = append(out, "runtime/cgo", "syscall")
 	}
 	return out, nil
 }
@@ -171,7 +369,7 @@ func imports(files []*ast.File) ([]string, error) {
 			if err != nil {
 				return nil, err
 			}
-			if path == "C" || path == "embed" {
+			if path == "C" {
 				return nil, fmt.Errorf("%w: import %q", ErrUnsupported, path)
 			}
 			out = append(out, path)
@@ -201,18 +399,24 @@ func lang(goVersion string) string {
 	return "go" + parts[0] + "." + parts[1]
 }
 
-func goEnv(ctx context.Context, dir string, env []string, keys ...string) ([]string, error) {
+var toolEnv = []string{"GOTOOLDIR", "CC", "GOOS", "GOARCH", "GOROOT", "CGO_ENABLED", "GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64"}
+
+func goEnv(ctx context.Context, dir string, env []string, keys ...string) (map[string]string, error) {
 	cmd := exec.CommandContext(ctx, "go", append([]string{"env"}, keys...)...)
 	cmd.Dir, cmd.Env = dir, env
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("go env: %w", err)
 	}
-	vals := strings.Split(strings.TrimRight(string(out), "\n"), "\n")
+	vals := strings.Split(strings.TrimSuffix(string(out), "\n"), "\n")
 	if len(vals) != len(keys) {
 		return nil, fmt.Errorf("go env: %d values for %d keys", len(vals), len(keys))
 	}
-	return vals, nil
+	vars := make(map[string]string, len(keys))
+	for i, k := range keys {
+		vars[k] = vals[i]
+	}
+	return vars, nil
 }
 
 func list(ctx context.Context, dir string, env []string, args []string) ([]listed, error) {
@@ -253,42 +457,115 @@ func (c importcfg) write(path string) error {
 }
 
 type compiler struct {
-	tools, work, lang, extld string
-	env                      []string
+	tools, work, lang, extld, coverTool, test string
+	env, flags                                []string
+	keepDebug                                 bool
+	objs                                      *Objects
+	user                                      userFlags
+	trim                                      func(importPath string) string
 }
 
-// CompileError is a compile or link failure with the tool's output.
+type userFlags struct {
+	gc, asm, ld []string
+	pgo         string
+}
+
+func (in Instrument) userFlags(p Package) (userFlags, error) {
+	var u userFlags
+	var err error
+	if u.gc, err = in.Gcflags.For(p, in.Cwd); err != nil {
+		return u, err
+	}
+	if u.asm, err = in.Asmflags.For(p, in.Cwd); err != nil {
+		return u, err
+	}
+	if u.ld, err = in.Ldflags.For(p, in.Cwd); err != nil {
+		return u, err
+	}
+	if in.PGO != "" && in.PGO != "off" {
+		u.pgo = "-pgoprofile=" + in.PGO
+	}
+	return u, nil
+}
+
+func (c compiler) trimpath(pkg, dir string) string {
+	if c.trim == nil {
+		return dir + "=>"
+	}
+	switch pkg {
+	case "main":
+		pkg = c.test + ".test"
+	case c.test + "_test":
+		pkg = c.test
+	}
+	return c.trim(pkg) + dir + "=>"
+}
+
+// CompileError is a failed tool run with its output; Desc is the header go prints for a failed compile.
 type CompileError struct {
-	Package string
-	Output  string
+	Package, Tool, Desc, Work, Output string
 }
 
-// Error prints the package header go prints and the tool's output.
 // Error prints the package header go prints and the tool's output.
 func (e *CompileError) Error() string { return "# " + e.Package + "\n" + e.Output }
 
 func (c compiler) run(ctx context.Context, pkg, tool string, args []string) error {
-	cmd := exec.CommandContext(ctx, filepath.Join(c.tools, tool), args...)
-	cmd.Dir, cmd.Env = c.work, c.env
+	return c.runIn(ctx, c.work, pkg, tool, args)
+}
+
+func (c compiler) runIn(ctx context.Context, dir, pkg, tool string, args []string) error {
+	return c.tool(ctx, dir, pkg, filepath.Join(c.tools, tool), args, c.env)
+}
+
+func (c compiler) tool(ctx context.Context, dir, pkg, path string, args, env []string) error {
+	cmd := exec.CommandContext(ctx, path, args...)
+	cmd.Dir, cmd.Env = dir, env
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return &CompileError{Package: pkg, Output: string(out)}
+		return &CompileError{Package: pkg, Tool: filepath.Base(path), Work: c.work, Output: string(out)}
 	}
 	return nil
 }
 
-func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files []string) (string, error) {
+func described(err error, desc string) error {
+	if ce, ok := errors.AsType[*CompileError](err); ok && ce.Tool == "compile" {
+		ce.Desc = desc
+	}
+	return err
+}
+
+func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files []string, complete bool, extra ...string) (string, error) {
 	name := strings.NewReplacer("/", "_", ".", "_").Replace(pkg)
 	out := filepath.Join(c.work, name+".a")
 	cf := filepath.Join(c.work, name+".importcfg")
 	if err := cfg.write(cf); err != nil {
 		return "", err
 	}
-	args := []string{"-o", out, "-p", pkg, "-complete", "-nolocalimports", "-importcfg", cf, "-pack"}
+	args := []string{"-p", pkg}
+	if complete {
+		args = append(args, "-complete")
+	}
+	args = append(args, "-nolocalimports", "-pack")
 	if c.lang != "" && pkg != "main" {
 		args = append(args, "-lang="+c.lang)
 	}
-	return out, c.run(ctx, pkg, "compile", append(args, files...))
+	if c.user.pgo != "" {
+		args = append(args, c.user.pgo)
+	}
+	args = slices.Concat(args, c.flags, c.user.gc, extra)
+	cacheable := complete && len(extra) == 0
+	hit, keep := false, func() {}
+	if cacheable {
+		hit, keep = c.cached(ctx, pkg, cfg, slices.Concat(args, []string{"-trimpath", c.trimpath(pkg, "$WORK")}), files, out)
+	}
+	if hit {
+		return out, nil
+	}
+	if err := c.run(ctx, pkg, "compile", slices.Concat([]string{"-o", out, "-importcfg", cf, "-trimpath", c.trimpath(pkg, c.work)}, args, files)); err != nil {
+		return "", err
+	}
+	keep()
+	return out, nil
 }
 
 func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebug string) error {
@@ -296,12 +573,20 @@ func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebu
 	if err := cfg.write(cf); err != nil {
 		return err
 	}
-	args := []string{"-o", binary, "-importcfg", cf, "-buildmode=exe", "-s", "-w"}
+	args := slices.Concat([]string{"-o", binary, "-importcfg", cf, "-buildmode=exe"}, c.flags)
+	if !c.keepDebug {
+		args = append(args, "-s", "-w")
+	}
 	if godebug != "" {
 		args = append(args, "-X=runtime.godebugDefault="+godebug)
 	}
-	if c.extld != "" {
+	args = append(slices.Concat(args, c.user.ld), "-X", "testing.testBinary=1")
+	if c.extld != "" && !slices.ContainsFunc(c.user.ld, func(a string) bool { return a == "-extld" || strings.HasPrefix(a, "-extld=") }) {
 		args = append(args, "-extld="+c.extld)
 	}
-	return c.run(ctx, "link", "link", append(args, mainA))
+	env := c.env
+	if c.trim != nil {
+		env = append(slices.Clone(env), "GOROOT=")
+	}
+	return c.tool(ctx, c.work, "link", filepath.Join(c.tools, "link"), append(args, mainA), env)
 }

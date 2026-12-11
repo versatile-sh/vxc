@@ -430,7 +430,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 
 func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
 	if o.build == "native" && !rf.race && os.Getenv("GOFLAGS") == "" && slices.Equal(ldflags, []string{"-ldflags=-s -w"}) {
-		pkgs = nativeBuild(ctx, dst, pkgs)
+		pkgs = nativeBuild(ctx, dst, pkgs, o)
 		if len(pkgs) == 0 {
 			return "", nil
 		}
