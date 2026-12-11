@@ -141,6 +141,10 @@ linters:
       - path: '(^|/)app/engine\.go$'
         linters: [gosec]
         text: 'G204'
+      # The standard library bundle runs the go command it seeds with and the go env that keys the bundle.
+      - path: '(^|/)app/stdbundle\.go$'
+        linters: [gosec]
+        text: 'G204'
       # The benchmark runner reads the suite file it was given, writes outputs into the directory it was given and runs its commands;
       # the scenario runner and the results generator read and write the benchmark files of the checkout and run git, go build and the scenario commands.
       - path: '(^|/)(measure/(suite|measure)|app/(bench|benchrun|mutate|scenario|results))\.go$'
