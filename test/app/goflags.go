@@ -15,6 +15,7 @@ type goFlags struct {
 	hasTags, race bool
 	test          []string
 	json, verbose bool
+	conv          converter
 	fresh         bool
 	workers       int
 	split         int
