@@ -87,13 +87,15 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	wg.Wait()
 	at := map[*load.Package]int{}
 	var missed []*load.Package
+	var bare []int
 	for i, p := range pkgs {
 		r := hits[i]
 		switch {
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && loadFailure(p) != nil:
 			r = setupFailed(dir, p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
-			r = noTestFiles(p.ImportPath, rf.json)
+			bare = append(bare, i)
+			continue
 		case found[i]:
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
@@ -104,6 +106,14 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		pr.done(i, r)
 	}
 	failed := false
+	if len(bare) > 0 {
+		if goTest(ctx, dir, o, bareImportPaths(pkgs, bare), pr, stderr) != 0 {
+			failed = true
+		}
+		for _, i := range bare {
+			pr.done(i, outcome{})
+		}
+	}
 	if len(missed) > 0 {
 		rf.conv = pickConverter(ctx, o.cacheRoot(), ld.env)
 		done := func(p *load.Package, r outcome) { pr.done(at[p], r) }
@@ -794,27 +804,12 @@ func outputEvent(pkg, line string) []byte {
 	return append(b, '\n')
 }
 
-func noTestFiles(pkg string, asJSON bool) outcome {
-	r := outcome{summary: "?   \t" + pkg + "\t[no test files]"}
-	if asJSON {
-		now := time.Now()
-		var b bytes.Buffer
-		enc := json.NewEncoder(&b)
-		for _, e := range []any{
-			event{Time: now, Action: "start", Package: pkg},
-			event{Time: now, Action: "output", Package: pkg, Output: r.summary + "\n"},
-			struct {
-				Time    time.Time
-				Action  string
-				Package string
-				Elapsed float64
-			}{now, "skip", pkg, 0},
-		} {
-			_ = enc.Encode(e)
-		}
-		r.output = b.Bytes()
+func bareImportPaths(pkgs []*load.Package, bare []int) []string {
+	paths := make([]string, len(bare))
+	for n, i := range bare {
+		paths[n] = pkgs[i].ImportPath
 	}
-	return r
+	return paths
 }
 
 func setupFailed(dir string, p *load.Package) outcome {

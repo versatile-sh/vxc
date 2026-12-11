@@ -116,3 +116,34 @@ func TestAPackageWithoutTestFilesThatCannotBeLoadedFailsTheRunAsGoTestDoes(t *te
 		t.Fatalf("-json exits 1: code %d out %q", code, out)
 	}
 }
+
+func TestAPackageWithoutTestFilesThatDoesNotCompileFailsTheRunAsGoTestDoes(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/p\n\ngo 1.22\n",
+		"ok/ok.go":      "package ok\n",
+		"ok/ok_test.go": "package ok\n\nimport \"testing\"\n\nfunc TestOK(t *testing.T) {}\n",
+		"dep/d.go":      "package dep\n\nfunc F() int { return undefinedThing }\n",
+		"gen/main.go":   "package main\n\nimport \"example.com/p/dep\"\n\nfunc main() { _ = dep.F() }\n",
+		"none/n.go":     "package none\n",
+	})
+	cache := t.TempDir()
+	for range 2 {
+		code, out, errOut := run(t, dir, "-all", "-cache", cache, "./...", "--", "-count=1")
+		for _, want := range []string{
+			"dep/d.go:3:23: undefined: undefinedThing",
+			"FAIL\texample.com/p/dep [build failed]",
+			"FAIL\texample.com/p/gen [build failed]",
+			"?   \texample.com/p/none\t[no test files]",
+			"ok  \texample.com/p/ok\t",
+		} {
+			if !strings.Contains(out, want) {
+				t.Fatalf("go test prints %q: code %d out %q err %q", want, code, out, errOut)
+			}
+		}
+		if code != 1 {
+			t.Fatalf("go test exits 1 for a package that does not build: code %d out %q", code, out)
+		}
+	}
+}
