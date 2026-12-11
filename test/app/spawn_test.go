@@ -254,3 +254,39 @@ func TestAFailingTracedTestRunsOnceAndKeepsItsFailure(t *testing.T) {
 		t.Fatalf("the failing test ran %q times (err %v), want once", b, err)
 	}
 }
+
+func TestTracedSpawnerKeepsThePrivilegeOfASetuidHelper(t *testing.T) {
+	env(t)
+	if _, err := spawntrace.Run(exec.Command("true"), nil); testing.Short() || errors.Is(err, spawntrace.ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	helper, err := exec.LookPath("passwd")
+	if err != nil {
+		t.Skip("no passwd helper on this runner")
+	}
+	if info, err := os.Stat(helper); err != nil || info.Mode()&os.ModeSetuid == 0 {
+		t.Skip("passwd is not setuid on this runner")
+	}
+	if out, err := exec.Command(helper, "-S").Output(); err != nil || len(strings.Fields(string(out))) < 7 {
+		t.Skip("passwd -S gives no shadow status for this user")
+	}
+	script := "passwd -S | awk 'NF >= 7 { found = 1 } END { exit !found }'\n"
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":           "module example.com/s\n\ngo 1.22\n",
+		"s/s.go":           "package s\n",
+		"s/testdata/ok.sh": script,
+		"s/s_test.go":      traced["s/s_test.go"],
+	})
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	args := []string{"-all", "-cache", t.TempDir()}
+	if code, out, errOut := run(t, dir, args...); code != 0 {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	write(t, dir, map[string]string{"s/testdata/ok.sh": script + "true\n"})
+	if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(out, "FAIL") {
+		t.Fatalf("a traced rerun must give a setuid helper its privilege, as go test does: code %d out %q err %q", code, out, errOut)
+	}
+}
