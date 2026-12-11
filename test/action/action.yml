@@ -1,0 +1,97 @@
+name: vxtest
+description: Run the Go tests a change can affect with vxtest, keep its caches between runs, and write the JUnit report and the failure summary to the job summary.
+author: Versatile
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  packages:
+    description: Package patterns to test, separated by spaces. vxtest selects among them.
+    default: "./..."
+  shard:
+    description: The shard this job runs, from 1 to shards. Empty runs every package in one job.
+    default: ""
+  shards:
+    description: The number of shards the packages are split into. Set together with shard.
+    default: ""
+  remote:
+    description: The remote result cache, http(s)://host/path or s3://bucket/prefix, passed to --remote. Empty keeps the cache on the runner.
+    default: ""
+  split:
+    description: Run a package of slow tests in up to this many processes, passed to --split. 0 is off; auto lets vxtest pick the packages.
+    default: "0"
+  args:
+    description: Extra vxtest arguments, after the ones the action adds. go test flags work as they are; put them after -- to pass them untouched, such as -- -race.
+    default: ""
+  go-version-file:
+    description: The file whose go directive sets the Go version, such as go.mod.
+    default: go.mod
+
+outputs:
+  junit:
+    description: The JUnit XML report of the run, on the runner.
+    value: ${{ steps.run.outputs.junit }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: ${{ inputs.go-version-file }}
+        cache: false
+    - id: install
+      shell: bash
+      env:
+        VXTEST_ACTION_REF: ${{ github.action_ref }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+    - id: go
+      shell: bash
+      run: |
+        {
+          echo "version=$(go env GOVERSION)"
+          echo "gocache=$(go env GOCACHE)"
+          echo "gomodcache=$(go env GOMODCACHE)"
+        } >>"$GITHUB_OUTPUT"
+    - id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ runner.temp }}/vxtest-cache
+          ${{ steps.go.outputs.gocache }}
+          ${{ steps.go.outputs.gomodcache }}
+        key: vxtest-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', inputs.go-version-file) }}
+        restore-keys: |
+          vxtest-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-
+    - id: run
+      shell: bash
+      env:
+        VXTEST_CACHE: ${{ runner.temp }}/vxtest-cache
+        VXTEST_EVENT: ${{ github.event_name }}
+        VXTEST_BASE: ${{ github.event.pull_request.base.sha }}
+        VXTEST_PACKAGES: ${{ inputs.packages }}
+        VXTEST_SHARD: ${{ inputs.shard }}
+        VXTEST_SHARDS: ${{ inputs.shards }}
+        VXTEST_REMOTE: ${{ inputs.remote }}
+        VXTEST_SPLIT: ${{ inputs.split }}
+        VXTEST_ARGS: ${{ inputs.args }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"
+    - if: always() && steps.install.outcome == 'success'
+      shell: bash
+      env:
+        VXTEST_CACHE: ${{ runner.temp }}/vxtest-cache
+      run: |
+        {
+          echo "### vxtest run"
+          echo '```'
+          vxtest last --format agent 2>&1 || echo "no vxtest run was recorded"
+          echo '```'
+        } >>"$GITHUB_STEP_SUMMARY"
+    - if: always() && steps.install.outcome == 'success'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ runner.temp }}/vxtest-cache
+          ${{ steps.go.outputs.gocache }}
+          ${{ steps.go.outputs.gomodcache }}
+        key: vxtest-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ hashFiles('**/go.sum', inputs.go-version-file) }}-${{ github.run_id }}-${{ github.run_attempt }}
