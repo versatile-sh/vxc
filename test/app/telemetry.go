@@ -47,6 +47,7 @@ func cpuSeconds(ps *os.ProcessState) float64 {
 
 func (o options) markSelected() {
 	o.tr.Add(trace.Select, "", time.Since(o.startAt).Seconds(), selfCPU()-o.cpuAt, false)
+	o.rep.MarkSelected(time.Now())
 }
 
 func (o options) finishTrace(start time.Time, stderr io.Writer) {
