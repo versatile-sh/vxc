@@ -43,7 +43,7 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
 /** Sections that belong to a hidden tool though their heading does not name it, per page. */
 const hiddenSections: Record<string, string[]> = {
   "learn/architecture": ["Test selection"],
-  "learn/benchmark-methodology": ["Reproduce"],
+  "learn/benchmark-methodology": ["Reproduce", "Same-work cases"],
 };
 
 /** Table rows and column headers of a hidden tool that do not name it, per page. */
@@ -290,7 +290,7 @@ page(
 page(
   "learn/benchmark-methodology",
   { title: "Benchmark methodology", description: "The procedure every published number follows: equal work, pinned cores, warm-up, medians and the statistics." },
-  fromRepo("docs/benchmarks/methodology.md", goOnly(stripTitle(read("docs/benchmarks/methodology.md")))),
+  fromRepo("docs/benchmarks/methodology.md", goOnly(stripTitle(read("docs/benchmarks/methodology.md"))) + "\n\n## Cases\n\nThe same-work cases (each one job, its peers, five corpora and two scenarios, with their parity and statistics) are written out in [`methodology.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#same-work-cases)."),
   "docs/benchmarks/methodology.md",
 );
 
