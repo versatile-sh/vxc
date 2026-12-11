@@ -243,6 +243,7 @@ type tracer struct {
 	page     uintptr
 	live     map[int]struct{}
 	root     int
+	self     int
 }
 
 func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
@@ -255,7 +256,7 @@ func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- 
 		return
 	}
 	attached <- nil
-	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid}
+	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid()}
 	t.serve(pid, tid)
 	delete(t.live, pid)
 	delete(t.live, tid)
@@ -281,6 +282,12 @@ func (t *tracer) serve(pid, tid int) {
 		if exited && (p == pid || p == tid) {
 			return
 		}
+		if !t.owns(p) {
+			if t.poll(pid, tid) {
+				return
+			}
+			continue
+		}
 		var ws unix.WaitStatus
 		if _, err := unix.Wait4(p, &ws, unix.WALL, nil); err != nil {
 			if err != unix.EINTR {
@@ -291,6 +298,44 @@ func (t *tracer) serve(pid, tid int) {
 		}
 		t.handle(p, ws)
 	}
+}
+
+func (t *tracer) owns(p int) bool {
+	if _, ok := t.live[p]; ok {
+		return true
+	}
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(p) + "/status")
+	if err != nil {
+		return false
+	}
+	_, rest, ok := strings.Cut(string(b), "\nTracerPid:")
+	if !ok {
+		return false
+	}
+	line, _, _ := strings.Cut(rest, "\n")
+	n, err := strconv.Atoi(strings.TrimSpace(line))
+	return err == nil && n == t.self
+}
+
+func (t *tracer) poll(pid, tid int) bool {
+	watched := slices.Collect(maps.Keys(t.live))
+	for _, p := range append(watched, pid, tid) {
+		got, code, err := peekPID(p)
+		if err != nil || got == 0 {
+			continue
+		}
+		if code == cldExited || code == cldKilled || code == cldDumped {
+			if p == pid || p == tid {
+				return true
+			}
+		}
+		var ws unix.WaitStatus
+		if _, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); err == nil {
+			t.handle(p, ws)
+		}
+	}
+	time.Sleep(drainTick)
+	return false
 }
 
 func (t *tracer) fail(pid int) {
@@ -333,6 +378,15 @@ func (t *tracer) reap() {
 func peek() (pid int, code int32, err error) {
 	var si [128]byte
 	_, _, e := unix.Syscall6(unix.SYS_WAITID, unix.P_ALL, 0, uintptr(unsafe.Pointer(&si[0])), unix.WEXITED|unix.WSTOPPED|unix.WNOWAIT|unix.WALL|unix.WNOTHREAD, 0, 0)
+	if e != 0 {
+		return 0, 0, e
+	}
+	return int(int32(binary.LittleEndian.Uint32(si[16:]))), int32(binary.LittleEndian.Uint32(si[8:])), nil
+}
+
+func peekPID(p int) (pid int, code int32, err error) {
+	var si [128]byte
+	_, _, e := unix.Syscall6(unix.SYS_WAITID, unix.P_PID, uintptr(p), uintptr(unsafe.Pointer(&si[0])), unix.WEXITED|unix.WSTOPPED|unix.WNOWAIT|unix.WNOHANG|unix.WALL, 0, 0)
 	if e != 0 {
 		return 0, 0, e
 	}
