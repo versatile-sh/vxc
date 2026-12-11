@@ -90,13 +90,21 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	wg.Wait()
 	at := map[*load.Package]int{}
 	var missed []*load.Package
+	var bare []int
+	for i, p := range pkgs {
+		if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && loadFailure(p) == nil {
+			bare = append(bare, i)
+		}
+	}
+	bareFailed := make(chan bool, 1)
+	go func() { bareFailed <- runBare(ctx, dir, o, pkgs, bare, pr, stderr) }()
 	for i, p := range pkgs {
 		r := hits[i]
 		switch {
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && loadFailure(p) != nil:
 			r = setupFailed(dir, p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
-			r = noTestFiles(p.ImportPath, rf.json)
+			continue
 		case found[i]:
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
@@ -113,10 +121,12 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		buildFailed, err := runMissed(ctx, dir, o, ld, store, cost.Open(o.cache, store.Root), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, stripped(ld.env["GOFLAGS"]), done, pr, stderr)
 		if err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
+			<-bareFailed
 			return 2
 		}
 		failed = buildFailed
 	}
+	failed = <-bareFailed || failed
 	if pr.failed && !failed && !rf.json {
 		fmt.Fprintln(stdout, "FAIL")
 	}
@@ -799,25 +809,49 @@ func outputEvent(pkg, line string) []byte {
 	return append(b, '\n')
 }
 
-func noTestFiles(pkg string, asJSON bool) outcome {
-	r := outcome{summary: "?   \t" + pkg + "\t[no test files]"}
-	if asJSON {
-		now := time.Now()
-		var b bytes.Buffer
-		enc := json.NewEncoder(&b)
-		for _, e := range []any{
-			event{Time: now, Action: "start", Package: pkg},
-			event{Time: now, Action: "output", Package: pkg, Output: r.summary + "\n"},
-			struct {
-				Time    time.Time
-				Action  string
-				Package string
-				Elapsed float64
-			}{now, "skip", pkg, 0},
-		} {
-			_ = enc.Encode(e)
+func runBare(ctx context.Context, dir string, o options, pkgs []*load.Package, bare []int, pr *printer, stderr io.Writer) bool {
+	if len(bare) == 0 {
+		return false
+	}
+	paths := make([]string, len(bare))
+	at := map[string]int{}
+	for n, i := range bare {
+		paths[n], at[pkgs[i].ImportPath] = pkgs[i].ImportPath, i
+	}
+	o.goFlags = append(slices.Clone(o.goFlags), "-json")
+	var out bytes.Buffer
+	code := goTest(ctx, dir, o, paths, &out, stderr)
+	streams := map[int][]byte{}
+	for line := range bytes.SplitSeq(out.Bytes(), []byte("\n")) {
+		var e event
+		if len(line) == 0 || json.Unmarshal(line, &e) != nil {
+			continue
 		}
-		r.output = b.Bytes()
+		if i, ok := at[pkgOf(e)]; ok {
+			streams[i] = append(append(streams[i], line...), '\n')
+		}
+	}
+	failed := false
+	for _, i := range bare {
+		r := bareOutcome(pkgs[i].ImportPath, streams[i])
+		failed = failed || r.failed
+		pr.done(i, r)
+	}
+	return code != 0 && !failed
+}
+
+func bareOutcome(pkg string, stream []byte) outcome {
+	r := outcome{output: stream}
+	for _, e := range events(stream) {
+		switch {
+		case e.Action == "output" && e.Test == "" && r.summary == "" && slices.ContainsFunc([]string{"FAIL\t", "?   \t", "ok  \t"}, func(p string) bool { return strings.HasPrefix(e.Output, p) }):
+			r.summary = strings.TrimSuffix(e.Output, "\n")
+		case e.Action == "build-fail" || e.Action == "fail" && e.Test == "":
+			r.failed = true
+		}
+	}
+	if r.summary == "" {
+		r.summary = "?   \t" + pkg + "\t[no test files]"
 	}
 	return r
 }
