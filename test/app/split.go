@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"os/exec"
@@ -22,12 +23,16 @@ const (
 	splitMinSeconds  = 1.0
 	splitPerProcess  = 0.5
 	splitMaxMakespan = 0.75
+
+	autoSplitMinSeconds = 2.0
+	autoSplitMaxCPU     = 0.5
+	autoSplitMax        = 8
 )
 
 var splitBlockers = []string{"-test.run=", "-test.skip=", "-test.shuffle=", "-test.bench=", "-test.fuzz="}
 
 func splitParts(ctx context.Context, book *cost.Book, p *load.Package, bin string, rf goFlags) [][]string {
-	if rf.split < 2 || len(rf.runs) > 0 {
+	if rf.split == 0 || rf.split == 1 || len(rf.runs) > 0 {
 		return nil
 	}
 	for _, a := range rf.test {
@@ -42,6 +47,13 @@ func splitParts(ctx context.Context, book *cost.Book, p *load.Package, bin strin
 	total := 0.0
 	for _, s := range costs {
 		total += s
+	}
+	limit := rf.split
+	if limit < 0 {
+		prior, _ := book.Get(p.ImportPath)
+		if limit = autoSplitLimit(prior, total); limit == 0 {
+			return nil
+		}
 	}
 	if total < splitMinSeconds || hasTestMain(p) {
 		return nil
@@ -61,7 +73,7 @@ func splitParts(ctx context.Context, book *cost.Book, p *load.Package, bin strin
 			names = append(names, n)
 		}
 	}
-	k := min(rf.split, int(math.Ceil(total/splitPerProcess)), len(names))
+	k := min(limit, int(math.Ceil(total/splitPerProcess)), len(names))
 	if k < 2 {
 		return nil
 	}
@@ -83,6 +95,38 @@ func splitParts(ctx context.Context, book *cost.Book, p *load.Package, bin strin
 		return nil
 	}
 	return slices.DeleteFunc(parts, func(g []string) bool { return len(g) == 0 })
+}
+
+type splitFlag int
+
+func (f *splitFlag) String() string {
+	switch {
+	case f == nil || *f == 0:
+		return "0"
+	case *f < 0:
+		return "auto"
+	}
+	return strconv.Itoa(int(*f))
+}
+
+func (f *splitFlag) Set(s string) error {
+	if s == "auto" {
+		*f = -1
+		return nil
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 0 {
+		return fmt.Errorf("-split takes auto, 0 or a process count")
+	}
+	*f = splitFlag(n)
+	return nil
+}
+
+func autoSplitLimit(e cost.Entry, total float64) int {
+	if e.CPUSeconds <= 0 || e.Seconds <= 0 || total < autoSplitMinSeconds || e.CPUSeconds > autoSplitMaxCPU*e.Seconds {
+		return 0
+	}
+	return autoSplitMax
 }
 
 func hasTestMain(p *load.Package) bool {

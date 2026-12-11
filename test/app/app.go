@@ -316,8 +316,6 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	switch {
 	case o.res.memory != "auto" && !validSize(o.res.memory):
 		return o, fmt.Errorf("unknown -memory %q: auto, 0 or a size such as 8G", o.res.memory)
-	case o.split < 0:
-		return o, fmt.Errorf("-split takes 0 or a process count")
 	case o.res.cpus < 0 || o.res.procs < 0 || o.res.threads < 0:
 		return o, errors.New("-cpus, -procs and -threads take a positive count")
 	case o.vet != "on" && o.vet != "off" && o.vet != "auto":
@@ -357,7 +355,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.res.procs, "procs", 0, "test binaries running at once, go test's -p (default: -p, else -cpus)")
 	fs.IntVar(&o.res.threads, "threads", 0, "GOMAXPROCS inside each test binary (default: unchanged, or -cpus divided by -procs)")
 	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
-	fs.IntVar(&o.split, "split", 0, "run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary; a package with a TestMain, or whose split run fails, runs whole (default 0: off)")
+	fs.Var((*splitFlag)(&o.split), "split", "run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary; a package with a TestMain, or whose split run fails, runs whole; auto picks the packages whose last run waited more than it computed (default 0: off)")
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")

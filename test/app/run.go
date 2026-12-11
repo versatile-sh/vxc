@@ -2,7 +2,6 @@ package app
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -305,9 +304,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 		link = append(link, p)
 	}
 	slices.SortStableFunc(link, func(a, b *load.Package) int {
-		x, _ := book.Get(a.ImportPath)
-		y, _ := book.Get(b.ImportPath)
-		return cmp.Compare(y.Seconds, x.Seconds)
+		return book.Compare(a.ImportPath, b.ImportPath)
 	})
 	var failed atomic.Bool
 	go func() {
@@ -471,6 +468,9 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}()
 	parts := splitParts(ctx, book, p, bin, rf)
 	prior, _ := book.Get(p.ImportPath)
+	if parts != nil && rf.split < 0 {
+		fmt.Fprintf(stderr, "vxtest: %s: split across %d processes, recorded %.1fs wall and %.1fs CPU (-split=0 turns it off)\n", p.ImportPath, len(parts), prior.Seconds, prior.CPUSeconds)
+	}
 	splitFell := false
 	newCmdWith := func(log, only string) *exec.Cmd {
 		args := append(slices.Clone(rf.test), "-test.testlogfile="+log)
@@ -535,7 +535,7 @@ func runOne(ctx context.Context, conv func() (string, error), store resultcache.
 	}
 	elapsed := time.Since(start).Seconds()
 	if cmd != nil && cmd.ProcessState != nil {
-		entry := cost.Entry{Seconds: elapsed, RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil}
+		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil}
 		if k, ok := recs[p.ImportPath]; ok && runErr != nil && ctx.Err() == nil {
 			entry.FailedKey = k.String()
 		}

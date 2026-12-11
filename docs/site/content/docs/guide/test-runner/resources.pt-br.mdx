@@ -6,7 +6,7 @@ status: preview
 
 {/* i18n-meta:48e5eacb38cf */}
 
-{/* i18n-section:267e5173f7ef */}
+{/* i18n-section:ea6d3ba3054c */}
 
 Cada controle vale para o vxtest, o comando go e os binários de teste. Sem nenhum definido, o comportamento do `go test` é mantido.
 
@@ -23,7 +23,7 @@ vxtest --cpus 4 --memory 6G --nice 10
 | Memória | `--memory 8G` | não |
 | Prioridade | `--nice N` (Linux) | não |
 
-As execuções começam pela de maior tempo registrado. `--memory` inicia um binário só enquanto os picos registrados cabem, e define o `GOMEMLIMIT` de cada um; `auto` (padrão) é metade da memória disponível para o escalonador; `0` desliga.
+As execuções começam pela de maior tempo registrado, e a ligação dos binários de teste também; um pacote sem registro começa antes de todos os registrados, porque pode ser o mais longo. `--memory` inicia um binário só enquanto os picos registrados cabem, e define o `GOMEMLIMIT` de cada um; `auto` (padrão) é metade da memória disponível para o escalonador; `0` desliga.
 
 {/* i18n-section:e424979cac89 */}
 
@@ -37,7 +37,7 @@ O `go test` roda doze analisadores do `go vet` antes dos testes (Go 1.27).
 | `off` | Passa `-vet=off` |
 | `auto` | Descarta os analisadores que a lista `typed:` da configuração de lint já roda (`errorsas`, `printf`), passa o restante |
 
-{/* i18n-section:c1e8963a67b0 */}
+{/* i18n-section:305eea49a599 */}
 
 ## Dividir um pacote lento
 
@@ -47,7 +47,7 @@ A maioria dos testes unitários espera: em `time.Sleep`, timers e timeouts, não
 vxtest --split 4
 ```
 
-Vem desligado. Um pacote só é dividido quando tudo isto vale; senão roda inteiro, como antes:
+`--split auto` escolhe os pacotes sozinho, e é opcional: dividir pode quebrar testes que dependem da ordem em que rodam. Com o padrão `0` nada é dividido. Um pacote cuja última execução usou menos da metade de CPU em relação ao tempo de parede, com testes registrados que somam dois segundos ou mais, é dividido em até 8 processos. Uma execução sem registro de CPU, de um livro de custos antigo, só entra no automático depois de rodar mais uma vez. O vxtest imprime uma linha no stderr para cada pacote que divide assim. Um pacote só é dividido quando tudo isto vale; senão roda inteiro, como antes:
 
 - os testes de nível superior registrados somam pelo menos um segundo (a primeira execução só os registra);
 - os grupos balanceados reduzem o maior grupo a 75% do total ou menos;
