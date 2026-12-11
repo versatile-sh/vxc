@@ -46,6 +46,38 @@ Split a long run with [`--shard`](/docs/guide/test-runner/sharding). The summary
 gotestsum --raw-command -- vxtest -- -json
 ```
 
+## GitHub Actions
+
+`versatile-sh/vxc/test/action` replaces `go test ./...` in one step. It sets up Go, installs vxtest, restores and saves its caches, runs the tests the change can affect and writes the selection and the failures to the job summary. Pull requests select against the base commit; other events run every package.
+
+```yaml title=".github/workflows/test.yml"
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: versatile-sh/vxc/test/action@vX.Y.Z
+```
+
+Pin the action to a release tag. A tag installs vxtest with `go install` at that version; another ref builds vxtest from the action's own checkout.
+
+| Input | Default | Does |
+|---|---|---|
+| `packages` | `./...` | Package patterns, separated by spaces |
+| `shard`, `shards` | empty | Run shard `shard` of `shards` (`--shard`); set both or neither |
+| `remote` | empty | Remote result cache, `https://` or `s3://` (`--remote`) |
+| `split` | `0` | `--split`: `0` is off, `auto` lets vxtest pick the packages |
+| `args` | empty | Extra vxtest arguments after the action's; `-- -race` passes flags to `go test` |
+| `go-version-file` | `go.mod` | The file whose `go` directive sets the Go version |
+
+The output `junit` is the path of the JUnit XML report of the run. Publish it with the step of your CI dashboard, as in [Reports and telemetry](#reports-and-telemetry).
+
 ## Reports and telemetry
 
 Publish the run to your CI dashboard and your tracing backend with [`--junit`, `--report` and `--otlp`](/docs/guide/test-runner/telemetry):
