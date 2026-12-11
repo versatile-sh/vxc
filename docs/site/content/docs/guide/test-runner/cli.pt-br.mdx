@@ -17,14 +17,14 @@ vxtest -version
 
 As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go test`: toda flag do `go test` e do `go build` e todo padrão de pacote funcionam em qualquer ordem, então `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` roda como no `go test`. O `--` continua aceito: tudo depois dele, e tudo depois de `-args`, vai ao `go test` sem alteração.
 
-{/* i18n-section:a37445c630b8 */}
+{/* i18n-section:9121de7bfb47 */}
 
 ## Mesmo comando do go test
 
-- Um nome que o vxtest conhece como seu é do vxtest. Uma flag do `go test` vai ao `go test`, com o `GOFLAGS` respeitado como ele faz. Um nome que nenhum dos dois conhece também vai ao `go test`, que o reporta.
+- Um nome que o vxtest conhece como seu é do vxtest. Uma flag do `go test` vai ao `go test`, com o `GOFLAGS` respeitado como ele faz. Um nome que nenhum dos dois conhece é flag do binário de teste: como no `go test`, ele e todo argumento depois dele vão ao `go test` sem alteração, e o binário de teste o reporta.
 - A seleção vem ligada: só rodam os pacotes que a mudança pode afetar, entre os pacotes que os padrões nomeiam (`./...` sem padrão). `-all` desliga a seleção e roda todo pacote que os padrões nomeiam; `-no-cache` roda o `go test` puro na seleção.
 - Com `-all`, a saída padrão e o código de saída são os do `go test` com os mesmos argumentos.
-- Dois nomes existem nos dois. `-vet`: `on`, `off` e `auto` são do vxtest ([Vet](/docs/guide/test-runner/resources#vet); `off` significa o mesmo nos dois); uma lista de analisadores como `-vet=atomic,printf` vai ao `go test`. `-trace arquivo` é do vxtest antes do `--`; para o trace de execução do `go test` escreva `-- -trace arquivo`.
+- Dois nomes existem nos dois. `-vet`: `on`, `off` e `auto` são do vxtest ([Vet](/docs/guide/test-runner/resources#vet); `off` significa o mesmo nos dois); uma lista de analisadores como `-vet=atomic,printf` vai ao `go test`. `-trace arquivo` é do vxtest antes do `--` (o vxtest avisa no erro padrão); para o trace de execução do `go test` escreva `-- -trace arquivo`.
 
 | Flag | Faz |
 |---|---|

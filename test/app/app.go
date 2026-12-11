@@ -247,6 +247,9 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	if err := fs.Parse(own); err != nil {
 		return o, err
 	}
+	if isSet(fs, "trace") {
+		fmt.Fprintln(stderr, "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file")
+	}
 	if err := applyConfig(fs, dir, cf, stderr); err != nil {
 		return o, err
 	}

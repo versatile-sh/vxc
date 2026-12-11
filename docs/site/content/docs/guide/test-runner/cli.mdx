@@ -15,10 +15,10 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 
 ## Same command as go test
 
-- A name vxtest knows as its own is vxtest's. A `go test` flag goes to `go test`, with `GOFLAGS` honoured as `go test` does. A name neither knows also goes to `go test`, which reports it.
+- A name vxtest knows as its own is vxtest's. A `go test` flag goes to `go test`, with `GOFLAGS` honoured as `go test` does. A name neither knows is a flag of the test binary: as under `go test`, it and every argument after it go to `go test` untouched, and the test binary reports it.
 - Selection is on by default: only the packages a change can affect run, among the packages the patterns name (`./...` when none). `-all` turns selection off and runs every package the patterns name; `-no-cache` runs plain `go test` on the selection.
 - With `-all`, standard output and the exit status are those of `go test` with the same arguments.
-- Two names exist in both. `-vet`: `on`, `off` and `auto` are vxtest's ([Vet](/docs/guide/test-runner/resources#vet); `off` means the same in both); an analyzer list such as `-vet=atomic,printf` goes to `go test`. `-trace file` is vxtest's before `--`; for `go test`'s execution trace write `-- -trace file`.
+- Two names exist in both. `-vet`: `on`, `off` and `auto` are vxtest's ([Vet](/docs/guide/test-runner/resources#vet); `off` means the same in both); an analyzer list such as `-vet=atomic,printf` goes to `go test`. `-trace file` is vxtest's before `--` (vxtest says so on standard error); for `go test`'s execution trace write `-- -trace file`.
 
 | Flag | Does |
 |---|---|

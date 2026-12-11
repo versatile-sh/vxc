@@ -70,7 +70,7 @@ func splitArgs(fs *flag.FlagSet, args []string) (own, goFlags, patterns []string
 		case name == "h" || name == "help":
 			own = append(own, a)
 		default:
-			goFlags = append(goFlags, a)
+			return own, append(goFlags, args[i:]...), patterns
 		}
 	}
 	return own, goFlags, patterns
