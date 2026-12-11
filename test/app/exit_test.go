@@ -70,3 +70,49 @@ func TestAPackageWithoutTestFilesIsAStartOutputAndSkipEventUnderJSON(t *testing.
 		t.Fatalf("want go test -json's events for a package without test files: %q, got %q (code %d)", want, actions, code)
 	}
 }
+
+func TestAPackageWithoutTestFilesThatCannotBeLoadedFailsTheRunAsGoTestDoes(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/p\n\ngo 1.22\n",
+		"ok/ok.go":      "package ok\n",
+		"ok/ok_test.go": "package ok\n\nimport \"testing\"\n\nfunc TestOK(t *testing.T) {}\n",
+		"cmd/bad/b.go":  "package bad\n\nimport _ \"embed\"\n\n//go:embed missing.txt\nvar s string\n",
+		"cmd/dep/d.go":  "package dep\n\nimport _ \"example.com/p/cmd/bad\"\n",
+	})
+	cache := t.TempDir()
+	for range 2 {
+		code, out, errOut := run(t, dir, "-all", "-cache", cache, "./...", "--", "-count=1")
+		for _, want := range []string{
+			"cmd/bad/b.go:5:12: pattern missing.txt: no matching files found",
+			"FAIL\texample.com/p/cmd/bad [setup failed]",
+			"FAIL\texample.com/p/cmd/dep [setup failed]",
+			"ok  \texample.com/p/ok\t",
+		} {
+			if !strings.Contains(out, want) {
+				t.Fatalf("go test prints %q: code %d out %q err %q", want, code, out, errOut)
+			}
+		}
+		if code != 1 || strings.Contains(out, "[no test files]") {
+			t.Fatalf("go test exits 1 and never calls them test-less: code %d out %q", code, out)
+		}
+	}
+	code, out, errOut := run(t, dir, "-all", "-cache", cache, "./...", "--", "-json")
+	actions := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		var e struct{ Action, Package, ImportPath string }
+		if err := json.Unmarshal([]byte(line), &e); err != nil {
+			t.Fatalf("bad event %q: %v", line, err)
+		}
+		actions[e.Action+" "+e.Package+e.ImportPath] = line
+	}
+	for _, want := range []string{"build-fail example.com/p/cmd/bad", "fail example.com/p/cmd/bad", "fail example.com/p/cmd/dep"} {
+		if _, ok := actions[want]; !ok {
+			t.Fatalf("-json lacks %q: code %d out %q err %q", want, code, out, errOut)
+		}
+	}
+	if code != 1 || strings.Contains(out, "no test files") {
+		t.Fatalf("-json exits 1: code %d out %q", code, out)
+	}
+}
