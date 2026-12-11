@@ -495,7 +495,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 }
 
 func fileExists(path string) bool {
-	_, err := os.Stat(path)
+	_, err := os.Stat(filepath.Clean(path))
 	return err == nil
 }
 
