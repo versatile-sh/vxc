@@ -396,6 +396,11 @@
           "description": "Run only shard i of n, such as 2/4. Configurable; a string.",
           "type": "string"
         },
+        "split": {
+          "description": "Run a package of slow tests, by its recorded costs, in up to this many processes of its one binary; 0 turns it off. Default: 0. Configurable; a whole number.",
+          "type": "integer",
+          "minimum": 0
+        },
         "vet": {
           "description": "go test's vet: unchanged, off, or without the analyzers vxlint's typed list runs. Default: on. Configurable; one of on, off, auto.",
           "enum": [
