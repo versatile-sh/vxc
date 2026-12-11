@@ -8,16 +8,16 @@ status: preview
 
 {/* i18n-section:255706d68643 */}
 
-Seus testes, tags e relatórios continuam. As flags depois de `--` vão para o `go test`.
+Seus testes, tags e relatórios continuam. O comando é o mesmo: o `vxtest` aceita as flags e os padrões do `go test` como estão, e o `--` continua funcionando.
 
 | go test | vxtest |
 |---|---|
 | `go test ./...` | `vxtest` (seleção) ou `vxtest --all ./...` |
-| `go test -race -count=1 ./...` | `vxtest -- -race -count=1` |
+| `go test -race -count=1 ./...` | `vxtest -race -count=1` |
 | `go test -p 4 ./...` | `vxtest --procs 4` |
-| `go test -tags integration ./...` | `vxtest -- -tags integration` |
-| `go test -json ./...` | `vxtest -- -json` |
-| `gotestsum --format ... ./...` | `gotestsum --raw-command -- vxtest -- -json` |
+| `go test -tags integration ./...` | `vxtest -tags integration` |
+| `go test -json ./...` | `vxtest -json` |
+| `gotestsum --format ... ./...` | `gotestsum --raw-command -- vxtest -json` |
 | `gotestsum tool ci-matrix` | `vxtest --shard i/n` |
 
 Mantenha uma execução completa na `main` ou toda noite: [CI](/docs/guide/test-runner/ci).

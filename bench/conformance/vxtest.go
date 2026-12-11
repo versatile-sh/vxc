@@ -69,7 +69,7 @@ func testResults(o *Observation, exit int, stdout []byte) {
 var testFlags = []string{"-json", "-count=1", "-timeout=20s"}
 
 // Vxtest is the vxtest side: the scenario committed to a fresh repository, its .change/ files applied, then vxtest
-// -since HEAD ./... with go test -json and the scenario's args; observed are the exit class and the failing packages.
+// -since HEAD ./... with go test -json and the scenario's args (a hotplug one without --); observed are the exit class and the failing packages.
 func Vxtest(base []string, bin string) Side {
 	return Side{
 		Name:    "vxtest",
@@ -96,7 +96,11 @@ func Vxtest(base []string, bin string) Side {
 			if slices.Contains(s.Tags, "granular") {
 				granularity = "test"
 			}
-			r, err := command(ctx, dir, env, bin, append([]string{"-since", "HEAD", "-granularity", granularity, "./...", "--"}, append(testFlags, s.Args...)...)...)
+			args := append([]string{"-since", "HEAD", "-granularity", granularity, "./...", "--"}, append(testFlags, s.Args...)...)
+			if slices.Contains(s.Tags, "hotplug") {
+				args = append(append([]string{"-since", "HEAD", "-granularity", granularity}, append(testFlags, s.Args...)...), "./...")
+			}
+			r, err := command(ctx, dir, env, bin, args...)
 			if err != nil {
 				return Observation{}, err
 			}

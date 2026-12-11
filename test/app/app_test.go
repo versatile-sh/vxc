@@ -270,7 +270,7 @@ func TestRequireBumpSelectsOnlyItsImporters(t *testing.T) {
 
 func TestUsageErrors(t *testing.T) {
 	env(t)
-	for _, args := range [][]string{{"-format", "xml"}, {"-outside", "some"}, {"-nope"}} {
+	for _, args := range [][]string{{"-format", "xml"}, {"-outside", "some"}} {
 		if code, _, _ := run(t, t.TempDir(), args...); code != 2 {
 			t.Errorf("%v: code %d, want 2", args, code)
 		}
