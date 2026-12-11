@@ -1,0 +1,139 @@
+---
+title: "Telemetria e relatórios"
+description: "Exporte uma execução do vxtest como traces e métricas OpenTelemetry via OTLP/HTTP, como JUnit XML para painéis de CI, ou como um relatório JSON versionado."
+status: preview
+---
+
+```sh
+vxtest --otlp http://localhost:4318      # ou defina OTEL_EXPORTER_OTLP_ENDPOINT
+vxtest --junit junit.xml
+vxtest --report run.json
+```
+
+As três opções são opcionais. Sem elas, o vxtest imprime e sai exatamente como antes. Elas se combinam, e nenhuma muda o código de saída: uma exportação ou gravação que falha imprime uma linha `vxtest: warning:` na saída de erro padrão.
+
+## Enviar uma execução a um backend OTLP
+
+O vxtest fala OTLP/HTTP com corpo JSON e não precisa de SDK do OpenTelemetry. Defina as variáveis padrão, ou passe `--otlp URL` (vence a variável).
+
+| Variável | Significado |
+|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | URL base. O vxtest envia para `/v1/traces` e `/v1/metrics` abaixo dela |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | URL completa de um sinal, usada como está |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `chave=valor,chave2=valor2`, valores com percent-decoding |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` | Tempo limite da requisição em milissegundos (padrão 10000) |
+| `OTEL_SERVICE_NAME` | `service.name` (padrão `vxtest`) |
+| `OTEL_RESOURCE_ATTRIBUTES` | Atributos de recurso extras, `chave=valor,chave2=valor2` |
+| `OTEL_SDK_DISABLED` | `true` desliga a exportação |
+
+A exportação acontece uma vez, quando a execução termina.
+
+### Grafana Tempo e Grafana Cloud
+
+Tempo próprio, com o receptor OTLP HTTP na porta 4318:
+
+```sh
+OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4318 vxtest
+```
+
+Grafana Cloud: use o gateway OTLP da sua stack e o cabeçalho de autenticação básica com o espaço em percent-encoding.
+
+```sh
+export OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-us-east-0.grafana.net/otlp
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20$(printf '%s' "$GRAFANA_INSTANCE_ID:$GRAFANA_TOKEN" | base64 -w0)"
+vxtest
+```
+
+### Honeycomb
+
+```sh
+export OTEL_EXPORTER_OTLP_ENDPOINT=https://api.honeycomb.io
+export OTEL_EXPORTER_OTLP_HEADERS="x-honeycomb-team=$HONEYCOMB_API_KEY"
+export OTEL_SERVICE_NAME=ci-tests
+vxtest
+```
+
+### Datadog
+
+Envie ao receptor OTLP HTTP do Datadog Agent (porta 4318, com `otlp_config.receiver.protocols.http` habilitado):
+
+```sh
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 vxtest
+```
+
+Se o seu backend ou agente aceita só protobuf, ponha um OpenTelemetry Collector na frente: o receptor OTLP HTTP dele aceita JSON e os exporters falam o que o backend pedir.
+
+## O que é exportado
+
+Um trace por execução:
+
+| Span | Pai | Atributos |
+|---|---|---|
+| `vxtest run` | nenhum | `vxtest.base`, `vxtest.selection.all`, `.selected`, `.total`, `vxtest.exit_code`, `vxtest.cache.hits`, `.misses`, `vxtest.shard` |
+| `select` | run | `vxtest.phase`, `vxtest.selection.*` |
+| `package <caminho>` | run | `vxtest.package`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.class`, `.file`, `.via`, `vxtest.shard` |
+| `compile\|link\|vet\|test <caminho>` | package | `vxtest.package`, `vxtest.phase`, `vxtest.cached` (`false`: só ações que rodaram têm span) |
+| `test <nome>` | a fase `test` do pacote | `vxtest.package`, `vxtest.test`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.*`, `vxtest.shard` |
+
+`vxtest.selected.class` é a classe do gatilho que selecionou o pacote (`go`, `test`, `embed`, `testdata`, `test-input` e as outras em [Seleção](/docs/guide/test-runner/selection)), `.file` o arquivo alterado e `.via` o pacote por onde a mudança chegou. Um pacote ou teste que falha, ou uma saída diferente de zero, põe o status do span em erro.
+
+Atributos de recurso: `service.name`, `service.version`, `telemetry.sdk.name`, `telemetry.sdk.language`, `go.version`, `vcs.revision` e, em CI, `ci.provider`, `ci.repository`, `ci.run_id`, `ci.job`, `ci.ref`, `ci.revision`. O provedor vem de `GITHUB_ACTIONS`, `GITLAB_CI`, `JENKINS_URL`, `CIRCLECI`, `BUILDKITE`, ou `CI`. Tudo de `OTEL_RESOURCE_ATTRIBUTES` é acrescentado.
+
+Métricas, com temporalidade delta:
+
+| Métrica | Tipo | Unidade |
+|---|---|---|
+| `vxtest.run.duration` | gauge | s |
+| `vxtest.package.duration` | histograma dos pacotes que rodaram | s |
+| `vxtest.test.duration` | histograma dos testes que rodaram | s |
+| `vxtest.cache.hits`, `vxtest.cache.misses` | soma | pacotes |
+| `vxtest.selection.share` | gauge, selecionados sobre todos os pacotes | razão |
+
+Os testes de um pacote servido pelo cache de resultados não têm span (não rodaram); continuam no relatório e no JUnit com os tempos gravados.
+
+## JUnit no CI
+
+`--junit ARQUIVO` grava um `testsuite` por pacote e um `testcase` por teste (subtestes incluídos, como `Test/sub`), com `time`, um `failure` com a saída do teste e `skipped`. Um pacote que falha sem teste falhando (erro de build, panic, timeout) ganha um caso `[package]` com a saída do pacote. Pacotes sem arquivos de teste ficam de fora.
+
+```yaml title=".github/workflows/test.yml"
+      - run: vxtest --base origin/${{ github.base_ref }} --junit junit.xml -- -race
+      - if: always()
+        uses: mikepenz/action-junit-report@v4
+        with:
+          report_paths: junit.xml
+```
+
+O GitLab lê com `artifacts: reports: junit: junit.xml`; o Jenkins, com o passo `junit`.
+
+## Relatório
+
+`--report ARQUIVO` grava um documento JSON por execução. `schema` é `vxtest.report/v1`; dentro de uma versão só se acrescentam campos, e uma quebra gera outra string de schema.
+
+| Campo | Significado |
+|---|---|
+| `schema` | `vxtest.report/v1` |
+| `vxtest`, `go_version`, `revision` | Versão do vxtest, toolchain Go, `HEAD` (ou `GITHUB_SHA`) |
+| `base`, `shard` | Com o que a execução comparou; `i/n` quando há shard |
+| `ci` | Provedor e identidade da execução, vazio fora do CI |
+| `started`, `wall_s`, `cpu_s` | Início (RFC 3339) e totais |
+| `selection` | `all`, `total`, `selected`, `why` (os gatilhos que forçaram todos os pacotes), `files` (classe e arquivo de cada arquivo alterado) |
+| `phases` | Por fase `wall_s`, `cpu_s`, `actions`, `cached` |
+| `packages[]` | Veja abaixo, ordenado por caminho |
+| `cache` | `hits`, `misses` (pacotes com arquivos de teste) |
+| `totals` | Pacotes e testes por resultado, `selection_share` |
+| `exit_code` | O código com que o vxtest sai |
+
+Cada item de `packages[]`:
+
+| Campo | Significado |
+|---|---|
+| `package` | Caminho de importação |
+| `outcome` | `pass`, `fail` ou `no-tests` |
+| `cached` | Servido pelo cache de resultados |
+| `selected_because` | `class`, `file`, `package` do primeiro gatilho |
+| `elapsed_s` | Tempo de execução gravado do pacote |
+| `phases` | Fases de compile, link, vet e test dele, como acima |
+| `output` | Saída do próprio pacote que falhou (erros de build, panics) |
+| `tests[]` | `name`, `outcome` (`pass`, `fail`, `skip`), `elapsed_s`, e `output` de teste que falhou ou foi pulado; ordenado por nome |
+
+Pacotes e testes são listados nas execuções que passam pelo cache de resultados (o padrão). Com `--no-cache`, ou uma flag do `go test` que o cache não suporta, o vxtest roda o `go test` puro: o relatório traz então seleção, fases e código de saída, e `packages` fica vazio.
