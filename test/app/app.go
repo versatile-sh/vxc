@@ -435,6 +435,7 @@ type loaded struct {
 	universe []*load.Package
 	env      map[string]string
 	hashes   *resultcache.FileHashes
+	cacheDir string
 }
 
 func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
@@ -462,7 +463,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes()}, nil
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir}, nil
 }
 
 func loadCacheDir(env map[string]string, resultRoot string) string {
