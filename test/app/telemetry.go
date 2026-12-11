@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/test/trace"
 )
 
@@ -19,6 +20,9 @@ type actionGraph struct {
 }
 
 func (o options) actionGraph() actionGraph {
+	if o.traceFile == "" && o.otlp == "" && o.junit == "" && o.report == "" && os.Getenv("VXTEST_ACTIONGRAPH") == "" && os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" && !debug.Enabled() {
+		return actionGraph{}
+	}
 	f, err := os.CreateTemp("", "vxtest-actiongraph-*.json")
 	if err != nil {
 		return actionGraph{}
