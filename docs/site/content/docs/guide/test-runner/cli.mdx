@@ -35,6 +35,7 @@ Flags take one dash or two.
 | `-split n` | Run a package of slow tests in up to `n` processes ([Splitting](/docs/guide/test-runner/resources#split-a-slow-package)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Write phases per package as JSON |
+| `-otlp url`, `-junit file`, `-report file` | Export the run as OTLP/HTTP, JUnit XML or versioned JSON ([Telemetry](/docs/guide/test-runner/telemetry)) |
 | `-config file`, `-no-config`, `-explain-config` | Pick, ignore, or print the config file |
 
 ## Config file
@@ -51,7 +52,7 @@ test:
 
 ## Environment
 
-`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache.
+`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache. The standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` variables turn on and shape the [OTLP export](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
 
 ## Exit codes
 

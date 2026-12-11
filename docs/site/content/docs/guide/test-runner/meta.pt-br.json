@@ -13,6 +13,7 @@
     "resources",
     "sharding",
     "stats",
+    "telemetry",
     "---Migração---",
     "migrate",
     "---Referência---",

@@ -45,3 +45,20 @@ Split a long run with [`--shard`](/docs/guide/test-runner/sharding). The summary
 ```sh
 gotestsum --raw-command -- vxtest -- -json
 ```
+
+## Reports and telemetry
+
+Publish the run to your CI dashboard and your tracing backend with [`--junit`, `--report` and `--otlp`](/docs/guide/test-runner/telemetry):
+
+```yaml title=".github/workflows/test.yml"
+      - run: vxtest --base origin/${{ github.base_ref }} --junit junit.xml -- -race
+        env:
+          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTLP_ENDPOINT }}
+          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTLP_HEADERS }}
+      - if: always()
+        uses: mikepenz/action-junit-report@v4
+        with:
+          report_paths: junit.xml
+```
+
+A failed export prints one warning and never changes the exit code. In GitHub Actions the spans carry `ci.provider`, `ci.run_id`, `ci.job` and `vcs.revision`, so a slow run links back to its workflow run.
