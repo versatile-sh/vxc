@@ -74,13 +74,18 @@ var profileFlags = []string{"-coverprofile=", "-cpuprofile=", "-memprofile="}
 
 func profileLines(dir string, args []string) ([]string, error) {
 	var out []string
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
 	for _, a := range args {
 		for _, f := range profileFlags {
 			name, ok := strings.CutPrefix(a, f)
 			if !ok {
 				continue
 			}
-			data, err := os.ReadFile(filepath.Join(dir, name))
+			data, err := root.ReadFile(name)
 			switch {
 			case err != nil:
 				return nil, fmt.Errorf("%s%s was not written: %w", f, name, err)
