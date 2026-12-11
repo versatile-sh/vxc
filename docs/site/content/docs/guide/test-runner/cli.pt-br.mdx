@@ -66,11 +66,11 @@ test:
   ignore: [docs/**, '*.md']
 ```
 
-{/* i18n-section:c95418cea1a1 */}
+{/* i18n-section:3f60e538b079 */}
 
 ## Ambiente
 
-`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. `VXTEST_STD_BUNDLE` com o valor `off` pula o [bundle da biblioteca padrão](/docs/guide/test-runner/result-cache), e com `verbose` informa o que baixou. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e moldam a [exportação OTLP](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
+`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. `VXTEST_GOENV_CACHE` com o valor `off` roda o `go env` em toda execução em vez de reaproveitar a resposta. `VXTEST_ACTIONGRAPH=1` preenche a divisão em compilação, link e vet da [linha de fases](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` com o valor `off` pula o [bundle da biblioteca padrão](/docs/guide/test-runner/result-cache), e com `verbose` informa o que baixou. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e moldam a [exportação OTLP](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
 
 {/* i18n-section:3994566c7f1c */}
 

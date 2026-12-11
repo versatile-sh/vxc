@@ -524,15 +524,29 @@ func resolveLinks(p string) string {
 var envKeys = append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE"}, saltEnv...)
 
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {
-	cmd := exec.CommandContext(ctx, "go", append([]string{"env", "-json"}, envKeys...)...)
-	cmd.Dir = dir
-	raw, err := cmd.Output()
-	if err != nil {
-		return load.Config{}, nil, fmt.Errorf("go env: %w", err)
+	key, cacheable := goEnvKey(dir)
+	raw, hit := []byte(nil), false
+	if cacheable {
+		raw, hit = readGoEnv(key)
 	}
 	env := map[string]string{}
-	if err := json.Unmarshal(raw, &env); err != nil {
-		return load.Config{}, nil, fmt.Errorf("go env: %w", err)
+	if hit {
+		hit = json.Unmarshal(raw, &env) == nil && goRootPresent(env["GOROOT"])
+	}
+	if !hit {
+		cmd := exec.CommandContext(ctx, "go", append([]string{"env", "-json"}, envKeys...)...)
+		cmd.Dir = dir
+		out, err := cmd.Output()
+		if err != nil {
+			return load.Config{}, nil, fmt.Errorf("go env: %w", err)
+		}
+		env = map[string]string{}
+		if err := json.Unmarshal(out, &env); err != nil {
+			return load.Config{}, nil, fmt.Errorf("go env: %w", err)
+		}
+		if cacheable {
+			writeGoEnv(key, out)
+		}
 	}
 	return load.FromGoEnv(env, resolveLinks(dir)), env, nil
 }
