@@ -32,6 +32,10 @@ func run() int {
 		return app.CacheProg(os.Args[2:], os.Stdin, os.Stdout, os.Stderr)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	if len(os.Args) > 1 && os.Args[1] == "cache" {
+		defer stop()
+		return app.CacheCmd(ctx, os.Args[2:], os.Stdout, os.Stderr)
+	}
 	dir, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "vxtest:", err)

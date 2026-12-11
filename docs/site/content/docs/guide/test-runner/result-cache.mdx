@@ -25,3 +25,16 @@ vxtest --remote s3://bucket/prefix
 ## Cost book
 
 vxtest records each test binary's time and peak memory per repository. Runs start longest first, [`--memory`](/docs/guide/test-runner/resources) schedules by the peaks, [`--shard`](/docs/guide/test-runner/sharding) balances by the times, and the summary reports the selected share of recorded time.
+
+## Standard library bundle
+
+```sh
+vxtest cache seed-std -remote https://cache.example.com/vxtest
+```
+
+On a cold machine most of the first run goes to compiling the standard library. `vxtest cache seed-std` builds it once, packs the build outputs into one object of about 40 MB and uploads it to the remote. A later `--remote` run fetches that object while it loads the packages and installs it before its first `go` build, so a cold run skips the standard library.
+
+- The key is the Go version, `GOOS`, `GOARCH`, the architecture level variables, `GOEXPERIMENT`, `CGO_ENABLED`, `CC`, `CXX`, the `CGO_*` flags and the build flags of `GOFLAGS`. Seed once for each combination the runs use. A build with `-race` or `-gcflags` compiles its own copy.
+- A bundle never changes a result. A body is kept only when its name is the hash of its bytes, an entry is kept only when the body it names is present with the size it states, and the `go` command still looks every output up by its own action ID. A damaged or mismatched bundle costs misses. A bundle over 240 MB, 16384 entries, 8192 index entries or 1 GiB unpacked is refused, and an unpack that fails installs nothing.
+- No bundle on the remote is a normal cold run. A remote that fails costs one note on standard error.
+- Seeding needs write access to the remote, so it fails under `VXC_CACHE_READONLY=1`. `VXTEST_STD_BUNDLE=off` skips the fetch, and `VXTEST_STD_BUNDLE=verbose` prints what was fetched and how long it took.
