@@ -286,7 +286,9 @@ func cachedEvents(output []byte, pkg string) []byte {
 
 func runMissed(ctx context.Context, dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), out io.Writer, stderr io.Writer) (bool, error) {
 	kept := o.binaries()
-	anchored := sync.OnceValue(func() anchors { return newAnchors(reachable(testMains(ld.res.Packages, missed))) })
+	anchored := sync.OnceValue(func() anchors {
+		return newAnchors(reachable(testMains(ld.res.Packages, missed)), openAnchorStore(ld.cacheDir, buildID()))
+	})
 	bins, err := kept.scratch()
 	if err != nil {
 		return false, err

@@ -44,7 +44,7 @@ func reachable(roots []*load.Package) []*load.Package {
 	return out
 }
 
-func newAnchors(pkgs []*load.Package) anchors {
+func newAnchors(pkgs []*load.Package, store *anchorStore) anchors {
 	out := anchors{}
 	seen := map[string]bool{}
 	for _, p := range pkgs {
@@ -55,15 +55,25 @@ func newAnchors(pkgs []*load.Package) anchors {
 		for _, f := range slices.Concat(p.GoFiles, p.CgoFiles) {
 			if path := filepath.Join(p.Dir, f); !seen[ip+" "+path] {
 				seen[ip+" "+path] = true
-				out.file(prefix(ip), path)
+				out.cachedFile(store, prefix(ip), path)
 			}
 		}
 	}
+	store.flush()
 	return out
 }
 
 func (a anchors) file(pkg, path string) {
-	af, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+	src, err := os.ReadFile(path)
+	if err != nil {
+		a[pkg+".init"], a[pkg+".glob."] = true, true
+		return
+	}
+	a.parse(pkg, path, src)
+}
+
+func (a anchors) parse(pkg, path string, src []byte) {
+	af, err := parser.ParseFile(token.NewFileSet(), path, src, parser.SkipObjectResolution)
 	if err != nil {
 		a[pkg+".init"], a[pkg+".glob."] = true, true
 		return
