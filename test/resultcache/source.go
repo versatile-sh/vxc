@@ -24,6 +24,7 @@ import (
 type Sources struct {
 	ModCache string
 	Salt     []string
+	LDFlags  string
 	GoMod    bool
 	Files    *FileHashes
 	files    *FileHashes
@@ -162,7 +163,7 @@ func (s *Sources) cgoSpoils(p *load.Package) bool {
 		return false
 	}
 	pinned := p.Module != nil && p.Module.Version != "" && s.ModCache != "" && strings.HasPrefix(p.Dir, s.ModCache+string(filepath.Separator))
-	return !pinned || linksSystemLibrary(p)
+	return !pinned || linksLibrary(s.LDFlags) || linksSystemLibrary(p)
 }
 
 var libcLibraries = map[string]bool{"m": true, "dl": true, "pthread": true, "c": true}
@@ -179,13 +180,29 @@ func linksSystemLibrary(p *load.Package) bool {
 				continue
 			}
 			_, flags, _ := strings.Cut(directive, ":")
-			if strings.Contains(directive, "pkg-config") || strings.Contains(flags, "-framework") {
+			if strings.Contains(directive, "pkg-config") || linksLibrary(flags) {
 				return true
 			}
-			for _, f := range strings.Fields(flags) {
-				if lib, ok := strings.CutPrefix(f, "-l"); ok && !libcLibraries[lib] {
-					return true
-				}
+		}
+	}
+	return false
+}
+
+func linksLibrary(flags string) bool {
+	for _, f := range strings.Fields(flags) {
+		if strings.HasPrefix(f, "-framework") {
+			return true
+		}
+		parts := []string{f}
+		if rest, ok := strings.CutPrefix(f, "-Wl,"); ok {
+			parts = strings.Split(rest, ",")
+		}
+		for _, part := range parts {
+			if lib, ok := strings.CutPrefix(part, "-l"); ok && !libcLibraries[lib] {
+				return true
+			}
+			if filepath.IsAbs(part) && (strings.Contains(part, ".so") || strings.HasSuffix(part, ".a") || strings.HasSuffix(part, ".dylib")) {
+				return true
 			}
 		}
 	}

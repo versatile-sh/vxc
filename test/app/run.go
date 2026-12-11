@@ -214,20 +214,43 @@ func recordKeys(rf goFlags, ld loaded, pkgs []*load.Package) map[string]cache.Ke
 	return keys
 }
 
-func compilerIdentity(cc string) string {
-	fields := strings.Fields(cc)
-	if len(fields) == 0 {
-		fields = []string{"gcc"}
+func compilerIdentity(cc, dir string) string {
+	words := strings.Fields(cc)
+	if len(words) == 0 {
+		return "none"
 	}
-	path, err := exec.LookPath(fields[0])
-	if err != nil {
-		return "missing " + cc
+	var out []string
+	for _, w := range words {
+		target := w
+		if strings.ContainsRune(w, filepath.Separator) && !filepath.IsAbs(w) {
+			target = filepath.Join(dir, w)
+		}
+		path, err := exec.LookPath(target)
+		if err != nil {
+			out = append(out, w)
+			continue
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			out = append(out, w+" unreadable "+path)
+			continue
+		}
+		out = append(out, fmt.Sprintf("%s %s %d %d", w, path, info.Size(), info.ModTime().UnixNano()))
 	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return "unreadable " + path
+	return strings.Join(out, "; ")
+}
+
+var cgoToolchainEnv = []string{"CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "SDKROOT", "PKG_CONFIG", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR"}
+
+func cgoToolchainSalt(env map[string]string, dir string, environ []string) []string {
+	salt := []string{"cc=" + compilerIdentity(env["CC"], dir), "cxx=" + compilerIdentity(env["CXX"], dir)}
+	for _, kv := range environ {
+		if name, _, _ := strings.Cut(kv, "="); slices.Contains(cgoToolchainEnv, name) {
+			salt = append(salt, "env:"+kv)
+		}
 	}
-	return fmt.Sprintf("%s %d %d", path, info.Size(), info.ModTime().UnixNano())
+	slices.Sort(salt[2:])
+	return salt
 }
 
 func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[string]cache.Key, map[string]cache.Key) {
@@ -244,9 +267,9 @@ func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[st
 		salt = append(salt, "go.work="+string(b))
 	}
 	if slices.ContainsFunc(ld.res.Packages, func(p *load.Package) bool { return p.Cgo && !p.Standard }) {
-		salt = append(salt, "cc="+compilerIdentity(ld.env["CC"]))
+		salt = append(salt, cgoToolchainSalt(ld.env, ld.dir, os.Environ())...)
 	}
-	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, GoMod: goMod, Files: ld.hashes}
+	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], GoMod: goMod, Files: ld.hashes}
 	links := src.Keys(testMains(ld.res.Packages, pkgs))
 	keys := map[string]cache.Key{}
 	for p, k := range links {

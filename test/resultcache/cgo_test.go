@@ -33,6 +33,11 @@ func TestCgoSpoilsOnlyWhatTheModuleVersionDoesNotPin(t *testing.T) {
 		"a system library":          {"#cgo LDFLAGS: -lsqlite3", true},
 		"a system library per OS":   {"#cgo linux LDFLAGS: -lm -licuuc", true},
 		"a framework":               {"#cgo darwin LDFLAGS: -framework CoreFoundation", true},
+		"a linker flag library":     {"#cgo LDFLAGS: -Wl,-lz", true},
+		"a linker flag libc":        {"#cgo LDFLAGS: -Wl,-lm", false},
+		"an absolute archive":       {"#cgo LDFLAGS: /usr/lib/libz.a", true},
+		"an absolute shared object": {"#cgo LDFLAGS: /usr/lib/libz.so.1", true},
+		"a bundled archive":         {"#cgo LDFLAGS: ${SRCDIR}/libz.a", false},
 		"flags without a directive": {"", false},
 	} {
 		p := cgoPackage(t, mc, "mod/"+filepath.Base(name), tc.directives)
@@ -57,5 +62,16 @@ func TestCgoSpoilsOnlyWhatTheModuleVersionDoesNotPin(t *testing.T) {
 	std := &load.Package{ImportPath: "net", Standard: true, Cgo: true}
 	if s.cgoSpoils(std) {
 		t.Fatal("a standard cgo package is covered by the toolchain in the salt")
+	}
+}
+
+func TestCgoLDFlagsFromTheEnvironmentSpoil(t *testing.T) {
+	mc := t.TempDir()
+	p := cgoPackage(t, mc, "mod/x", "#cgo LDFLAGS: -lm")
+	for flags, spoils := range map[string]bool{"": false, "-lm": false, "-L/opt/lib -lz": true, "-framework Security": true, "-Wl,-lz": true, "/usr/lib/libz.a": true} {
+		s := &Sources{ModCache: mc, LDFlags: flags}
+		if got := s.cgoSpoils(p); got != spoils {
+			t.Fatalf("CGO_LDFLAGS=%q: cgoSpoils = %v, want %v", flags, got, spoils)
+		}
 	}
 }
