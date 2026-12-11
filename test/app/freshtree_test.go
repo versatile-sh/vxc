@@ -45,3 +45,29 @@ func TestFreshRunDoesNotSnapshotTheGitTreeForResultKeys(t *testing.T) {
 		t.Errorf("a run that keeps results must snapshot the git tree for a package that starts processes: %q", got)
 	}
 }
+
+func TestAllRunDoesNotForkGitForTheRepositoryRoot(t *testing.T) {
+	env(t)
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal("git is required: ", err)
+	}
+	shim, log := t.TempDir(), filepath.Join(t.TempDir(), "git.log")
+	script := "#!/bin/sh\necho \"$@\" >> " + log + "\nexec " + real + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(shim, "git"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	write(t, dir, spawner)
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if code, out, errOut := run(t, dir, "-all", "-cache", t.TempDir(), "--", "-count=1"); code != 0 {
+		t.Fatalf("run: code %d out %q err %q", code, out, errOut)
+	}
+	b, _ := os.ReadFile(log)
+	if got := string(b); strings.Contains(got, "--show-toplevel") {
+		t.Errorf("a -all run finds the repository root by walking up to .git, not by running git: %q", got)
+	}
+}

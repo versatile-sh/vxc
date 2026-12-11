@@ -30,12 +30,67 @@ func testOutcomes(stream []byte) []event {
 		if !bytes.Contains(line, []byte(`"Test":"`)) || !slices.ContainsFunc(outcomeActions, func(a []byte) bool { return bytes.Contains(line, a) }) {
 			continue
 		}
-		var e event
-		if json.Unmarshal(line, &e) == nil && e.Test != "" {
+		if e, ok := scanOutcome(line); ok {
 			out = append(out, e)
 		}
 	}
 	return out
+}
+
+func scanOutcome(line []byte) (event, bool) {
+	if len(line) < 2 || line[0] != '{' || line[len(line)-1] != '}' {
+		return event{}, false
+	}
+	action, ok := stringAfter(line, `"Action":"`)
+	if !ok {
+		return event{}, false
+	}
+	test, ok := stringAfter(line, `"Test":"`)
+	if !ok || test == "" {
+		return event{}, false
+	}
+	e := event{Action: action, Test: test}
+	if i := bytes.Index(line, []byte(`"Elapsed":`)); i >= 0 {
+		rest := line[i+len(`"Elapsed":`):]
+		n := bytes.IndexAny(rest, ",}")
+		if n < 0 {
+			return event{}, false
+		}
+		v, err := strconv.ParseFloat(string(rest[:n]), 64)
+		if err != nil {
+			return event{}, false
+		}
+		e.Elapsed = v
+	}
+	return e, true
+}
+
+func stringAfter(line []byte, key string) (string, bool) {
+	i := bytes.Index(line, []byte(key))
+	if i < 0 {
+		return "", false
+	}
+	rest := line[i+len(key):]
+	for j := 0; j < len(rest); j++ {
+		switch rest[j] {
+		case '"':
+			return string(rest[:j]), true
+		case '\\':
+			var s string
+			end := j
+			for end < len(rest) && rest[end] != '"' {
+				if rest[end] == '\\' {
+					end++
+				}
+				end++
+			}
+			if end >= len(rest) || json.Unmarshal(append(append([]byte{'"'}, rest[:end]...), '"'), &s) != nil {
+				return "", false
+			}
+			return s, true
+		}
+	}
+	return "", false
 }
 
 func recordTests(book *cost.Book, tr *trace.Trace, pkg string, evs []event) {

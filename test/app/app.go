@@ -490,14 +490,6 @@ func memAvailableKiB() int64 {
 	return 0
 }
 
-func repoRoot(ctx context.Context, dir string) string {
-	top, err := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--show-toplevel").Output()
-	if err != nil {
-		return resolveLinks(dir)
-	}
-	return resolveLinks(strings.TrimSpace(string(top)))
-}
-
 func defaultCache() string {
 	if v := os.Getenv("VXTEST_CACHE"); v != "" {
 		return v

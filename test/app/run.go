@@ -545,13 +545,19 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		tr.Add(trace.Test, p.ImportPath, elapsed, cpuSeconds(cmd.ProcessState), false)
 		tr.Span(trace.Test, p.ImportPath, start, start.Add(time.Duration(elapsed*float64(time.Second))))
 	}
+	logRead := make(chan logResult, 1)
+	go func() {
+		ins, logged := readLog(store, logf, p)
+		logRead <- logResult{ins, logged}
+	}()
 	recordTests(book, tr, p.ImportPath, testOutcomes(out.Bytes()))
 	stream := out.Bytes()
 	if runErr != nil {
 		stream = dropPass(stream)
 	}
 	output := append(stream, finishJSON(stream, p.ImportPath, runErr != nil, elapsed)...)
-	ins, logged := readLog(store, logf, p)
+	read := <-logRead
+	ins, logged := read.inputs, read.ok
 	if sourced && logged {
 		if err := store.Record(rec, ins); err != nil {
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
@@ -676,6 +682,11 @@ func (t *tail) norun() string {
 		return " [no tests to run]"
 	}
 	return ""
+}
+
+type logResult struct {
+	inputs []resultcache.Input
+	ok     bool
 }
 
 func readLog(store resultcache.Results, logf string, p *load.Package) ([]resultcache.Input, bool) {
