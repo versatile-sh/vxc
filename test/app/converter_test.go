@@ -60,3 +60,25 @@ func TestThePortedToolchainConvertsInProcessWithoutTheGoTool(t *testing.T) {
 		}
 	}
 }
+
+func TestTheGoToolIsResolvedOnTheFirstPackageAndOnlyOnce(t *testing.T) {
+	calls := fakeToolchain(t)
+	conv := pickConverter(t.Context(), "", map[string]string{"GOVERSION": "go1.26.4"})
+	if log, _ := os.ReadFile(calls); len(log) != 0 {
+		t.Fatalf("choosing the converter must not run the go tool, it ran:\n%s", log)
+	}
+	for _, pkg := range []string{"example.com/a", "example.com/b", "example.com/c"} {
+		var out bytes.Buffer
+		_, finish, err := conv(pkg, &out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := finish(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	log, _ := os.ReadFile(calls)
+	if n := strings.Count(string(log), "go tool -n test2json"); n != 1 {
+		t.Fatalf("the go tool must be asked for the test2json path once for three packages, asked %d times:\n%s", n, log)
+	}
+}
