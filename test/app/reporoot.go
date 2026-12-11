@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -41,6 +42,9 @@ func walkRoot(dir string) (string, bool) {
 		if filepath.Base(cur) == ".git" {
 			return "", false
 		}
+		if isGitDir(cur) {
+			return "", false
+		}
 		switch settled, found := gitEntry(filepath.Join(cur, ".git")); {
 		case found && settled:
 			return cur, true
@@ -63,16 +67,84 @@ func gitEntry(path string) (settled, found bool) {
 	if err != nil {
 		return false, false
 	}
+	if !ownedByCaller(fi) {
+		return false, true
+	}
 	if fi.IsDir() {
-		if _, err := os.Stat(filepath.Join(path, "HEAD")); err != nil {
-			return false, true
-		}
-		cfg, err := os.ReadFile(filepath.Clean(filepath.Join(path, "config")))
-		return err == nil && !strings.Contains(string(cfg), "worktree"), true
+		return gitDirSettles(path), true
 	}
 	if !fi.Mode().IsRegular() || fi.Size() > 4096 {
 		return false, true
 	}
 	b, err := os.ReadFile(filepath.Clean(path))
-	return err == nil && strings.HasPrefix(string(b), "gitdir: "), true
+	if err != nil {
+		return false, true
+	}
+	target, ok := strings.CutPrefix(strings.TrimSpace(string(b)), "gitdir: ")
+	if !ok {
+		return false, true
+	}
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(filepath.Dir(path), target)
+	}
+	return gitDirSettles(target), true
+}
+
+func isGitDir(dir string) bool {
+	if _, err := os.Stat(filepath.Join(dir, "HEAD")); err != nil {
+		return false
+	}
+	for _, n := range []string{"objects", "refs"} {
+		if fi, err := os.Stat(filepath.Join(dir, n)); err != nil || !fi.IsDir() {
+			return false
+		}
+	}
+	return true
+}
+
+func gitDirSettles(dir string) bool {
+	common := commonDir(dir)
+	if !fileExists(filepath.Join(dir, "HEAD")) || !isGitDir(common) {
+		return false
+	}
+	for _, d := range []string{dir, common} {
+		cfg, err := os.ReadFile(filepath.Clean(filepath.Join(d, "config")))
+		if err == nil && !configSettles(string(cfg)) {
+			return false
+		}
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return false
+		}
+	}
+	return true
+}
+
+func commonDir(dir string) string {
+	b, err := os.ReadFile(filepath.Clean(filepath.Join(dir, "commondir")))
+	if err != nil {
+		return dir
+	}
+	c := strings.TrimSpace(string(b))
+	if !filepath.IsAbs(c) {
+		c = filepath.Join(dir, c)
+	}
+	return c
+}
+
+func configSettles(cfg string) bool {
+	for line := range strings.SplitSeq(strings.ToLower(cfg), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[include") {
+			return false
+		}
+		key, val, _ := strings.Cut(line, "=")
+		key, val = strings.TrimSpace(key), strings.TrimSpace(val)
+		switch {
+		case key == "worktree":
+			return false
+		case key == "bare" && val != "false" && val != "no" && val != "off" && val != "0":
+			return false
+		}
+	}
+	return true
 }
