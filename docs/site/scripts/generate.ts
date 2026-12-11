@@ -199,10 +199,19 @@ page(
   "docs/rules/authoring.md",
 );
 
+function contributingBody(): string {
+  const parts = sections(neutralNames(stripTitle(read("CONTRIBUTING.md"))), 2);
+  const keep = ["Build, test and lint", "Code style", "Commits", "Pull requests", "Changelog fragments", "Licences", "Security"];
+  return [
+    "Set up the toolchain first: [Development](/docs/contribute/development). Every change passes `mise run check`. By taking part you agree to the [Code of Conduct](https://github.com/versatile-sh/vxc/blob/main/CODE_OF_CONDUCT.md).",
+    ...keep.map((name) => parts.get(name) ?? fail(`CONTRIBUTING.md has no section "${name}"`)),
+  ].join("\n\n");
+}
+
 page(
   "contribute/index",
-  { title: "Contributing", description: "The toolchain, the check every change passes, the code rules and how a pull request is merged." },
-  fromRepo("CONTRIBUTING.md", neutralNames(stripTitle(read("CONTRIBUTING.md")))),
+  { title: "Contributing", description: "The check every change passes, the code rules, the commit style and how a pull request is merged." },
+  fromRepo("CONTRIBUTING.md", contributingBody()),
   "CONTRIBUTING.md",
 );
 
