@@ -20,7 +20,7 @@ vxtest --remote https://cache.example.com/vxtest
 vxtest --remote s3://bucket/prefix
 ```
 
-`--remote URL` (or `VXTEST_REMOTE`) shares build outputs and test results between machines, through `GOCACHEPROG` set to `vxtest cacheprog`. The remote is an `http(s)` server such as `vxlint cache-server -dir`, or an S3 bucket (`AWS_*` variables). An unreachable remote costs one failure per run, never the run. `vxtest cacheprog [-dir d] [-remote url]` also works as `GOCACHEPROG` for plain `go`.
+`--remote URL` (or `VXTEST_REMOTE`) shares build outputs and test results between machines, through `GOCACHEPROG` set to `vxtest cacheprog`. The remote is an `http(s)` server such as `vxlint cache-server -dir`, or an S3 bucket (`AWS_*` variables). The test binaries get the same `GOCACHEPROG`, so a `go build` that a test starts reuses the shared outputs. `VXC_CACHE_TOKEN` is sent as a bearer token, and `VXC_CACHE_READONLY=1` makes a client read the remote and never write it. An unreachable remote costs one failure per run, never the run. `vxtest cacheprog [-dir d] [-remote url]` also works as `GOCACHEPROG` for plain `go`.
 
 ## Cost book
 
