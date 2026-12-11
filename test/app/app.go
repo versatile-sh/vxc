@@ -443,9 +443,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 		return loaded{}, fmt.Errorf("%w: %w", errGoEnv, err)
 	}
 	cfg.Tests = true
-	if root := o.cacheRoot(); root != "" {
-		cfg.CacheDir = filepath.Join(root, "load")
-	}
+	cfg.CacheDir = loadCacheDir(env, o.cacheRoot())
 	if g := parseGoFlags(append(strings.Fields(env["GOFLAGS"]), o.goFlags...)); g.hasTags || g.race {
 		if g.hasTags {
 			cfg.Tags = g.tags
@@ -465,6 +463,16 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 		}
 	}
 	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes()}, nil
+}
+
+func loadCacheDir(env map[string]string, resultRoot string) string {
+	if gc := env["GOCACHE"]; gc != "" && gc != "off" {
+		return filepath.Join(gc, "vxtest-load")
+	}
+	if resultRoot != "" {
+		return filepath.Join(resultRoot, "load")
+	}
+	return ""
 }
 
 func memAvailableKiB() int64 {

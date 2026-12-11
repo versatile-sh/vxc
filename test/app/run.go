@@ -540,7 +540,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		tr.Add(trace.Test, p.ImportPath, elapsed, cpuSeconds(cmd.ProcessState), false)
 		tr.Span(trace.Test, p.ImportPath, start, start.Add(time.Duration(elapsed*float64(time.Second))))
 	}
-	recordTests(book, tr, p.ImportPath, events(out.Bytes()))
+	recordTests(book, tr, p.ImportPath, testOutcomes(out.Bytes()))
 	stream := out.Bytes()
 	if runErr != nil {
 		stream = dropPass(stream)

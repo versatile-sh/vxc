@@ -63,7 +63,20 @@ func newAnchors(pkgs []*load.Package) anchors {
 }
 
 func (a anchors) file(pkg, path string) {
-	af, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+	src, err := os.ReadFile(path)
+	if err != nil {
+		a[pkg+".init"], a[pkg+".glob."] = true, true
+		return
+	}
+	head, err := parser.ParseFile(token.NewFileSet(), path, src, parser.ImportsOnly)
+	if err != nil {
+		a[pkg+".init"], a[pkg+".glob."] = true, true
+		return
+	}
+	if !slices.ContainsFunc(head.Imports, func(im *ast.ImportSpec) bool { return creators[strings.Trim(im.Path.Value, `"`)] != nil }) {
+		return
+	}
+	af, err := parser.ParseFile(token.NewFileSet(), path, src, parser.SkipObjectResolution)
 	if err != nil {
 		a[pkg+".init"], a[pkg+".glob."] = true, true
 		return
