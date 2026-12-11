@@ -834,16 +834,15 @@ func runBare(ctx context.Context, dir string, o options, rf goFlags, pkgs []*loa
 	for _, i := range bare {
 		p := pkgs[i]
 		owner := brokenDependency(p, broken)
-		switch {
-		case owner == nil:
+		if owner == nil {
 			pr.done(i, noTestFiles(p.ImportPath, rf.json))
-		default:
-			text := ""
-			if !shown[owner.ImportPath] {
-				shown[owner.ImportPath], text = true, broken[owner.ImportPath]
-			}
-			pr.done(i, failedOutcome(p.ImportPath, owner.ImportPath, text, "build failed"))
+			continue
 		}
+		text := ""
+		if !shown[owner.ImportPath] {
+			shown[owner.ImportPath], text = true, broken[owner.ImportPath]
+		}
+		pr.done(i, failedOutcome(p.ImportPath, owner.ImportPath, text, "build failed"))
 	}
 	return err != nil && len(broken) == 0
 }
