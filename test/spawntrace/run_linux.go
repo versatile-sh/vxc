@@ -33,6 +33,7 @@ const (
 	drainTick  = time.Millisecond
 	handshake  = 10 * time.Second
 	execTries  = 5000
+	procTries  = 3
 	cldExited  = 1
 	cldKilled  = 2
 	cldDumped  = 3
@@ -59,6 +60,8 @@ type result struct {
 	reads    []Read
 	complete bool
 }
+
+var startTracer = func(f func()) { go f() }
 
 var (
 	armed    atomic.Bool
@@ -130,7 +133,8 @@ func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, er
 	done := make(chan result, 1)
 	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
-	go trace(pid, int(binary.LittleEndian.Uint32(tidb[:])), roots, attached, rootGone, done)
+	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
+	startTracer(func() { trace(pid, tracerTid, roots, attached, rootGone, done) })
 	if err := <-attached; err != nil {
 		<-done
 		return abort()
@@ -243,6 +247,7 @@ type tracer struct {
 	page     uintptr
 	live     map[int]struct{}
 	root     int
+	self     int
 }
 
 func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
@@ -255,7 +260,7 @@ func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- 
 		return
 	}
 	attached <- nil
-	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid}
+	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid()}
 	t.serve(pid, tid)
 	delete(t.live, pid)
 	delete(t.live, tid)
@@ -281,6 +286,12 @@ func (t *tracer) serve(pid, tid int) {
 		if exited && (p == pid || p == tid) {
 			return
 		}
+		if !t.owns(p) {
+			if t.poll(pid, tid) {
+				return
+			}
+			continue
+		}
 		var ws unix.WaitStatus
 		if _, err := unix.Wait4(p, &ws, unix.WALL, nil); err != nil {
 			if err != unix.EINTR {
@@ -293,12 +304,71 @@ func (t *tracer) serve(pid, tid int) {
 	}
 }
 
+func tracerOf(p int) (int, bool) {
+	for range procTries {
+		b, err := os.ReadFile("/proc/" + strconv.Itoa(p) + "/status")
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, unix.ESRCH) {
+			return 0, false
+		}
+		if err != nil {
+			time.Sleep(drainTick)
+			continue
+		}
+		_, rest, ok := strings.Cut(string(b), "\nTracerPid:")
+		if !ok {
+			return 0, false
+		}
+		line, _, _ := strings.Cut(rest, "\n")
+		n, err := strconv.Atoi(strings.TrimSpace(line))
+		return n, err == nil
+	}
+	return 0, false
+}
+
+func (t *tracer) owns(p int) bool {
+	if _, ok := t.live[p]; ok {
+		return true
+	}
+	n, ok := tracerOf(p)
+	return ok && n == t.self
+}
+
+func (t *tracer) prune() {
+	for p := range t.live {
+		if n, ok := tracerOf(p); !ok || n != t.self {
+			delete(t.live, p)
+		}
+	}
+}
+
+func (t *tracer) poll(pid, tid int) bool {
+	watched := slices.Collect(maps.Keys(t.live))
+	for _, p := range append(watched, pid, tid) {
+		got, code, err := peekPID(p)
+		if err != nil || got == 0 {
+			continue
+		}
+		if code == cldExited || code == cldKilled || code == cldDumped {
+			if p == pid || p == tid {
+				return true
+			}
+		}
+		var ws unix.WaitStatus
+		if _, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); err == nil {
+			t.handle(p, ws)
+		}
+	}
+	time.Sleep(drainTick)
+	return false
+}
+
 func (t *tracer) fail(pid int) {
 	t.complete = false
 	_ = unix.Kill(pid, unix.SIGKILL)
 }
 
 func (t *tracer) drain() {
+	t.prune()
 	for range grace / drainTick {
 		if len(t.live) == 0 {
 			return
@@ -318,6 +388,7 @@ func (t *tracer) drain() {
 }
 
 func (t *tracer) reap() {
+	t.prune()
 	for p := range t.live {
 		_ = unix.Kill(p, unix.SIGKILL)
 		var ws unix.WaitStatus
@@ -333,6 +404,15 @@ func (t *tracer) reap() {
 func peek() (pid int, code int32, err error) {
 	var si [128]byte
 	_, _, e := unix.Syscall6(unix.SYS_WAITID, unix.P_ALL, 0, uintptr(unsafe.Pointer(&si[0])), unix.WEXITED|unix.WSTOPPED|unix.WNOWAIT|unix.WALL|unix.WNOTHREAD, 0, 0)
+	if e != 0 {
+		return 0, 0, e
+	}
+	return int(int32(binary.LittleEndian.Uint32(si[16:]))), int32(binary.LittleEndian.Uint32(si[8:])), nil
+}
+
+func peekPID(p int) (pid int, code int32, err error) {
+	var si [128]byte
+	_, _, e := unix.Syscall6(unix.SYS_WAITID, unix.P_PID, uintptr(p), uintptr(unsafe.Pointer(&si[0])), unix.WEXITED|unix.WSTOPPED|unix.WNOWAIT|unix.WNOHANG|unix.WALL, 0, 0)
 	if e != 0 {
 		return 0, 0, e
 	}
