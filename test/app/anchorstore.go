@@ -1,38 +1,47 @@
 package app
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
-	"maps"
+	"io"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
-const anchorStoreKeep = 4
-
-var anchorParses atomic.Int64
+const (
+	anchorStoreDir  = "vxtest-anchors"
+	anchorTrimMark  = "trim"
+	anchorTrimEvery = 24 * time.Hour
+	anchorMaxAge    = 30 * 24 * time.Hour
+	anchorTouchAge  = 24 * time.Hour
+	anchorTmpAge    = time.Hour
+	anchorMaxBytes  = 8 << 20
+	anchorTmpPrefix = ".tmp-"
+)
 
 type anchorStore struct {
-	path    string
-	once    sync.Once
-	mu      sync.Mutex
-	disk    map[string][]string
-	added   map[string][]string
-	changed bool
+	dir   string
+	id    string
+	once  sync.Once
+	root  *os.Root
+	mu    sync.Mutex
+	added map[string][]string
 }
 
 func openAnchorStore(dir, id string) *anchorStore {
 	if dir == "" || id == "" {
 		return nil
 	}
-	return &anchorStore{path: filepath.Join(dir, "anchors-"+id+".json"), added: map[string][]string{}}
+	return &anchorStore{dir: filepath.Join(dir, anchorStoreDir), id: id, added: map[string][]string{}}
 }
 
 func buildID() string {
@@ -56,26 +65,51 @@ func buildID() string {
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }
 
-func anchorKey(pkg string, src []byte) string {
+func (s *anchorStore) key(pkg string, src []byte) string {
 	h := sha256.New()
-	h.Write([]byte(pkg + "\x00"))
+	h.Write([]byte(s.id + "\x00" + pkg + "\x00"))
 	h.Write(src)
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+func entryName(key string) string {
+	return path.Join(key[:2], key)
+}
+
+func (s *anchorStore) open() *os.Root {
+	s.once.Do(func() {
+		if r, err := os.OpenRoot(s.dir); err == nil {
+			s.root = r
+		}
+	})
+	return s.root
 }
 
 func (s *anchorStore) get(key string) ([]string, bool) {
 	if s == nil {
 		return nil, false
 	}
-	s.once.Do(func() {
-		if b, err := os.ReadFile(filepath.Clean(s.path)); err == nil {
-			_ = json.Unmarshal(b, &s.disk)
-		}
-	})
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	v, ok := s.disk[key]
-	return v, ok
+	root := s.open()
+	if root == nil {
+		return nil, false
+	}
+	f, err := root.Open(entryName(key))
+	if err != nil {
+		return nil, false
+	}
+	defer f.Close()
+	raw, err := io.ReadAll(f)
+	if err != nil {
+		return nil, false
+	}
+	if info, err := f.Stat(); err == nil && time.Since(info.ModTime()) > anchorTouchAge {
+		now := time.Now()
+		_ = root.Chtimes(entryName(key), now, now)
+	}
+	if len(raw) == 0 {
+		return nil, true
+	}
+	return strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n"), true
 }
 
 func (s *anchorStore) put(key string, names []string) {
@@ -84,7 +118,6 @@ func (s *anchorStore) put(key string, names []string) {
 	}
 	s.mu.Lock()
 	s.added[key] = names
-	s.changed = true
 	s.mu.Unlock()
 }
 
@@ -93,56 +126,94 @@ func (s *anchorStore) flush() {
 		return
 	}
 	s.mu.Lock()
-	changed, added := s.changed, maps.Clone(s.added)
+	added := s.added
+	s.added = map[string][]string{}
 	s.mu.Unlock()
-	if !changed || os.MkdirAll(filepath.Dir(s.path), 0o750) != nil {
-		return
+	root := s.open()
+	if root == nil && len(added) > 0 && os.MkdirAll(s.dir, 0o750) == nil {
+		root, _ = os.OpenRoot(s.dir)
 	}
-	merged := map[string][]string{}
-	if b, err := os.ReadFile(filepath.Clean(s.path)); err == nil {
-		_ = json.Unmarshal(b, &merged)
-	}
-	for k, v := range added {
-		merged[k] = v
-	}
-	raw, err := json.Marshal(merged)
-	if err != nil {
-		return
-	}
-	dir := filepath.Dir(s.path)
-	root, err := os.OpenRoot(dir)
-	if err != nil {
+	if root == nil {
 		return
 	}
 	defer root.Close()
-	tmpName := ".tmp-anchors-" + strconv.Itoa(os.Getpid()) + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-	tmp, err := root.OpenFile(tmpName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	for key, names := range added {
+		writeAnchorEntry(root, key, names)
+	}
+	trimAnchors(root, time.Now())
+}
+
+func writeAnchorEntry(root *os.Root, key string, names []string) {
+	shard := key[:2]
+	if root.MkdirAll(shard, 0o750) != nil {
+		return
+	}
+	tmp := path.Join(shard, anchorTmpPrefix+strconv.Itoa(os.Getpid())+"-"+strconv.FormatInt(time.Now().UnixNano(), 36))
+	f, err := root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return
 	}
-	_, werr := tmp.Write(raw)
-	if cerr := tmp.Close(); werr != nil || cerr != nil || root.Rename(tmpName, filepath.Base(s.path)) != nil {
-		_ = root.Remove(tmpName)
-		return
+	body := ""
+	if len(names) > 0 {
+		body = strings.Join(names, "\n") + "\n"
 	}
-	trimAnchorStores(root, dir, filepath.Base(s.path))
+	_, werr := f.WriteString(body)
+	if cerr := f.Close(); werr != nil || cerr != nil || root.Rename(tmp, entryName(key)) != nil {
+		_ = root.Remove(tmp)
+	}
 }
 
-func trimAnchorStores(root *os.Root, dir, keep string) {
-	files, _ := filepath.Glob(filepath.Join(dir, "anchors-*.json"))
-	if len(files) <= anchorStoreKeep {
+func trimAnchors(root *os.Root, now time.Time) {
+	trimAnchorsWith(root, now, anchorMaxBytes)
+}
+
+func trimAnchorsWith(root *os.Root, now time.Time, maxBytes int64) {
+	if info, err := root.Stat(anchorTrimMark); err == nil && now.Sub(info.ModTime()) < anchorTrimEvery {
 		return
 	}
-	mod := func(p string) int64 {
-		if i, err := root.Stat(filepath.Base(p)); err == nil {
-			return i.ModTime().UnixNano()
-		}
-		return 0
+	if root.WriteFile(anchorTrimMark, nil, 0o600) != nil {
+		return
 	}
-	slices.SortFunc(files, func(a, b string) int { return int(mod(a) - mod(b)) })
-	for _, f := range files[:len(files)-anchorStoreKeep] {
-		if filepath.Base(f) != keep {
-			_ = root.Remove(filepath.Base(f))
+	_ = root.Chtimes(anchorTrimMark, now, now)
+	type entry struct {
+		name string
+		size int64
+		mod  time.Time
+	}
+	var live []entry
+	var total int64
+	_ = fs.WalkDir(root.FS(), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || p == anchorTrimMark {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			return nil
+		}
+		age := now.Sub(info.ModTime())
+		switch {
+		case strings.HasPrefix(d.Name(), anchorTmpPrefix):
+			if age > anchorTmpAge {
+				_ = root.Remove(p)
+			}
+		case age > anchorMaxAge:
+			_ = root.Remove(p)
+		default:
+			live = append(live, entry{p, info.Size(), info.ModTime()})
+			total += info.Size()
+		}
+		return nil
+	})
+	if total <= maxBytes {
+		return
+	}
+	slices.SortFunc(live, func(a, b entry) int { return cmp.Compare(a.mod.UnixNano(), b.mod.UnixNano()) })
+	for _, e := range live {
+		if total <= maxBytes {
+			return
+		}
+		if root.Remove(e.name) == nil {
+			total -= e.size
 		}
 	}
 }
@@ -157,7 +228,7 @@ func (a anchors) cachedFile(store *anchorStore, pkg, path string) {
 		a[pkg+".init"], a[pkg+".glob."] = true, true
 		return
 	}
-	key := anchorKey(pkg, src)
+	key := store.key(pkg, src)
 	if names, ok := store.get(key); ok {
 		for _, n := range names {
 			a[n] = true

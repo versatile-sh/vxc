@@ -1,10 +1,13 @@
 package app
 
 import (
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 )
@@ -27,45 +30,167 @@ func anchorFixture(t *testing.T) (pkgs []*load.Package, dir string) {
 	return []*load.Package{{ImportPath: "example.com/p", Dir: dir, GoFiles: names, Imports: []string{"os/exec"}}}, dir
 }
 
-func parsesOf(t *testing.T, pkgs []*load.Package, store *anchorStore) (anchors, int64) {
+func entryFiles(t *testing.T, cache string) []string {
 	t.Helper()
-	before := anchorParses.Load()
-	a := newAnchors(pkgs, store)
-	return a, anchorParses.Load() - before
+	var out []string
+	_ = filepath.WalkDir(filepath.Join(cache, anchorStoreDir), func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && d.Name() != anchorTrimMark && !strings.HasPrefix(d.Name(), anchorTmpPrefix) {
+			out = append(out, p)
+		}
+		return nil
+	})
+	return out
 }
 
 func TestAnchorsOfUnchangedFilesAreNotParsedAgain(t *testing.T) {
 	pkgs, dir := anchorFixture(t)
 	cache := t.TempDir()
-	cold, n := parsesOf(t, pkgs, openAnchorStore(cache, "build-1"))
-	if n != 3 {
-		t.Fatalf("a cold run parsed %d files, want 3", n)
-	}
+	cold := newAnchors(pkgs, openAnchorStore(cache, "build-1"))
 	if !cold["example.com/p.Run"] || !cold["example.com/p.init"] {
 		t.Fatalf("cold anchors %v lack the process maker and the conservative mark of the unparsable file", cold)
 	}
-	warm, n := parsesOf(t, pkgs, openAnchorStore(cache, "build-1"))
-	if n != 0 {
-		t.Errorf("a second run parsed %d unchanged files, want 0", n)
+	files := entryFiles(t, cache)
+	if len(files) != 3 {
+		t.Fatalf("a cold run stored %d entries, want 3", len(files))
 	}
-	if !maps.Equal(cold, warm) {
-		t.Errorf("anchors changed with the cache: cold %v, warm %v", cold, warm)
+	for _, f := range files {
+		if err := os.WriteFile(f, []byte("example.com/p.Cached\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	warm := newAnchors(pkgs, openAnchorStore(cache, "build-1"))
+	if !warm["example.com/p.Cached"] || warm["example.com/p.Run"] {
+		t.Errorf("a second run did not take the stored entries as they are: %v", warm)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "b.go"), []byte("package p\n\nfunc Quiet() int { return 2 }\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, n := parsesOf(t, pkgs, openAnchorStore(cache, "build-1")); n != 1 {
-		t.Errorf("one changed file made %d parses, want 1", n)
+	changed := newAnchors(pkgs, openAnchorStore(cache, "build-1"))
+	if !changed["example.com/p.Cached"] {
+		t.Errorf("unchanged files were parsed again: %v", changed)
 	}
-	if _, n := parsesOf(t, pkgs, openAnchorStore(cache, "build-2")); n != 3 {
-		t.Errorf("another vxtest build parsed %d files, want all 3", n)
+	if n := len(entryFiles(t, cache)); n != 4 {
+		t.Errorf("one changed file left %d entries, want 4", n)
+	}
+	newAnchors(pkgs, openAnchorStore(cache, "build-2"))
+	if n := len(entryFiles(t, cache)); n != 7 {
+		t.Errorf("another vxtest build left %d entries, want 7", n)
+	}
+}
+
+func TestAnchorsOfUnchangedFilesKeepTheirResult(t *testing.T) {
+	pkgs, _ := anchorFixture(t)
+	cache := t.TempDir()
+	cold := newAnchors(pkgs, openAnchorStore(cache, "build-1"))
+	warm := newAnchors(pkgs, openAnchorStore(cache, "build-1"))
+	if !maps.Equal(cold, warm) {
+		t.Errorf("anchors changed with the cache: cold %v, warm %v", cold, warm)
 	}
 }
 
 func TestAnchorsWorkWithoutAStore(t *testing.T) {
 	pkgs, _ := anchorFixture(t)
-	a, n := parsesOf(t, pkgs, nil)
-	if n != 3 || !a["example.com/p.Run"] {
-		t.Fatalf("parses %d anchors %v", n, a)
+	if a := newAnchors(pkgs, nil); !a["example.com/p.Run"] {
+		t.Fatalf("anchors %v", a)
+	}
+}
+
+func TestAnchorStoreTrimsOldEntriesTemporaryFilesAndOverflow(t *testing.T) {
+	cache := t.TempDir()
+	store := openAnchorStore(cache, "build-1")
+	keys := map[string]time.Duration{
+		store.key("p", []byte("old")):   40 * 24 * time.Hour,
+		store.key("p", []byte("fresh")): time.Hour,
+	}
+	for k := range keys {
+		store.put(k, []string{"p.X"})
+	}
+	store.flush()
+	root := filepath.Join(cache, anchorStoreDir)
+	for k, age := range keys {
+		at := time.Now().Add(-age)
+		if err := os.Chtimes(filepath.Join(root, entryName(k)), at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stale := filepath.Join(root, "ab", anchorTmpPrefix+"crashed")
+	if err := os.MkdirAll(filepath.Dir(stale), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(stale, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-3 * time.Hour)
+	_ = os.Chtimes(stale, old, old)
+	mark := filepath.Join(root, anchorTrimMark)
+	if err := os.Chtimes(mark, old, old); err != nil {
+		t.Fatal(err)
+	}
+	openAnchorStore(cache, "build-1").flush()
+	if _, err := os.Stat(stale); err == nil {
+		t.Error("the temporary file of a crashed writer was kept")
+	}
+	var left []string
+	for k := range keys {
+		if _, err := os.Stat(filepath.Join(root, entryName(k))); err == nil {
+			left = append(left, k)
+		}
+	}
+	if len(left) != 1 || left[0] != store.key("p", []byte("fresh")) {
+		t.Errorf("trim kept %v, want only the fresh entry", left)
+	}
+}
+
+func TestAnchorStoreTrimsOnlyOncePerDay(t *testing.T) {
+	cache := t.TempDir()
+	store := openAnchorStore(cache, "build-1")
+	k := store.key("p", []byte("old"))
+	store.put(k, []string{"p.X"})
+	store.flush()
+	root := filepath.Join(cache, anchorStoreDir)
+	at := time.Now().Add(-40 * 24 * time.Hour)
+	if err := os.Chtimes(filepath.Join(root, entryName(k)), at, at); err != nil {
+		t.Fatal(err)
+	}
+	openAnchorStore(cache, "build-1").flush()
+	if _, err := os.Stat(filepath.Join(root, entryName(k))); err != nil {
+		t.Errorf("a second trim within the day removed an entry: %v", err)
+	}
+}
+
+func TestAnchorStoreCapsItsTotalSize(t *testing.T) {
+	cache := t.TempDir()
+	store := openAnchorStore(cache, "build-1")
+	big := strings.Repeat("p.Name\n", 1<<10)
+	var keys []string
+	for i := range 3 {
+		k := store.key("p", []byte{byte(i)})
+		keys = append(keys, k)
+		store.put(k, strings.Split(strings.TrimSuffix(big, "\n"), "\n"))
+	}
+	store.flush()
+	root := filepath.Join(cache, anchorStoreDir)
+	for i, k := range keys {
+		at := time.Now().Add(-time.Duration(3-i) * time.Hour)
+		_ = os.Chtimes(filepath.Join(root, entryName(k)), at, at)
+	}
+	now := time.Now().Add(anchorTrimEvery + time.Minute)
+	opened, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.Close()
+	trimAnchorsWith(opened, now, 2*int64(len(big)))
+	var left int
+	for _, k := range keys {
+		if _, err := os.Stat(filepath.Join(root, entryName(k))); err == nil {
+			left++
+		}
+	}
+	if left != 2 {
+		t.Errorf("%d entries left under a cap of two, want 2", left)
+	}
+	if _, err := os.Stat(filepath.Join(root, entryName(keys[0]))); err == nil {
+		t.Error("the oldest entry survived the cap")
 	}
 }

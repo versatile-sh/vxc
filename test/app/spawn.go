@@ -73,7 +73,6 @@ func (a anchors) file(pkg, path string) {
 }
 
 func (a anchors) parse(pkg, path string, src []byte) {
-	anchorParses.Add(1)
 	af, err := parser.ParseFile(token.NewFileSet(), path, src, parser.SkipObjectResolution)
 	if err != nil {
 		a[pkg+".init"], a[pkg+".glob."] = true, true
