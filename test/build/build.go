@@ -222,7 +222,7 @@ func list(ctx context.Context, dir string, env []string, args []string) ([]liste
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("%w: go list: %v: %s", ErrUnsupported, err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("%w: go list: %w: %s", ErrUnsupported, err, strings.TrimSpace(stderr.String()))
 	}
 	var all []listed
 	dec := json.NewDecoder(bytes.NewReader(out))

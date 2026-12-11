@@ -36,7 +36,7 @@ func TestANativeBuildRunsLikeGoTestWithoutGoTestC(t *testing.T) {
 		cmd.Dir = dir
 		want, _ := cmd.Output()
 		tf := filepath.Join(t.TempDir(), "trace.json")
-		code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-trace", tf, "./a", "./r", "--"}, flags)...)
+		code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "-trace", tf, "./a", "./r", "--"}, flags)...)
 		w, g := goTestTimes.ReplaceAllString(string(want), "T"), goTestTimes.ReplaceAllString(got, "T")
 		if slices.Contains(flags, "-json") {
 			w, g = strings.Join(normalizeJSON(string(want)), "\n"), strings.Join(normalizeJSON(got), "\n")
