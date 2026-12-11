@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -18,14 +19,17 @@ import (
 )
 
 const (
-	anchorStoreDir  = "vxtest-anchors"
-	anchorTrimMark  = "trim"
-	anchorTrimEvery = 24 * time.Hour
-	anchorMaxAge    = 30 * 24 * time.Hour
-	anchorTouchAge  = 24 * time.Hour
-	anchorTmpAge    = time.Hour
-	anchorMaxBytes  = 8 << 20
-	anchorTmpPrefix = ".tmp-"
+	anchorStoreDir   = "vxtest-anchors"
+	anchorTrimMark   = "trim"
+	anchorTrimEvery  = 24 * time.Hour
+	anchorMaxAge     = 30 * 24 * time.Hour
+	anchorTouchAge   = 24 * time.Hour
+	anchorTmpAge     = time.Hour
+	anchorMaxBytes   = 64 << 20
+	anchorMaxEntries = 32768
+	anchorBlock      = 4096
+	anchorMagic      = "vxanchors1\n"
+	anchorTmpPrefix  = ".tmp-"
 )
 
 type anchorStore struct {
@@ -102,14 +106,52 @@ func (s *anchorStore) get(key string) ([]string, bool) {
 	if err != nil {
 		return nil, false
 	}
+	names, ok := decodeAnchorEntry(raw)
+	if !ok {
+		return nil, false
+	}
 	if info, err := f.Stat(); err == nil && time.Since(info.ModTime()) > anchorTouchAge {
 		now := time.Now()
 		_ = root.Chtimes(entryName(key), now, now)
 	}
-	if len(raw) == 0 {
+	return names, true
+}
+
+func anchorSum(body string) string {
+	sum := sha256.Sum256([]byte(body))
+	return hex.EncodeToString(sum[:8])
+}
+
+func encodeAnchorEntry(names []string) string {
+	body := ""
+	if len(names) > 0 {
+		body = strings.Join(names, "\n") + "\n"
+	}
+	return anchorMagic + body + "end " + strconv.Itoa(len(body)) + " " + anchorSum(body) + "\n"
+}
+
+func decodeAnchorEntry(raw []byte) ([]string, bool) {
+	rest, ok := strings.CutPrefix(string(raw), anchorMagic)
+	if !ok {
+		return nil, false
+	}
+	rest, ok = strings.CutSuffix(rest, "\n")
+	if !ok {
+		return nil, false
+	}
+	body, trailer := "", rest
+	if i := strings.LastIndex(rest, "\n"); i >= 0 {
+		body, trailer = rest[:i+1], rest[i+1:]
+	}
+	var n int
+	var sum string
+	if _, err := fmt.Sscanf(trailer, "end %d %s", &n, &sum); err != nil || n != len(body) || sum != anchorSum(body) {
+		return nil, false
+	}
+	if body == "" {
 		return nil, true
 	}
-	return strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n"), true
+	return strings.Split(strings.TrimSuffix(body, "\n"), "\n"), true
 }
 
 func (s *anchorStore) put(key string, names []string) {
@@ -153,11 +195,7 @@ func writeAnchorEntry(root *os.Root, key string, names []string) {
 	if err != nil {
 		return
 	}
-	body := ""
-	if len(names) > 0 {
-		body = strings.Join(names, "\n") + "\n"
-	}
-	_, werr := f.WriteString(body)
+	_, werr := f.WriteString(encodeAnchorEntry(names))
 	if cerr := f.Close(); werr != nil || cerr != nil || root.Rename(tmp, entryName(key)) != nil {
 		_ = root.Remove(tmp)
 	}
@@ -187,10 +225,10 @@ func anchorEntries(root *os.Root) []anchorEntry {
 }
 
 func trimAnchors(root *os.Root, now time.Time) {
-	trimAnchorsWith(root, now, anchorMaxBytes)
+	trimAnchorsWith(root, now, anchorMaxBytes, anchorMaxEntries)
 }
 
-func trimAnchorsWith(root *os.Root, now time.Time, maxBytes int64) {
+func trimAnchorsWith(root *os.Root, now time.Time, maxBytes int64, maxEntries int) {
 	if info, err := root.Stat(anchorTrimMark); err == nil && now.Sub(info.ModTime()) < anchorTrimEvery {
 		return
 	}
@@ -211,19 +249,21 @@ func trimAnchorsWith(root *os.Root, now time.Time, maxBytes int64) {
 			_ = root.Remove(e.name)
 		default:
 			live = append(live, e)
-			total += e.size
+			total += max(e.size, anchorBlock)
 		}
 	}
-	if total <= maxBytes {
+	count := len(live)
+	if total <= maxBytes && count <= maxEntries {
 		return
 	}
 	slices.SortFunc(live, func(a, b anchorEntry) int { return cmp.Compare(a.mod.UnixNano(), b.mod.UnixNano()) })
 	for _, e := range live {
-		if total <= maxBytes {
+		if total <= maxBytes && count <= maxEntries {
 			return
 		}
 		if root.Remove(e.name) == nil {
-			total -= e.size
+			total -= max(e.size, anchorBlock)
+			count--
 		}
 	}
 }

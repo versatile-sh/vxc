@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -54,7 +55,7 @@ func TestAnchorsOfUnchangedFilesAreNotParsedAgain(t *testing.T) {
 		t.Fatalf("a cold run stored %d entries, want 3", len(files))
 	}
 	for _, f := range files {
-		if err := os.WriteFile(f, []byte("example.com/p.Cached\n"), 0o600); err != nil {
+		if err := os.WriteFile(f, []byte(encodeAnchorEntry([]string{"example.com/p.Cached"})), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -180,7 +181,7 @@ func TestAnchorStoreCapsItsTotalSize(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer opened.Close()
-	trimAnchorsWith(opened, now, 2*int64(len(big)))
+	trimAnchorsWith(opened, now, 2*int64(len(encodeAnchorEntry(strings.Split(strings.TrimSuffix(big, "\n"), "\n")))), 1<<20)
 	var left int
 	for _, k := range keys {
 		if _, err := os.Stat(filepath.Join(root, entryName(k))); err == nil {
@@ -193,4 +194,97 @@ func TestAnchorStoreCapsItsTotalSize(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, entryName(keys[0]))); err == nil {
 		t.Error("the oldest entry survived the cap")
 	}
+}
+
+func TestAnchorStoreCountsEveryEntryAsAtLeastOneBlock(t *testing.T) {
+	cache := t.TempDir()
+	store := openAnchorStore(cache, "build-1")
+	var keys []string
+	for i := range 5 {
+		k := store.key("p", []byte{byte(i)})
+		keys = append(keys, k)
+		store.put(k, nil)
+	}
+	store.flush()
+	root := filepath.Join(cache, anchorStoreDir)
+	for i, k := range keys {
+		at := time.Now().Add(-time.Duration(5-i) * time.Hour)
+		_ = os.Chtimes(filepath.Join(root, entryName(k)), at, at)
+	}
+	opened, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.Close()
+	trimAnchorsWith(opened, time.Now().Add(anchorTrimEvery+time.Minute), 2*anchorBlock, 1<<20)
+	if n := len(entryFiles(t, cache)); n != 2 {
+		t.Errorf("%d tiny entries left under a cap of two blocks, want 2", n)
+	}
+}
+
+func TestAnchorStoreCapsTheNumberOfEntries(t *testing.T) {
+	cache := t.TempDir()
+	store := openAnchorStore(cache, "build-1")
+	for i := range 6 {
+		store.put(store.key("p", []byte{byte(i)}), []string{"p.X"})
+	}
+	store.flush()
+	root := filepath.Join(cache, anchorStoreDir)
+	opened, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.Close()
+	trimAnchorsWith(opened, time.Now().Add(anchorTrimEvery+time.Minute), 1<<30, 4)
+	if n := len(entryFiles(t, cache)); n != 4 {
+		t.Errorf("%d entries left under a cap of four, want 4", n)
+	}
+}
+
+func TestAnchorEntriesThatDoNotValidateAreMisses(t *testing.T) {
+	pkgs, _ := anchorFixture(t)
+	cache := t.TempDir()
+	cold := newAnchors(pkgs, openAnchorStore(cache, "build-1"))
+	damage := map[string]func(whole string) string{
+		"empty":        func(string) string { return "" },
+		"magic only":   func(string) string { return anchorMagic },
+		"no trailer":   func(w string) string { return w[:len(anchorMagic)+8] },
+		"cut in half":  func(w string) string { return w[:len(w)/2] },
+		"no final eol": func(w string) string { return strings.TrimSuffix(w, "\n") },
+		"bad checksum": func(w string) string { return strings.Replace(w, "end ", "end 9", 1) },
+		"other names":  func(w string) string { return strings.Replace(w, "p.", "q.", 1) },
+	}
+	for name, hurt := range damage {
+		for _, f := range entryFiles(t, cache) {
+			if err := os.WriteFile(f, []byte(hurt(encodeAnchorEntry([]string{"p.Run"}))), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got := newAnchors(pkgs, openAnchorStore(cache, "build-1"))
+		if !got["example.com/p.Run"] || !maps.Equal(got, cold) {
+			t.Errorf("%s: anchors %v after a damaged entry, want %v", name, got, cold)
+		}
+	}
+}
+
+func TestAnchorStoreSurvivesConcurrentWritersAndTrims(t *testing.T) {
+	cache := t.TempDir()
+	root := filepath.Join(cache, anchorStoreDir)
+	var wg sync.WaitGroup
+	for w := range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range 20 {
+				s := openAnchorStore(cache, "build-1")
+				s.put(s.key("p", []byte{byte(w), byte(i)}), []string{"p.X"})
+				s.flush()
+				if r, err := os.OpenRoot(root); err == nil {
+					trimAnchorsWith(r, time.Now().Add(time.Duration(i+1)*anchorTrimEvery), 1<<30, 1<<20)
+					r.Close()
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
