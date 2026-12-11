@@ -766,3 +766,8 @@ go.yaml.in/yaml/v3 v3.0.6 NOTICE:
     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
     See the License for the specific language governing permissions and
     limitations under the License.
+
+test/test2json/test2json.go is derived from cmd/internal/test2json of the Go distribution (go1.27.3, https://go.dev/LICENSE, BSD
+3-Clause, Copyright 2017 The Go Authors): the converter of test binary output to JSON events, with the comments, the Exited
+and SetFailedBuild methods and the FailedBuild field removed. test/test2json/testdata/*.test are the input files of that package's tests
+(same licence). vxtest runs it in process instead of building and running the test2json tool.

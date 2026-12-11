@@ -102,7 +102,7 @@ func runPattern(names []string) string {
 	return "^(" + strings.Join(q, "|") + ")$"
 }
 
-func splitConverted(ctx context.Context, convPath, pkg, logf string, parts [][]string, newCmd func(log, run string) *exec.Cmd, plain func(*exec.Cmd) error, killNote func(error) string, out *bytes.Buffer) (*exec.Cmd, error) {
+func splitConverted(pkg, logf string, parts [][]string, newCmd func(log, run string) *exec.Cmd, plain func(*exec.Cmd) error, killNote func(error) string, out *bytes.Buffer) (*exec.Cmd, error) {
 	outs, cmds, errs := make([]bytes.Buffer, len(parts)), make([]*exec.Cmd, len(parts)), make([]error, len(parts))
 	var wg sync.WaitGroup
 	for i := range parts {
@@ -110,7 +110,7 @@ func splitConverted(ctx context.Context, convPath, pkg, logf string, parts [][]s
 		go func() {
 			defer wg.Done()
 			mk := func() *exec.Cmd { return newCmd(logf+"."+strconv.Itoa(i), runPattern(parts[i])) }
-			cmds[i], errs[i] = converted(exec.CommandContext(ctx, convPath, "-t", "-p", pkg), mk, pkg, &outs[i], plain, plain, killNote)
+			cmds[i], errs[i] = converted(mk, pkg, &outs[i], plain, plain, killNote)
 		}()
 	}
 	wg.Wait()
