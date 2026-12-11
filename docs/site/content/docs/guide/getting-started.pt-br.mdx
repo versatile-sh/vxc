@@ -13,6 +13,16 @@ Instale o vxc e rode-o em um módulo Go. O `vxc lint` roda os analisadores tipad
 
 ## Instalar
 
+{/* i18n-section:ddc494271cec */}
+
+### Em uma linha
+
+```sh
+curl -fsSL vxc.versatile.sh/install | sh
+```
+
+O script baixa o arquivo da versão para a sua plataforma, confere com o `SHA256SUMS` e instala os binários da versão, incluindo `vxc`, `vxc-typed`, `vxlint` e `vxfmt`, lado a lado em `~/.local/bin`. Nunca precisa de sudo. Escolha a pasta ou a versão: `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.4.0`. `VXC_INSTALL_DIR` e `VXC_VERSION` fazem o mesmo.
+
 {/* i18n-section:d973b787f7c1 */}
 
 ### A partir de um arquivo de versão
@@ -31,9 +41,11 @@ install "vxc_${v}_${os}_${arch}/vxc" "vxc_${v}_${os}_${arch}/vxc-typed" ~/.local
 
 O arquivo também traz `vxlint` e `vxfmt` como binários separados.
 
-{/* i18n-section:322c11363925 */}
+{/* i18n-section:82e68838d0e1 */}
 
 ### go install
+
+Isso compila a partir do código-fonte: cerca de 30 s em uma máquina rápida de 10 núcleos e mais em um notebook, depois de baixar cerca de 270 MB de módulos, com 640 MB de cache de compilação. Exige Go 1.27.3 ou mais novo.
 
 ```sh
 go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
@@ -62,11 +74,11 @@ go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
 
 Entradas e um workflow completo: [CI](/docs/guide/linter/ci#github-actions).
 
-{/* i18n-section:11e01eab1b0e */}
+{/* i18n-section:6436f4763153 */}
 
 ### Requisitos
 
-Linux e macOS, amd64 e arm64. Os binários das versões não precisam de Go para as regras de sintaxe e o formatador. Os analisadores tipados precisam de um comando `go` e das dependências do módulo, como o `go vet`. O `go install` exige Go 1.21 ou mais novo e baixa o Go 1.27.3 sozinho (`GOTOOLCHAIN=auto`). O Windows compila, mas não é testado.
+Linux e macOS, amd64 e arm64. Os binários das versões não precisam de Go para as regras de sintaxe e o formatador. Os analisadores tipados precisam de um comando `go` e das dependências do módulo, como o `go vet`. O `go install` exige Go 1.27.3 ou mais novo; um Go mais antigo baixa essa toolchain sozinho (`GOTOOLCHAIN=auto`). Ainda não há versão para Windows: ele compila, mas não é testado.
 
 {/* i18n-section:1ae11e429039 */}
 
