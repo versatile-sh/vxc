@@ -1,0 +1,32 @@
+tool: vxtest
+peers: go-test
+category: success
+tags: vxtest hotplug pass build
+summary: -ldflags -X sets a variable the test reads
+args: -ldflags=-X=example.com/m/a.V=y
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestV(t *testing.T) {
+	if V != "y" {
+		t.Fatal(V)
+	}
+}
+-- .change/a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 2 }

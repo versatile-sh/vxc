@@ -13,7 +13,7 @@ Run inside a git repository. vxtest compares the working tree (untracked files i
 ```sh
 vxtest --dry-run --explain        # selection to stdout, reasons to stderr; nothing runs
 vxtest
-vxtest -- -race -count=1          # flags after -- go to go test unchanged
+vxtest -race -count=1             # go test's flags work as they are
 vxtest --since HEAD~1             # compare with a revision instead of a merge base
 vxtest --base origin/develop      # another base branch
 ```
