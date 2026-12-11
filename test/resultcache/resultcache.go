@@ -203,7 +203,7 @@ func (s Results) hashInput(in Input) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	kind := fmt.Sprintf("%s %o", info.Mode().Type(), info.Mode().Perm())
+	kind := kindOf(info.Mode())
 	switch {
 	case info.IsDir() && in.Op == "open":
 		entries, err := os.ReadDir(p)
@@ -225,6 +225,13 @@ func (s Results) hashInput(in Input) (string, error) {
 		return "", err
 	}
 	return sumKindBody(kind, b).String(), nil
+}
+
+func kindOf(m fs.FileMode) string {
+	if m.IsRegular() && m.Perm()&0o111 != 0 {
+		return "executable"
+	}
+	return m.Type().String()
 }
 
 // Get returns the stored result for the binary key whose recorded inputs still hash the same, or ErrMiss; it
