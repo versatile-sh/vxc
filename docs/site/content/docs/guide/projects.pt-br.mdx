@@ -5,10 +5,13 @@ description: "Onde o vxlint roda hoje."
 
 {/* i18n-meta:afdeb4974338 */}
 
-{/* i18n-section:56c6b1577f63 */}
+{/* i18n-section:4f973b3f9f7f */}
 
-O vxc passa pelo próprio lint: o `mise run lint` do repositório roda `vxlint -full-parse` em cada um dos seus três módulos antes de cada push.
+| Projeto | Como usa o vxc |
+|---|---|
+| vxc | `mise run lint` roda `vxlint -full-parse` em cada um dos seus três módulos antes de cada push |
+| cobra, etcd, prometheus, hugo, kubernetes | Corpora públicos dos [benchmarks](/docs/guide/benchmarks) |
 
-As regras do vxlint vêm das convenções de Go que a Versatile usa em seus próprios projetos (a configuração compartilhada de golangci-lint), e os benchmarks o executam sobre corpora públicos: cobra, etcd, prometheus, hugo e kubernetes.
+As regras do vxlint vêm das convenções de Go que a Versatile usa em seus próprios projetos (a configuração compartilhada de golangci-lint).
 
 Usando o vxlint no seu projeto? Conte para nós no [Discord](https://discord.gg/h92jrzRK2H).

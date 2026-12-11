@@ -3,8 +3,11 @@ title: "Projects using vxc"
 description: "Where vxlint runs today."
 ---
 
-vxc lints itself: the repository's `mise run lint` runs `vxlint -full-parse` on each of its three modules before every push.
+| Project | How it uses vxc |
+|---|---|
+| vxc | `mise run lint` runs `vxlint -full-parse` on each of its three modules before every push |
+| cobra, etcd, prometheus, hugo, kubernetes | Public corpora of the [benchmarks](/docs/guide/benchmarks) |
 
-vxlint's rules come from the Go conventions Versatile uses across its own projects (its shared golangci-lint config), and the benchmarks run it on public corpora: cobra, etcd, prometheus, hugo and kubernetes.
+vxlint's rules come from the Go conventions Versatile uses across its own projects (its shared golangci-lint config).
 
 Running vxlint on your project? Tell us on [Discord](https://discord.gg/h92jrzRK2H).
