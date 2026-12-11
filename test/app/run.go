@@ -72,7 +72,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		stdout, stderr = ui.wrap(stdout), ui.wrap(stderr)
 		o.ui = ui
 	}
-	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), rec: o.rec, ui: ui, tel: o.rep}
+	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), order: printOrder(pkgs), rec: o.rec, ui: ui, tel: o.rep}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
 	var wg sync.WaitGroup
@@ -143,11 +143,24 @@ type printer struct {
 	pkgs   []*load.Package
 	outs   []outcome
 	ready  []bool
+	order  []int
 	next   int
 	failed bool
 	rec    *recorder
 	ui     *tui
 	tel    *telemetry.Collector
+}
+
+func printOrder(pkgs []*load.Package) []int {
+	var loaded, rest []int
+	for i, p := range pkgs {
+		if loadFailure(p) != nil {
+			loaded = append(loaded, i)
+		} else {
+			rest = append(rest, i)
+		}
+	}
+	return append(loaded, rest...)
 }
 
 func (p *printer) done(i int, r outcome) {
@@ -157,8 +170,8 @@ func (p *printer) done(i int, r outcome) {
 	defer p.mu.Unlock()
 	p.outs[i], p.ready[i] = r, true
 	p.record(i, r)
-	for ; p.next < len(p.outs) && p.ready[p.next]; p.next++ {
-		if r := p.outs[p.next]; r.summary != "" {
+	for ; p.next < len(p.order) && p.ready[p.order[p.next]]; p.next++ {
+		if r := p.outs[p.order[p.next]]; r.summary != "" {
 			p.failed = p.failed || r.failed
 			report(p.w, r, p.rf)
 		}
