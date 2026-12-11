@@ -17,7 +17,7 @@ Um resultado é reaproveitado quando a chave do binário, as flags de teste e o 
 - Uma flag fora de `-run`, `-skip`, `-short`, `-v`, `-json`, `-timeout`, `-parallel`, `-cpu`, `-shuffle`, `-count=1`, `-p`, `-tags`, `-race` e `-vet` roda o `go test` puro.
 - Binários linkados ficam em `bin`: quatro versões por pacote, limite flexível de 4 GiB.
 
-{/* i18n-section:26d7e582bd73 */}
+{/* i18n-section:2e68be36e409 */}
 
 ## Cache remoto
 
@@ -26,7 +26,7 @@ vxtest --remote https://cache.example.com/vxtest
 vxtest --remote s3://bucket/prefix
 ```
 
-`--remote URL` (ou `VXTEST_REMOTE`) compartilha saídas de build e resultados de teste entre máquinas, por meio de `GOCACHEPROG` apontando para `vxtest cacheprog`. O remoto é um servidor `http(s)` como `vxlint cache-server -dir`, ou um bucket S3 (variáveis `AWS_*`). Um remoto inalcançável custa uma falha por execução, nunca a execução. `vxtest cacheprog [-dir d] [-remote url]` também funciona como `GOCACHEPROG` para `go` comum.
+`--remote URL` (ou `VXTEST_REMOTE`) compartilha saídas de build e resultados de teste entre máquinas, por meio de `GOCACHEPROG` apontando para `vxtest cacheprog`. O remoto é um servidor `http(s)` como `vxlint cache-server -dir`, ou um bucket S3 (variáveis `AWS_*`). Os binários de teste recebem o mesmo `GOCACHEPROG`, e um `go build` que um teste inicia reaproveita as saídas compartilhadas. `VXC_CACHE_TOKEN` é enviado como bearer token, e `VXC_CACHE_READONLY=1` faz o cliente ler o remoto sem nunca escrever. Um remoto inalcançável custa uma falha por execução, nunca a execução. `vxtest cacheprog [-dir d] [-remote url]` também funciona como `GOCACHEPROG` para `go` comum.
 
 {/* i18n-section:6516a191876f */}
 
