@@ -135,11 +135,11 @@ func TestAPackageWithoutTestFilesThatDoesNotCompileFailsTheRunAsGoTestDoes(t *te
 	for range 2 {
 		code, out, errOut := run(t, dir, "-all", "-cache", cache, "./...", "--", "-count=1")
 		want := []string{
+			"c/emb/e.go:5:12: pattern missing.txt: no matching files found",
+			"FAIL\texample.com/p/c/emb [setup failed]",
 			"dep/d.go:3:23: undefined: undefinedThing",
 			"FAIL\texample.com/p/a/dep [build failed]",
 			"ok  \texample.com/p/b/ok\t",
-			"c/emb/e.go:5:12: pattern missing.txt: no matching files found",
-			"FAIL\texample.com/p/c/emb [setup failed]",
 			"FAIL\texample.com/p/d/gen [build failed]",
 			"?   \texample.com/p/e/none\t[no test files]",
 		}
@@ -147,7 +147,7 @@ func TestAPackageWithoutTestFilesThatDoesNotCompileFailsTheRunAsGoTestDoes(t *te
 		for _, w := range want {
 			i := strings.Index(out, w)
 			if i < at || i < 0 {
-				t.Fatalf("go test prints %q after the previous line, in import path order: code %d out %q err %q", w, code, out, errOut)
+				t.Fatalf("go test prints %q after the previous line: load failures first, then import path order: code %d out %q err %q", w, code, out, errOut)
 			}
 			at = i
 		}
