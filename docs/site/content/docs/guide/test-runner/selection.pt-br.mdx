@@ -26,7 +26,7 @@ vxtest --dry-run --format json   # the same as JSON
 | Um arquivo embutido, um arquivo em `testdata/` ou `_dir/`, qualquer outro arquivo na pasta de um pacote | O pacote dono e os dependentes | `embed`, `testdata`, `data` |
 | C, C++, assembly ou cabeçalho | O pacote dele, todo pacote cgo, dependentes | `cgo` |
 | Pacote importado por um `main` | Também testes que rodam um subprocesso | `exec` |
-| Diff do `go.mod` só de versões em `require` | Pacotes dos módulos atualizados, dependentes | `require` |
+| Diff do `go.mod` só de linhas `require`, `replace`, `exclude` ou `retract`, ou uma mudança só no `go.sum` | Pacotes dos módulos que essas linhas citam, dependentes | `require` |
 | Qualquer outra mudança em `go.mod`, `go.sum`, `go.work`, `go.work.sum`, `vendor/` | Todos os pacotes | `module` |
 | Arquivo `.go` fora de pacote | Todos os pacotes | `orphan-go` |
 | Arquivo que um teste abre por caminho literal, ou abriu na última execução registrada | Esse pacote de teste | `test-input` |

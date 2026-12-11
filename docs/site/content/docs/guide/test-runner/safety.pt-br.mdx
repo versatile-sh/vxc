@@ -15,7 +15,7 @@ O vxtest seleciona mais do que uma mudança precisa, nunca menos do que ele cons
 ## Quando o vxtest roda tudo
 
 - Sem git, um clone raso sem base de merge, ou um `--since` desconhecido.
-- Uma mudança em `go.mod`, `go.sum`, `go.work` ou `vendor/` além de atualizações de `require`.
+- Uma mudança em `go.mod`, `go.sum`, `go.work` ou `vendor/` além de linhas `require`, `replace`, `exclude` e `retract` (uma mudança só no `go.sum` se restringe aos módulos cujas linhas mudaram).
 - Um arquivo `.go` fora de qualquer pacote.
 - Com `--outside all`, qualquer arquivo fora de todo pacote.
 

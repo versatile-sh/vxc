@@ -124,6 +124,7 @@ func TestSelectByTriggerClass(t *testing.T) {
 		{name: "outside all selects every package", changed: []string{".github/workflows/ci.yml"}, outsideAll: true, want: all, class: selection.Outside},
 		{name: "a file a test reads selects that test", changed: []string{"docs/guide.md"}, inputs: map[string][]string{"docs": {"example.com/m/h"}}, want: []string{"h"}, class: selection.Outside},
 		{name: "pure require bump selects the importers of the bumped module", changed: []string{"go.mod", "go.sum"}, bumps: []string{"example.com/m/a"}, want: []string{"a", "b", "c", "cmd/srv", "d", "e2e"}, class: selection.Require},
+		{name: "go.sum change alone selects the importers of the changed modules", changed: []string{"go.sum"}, bumps: []string{"example.com/m/a"}, want: []string{"a", "b", "c", "cmd/srv", "d", "e2e"}, class: selection.Require},
 		{name: "go.mod change that is not a pure bump selects all", changed: []string{"go.mod"}, want: all, class: selection.Module},
 		{name: "ignored file selects nothing", changed: []string{"docs/guide.md"}, ignore: []string{"*.md"}, want: []string{}, class: selection.Ignored},
 		{name: "ignored tree", changed: []string{"docs/guide.md"}, ignore: []string{"docs/**"}, want: []string{}, class: selection.Ignored},
@@ -141,7 +142,7 @@ func TestSelectByTriggerClass(t *testing.T) {
 				in.TestInputs[filepath.Join(root, rel)] = readers
 			}
 			if tc.bumps != nil {
-				in.Bumps = map[string][]string{filepath.Join(root, "go.mod"): tc.bumps}
+				in.Bumps = map[string][]string{filepath.Join(root, "go.mod"): tc.bumps, filepath.Join(root, "go.sum"): tc.bumps}
 			}
 			for _, f := range tc.changed {
 				in.Changes = append(in.Changes, selection.Change{Path: filepath.Join(root, f)})
