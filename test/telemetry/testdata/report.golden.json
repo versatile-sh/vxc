@@ -1,0 +1,144 @@
+{
+ "schema": "vxtest.report/v1",
+ "vxtest": "v1.2.3",
+ "go_version": "go1.27.3",
+ "revision": "abc123",
+ "base": "origin/main",
+ "shard": "1/2",
+ "ci": {
+  "provider": "github",
+  "run_id": "42"
+ },
+ "started": "2026-12-11T10:00:00Z",
+ "wall_s": 3.5,
+ "cpu_s": 5,
+ "selection": {
+  "all": false,
+  "total": 4,
+  "selected": 3,
+  "files": [
+   {
+    "class": "go",
+    "file": "x/x.go"
+   }
+  ]
+ },
+ "phases": {
+  "compile": {
+   "wall_s": 0.4,
+   "cpu_s": 0.6,
+   "actions": 1,
+   "cached": 0
+  },
+  "test": {
+   "wall_s": 0.8,
+   "cpu_s": 0.7,
+   "actions": 2,
+   "cached": 1
+  }
+ },
+ "packages": [
+  {
+   "package": "example.com/m/b",
+   "outcome": "fail",
+   "cached": false,
+   "selected_because": {
+    "class": "go",
+    "file": "b/b.go"
+   },
+   "elapsed_s": 0,
+   "output": "b.go:3:1: syntax error\n"
+  },
+  {
+   "package": "example.com/m/x",
+   "outcome": "fail",
+   "cached": false,
+   "selected_because": {
+    "class": "go",
+    "file": "x/x.go"
+   },
+   "elapsed_s": 0.8,
+   "phases": {
+    "compile": {
+     "wall_s": 0.4,
+     "cpu_s": 0.6,
+     "actions": 1,
+     "cached": 0
+    },
+    "test": {
+     "wall_s": 0.8,
+     "cpu_s": 0.7,
+     "actions": 1,
+     "cached": 0
+    }
+   },
+   "tests": [
+    {
+     "name": "TestA",
+     "outcome": "pass",
+     "elapsed_s": 0.5
+    },
+    {
+     "name": "TestB",
+     "outcome": "fail",
+     "elapsed_s": 0.2,
+     "output": "    x_test.go:12: got 1, want 2\n"
+    },
+    {
+     "name": "TestC",
+     "outcome": "skip",
+     "elapsed_s": 0,
+     "output": "    x_test.go:30: needs \u003cdocker\u003e \u0000\n"
+    }
+   ]
+  },
+  {
+   "package": "example.com/m/y",
+   "outcome": "pass",
+   "cached": true,
+   "selected_because": {
+    "class": "dependent",
+    "file": "x/x.go",
+    "package": "example.com/m/x"
+   },
+   "elapsed_s": 0.02,
+   "phases": {
+    "test": {
+     "wall_s": 0,
+     "cpu_s": 0,
+     "actions": 1,
+     "cached": 1
+    }
+   },
+   "tests": [
+    {
+     "name": "TestD",
+     "outcome": "pass",
+     "elapsed_s": 0.01
+    }
+   ]
+  },
+  {
+   "package": "example.com/m/z",
+   "outcome": "no-tests",
+   "cached": false,
+   "elapsed_s": 0
+  }
+ ],
+ "cache": {
+  "hits": 1,
+  "misses": 2
+ },
+ "totals": {
+  "packages": 4,
+  "packages_passed": 1,
+  "packages_failed": 2,
+  "packages_without_tests": 1,
+  "tests": 4,
+  "tests_passed": 2,
+  "tests_failed": 1,
+  "tests_skipped": 1,
+  "selection_share": 0.75
+ },
+ "exit_code": 1
+}

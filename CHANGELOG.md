@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- `vxtest --otlp URL` (or `OTEL_EXPORTER_OTLP_ENDPOINT`) exports a run as OTLP/HTTP JSON traces and metrics, `--junit FILE` writes JUnit XML and `--report FILE` writes one versioned JSON document (`vxtest.report/v1`). None changes the exit code.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
