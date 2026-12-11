@@ -8,15 +8,39 @@ if ! graph=$(eval "$graph_cmd"); then
   exit 0
 fi
 here=${COLD_ROOT:-$PWD}
-rel=$(sed "s|$here/||g" <<<"$graph")
-dirs=$(awk -F'|' 'substr($1,1,1) != "/" && $1 != "" {print $1}' <<<"$rel" | sort -u)
-roots=$(awk -F'|' 'substr($2,1,1) != "/" && $2 != "" {print $2}' <<<"$rel" | sort -u)
-prefixes=$(for d in $dirs; do printf '%s/\n' "$d"; done; printf 'parser/\ntools/vxtest-cold\ntools/cold-trigger\n.github/actions/setup/\n')
-exact=$(for r in $roots; do printf '%s/go.mod\n%s/go.sum\n' "$r" "$r"; done; printf 'go.work\ngo.work.sum\nmise.toml\n.github/workflows/ci.yml\n.github/workflows/vxtest-cold-budget.yml\n')
+here=${here%/}
+
+rel() {
+  case "$1" in
+    "$here") echo "." ;;
+    "$here"/*) echo "${1#"$here"/}" ;;
+  esac
+}
+
+dirs=()
+roots=()
+while IFS='|' read -r dir mod; do
+  [ -n "$dir" ] || continue
+  d=$(rel "$dir")
+  m=$(rel "$mod")
+  [ -z "$d" ] || dirs+=("$d")
+  [ -z "$m" ] || roots+=("$m")
+done <<<"$graph"
+
+prefixes=(parser/ tools/vxtest-cold tools/cold-trigger .github/actions/setup/)
+exact=(go.work go.work.sum mise.toml .github/workflows/ci.yml .github/workflows/vxtest-cold-budget.yml)
+for d in "${dirs[@]}"; do
+  if [ "$d" = "." ]; then exact+=("."); else prefixes+=("$d/"); fi
+done
+for r in "${roots[@]}"; do
+  if [ "$r" = "." ]; then exact+=(go.mod go.sum); else exact+=("$r/go.mod" "$r/go.sum"); fi
+done
+
 cold=false
 while IFS= read -r f; do
   [ -n "$f" ] || continue
-  grep -qxF "$f" <<<"$exact" && cold=true
-  while IFS= read -r p; do case "$f" in "$p"*) cold=true ;; esac; done <<<"$prefixes"
+  for e in "${exact[@]}"; do [ "$f" = "$e" ] && cold=true; done
+  for p in "${prefixes[@]}"; do case "$f" in "$p"*) cold=true ;; esac; done
+  for d in "${dirs[@]}"; do [ "$d" = "." ] && case "$f" in */*) ;; *.go) cold=true ;; esac; done
 done <<<"$files"
 echo "$cold"

@@ -29,5 +29,14 @@ check unrelated-module false 'lint/app/x.go'
 check docs-and-code-mixed true 'docs/a.md
 test/app/run.go'
 check empty false ''
+check path-with-space-in-dep true 'test/app/a b.go'
+check path-with-space-elsewhere false 'docs/a b.md'
+rootgraph='/r|/r
+/r/kit/cache|/r/kit'
+check root-gomod true 'go.mod' "printf '%s\n' '$rootgraph'"
+check root-gosum true 'go.sum' "printf '%s\n' '$rootgraph'"
+check root-package-file true 'main.go' "printf '%s\n' '$rootgraph'"
+check root-package-doc false 'README.md' "printf '%s\n' '$rootgraph'"
+check root-package-subdir-unrelated false 'lint/a.go' "printf '%s\n' '$rootgraph'"
 check go-list-fails true 'docs/README.md' 'false'
 exit $fail

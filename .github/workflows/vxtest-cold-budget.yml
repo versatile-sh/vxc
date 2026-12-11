@@ -48,10 +48,8 @@ jobs:
           mise exec -- tools/vxtest-cold.sh "$COLD_REPO" "$COLD_SHA" "$COLD_RUNS"
           { echo; echo "### Round 2 (alone)"; echo; } >>"$GITHUB_STEP_SUMMARY"
           python3 tools/vxtest-cold-budget.py "$OUT" "$COLD_WALL_LIMIT" "$COLD_CPU_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          cat "$OUT/times.txt" >>"$out/times.txt"
-          cat "$OUT/parity.txt" >>"$out/parity.txt"
           { echo; echo "### Pooled rounds 1 and 2 (decides)"; echo; } >>"$GITHUB_STEP_SUMMARY"
-          python3 tools/vxtest-cold-budget.py "$out" "$COLD_WALL_LIMIT" "$COLD_CPU_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/vxtest-cold-budget.py "$out:$OUT" "$COLD_WALL_LIMIT" "$COLD_CPU_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

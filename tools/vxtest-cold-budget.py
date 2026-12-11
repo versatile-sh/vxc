@@ -2,14 +2,15 @@ import statistics
 import sys
 from collections import defaultdict
 
-out = sys.argv[1]
+outs = sys.argv[1].split(":")
 wall_limit = float(sys.argv[2]) if len(sys.argv) > 2 else 1.10
 cpu_limit = float(sys.argv[3]) if len(sys.argv) > 3 else 1.15
 rows = defaultdict(lambda: defaultdict(list))
-for line in open(out + "/times.txt"):
-    repo, tag, _, wall, cpu, rss, code = line.split()
-    rows[repo][tag].append((float(wall), float(cpu), float(rss)))
-parity = open(out + "/parity.txt").read().splitlines()
+for out in outs:
+    for line in open(out + "/times.txt"):
+        repo, tag, _, wall, cpu, rss, code = line.split()
+        rows[repo][tag].append((float(wall), float(cpu), float(rss)))
+parity = [p for out in outs for p in open(out + "/parity.txt").read().splitlines()]
 failures = []
 print("| repo | tool | runs | median wall s | median cpu s | wall vs go test | cpu vs go test |")
 print("| --- | --- | --- | --- | --- | --- | --- |")
