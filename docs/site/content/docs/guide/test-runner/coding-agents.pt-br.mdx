@@ -6,11 +6,11 @@ status: preview
 
 {/* i18n-meta:0d1ba226814c */}
 
-{/* i18n-section:0e37669c7f7e */}
+{/* i18n-section:254e1b809514 */}
 
 ```sh
 vxtest --dry-run --format json    # what would run and why, nothing built
-vxtest -- -json                   # run; stdout is go test -json events
+vxtest -json                      # run; stdout is go test -json events
 vxtest                            # run; go test's usual output
 ```
 
@@ -35,9 +35,9 @@ O resumo da seleção e a linha de fases vão para a saída de erro padrão, ent
 |---|---|
 | 0 | Nada selecionado, ou tudo passou |
 | 1 | Um teste ou build falhou: leia, corrija, rode de novo |
-| 2 | Flag inválida, configuração inválida ou erro de setup |
+| 2 | Valor inválido de flag do vxtest, configuração inválida ou erro de setup |
 
-{/* i18n-section:45ba172bd8e4 */}
+{/* i18n-section:2f0e7e7a250d */}
 
 ## AGENTS.md ou CLAUDE.md
 
@@ -47,6 +47,6 @@ O resumo da seleção e a linha de fases vão para a saída de erro padrão, ent
 After a change to Go code, run `vxtest` from the module root: it runs go test on only the packages the change can affect.
 - Exit 0: done. Exit 1: fix the failing test or build, then run vxtest again.
 - `vxtest --dry-run --explain` shows what would run and why.
-- Pass go test flags after --: `vxtest -- -race -run TestName`.
+- Pass go test flags as you would to go test: `vxtest -race -run TestName`.
 - Before a release or when unsure, run the full suite: `vxtest --all ./...`.
 ```

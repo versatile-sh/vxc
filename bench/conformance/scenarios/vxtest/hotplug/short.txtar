@@ -1,0 +1,41 @@
+tool: vxtest
+peers: go-test
+category: success
+tags: vxtest hotplug pass skip
+summary: -short skips the failing test
+args: -short
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestKeep(t *testing.T) {
+	if N() < 1 {
+		t.Fatal(N())
+	}
+}
+
+func TestBroken(t *testing.T) {
+	if testing.Short() {
+		t.Skip("short")
+	}
+	if N() != 1 {
+		t.Fatal(N())
+	}
+}
+-- .change/a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 2 }
