@@ -20,6 +20,7 @@
 </p>
 
 <p align="center">
+  <b><a href="#install">Install</a></b> &nbsp;·&nbsp;
   <b><a href="#quick-start">Quick start</a></b> &nbsp;·&nbsp;
   <b><a href="#results">Results</a></b> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
@@ -28,6 +29,31 @@
 </p>
 
 vxc is a suite of high-performance Go tools, in the spirit of oxc: the repository is the suite and each tool is its own binary. Today it ships `vxlint`, a linter that runs a syntax rule on each file as soon as it is parsed, with no package loading and no type checking, and typed `go/analysis` analyzers on packages checked one at a time against a persistent cache. It is for teams whose linter is slow enough to be skipped before a commit.
+
+<a id="install"></a>
+
+## Install
+
+`vxc` needs its typed engine `vxc-typed` next to it; the first three options also install `vxlint`, `vxfmt` and `vxtest`; `go install` does not. Linux and macOS, amd64 and arm64. There is no Windows release yet.
+
+1. One line. It downloads the release archive for your platform, checks it against the release's `SHA256SUMS`, and installs every binary into `~/.local/bin` (no sudo):
+
+   ```sh
+   curl -fsSL vxc.versatile.sh/install | sh
+   ```
+
+   Pick the directory or the version with `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.4.0`.
+2. Release archive, by hand: download `vxc_<version>_<os>_<arch>.tar.gz` and `SHA256SUMS` from [Releases](https://github.com/versatile-sh/vxc/releases), check the hash, and put the binaries side by side on your `PATH` ([step by step](https://vxc.versatile.sh/docs/guide/getting-started#from-a-release-archive)).
+3. GitHub Actions: `uses: versatile-sh/vxc@v0.4.0` installs the archive of its tag, checked against its checksums, and, when the workspace holds a `.golangci.*` config, golangci-lint 2.15.0 for the linters it delegates, checked against the SHA-256 the action pins, and runs `vxc lint` with annotations, the cache and `only-new-issues`.
+4. `go install` compiles from source: about 30 s on a fast 10-core machine and more on a laptop, after about 270 MB of modules to download, with a 640 MB build cache. It needs Go 1.27.3 or later (an older Go downloads that toolchain itself through `GOTOOLCHAIN=auto`):
+
+   ```sh
+   go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
+   ```
+
+   This gives you `vxc` and `vxc-typed` only, so you run `vxc lint`. `vxlint`, `vxfmt` and `vxtest` are not installed by it: each needs its own `go install` line ([below](#quick-start)).
+
+Every way to install, step by step: [Getting started](https://vxc.versatile.sh/docs/guide/getting-started).
 
 The documentation, in English and Portuguese, is at [vxc.versatile.sh](https://vxc.versatile.sh).
 
@@ -109,18 +135,15 @@ vxc's target: at least 10x against every peer in every scenario, on wall time, C
   <img src="docs/assets/section-quick-start-light.svg" alt="Quick start" width="100%">
 </picture>
 
-Install `vxc` and the typed engine it runs, `vxc-typed`, from the release archive for your platform (Linux or macOS, amd64 or arm64, checked against the release's `SHA256SUMS`), or with Go 1.21 or later:
+Install `vxc` (see [Install](#install)), then:
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
 cd your-module
 vxc migrate          # from a .golangci.yml: the vxc.yml it would write, and what it does not carry
 vxc lint
 ```
 
 Supported platforms: Linux and macOS, on amd64 and arm64, from the release archives. Windows builds (`mise run build:cross` compiles every module of `go.work` for it; the benchmark module `bench` does not build there) but is untested and not part of the releases or the Action: no behaviour there is checked, and the typed engine's daemon and process cleanup do nothing special on it. vxc is built and tested with Go 1.27.3; repositories with the go1.27.4 toolchain were also exercised, and older Go versions are not yet compared.
-
-In GitHub Actions, `uses: versatile-sh/vxc@v0.4.0` installs the archive of its tag, checked against its checksums, and, when the workspace holds a `.golangci.*` config, golangci-lint 2.15.0 for the linters it delegates, checked against the SHA-256 the action pins, and runs `vxc lint` with annotations, the cache and `only-new-issues`. Every way to install, step by step: [Getting started](https://vxc.versatile.sh/docs/guide/getting-started).
 
 Each tool also installs as its own binary. This `vxlint` links the typed engine. For the fastest start when most runs need only the syntax rules, install the syntax-only `vxlint` and the typed engine it starts next to it, `vxlint-typed`; the findings are the same ([Where the typed engine runs](docs/configuration.md#where-the-typed-engine-runs)):
 

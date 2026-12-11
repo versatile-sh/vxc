@@ -7,6 +7,14 @@ Install vxc, then run it in a Go module. `vxc lint` runs the typed analyzers in 
 
 ## Install
 
+### One line
+
+```sh
+curl -fsSL vxc.versatile.sh/install | sh
+```
+
+The script downloads the release archive for your platform, checks it against `SHA256SUMS`, and installs every binary of the archive (`vxc`, `vxc-typed`, `vxlint`, `vxfmt`, `vxtest`) side by side into `~/.local/bin`. It never needs sudo. Pick the directory or the version: `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.4.0`. `VXC_INSTALL_DIR` and `VXC_VERSION` do the same.
+
 ### From a release archive
 
 Each release has an archive per platform (Linux and macOS, amd64 and arm64) and a `SHA256SUMS` file. Check the archive before you run it:
@@ -24,6 +32,8 @@ install "vxc_${v}_${os}_${arch}/vxc" "vxc_${v}_${os}_${arch}/vxc-typed" ~/.local
 The archive also holds `vxlint` and `vxfmt` as separate binaries.
 
 ### go install
+
+This compiles from source: about 30 s on a fast 10-core machine and more on a laptop, after about 270 MB of modules to download, with a 640 MB build cache. It needs Go 1.27.3 or later.
 
 ```sh
 go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
@@ -52,7 +62,7 @@ Inputs and a full workflow: [CI](/docs/guide/linter/ci#github-actions).
 
 ### Requirements
 
-Linux and macOS, amd64 and arm64. Release binaries need no Go for the syntax rules and the formatter. Typed analyzers need a `go` command and the module's dependencies, as `go vet` does. `go install` needs Go 1.21 or later and fetches Go 1.27.3 itself (`GOTOOLCHAIN=auto`). Windows builds but is untested.
+Linux and macOS, amd64 and arm64. Release binaries need no Go for the syntax rules and the formatter. Typed analyzers need a `go` command and the module's dependencies, as `go vet` does. `go install` needs Go 1.27.3 or later; an older Go downloads that toolchain itself (`GOTOOLCHAIN=auto`). There is no Windows release yet: Windows builds but is untested.
 
 ## Run
 
