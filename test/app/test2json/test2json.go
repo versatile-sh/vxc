@@ -59,6 +59,7 @@ type Converter struct {
 	markErrEnd  bool
 	markEscape  bool
 	isFraming   bool
+	buf         []byte
 }
 
 var (
@@ -384,13 +385,16 @@ func (c *Converter) writeEvent(e *event) {
 	if e.Test == "" {
 		e.Test = c.testName
 	}
-	js, err := json.Marshal(e)
-	if err != nil {
-
-		fmt.Fprintf(c.w, "testjson internal error: %v\n", err)
-		return
+	js, ok := appendEvent(c.buf[:0], e)
+	if !ok {
+		var err error
+		if js, err = json.Marshal(e); err != nil {
+			fmt.Fprintf(c.w, "testjson internal error: %v\n", err)
+			return
+		}
 	}
 	js = append(js, '\n')
+	c.buf = js[:0]
 	_, _ = c.w.Write(js)
 }
 
