@@ -244,7 +244,7 @@ jobs:
           cache-key: docs
       - run: mise exec -- sh -c 'cd docs/assets/src && npm ci --silent && node readme-lint.mjs'
       - run: mise exec -- node docs/benchmarks/src/verdicts.mjs --check
-      - run: mise exec -- sh -c 'node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html'
+      - run: mise exec -- mise run report:check
       - name: conform:fast (the steps outside bench)
         run: |
           mise exec -- node docs/benchmarks/src/verdicts.mjs --floor --report

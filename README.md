@@ -96,7 +96,7 @@ The same rule with the same findings, at four cores:
 | Peak memory | 33 MB | 871 MB | 2,989 MB |
 | Findings | 15,381 | 15,381 | 15,381 |
 
-`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule vxlint runs here, so the findings match and the ratio compares equal work. That is 15x faster warm and about 1,500x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [docs/benchmarks/index.html](docs/benchmarks/index.html) in a browser for the sortable tables.
+`vlint` is the linter Versatile runs today (go-lint v0.3.1); `vlint -doccomment` runs only the doc-comment rule, the same rule vxlint runs here, so the findings match and the ratio compares equal work. That is 15x faster warm and about 1,500x cold. Method, every table and the caveats: [docs/benchmarks/results.md](docs/benchmarks/results.md). Open [the benchmarks page](https://vxc.versatile.sh/docs/guide/linter/benchmarks) in a browser for the sortable tables.
 
 <!-- generated: verdicts.mjs floor -->
 vxc's target: at least 10x against every peer in every scenario, on wall time, CPU time, peak memory and, where recorded, instructions. Only records of the current binary count: 0 scenario metrics met, 0 below 10x (none), 91 stale (recorded on an older binary or peer, re-measuring) across 9 pairs and 87 unmeasured across 11 pairs; [every row with its gap](docs/benchmarks/results.md#the-10x-floor).
