@@ -1,0 +1,49 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest hotplug order fail
+summary: packages print in go test order, load failures first
+args: -run=^$
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestN(t *testing.T) {
+	if N() < 1 {
+		t.Fatal(N())
+	}
+}
+-- b/dep/d.go --
+package dep
+
+func F() int { return undefinedThing }
+-- c/emb/e.go --
+package emb
+
+import _ "embed"
+
+//go:embed missing.txt
+var s string
+-- d/gen/main.go --
+package main
+
+import "example.com/m/b/dep"
+
+func main() { _ = dep.F() }
+-- e/none/n.go --
+package none
+-- .change/go.mod --
+module example.com/m
+
+go 1.24
+
+require ()
