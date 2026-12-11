@@ -70,3 +70,43 @@ func TestSplitFallsBackToTheWholePackageWhenAPartFails(t *testing.T) {
 		t.Fatalf("third run: code %d, %d processes (want the package whole), out %q", code, n, out)
 	}
 }
+
+func autoSleeper() string {
+	body := sleeper
+	for _, n := range []string{"C", "D"} {
+		body += "\nfunc Test" + n + "(t *testing.T) { note(); time.Sleep(600 * time.Millisecond) }\n"
+	}
+	return body
+}
+
+func TestSplitIsAutomaticForAPackageThatWaitsAndNoteSaysSo(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/s\n\ngo 1.22\n", "s/s.go": "package s\n", "s/s_test.go": autoSleeper()})
+	file := filepath.Join(t.TempDir(), "pids")
+	t.Setenv("PIDS", file)
+	args := []string{"-all", "-split=auto", "--", "-count=1"}
+	_, _, errOut := run(t, dir, args...)
+	if n := pids(t, file); n != 1 || strings.Contains(errOut, "split across") {
+		t.Fatalf("first run: %d processes, err %q, want the package whole", n, errOut)
+	}
+	code, _, errOut := run(t, dir, args...)
+	if n := pids(t, file); code != 0 || n < 2 || !strings.Contains(errOut, "split across") || !strings.Contains(errOut, "-split=0") {
+		t.Fatalf("second run: code %d, %d processes, err %q", code, n, errOut)
+	}
+}
+
+func TestSplitIsOffByDefaultForAWaitingPackage(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module example.com/s\n\ngo 1.22\n", "s/s.go": "package s\n", "s/s_test.go": autoSleeper()})
+	file := filepath.Join(t.TempDir(), "pids")
+	t.Setenv("PIDS", file)
+	args := []string{"-all", "--", "-count=1"}
+	run(t, dir, args...)
+	pids(t, file)
+	code, _, errOut := run(t, dir, args...)
+	if n := pids(t, file); code != 0 || n != 1 || strings.Contains(errOut, "split across") {
+		t.Fatalf("second run: code %d, %d processes, err %q", code, n, errOut)
+	}
+}
