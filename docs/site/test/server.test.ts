@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { installScript } from "../src/install";
 import { handle } from "../src/main";
 
 const get = (path: string, method = "GET") => handle(new Request(`http://site${path}`, { method }));
@@ -29,4 +32,23 @@ test("?go-get=1 answers the go-import and go-source tags on any path, before the
     expect(body).toContain('<meta name="go-source" content="vxc.versatile.sh https://github.com/versatile-sh/vxc https://github.com/versatile-sh/vxc/tree/main{/dir} https://github.com/versatile-sh/vxc/blob/main{/dir}/{file}#L{line}">');
   }
   expect((await get("/cmd/vxc?go-get=0")).status).not.toBe(200);
+});
+
+test("/install serves the repository's install.sh as text/plain", async () => {
+  const served = join(import.meta.dir, "../build/client/install");
+  const existed = existsSync(served);
+  mkdirSync(dirname(served), { recursive: true });
+  copyFileSync(installScript, served);
+  try {
+    const res = await get("/install");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    const body = await res.text();
+    expect(body).toBe(readFileSync(installScript, "utf8"));
+    expect(body.startsWith("#!/bin/sh\nset -eu\n")).toBe(true);
+    expect(body).toContain("curl -fsSL vxc.versatile.sh/install | sh");
+  } finally {
+    if (!existed) rmSync(served);
+  }
 });
