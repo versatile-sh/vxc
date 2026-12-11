@@ -142,8 +142,8 @@ func TestAPackageWithoutTestFilesThatDoesNotCompileFailsTheRunAsGoTestDoes(t *te
 				t.Fatalf("go test prints %q: code %d out %q err %q", want, code, out, errOut)
 			}
 		}
-		if code != 1 {
-			t.Fatalf("go test exits 1 for a package that does not build: code %d out %q", code, out)
+		if code != 1 || slices.Count(strings.Split(out, "\n"), "FAIL") != 1 {
+			t.Fatalf("go test exits 1 and prints one FAIL line for a package that does not build: code %d out %q", code, out)
 		}
 	}
 }

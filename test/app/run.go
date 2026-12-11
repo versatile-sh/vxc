@@ -105,11 +105,11 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 		pr.done(i, r)
 	}
-	failed := false
+	failed, bareFailed := false, false
 	if len(bare) > 0 {
-		if goTest(ctx, dir, o, bareImportPaths(pkgs, bare), pr, stderr) != 0 {
-			failed = true
-		}
+		var bout bytes.Buffer
+		bareFailed = goTest(ctx, dir, o, bareImportPaths(pkgs, bare), &bout, stderr) != 0
+		_, _ = pr.Write(withoutFinalFail(bout.Bytes(), rf.json))
 		for _, i := range bare {
 			pr.done(i, outcome{})
 		}
@@ -124,13 +124,20 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 		failed = buildFailed
 	}
-	if pr.failed && !failed && !rf.json {
+	if (pr.failed || bareFailed) && !failed && !rf.json {
 		fmt.Fprintln(stdout, "FAIL")
 	}
-	if failed || pr.failed {
+	if failed || bareFailed || pr.failed {
 		return 1
 	}
 	return 0
+}
+
+func withoutFinalFail(out []byte, asJSON bool) []byte {
+	if asJSON {
+		return out
+	}
+	return bytes.TrimSuffix(out, []byte("FAIL\n"))
 }
 
 type printer struct {
