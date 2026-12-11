@@ -16,6 +16,7 @@ COPY docs/site/package.json docs/site/bun.lock docs/site/bunfig.toml ./
 COPY docs/site/patches patches
 RUN bun install --frozen-lockfile
 COPY docs/ /app/docs/
+COPY install.sh /app/install.sh
 COPY --from=wasm /out/ /app/docs/site/public/playground/
 RUN bun scripts/i18n.ts check && bun run build && bun build src/main.ts --target bun --outfile build/server.js
 

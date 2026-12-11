@@ -15,7 +15,7 @@ async function file(path: string, status = 200, brotli = false): Promise<Respons
   const f = packed && (await packed.exists()) ? packed : Bun.file(full);
   if (!(await f.exists())) return null;
   const cache = path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate";
-  const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : f.type);
+  const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : path === "/install" ? "text/plain; charset=utf-8" : f.type);
   return new Response(f, { status, headers: { ...security, "cache-control": cache, "content-type": type, ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
 }
 
