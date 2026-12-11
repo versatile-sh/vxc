@@ -10,12 +10,12 @@ status: preview
 
 O vxtest seleciona mais do que uma mudança precisa, nunca menos do que ele consegue enxergar. Saber se uma mudança altera um teste é indecidível em geral, então, quando não enxerga uma dependência, ele seleciona mais, até todos os pacotes.
 
-{/* i18n-section:4337409901e7 */}
+{/* i18n-section:d476860abfc7 */}
 
 ## Quando o vxtest roda tudo
 
 - Sem git, um clone raso sem base de merge, ou um `--since` desconhecido.
-- Uma mudança em `go.mod`, `go.sum`, `go.work` ou `vendor/` além de atualizações de `require`.
+- Uma mudança em `go.mod`, `go.sum`, `go.work` ou `vendor/` além de linhas `require`, `replace`, `exclude` e `retract` (uma mudança só no `go.sum` se restringe aos módulos cujas linhas mudaram).
 - Um arquivo `.go` fora de qualquer pacote.
 - Com `--outside all`, qualquer arquivo fora de todo pacote.
 

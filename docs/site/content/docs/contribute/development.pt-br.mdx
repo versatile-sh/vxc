@@ -5,11 +5,7 @@ description: "Configure o toolchain, rode a verificação e encontre o caminho p
 
 {/* i18n-meta:caa315586281 */}
 
-{/* i18n-section:470664f9db28 */}
-
-## Cadeia de ferramentas
-
-[mise](https://mise.jdx.dev) instala as ferramentas fixadas em `mise.toml`: Go, golangci-lint, as ferramentas de lint do repositório e revive. A sonda em Rust precisa de um toolchain estável do Rust com `rustfmt` e `clippy`; o lint do README precisa de Node.js; o Semgrep roda pelo PATH; o site de documentação precisa de Bun.
+{/* i18n-section:656c18a199e1 */}
 
 ```sh
 git clone https://github.com/versatile-sh/vxc
@@ -19,21 +15,31 @@ lefthook install
 mise run check
 ```
 
-{/* i18n-section:e57639aa5945 */}
+{/* i18n-section:a5cfb41ed8d8 */}
+
+## Cadeia de ferramentas
+
+[mise](https://mise.jdx.dev) instala as ferramentas fixadas em `mise.toml`: Go, golangci-lint, as ferramentas de lint do repositório, revive e os formatadores com que os testes de conformidade comparam. A sonda em Rust precisa de um toolchain estável do Rust com `rustfmt` e `clippy`; o lint do README precisa de Node.js; o Semgrep roda pelo PATH; o site de documentação precisa de Bun.
+
+`lefthook install` ativa os hooks do git de `lefthook.yml`: formatação e lint rápido antes de um commit, a verificação completa antes de um push.
+
+{/* i18n-section:62d7adeb5963 */}
 
 ## O workspace
 
-Um workspace Go (`go.work`) com três módulos. As dependências apontam para dentro, e `bench` importa `lint`, nunca o contrário.
+Um workspace Go (`go.work`) com os módulos `kit`, `lint`, `fmt`, `parser`, `test`, `cmd/vxc` e `tools/staticcheck`. O `bench` tem seu próprio `bench/go.work`. As dependências apontam para dentro, e `bench` importa `lint`, nunca o contrário.
 
 | Módulo | Contém |
 |---|---|
 | `kit` | O contrato (`port`), o engine, o parse da configuração, o tratamento de `//nolint` e os formatos de saída |
 | `lint` | vxlint: o front end de Go, as regras, a composition root e o comando |
+| `fmt` | vxfmt: os perfis do formatador, o cache e o comando |
+| `parser` | O scanner e o parser dentro do vxlint |
 | `bench` | O executor de benchmarks: sondas, o runner de medição, mutadores e suítes |
 
 A tabela completa de layout: [Arquitetura](/docs/learn/architecture).
 
-{/* i18n-section:7b62a9dc311d */}
+{/* i18n-section:1458e126a842 */}
 
 ## Comandos do dia a dia
 
@@ -42,3 +48,5 @@ go test -race ./kit/... ./lint/... ./bench/...    # the tests alone
 go run ./lint/cmd/vxlint -full-parse kit          # vxlint on one module of the repository
 mise run site:dev                                 # this documentation site, with reload
 ```
+
+Tarefas de build, teste e lint, e o que um pull request exige: [Contribuindo](/docs/contribute).

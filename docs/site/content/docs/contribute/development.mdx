@@ -3,10 +3,6 @@ title: "Development"
 description: "Set up the toolchain, run the check, and find your way around the Go workspace."
 ---
 
-## Toolchain
-
-[mise](https://mise.jdx.dev) installs the pinned tools from `mise.toml`: Go, golangci-lint, the repository's lint tooling and revive. The Rust probe needs a stable Rust toolchain with `rustfmt` and `clippy`; the README lint needs Node.js; Semgrep runs from `PATH`; the docs site needs Bun.
-
 ```sh
 git clone https://github.com/versatile-sh/vxc
 cd vxc
@@ -15,14 +11,22 @@ lefthook install
 mise run check
 ```
 
+## Toolchain
+
+[mise](https://mise.jdx.dev) installs the pinned tools from `mise.toml`: Go, golangci-lint, the repository's lint tooling, revive and the formatters the conformance tests compare against. The Rust probe needs a stable Rust toolchain with `rustfmt` and `clippy`; the README lint needs Node.js; Semgrep runs from `PATH`; the docs site needs Bun.
+
+`lefthook install` enables the git hooks in `lefthook.yml`: formatting and fast lint before a commit, the full check before a push.
+
 ## The workspace
 
-One Go workspace (`go.work`) with three modules. Dependencies point inward, and `bench` imports `lint`, never the reverse.
+One Go workspace (`go.work`) with the modules `kit`, `lint`, `fmt`, `parser`, `test`, `cmd/vxc` and `tools/staticcheck`. `bench` has its own `bench/go.work`. Dependencies point inward, and `bench` imports `lint`, never the reverse.
 
 | Module | Holds |
 |---|---|
 | `kit` | The contract (`port`), the engine, config parsing, `//nolint` handling and output formats |
 | `lint` | vxlint: the Go front end, the rules, the composition root and the command |
+| `fmt` | vxfmt: the formatter profiles, the cache and the command |
+| `parser` | The scanner and the parser inside vxlint |
 | `bench` | The benchmark runner: probes, the measurement runner, mutators and suites |
 
 The full layout table: [Architecture](/docs/learn/architecture).
@@ -34,3 +38,5 @@ go test -race ./kit/... ./lint/... ./bench/...    # the tests alone
 go run ./lint/cmd/vxlint -full-parse kit          # vxlint on one module of the repository
 mise run site:dev                                 # this documentation site, with reload
 ```
+
+Build, test and lint tasks, and what a pull request needs: [Contributing](/docs/contribute).

@@ -15,7 +15,7 @@ import (
 type Class string
 
 // The trigger classes. Module and Orphan select every package, Outside only with OutsideAll, Ignored none, Require
-// a pure require bump's importers, TestInput the file's readers, Unrecorded tested packages with no read record.
+// the importers of a go.mod or go.sum change that touches only named modules, TestInput the file's readers, Unrecorded tested packages with no read record.
 const (
 	Go         Class = "go"
 	Test       Class = "test"
@@ -40,7 +40,7 @@ type Change struct {
 	Deleted bool
 }
 
-// Input is a change against one load; Bumps maps a require-only go.mod to its bumped modules, TestInputs a path to the
+// Input is a change against one load; Bumps maps a go.mod or go.sum whose change touches only named modules to them, TestInputs a path to the
 // packages that read it, Unrecorded the packages any non-Go file selects, Inert those whose binary starts no process.
 type Input struct {
 	Root       string
@@ -256,6 +256,9 @@ func (g *graph) classify(in Input, c Change, embedded bool) Trigger {
 		t.Class = Ignored
 		return t
 	case base == "go.mod" && in.Bumps[c.Path] != nil:
+		t.Class = Require
+		return t
+	case base == "go.sum" && in.Bumps[c.Path] != nil:
 		t.Class = Require
 		return t
 	case base == "go.sum" && in.Bumps[filepath.Join(filepath.Dir(c.Path), "go.mod")] != nil:
