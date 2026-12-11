@@ -5,7 +5,7 @@ The documents of vxc:
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Understand the tiers, the engine and the code layout |
 | [benchmarks/methodology.md](benchmarks/methodology.md) | Reproduce a number, or measure a change the accepted way |
 | [benchmarks/results.md](benchmarks/results.md) | See every measured result with its corpus, versions and caveats |
-| [benchmarks/index.html](benchmarks/index.html) | Sort and filter every result in a browser, with the chart and the parity table |
+| [Benchmarks page](https://vxc.versatile.sh/docs/guide/linter/benchmarks) (the standalone `benchmarks/index.html` is built, not committed: `mise run report`) | Sort and filter every result in a browser, with the chart and the parity table |
 | [benchmarks/README.md](benchmarks/README.md) | Rebuild the report page and extend its data |
 | [configuration.md](configuration.md) | Configure vxlint: `.vxlint.yml`, `//nolint`, output formats and exit codes |
 | [linters-coverage.md](linters-coverage.md) | See every golangci-lint linter and formatter, how often real configs enable it and what vxlint runs for it |
