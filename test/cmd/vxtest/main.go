@@ -1,4 +1,5 @@
 // Command vxtest runs go test on only the packages a change can affect: vxtest [flags] [packages] [-- go test flags].
+// vxtest last reprints the failures of the last run.
 package main
 
 import (
@@ -39,6 +40,8 @@ func run() int {
 	var code int
 	if len(os.Args) > 1 && os.Args[1] == "stats" {
 		code = app.StatsCmd(ctx, dir, os.Args[2:], os.Stdout, os.Stderr)
+	} else if len(os.Args) > 1 && os.Args[1] == "last" {
+		code = app.LastCmd(ctx, dir, os.Args[2:], os.Stdout, os.Stderr)
 	} else {
 		code = app.Test(ctx, dir, os.Args[1:], os.Stdout, os.Stderr)
 	}

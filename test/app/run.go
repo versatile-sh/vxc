@@ -58,7 +58,14 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	keys, links := resultKeys(rf, ld, pkgs)
 	spawners := resultcache.Spawners(ld.res.Packages)
 	spawns, sp := treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
-	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs))}
+	var ui *tui
+	if useTUI(o, rf, stdout, stderr) {
+		ui = startTUI(stderr.(*os.File), o, len(pkgs), len(ld.universe), cost.Open(o.cache, o.root), importPaths(pkgs))
+		defer ui.stop()
+		stdout, stderr = ui.wrap(stdout), ui.wrap(stderr)
+		o.ui = ui
+	}
+	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), rec: o.rec, ui: ui}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
 	var wg sync.WaitGroup
@@ -120,9 +127,13 @@ type printer struct {
 	ready  []bool
 	next   int
 	failed bool
+	rec    *recorder
+	ui     *tui
 }
 
 func (p *printer) done(i int, r outcome) {
+	p.rec.outcome(r)
+	p.ui.finish(p.pkgs[i].ImportPath, r)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.outs[i], p.ready[i] = r, true
@@ -355,6 +366,7 @@ func runMissed(ctx context.Context, conv func() (string, error), dir string, o o
 	}()
 	book.Stream(importPaths(missed), ready, rf.workers, o.res.memBudgetKiB(), func(i int) {
 		p := missed[i]
+		o.ui.start(p.ImportPath)
 		prf, ks, psp := rf, keys, sp
 		k, linked := links[p.ImportPath]
 		candidate := spawners[p.ImportPath] && linked
@@ -696,6 +708,8 @@ type event struct {
 	Test    string    `json:"Test,omitempty"`
 	Output  string    `json:"Output,omitempty"`
 	Elapsed float64   `json:"Elapsed,omitempty"`
+
+	ImportPath string `json:"ImportPath,omitempty"`
 }
 
 func hasPackageResult(stream []byte) bool {
