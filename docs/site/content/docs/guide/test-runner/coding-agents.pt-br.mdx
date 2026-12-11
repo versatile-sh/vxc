@@ -6,11 +6,11 @@ status: preview
 
 {/* i18n-meta:0d1ba226814c */}
 
-{/* i18n-section:0e37669c7f7e */}
+{/* i18n-section:254e1b809514 */}
 
 ```sh
 vxtest --dry-run --format json    # what would run and why, nothing built
-vxtest -- -json                   # run; stdout is go test -json events
+vxtest -json                      # run; stdout is go test -json events
 vxtest                            # run; go test's usual output
 ```
 
@@ -35,7 +35,7 @@ O resumo da seleção e a linha de fases vão para a saída de erro padrão, ent
 |---|---|
 | 0 | Nada selecionado, ou tudo passou |
 | 1 | Um teste ou build falhou: leia, corrija, rode de novo |
-| 2 | Flag inválida, configuração inválida ou erro de setup |
+| 2 | Valor inválido de flag do vxtest, configuração inválida ou erro de setup |
 
 {/* i18n-section:26465dd2990f */}
 
@@ -77,7 +77,7 @@ Num terminal interativo o vxtest desenha uma visão ao vivo na saída de erro: a
 
 Ela fica desligada quando a saída padrão ou a saída de erro não é um terminal, quando `CI` ou `GITHUB_ACTIONS` está definido, com `--no-tui`, com `-json` e com `--format`. `NO_COLOR` remove as cores.
 
-{/* i18n-section:7095d553a4b3 */}
+{/* i18n-section:f6aab1966277 */}
 
 ## AGENTS.md ou CLAUDE.md
 
@@ -89,6 +89,6 @@ After a change to Go code, run `vxtest` from the module root: it runs go test on
 - `vxtest --format agent` prints only each failure, with the command that reruns it, and a JSON summary line.
 - `vxtest last --format agent` reprints the failures of the last run without running anything.
 - `vxtest --dry-run --explain` shows what would run and why.
-- Pass go test flags after --: `vxtest -- -race -run TestName`.
+- Pass go test flags as you would to go test: `vxtest -race -run TestName`.
 - Before a release or when unsure, run the full suite: `vxtest --all ./...`.
 ```
