@@ -296,7 +296,7 @@ run = [
   { task = "rust" },
   "cd docs/assets/src && npm ci --silent && node readme-lint.mjs",
   "node docs/benchmarks/src/verdicts.mjs --check",
-  "node docs/benchmarks/src/build-report.mjs && git diff --exit-code docs/benchmarks/index.html",
+  { task = "report:check" },
   { task = "site:check" },
   { task = "changes:check" },
   { task = "semgrep" },
@@ -311,8 +311,12 @@ description = "Regenerate the README images in docs/assets"
 dir = "docs/assets/src"
 run = "npm ci && node build-banners.mjs"
 
+[tasks."report:check"]
+description = "Builds docs/benchmarks/index.html and fails when it is tracked again or a tracked file embeds its volatile test counts, the cause of a merge conflict in every open pull request"
+run = ["node docs/benchmarks/src/build-report.mjs", "sh tools/report-untracked.sh"]
+
 [tasks.report]
-description = "Regenerate the verdict scorecards, then rebuild docs/benchmarks/index.html from docs/benchmarks/src/data.json"
+description = "Regenerate the verdict scorecards, then build the untracked docs/benchmarks/index.html from docs/benchmarks/src/data.json"
 run = ["cd docs/assets/src && npm ci --silent", "node docs/benchmarks/src/verdicts.mjs", "node docs/benchmarks/src/build-report.mjs"]
 
 [tasks."site:dev"]
