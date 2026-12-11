@@ -261,14 +261,8 @@ func TestTracedSpawnerKeepsThePrivilegeOfASetuidHelper(t *testing.T) {
 		t.Skip("ptrace unavailable here")
 	}
 	helper, err := exec.LookPath("passwd")
-	if err != nil {
-		t.Skip("no passwd helper on this runner")
-	}
-	if info, err := os.Stat(helper); err != nil || info.Mode()&os.ModeSetuid == 0 {
-		t.Skip("passwd is not setuid on this runner")
-	}
-	if out, err := exec.Command(helper, "-S").Output(); err != nil || len(strings.Fields(string(out))) < 7 {
-		t.Skip("passwd -S gives no shadow status for this user")
+	if testing.Short() || err != nil || !setuid(helper) || !hasShadowStatus(helper) {
+		t.Skip("no setuid passwd with a shadow status on this runner")
 	}
 	script := "passwd -S | awk 'NF >= 7 { found = 1 } END { exit !found }'\n"
 	dir := t.TempDir()
@@ -289,4 +283,14 @@ func TestTracedSpawnerKeepsThePrivilegeOfASetuidHelper(t *testing.T) {
 	if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(out, "FAIL") {
 		t.Fatalf("a traced rerun must give a setuid helper its privilege, as go test does: code %d out %q err %q", code, out, errOut)
 	}
+}
+
+func setuid(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode()&os.ModeSetuid != 0
+}
+
+func hasShadowStatus(helper string) bool {
+	out, err := exec.Command(helper, "-S").Output()
+	return err == nil && len(strings.Fields(string(out))) >= 7
 }

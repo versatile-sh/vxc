@@ -432,33 +432,52 @@ func (t *tracer) syscall(pid int) bool {
 func (t *tracer) privilegedExec(pid int, nr uint64, a [5]uint64, c call) bool {
 	p, ok := t.readString(pid, uintptr(a[c.path]))
 	if !ok {
-		return false
+		return true
 	}
 	dirfd := atFDCWD
 	if c.dirfd != noDir {
 		dirfd = int(int32(a[c.dirfd]))
 	}
+	if !sharesRoot(pid) {
+		return true
+	}
 	switch {
 	case p == "" && nr == unix.SYS_EXECVEAT && a[4]&unix.AT_EMPTY_PATH != 0:
 		link, err := os.Readlink("/proc/" + strconv.Itoa(pid) + "/fd/" + strconv.Itoa(dirfd))
-		return err == nil && elevates(link)
+		return err != nil || !strings.HasPrefix(link, "/") || elevates(link)
 	case p == "":
 		return false
 	}
 	abs, ok := resolve(pid, dirfd, p)
-	return ok && elevates(abs)
+	return !ok || elevates(abs)
+}
+
+func sharesRoot(pid int) bool {
+	dir := "/proc/" + strconv.Itoa(pid)
+	root, err := os.Readlink(dir + "/root")
+	if err != nil || root != "/" {
+		return false
+	}
+	theirs, err := os.Readlink(dir + "/ns/mnt")
+	if err != nil {
+		return false
+	}
+	ours, err := os.Readlink("/proc/self/ns/mnt")
+	return err == nil && ours == theirs
 }
 
 func elevates(path string) bool {
 	info, err := os.Stat(path)
-	if err != nil {
+	switch {
+	case errors.Is(err, os.ErrNotExist) || errors.Is(err, unix.ENOTDIR):
 		return false
-	}
-	if info.Mode()&(os.ModeSetuid|os.ModeSetgid) != 0 {
+	case err != nil:
+		return true
+	case info.Mode()&(os.ModeSetuid|os.ModeSetgid) != 0:
 		return true
 	}
 	n, err := unix.Getxattr(path, "security.capability", nil)
-	return err == nil && n > 0
+	return n > 0 || err != nil && !errors.Is(err, unix.ENODATA) && !errors.Is(err, unix.ENOTSUP) && !errors.Is(err, unix.ENOENT)
 }
 
 func resolve(pid, dirfd int, p string) (string, bool) {

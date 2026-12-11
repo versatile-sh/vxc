@@ -191,12 +191,14 @@ func setuidHelper(t *testing.T) string {
 			return path
 		}
 	}
-	t.Skip("no setuid helper on this runner")
 	return ""
 }
 
 func TestRunGivesUpOnAPrivilegedExecSoTheCallerRunsItUntraced(t *testing.T) {
 	helper := setuidHelper(t)
+	if testing.Short() || helper == "" {
+		t.Skip("no setuid helper on this runner")
+	}
 	dir := fixture(t)
 	marker := filepath.Join(dir, "after")
 	cmd := exec.Command("sh", "-c", `"$0" -V >/dev/null 2>&1; touch "`+marker+`"`, helper)
