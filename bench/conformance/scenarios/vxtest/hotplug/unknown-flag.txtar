@@ -1,0 +1,30 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest hotplug fail
+summary: an unknown flag ends go test's list and the test binary rejects it, as under go test
+args: -nope
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- m.go --
+package m
+
+func N() int { return 1 }
+-- m_test.go --
+package m
+
+import "testing"
+
+func TestN(t *testing.T) {
+	if N() != 1 {
+		t.Fatal(N())
+	}
+}
+-- .change/m.go --
+package m
+
+func N() int { return 1 }
+
+func M() int { return 2 }
