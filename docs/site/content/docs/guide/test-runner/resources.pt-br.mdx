@@ -36,3 +36,21 @@ O `go test` roda doze analisadores do `go vet` antes dos testes (Go 1.27).
 | `on` (padrão) | Deixa o `go test` como está |
 | `off` | Passa `-vet=off` |
 | `auto` | Descarta os analisadores que a lista `typed:` da configuração de lint já roda (`errorsas`, `printf`), passa o restante |
+
+## Dividir um pacote lento
+
+A maioria dos testes unitários espera: em `time.Sleep`, timers e timeouts, não na CPU. Um pacote cujos testes rodam um após o outro leva então a soma das esperas, por mais núcleos ociosos que haja. `--split N` roda esse pacote como até `N` processos do seu único binário de teste, cada um com uma lista `-run` de testes inteiros balanceados pelos segundos registrados.
+
+```sh
+vxtest --split 4
+```
+
+Vem desligado. Um pacote só é dividido quando tudo isto vale; senão roda inteiro, como antes:
+
+- os testes de nível superior registrados somam pelo menos um segundo (a primeira execução só os registra);
+- os grupos balanceados reduzem o maior grupo a 75% do total ou menos;
+- não tem `TestMain`, e nenhum `-run`, `-skip`, `-shuffle`, `-bench` ou `-fuzz` restringe a execução;
+- a última execução não falhou, e nenhuma divisão anterior dele falhou.
+
+O resultado unido é um único fluxo de eventos com um único resultado de pacote. Se qualquer processo falha, o pacote roda inteiro e essa execução é a relatada, então uma falha nunca difere de uma execução sem divisão. Uma execução dividida não passa pelo rastreio de processos filhos. A divisão ainda pode mudar um resultado que a reexecução da falha não vê: testes que só passam na ordem de um processo, ou que dividem uma porta ou arquivo fixo, ficam por sua conta. O pico de memória é registrado só para o processo mais longo.
+
