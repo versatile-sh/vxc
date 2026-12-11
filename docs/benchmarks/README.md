@@ -35,7 +35,7 @@ What each tool section reads:
 | Evolution | The Evolution chart of `history.jsonl` (ratio, median time, CPU time or peak memory) for vxlint, the `log` entries whose `session` names a session of the tool, the `tactics` with status `Kept`, and the test counts |
 | Market | `market.<tool>`; vxlint also keeps `tsReference`, `landscape` and `patterns` |
 
-The test counts are computed by `build-report.mjs` from `git ls-files`: `func Test`, `func Fuzz` and `func Benchmark` in the `_test.go` files of each module (`lint` for vxlint, `bench` for vxbench, `kit` shared), the files under `testdata`, the tests behind `//go:build parity`, the bite checks (rules in `lint/rules` times the mutation operators of `lint/internal/bite`) and the tests in `lint/internal/breaking`. Adding or removing a test changes `index.html`, so run `mise run report` with it.
+The test counts are computed by `build-report.mjs` from `git ls-files`: `func Test`, `func Fuzz` and `func Benchmark` in the `_test.go` files of each module (`lint` for vxlint, `bench` for vxbench, `kit` shared), the files under `testdata`, the tests behind `//go:build parity`, the bite checks (rules in `lint/rules` times the mutation operators of `lint/internal/bite`) and the tests in `lint/internal/breaking`. `index.html` is generated and untracked (gitignored), so adding or removing a test never touches a tracked file; build it with `mise run report`.
 
 ## The tactics table
 
@@ -75,7 +75,7 @@ The Completeness section of each tool draws `completeness`; the mark beside a st
 mise run report
 ```
 
-This installs the fonts from `docs/assets/src` and runs `node docs/benchmarks/src/build-report.mjs`. `mise run check` rebuilds the page and fails when `index.html` differs from the committed one, so commit the regenerated file with the change.
+This installs the fonts from `docs/assets/src` and runs `node docs/benchmarks/src/build-report.mjs`. The page is not committed: `index.html` is gitignored because its test counts change with every pull request that adds a test. `mise run check` builds it and fails (`tools/report-untracked.sh`) when it is tracked again or a tracked file embeds the counts.
 
 ## Fonts
 
