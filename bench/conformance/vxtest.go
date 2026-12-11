@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -47,6 +48,9 @@ func testResults(o *Observation, exit int, stdout []byte) {
 			continue
 		}
 		if e.Test != "" {
+			if e.Action == "fail" && e.Package != "" {
+				o.Lines = append(o.Lines, "fail "+e.Package+" "+e.Test)
+			}
 			continue
 		}
 		switch {
@@ -64,6 +68,30 @@ func testResults(o *Observation, exit int, stdout []byte) {
 	default:
 		o.Class = Errored
 	}
+}
+
+var profileFlags = []string{"-coverprofile=", "-cpuprofile=", "-memprofile="}
+
+func profileLines(dir string, args []string) []string {
+	var out []string
+	for _, a := range args {
+		for _, f := range profileFlags {
+			name, ok := strings.CutPrefix(a, f)
+			if !ok {
+				continue
+			}
+			data, err := os.ReadFile(filepath.Join(dir, name))
+			switch {
+			case err != nil:
+				out = append(out, f+name+" missing")
+			case f == "-coverprofile=":
+				out = append(out, fmt.Sprintf("%s%s sha256 %x", f, name, sha256.Sum256(data)))
+			default:
+				out = append(out, fmt.Sprintf("%s%s written %t", f, name, len(data) > 0))
+			}
+		}
+	}
+	return out
 }
 
 var testFlags = []string{"-json", "-count=1", "-timeout=20s"}
@@ -106,6 +134,7 @@ func Vxtest(base []string, bin string) Side {
 			}
 			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
 			testResults(&o, r.exit, r.stdout)
+			o.Lines = append(o.Lines, profileLines(dir, s.Args)...)
 			return o, nil
 		},
 	}
@@ -126,6 +155,7 @@ func GoTest(base []string) Side {
 			}
 			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
 			testResults(&o, r.exit, r.stdout)
+			o.Lines = append(o.Lines, profileLines(dir, s.Args)...)
 			return o, nil
 		},
 	}
