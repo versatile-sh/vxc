@@ -192,3 +192,30 @@ func TestTakeRefreshesTheModTimeOfTheKeptBinary(t *testing.T) {
 		t.Fatalf("take must refresh the mod time, got %v", info.ModTime())
 	}
 }
+
+func TestDropNeverRemovesOutsideTheCacheDir(t *testing.T) {
+	base := t.TempDir()
+	dir := filepath.Join(base, "bin")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	victim := filepath.Join(base, "victim")
+	inner := filepath.Join(dir, "kept")
+	for _, p := range []string{victim, victim + inertSuffix, inner, inner + inertSuffix} {
+		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	drop(dir, "../victim")
+	for _, p := range []string{victim, victim + inertSuffix} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("drop removed %s outside the cache dir: %v", p, err)
+		}
+	}
+	drop(dir, "kept")
+	for _, p := range []string{inner, inner + inertSuffix} {
+		if _, err := os.Stat(p); !os.IsNotExist(err) {
+			t.Fatalf("drop kept %s: %v", p, err)
+		}
+	}
+}

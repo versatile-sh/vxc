@@ -86,8 +86,13 @@ func versions(dir, newest string) []version {
 }
 
 func drop(dir, name string) {
-	os.Remove(filepath.Join(dir, name))
-	os.Remove(filepath.Join(dir, name+inertSuffix))
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return
+	}
+	defer root.Close()
+	_ = root.Remove(name)
+	_ = root.Remove(name + inertSuffix)
 }
 
 func touch(path string) {
