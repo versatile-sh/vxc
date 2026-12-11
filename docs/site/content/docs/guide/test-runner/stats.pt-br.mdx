@@ -6,7 +6,7 @@ status: preview
 
 {/* i18n-meta:2fcf273dd8d6 */}
 
-{/* i18n-section:50246ebe4c09 */}
+{/* i18n-section:5c4d560a8091 */}
 
 ```sh
 vxtest --trace run.json
@@ -16,7 +16,7 @@ vxtest stats --phases                # the last run's phases
 vxtest stats --phases --from run.json --html phases.html
 ```
 
-Toda execução termina com uma linha na saída de erro padrão: segundos de relógio e de CPU por fase (seleção, compilação, link, vet, testes), ações executadas e em cache, testes rodados e pulados.
+Toda execução termina com uma linha na saída de erro padrão: segundos de relógio e de CPU por fase (seleção, compilação, link, vet, testes), ações executadas e em cache, testes rodados e pulados. A divisão em compilação, link e vet só vem preenchida quando a execução pede o grafo de ações: com `-trace`, `-otlp`, `-junit`, `-report`, `VXC_DEBUG` ou `VXTEST_ACTIONGRAPH=1`. Sem eles a linha traz só os totais.
 
 `--trace FILE` grava as fases por pacote em JSON, mais `run.chrome.json` para `run.json` no formato Chrome Trace Event (abra em ui.perfetto.dev). `--phases` imprime as fases da última execução, `--from FILE` lê um trace em vez disso, `--html PAGE` grava uma página autocontida.
 

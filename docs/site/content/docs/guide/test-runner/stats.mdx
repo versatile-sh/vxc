@@ -12,7 +12,7 @@ vxtest stats --phases                # the last run's phases
 vxtest stats --phases --from run.json --html phases.html
 ```
 
-Every run ends with one line on standard error: wall and CPU seconds per phase (selection, compile, link, vet, tests), actions run and cached, tests run and skipped.
+Every run ends with one line on standard error: wall and CPU seconds per phase (selection, compile, link, vet, tests), actions run and cached, tests run and skipped. The compile, link and vet split is only filled when the run asks for the action graph: with `-trace`, `-otlp`, `-junit`, `-report`, `VXC_DEBUG` or `VXTEST_ACTIONGRAPH=1`. Without them the line carries the totals only.
 
 `--trace FILE` writes phases per package as JSON, plus `run.chrome.json` for `run.json` in Chrome Trace Event format (open in ui.perfetto.dev). `--phases` prints the last run's phases, `--from FILE` reads a trace instead, `--html PAGE` writes a self-contained page.
 

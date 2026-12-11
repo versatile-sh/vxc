@@ -60,7 +60,7 @@ test:
 
 ## Environment
 
-`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache. `VXTEST_STD_BUNDLE` set to `off` skips the [standard library bundle](/docs/guide/test-runner/result-cache#standard-library-bundle), and to `verbose` reports what it fetched. The standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` variables turn on and shape the [OTLP export](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
+`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache. `VXTEST_GOENV_CACHE` set to `off` runs `go env` on every run instead of reusing its answer. `VXTEST_ACTIONGRAPH=1` fills the compile, link and vet split of the [phase line](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` set to `off` skips the [standard library bundle](/docs/guide/test-runner/result-cache#standard-library-bundle), and to `verbose` reports what it fetched. The standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` variables turn on and shape the [OTLP export](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
 
 ## Exit codes
 
