@@ -18,3 +18,8 @@ func deviceOf(path string) (any, bool) {
 	}
 	return st.Dev, true
 }
+
+func ownedByCaller(fi os.FileInfo) bool {
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	return !ok || int(st.Uid) == os.Getuid()
+}

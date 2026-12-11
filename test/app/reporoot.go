@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -41,7 +42,10 @@ func walkRoot(dir string) (string, bool) {
 		if filepath.Base(cur) == ".git" {
 			return "", false
 		}
-		switch settled, found := gitEntry(filepath.Join(cur, ".git")); {
+		if isGitDir(cur) {
+			return "", false
+		}
+		switch settled, found := gitEntry(cur); {
 		case found && settled:
 			return cur, true
 		case found:
@@ -58,21 +62,109 @@ func walkRoot(dir string) (string, bool) {
 	}
 }
 
-func gitEntry(path string) (settled, found bool) {
-	fi, err := os.Lstat(path)
+func gitEntry(cur string) (settled, found bool) {
+	r, err := os.OpenRoot(cur)
 	if err != nil {
 		return false, false
 	}
+	defer r.Close()
+	fi, err := r.Lstat(".git")
+	if err != nil {
+		return false, false
+	}
+	if !ownedByCaller(fi) {
+		return false, true
+	}
 	if fi.IsDir() {
-		if _, err := os.Stat(filepath.Join(path, "HEAD")); err != nil {
-			return false, true
-		}
-		cfg, err := os.ReadFile(filepath.Clean(filepath.Join(path, "config")))
-		return err == nil && !strings.Contains(string(cfg), "worktree"), true
+		return gitDirSettles(filepath.Join(cur, ".git")), true
 	}
 	if !fi.Mode().IsRegular() || fi.Size() > 4096 {
 		return false, true
 	}
-	b, err := os.ReadFile(filepath.Clean(path))
-	return err == nil && strings.HasPrefix(string(b), "gitdir: "), true
+	b, err := r.ReadFile(".git")
+	if err != nil {
+		return false, true
+	}
+	target, ok := strings.CutPrefix(strings.TrimSpace(string(b)), "gitdir: ")
+	if !ok {
+		return false, true
+	}
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(cur, target)
+	}
+	return gitDirSettles(target), true
+}
+
+func isGitDir(dir string) bool {
+	r, err := os.OpenRoot(dir)
+	if err != nil {
+		return false
+	}
+	defer r.Close()
+	if _, err := r.Stat("HEAD"); err != nil {
+		return false
+	}
+	for _, n := range []string{"objects", "refs"} {
+		if fi, err := r.Stat(n); err != nil || !fi.IsDir() {
+			return false
+		}
+	}
+	return true
+}
+
+func gitDirSettles(dir string) bool {
+	r, err := os.OpenRoot(dir)
+	if err != nil {
+		return false
+	}
+	defer r.Close()
+	if _, err := r.Stat("HEAD"); err != nil {
+		return false
+	}
+	common := commonDir(r, dir)
+	if !isGitDir(common) {
+		return false
+	}
+	for _, d := range []string{dir, common} {
+		dr, err := os.OpenRoot(d)
+		if err != nil {
+			return false
+		}
+		cfg, err := dr.ReadFile("config")
+		dr.Close()
+		if err == nil && !configSettles(string(cfg)) || err != nil && !errors.Is(err, os.ErrNotExist) {
+			return false
+		}
+	}
+	return true
+}
+
+func commonDir(r *os.Root, dir string) string {
+	b, err := r.ReadFile("commondir")
+	if err != nil {
+		return dir
+	}
+	c := strings.TrimSpace(string(b))
+	if !filepath.IsAbs(c) {
+		c = filepath.Join(dir, c)
+	}
+	return c
+}
+
+func configSettles(cfg string) bool {
+	for line := range strings.SplitSeq(strings.ToLower(cfg), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[include") {
+			return false
+		}
+		key, val, _ := strings.Cut(line, "=")
+		key, val = strings.TrimSpace(key), strings.TrimSpace(val)
+		switch {
+		case key == "worktree":
+			return false
+		case key == "bare" && val != "false" && val != "no" && val != "off" && val != "0":
+			return false
+		}
+	}
+	return true
 }
