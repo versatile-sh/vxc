@@ -1,0 +1,51 @@
+tool: vxtest
+peers: go-test
+category: finding
+tags: vxtest hotplug fail cgo
+summary: -race fails a racy test and names it
+args: -race
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import (
+	"sync"
+	"testing"
+)
+
+func TestKeep(t *testing.T) {
+	if N() < 1 {
+		t.Fatal(N())
+	}
+}
+
+func TestRacy(t *testing.T) {
+	var wg sync.WaitGroup
+	n := 0
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 1000 {
+				n++
+			}
+		}()
+	}
+	wg.Wait()
+	_ = n
+}
+-- .change/a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 2 }

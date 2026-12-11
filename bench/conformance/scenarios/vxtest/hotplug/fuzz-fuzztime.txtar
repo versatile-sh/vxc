@@ -1,0 +1,41 @@
+tool: vxtest
+peers: go-test
+category: success
+tags: vxtest hotplug pass
+summary: -fuzz with -fuzztime runs the target and passes
+args: -run=^$ -fuzz=FuzzN -fuzztime=2s
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestKeep(t *testing.T) {
+	if N() < 1 {
+		t.Fatal(N())
+	}
+}
+
+func FuzzN(f *testing.F) {
+	f.Add("ok")
+	f.Fuzz(func(t *testing.T, s string) {
+		if N() < 1 {
+			t.Fatal(s)
+		}
+	})
+}
+-- .change/a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 2 }
