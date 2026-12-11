@@ -21,6 +21,7 @@ type goFlags struct {
 	pSet          bool
 	env           []string
 	cacheable     bool
+	keepEvents    bool
 	runs          map[string]string
 	invalid       error
 }
