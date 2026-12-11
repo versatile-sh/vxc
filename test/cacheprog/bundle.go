@@ -107,23 +107,32 @@ func Unpack(r io.Reader, local cache.Dir) (Bundle, error) {
 }
 
 func promote(stage string, local cache.Dir) error {
-	return filepath.WalkDir(stage, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
+	fan, err := os.ReadDir(stage)
+	if err != nil {
+		return err
+	}
+	for _, d := range fan {
+		if !d.IsDir() {
+			continue
 		}
-		rel, err := filepath.Rel(stage, p)
+		files, err := os.ReadDir(filepath.Join(stage, d.Name()))
 		if err != nil {
 			return err
 		}
-		dst := filepath.Join(string(local), rel)
-		if _, statErr := os.Stat(dst); statErr == nil {
-			return nil
-		}
-		if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
+		if err := os.MkdirAll(filepath.Join(string(local), d.Name()), 0o750); err != nil {
 			return err
 		}
-		return os.Rename(p, dst)
-	})
+		for _, f := range files {
+			dst := filepath.Join(string(local), d.Name(), f.Name())
+			if _, statErr := os.Stat(dst); statErr == nil {
+				continue
+			}
+			if err := os.Rename(filepath.Join(stage, d.Name(), f.Name()), dst); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func unpackInto(r io.Reader, local, stage cache.Dir) (Bundle, error) {
