@@ -6,17 +6,21 @@ status: internal
 
 {/* i18n-meta:d209ef67c9c8 */}
 
-{/* i18n-section:9d5e966cb1d8 */}
+{/* i18n-section:e6dd82ce2ea3 */}
 
-Antes de qualquer regra rodar, o vxlint resolve o conjunto de arquivos que o comando go construiria.
+Antes de qualquer regra rodar, o vxlint resolve o conjunto de arquivos que o comando go construiria. Esta é a referência do que ele decide.
 
-- **O módulo.** Uma execução é feita contra o `go.mod` mais próximo. Uma raiz `go.work` sem módulo, ou um caminho que não está dentro de um, é erro.
-- **Os arquivos.** `source.Files` lista o que `go list ./...` veria, em ordem lexicográfica: para em módulos aninhados e pula `testdata`, `vendor` e nomes que começam com `.` ou `_`. Raízes com link simbólico são resolvidas.
-- **Restrições de build.** Decididas pelo nome do arquivo e pelas linhas `//go:build` iniciais, sob as tags, a configuração de cgo, `GOOS` e `GOARCH` que `go env` informa. Um teste diferencial é igual a `build.Default.MatchFile` em cada arquivo de quatro corpora, e um teste de paridade compara o conjunto de arquivos com `go list -json ./...`.
-- **Caminhos de import.** Cada arquivo recebe seu caminho de import de pacote, sua pasta relativa ao módulo e o caminho do módulo, que regras como `layout` usam.
+| Decisão | Regra |
+|---|---|
+| Módulo | O `go.mod` mais próximo. Uma raiz `go.work` sem módulo, ou um caminho fora de um, é erro |
+| Arquivos | O que `go list ./...` vê, em ordem lexicográfica. Para em módulos aninhados; pula `testdata`, `vendor` e nomes que começam com `.` ou `_`. Raízes com link simbólico são resolvidas |
+| Restrições de build | O nome do arquivo e as linhas `//go:build` iniciais, sob as tags, a configuração de cgo, `GOOS` e `GOARCH` que `go env` informa |
+| Caminhos de import | Cada arquivo recebe seu caminho de import de pacote, sua pasta relativa ao módulo e o caminho do módulo, que regras como `layout` usam |
 
-{/* i18n-section:0decef3e2975 */}
+`source.Files` lista os arquivos. Um teste diferencial é igual a `build.Default.MatchFile` em cada arquivo de quatro corpora, e um teste de paridade compara o conjunto de arquivos com `go list -json ./...`.
+
+{/* i18n-section:cc630f917f0d */}
 
 ## Status
 
-Isto vive em `lint/golang`, interno ao vxc, sem API pública. Um resolvedor de caminhos de import para pacotes, tarefa de uma ferramenta tipada, faz parte da [camada tipada](/docs/guide/type-checker).
+Isto vive em `lint/golang`, interno ao vxc, sem API pública. Resolver caminhos de import para pacotes, tarefa de uma ferramenta tipada, faz parte da [camada tipada](/docs/guide/type-checker).
