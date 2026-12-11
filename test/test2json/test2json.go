@@ -273,8 +273,6 @@ func (c *Converter) handleInputLine(line []byte) {
 	if action != "pause" {
 		c.writeFraming(origLine)
 	}
-
-	return
 }
 
 func (c *Converter) writeFraming(line []byte) {
