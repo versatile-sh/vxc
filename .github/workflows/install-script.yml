@@ -1,0 +1,68 @@
+name: install-script
+
+on:
+  pull_request:
+    paths:
+      - "install.sh"
+      - "docs/site/src/install.ts"
+      - ".github/workflows/install-script.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-script-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        if: runner.os == 'Linux'
+        run: shellcheck install.sh
+      - name: install the latest release into a temporary directory
+        env:
+          DIR: ${{ runner.temp }}/vxc-bin
+        run: |
+          set -eu
+          sh install.sh -b "$DIR"
+          for bin in vxc vxc-typed vxfmt vxlint vxtest; do test -x "$DIR/$bin"; done
+          test "$(ls "$DIR" | wc -l)" -eq 5
+          "$DIR/vxc" --version
+          "$DIR/vxlint" --version
+      - name: a corrupted checksum is refused
+        env:
+          DIR: ${{ runner.temp }}/vxc-refused
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/mirror"
+          version=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          os=$(uname -s | tr '[:upper:]' '[:lower:]')
+          arch=amd64
+          case $(uname -m) in aarch64 | arm64) arch=arm64 ;; esac
+          archive="vxc_${version#v}_${os}_${arch}.tar.gz"
+          gh release download "$version" --repo "$GITHUB_REPOSITORY" --pattern "$archive" --pattern SHA256SUMS --dir "$RUNNER_TEMP/mirror"
+          sed 's/^[0-9a-f]\{4\}/0000/' "$RUNNER_TEMP/mirror/SHA256SUMS" > "$RUNNER_TEMP/mirror/SHA256SUMS.bad"
+          mv "$RUNNER_TEMP/mirror/SHA256SUMS.bad" "$RUNNER_TEMP/mirror/SHA256SUMS"
+          if VXC_INSTALL_BASE_URL="file://$RUNNER_TEMP/mirror" sh install.sh -b "$DIR" "$version"; then
+            echo "installer accepted a corrupted checksum" >&2
+            exit 1
+          fi
+          test ! -e "$DIR/vxc"
+      - name: an unsupported architecture is refused
+        run: |
+          if VXC_INSTALL_UNAME_M=riscv64 sh install.sh -b "$RUNNER_TEMP/vxc-unsupported"; then
+            echo "installer accepted riscv64" >&2
+            exit 1
+          fi

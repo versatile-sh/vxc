@@ -10,6 +10,7 @@
     ["what-it-is", "overview", "What it ", "is", "../mascot/vx-platypus-hat-02.png"],
     ["how-it-works", "overview", "How it ", "works", "../mascot/vx-platypus-hat-03.png"],
     ["results", "measured", "", "Results", "../mascot/vx-platypus-hat-03.png"],
+    ["install", "start here", "", "Install", "../mascot/vx-platypus-hat-04.png"],
     ["quick-start", "start here", "Quick ", "start", "../mascot/vx-platypus-hat-04.png"],
     ["usage", "start here", "", "Usage", "../mascot/vx-platypus-hat-05.png"],
     ["configuration", "reference", "", "Configuration", "../mascot/vx-platypus-hat-06.png"],
