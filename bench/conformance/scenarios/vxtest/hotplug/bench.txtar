@@ -1,0 +1,32 @@
+tool: vxtest
+peers: go-test
+category: success
+tags: vxtest hotplug pass
+summary: -bench with -benchtime=1x
+args: -run=^$ -bench=. -benchtime=1x
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func BenchmarkN(b *testing.B) {
+	for range b.N {
+		_ = N()
+	}
+}
+-- .change/a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 2 }

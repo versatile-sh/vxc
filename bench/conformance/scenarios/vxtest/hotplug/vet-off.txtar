@@ -1,0 +1,36 @@
+tool: vxtest
+peers: go-test
+category: success
+tags: vxtest hotplug pass vet
+summary: -vet=off turns go test's vet off
+args: -vet=off
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestN(t *testing.T) {
+	if N() < 1 {
+		t.Fatal()
+	}
+}
+-- .change/a/a.go --
+package a
+
+import "fmt"
+
+var V = "x"
+
+func N() int { return 2 }
+
+func S() string { return fmt.Sprintf("%d", "s") }

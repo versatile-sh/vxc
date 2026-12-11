@@ -261,14 +261,15 @@ func runRegex(tests []string) string {
 
 func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	var o options
-	own := args
-	if i := slices.Index(args, "--"); i >= 0 {
-		own, o.goFlags = args[:i], args[i+1:]
-	}
 	var cf configFlags
 	fs := flagSet(&o, &cf, stderr)
+	own, goFlags, patterns := splitArgs(fs, args)
+	o.goFlags = goFlags
 	if err := fs.Parse(own); err != nil {
 		return o, err
+	}
+	if isSet(fs, "trace") {
+		fmt.Fprintln(stderr, "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file")
 	}
 	if err := applyConfig(fs, dir, cf, stderr); err != nil {
 		return o, err
@@ -278,7 +279,7 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 		fs.VisitAll(func(f *flag.Flag) { resolved[f.Name] = f.Value.String() })
 		debug.RecordConfig("vxtest flags", resolved)
 	}
-	o.patterns = fs.Args()
+	o.patterns = patterns
 	if len(o.patterns) == 0 {
 		o.patterns = []string{"./..."}
 	}
@@ -350,7 +351,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: vxtest [flags] [packages] [-- go test flags]")
+		fmt.Fprintln(stderr, "usage: vxtest [flags and go test flags] [packages]")
 		fs.PrintDefaults()
 	}
 	return fs

@@ -157,7 +157,7 @@ func claims() []claim {
 			if code, out, _ := run(t, dir, "-since", "HEAD", "-ignore", "docs/**"); code != 0 || out != "" {
 				t.Fatalf("nothing selected: code %d out %q", code, out)
 			}
-			if code, _, _ := run(t, dir, "-nope"); code != 2 {
+			if code, _, _ := run(t, dir, "-format", "xml"); code != 2 {
 				t.Fatalf("bad flag: code %d", code)
 			}
 		}},

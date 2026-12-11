@@ -1,0 +1,48 @@
+tool: vxtest
+peers: go-test
+category: success
+tags: vxtest hotplug pass tags
+summary: without -tags the tagged failing test is not built
+args: -count=1
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+-- a/a_test.go --
+package a
+
+import "testing"
+
+func TestKeep(t *testing.T) {
+	if N() < 1 {
+		t.Fatal(N())
+	}
+}
+
+func TestBroken(t *testing.T) {
+	if N() != 1 {
+		t.Fatal(N())
+	}
+}
+-- a/extra_test.go --
+//go:build extra
+
+package a
+
+import "testing"
+
+func TestExtra(t *testing.T) { t.Fatal("extra") }
+-- .change/a/a.go --
+package a
+
+var V = "x"
+
+func N() int { return 1 }
+
+const Changed = true
