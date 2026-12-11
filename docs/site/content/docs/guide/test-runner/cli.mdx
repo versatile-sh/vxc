@@ -7,6 +7,7 @@ status: preview
 ```
 vxtest [flags] [packages] [-- go test flags]
 vxtest stats [-top n] [-format text|json] [-phases [-from file] [-html page]] [-cache dir]
+vxtest last [-format agent|json|text] [-cache dir]
 vxtest cacheprog [-dir d] [-remote url]
 vxtest -version
 ```
@@ -20,7 +21,8 @@ Flags take one dash or two.
 | `-all` | Run every package |
 | `-dry-run` | Print the selection only |
 | `-explain` | Print why each package was selected |
-| `-format text\|json` | Dry-run output |
+| `-format text\|json\|agent` | Dry-run output; `agent` runs the tests and prints only the failures and a JSON summary ([Coding agents](/docs/guide/test-runner/coding-agents#agent-format)) |
+| `-no-tui` | Never draw the [live view](/docs/guide/test-runner/coding-agents#live-view) |
 | `-ignore glob` | Changed files that select nothing; repeatable |
 | `-outside none\|all` | What a file outside every package selects (`none`) |
 | `-granularity package\|test` | Narrow to tests that reach a change ([Selection](/docs/guide/test-runner/selection#test-granularity)) |

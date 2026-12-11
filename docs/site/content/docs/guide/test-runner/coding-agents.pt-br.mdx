@@ -37,7 +37,47 @@ O resumo da seleção e a linha de fases vão para a saída de erro padrão, ent
 | 1 | Um teste ou build falhou: leia, corrija, rode de novo |
 | 2 | Flag inválida, configuração inválida ou erro de setup |
 
-{/* i18n-section:45ba172bd8e4 */}
+{/* i18n-section:15fead6c8dac */}
+
+## Formato agent
+
+`--format agent` roda os testes e imprime só o que um agente precisa. Por falha: o pacote, o teste, `arquivo:linha`, a mensagem de falha reduzida (um panic mantém os primeiros frames do seu repositório) e o comando exato que reroda só aquele teste. Um erro de build traz seu `arquivo:linha`. A última linha é um resumo em JSON.
+
+```sh
+vxtest --format agent
+```
+
+```text
+FAIL example.com/m/b TestB
+at b/b_test.go:7
+  b_test.go:7: B
+rerun: vxtest -run '^TestB$' ./b
+{"passed":1,"failed":1,"skipped":0,"selected":["example.com/m/a","example.com/m/b"],"wall_seconds":1.204,"exit":1}
+```
+
+O resumo traz as contagens de testes, os pacotes selecionados (`all: true` quando a seleção rodou todos os pacotes), o tempo total e o código de saída. Sem `--format agent`, a saída continua sendo a que o `go test` imprime.
+
+{/* i18n-section:fb7c15618732 */}
+
+## Última execução
+
+```sh
+vxtest last                     # the failures of the last run, as go test printed them
+vxtest last --format agent      # the same, in the agent format
+vxtest last --format json       # the stored run as JSON
+```
+
+O `vxtest last` lê a execução que o cache de resultados guardou e não roda nada. Ele precisa do cache de resultados: uma execução com `--no-cache` não guarda nada.
+
+{/* i18n-section:6d066266213f */}
+
+## Visão ao vivo
+
+Num terminal interativo o vxtest desenha uma visão ao vivo na saída de erro: a base, os pacotes selecionados do total, os pacotes em execução com o tempo, as contagens de concluídos, falhos e em cache, uma estimativa do tempo restante a partir dos tempos registrados e cada falha assim que acontece. A saída dos testes continua indo para a saída padrão conforme cada pacote termina, e no fim a visão se recolhe no resumo do próprio `go test`.
+
+Ela fica desligada quando a saída padrão ou a saída de erro não é um terminal, quando `CI` ou `GITHUB_ACTIONS` está definido, com `--no-tui`, com `-json` e com `--format`. `NO_COLOR` remove as cores.
+
+{/* i18n-section:7095d553a4b3 */}
 
 ## AGENTS.md ou CLAUDE.md
 
@@ -46,6 +86,8 @@ O resumo da seleção e a linha de fases vão para a saída de erro padrão, ent
 
 After a change to Go code, run `vxtest` from the module root: it runs go test on only the packages the change can affect.
 - Exit 0: done. Exit 1: fix the failing test or build, then run vxtest again.
+- `vxtest --format agent` prints only each failure, with the command that reruns it, and a JSON summary line.
+- `vxtest last --format agent` reprints the failures of the last run without running anything.
 - `vxtest --dry-run --explain` shows what would run and why.
 - Pass go test flags after --: `vxtest -- -race -run TestName`.
 - Before a release or when unsure, run the full suite: `vxtest --all ./...`.

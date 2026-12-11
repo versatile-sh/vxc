@@ -6,13 +6,19 @@ status: preview
 
 {/* i18n-meta:4fa1d406e207 */}
 
-{/* i18n-section:00343cdf3746 */}
+{/* i18n-section:736e0f0d0750 */}
 
 O vxtest lista os arquivos alterados desde a base de merge de `--base` (padrão `origin/main`) e `HEAD`, ou desde `--since <rev>`, incluindo arquivos staged, não staged e não rastreados. Ele seleciona cada pacote dono de um arquivo alterado e cada pacote cujo binário de teste importa um deles. Na dúvida, seleciona mais.
 
 ```sh
-vxtest --dry-run --explain       # each package and the file that selected it
+vxtest --dry-run --explain       # each package, the file that selected it and the import chain
 vxtest --dry-run --format json   # the same as JSON
+```
+
+Para um pacote selecionado por um import, o `--explain` nomeia o arquivo alterado, o pacote dono dele e a cadeia de imports que chega ao pacote selecionado:
+
+```text
+example.com/m/b  go a/a.go via example.com/m/a [example.com/m/b imports example.com/m/a]
 ```
 
 {/* i18n-section:527a32df4c1d */}

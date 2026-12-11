@@ -33,6 +33,40 @@ The selection summary and the phase line go to standard error, so standard outpu
 | 1 | A test or build failed: read it, fix, run again |
 | 2 | Bad flag, config or setup error |
 
+## Agent format
+
+`--format agent` runs the tests and prints only what an agent needs. Per failure: the package, the test, `file:line`, the failure message trimmed (a panic keeps its first frames in your repository), and the exact command that reruns only it. A build error carries its `file:line`. The last line is one JSON summary.
+
+```sh
+vxtest --format agent
+```
+
+```text
+FAIL example.com/m/b TestB
+at b/b_test.go:7
+  b_test.go:7: B
+rerun: vxtest -run '^TestB$' ./b
+{"passed":1,"failed":1,"skipped":0,"selected":["example.com/m/a","example.com/m/b"],"wall_seconds":1.204,"exit":1}
+```
+
+The summary has the test counts, the selected packages (`all: true` when selection ran every package), the wall time and the exit code. Without `--format agent`, the output stays what `go test` prints.
+
+## Last run
+
+```sh
+vxtest last                     # the failures of the last run, as go test printed them
+vxtest last --format agent      # the same, in the agent format
+vxtest last --format json       # the stored run as JSON
+```
+
+`vxtest last` reads the run the result cache stored and runs nothing. It needs the result cache: a `--no-cache` run keeps nothing.
+
+## Live view
+
+On an interactive terminal vxtest draws a live view on standard error: the base, the packages selected of all, the packages running with their time, the done, failed and cached counts, an estimate of the time left from the recorded run times, and each failure as it happens. Test output still goes to standard output as each package finishes, and the view collapses to `go test`'s own summary at the end.
+
+It is off when standard output or standard error is not a terminal, when `CI` or `GITHUB_ACTIONS` is set, with `--no-tui`, with `-json`, and with `--format`. `NO_COLOR` removes the colors.
+
 ## AGENTS.md or CLAUDE.md
 
 ```markdown
@@ -40,6 +74,8 @@ The selection summary and the phase line go to standard error, so standard outpu
 
 After a change to Go code, run `vxtest` from the module root: it runs go test on only the packages the change can affect.
 - Exit 0: done. Exit 1: fix the failing test or build, then run vxtest again.
+- `vxtest --format agent` prints only each failure, with the command that reruns it, and a JSON summary line.
+- `vxtest last --format agent` reprints the failures of the last run without running anything.
 - `vxtest --dry-run --explain` shows what would run and why.
 - Pass go test flags after --: `vxtest -- -race -run TestName`.
 - Before a release or when unsure, run the full suite: `vxtest --all ./...`.

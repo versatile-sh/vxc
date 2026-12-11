@@ -6,11 +6,12 @@ status: preview
 
 {/* i18n-meta:357494034ea6 */}
 
-{/* i18n-section:89500be5479b */}
+{/* i18n-section:2bc8b9932c43 */}
 
 ```
 vxtest [flags] [packages] [-- go test flags]
 vxtest stats [-top n] [-format text|json] [-phases [-from file] [-html page]] [-cache dir]
+vxtest last [-format agent|json|text] [-cache dir]
 vxtest cacheprog [-dir d] [-remote url]
 vxtest -version
 ```
@@ -24,19 +25,20 @@ As flags aceitam um traço ou dois.
 | `-all` | Roda todos os pacotes |
 | `-dry-run` | Só imprime a seleção |
 | `-explain` | Imprime por que cada pacote foi selecionado |
-| `-format text\|json` | Saída do dry-run |
+| `-format text\|json\|agent` | Saída do dry-run; `agent` roda os testes e imprime só as falhas e um resumo em JSON ([Agentes de código](/docs/guide/test-runner/coding-agents#formato-agent)) |
+| `-no-tui` | Nunca desenha a [visão ao vivo](/docs/guide/test-runner/coding-agents#visão-ao-vivo) |
 | `-ignore glob` | Arquivos alterados que não selecionam nada; repetível |
 | `-outside none\|all` | O que um arquivo fora de todo pacote seleciona (`none`) |
 | `-granularity package\|test` | Reduz aos testes que alcançam a mudança ([Seleção](/docs/guide/test-runner/selection#granularidade-de-teste)) |
 | `-cache dir`, `-no-cache` | Move o cache de resultados, ou roda o `go test` puro |
-| `-remote url` | Cache remoto: `http(s)://host/path` ou `s3://bucket/prefix` |
-| `-procs n`, `-threads n`, `-cpus n` | Binários ao mesmo tempo, `GOMAXPROCS` de cada, núcleos no total |
-| `-cpuset lista`, `-nice n` | Afinidade de CPU, niceness (Linux) |
-| `-memory tamanho` | `auto` (padrão), `0`, ou `512M`, `8G` |
+| `-remote url` | Cache remoto: `http(s)://host/path` or `s3://bucket/prefix` |
+| `-procs n`, `-threads n`, `-cpus n` | Binários ao mesmo tempo, `GOMAXPROCS` de cada um, núcleos no total |
+| `-cpuset list`, `-nice n` | Afinidade de CPU, niceness (Linux) |
+| `-memory size` | `auto` (padrão), `0` ou `512M`, `8G` |
 | `-shard i/n` | Roda o shard `i` de `n` |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
-| `-trace arquivo` | Grava as fases por pacote em JSON |
-| `-config arquivo`, `-no-config`, `-explain-config` | Escolhe, ignora ou imprime o arquivo de configuração |
+| `-trace file` | Grava as fases por pacote como JSON |
+| `-config file`, `-no-config`, `-explain-config` | Escolhe, ignora ou imprime o arquivo de configuração |
 
 {/* i18n-section:afe54bb91e3f */}
 

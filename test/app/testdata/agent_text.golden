@@ -1,0 +1,17 @@
+--- FAIL: TestAdd (0.00s)
+    p_test.go:12: got 1, want 2
+FAIL	example.com/m/p	0.010s
+panic: runtime error: index out of range [3] with length 3 [recovered]
+	panic: runtime error: index out of range [3] with length 3
+
+goroutine 7 [running]:
+testing.tRunner.func1.2({0x1, 0x2})
+	/usr/local/go/src/testing/testing.go:1700 +0x1f
+example.com/m/q.pick(...)
+	/repo/q/q.go:8
+example.com/m/q.TestBoom(0x0)
+	/repo/q/q_test.go:5 +0x2a
+FAIL	example.com/m/q	0.020s
+# example.com/m/r [example.com/m/r.test]
+r/r.go:3:9: undefined: nope
+FAIL	example.com/m/r	0.000s

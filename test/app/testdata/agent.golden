@@ -1,0 +1,20 @@
+FAIL example.com/m/p TestAdd
+at p/p_test.go:12
+  p_test.go:12: got 1, want 2
+rerun: vxtest -run '^TestAdd$' ./p
+FAIL example.com/m/p TestTable/it's_ok
+at p/p_test.go:30
+  p_test.go:30: bad row
+rerun: vxtest -run '^TestTable$/^it'\''s_ok$' ./p
+FAIL example.com/m/q TestBoom
+at q/q.go:8
+  panic: runtime error: index out of range [3] with length 3 [recovered]
+  panic: runtime error: index out of range [3] with length 3
+  at q/q.go:8 example.com/m/q.pick
+  at q/q_test.go:5 example.com/m/q.TestBoom
+rerun: vxtest -run '^TestBoom$' ./q
+BUILD example.com/m/r
+at r/r.go:3
+  undefined: nope
+rerun: vxtest ./r
+{"passed":1,"failed":4,"skipped":1,"selected":["example.com/m/p","example.com/m/q","example.com/m/r"],"wall_seconds":1.235,"exit":1}

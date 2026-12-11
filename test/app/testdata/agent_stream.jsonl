@@ -1,0 +1,36 @@
+{"Action":"start","Package":"example.com/m/p"}
+{"Action":"run","Package":"example.com/m/p","Test":"TestAdd"}
+{"Action":"output","Package":"example.com/m/p","Test":"TestAdd","Output":"=== RUN   TestAdd\n"}
+{"Action":"output","Package":"example.com/m/p","Test":"TestAdd","Output":"    p_test.go:12: got 1, want 2\n"}
+{"Action":"output","Package":"example.com/m/p","Test":"TestAdd","Output":"--- FAIL: TestAdd (0.00s)\n"}
+{"Action":"fail","Package":"example.com/m/p","Test":"TestAdd","Elapsed":0}
+{"Action":"run","Package":"example.com/m/p","Test":"TestTable"}
+{"Action":"output","Package":"example.com/m/p","Test":"TestTable","Output":"=== RUN   TestTable\n"}
+{"Action":"run","Package":"example.com/m/p","Test":"TestTable/it's_ok"}
+{"Action":"output","Package":"example.com/m/p","Test":"TestTable/it's_ok","Output":"    p_test.go:30: bad row\n"}
+{"Action":"fail","Package":"example.com/m/p","Test":"TestTable/it's_ok","Elapsed":0}
+{"Action":"fail","Package":"example.com/m/p","Test":"TestTable","Elapsed":0}
+{"Action":"run","Package":"example.com/m/p","Test":"TestFine"}
+{"Action":"pass","Package":"example.com/m/p","Test":"TestFine","Elapsed":0}
+{"Action":"run","Package":"example.com/m/p","Test":"TestSkip"}
+{"Action":"skip","Package":"example.com/m/p","Test":"TestSkip","Elapsed":0}
+{"Action":"output","Package":"example.com/m/p","Output":"FAIL\texample.com/m/p\t0.010s\n"}
+{"Action":"fail","Package":"example.com/m/p","Elapsed":0.01}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"panic: runtime error: index out of range [3] with length 3 [recovered]\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"\tpanic: runtime error: index out of range [3] with length 3\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"goroutine 7 [running]:\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"testing.tRunner.func1.2({0x1, 0x2})\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"\t/usr/local/go/src/testing/testing.go:1700 +0x1f\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"example.com/m/q.pick(...)\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"\t/repo/q/q.go:8\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"example.com/m/q.TestBoom(0x0)\n"}
+{"Action":"output","Package":"example.com/m/q","Test":"TestBoom","Output":"\t/repo/q/q_test.go:5 +0x2a\n"}
+{"Action":"fail","Package":"example.com/m/q","Test":"TestBoom","Elapsed":0}
+{"Action":"fail","Package":"example.com/m/q","Elapsed":0.02}
+{"ImportPath":"example.com/m/r [example.com/m/r.test]","Action":"build-output","Output":"# example.com/m/r [example.com/m/r.test]\n"}
+{"ImportPath":"example.com/m/r [example.com/m/r.test]","Action":"build-output","Output":"r/r.go:3:9: undefined: nope\n"}
+{"ImportPath":"example.com/m/r [example.com/m/r.test]","Action":"build-fail"}
+{"Action":"start","Package":"example.com/m/r"}
+{"Action":"output","Package":"example.com/m/r","Output":"FAIL\texample.com/m/r [build failed]\n"}
+{"Action":"fail","Package":"example.com/m/r","Elapsed":0}
