@@ -165,9 +165,13 @@ func Build(ctx context.Context, r Request) error {
 	if _, ok := cfg["runtime/cgo"]; ok {
 		c.extld = env["CC"]
 	}
-	if pre, ok := b.prebuilt(p.ImportPath, compiled && !own, len(xtest) > 0, in); ok && syntax == nil {
+	if pre, mainA, ok := b.prebuilt(p.ImportPath, compiled && !own, len(xtest) > 0, in); ok && syntax == nil {
 		maps.Copy(cfg, pre)
-		return c.testMain(ctx, b, p, funcs, in, cfg, r.Binary)
+		godebug, err := b.godebug(p.ImportPath)
+		if err != nil {
+			return err
+		}
+		return c.link(ctx, cfg, mainA, r.Binary, godebug)
 	}
 	if recompiled {
 		return fmt.Errorf("%w: a dependency imports the package under test and go's test archives are not usable", ErrUnsupported)

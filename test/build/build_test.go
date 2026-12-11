@@ -140,14 +140,18 @@ func TestANativeTestBinaryBehavesLikeTheOneGoTestBuilds(t *testing.T) {
 				t.Fatalf("go test -c: %v\n%s", err, out)
 			}
 			bin := filepath.Join(t.TempDir(), "native.test")
+			work := t.TempDir()
 			req := build.Request{
 				Package: build.Package{ImportPath: "example.com/m/p", Dir: pdir, ModulePath: "example.com/m", GoVersion: f.goVersion, GoFiles: f.goFiles, TestGoFiles: f.testGoFiles, XTestGoFiles: f.xtestGoFiles},
 				Binary:  bin,
-				Work:    t.TempDir(),
+				Work:    work,
 				Env:     environ,
 			}
 			if err := build.Build(t.Context(), req); err != nil {
 				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(work, "_testmain.go")); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("the test main was generated again although go list built it: %v", err)
 			}
 			for _, args := range [][]string{
 				{"-test.v=true"},

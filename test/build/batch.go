@@ -22,11 +22,23 @@ type Batch struct {
 // Resolve runs go env and, from dir, one go list -test -export -deps over pkgs, or, under coverage or fuzzing, go list
 // -export -deps over the union of the roots with go list -test awaited when used.
 func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs []Package) (*Batch, error) {
-	vals, err := goEnv(ctx, dir, env, toolEnv...)
-	if err != nil {
-		return nil, err
+	type envResult struct {
+		vals map[string]string
+		err  error
 	}
-	b := &Batch{env: vals, deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
+	envc := make(chan envResult, 1)
+	go func() {
+		v, err := goEnv(ctx, dir, env, toolEnv...)
+		envc <- envResult{v, err}
+	}()
+	e := sync.OnceValue(func() envResult { return <-envc })
+	b := &Batch{deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
+	plain := in.Cover == nil && !in.Fuzz
+	finish := func() (*Batch, error) {
+		r := e()
+		b.env = r.vals
+		return b, r.err
+	}
 	var roots, tested []string
 	for _, p := range pkgs {
 		r, err := rootsOf(p, in)
@@ -36,13 +48,13 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		roots, tested = append(roots, r...), append(tested, p.ImportPath)
 	}
 	if len(tested) == 0 {
-		return b, nil
+		return finish()
 	}
-	flags, err := in.listFlags(vals["GOOS"], vals["GOARCH"], dir)
-	if err != nil {
-		return nil, err
-	}
-	if in.Cover == nil && !in.Fuzz {
+	if plain {
+		flags, err := in.listFlags("", "", dir)
+		if err != nil {
+			return nil, err
+		}
 		all, err := list(ctx, dir, env, slices.Concat([]string{"-test", "-export", "-deps"}, flags, tested))
 		if err != nil {
 			return nil, err
@@ -51,7 +63,16 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 			b.deps[l.ImportPath] = l
 		}
 		b.tests = func() (map[string]listed, error) { return b.deps, nil }
-		return b, nil
+		return finish()
+	}
+	vals := e()
+	if vals.err != nil {
+		return nil, vals.err
+	}
+	b.env = vals.vals
+	flags, err := in.listFlags(vals.vals["GOOS"], vals.vals["GOARCH"], dir)
+	if err != nil {
+		return nil, err
 	}
 	b.tests = sync.OnceValues(func() (map[string]listed, error) {
 		all, err := list(ctx, dir, env, slices.Concat([]string{"-test", in.tagFlag()}, tested))
@@ -169,13 +190,13 @@ func (b *Batch) godebug(pkg string) (string, error) {
 	return all[pkg+".test"].DefaultGODEBUG, err
 }
 
-func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (importcfg, bool) {
+func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (cfg importcfg, mainA string, ok bool) {
 	if in.Cover != nil || in.Fuzz {
-		return nil, false
+		return nil, "", false
 	}
 	all, err := b.tests()
 	if err != nil {
-		return nil, false
+		return nil, "", false
 	}
 	get := func(name string) (string, bool) {
 		l, ok := all[name]
@@ -191,10 +212,10 @@ func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (import
 		}
 		a, ok := get(w.key)
 		if !ok {
-			return nil, false
+			return nil, "", false
 		}
 		out[w.pkg] = a
 	}
-	_, ok := get(pkg + ".test")
-	return out, ok
+	mainA, ok = get(pkg + ".test")
+	return out, mainA, ok
 }
