@@ -35,6 +35,7 @@ jobs:
       rust: ${{ steps.scope.outputs.rust }}
       race: ${{ steps.scope.outputs.race }}
       base: ${{ steps.scope.outputs.base }}
+      cold: ${{ steps.scope.outputs.cold }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,7 +84,13 @@ jobs:
               fi
             fi
           fi
-          { echo "go=$go"; echo "rust=$rust"; echo "race=$race"; echo "affected=$affected"; echo "base=$merged"; } | tee -a "$GITHUB_OUTPUT"
+          cold=true
+          if [ -n "$range" ]; then
+            cold=false
+            allfiles=$(git diff --name-only --no-renames "$range") || cold=true
+            if grep -Eq '^(test|kit)/|^tools/vxtest-cold|^\.github/workflows/(ci|vxtest-cold-budget)\.yml$' <<<"$allfiles"; then cold=true; fi
+          fi
+          { echo "go=$go"; echo "rust=$rust"; echo "race=$race"; echo "affected=$affected"; echo "base=$merged"; echo "cold=$cold"; } | tee -a "$GITHUB_OUTPUT"
       - id: shards
         shell: bash
         env:
@@ -309,9 +316,14 @@ jobs:
           cache-key: licence
       - run: mise run licence
 
+  cold-budget:
+    needs: plan
+    if: needs.plan.outputs.cold == 'true'
+    uses: ./.github/workflows/vxtest-cold-budget.yml
+
   ci-ok:
     if: always()
-    needs: [plan, test, test-corpus, guards, fmt-vet, vlint, vxlint, rust-parser, docs, semgrep, build-all, lint-bench, licence]
+    needs: [plan, test, test-corpus, guards, fmt-vet, vlint, vxlint, rust-parser, docs, semgrep, build-all, lint-bench, licence, cold-budget]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -329,4 +341,5 @@ jobs:
               .value.result == "success" or (.value.result == "skipped" and (
                 (.key == "test" and $p.shards == "[]") or
                 (.key == "rust-parser" and $p.rust == "false") or
+                (.key == "cold-budget" and $p.cold == "false") or
                 ((.key | IN("test-corpus", "fmt-vet", "vlint", "vxlint", "build-all", "lint-bench")) and $p.go == "false")))))' >/dev/null

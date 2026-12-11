@@ -1,0 +1,46 @@
+name: vxtest-cold-budget
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+  COLD_REPO: spf13/cobra
+  COLD_SHA: adbc8813901bba65827259daa8e22ff94ec1f30e
+  COLD_RUNS: "3"
+  COLD_WALL_LIMIT: "1.10"
+  COLD_CPU_LIMIT: "1.15"
+
+jobs:
+  cold-budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: cold-budget
+      - name: build vxtest
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          mise exec -- go build -o "$RUNNER_TEMP/bin/vxtest" ./test/cmd/vxtest
+      - name: cold run, go test against vxtest, interleaved
+        run: |
+          export VXTEST="$RUNNER_TEMP/bin/vxtest" OUT="$RUNNER_TEMP/out"
+          mise exec -- tools/vxtest-cold.sh "$COLD_REPO" "$COLD_SHA" "$COLD_RUNS"
+      - name: budget
+        run: |
+          set -o pipefail
+          python3 tools/vxtest-cold-budget.py "$RUNNER_TEMP/out" "$COLD_WALL_LIMIT" "$COLD_CPU_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: vxtest-cold-budget
+          path: ${{ runner.temp }}/out
