@@ -12,7 +12,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"sync"
 
@@ -25,7 +24,17 @@ const (
 	installers   = 8
 )
 
-var entryName = regexp.MustCompile(`^[0-9a-f]{2}/[0-9a-f]{64}$`)
+func validName(n string) bool {
+	if len(n) != 2+1+2*sha256.Size || n[2] != '/' {
+		return false
+	}
+	for i := 0; i < len(n); i++ {
+		if c := n[i]; i != 2 && (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
 
 // Bundle counts what Unpack installed: verified bodies, entries that pointed at them, bodies already present, and the
 // entries it refused.
@@ -43,7 +52,7 @@ func Pack(local cache.Dir, w io.Writer) (int, error) {
 			return err
 		}
 		rel, err := filepath.Rel(string(local), p)
-		if err == nil && entryName.MatchString(filepath.ToSlash(rel)) {
+		if err == nil && validName(filepath.ToSlash(rel)) {
 			names = append(names, filepath.ToSlash(rel))
 		}
 		return err
@@ -143,7 +152,7 @@ func Unpack(r io.Reader, local cache.Dir) (Bundle, error) {
 			st.Dropped++
 		}
 	}
-	if _, err := io.Copy(io.Discard, gz); err != nil {
+	if _, err := io.Copy(io.Discard, io.LimitReader(gz, 1<<24)); err != nil {
 		return finish(err)
 	}
 	if st, err := finish(nil); err != nil {
@@ -175,7 +184,7 @@ func digest(b []byte) []byte {
 
 func entryKey(h *tar.Header) (cache.Key, bool) {
 	var k cache.Key
-	if h.Typeflag != tar.TypeReg || !entryName.MatchString(h.Name) {
+	if h.Typeflag != tar.TypeReg || !validName(h.Name) {
 		return k, false
 	}
 	raw, err := hex.DecodeString(h.Name[3:])
