@@ -214,6 +214,22 @@ func recordKeys(rf goFlags, ld loaded, pkgs []*load.Package) map[string]cache.Ke
 	return keys
 }
 
+func compilerIdentity(cc string) string {
+	fields := strings.Fields(cc)
+	if len(fields) == 0 {
+		fields = []string{"gcc"}
+	}
+	path, err := exec.LookPath(fields[0])
+	if err != nil {
+		return "missing " + cc
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return "unreadable " + path
+	}
+	return fmt.Sprintf("%s %d %d", path, info.Size(), info.ModTime().UnixNano())
+}
+
 func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[string]cache.Key, map[string]cache.Key) {
 	salt := rf.build()
 	for _, k := range saltEnv {
@@ -226,6 +242,9 @@ func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[st
 	if w := ld.env["GOWORK"]; w != "" && w != "off" {
 		b, _ := os.ReadFile(w)
 		salt = append(salt, "go.work="+string(b))
+	}
+	if slices.ContainsFunc(ld.res.Packages, func(p *load.Package) bool { return p.Cgo && !p.Standard }) {
+		salt = append(salt, "cc="+compilerIdentity(ld.env["CC"]))
 	}
 	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, GoMod: goMod, Files: ld.hashes}
 	links := src.Keys(testMains(ld.res.Packages, pkgs))
