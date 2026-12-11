@@ -122,3 +122,27 @@ func TestStreamReturnsWhenReadyClosesAfterTheLastJobFinished(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareStartsUnknownFirstThenLongest(t *testing.T) {
+	b := cost.Open(t.TempDir(), "/repo")
+	b.Record("short", cost.Entry{Seconds: 1})
+	b.Record("long", cost.Entry{Seconds: 9})
+	order := []string{"short", "long", "unknown", "other", "mid"}
+	b.Record("mid", cost.Entry{Seconds: 5})
+	slices.SortStableFunc(order, b.Compare)
+	if want := []string{"unknown", "other", "long", "mid", "short"}; !slices.Equal(order, want) {
+		t.Fatalf("order %v, want %v", order, want)
+	}
+}
+
+func TestEntryKeepsItsCPUSecondsAcrossSave(t *testing.T) {
+	dir := t.TempDir()
+	b := cost.Open(dir, "/repo")
+	b.Record("a", cost.Entry{Seconds: 4, CPUSeconds: 0.5})
+	if err := b.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if e, _ := cost.Open(dir, "/repo").Get("a"); e.CPUSeconds != 0.5 {
+		t.Fatalf("entry %+v", e)
+	}
+}

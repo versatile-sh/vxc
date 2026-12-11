@@ -19,7 +19,7 @@ vxtest --cpus 4 --memory 6G --nice 10
 | Memory | `--memory 8G` | no |
 | Priority | `--nice N` (Linux) | no |
 
-Runs start longest recorded first. `--memory` starts a binary only while the recorded peaks fit, and sets each `GOMEMLIMIT`; `auto` (default) is half the available memory for the scheduler; `0` turns it off.
+Runs start longest recorded first, and so do the links of the test binaries; a package with no record starts before every recorded one, because it may be the longest. `--memory` starts a binary only while the recorded peaks fit, and sets each `GOMEMLIMIT`; `auto` (default) is half the available memory for the scheduler; `0` turns it off.
 
 ## Vet
 
@@ -39,7 +39,7 @@ Most unit tests wait: on `time.Sleep`, timers and timeouts, not on the CPU. A pa
 vxtest --split 4
 ```
 
-It is off by default. A package is split only when all of these hold; otherwise it runs whole, as before:
+`--split auto` picks the packages by itself, and it is opt-in: splitting can break tests that depend on the order they run in. With the default `0` nothing is split. A package whose last run used under half as much CPU as wall time, with recorded tests adding up to two seconds or more, is split into up to 8 processes. A run with no CPU record, from an older cost book, is not automatic until the package runs once more. vxtest prints one line to stderr for each package it splits that way. A package is split only when all of these hold; otherwise it runs whole, as before:
 
 - its recorded top-level tests add up to at least one second (the first run only records them);
 - the balanced groups cut the longest group to 75% of the total or less;

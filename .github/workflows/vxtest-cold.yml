@@ -14,6 +14,15 @@ on:
       runs:
         description: Cold runs per tool and repository
         default: "3"
+      warm_costs:
+        description: Prime the cost book with one run first, then time runs with a cold build cache and that cost book (1 or empty)
+        default: ""
+      split:
+        description: Value of vxtest -split for the vxtest side (empty leaves the default)
+        default: ""
+      tools_ref:
+        description: vxc ref whose tools/ drive the run (default the dispatched ref)
+        default: ""
 
 permissions:
   contents: read
@@ -38,12 +47,21 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
           mise exec -- go build -o "$RUNNER_TEMP/bin/vxtest" ./test/cmd/vxtest
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.tools_ref != ''
+        with:
+          ref: ${{ inputs.tools_ref }}
+          path: tools-src
+          persist-credentials: false
       - name: measure
         env:
           REPOS: ${{ inputs.repos }}
           RUNS: ${{ inputs.runs }}
+          WARM_COSTS: ${{ inputs.warm_costs }}
+          SPLIT: ${{ inputs.split }}
+          TOOLS_DIR: ${{ inputs.tools_ref != '' && 'tools-src/tools' || 'tools' }}
         run: |
-          export VXTEST="$RUNNER_TEMP/bin/vxtest" OUT="$RUNNER_TEMP/out"
+          export VXTEST="$RUNNER_TEMP/bin/vxtest" OUT="$RUNNER_TEMP/out" WARM_COSTS SPLIT
           read -r -a specs <<<"$REPOS"
           for spec in "${specs[@]}"; do
             if ! [[ $spec =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(@[0-9a-f]{7,40})?$ ]]; then
@@ -53,9 +71,9 @@ jobs:
             repo=${spec%%@*}
             sha=
             [[ $spec == *@* ]] && sha=${spec#*@}
-            mise exec -- tools/vxtest-cold.sh "$repo" "$sha" "$RUNS"
+            mise exec -- "$TOOLS_DIR/vxtest-cold.sh" "$repo" "$sha" "$RUNS"
           done
-          python3 tools/vxtest-cold-summary.py "$OUT" >>"$GITHUB_STEP_SUMMARY"
+          python3 "$TOOLS_DIR/vxtest-cold-summary.py" "$OUT" >>"$GITHUB_STEP_SUMMARY"
           if grep -qE ' (EMPTY|DIFF|EXITDIFF|FAILED)' "$OUT/parity.txt"; then
             echo "parity problems recorded in parity.txt (see the summary)" >&2
             exit 1

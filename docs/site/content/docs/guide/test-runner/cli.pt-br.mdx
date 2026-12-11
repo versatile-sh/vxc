@@ -18,7 +18,7 @@ vxtest -version
 
 As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go test`: toda flag do `go test` e do `go build` e todo padrão de pacote funcionam em qualquer ordem, então `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` roda como no `go test`. O `--` continua aceito: tudo depois dele, e tudo depois de `-args`, vai ao `go test` sem alteração.
 
-{/* i18n-section:999b6b1a28a0 */}
+{/* i18n-section:aafa338c99d9 */}
 
 ## Mesmo comando do go test
 
@@ -45,7 +45,7 @@ As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go tes
 | `-cpuset list`, `-nice n` | Afinidade de CPU, niceness (Linux) |
 | `-memory size` | `auto` (padrão), `0` ou `512M`, `8G` |
 | `-shard i/n` | Roda o shard `i` de `n` |
-| `-split n` | Roda um pacote de testes lentos em até `n` processos ([Divisão](/docs/guide/test-runner/resources#dividir-um-pacote-lento)) |
+| `-split n` | Roda um pacote de testes lentos em até `n` processos; `auto` escolhe sozinho, `0` (padrão) desliga ([Divisão](/docs/guide/test-runner/resources#dividir-um-pacote-lento)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
 | `-trace file` | Grava as fases por pacote como JSON |
 | `-otlp url`, `-junit arquivo`, `-report arquivo` | Exporta a execução como OTLP/HTTP, JUnit XML ou JSON versionado ([Telemetria](/docs/guide/test-runner/telemetry)) |
