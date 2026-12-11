@@ -1,0 +1,192 @@
+package cacheprog
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"sync"
+
+	"github.com/versatile-sh/vxc/kit/cache"
+)
+
+const (
+	maxBodyBytes = 512 << 20
+	maxMetaBytes = 1 << 20
+	installers   = 8
+)
+
+var entryName = regexp.MustCompile(`^[0-9a-f]{2}/[0-9a-f]{64}$`)
+
+// Bundle counts what Unpack installed: verified bodies, entries that pointed at them, bodies already present, and the
+// entries it refused.
+type Bundle struct {
+	Bodies, Metas, Present, Dropped int
+	Bytes                           int64
+}
+
+// Pack writes every entry of local to w as a gzip-compressed tar and returns how many it wrote; the entry order is
+// fixed, so the same directory packs to the same bytes.
+func Pack(local cache.Dir, w io.Writer) (int, error) {
+	var names []string
+	err := filepath.WalkDir(string(local), func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(string(local), p)
+		if err == nil && entryName.MatchString(filepath.ToSlash(rel)) {
+			names = append(names, filepath.ToSlash(rel))
+		}
+		return err
+	})
+	if err != nil {
+		return 0, err
+	}
+	sort.Strings(names)
+	gz := gzip.NewWriter(w)
+	tw := tar.NewWriter(gz)
+	for _, n := range names {
+		b, err := os.ReadFile(filepath.Join(string(local), filepath.FromSlash(n)))
+		if err != nil {
+			return 0, err
+		}
+		if err := tw.WriteHeader(&tar.Header{Name: n, Mode: 0o600, Size: int64(len(b)), Typeflag: tar.TypeReg}); err != nil {
+			return 0, err
+		}
+		if _, err := tw.Write(b); err != nil {
+			return 0, err
+		}
+	}
+	if err := errors.Join(tw.Close(), gz.Close()); err != nil {
+		return 0, err
+	}
+	return len(names), nil
+}
+
+// Unpack installs a bundle from Pack into local, keeping a body only when its name is its hash and an entry only when its
+// body is present at the stated size; whatever fails is dropped, so a bad bundle costs misses and never a result.
+func Unpack(r io.Reader, local cache.Dir) (Bundle, error) {
+	var st Bundle
+	gz, err := gzip.NewReader(r)
+	if err != nil {
+		return st, err
+	}
+	tr := tar.NewReader(gz)
+	metas := map[cache.Key][]byte{}
+	var (
+		mu                    sync.Mutex
+		writers               sync.WaitGroup
+		failed                error
+		bodies, present, size int
+	)
+	slots := make(chan struct{}, installers)
+	install := func(k cache.Key, b []byte) {
+		defer func() { <-slots; writers.Done() }()
+		_, statErr := os.Stat(local.Path(k))
+		var err error
+		if statErr != nil {
+			err = local.Put(k, b)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case err != nil:
+			failed = errors.Join(failed, err)
+		case statErr == nil:
+			present++
+		default:
+			bodies++
+			size += len(b)
+		}
+	}
+	finish := func(err error) (Bundle, error) {
+		writers.Wait()
+		st.Bodies, st.Present, st.Bytes = bodies, present, int64(size)
+		return st, errors.Join(err, failed)
+	}
+	for {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return finish(err)
+		}
+		k, ok := entryKey(h)
+		if !ok {
+			st.Dropped++
+			continue
+		}
+		b, err := io.ReadAll(io.LimitReader(tr, maxBodyBytes+1))
+		if err != nil {
+			return finish(err)
+		}
+		switch {
+		case len(b) > maxBodyBytes:
+			st.Dropped++
+		case k == key("body", digest(b)):
+			slots <- struct{}{}
+			writers.Add(1)
+			go install(k, b)
+		case len(b) <= maxMetaBytes:
+			metas[k] = b
+		default:
+			st.Dropped++
+		}
+	}
+	if _, err := io.Copy(io.Discard, gz); err != nil {
+		return finish(err)
+	}
+	if st, err := finish(nil); err != nil {
+		return st, err
+	}
+	for k, raw := range metas {
+		var m meta
+		if json.Unmarshal(raw, &m) != nil || len(m.OutputID) != sha256.Size {
+			st.Dropped++
+			continue
+		}
+		info, err := os.Stat(local.Path(key("body", m.OutputID)))
+		if err != nil || info.Size() != m.Size {
+			st.Dropped++
+			continue
+		}
+		if err := local.Put(k, raw); err != nil {
+			return st, err
+		}
+		st.Metas++
+	}
+	return st, nil
+}
+
+func digest(b []byte) []byte {
+	s := sha256.Sum256(b)
+	return s[:]
+}
+
+func entryKey(h *tar.Header) (cache.Key, bool) {
+	var k cache.Key
+	if h.Typeflag != tar.TypeReg || !entryName.MatchString(h.Name) {
+		return k, false
+	}
+	raw, err := hex.DecodeString(h.Name[3:])
+	if err != nil || len(raw) != len(k) || h.Name[:2] != h.Name[3:5] {
+		return k, false
+	}
+	copy(k[:], raw)
+	return k, true
+}
+
+// String describes what Unpack installed and dropped.
+func (b Bundle) String() string {
+	return fmt.Sprintf("%d bodies, %d entries, %d already present, %d dropped", b.Bodies, b.Metas, b.Present, b.Dropped)
+}

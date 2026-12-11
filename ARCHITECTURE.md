@@ -206,7 +206,7 @@ One Go workspace (`go.work`) with six modules; dependencies point inward: `lint`
 | | `test/resultcache/` | Adapter: the result cache on `kit/cache`: source keys of test binaries, test-log inputs hashed by content | `kit/cache`, `kit/load` |
 | | `test/spawntrace/` | Adapter: runs a command under a ptrace and seccomp tracer (Linux amd64, arm64) and lists the files it and every process it starts open, stat or execute, which the result cache keys a spawner on | none |
 | | `test/cost/` | The cost book (seconds and peak memory per package, per repository), the scheduler (longest first, within the workers and a memory budget) and the shard split (longest first to the least loaded shard) | standard library |
-| | `test/cacheprog/` | `GOCACHEPROG` server: get, put and close over JSON, bodies as files in a local `kit/cache.Dir`, a remote `kit/cache` Store read on a local miss and written behind each put | `kit/cache` |
+| | `test/cacheprog/` | `GOCACHEPROG` server: get, put and close over JSON, bodies as files in a local `kit/cache.Dir`, a remote `kit/cache` Store read on a local miss and written behind each put; `bundle.go` packs a directory into the standard library bundle and installs one only after checking each body against its hash | `kit/cache` |
 | | `test/cmd/vxtest/` | Thin main | `test/app` |
 
 ## Package loading

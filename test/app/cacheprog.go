@@ -59,6 +59,7 @@ func (o options) cacheProgEnv() []string {
 	if err != nil {
 		return nil
 	}
+	o.std.wait(os.Stderr)
 	return []string{"GOCACHEPROG=" + exe + " cacheprog -dir " + goCacheDir(o.cacheRoot()) + " -remote " + o.remote}
 }
 
