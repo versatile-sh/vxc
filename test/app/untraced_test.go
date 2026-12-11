@@ -20,12 +20,22 @@ func TestADeniedTracerRunsTheTestAgainUntracedAndKeepsItsFailure(t *testing.T) {
 		newCmd := func() *exec.Cmd { starts++; return exec.Command("sh", "-c", tc.script) }
 		deny := func(*exec.Cmd) error { denied++; return errUntraced }
 		var out bytes.Buffer
-		cmd, err := converted(exec.Command("cat"), newCmd, "p", &out, deny, plainRun, noNote)
+		cmd, err := converted(inProcess, newCmd, "p", &out, deny, plainRun, noNote)
 		if denied != 1 || starts != 2 || cmd.ProcessState == nil {
 			t.Fatalf("%q: denied %d starts %d: the untraced rerun must follow the refusal once", tc.script, denied, starts)
 		}
-		if (err != nil) != tc.wantErr || !strings.HasPrefix(out.String(), tc.want) {
+		if (err != nil) != tc.wantErr || !strings.HasPrefix(streamed(events(out.Bytes())), tc.want) {
 			t.Fatalf("%q: err %v out %q: the failure of the untraced run must reach the caller", tc.script, err, out.String())
 		}
 	}
+}
+
+func streamed(evs []event) string {
+	var b strings.Builder
+	for _, e := range evs {
+		if e.Action == "output" {
+			b.WriteString(e.Output)
+		}
+	}
+	return b.String()
 }
