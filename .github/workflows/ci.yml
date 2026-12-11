@@ -92,19 +92,8 @@ jobs:
             if [ "$cold" = false ]; then
               dirs=$(sed "s|$PWD/||g" <<<"$graph" | awk -F'|' 'substr($1,1,1) != "/" {print $1}' | sort -u)
               roots=$(sed "s|$PWD/||g" <<<"$graph" | awk -F'|' 'substr($2,1,1) != "/" {print $2}' | sort -u)
-              prefixes=$(printf '%s/
-' $dirs; printf 'parser/
-tools/vxtest-cold
-.github/actions/setup/
-')
-              exact=$(printf '%s/go.mod
-%s/go.sum
-' $(for r in $roots; do echo "$r" "$r"; done); printf 'go.work
-go.work.sum
-mise.toml
-.github/workflows/ci.yml
-.github/workflows/vxtest-cold-budget.yml
-')
+              prefixes=$(printf '%s/\n' $dirs; printf 'parser/\ntools/vxtest-cold\n.github/actions/setup/\n')
+              exact=$(for r in $roots; do printf '%s/go.mod\n%s/go.sum\n' "$r" "$r"; done; printf 'go.work\ngo.work.sum\nmise.toml\n.github/workflows/ci.yml\n.github/workflows/vxtest-cold-budget.yml\n')
               while IFS= read -r f; do
                 [ -n "$f" ] || continue
                 grep -qxF "$f" <<<"$exact" && cold=true
