@@ -56,6 +56,7 @@ type options struct {
 	gran                                                                                                               *Granular
 	runs                                                                                                               map[string]string
 	std                                                                                                                *stdBundle
+	early                                                                                                              *earlyCompile
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -125,7 +126,9 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 		if o.dry {
 			return dryRun(stdout, Plan{Result: selection.Result{All: true, Why: []selection.Trigger{}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}}, o)
 		}
-		ld, err := loadPackages(ctx, dir, o)
+		ld, early, err := loadWithEarly(ctx, dir, o)
+		defer early.close()
+		o.early = early
 		if err != nil {
 			return execute(ctx, dir, o, loaded{}, nil, stdout, stderr)
 		}
@@ -443,6 +446,20 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	if err != nil {
 		return loaded{}, fmt.Errorf("%w: %w", errGoEnv, err)
 	}
+	return loadWith(cfg, env, o)
+}
+
+func loadWithEarly(ctx context.Context, dir string, o options) (loaded, *earlyCompile, error) {
+	cfg, env, err := goEnv(ctx, dir)
+	if err != nil {
+		return loaded{}, nil, fmt.Errorf("%w: %w", errGoEnv, err)
+	}
+	early := startEarly(ctx, dir, o, env)
+	ld, err := loadWith(cfg, env, o)
+	return ld, early, err
+}
+
+func loadWith(cfg load.Config, env map[string]string, o options) (loaded, error) {
 	cfg.Tests = true
 	cfg.CacheDir = loadCacheDir(env, o.cacheRoot())
 	if g := parseGoFlags(append(strings.Fields(env["GOFLAGS"]), o.goFlags...)); g.hasTags || g.race {

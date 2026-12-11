@@ -299,7 +299,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	anchored := sync.OnceValue(func() anchors {
 		return newAnchors(reachable(testMains(ld.res.Packages, missed)), openAnchorStore(ld.cacheDir, buildID()))
 	})
-	bins, err := kept.scratch()
+	bins, err := o.early.scratchOr(kept)
 	if err != nil {
 		return false, err
 	}
@@ -322,6 +322,10 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	slices.SortStableFunc(link, func(a, b *load.Package) int {
 		return book.Compare(a.ImportPath, b.ImportPath)
 	})
+	adopt := earlyFits(o.early, link)
+	if o.early != nil && !adopt {
+		o.early.cancel()
+	}
 	var failed atomic.Bool
 	go func() {
 		defer close(ready)
@@ -331,7 +335,11 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 			gate <- struct{}{}
 			wg.Go(func() {
 				defer func() { <-gate }()
+				early := adopt && n == 0
 				dst := filepath.Join(bins, strconv.Itoa(n))
+				if early {
+					dst = o.early.dst
+				}
 				var mu sync.Mutex
 				sent := map[int]bool{}
 				send := func(p *load.Package, dst string) {
@@ -347,14 +355,24 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					names[execName(p.ImportPath)+".test"] = p
 				}
 				stop := func() {}
-				if os.MkdirAll(dst, 0o750) == nil {
-					stop = watchDir(dst, func(name string) {
-						if p, ok := names[name]; ok {
-							send(p, dst)
-						}
-					})
+				found := func(name string) {
+					if p, ok := names[name]; ok {
+						send(p, dst)
+					}
 				}
-				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch)
+				switch {
+				case early:
+					o.early.attach(found)
+				case os.MkdirAll(dst, 0o750) == nil:
+					stop = watchDir(dst, found)
+				}
+				var batchErr string
+				var runErr error
+				if early {
+					runErr = o.early.wait()
+				} else {
+					batchErr, runErr = compileTests(ctx, dir, o, rf, ldflags, dst, importPaths(batch), false)
+				}
 				stop()
 				var rest []*load.Package
 				for name, p := range names {
@@ -370,7 +388,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 				for _, p := range rest {
 					one := filepath.Join(dst, "r"+strconv.Itoa(at[p]))
 					if os.MkdirAll(one, 0o750) == nil {
-						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p})
+						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []string{p.ImportPath}, false)
 						if fileExists(filepath.Join(one, execName(p.ImportPath)+".test")) {
 							send(p, one)
 							recovered = true
@@ -428,12 +446,16 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	return failed.Load(), nil
 }
 
-func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
+func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, targets []string, graceful bool) (string, error) {
 	graph := o.actionGraph()
-	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(pkgs))
+	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, targets)
 	var stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stderr, cmd.Env = dir, &stderr, append(os.Environ(), o.cacheProgEnv()...)
+	if graceful {
+		cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
+		cmd.WaitDelay = 5 * time.Second
+	}
 	err := proc.Run(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Go)
 	return strings.TrimSpace(stderr.String()), err
