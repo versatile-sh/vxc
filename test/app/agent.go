@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 const (
@@ -85,9 +86,12 @@ type pkgRec struct {
 }
 
 var (
-	testLine  = regexp.MustCompile(`^\s*(\S+\.go):(\d+)(?::\d+)?: `)
-	buildLine = regexp.MustCompile(`^(\S+\.go):(\d+)(?::(\d+))?: (.*)$`)
-	frameLine = regexp.MustCompile(`^\t(\S+\.go):(\d+)`)
+	testLine  = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\s*(\S+\.go):(\d+)(?::\d+)?: `) })
+	buildLine = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^(\S+\.go):(\d+)(?::(\d+))?: (.*)$`) })
+	frameLine = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\t(\S+\.go):(\d+)`) })
+	noiseLine = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^(=== (RUN|PAUSE|CONT|NAME)|--- (FAIL|PASS|SKIP)|FAIL\t|FAIL$|PASS$|exit status \d+$)`)
+	})
 )
 
 func pkgOf(e event) string {
@@ -208,7 +212,7 @@ func (p *pkgRec) buildFailures(rc RunContext) []Failure {
 		if strings.HasPrefix(l, "# ") {
 			continue
 		}
-		m := buildLine.FindStringSubmatch(l)
+		m := buildLine().FindStringSubmatch(l)
 		if m == nil {
 			rest = append(rest, l)
 			continue
@@ -277,14 +281,12 @@ func clip(s string) string {
 	return s
 }
 
-var noiseLine = regexp.MustCompile(`^(=== (RUN|PAUSE|CONT|NAME)|--- (FAIL|PASS|SKIP)|FAIL\t|FAIL$|PASS$|exit status \d+$)`)
-
 func trimLines(raw []string) string {
 	var lines []string
 	for _, chunk := range raw {
 		for l := range strings.SplitSeq(strings.TrimRight(chunk, "\n"), "\n") {
 			l = strings.TrimRight(l, " \t\r")
-			if strings.TrimSpace(l) == "" || noiseLine.MatchString(strings.TrimLeft(l, " ")) {
+			if strings.TrimSpace(l) == "" || noiseLine().MatchString(strings.TrimLeft(l, " ")) {
 				continue
 			}
 			lines = append(lines, clip(strings.TrimPrefix(l, "    ")))
@@ -308,7 +310,7 @@ func describe(raw []string, rc RunContext, dir string) (string, string, int) {
 		return describePanic(all[i:], rc)
 	}
 	for _, l := range all {
-		if m := testLine.FindStringSubmatch(l); m != nil {
+		if m := testLine().FindStringSubmatch(l); m != nil {
 			n, _ := strconv.Atoi(m[2])
 			msg := trimLines(raw)
 			return msg, rc.file(dir, m[1]), n
@@ -329,7 +331,7 @@ func describePanic(lines []string, rc RunContext) (string, string, int) {
 	var frames []string
 	file, line := "", 0
 	for ; i < len(lines) && len(frames) < maxFrames; i++ {
-		m := frameLine.FindStringSubmatch(lines[i])
+		m := frameLine().FindStringSubmatch(lines[i])
 		if m == nil || !strings.HasPrefix(m[1], rc.Root+string(filepath.Separator)) || strings.Contains(m[1], "/vendor/") {
 			continue
 		}

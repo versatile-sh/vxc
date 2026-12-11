@@ -183,7 +183,7 @@ func saveRun(path string, run Run) error {
 
 func loadRun(path string) (Run, error) {
 	var run Run
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return run, err
 	}
