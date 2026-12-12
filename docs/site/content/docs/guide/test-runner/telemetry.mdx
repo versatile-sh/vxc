@@ -69,11 +69,11 @@ One trace per run:
 
 | Span | Parent | Attributes |
 |---|---|---|
-| `vxtest run` | none | `vxtest.base`, `vxtest.selection.all`, `.selected`, `.total`, `vxtest.exit_code`, `vxtest.cache.hits`, `.misses`, `vxtest.shard` |
+| `vxtest run` | none | `vxtest.base`, `vxtest.selection.all`, `.selected`, `.total`, `vxtest.exit_code`, `vxtest.cache.hits`, `.misses`, `vxtest.shard`, `vxtest.runner` |
 | `select` | run | `vxtest.phase`, `vxtest.selection.*` |
-| `package <path>` | run | `vxtest.package`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.class`, `.file`, `.via`, `vxtest.shard` |
+| `package <path>` | run | `vxtest.package`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.class`, `.file`, `.via`, `vxtest.shard`, `vxtest.runner` |
 | `compile\|link\|vet\|test <path>` | package | `vxtest.package`, `vxtest.phase`, `vxtest.cached` (`false`: only actions that ran have a span) |
-| `test <name>` | the package's `test` phase | `vxtest.package`, `vxtest.test`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.*`, `vxtest.shard` |
+| `test <name>` | the package's `test` phase | `vxtest.package`, `vxtest.test`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.*`, `vxtest.shard`, `vxtest.runner` |
 
 `vxtest.selected.class` is the trigger class that selected the package (`go`, `test`, `embed`, `testdata`, `test-input` and the others in [Selection](/docs/guide/test-runner/selection)), `.file` the changed file and `.via` the package it came through. A failed package or test, or a non-zero exit, sets the span status to error.
 
@@ -114,6 +114,7 @@ GitLab reads it with `artifacts: reports: junit: junit.xml`; Jenkins with the `j
 | `schema` | `vxtest.report/v1` |
 | `vxtest`, `go_version`, `revision` | vxtest version, Go toolchain, `HEAD` (or `GITHUB_SHA`) |
 | `base`, `shard` | What the run compared with; `i/n` when sharded |
+| `runner` | The runner name the CI provider reports (`RUNNER_NAME` on GitHub Actions, `CI_RUNNER_DESCRIPTION` on GitLab); absent outside CI |
 | `ci` | Provider and run identity, empty outside CI |
 | `started`, `wall_s`, `cpu_s` | Start (RFC 3339) and totals |
 | `selection` | `all`, `total`, `selected`, `why` (the triggers that forced every package), `files` (class and file of every changed file) |

@@ -33,7 +33,7 @@ func brokenStream() []byte {
 }
 
 func fixture() *telemetry.Run {
-	meta := telemetry.Meta{Vxtest: "v1.2.3", GoVersion: "go1.27.3", Revision: "abc123", Base: "origin/main", Shard: "1/2",
+	meta := telemetry.Meta{Vxtest: "v1.2.3", GoVersion: "go1.27.3", Revision: "abc123", Base: "origin/main", Shard: "1/2", Runner: "runner-1",
 		CI: map[string]string{"provider": "github", "run_id": "42"}}
 	c := telemetry.NewCollector(t0, meta)
 	c.SetSelection(telemetry.Selection{Total: 4, Selected: 3,

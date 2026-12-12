@@ -134,11 +134,11 @@ type tui struct {
 	ended chan struct{}
 }
 
-func useTUI(o options, rf goFlags, stdout, stderr io.Writer) bool {
+func useTUI(o options, rf goFlags, stdout, stderr io.Writer, getenv func(string) string, isTTY func(*os.File) bool) bool {
 	if o.noTUI || rf.json || o.format != "text" || o.rec != nil && o.rec.agent {
 		return false
 	}
-	if os.Getenv("CI") != "" || os.Getenv("GITHUB_ACTIONS") != "" || os.Getenv("TERM") == "dumb" {
+	if getenv("CI") != "" || getenv("GITHUB_ACTIONS") != "" || getenv("TERM") == "dumb" {
 		return false
 	}
 	so, ok1 := stdout.(*os.File)
@@ -146,9 +146,12 @@ func useTUI(o options, rf goFlags, stdout, stderr io.Writer) bool {
 	if !ok1 || !ok2 {
 		return false
 	}
-	_, t1 := termWidth(so)
-	_, t2 := termWidth(se)
-	return t1 && t2
+	return isTTY(so) && isTTY(se)
+}
+
+func fileIsTTY(f *os.File) bool {
+	_, ok := termWidth(f)
+	return ok
 }
 
 func startTUI(out *os.File, o options, selected, total int, book *cost.Book, pending []string) *tui {

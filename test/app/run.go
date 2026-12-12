@@ -66,7 +66,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		spawns, sp = treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
 	}
 	var ui *tui
-	if useTUI(o, rf, stdout, stderr) {
+	if useTUI(o, rf, stdout, stderr, os.Getenv, fileIsTTY) {
 		ui = startTUI(stderr.(*os.File), o, len(pkgs), len(ld.universe), cost.Open(o.cache, o.root), importPaths(pkgs))
 		defer ui.stop()
 		stdout, stderr = ui.wrap(stdout), ui.wrap(stderr)

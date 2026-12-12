@@ -86,6 +86,7 @@ type Meta struct {
 	Base      string            `json:"base,omitempty"`
 	BaseRev   string            `json:"base_rev,omitempty"`
 	Shard     string            `json:"shard,omitempty"`
+	Runner    string            `json:"runner,omitempty"`
 	CI        map[string]string `json:"ci,omitempty"`
 }
 
