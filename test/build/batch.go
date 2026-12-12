@@ -93,7 +93,6 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		}
 		return out, nil
 	})
-	go func() { _, _ = b.tests() }()
 	deps, err := list(ctx, dir, env, listFields(in), slices.Concat([]string{"-export", "-deps"}, flags, slices.Compact(sorted(roots))))
 	if err != nil {
 		return nil, err
