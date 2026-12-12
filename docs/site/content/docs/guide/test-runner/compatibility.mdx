@@ -1,0 +1,39 @@
+---
+title: "Compatibility"
+description: "What vxtest keeps stable: flags, exit codes, environment variables and the schema of every machine-readable output, and how a flag or a field is deprecated."
+status: preview
+---
+
+vxtest is a preview tool. This page is the promise it makes about the parts other programs depend on, and the tests that enforce it.
+
+## What is stable
+
+- Flag names, types and defaults, as listed by `vxtest -h`.
+- Exit codes: `0` pass, `1` a test or build failed, `2` a usage or setup error. Any other code is `go test`'s.
+- Environment variables that name a flag.
+- The `schema` string of every machine-readable output, and the fields it lists.
+
+## Versioned outputs
+
+Each output carries a `schema` string, or its equivalent for XML. A JSON Schema for each is checked in under `docs/`.
+
+| Output | `schema` | JSON Schema |
+| --- | --- | --- |
+| `-report FILE` | `vxtest.report/v1` | `docs/vxtest.report.v1.schema.json` |
+| `-dry-run -format json` | `vxtest.plan/v1` | `docs/vxtest.plan.v1.schema.json` |
+| `-format agent`, last line | `vxtest.summary/v1` | `docs/vxtest.summary.v1.schema.json` |
+| `vxtest last -format json` | `vxtest.run/v1` | `docs/vxtest.run.v1.schema.json` |
+| `-trace FILE` | `vxtest.trace/v1` | `docs/vxtest.trace.v1.schema.json` |
+| `-junit FILE` | `vxtest.junit/v1` | property `vxtest.schema` of the `testsuites` element |
+
+Within a version, fields are only added. A removed or retyped field ships under a new version (`vxtest.<name>/v2`), and the old version keeps being written for one minor.
+
+## How the promise is enforced
+
+- Each schema file is generated from the Go type. A test fails when the file and the type differ, and says whether the change is additive (regenerate the schema) or breaking (needs a new version).
+- A test runs vxtest on a fixture and checks every output against its schema.
+- A snapshot of `vxtest -h` is committed. Adding a flag is fine once the snapshot is updated. Removing or renaming a flag fails unless the flag has a line in the deprecation list.
+
+## Deprecation
+
+A deprecated flag keeps working for at least one minor release and prints a warning on stderr. It is removed only in a major release. The removal and its replacement are named in the changelog.

@@ -1,0 +1,51 @@
+---
+title: "Compatibilidade"
+description: "O que o vxtest mantém estável: flags, códigos de saída, variáveis de ambiente e o schema de cada saída legível por máquina, e como uma flag ou um campo é descontinuado."
+status: preview
+---
+
+{/* i18n-meta:9f9416f306b7 */}
+
+{/* i18n-section:0d43a38ed9fa */}
+
+O vxtest é uma ferramenta em preview. Esta página é a promessa que ele faz sobre as partes de que outros programas dependem, e os testes que a garantem.
+
+{/* i18n-section:56862f3e0b16 */}
+
+## O que é estável
+
+- Nomes, tipos e padrões das flags, como listados por `vxtest -h`.
+- Códigos de saída: `0` passou, `1` um teste ou build falhou, `2` erro de uso ou de preparação. Qualquer outro código é o do `go test`.
+- Variáveis de ambiente que nomeiam uma flag.
+- A string `schema` de cada saída legível por máquina, e os campos que ela lista.
+
+{/* i18n-section:6a71951c89ed */}
+
+## Saídas versionadas
+
+Cada saída traz uma string `schema`, ou o equivalente no XML. Um JSON Schema de cada uma fica versionado em `docs/`.
+
+| Saída | `schema` | JSON Schema |
+| --- | --- | --- |
+| `-report FILE` | `vxtest.report/v1` | `docs/vxtest.report.v1.schema.json` |
+| `-dry-run -format json` | `vxtest.plan/v1` | `docs/vxtest.plan.v1.schema.json` |
+| `-format agent`, última linha | `vxtest.summary/v1` | `docs/vxtest.summary.v1.schema.json` |
+| `vxtest last -format json` | `vxtest.run/v1` | `docs/vxtest.run.v1.schema.json` |
+| `-trace FILE` | `vxtest.trace/v1` | `docs/vxtest.trace.v1.schema.json` |
+| `-junit FILE` | `vxtest.junit/v1` | propriedade `vxtest.schema` do elemento `testsuites` |
+
+Dentro de uma versão, campos só são adicionados. Um campo removido ou com tipo alterado sai numa nova versão (`vxtest.<nome>/v2`), e a versão antiga continua sendo escrita por um minor.
+
+{/* i18n-section:452a2309f509 */}
+
+## Como a promessa é garantida
+
+- Cada arquivo de schema é gerado a partir do tipo Go. Um teste falha quando o arquivo e o tipo diferem, e diz se a mudança é aditiva (regere o schema) ou incompatível (exige uma nova versão).
+- Um teste roda o vxtest num fixture e confere cada saída contra o seu schema.
+- Um snapshot de `vxtest -h` fica versionado. Adicionar uma flag é aceito depois de atualizar o snapshot. Remover ou renomear uma flag falha, a menos que a flag tenha uma linha na lista de descontinuação.
+
+{/* i18n-section:71ab0c18491c */}
+
+## Descontinuação
+
+Uma flag descontinuada continua funcionando por pelo menos um minor e imprime um aviso no erro padrão. Ela só é removida numa major. A remoção e a substituição aparecem no changelog.

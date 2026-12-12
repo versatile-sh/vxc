@@ -75,6 +75,7 @@ func (o options) costBook() *cost.Book {
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
 type Plan struct {
+	Schema   string           `json:"schema"`
 	Base     string           `json:"base,omitempty"`
 	Rev      string           `json:"rev,omitempty"`
 	Warning  string           `json:"warning,omitempty"`
@@ -84,6 +85,9 @@ type Plan struct {
 
 	loaded loaded
 }
+
+// PlanSchema is the version tag of the -format json dry-run plan.
+const PlanSchema = "vxtest.plan/v1"
 
 // Cost is the recorded run time of the selected packages and of every package, and how many have a record.
 type Cost struct {
@@ -685,6 +689,7 @@ func dryRun(w io.Writer, plan Plan, o options) int {
 	if o.format == "json" || o.format == "agent" {
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", " ")
+		plan.Schema = PlanSchema
 		if err := enc.Encode(plan); err != nil {
 			return 2
 		}

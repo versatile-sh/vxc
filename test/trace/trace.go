@@ -39,6 +39,7 @@ type Span struct {
 // whole run's wall and CPU seconds.
 type Trace struct {
 	mu       sync.Mutex
+	Schema   string              `json:"schema"`
 	Phases   map[string]*Phase   `json:"phases"`
 	Packages map[string]*Package `json:"packages"`
 	Spans    []Span              `json:"spans"`
@@ -67,8 +68,13 @@ var order = []string{Select, Compile, Link, Vet, Test, Go}
 
 var modes = map[string]string{"build": Compile, "link": Link, "vet": Vet, "test run": Test}
 
+// Schema is the version tag of the -trace JSON document.
+const Schema = "vxtest.trace/v1"
+
 // New returns an empty trace.
-func New() *Trace { return &Trace{Phases: map[string]*Phase{}, Packages: map[string]*Package{}} }
+func New() *Trace {
+	return &Trace{Schema: Schema, Phases: map[string]*Phase{}, Packages: map[string]*Package{}}
+}
 
 // Add records one action of phase in pkg ("" for the run as a whole).
 func (t *Trace) Add(phase, pkg string, wall, cpu float64, cached bool) {

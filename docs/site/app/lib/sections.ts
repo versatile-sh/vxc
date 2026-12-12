@@ -73,7 +73,7 @@ function spec(names: SidebarNames): Spec[] {
         { folder: names.configure, icon: 'configure', items: [`${tester}/quickstart`, `${tester}/coding-agents`, `${tester}/ci`] },
         { folder: names.features, icon: 'features', items: [`${tester}/selection`, `${tester}/result-cache`, `${tester}/safety`, `${tester}/resources`, `${tester}/sharding`, `${tester}/stats`, `${tester}/telemetry`] },
         { folder: names.migration, icon: 'migration', items: [`${tester}/migrate`] },
-        { folder: names.reference, icon: 'reference', items: [`${tester}/cli`] },
+        { folder: names.reference, icon: 'reference', items: [`${tester}/cli`, `${tester}/compatibility`] },
       ],
     },
     { separator: true },
