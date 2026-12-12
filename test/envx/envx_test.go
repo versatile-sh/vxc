@@ -19,11 +19,20 @@ func TestLookupTakesTheLastValue(t *testing.T) {
 }
 
 func TestAProgramNotOnTheScopedPathIsNotFoundEvenIfTheProcessPathHasIt(t *testing.T) {
-	if _, err := envx.LookPath([]string{"PATH=" + t.TempDir()}, true, "go"); err == nil {
-		t.Fatal("go was found on an empty scoped PATH")
+	dir := t.TempDir()
+	name := "only-on-the-process-path"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
 	}
-	if _, err := envx.LookPath(nil, false, "go"); err != nil {
-		t.Skip("go is not on the process PATH")
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	if _, err := envx.LookPath(nil, false, name); err != nil {
+		t.Fatalf("the process PATH must find it: %v", err)
+	}
+	if _, err := envx.LookPath([]string{"PATH=" + t.TempDir()}, true, name); err == nil {
+		t.Fatal("found on the process PATH although the scoped PATH lacks it")
 	}
 }
 
