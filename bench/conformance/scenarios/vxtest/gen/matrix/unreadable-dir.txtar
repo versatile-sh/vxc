@@ -1,7 +1,7 @@
 tool: vxtest
 peers: go-test
 category: edge
-tags: vxtest matrix
+tags: vxtest matrix posix
 unreadable: locked
 summary: vxtest: a directory without read permission next to a good file
 -- go.mod --
