@@ -219,3 +219,25 @@ func TestDropNeverRemovesOutsideTheCacheDir(t *testing.T) {
 		}
 	}
 }
+
+func TestTheByteCapCoversTheWholeSharedDirectory(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "vxtest")
+	b := binaries(filepath.Join(root, "bin"))
+	old, newest := cache.Key{1}, cache.Key{2}
+	linkFake(t, b, old, "0123456789")
+	age(t, b, old, 2*time.Hour)
+	linkFake(t, b, newest, "0123456789")
+	if err := os.MkdirAll(filepath.Join(root, "obj", "slot"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "obj", "slot", "x.a"), []byte("0123456789"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b.trim(25)
+	if taken(t, b, old) {
+		t.Fatal("the objects next to the binaries count against the cap: the old version must go")
+	}
+	if !taken(t, b, newest) {
+		t.Fatal("the newest version must stay")
+	}
+}

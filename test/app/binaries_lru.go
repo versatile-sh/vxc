@@ -26,7 +26,7 @@ func (b binaries) trim(limit int64) {
 		dir string
 		version
 	}
-	var total int64
+	total := siblingBytes(string(b))
 	var evictable []old
 	for _, p := range pkgs {
 		if !p.IsDir() || strings.HasPrefix(p.Name(), ".") {
@@ -98,4 +98,25 @@ func drop(dir, name string) {
 func touch(path string) {
 	now := time.Now()
 	_ = os.Chtimes(path, now, now)
+}
+
+func siblingBytes(bin string) int64 {
+	root := filepath.Dir(bin)
+	if filepath.Base(root) != "vxtest" {
+		return 0
+	}
+	var total int64
+	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() && p == bin {
+			return filepath.SkipDir
+		}
+		if info, err := d.Info(); err == nil && info.Mode().IsRegular() {
+			total += info.Size()
+		}
+		return nil
+	})
+	return total
 }
