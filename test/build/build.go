@@ -527,8 +527,8 @@ func combinedOutput(ctx context.Context, path, dir string, env, args []string) (
 	return cmd.CombinedOutput()
 }
 
-func toolOutput(path string, env []string, args ...string) ([]byte, error) {
-	cmd := exec.Command(path, args...)
+func toolOutput(ctx context.Context, path string, env []string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Env = env
 	return cmd.Output()
 }

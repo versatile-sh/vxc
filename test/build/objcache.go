@@ -43,11 +43,11 @@ const (
 
 var compileEnv = []string{"GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM", "GOEXPERIMENT", "GOROOT", "GOFIPS140", "GODEBUG", "GOCOMPILEDEBUG", "GOCLOBBERDEADHASH", "GOSSAFUNC", "GOSSADIR"}
 
-func (o *Objects) compilerID(tools string, env []string) (string, error) {
+func (o *Objects) compilerID(ctx context.Context, tools string, env []string) (string, error) {
 	if id, ok := o.ids.Load(tools); ok {
 		return id.(string), nil
 	}
-	out, err := toolOutput(filepath.Join(tools, "compile"), env, "-V=full")
+	out, err := toolOutput(ctx, filepath.Join(tools, "compile"), env, "-V=full")
 	if err != nil {
 		return "", err
 	}
@@ -56,8 +56,8 @@ func (o *Objects) compilerID(tools string, env []string) (string, error) {
 	return id, nil
 }
 
-func (o *Objects) key(c compiler, pkg string, cfg importcfg, args, files []string) (string, error) {
-	id, err := o.compilerID(c.tools, c.env)
+func (o *Objects) key(ctx context.Context, c compiler, pkg string, cfg importcfg, args, files []string) (string, error) {
+	id, err := o.compilerID(ctx, c.tools, c.env)
 	if err != nil {
 		return "", err
 	}
@@ -272,7 +272,7 @@ func (c compiler) cached(ctx context.Context, pkg string, cfg importcfg, args, f
 		return false, func() {}
 	}
 	c.objs.trim.Do(c.objs.trimOld)
-	key, err := c.objs.key(c, pkg, cfg, args, files)
+	key, err := c.objs.key(ctx, c, pkg, cfg, args, files)
 	if err != nil {
 		return false, func() {}
 	}
@@ -281,7 +281,7 @@ func (c compiler) cached(ctx context.Context, pkg string, cfg importcfg, args, f
 		return true, func() {}
 	}
 	return false, func() {
-		if again, err := c.objs.key(c, pkg, cfg, args, files); ctx.Err() == nil && err == nil && again == key {
+		if again, err := c.objs.key(ctx, c, pkg, cfg, args, files); ctx.Err() == nil && err == nil && again == key {
 			c.objs.keep(slot, key, out)
 		}
 	}
