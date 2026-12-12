@@ -66,7 +66,7 @@ func bookBase(dir, root string) string {
 
 func readFile(path string) (file, bool) {
 	var f file
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(filepath.Clean(path))
 	if err != nil || json.Unmarshal(raw, &f) != nil {
 		return file{}, false
 	}
