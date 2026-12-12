@@ -49,27 +49,29 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if *bin == "" {
+	bins := map[string]string{toolName: *bin}
+	if bins[toolName] == "" {
 		dir, err := os.MkdirTemp("", "vxtestconform-")
 		if err != nil {
 			return err
 		}
 		defer func() { _ = os.RemoveAll(dir) }()
-		*bin = filepath.Join(dir, "vxtest"+exeSuffix())
-		build := exec.CommandContext(ctx, "go", "build", "-o", *bin, "./test/cmd/vxtest")
+		bins[toolName] = filepath.Join(dir, "vxtest"+exeSuffix())
+		build := exec.CommandContext(ctx, "go", "build", "-o", bins[toolName], "./test/cmd/vxtest")
 		build.Dir, build.Stderr = abs, errOut
 		if err := build.Run(); err != nil {
 			return fmt.Errorf("build vxtest: %w", err)
 		}
 	}
+	tools := conformance.Tools(abs, bins, os.Environ())
+	if err := conformance.Validate(scenarios, tools); err != nil {
+		return err
+	}
 	var tool conformance.Tool
-	for _, t := range conformance.Tools(abs, map[string]string{toolName: *bin}, os.Environ()) {
+	for _, t := range tools {
 		if t.Name == toolName {
 			tool = t
 		}
-	}
-	if err := conformance.Validate(scenarios, []conformance.Tool{tool}); err != nil {
-		return err
 	}
 	versions := map[string]string{}
 	var peerNames []string
