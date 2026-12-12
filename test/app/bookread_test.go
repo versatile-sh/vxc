@@ -42,7 +42,8 @@ func TestTheRunStartsReadingTheCostBookBeforeAnythingAsksForIt(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the cost book was not read at startup: the read runs serially on the critical path again")
 	}
-	if o.costBook() != o.costBook() {
+	first, second := o.costBook(), o.costBook()
+	if first != second {
 		t.Fatal("one run must share one cost book")
 	}
 }

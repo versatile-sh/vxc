@@ -46,7 +46,8 @@ func TestOpenLaterReadsTheBookBeforeAnyoneAsksForIt(t *testing.T) {
 	if e, ok := book().Get("a"); !ok || e.Seconds != 2 {
 		t.Fatalf("entry %v %v", e, ok)
 	}
-	if book() != book() {
+	first, second := book(), book()
+	if first != second {
 		t.Fatal("OpenLater must return one book")
 	}
 }
