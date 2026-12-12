@@ -157,6 +157,8 @@ jobs:
         run: mise run guards:test
       - if: needs.plan.outputs.go == 'true'
         run: mise run standalone
+      - if: needs.plan.outputs.go == 'true'
+        run: mise run pinned
 
   fmt-vet:
     needs: plan
