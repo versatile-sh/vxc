@@ -24,7 +24,7 @@ func TestTheRunStartsReadingTheCostBookBeforeAnythingAsksForIt(t *testing.T) {
 	if err := syscall.Mkfifo(path, 0o600); err != nil {
 		t.Fatal("no named pipes:", err)
 	}
-	o = o.withBookRead()
+	o = o.withBookRead(t.Context())
 	written := make(chan error, 1)
 	go func() {
 		w, err := os.OpenFile(path, os.O_WRONLY, 0)
@@ -49,7 +49,7 @@ func TestTheRunStartsReadingTheCostBookBeforeAnythingAsksForIt(t *testing.T) {
 }
 
 func TestADryRunDoesNotReadTheCostBook(t *testing.T) {
-	if (options{cache: t.TempDir(), root: "/repo", dry: true}).withBookRead().book != nil {
+	if (options{cache: t.TempDir(), root: "/repo", dry: true}).withBookRead(t.Context()).book != nil {
 		t.Fatal("a dry run reads no book")
 	}
 }
