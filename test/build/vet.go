@@ -88,6 +88,13 @@ type vetter struct {
 	exports   sync.Map
 }
 
+func vetEnv(env []string) []string {
+	if slices.ContainsFunc(env, func(e string) bool { return strings.HasPrefix(e, "GOGC=") }) {
+		return env
+	}
+	return append(slices.Clone(env), "GOGC=400")
+}
+
 func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []string, deps map[string]listed) (*vetter, error) {
 	tool := filepath.Join(goEnv["GOTOOLDIR"], "vet")
 	out, err := toolOutput(ctx, tool, env, "-V=full")
@@ -104,7 +111,7 @@ func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []stri
 		trimVet(cfg.Dir, cfg.Now())
 	}
 	return &vetter{
-		cfg: cfg, tool: tool, id: strings.TrimSpace(string(out)), env: env, goVersion: goEnv["GOVERSION"], deps: deps,
+		cfg: cfg, tool: tool, id: strings.TrimSpace(string(out)), env: vetEnv(env), goVersion: goEnv["GOVERSION"], deps: deps,
 		sem: make(chan struct{}, max(1, runtime.GOMAXPROCS(0))), facts: map[string]func() vetx{},
 	}, nil
 }
