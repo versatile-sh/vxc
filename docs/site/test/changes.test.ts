@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { assemble, pending, readSource, readTranslation } from "../src/i18n";
 import labels from "../scripts/changes-labels.json";
-import { fold, releasesPage, translate, parseFragment, partial, PT, violations, type Snapshot } from "../scripts/changes";
+import { fold, releasesPage, translate, parseFragment, partial, PT, violations, contractViolations, parseChangedFiles, type Snapshot } from "../scripts/changes";
 
 const fragment = (section: string, en: string, pt: string) => parseFragment("changes/1-x.md", `---\nsection: ${section}\n---\n\n## en\n\n${en}\n\n## pt-br\n\n${pt}\n`);
 const frontmatter = `---\ntitle: "Releases"\ndescription: "All changes."\nsource: "CHANGELOG.md"\n---\n`;
@@ -145,5 +145,39 @@ describe("violations", () => {
   test("is green when the only page change is the partial import", () => {
     const withoutImport = releasesPage(changelog).replace(/import Changes .*\n\n<Changes \/>\n\n/, "");
     expect(violations({ ...base, en: withoutImport }, { ...base, en: releasesPage(changelog) })).toEqual([]);
+  });
+});
+
+describe("contractViolations", () => {
+  test("a changed flag snapshot without a fragment is refused", () => {
+    expect(contractViolations(["M\ttest/app/testdata/flags.golden"])).toEqual([expect.stringContaining("flags.golden")]);
+  });
+
+  test("a changed schema file without a fragment is refused", () => {
+    expect(contractViolations(["M\tdocs/vxtest.plan.v1.schema.json"])).toEqual([expect.stringContaining("vxtest.plan.v1.schema.json")]);
+  });
+
+  test("an added fragment lets the contract change", () => {
+    expect(contractViolations(["M\ttest/app/testdata/flags.golden", "A\tchanges/9-x.md"])).toEqual([]);
+  });
+
+  test("an edited or README fragment does not count as added", () => {
+    expect(contractViolations(["M\tdocs/vxtest.run.v1.schema.json", "M\tchanges/9-x.md", "A\tchanges/README.md"])).toHaveLength(1);
+  });
+
+  test("other files are free", () => {
+    expect(contractViolations(["M\ttest/app/app.go", "M\tdocs/vxc.schema.json"])).toEqual([]);
+  });
+
+  test("a rename away from or onto a contract file is a change of it", () => {
+    const away = parseChangedFiles("R100\ttest/app/testdata/flags.golden\ttest/app/testdata/flags.old\n");
+    expect(contractViolations(away)).toEqual([expect.stringContaining("flags.golden")]);
+    const onto = parseChangedFiles("R095\tdocs/old.json\tdocs/vxtest.plan.v1.schema.json\nM\ttest/app/app.go\n");
+    expect(contractViolations(onto)).toEqual([expect.stringContaining("vxtest.plan.v1.schema.json")]);
+  });
+
+  test("a renamed fragment is not an added one", () => {
+    expect(contractViolations(["M\tdocs/vxtest.run.v1.schema.json", "R100\tchanges/1-a.md\tchanges/2-b.md"])).toHaveLength(1);
+    expect(contractViolations(["M\tdocs/vxtest.run.v1.schema.json", "C100\tchanges/1-a.md\tchanges/2-b.md"])).toEqual([]);
   });
 });

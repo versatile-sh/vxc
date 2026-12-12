@@ -122,6 +122,9 @@ func removed(old, now any, at string) []string {
 	}
 	n, _ := now.(map[string]any)
 	var out []string
+	if _, has := o["required"]; !has {
+		out = append(out, newlyRequired(nil, n["required"], at)...)
+	}
 	for k, ov := range o {
 		switch k {
 		case "properties":
@@ -137,6 +140,8 @@ func removed(old, now any, at string) []string {
 			}
 		case "items", "additionalProperties":
 			out = append(out, removed(ov, n[k], at+"[]")...)
+		case "required":
+			out = append(out, newlyRequired(ov, n["required"], at)...)
 		case "type":
 			if n["type"] != ov {
 				out = append(out, fmt.Sprintf("%s changed type from %v to %v", at, ov, n["type"]))
@@ -148,6 +153,88 @@ func removed(old, now any, at string) []string {
 		}
 	}
 	return out
+}
+
+func requiredNames(v any, at string, out *[]string) map[string]bool {
+	names := map[string]bool{}
+	list, _ := v.([]any)
+	for _, r := range list {
+		name, ok := r.(string)
+		if !ok {
+			*out = append(*out, fmt.Sprintf("%s has a required entry that is not a string: %v", at, r))
+			continue
+		}
+		names[name] = true
+	}
+	return names
+}
+
+func newlyRequired(old, now any, at string) []string {
+	var out []string
+	have, want := requiredNames(old, at, &out), requiredNames(now, at, &out)
+	for r := range want {
+		if !have[r] {
+			out = append(out, at+"."+r+" became required")
+		}
+	}
+	for r := range have {
+		if !want[r] {
+			out = append(out, at+"."+r+" stopped being required")
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+func TestRemovedCatchesAChangeToRequired(t *testing.T) {
+	old := map[string]any{"properties": map[string]any{"a": map[string]any{"type": "string"}}, "required": []any{"a"}}
+	now := map[string]any{"properties": map[string]any{"a": map[string]any{"type": "string"}}}
+	if got := removed(old, now, "x"); !slices.Equal(got, []string{"x.a stopped being required"}) {
+		t.Fatalf("dropped required: %v", got)
+	}
+	now["required"] = []any{"a", "b"}
+	now["properties"].(map[string]any)["b"] = map[string]any{"type": "string"}
+	if got := removed(old, now, "x"); !slices.Equal(got, []string{"x.b became required"}) {
+		t.Fatalf("new required: %v", got)
+	}
+	bare := map[string]any{"properties": map[string]any{"a": map[string]any{"type": "string"}}}
+	if got := removed(bare, old, "x"); !slices.Equal(got, []string{"x.a became required"}) {
+		t.Fatalf("required added to a schema that had none: %v", got)
+	}
+	if got := removed(old, map[string]any{"required": []any{1.0}}, "x"); len(got) == 0 {
+		t.Fatal("a non-string required entry must be reported, not panic")
+	}
+	if got := removed(old, old, "x"); len(got) != 0 {
+		t.Fatalf("unchanged: %v", got)
+	}
+}
+
+func TestLastBackfillsTheSchemaOfARecordWrittenBeforeItWasTagged(t *testing.T) {
+	dir, cache := schemaFixtureRun(t)
+	run(t, dir, "-all", "-cache", cache, "-format", "agent")
+	matches, err := filepath.Glob(filepath.Join(cache, "last", "*.json"))
+	if err != nil || len(matches) != 1 {
+		t.Fatalf("records %v %v", matches, err)
+	}
+	raw, err := os.ReadFile(matches[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	delete(doc, "schema")
+	if err := os.WriteFile(matches[0], encode(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := app.LastCmd(t.Context(), dir, []string{"-cache", cache, "-format", "json"}, &out, &errOut); code != 0 {
+		t.Fatalf("last: %d %s", code, errOut.String())
+	}
+	if got := decode(t, out.String()).(map[string]any)["schema"]; got != app.RunSchema {
+		t.Fatalf("schema is %q, want %q", got, app.RunSchema)
+	}
 }
 
 func TestSchemaFilesMatchTheTypesAndOnlyGrow(t *testing.T) {

@@ -36,13 +36,15 @@ Cada saída traz uma string `schema`, ou o equivalente no XML. Um JSON Schema de
 
 Dentro de uma versão, campos só são adicionados. Um campo removido ou com tipo alterado sai numa nova versão (`vxtest.<nome>/v2`), e a versão antiga continua sendo escrita por um minor.
 
-{/* i18n-section:452a2309f509 */}
+{/* i18n-section:95c3da23e760 */}
 
 ## Como a promessa é garantida
 
 - Cada arquivo de schema é gerado a partir do tipo Go. Um teste falha quando o arquivo e o tipo diferem, e diz se a mudança é aditiva (regere o schema) ou incompatível (exige uma nova versão).
 - Um teste roda o vxtest num fixture e confere cada saída contra o seu schema.
 - Um snapshot de `vxtest -h` fica versionado. Adicionar uma flag é aceito depois de atualizar o snapshot. Remover ou renomear uma flag falha, a menos que a flag tenha uma linha na lista de descontinuação.
+- Um teste roda o vxtest por cada código de saída da tabela da [referência da CLI](/docs/guide/test-runner/cli#exit-codes).
+- O gate do changelog recusa uma mudança no snapshot de flags ou num arquivo de schema, a menos que o pull request adicione um fragmento em `changes/`.
 
 {/* i18n-section:71ab0c18491c */}
 

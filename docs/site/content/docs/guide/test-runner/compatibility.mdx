@@ -33,6 +33,8 @@ Within a version, fields are only added. A removed or retyped field ships under 
 - Each schema file is generated from the Go type. A test fails when the file and the type differ, and says whether the change is additive (regenerate the schema) or breaking (needs a new version).
 - A test runs vxtest on a fixture and checks every output against its schema.
 - A snapshot of `vxtest -h` is committed. Adding a flag is fine once the snapshot is updated. Removing or renaming a flag fails unless the flag has a line in the deprecation list.
+- A test runs vxtest through each exit code of the table in the [CLI reference](/docs/guide/test-runner/cli#exit-codes).
+- The changelog gate refuses a change to the flag snapshot or to a schema file unless the pull request adds a `changes/` fragment.
 
 ## Deprecation
 
