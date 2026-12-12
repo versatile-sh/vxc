@@ -67,6 +67,8 @@ type result struct {
 	privileged bool
 }
 
+var finished sync.Map
+
 var startTracer = func(f func()) { go f() }
 
 var (
@@ -150,6 +152,7 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 	defer release()
 	defer ackR.Close()
 	pid := cmd.Process.Pid
+	defer finished.Delete(pid)
 	abort := func() (Trace, error) {
 		goW.Close()
 		_ = cmd.Process.Kill()
@@ -320,6 +323,7 @@ func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, 
 	attached <- nil
 	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid(), exact: exact}
 	t.serve(pid, tid, cancelled)
+	finished.Store(pid, struct{}{})
 	delete(t.live, pid)
 	delete(t.live, tid)
 	close(rootGone)
@@ -410,6 +414,9 @@ func tracerOf(p int) (int, bool) {
 }
 
 func (t *tracer) owns(p int) bool {
+	if _, done := finished.Load(p); done {
+		return false
+	}
 	if _, ok := t.live[p]; ok {
 		return true
 	}
