@@ -21,7 +21,7 @@ func (o options) collector(start time.Time) *telemetry.Collector {
 	if !otel && o.junit == "" && o.report == "" {
 		return nil
 	}
-	meta := telemetry.Meta{Vxtest: buildVersion(), Base: o.base, CI: telemetry.CIEnv(os.Getenv)}
+	meta := telemetry.Meta{Vxtest: buildVersion(), Base: o.base, CI: telemetry.CIEnv(os.Getenv), Runner: telemetry.RunnerEnv(os.Getenv)}
 	if o.since != "" {
 		meta.Base = o.since
 	}

@@ -44,3 +44,17 @@ func CIEnv(getenv func(string) string) map[string]string {
 	}
 	return out
 }
+
+// RunnerEnv returns the runner name the CI provider reports, never a host or user name; empty outside CI.
+func RunnerEnv(getenv func(string) string) string {
+	switch {
+	case getenv("GITHUB_ACTIONS") != "":
+		if n := getenv("RUNNER_NAME"); n != "" {
+			return n
+		}
+		return getenv("RUNNER_OS")
+	case getenv("GITLAB_CI") != "":
+		return getenv("CI_RUNNER_DESCRIPTION")
+	}
+	return ""
+}

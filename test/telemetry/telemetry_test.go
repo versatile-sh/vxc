@@ -182,7 +182,7 @@ func TestExportToReceiver(t *testing.T) {
 		t.Fatal("test span is not a child of its package test phase span")
 	}
 	want := map[string]map[string]string{
-		"package example.com/m/x": {"vxtest.package": "example.com/m/x", "vxtest.outcome": "fail", "vxtest.cached": "false", "vxtest.selected.class": "go", "vxtest.selected.file": "x/x.go", "vxtest.shard": "1/2"},
+		"package example.com/m/x": {"vxtest.package": "example.com/m/x", "vxtest.outcome": "fail", "vxtest.cached": "false", "vxtest.selected.class": "go", "vxtest.selected.file": "x/x.go", "vxtest.shard": "1/2", "vxtest.runner": "runner-1"},
 		"package example.com/m/y": {"vxtest.cached": "true", "vxtest.selected.class": "dependent", "vxtest.selected.via": "example.com/m/x"},
 		"test TestB":              {"vxtest.test": "TestB", "vxtest.outcome": "fail", "vxtest.package": "example.com/m/x", "vxtest.selected.file": "x/x.go"},
 	}
@@ -265,6 +265,24 @@ func TestCIEnv(t *testing.T) {
 	}
 	if len(telemetry.CIEnv(func(string) string { return "" })) != 0 {
 		t.Fatal("CI attributes outside CI")
+	}
+}
+
+func TestRunnerEnv(t *testing.T) {
+	cases := []struct {
+		name string
+		env  map[string]string
+		want string
+	}{
+		{"github name", map[string]string{"GITHUB_ACTIONS": "true", "RUNNER_NAME": "r-7", "RUNNER_OS": "Linux"}, "r-7"},
+		{"github os fallback", map[string]string{"GITHUB_ACTIONS": "true", "RUNNER_OS": "Linux"}, "Linux"},
+		{"gitlab", map[string]string{"GITLAB_CI": "true", "CI_RUNNER_DESCRIPTION": "shared-1"}, "shared-1"},
+		{"outside ci ignores a stray runner name", map[string]string{"RUNNER_NAME": "r-7", "HOSTNAME": "box", "USER": "me"}, ""},
+	}
+	for _, c := range cases {
+		if got := telemetry.RunnerEnv(func(k string) string { return c.env[k] }); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 

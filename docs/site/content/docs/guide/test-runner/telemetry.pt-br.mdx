@@ -83,11 +83,11 @@ Um trace por execução:
 
 | Span | Pai | Atributos |
 |---|---|---|
-| `vxtest run` | nenhum | `vxtest.base`, `vxtest.selection.all`, `.selected`, `.total`, `vxtest.exit_code`, `vxtest.cache.hits`, `.misses`, `vxtest.shard` |
+| `vxtest run` | nenhum | `vxtest.base`, `vxtest.selection.all`, `.selected`, `.total`, `vxtest.exit_code`, `vxtest.cache.hits`, `.misses`, `vxtest.shard`, `vxtest.runner` |
 | `select` | run | `vxtest.phase`, `vxtest.selection.*` |
-| `package <caminho>` | run | `vxtest.package`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.class`, `.file`, `.via`, `vxtest.shard` |
+| `package <caminho>` | run | `vxtest.package`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.class`, `.file`, `.via`, `vxtest.shard`, `vxtest.runner` |
 | `compile\|link\|vet\|test <caminho>` | package | `vxtest.package`, `vxtest.phase`, `vxtest.cached` (`false`: só ações que rodaram têm span) |
-| `test <nome>` | a fase `test` do pacote | `vxtest.package`, `vxtest.test`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.*`, `vxtest.shard` |
+| `test <nome>` | a fase `test` do pacote | `vxtest.package`, `vxtest.test`, `vxtest.outcome`, `vxtest.cached`, `vxtest.selected.*`, `vxtest.shard`, `vxtest.runner` |
 
 `vxtest.selected.class` é a classe do gatilho que selecionou o pacote (`go`, `test`, `embed`, `testdata`, `test-input` e as outras em [Seleção](/docs/guide/test-runner/selection)), `.file` o arquivo alterado e `.via` o pacote por onde a mudança chegou. Um pacote ou teste que falha, ou uma saída diferente de zero, põe o status do span em erro.
 
@@ -132,6 +132,7 @@ O GitLab lê com `artifacts: reports: junit: junit.xml`; o Jenkins, com o passo 
 | `schema` | `vxtest.report/v1` |
 | `vxtest`, `go_version`, `revision` | Versão do vxtest, toolchain Go, `HEAD` (ou `GITHUB_SHA`) |
 | `base`, `shard` | Com o que a execução comparou; `i/n` quando há shard |
+| `runner` | O nome do runner informado pelo provedor de CI (`RUNNER_NAME` no GitHub Actions, `CI_RUNNER_DESCRIPTION` no GitLab); ausente fora de CI |
 | `ci` | Provedor e identidade da execução, vazio fora do CI |
 | `started`, `wall_s`, `cpu_s` | Início (RFC 3339) e totais |
 | `selection` | `all`, `total`, `selected`, `why` (os gatilhos que forçaram todos os pacotes), `files` (classe e arquivo de cada arquivo alterado) |

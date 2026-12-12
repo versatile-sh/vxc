@@ -5,6 +5,7 @@
  "revision": "abc123",
  "base": "origin/main",
  "shard": "1/2",
+ "runner": "runner-1",
  "ci": {
   "provider": "github",
   "run_id": "42"

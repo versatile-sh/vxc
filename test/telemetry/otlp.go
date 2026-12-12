@@ -133,6 +133,9 @@ func (r *Run) spans() []otlpSpan {
 	if r.Shard != "" {
 		rootAttrs = append(rootAttrs, str("vxtest.shard", r.Shard))
 	}
+	if r.Runner != "" {
+		rootAttrs = append(rootAttrs, str("vxtest.runner", r.Runner))
+	}
 	spans := []otlpSpan{{TraceID: r.TraceID, SpanID: rootID, Name: "vxtest run", Kind: 1, Start: nano(r.Started), End: nano(end),
 		Attributes: rootAttrs, Status: status(r.ExitCode != 0, fmt.Sprintf("exit code %d", r.ExitCode))}}
 	if !r.SelectStart.IsZero() {
@@ -164,6 +167,9 @@ func (r *Run) spans() []otlpSpan {
 		if r.Shard != "" {
 			base = append(base, str("vxtest.shard", r.Shard))
 		}
+		if r.Runner != "" {
+			base = append(base, str("vxtest.runner", r.Runner))
+		}
 		spans = append(spans, otlpSpan{TraceID: r.TraceID, SpanID: pid, ParentSpanID: rootID, Name: "package " + p.Name, Kind: 1,
 			Start: nano(start), End: nano(stop), Attributes: base, Status: status(p.Outcome == Fail, "package failed")})
 		testParent := pid
@@ -191,6 +197,9 @@ func (r *Run) spans() []otlpSpan {
 			attrs = append(attrs, reasonAttrs(p.Because)...)
 			if r.Shard != "" {
 				attrs = append(attrs, str("vxtest.shard", r.Shard))
+			}
+			if r.Runner != "" {
+				attrs = append(attrs, str("vxtest.runner", r.Runner))
 			}
 			spans = append(spans, otlpSpan{TraceID: r.TraceID, SpanID: r.spanID("test/" + p.Name + "/" + t.Name), ParentSpanID: testParent, Name: "test " + t.Name, Kind: 1,
 				Start: nano(t.End.Add(-time.Duration(t.Elapsed * float64(time.Second)))), End: nano(t.End), Attributes: attrs,

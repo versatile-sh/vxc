@@ -168,10 +168,19 @@ func Vxtest(base []string, bin string) Side {
 					return Observation{}, err
 				}
 				o.Lines = append(o.Lines, textOrder(r.stdout))
+				all, err := command(ctx, dir, env, bin, append([]string{"-all"}, append(append(textFlags, s.Args...), "./...")...)...)
+				if err != nil {
+					return Observation{}, err
+				}
+				o.Lines = append(o.Lines, allLine(all))
 			}
 			return o, nil
 		},
 	}
+}
+
+func allLine(r ran) string {
+	return fmt.Sprintf("all exit %d %s", r.exit, strings.TrimPrefix(textOrder(r.stdout), "order "))
 }
 
 // GoTest is the go test side: the scenario with its .change/ files applied, every package run; observed as on the vxtest side.
@@ -199,7 +208,7 @@ func GoTest(base []string) Side {
 				if err != nil {
 					return Observation{}, err
 				}
-				o.Lines = append(o.Lines, textOrder(r.stdout))
+				o.Lines = append(o.Lines, textOrder(r.stdout), allLine(r))
 			}
 			return o, nil
 		},
