@@ -158,7 +158,7 @@ func Build(ctx context.Context, r Request) error {
 			return err
 		}
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.fileTags(), test: p.ImportPath, user: user}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.fileTags(), test: p.ImportPath, user: user}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -464,12 +464,12 @@ func (c importcfg) write(path string) error {
 }
 
 type compiler struct {
-	tools, work, lang, extld, coverTool, test string
-	env, flags, tags                          []string
-	keepDebug                                 bool
-	objs                                      *Objects
-	user                                      userFlags
-	trim                                      func(importPath string) string
+	tools, work, lang, extld, coverTool, test, goroot string
+	env, flags, tags                                  []string
+	keepDebug                                         bool
+	objs                                              *Objects
+	user                                              userFlags
+	trim                                              func(importPath string) string
 }
 
 type userFlags struct {
@@ -604,8 +604,11 @@ func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebu
 		args = append(args, "-extld="+c.extld)
 	}
 	env := c.env
-	if c.trim != nil {
+	switch {
+	case c.trim != nil:
 		env = append(slices.Clone(env), "GOROOT=")
+	case c.goroot != "":
+		env = append(slices.Clone(env), "GOROOT="+c.goroot)
 	}
 	return c.tool(ctx, c.work, "link", filepath.Join(c.tools, "link"), append(args, mainA), env)
 }

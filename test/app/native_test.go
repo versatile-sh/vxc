@@ -256,3 +256,23 @@ var modfileFiles = map[string]string{
 	"w/w.go":      "package w\n\nimport \"example.com/dep\"\n\nfunc W() int { return dep.V() }\n",
 	"w/w_test.go": "package w\n\nimport \"testing\"\n\nfunc TestW(t *testing.T) {\n\tif W() != 2 {\n\t\tt.Fatal(W())\n\t}\n}\n",
 }
+
+var stackNoise = regexp.MustCompile(`0x[0-9a-f]+\??|goroutine \d+`)
+
+func TestANativePanicPrintsTheStackPathsGoTestDoes(t *testing.T) {
+	for _, flags := range [][]string{{"-count=1"}, {"-count=1", "-trimpath"}} {
+		dir := repo(t)
+		write(t, dir, map[string]string{"p/p.go": "package p\n\nfunc Boom() { panic(\"boom\") }\n", "p/p_test.go": "package p\n\nimport \"testing\"\n\nfunc TestBoom(t *testing.T) { Boom() }\n"})
+		git(t, dir, "add", ".")
+		git(t, dir, "commit", "-q", "-m", "panic")
+		t.Setenv("GOROOT", "")
+		cmd := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test"}, flags, []string{"./p"})...)
+		cmd.Dir = dir
+		want, _ := cmd.Output()
+		code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "./p", "--"}, flags)...)
+		clean := func(s string) string { return stackNoise.ReplaceAllString(goTestTimes.ReplaceAllString(s, "T"), "N") }
+		if code != 1 || clean(string(want)) != clean(got) || !strings.Contains(got, "runtime/panic.go") || strings.Contains(got, "$GOROOT") {
+			t.Fatalf("%v: code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", flags, code, want, got, errOut)
+		}
+	}
+}
