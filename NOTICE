@@ -771,3 +771,5 @@ test/app/test2json/test2json.go is derived from cmd/internal/test2json of the Go
 3-Clause, Copyright 2017 The Go Authors): the converter of test binary output to JSON events, with the comments, the Exited
 and SetFailedBuild methods and the FailedBuild field removed. test/app/test2json/testdata/*.test are the input files of that package's tests
 (same licence). vxtest runs it in process instead of building and running the test2json tool.
+test/app/test2json/encode.go follows the string, float and time encoding of encoding/json and time.Time.MarshalJSON of the Go distribution
+(go1.27.3, https://go.dev/LICENSE, BSD 3-Clause, Copyright 2010 The Go Authors) so that its output is the same bytes.
