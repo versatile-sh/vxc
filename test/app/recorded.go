@@ -1,7 +1,6 @@
 package app
 
 import (
-	"os"
 	"path/filepath"
 
 	"github.com/versatile-sh/vxc/kit/cache"
@@ -9,7 +8,7 @@ import (
 )
 
 func (o options) results() resultcache.Results {
-	return resultcache.Results{Store: o.resultStore(), Root: o.root, Ignore: resultcache.DefaultIgnore, Getenv: os.LookupEnv}
+	return resultcache.Results{Store: o.resultStore(), Root: o.root, Ignore: resultcache.DefaultIgnore, Getenv: o.env.lookup}
 }
 
 func records(store *resultcache.Results, ld loaded, keys map[string]cache.Key, spawns map[string]bool) (map[string][]string, []string) {

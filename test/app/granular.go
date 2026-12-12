@@ -69,7 +69,7 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 		return skip("a changed Go file has no readable package")
 	}
 	input.Wild = wild
-	input.Explain = os.Getenv("VXTEST_EXPLAIN_REACH") != ""
+	input.Explain = getenv(ctx, "VXTEST_EXPLAIN_REACH") != ""
 	plan := reach.Analyze(input)
 	if len(plan.Untyped) > 0 {
 		return skip(fmt.Sprintf("%d packages do not type-check, such as %s", len(plan.Untyped), plan.Untyped[0]))

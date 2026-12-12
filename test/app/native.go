@@ -27,7 +27,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 			groups[p.Module.Dir] = append(groups[p.Module.Dir], bp)
 		}
 	}
-	env := os.Environ()
+	env := environ(ctx)
 	resolved := map[string]*build.Batch{}
 	failed := map[string]error{}
 	var mu sync.Mutex

@@ -4,7 +4,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 
 	"go.yaml.in/yaml/v3"
@@ -32,7 +31,7 @@ func (c *configFlags) register(fs *flag.FlagSet) {
 	fs.BoolVar(&c.explain, "explain-config", false, "print which configuration file the run uses, and any it ignores, to stderr")
 }
 
-func applyConfig(fs *flag.FlagSet, dir string, c configFlags, warn io.Writer) error {
+func applyConfig(fs *flag.FlagSet, env environment, dir string, c configFlags, warn io.Writer) error {
 	sec, used, err := testSection(dir, c, warn)
 	if err != nil {
 		return err
@@ -57,7 +56,7 @@ func applyConfig(fs *flag.FlagSet, dir string, c configFlags, warn io.Writer) er
 	}
 	for i := 0; i+1 < len(sec.Node.Content); i += 2 {
 		k, v := sec.Node.Content[i], sec.Node.Content[i+1]
-		if !slices.Contains(known, k.Value) || isSet(fs, k.Value) || os.Getenv(envOf[k.Value]) != "" {
+		if !slices.Contains(known, k.Value) || isSet(fs, k.Value) || env.get(envOf[k.Value]) != "" {
 			continue
 		}
 		values := []*yaml.Node{v}
