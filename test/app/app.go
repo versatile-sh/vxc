@@ -56,6 +56,21 @@ type options struct {
 	gran                                                                                                                      *Granular
 	runs                                                                                                                      map[string]string
 	std                                                                                                                       *stdBundle
+	book                                                                                                                      func() *cost.Book
+}
+
+func (o options) withBookRead() options {
+	if o.cache != "" && !o.dry {
+		o.book = cost.OpenLater(o.cache, o.root)
+	}
+	return o
+}
+
+func (o options) costBook() *cost.Book {
+	if o.book != nil {
+		return o.book()
+	}
+	return cost.Open(o.cache, o.root)
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -86,6 +101,7 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	o, err := parse(dir, args, stderr)
 	if err == nil {
 		o.tr, o.startAt, o.cpuAt, o.root = trace.New(), start, selfCPU(), repoRoot(ctx, dir)
+		o = o.withBookRead()
 		o.rep = o.collector(start)
 		defer func() {
 			o.finishTrace(start, stderr)
@@ -214,7 +230,7 @@ func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load
 				return 0
 			}
 		} else {
-			keep := cost.Open(o.cache, o.root).Shard(importPaths(pkgs), o.res.shard, o.res.shards)
+			keep := o.costBook().Shard(importPaths(pkgs), o.res.shard, o.res.shards)
 			pkgs = slices.DeleteFunc(slices.Clone(pkgs), func(p *load.Package) bool { return !slices.Contains(keep, p.ImportPath) })
 			fmt.Fprintf(stderr, "vxtest: shard %d/%d: %d packages\n", o.res.shard, o.res.shards, len(pkgs))
 			if len(pkgs) == 0 {
