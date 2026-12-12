@@ -27,6 +27,9 @@ One Go workspace (`go.work`) with the modules `kit`, `lint`, `fmt`, `parser`, `t
 | `lint` | vxlint: the Go front end, the rules, the composition root and the command |
 | `fmt` | vxfmt: the formatter profiles, the cache and the command |
 | `parser` | The scanner and the parser inside vxlint |
+| `test` | vxtest, in preview |
+| `cmd/vxc` | The `vxc` command, with `vxc-typed`, the typed engine it needs next to it |
+| `tools/staticcheck` | The tooling that adds a staticcheck check (`add-check.go`) |
 | `bench` | The benchmark runner: probes, the measurement runner, mutators and suites |
 
 The full layout table: [Architecture](/docs/learn/architecture).

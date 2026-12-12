@@ -23,7 +23,7 @@ mise run check
 
 `lefthook install` ativa os hooks do git de `lefthook.yml`: formatação e lint rápido antes de um commit, a verificação completa antes de um push.
 
-{/* i18n-section:62d7adeb5963 */}
+{/* i18n-section:4a2d659c99a8 */}
 
 ## O workspace
 
@@ -31,13 +31,16 @@ Um workspace Go (`go.work`) com os módulos `kit`, `lint`, `fmt`, `parser`, `tes
 
 | Módulo | Contém |
 |---|---|
-| `kit` | O contrato (`port`), o engine, o parse da configuração, o tratamento de `//nolint` e os formatos de saída |
-| `lint` | vxlint: o front end de Go, as regras, a composition root e o comando |
+| `kit` | O contrato (`port`), o motor, a leitura de configuração, o tratamento de `//nolint` e os formatos de saída |
+| `lint` | vxlint: o front end Go, as regras, a raiz de composição e o comando |
 | `fmt` | vxfmt: os perfis do formatador, o cache e o comando |
 | `parser` | O scanner e o parser dentro do vxlint |
-| `bench` | O executor de benchmarks: sondas, o runner de medição, mutadores e suítes |
+| `test` | vxtest, em preview |
+| `cmd/vxc` | O comando `vxc`, com o `vxc-typed`, o motor tipado de que ele precisa ao lado |
+| `tools/staticcheck` | A ferramenta que adiciona uma verificação do staticcheck (`add-check.go`) |
+| `bench` | O executor de benchmarks: sondas, o executor de medição, mutadores e suítes |
 
-A tabela completa de layout: [Arquitetura](/docs/learn/architecture).
+A tabela completa do layout: [Arquitetura](/docs/learn/architecture).
 
 {/* i18n-section:1458e126a842 */}
 
