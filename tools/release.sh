@@ -85,6 +85,7 @@ publish)
   tags="v$v"
   for m in $mods; do git tag -a "$m/v$v" -m "vxc $m v$v"; tags+=" $m/v$v"; done
   tools/module-tags.sh || { git tag -d $tags >/dev/null; echo "a go.mod requires an in-repo module version with no tag: nothing was pushed" >&2; exit 1; }
+  tools/pinned-build.sh || { git tag -d $tags >/dev/null; echo "a module does not build against the tagged versions it requires: nothing was pushed" >&2; exit 1; }
   git push origin $tags
   # a draft until its archives are uploaded: the action downloads them as soon as the release is public
   gh release create "v$v" --verify-tag --draft --title "vxc v$v" --notes-file "$notes"

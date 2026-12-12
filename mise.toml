@@ -229,7 +229,7 @@ description = "Every module of go.work builds and vets outside the workspace, as
 run = "tools/standalone-build.sh"
 
 [tasks.pinned]
-description = "Every module of go.work builds outside the workspace against the commit or tag of each vxc module its go.mod requires (GOWORK=off go build ./...), so a require that lags behind the code that uses it fails here and not in go install <module>@<commit>"
+description = "Every module of go.work builds outside the workspace against the commit or tag of each vxc module its go.mod requires (GOWORK=off go build ./...), so a require that lags behind the code that uses it fails here and not in go install <module>@<commit>; tools/release.sh publish runs it on the local tags before pushing them"
 run = "tools/pinned-build.sh"
 
 [tasks."bench:engine"]
