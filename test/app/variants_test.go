@@ -79,3 +79,24 @@ func TestVariantBuildMatchesGoTestCoverageOnADependencyThatImportsThePackageUnde
 		}
 	}
 }
+
+var factsModule = map[string]string{
+	"go.mod":        "module example.com/m\n\ngo 1.24\n",
+	"p/p.go":        "package p\n\nfunc Base() int { return 1 }\n",
+	"p/p_test.go":   "package p\n\nimport \"fmt\"\n\nfunc Logf(format string, args ...any) string { return fmt.Sprintf(format, args...) }\n",
+	"p/ext_test.go": "package p_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/p\"\n)\n\nfunc TestMisuse(t *testing.T) {\n\t_ = p.Logf(\"%d\", \"x\")\n}\n",
+}
+
+func TestVetFactsOfTheTestAugmentedPackageReachItsImporters(t *testing.T) {
+	for _, flags := range [][]string{{"-count=1"}, {"-count=1", "-cover"}, {"-count=1", "-coverpkg=./...", "-covermode=atomic"}} {
+		dir := coverRepo(t, factsModule)
+		gc := exec.Command("go", append([]string{"test"}, append(flags, "./p")...)...)
+		gc.Dir = dir
+		want, _ := gc.CombinedOutput()
+		code, out, errOut := run(t, dir, append([]string{"-all", "-build", "native", "-cache", t.TempDir(), "./p", "--"}, flags...)...)
+		got := out + errOut
+		if code != 1 || !strings.Contains(string(want), "Logf format %d has arg") || sortedLines(got) != sortedLines(string(want)) {
+			t.Fatalf("%v code %d\nvxtest:\n%s\ngo test:\n%s", flags, code, got, want)
+		}
+	}
+}
