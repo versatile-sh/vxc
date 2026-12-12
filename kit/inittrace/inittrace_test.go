@@ -1,6 +1,11 @@
 package inittrace
 
-import "testing"
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+)
 
 func TestParseSumsEveryInitLine(t *testing.T) {
 	trace := "init internal/bytealg @0.008 ms, 0 ms clock, 0 bytes, 0 allocs\n" +
@@ -10,5 +15,60 @@ func TestParseSumsEveryInitLine(t *testing.T) {
 	got, err := Parse([]byte(trace))
 	if err != nil || got != (Work{Allocs: 1538, Bytes: 45120}) {
 		t.Fatalf("Parse = %+v, %v", got, err)
+	}
+}
+
+func buildProgram(t *testing.T, imports, decls string) string {
+	t.Helper()
+	dir := t.TempDir()
+	src := "package main\n\nimport (\n" + imports + ")\n\n" + decls + "\nfunc main() {}\n"
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module probe\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	exe := filepath.Join(dir, "probe")
+	cmd := exec.CommandContext(t.Context(), "go", "build", "-o", exe, ".")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	return exe
+}
+
+func TestMeasureSeesARegressionLargerThanTheMargin(t *testing.T) {
+	base := buildProgram(t, "\t_ \"fmt\"\n", "")
+	regexp := buildProgram(t, "\t\"regexp\"\n", "var _ = regexp.MustCompile(`^(a|b)+[0-9]{2,}x?$`)\n")
+	http := buildProgram(t, "\t_ \"net/http\"\n", "")
+	b, err := Measure(t.Context(), base, os.Environ())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, exe := range map[string]string{"a global regexp": regexp, "an import of net/http": http} {
+		w, err := Measure(t.Context(), exe, os.Environ())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Allocs <= b.Allocs+Margin {
+			t.Errorf("%s: %d allocations against %d for the base: a budget of base plus %d would not fail", name, w.Allocs, b.Allocs, Margin)
+		}
+	}
+}
+
+func TestMeasureIsStableAcrossRepeatedCalls(t *testing.T) {
+	exe := buildProgram(t, "\t_ \"go/types\"\n", "")
+	first, err := Measure(t.Context(), exe, os.Environ())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		w, err := Measure(t.Context(), exe, os.Environ())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Allocs > first.Allocs+1 || w.Allocs < first.Allocs-1 {
+			t.Fatalf("Measure moved from %d to %d allocations between calls", first.Allocs, w.Allocs)
+		}
 	}
 }

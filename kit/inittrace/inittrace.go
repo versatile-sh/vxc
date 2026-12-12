@@ -22,9 +22,29 @@ type Work struct {
 	Bytes  int64
 }
 
-// Measure starts the test binary exe in environ plus GODEBUG=inittrace=1 and ProbeEnv=1 and sums the work of every
-// package init.
+// Samples is how many times Measure starts the binary: a few package inits, go/types among them, allocate a different amount from run to run.
+const Samples = 5
+
+// Margin is the allocations a budget keeps above the smallest count of Samples runs.
+const Margin = 6
+
+// Measure starts the test binary exe in environ plus GODEBUG=inittrace=1 and ProbeEnv=1 Samples times and returns the
+// run with the fewest allocations, summing every package init of it, the standard library included.
 func Measure(ctx context.Context, exe string, environ []string) (Work, error) {
+	var best Work
+	for i := range Samples {
+		w, err := measureOnce(ctx, exe, environ)
+		if err != nil {
+			return Work{}, err
+		}
+		if i == 0 || w.Allocs < best.Allocs {
+			best = w
+		}
+	}
+	return best, nil
+}
+
+func measureOnce(ctx context.Context, exe string, environ []string) (Work, error) {
 	cmd := exec.CommandContext(ctx, exe)
 	cmd.Env = append(slices.Clone(environ), "GODEBUG=inittrace=1", ProbeEnv+"=1")
 	var errOut bytes.Buffer
