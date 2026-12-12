@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"cmp"
 	"crypto/sha256"
+	"debug/elf"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -123,6 +124,53 @@ func BinaryKey(binary string, args []string) (cache.Key, error) {
 		return cache.Key{}, err
 	}
 	return sum(append([]string{"vxtest-bin-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
+}
+
+// ContentKey is BinaryKey without the Go and GNU build ID notes of an ELF binary, the only bytes two links of the same
+// code differ in, as go test keys its results; any other file is hashed whole.
+func ContentKey(binary string, args []string) (cache.Key, error) {
+	f, err := os.Open(binary)
+	if err != nil {
+		return cache.Key{}, err
+	}
+	defer f.Close()
+	h := sha256.New()
+	skip := buildIDRanges(f)
+	var at int64
+	buf := make([]byte, 1<<20)
+	for {
+		n, rerr := f.ReadAt(buf, at)
+		chunk := buf[:n]
+		for _, r := range skip {
+			lo, hi := max(r[0], at), min(r[0]+r[1], at+int64(n))
+			if lo < hi {
+				clear(chunk[lo-at : hi-at])
+			}
+		}
+		h.Write(chunk)
+		at += int64(n)
+		if rerr == io.EOF {
+			break
+		}
+		if rerr != nil {
+			return cache.Key{}, rerr
+		}
+	}
+	return sum(append([]string{"vxtest-content-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
+}
+
+func buildIDRanges(f *os.File) [][2]int64 {
+	ef, err := elf.NewFile(f)
+	if err != nil {
+		return nil
+	}
+	var out [][2]int64
+	for _, name := range []string{".note.go.buildid", ".note.gnu.build-id"} {
+		if s := ef.Section(name); s != nil && s.Type != elf.SHT_NOBITS {
+			out = append(out, [2]int64{int64(s.Offset), int64(s.Size)})
+		}
+	}
+	return out
 }
 
 // ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory;

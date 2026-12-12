@@ -491,7 +491,23 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		default:
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		}
-		r := runOne(ctx, store, book, o.tr, ks, recs, psp, alt, p, bin[i], prf, stderr)
+		var r outcome
+		key, keyed := ks[p.ImportPath]
+		_, traced := psp.keys[p.ImportPath]
+		var bk cache.Key
+		byBinary := keyed && !traced && !prf.fresh && alt == (cache.Key{}) && o.runs[p.ImportPath] == ""
+		if byBinary {
+			bk, byBinary = binaryKey(bin[i], prf)
+		}
+		switch {
+		case byBinary && replayBinary(store, key, bk, p, prf, &r):
+			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
+		default:
+			r = runOne(ctx, store, book, o.tr, ks, recs, psp, alt, p, bin[i], prf, stderr)
+			if byBinary && r.stored {
+				_ = aliasResult(store, key, bk)
+			}
+		}
 		if linked {
 			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (inert || r.quiet)); err != nil {
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
