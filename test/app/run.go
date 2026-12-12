@@ -502,8 +502,10 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	if len(link) > 0 {
 		kept.trim(keptBytes)
 	}
-	if err := book.Save(); err != nil {
-		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
+	if o.res.shards == 0 {
+		if err := book.Save(); err != nil {
+			fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
+		}
 	}
 	return failed.Load(), nil
 }
