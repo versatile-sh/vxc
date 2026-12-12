@@ -34,6 +34,14 @@ import (
 
 const maxLinkBatches = 3
 
+var goBuild sync.Mutex
+
+func runGoBuild(cmd *exec.Cmd) error {
+	goBuild.Lock()
+	defer goBuild.Unlock()
+	return proc.Run(cmd)
+}
+
 type outcome struct {
 	output  []byte
 	summary string
@@ -495,7 +503,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 	var stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stderr, cmd.Env = dir, &stderr, append(os.Environ(), o.cacheProgEnv()...)
-	err := proc.Run(cmd)
+	err := runGoBuild(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Go)
 	return strings.TrimSpace(stderr.String()), err
 }
@@ -906,7 +914,7 @@ func runBare(ctx context.Context, dir string, o options, rf goFlags, pkgs []*loa
 	var out bytes.Buffer
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Env = dir, &out, stderr, append(os.Environ(), o.cacheProgEnv()...)
-	err := proc.Run(cmd)
+	err := runGoBuild(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Compile)
 	broken := map[string]string{}
 	for _, e := range events(out.Bytes()) {
