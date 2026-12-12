@@ -241,3 +241,44 @@ func TestTheByteCapCoversTheWholeSharedDirectory(t *testing.T) {
 		t.Fatal("the newest version must stay")
 	}
 }
+
+func TestOverCapObjectsAndVetFactsAreEvictedOldestFirst(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "vxtest")
+	b := binaries(filepath.Join(root, "bin"))
+	if err := os.MkdirAll(string(b), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	files := map[string]time.Duration{
+		filepath.Join(root, "obj", "slot", "old.a"):    3 * time.Hour,
+		filepath.Join(root, "vet", "older.vetx"):       4 * time.Hour,
+		filepath.Join(root, "obj", "slot", "recent.a"): time.Hour,
+		filepath.Join(root, "vet", "recent.vetx"):      time.Minute,
+	}
+	for p, ago := range files {
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("0123456789"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		at := now.Add(-ago)
+		if err := os.Chtimes(p, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.trim(20)
+	for p, ago := range files {
+		_, err := os.Stat(p)
+		gone := err != nil
+		if want := ago >= 3*time.Hour; gone != want {
+			t.Errorf("%s: gone = %v, want %v", filepath.Base(p), gone, want)
+		}
+	}
+	entries, _ := os.ReadDir(filepath.Join(root, "vet"))
+	for _, e := range entries {
+		if e.Name()[0] == '.' {
+			t.Errorf("an eviction left %s behind", e.Name())
+		}
+	}
+}

@@ -3,7 +3,9 @@ package app_test
 import (
 	"crypto/sha256"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -64,4 +66,43 @@ func TestKeptTestBinariesLiveInTheGoBuildCacheAndASecondFreshResultCacheLinksNot
 			t.Fatalf("a fresh link of %s is not byte-identical to the kept binary", name)
 		}
 	}
+}
+
+func TestAVetErrorFailsLikeGoTestOnEveryRunAndKeepsNoBinary(t *testing.T) {
+	dir := coverRepo(t, map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.24\n",
+		"a/a.go":      "package a\n\nfunc A() int { return 1 }\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {\n\tt.Logf(\"%d\", \"not a number\")\n\tif A() != 1 {\n\t\tt.Fatal()\n\t}\n}\n",
+	})
+	t.Setenv("VXTEST_BINARY_CACHE", "")
+	goCache := t.TempDir()
+	t.Setenv("GOCACHE", goCache)
+	cmd := exec.CommandContext(t.Context(), "go", "test", "-count=1", "./...")
+	cmd.Dir = dir
+	want, werr := cmd.CombinedOutput()
+	if werr == nil {
+		t.Fatalf("go test must fail on the vet error: %s", want)
+	}
+	if vetLines(string(want)) == "" {
+		t.Fatalf("go test printed no vet diagnostic: %s", want)
+	}
+	for i := range 2 {
+		code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", t.TempDir(), "./...", "--", "-count=1")
+		if code != cmd.ProcessState.ExitCode() || vetLines(out+errOut) != vetLines(string(want)) {
+			t.Fatalf("run %d: code %d, want %d\nvxtest:\n%s\ngo test:\n%s", i+1, code, cmd.ProcessState.ExitCode(), out+errOut, want)
+		}
+		if kept, _ := filepath.Glob(filepath.Join(goCache, "vxtest", "bin", "*", "*")); len(kept) != 0 {
+			t.Fatalf("run %d: a binary was kept for a package that fails vet: %v", i+1, kept)
+		}
+	}
+}
+
+func vetLines(s string) string {
+	var keep []string
+	for l := range strings.SplitSeq(s, "\n") {
+		if strings.Contains(l, "a_test.go") || strings.HasPrefix(l, "# ") {
+			keep = append(keep, l)
+		}
+	}
+	return strings.Join(keep, "\n")
 }

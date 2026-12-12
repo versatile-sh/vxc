@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -26,7 +27,11 @@ func (b binaries) trim(limit int64) {
 		dir string
 		version
 	}
-	total := siblingBytes(string(b))
+	shared := sharedEntries(string(b))
+	var total int64
+	for _, f := range shared {
+		total += f.size
+	}
 	var evictable []old
 	for _, p := range pkgs {
 		if !p.IsDir() || strings.HasPrefix(p.Name(), ".") {
@@ -40,13 +45,58 @@ func (b binaries) trim(limit int64) {
 			}
 		}
 	}
-	slices.SortFunc(evictable, func(x, y old) int { return x.used.Compare(y.used) })
+	all := make([]evictee, 0, len(evictable)+len(shared))
 	for _, e := range evictable {
+		all = append(all, evictee{e.used, e.size, func() { drop(e.dir, e.name) }})
+	}
+	for _, f := range shared {
+		all = append(all, evictee{f.used, f.size, func() { evictFile(f.path) }})
+	}
+	slices.SortFunc(all, func(x, y evictee) int { return x.used.Compare(y.used) })
+	for _, e := range all {
 		if total <= limit {
 			return
 		}
-		drop(e.dir, e.name)
+		e.evict()
 		total -= e.size
+	}
+}
+
+type evictee struct {
+	used  time.Time
+	size  int64
+	evict func()
+}
+
+type sharedFile struct {
+	path string
+	version
+}
+
+func sharedEntries(bin string) []sharedFile {
+	root := filepath.Dir(bin)
+	if filepath.Base(root) != "vxtest" {
+		return nil
+	}
+	var out []sharedFile
+	for _, name := range []string{"obj", "vet"} {
+		_ = filepath.WalkDir(filepath.Join(root, name), func(p string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() || strings.HasPrefix(d.Name(), ".") || d.Name() == "trim.txt" {
+				return nil
+			}
+			if info, err := d.Info(); err == nil && info.Mode().IsRegular() {
+				out = append(out, sharedFile{p, version{d.Name(), info.ModTime(), info.Size()}})
+			}
+			return nil
+		})
+	}
+	return out
+}
+
+func evictFile(path string) {
+	gone := filepath.Join(filepath.Dir(path), ".evict-"+strconv.FormatInt(time.Now().UnixNano(), 36)+"-"+filepath.Base(path))
+	if os.Rename(path, gone) == nil {
+		_ = os.Remove(gone)
 	}
 }
 
@@ -98,25 +148,4 @@ func drop(dir, name string) {
 func touch(path string) {
 	now := time.Now()
 	_ = os.Chtimes(path, now, now)
-}
-
-func siblingBytes(bin string) int64 {
-	root := filepath.Dir(bin)
-	if filepath.Base(root) != "vxtest" {
-		return 0
-	}
-	var total int64
-	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if d.IsDir() && p == bin {
-			return filepath.SkipDir
-		}
-		if info, err := d.Info(); err == nil && info.Mode().IsRegular() {
-			total += info.Size()
-		}
-		return nil
-	})
-	return total
 }
