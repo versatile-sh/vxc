@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -12,9 +13,12 @@ import (
 
 func vetterWithFailingTool(t *testing.T) (*vetter, listed) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("false(1) stands in for a vet tool that fails")
+	}
 	tool, err := exec.LookPath("false")
 	if err != nil {
-		t.Skip("no false(1) to stand in for a vet tool that fails")
+		t.Fatalf("no false(1) to stand in for a vet tool that fails: %v", err)
 	}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("package a\n"), 0o600); err != nil {
