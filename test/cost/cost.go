@@ -3,15 +3,19 @@
 package cost
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Entry is the last measured run of one package: wall and CPU seconds, peak resident KiB, the source key of a failed run,
@@ -35,30 +39,117 @@ type TestEntry struct {
 // Book holds the entries of one repository, per package and per test (package and test name joined by a space),
 // read from and saved to a file under the cache directory.
 type Book struct {
-	path    string
-	mu      sync.Mutex
+	path     string
+	mu       sync.Mutex
+	now      func() time.Time
+	gen      string
+	sharded  bool
+	shard    string
+	recorded map[string]bool
+	Entries  map[string]Entry     `json:"entries"`
+	Tests    map[string]TestEntry `json:"tests"`
+}
+
+type file struct {
+	Saved   int64                `json:"saved,omitempty"`
+	Gen     string               `json:"gen,omitempty"`
 	Entries map[string]Entry     `json:"entries"`
 	Tests   map[string]TestEntry `json:"tests"`
 }
 
-// Open reads the book of the repository at root from dir; a missing or unreadable book is empty, and with no dir
-// the book lives in memory only.
-func Open(dir, root string) *Book {
-	if dir == "" {
-		return &Book{Entries: map[string]Entry{}, Tests: map[string]TestEntry{}}
-	}
+func bookBase(dir, root string) string {
 	sum := sha256.Sum256([]byte(root))
-	b := &Book{path: filepath.Join(dir, "costs", hex.EncodeToString(sum[:])+".json"), Entries: map[string]Entry{}}
-	if raw, err := os.ReadFile(b.path); err == nil {
-		_ = json.Unmarshal(raw, b)
+	return filepath.Join(dir, "costs", hex.EncodeToString(sum[:]))
+}
+
+func readFile(path string) (file, bool) {
+	var f file
+	raw, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(raw, &f) != nil {
+		return file{}, false
 	}
-	if b.Entries == nil {
-		b.Entries = map[string]Entry{}
-	}
-	if b.Tests == nil {
-		b.Tests = map[string]TestEntry{}
+	return f, true
+}
+
+func newBook(files []file) *Book {
+	slices.SortStableFunc(files, func(a, b file) int {
+		switch {
+		case a.Saved < b.Saved:
+			return -1
+		case a.Saved > b.Saved:
+			return 1
+		}
+		return 0
+	})
+	b := &Book{Entries: map[string]Entry{}, Tests: map[string]TestEntry{}, recorded: map[string]bool{}}
+	for _, f := range files {
+		maps.Copy(b.Entries, f.Entries)
+		maps.Copy(b.Tests, f.Tests)
 	}
 	return b
+}
+
+// Open reads the book of the repository at root from dir, unsharded and shard books merged, the newest record of a
+// package winning; a missing or unreadable book is empty, and with no dir the book lives in memory.
+func Open(dir, root string) *Book {
+	if dir == "" {
+		return newBook(nil)
+	}
+	base := bookBase(dir, root)
+	var files []file
+	if f, ok := readFile(base + ".json"); ok {
+		files = append(files, f)
+	}
+	shards, _ := filepath.Glob(base + ".shard-*.json")
+	for _, p := range shards {
+		if f, ok := readFile(p); ok {
+			files = append(files, f)
+		}
+	}
+	b := newBook(files)
+	b.path = base + ".json"
+	return b
+}
+
+// OpenShard reads the book for shard i of n of generation gen, such as a revision, without what shards of gen saved,
+// so all of them split the packages alike; Save writes this shard's own records to a file of its own.
+func OpenShard(dir, root, gen string, i, n int) *Book {
+	if dir == "" {
+		return newBook(nil)
+	}
+	base := bookBase(dir, root)
+	var files []file
+	if f, ok := readFile(base + ".json"); ok {
+		files = append(files, f)
+	}
+	shards, _ := filepath.Glob(base + ".shard-*.json")
+	for _, p := range shards {
+		if f, ok := readFile(p); ok && f.Gen != gen {
+			files = append(files, f)
+		}
+	}
+	b := newBook(files)
+	sum := sha256.Sum256([]byte(gen))
+	b.shard = fmt.Sprintf("%s.shard-%dof%d", base, i, n)
+	b.path = b.shard + "-" + hex.EncodeToString(sum[:6]) + ".json"
+	b.gen, b.sharded = gen, true
+	return b
+}
+
+const keptGenerations = 4
+
+// Clock sets the clock that orders saved books, so the newest record of a package wins on read; without one, records
+// of one package in two books are ordered arbitrarily.
+func (b *Book) Clock(now func() time.Time) *Book {
+	b.now = now
+	return b
+}
+
+func (b *Book) stamp() int64 {
+	if b.now == nil {
+		return 0
+	}
+	return b.now().UnixNano()
 }
 
 // Record sets the entry of pkg.
@@ -66,6 +157,7 @@ func (b *Book) Record(pkg string, e Entry) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.Entries[pkg] = e
+	b.recorded["e "+pkg] = true
 }
 
 // RecordTest adds one run of test in pkg: its seconds and whether it passed.
@@ -80,6 +172,7 @@ func (b *Book) RecordTest(pkg, test string, seconds float64, passed bool) {
 		e.Fails++
 	}
 	b.Tests[pkg+" "+test] = e
+	b.recorded["t "+pkg+" "+test] = true
 }
 
 // Failing returns the source key of the last run of every package whose last run failed.
@@ -109,7 +202,18 @@ func (b *Book) Save() error {
 		return nil
 	}
 	b.mu.Lock()
-	raw, err := json.Marshal(b)
+	out := file{Saved: b.stamp(), Entries: b.Entries, Tests: b.Tests}
+	if b.sharded {
+		out.Gen, out.Entries, out.Tests = b.gen, map[string]Entry{}, map[string]TestEntry{}
+		for k := range b.recorded {
+			if pkg, ok := strings.CutPrefix(k, "e "); ok {
+				out.Entries[pkg] = b.Entries[pkg]
+			} else if t, ok := strings.CutPrefix(k, "t "); ok {
+				out.Tests[t] = b.Tests[t]
+			}
+		}
+	}
+	raw, err := json.Marshal(out)
 	b.mu.Unlock()
 	if err != nil {
 		return err
@@ -128,7 +232,31 @@ func (b *Book) Save() error {
 	if werr != nil {
 		return errors.Join(werr, os.Remove(tmp.Name()))
 	}
-	return os.Rename(tmp.Name(), b.path)
+	if err := os.Rename(tmp.Name(), b.path); err != nil {
+		return err
+	}
+	if b.sharded {
+		b.prune()
+	}
+	return nil
+}
+
+func (b *Book) prune() {
+	old, _ := filepath.Glob(b.shard + "-*.json")
+	type aged struct {
+		path  string
+		saved int64
+	}
+	var files []aged
+	for _, p := range old {
+		if f, ok := readFile(p); ok && p != b.path {
+			files = append(files, aged{p, f.Saved})
+		}
+	}
+	slices.SortFunc(files, func(x, y aged) int { return cmp.Compare(y.saved, x.saved) })
+	for _, f := range files[min(keptGenerations-1, len(files)):] {
+		_ = os.Remove(f.path)
+	}
 }
 
 // Share is the recorded seconds of the selected packages and of all, and how many of all have a record.

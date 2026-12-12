@@ -1,7 +1,10 @@
 package cost_test
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -144,5 +147,109 @@ func TestEntryKeepsItsCPUSecondsAcrossSave(t *testing.T) {
 	}
 	if e, _ := cost.Open(dir, "/repo").Get("a"); e.CPUSeconds != 0.5 {
 		t.Fatalf("entry %+v", e)
+	}
+}
+
+func ticking() func() time.Time {
+	n := int64(0)
+	return func() time.Time {
+		n++
+		return time.Unix(0, n)
+	}
+}
+
+func TestShardsOfOneGenerationNeverSeeEachOthersRecords(t *testing.T) {
+	dir := t.TempDir()
+	tick := ticking()
+	one := cost.OpenShard(dir, "/repo", "rev1", 1, 2).Clock(tick)
+	one.Record("a", cost.Entry{Seconds: 9})
+	if err := one.Save(); err != nil {
+		t.Fatal(err)
+	}
+	two := cost.OpenShard(dir, "/repo", "rev1", 2, 2).Clock(tick)
+	if _, ok := two.Get("a"); ok {
+		t.Fatal("a shard read the record another shard of the same generation saved")
+	}
+	two.Record("b", cost.Entry{Seconds: 3})
+	if err := two.Save(); err != nil {
+		t.Fatal(err)
+	}
+	next := cost.OpenShard(dir, "/repo", "rev2", 1, 2)
+	a, okA := next.Get("a")
+	b, okB := next.Get("b")
+	if !okA || !okB || a.Seconds != 9 || b.Seconds != 3 {
+		t.Fatalf("the next generation must read both shards: a=%v/%v b=%v/%v", a, okA, b, okB)
+	}
+}
+
+func TestShardSavesOnlyItsOwnRecordsToItsOwnFile(t *testing.T) {
+	dir := t.TempDir()
+	base := cost.Open(dir, "/repo")
+	base.Record("old", cost.Entry{Seconds: 1})
+	if err := base.Save(); err != nil {
+		t.Fatal(err)
+	}
+	s := cost.OpenShard(dir, "/repo", "rev1", 1, 3)
+	s.Record("mine", cost.Entry{Seconds: 2})
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "costs", "*.shard-1of3-*.json"))
+	if len(files) != 1 {
+		t.Fatalf("shard files %v", files)
+	}
+	raw, err := os.ReadFile(files[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"mine"`) || strings.Contains(string(raw), `"old"`) {
+		t.Fatalf("a shard file holds only what that shard recorded: %s", raw)
+	}
+	merged := cost.Open(dir, "/repo")
+	for _, p := range []string{"old", "mine"} {
+		if _, ok := merged.Get(p); !ok {
+			t.Fatalf("Open must merge the unsharded book and the shard books; missing %s", p)
+		}
+	}
+}
+
+func TestTheNewestRecordOfAPackageWins(t *testing.T) {
+	dir := t.TempDir()
+	tick := ticking()
+	older := cost.OpenShard(dir, "/repo", "rev1", 1, 2).Clock(tick)
+	older.Record("a", cost.Entry{Seconds: 1})
+	if err := older.Save(); err != nil {
+		t.Fatal(err)
+	}
+	newer := cost.OpenShard(dir, "/repo", "rev1", 2, 2).Clock(tick)
+	newer.Record("a", cost.Entry{Seconds: 7})
+	if err := newer.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if e, _ := cost.Open(dir, "/repo").Get("a"); e.Seconds != 7 {
+		t.Fatalf("a = %v, want the later record", e)
+	}
+}
+
+func TestAShardKeepsOnlyItsNewestGenerations(t *testing.T) {
+	dir := t.TempDir()
+	tick := ticking()
+	for _, gen := range []string{"g1", "g2", "g3", "g4", "g5", "g6"} {
+		b := cost.OpenShard(dir, "/repo", gen, 1, 2).Clock(tick)
+		b.Record("a-"+gen, cost.Entry{Seconds: 1})
+		if err := b.Save(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "costs", "*.shard-1of2-*.json"))
+	if len(files) != 4 {
+		t.Fatalf("kept %d generations, want 4: %v", len(files), files)
+	}
+	merged := cost.Open(dir, "/repo")
+	if _, ok := merged.Get("a-g6"); !ok {
+		t.Fatal("the newest generation was pruned")
+	}
+	if _, ok := merged.Get("a-g1"); ok {
+		t.Fatal("the oldest generation was kept")
 	}
 }

@@ -42,6 +42,7 @@ func (g *globs) Set(v string) error {
 type options struct {
 	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report, build string
 	tr                                                                                                                        *trace.Trace
+	gen                                                                                                                       string
 	startAt                                                                                                                   time.Time
 	cpuAt                                                                                                                     float64
 	res                                                                                                                       resources
@@ -204,6 +205,9 @@ func (o options) failingOutside(ld loaded, selected []*load.Package, stderr io.W
 }
 
 func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load.Package, stdout, stderr io.Writer) int {
+	if o.res.shards > 0 {
+		o.gen = headRevision(ctx, dir)
+	}
 	o.markSelected()
 	o.rep.SetMeta(func(m *telemetry.Meta) { m.GoVersion = ld.env["GOVERSION"] })
 	o.rec.setLoaded(ld)
@@ -214,7 +218,7 @@ func execute(ctx context.Context, dir string, o options, ld loaded, pkgs []*load
 				return 0
 			}
 		} else {
-			keep := cost.Open(o.cache, o.root).Shard(importPaths(pkgs), o.res.shard, o.res.shards)
+			keep := o.book(o.root).Shard(importPaths(pkgs), o.res.shard, o.res.shards)
 			pkgs = slices.DeleteFunc(slices.Clone(pkgs), func(p *load.Package) bool { return !slices.Contains(keep, p.ImportPath) })
 			fmt.Fprintf(stderr, "vxtest: shard %d/%d: %d packages\n", o.res.shard, o.res.shards, len(pkgs))
 			if len(pkgs) == 0 {
@@ -703,4 +707,11 @@ func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, s
 		fmt.Fprintln(stderr, "vxtest:", err)
 		return 2
 	}
+}
+
+func (o options) book(root string) *cost.Book {
+	if o.res.shards > 0 {
+		return cost.OpenShard(o.cache, root, o.gen, o.res.shard, o.res.shards).Clock(time.Now)
+	}
+	return cost.Open(o.cache, root).Clock(time.Now)
 }
