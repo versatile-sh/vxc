@@ -436,6 +436,7 @@ type loaded struct {
 	env      map[string]string
 	hashes   *resultcache.FileHashes
 	cacheDir string
+	dir      string
 }
 
 func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
@@ -463,7 +464,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir}, nil
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir, dir: dir}, nil
 }
 
 func loadCacheDir(env map[string]string, resultRoot string) string {
@@ -488,14 +489,6 @@ func memAvailableKiB() int64 {
 		}
 	}
 	return 0
-}
-
-func repoRoot(ctx context.Context, dir string) string {
-	top, err := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--show-toplevel").Output()
-	if err != nil {
-		return resolveLinks(dir)
-	}
-	return resolveLinks(strings.TrimSpace(string(top)))
 }
 
 func defaultCache() string {

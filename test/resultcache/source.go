@@ -24,6 +24,7 @@ import (
 type Sources struct {
 	ModCache string
 	Salt     []string
+	LDFlags  string
 	GoMod    bool
 	Files    *FileHashes
 	files    *FileHashes
@@ -67,8 +68,8 @@ func (f *FileHashes) digest(p *load.Package, buf []byte) *fileDigest {
 	return d
 }
 
-// Keys returns the key of each test binary in pkgs, by the import path it tests; a binary that links a non-standard
-// cgo package, or a file that cannot be read, gets no key and is built and keyed by its bytes instead.
+// Keys returns the key of each test binary in pkgs by the import path it tests; one that links a cgo package a module
+// version does not pin, or whose file cannot be read, gets none and is keyed by its bytes.
 func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 	if s.files = s.Files; s.files == nil {
 		s.files = NewFileHashes()
@@ -157,6 +158,57 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 	return out
 }
 
+func (s *Sources) cgoSpoils(p *load.Package) bool {
+	if !p.Cgo || p.Standard {
+		return false
+	}
+	pinned := p.Module != nil && p.Module.Version != "" && s.ModCache != "" && strings.HasPrefix(p.Dir, s.ModCache+string(filepath.Separator))
+	return !pinned || linksLibrary(s.LDFlags) || linksSystemLibrary(p)
+}
+
+var libcLibraries = map[string]bool{"m": true, "dl": true, "pthread": true, "c": true}
+
+func linksSystemLibrary(p *load.Package) bool {
+	for _, name := range p.CgoFiles {
+		data, err := os.ReadFile(filepath.Join(p.Dir, name))
+		if err != nil {
+			return true
+		}
+		for line := range strings.SplitSeq(string(data), "\n") {
+			_, directive, ok := strings.Cut(line, "#cgo")
+			if !ok {
+				continue
+			}
+			_, flags, _ := strings.Cut(directive, ":")
+			if strings.Contains(directive, "pkg-config") || linksLibrary(flags) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func linksLibrary(flags string) bool {
+	for _, f := range strings.Fields(flags) {
+		if strings.HasPrefix(f, "-framework") {
+			return true
+		}
+		parts := []string{f}
+		if rest, ok := strings.CutPrefix(f, "-Wl,"); ok {
+			parts = strings.Split(rest, ",")
+		}
+		for _, part := range parts {
+			if lib, ok := strings.CutPrefix(part, "-l"); ok && !libcLibraries[lib] {
+				return true
+			}
+			if filepath.IsAbs(part) && (strings.Contains(part, ".so") || strings.HasSuffix(part, ".a") || strings.HasSuffix(part, ".dylib")) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (s *Sources) hashAll(all []*load.Package, hashes []string, bad []bool) {
 	next := make(chan int)
 	var wg sync.WaitGroup
@@ -166,7 +218,7 @@ func (s *Sources) hashAll(all []*load.Package, hashes []string, bad []bool) {
 			for i := range next {
 				h, err := s.pkgHash(all[i], buf)
 				hashes[i] = string(h)
-				bad[i] = err != nil || all[i].Err != nil || all[i].Cgo && !all[i].Standard
+				bad[i] = err != nil || all[i].Err != nil || s.cgoSpoils(all[i])
 			}
 		})
 	}

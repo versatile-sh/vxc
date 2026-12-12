@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"regexp"
 	"slices"
 	"strings"
@@ -105,6 +106,16 @@ func runScenario(ctx context.Context, tool Tool, s *Scenario, versions map[strin
 	var out []Cell
 	cell := func(peer string) Cell {
 		return Cell{Scenario: s.Name, Category: s.Category, Tags: s.Tags, Peer: peer, Divergence: s.Diverge[peer]}
+	}
+	if slices.Contains(s.Tags, "cgo") && !cgoAvailable(ctx) {
+		for _, peer := range tool.Peers {
+			if slices.Contains(s.Peers, peer.Name) {
+				c := cell(peer.Name)
+				c.Status, c.Detail = Skip, "needs cgo: CGO_ENABLED=0 or no C compiler on PATH"
+				out = append(out, c)
+			}
+		}
+		return out
 	}
 	var self Observation
 	var selfErr error
@@ -298,4 +309,14 @@ func divergenceIDs(path string) (map[string]bool, error) {
 		ids[m[1]] = true
 	}
 	return ids, nil
+}
+
+func cgoAvailable(ctx context.Context) bool {
+	out, err := exec.CommandContext(ctx, "go", "env", "CGO_ENABLED", "CC").Output()
+	fields := strings.Fields(string(out))
+	if err != nil || len(fields) < 2 || fields[0] != "1" {
+		return false
+	}
+	_, err = exec.LookPath(fields[1])
+	return err == nil
 }

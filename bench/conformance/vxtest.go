@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -47,6 +48,9 @@ func testResults(o *Observation, exit int, stdout []byte) {
 			continue
 		}
 		if e.Test != "" {
+			if e.Action == "fail" && e.Package != "" {
+				o.Lines = append(o.Lines, "fail "+e.Package+" "+e.Test)
+			}
 			continue
 		}
 		switch {
@@ -66,10 +70,56 @@ func testResults(o *Observation, exit int, stdout []byte) {
 	}
 }
 
+var profileFlags = []string{"-coverprofile=", "-cpuprofile=", "-memprofile="}
+
+func profileLines(dir string, args []string) ([]string, error) {
+	var out []string
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	for _, a := range args {
+		for _, f := range profileFlags {
+			name, ok := strings.CutPrefix(a, f)
+			if !ok {
+				continue
+			}
+			data, err := root.ReadFile(name)
+			switch {
+			case err != nil:
+				return nil, fmt.Errorf("%s%s was not written: %w", f, name, err)
+			case len(data) == 0:
+				return nil, fmt.Errorf("%s%s is empty", f, name)
+			case f == "-coverprofile=":
+				out = append(out, fmt.Sprintf("%s%s sha256 %x", f, name, sha256.Sum256(data)))
+			default:
+				out = append(out, f+name+" written")
+			}
+		}
+	}
+	return out, nil
+}
+
 var testFlags = []string{"-json", "-count=1", "-timeout=20s"}
 
+var textFlags = []string{"-count=1", "-timeout=20s"}
+
+func textOrder(stdout []byte) string {
+	var out []string
+	for line := range strings.SplitSeq(string(stdout), "\n") {
+		for _, p := range []string{"ok  \t", "FAIL\t", "?   \t"} {
+			if rest, ok := strings.CutPrefix(line, p); ok && len(strings.Fields(rest)) > 0 {
+				out = append(out, strings.Fields(rest)[0])
+				break
+			}
+		}
+	}
+	return "order " + strings.Join(out, " ")
+}
+
 // Vxtest is the vxtest side: the scenario committed to a fresh repository, its .change/ files applied, then vxtest
-// -since HEAD ./... with go test -json and the scenario's args (a hotplug one without --); observed are the exit class and the failing packages.
+// -since HEAD ./... with go test -json and the scenario's args (a hotplug one without --); observed are the exit class, the failing packages and tests and, for a profile flag, the file it wrote (a missing or empty one is an error).
 func Vxtest(base []string, bin string) Side {
 	return Side{
 		Name:    "vxtest",
@@ -106,12 +156,25 @@ func Vxtest(base []string, bin string) Side {
 			}
 			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
 			testResults(&o, r.exit, r.stdout)
+			lines, err := profileLines(dir, s.Args)
+			if err != nil {
+				return Observation{}, err
+			}
+			o.Lines = append(o.Lines, lines...)
+			if slices.Contains(s.Tags, "order") {
+				text := append([]string{"-since", "HEAD", "-granularity", granularity}, append(textFlags, s.Args...)...)
+				r, err := command(ctx, dir, env, bin, append(text, "./...")...)
+				if err != nil {
+					return Observation{}, err
+				}
+				o.Lines = append(o.Lines, textOrder(r.stdout))
+			}
 			return o, nil
 		},
 	}
 }
 
-// GoTest is the go test side: the scenario with its .change/ files applied, every package run.
+// GoTest is the go test side: the scenario with its .change/ files applied, every package run; observed as on the vxtest side.
 func GoTest(base []string) Side {
 	return Side{
 		Name:    "go-test",
@@ -126,6 +189,18 @@ func GoTest(base []string) Side {
 			}
 			o := Observation{Reason: strings.TrimSpace(string(r.stderr))}
 			testResults(&o, r.exit, r.stdout)
+			lines, err := profileLines(dir, s.Args)
+			if err != nil {
+				return Observation{}, err
+			}
+			o.Lines = append(o.Lines, lines...)
+			if slices.Contains(s.Tags, "order") {
+				r, err := command(ctx, dir, Env(base, s), "go", append(append([]string{"test"}, textFlags...), append(s.Args, "./...")...)...)
+				if err != nil {
+					return Observation{}, err
+				}
+				o.Lines = append(o.Lines, textOrder(r.stdout))
+			}
 			return o, nil
 		},
 	}

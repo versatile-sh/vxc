@@ -72,7 +72,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		stdout, stderr = ui.wrap(stdout), ui.wrap(stderr)
 		o.ui = ui
 	}
-	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), rec: o.rec, ui: ui, tel: o.rep}
+	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), order: printOrder(pkgs), rec: o.rec, ui: ui, tel: o.rep}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
 	var wg sync.WaitGroup
@@ -97,7 +97,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 	}
 	bareFailed := make(chan bool, 1)
-	go func() { bareFailed <- runBare(ctx, dir, o, pkgs, bare, pr, stderr) }()
+	go func() { bareFailed <- runBare(ctx, dir, o, rf, pkgs, bare, pr, stderr) }()
 	for i, p := range pkgs {
 		r := hits[i]
 		switch {
@@ -143,11 +143,24 @@ type printer struct {
 	pkgs   []*load.Package
 	outs   []outcome
 	ready  []bool
+	order  []int
 	next   int
 	failed bool
 	rec    *recorder
 	ui     *tui
 	tel    *telemetry.Collector
+}
+
+func printOrder(pkgs []*load.Package) []int {
+	var loaded, rest []int
+	for i, p := range pkgs {
+		if loadFailure(p) != nil {
+			loaded = append(loaded, i)
+		} else {
+			rest = append(rest, i)
+		}
+	}
+	return append(loaded, rest...)
 }
 
 func (p *printer) done(i int, r outcome) {
@@ -157,8 +170,8 @@ func (p *printer) done(i int, r outcome) {
 	defer p.mu.Unlock()
 	p.outs[i], p.ready[i] = r, true
 	p.record(i, r)
-	for ; p.next < len(p.outs) && p.ready[p.next]; p.next++ {
-		if r := p.outs[p.next]; r.summary != "" {
+	for ; p.next < len(p.order) && p.ready[p.order[p.next]]; p.next++ {
+		if r := p.outs[p.order[p.next]]; r.summary != "" {
 			p.failed = p.failed || r.failed
 			report(p.w, r, p.rf)
 		}
@@ -214,6 +227,45 @@ func recordKeys(rf goFlags, ld loaded, pkgs []*load.Package) map[string]cache.Ke
 	return keys
 }
 
+func compilerIdentity(cc, dir string) string {
+	words := strings.Fields(cc)
+	if len(words) == 0 {
+		return "none"
+	}
+	var out []string
+	for _, w := range words {
+		target := w
+		if strings.ContainsRune(w, filepath.Separator) && !filepath.IsAbs(w) {
+			target = filepath.Join(dir, w)
+		}
+		path, err := exec.LookPath(target)
+		if err != nil {
+			out = append(out, w)
+			continue
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			out = append(out, w+" unreadable "+path)
+			continue
+		}
+		out = append(out, fmt.Sprintf("%s %s %d %d", w, path, info.Size(), info.ModTime().UnixNano()))
+	}
+	return strings.Join(out, "; ")
+}
+
+var cgoToolchainEnv = []string{"CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "SDKROOT", "PKG_CONFIG", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR"}
+
+func cgoToolchainSalt(env map[string]string, dir string, environ []string) []string {
+	salt := []string{"cc=" + compilerIdentity(env["CC"], dir), "cxx=" + compilerIdentity(env["CXX"], dir)}
+	for _, kv := range environ {
+		if name, _, _ := strings.Cut(kv, "="); slices.Contains(cgoToolchainEnv, name) {
+			salt = append(salt, "env:"+kv)
+		}
+	}
+	slices.Sort(salt[2:])
+	return salt
+}
+
 func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[string]cache.Key, map[string]cache.Key) {
 	salt := rf.build()
 	for _, k := range saltEnv {
@@ -227,7 +279,10 @@ func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[st
 		b, _ := os.ReadFile(w)
 		salt = append(salt, "go.work="+string(b))
 	}
-	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, GoMod: goMod, Files: ld.hashes}
+	if slices.ContainsFunc(ld.res.Packages, func(p *load.Package) bool { return p.Cgo && !p.Standard }) {
+		salt = append(salt, cgoToolchainSalt(ld.env, ld.dir, os.Environ())...)
+	}
+	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], GoMod: goMod, Files: ld.hashes}
 	links := src.Keys(testMains(ld.res.Packages, pkgs))
 	keys := map[string]cache.Key{}
 	for p, k := range links {
@@ -555,13 +610,19 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		tr.Add(trace.Test, p.ImportPath, elapsed, cpuSeconds(cmd.ProcessState), false)
 		tr.Span(trace.Test, p.ImportPath, start, start.Add(time.Duration(elapsed*float64(time.Second))))
 	}
+	logRead := make(chan logResult, 1)
+	go func() {
+		ins, logged := readLog(store, logf, p)
+		logRead <- logResult{ins, logged}
+	}()
 	recordTests(book, tr, p.ImportPath, testOutcomes(out.Bytes()))
 	stream := out.Bytes()
 	if runErr != nil {
 		stream = dropPass(stream)
 	}
 	output := append(stream, finishJSON(stream, p.ImportPath, runErr != nil, elapsed)...)
-	ins, logged := readLog(store, logf, p)
+	read := <-logRead
+	ins, logged := read.inputs, read.ok
 	if sourced && logged {
 		if err := store.Record(rec, ins); err != nil {
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
@@ -688,6 +749,11 @@ func (t *tail) norun() string {
 	return ""
 }
 
+type logResult struct {
+	inputs []resultcache.Input
+	ok     bool
+}
+
 func readLog(store resultcache.Results, logf string, p *load.Package) ([]resultcache.Input, bool) {
 	log, err := os.ReadFile(logf)
 	if err != nil {
@@ -809,70 +875,113 @@ func outputEvent(pkg, line string) []byte {
 	return append(b, '\n')
 }
 
-func runBare(ctx context.Context, dir string, o options, pkgs []*load.Package, bare []int, pr *printer, stderr io.Writer) bool {
+func runBare(ctx context.Context, dir string, o options, rf goFlags, pkgs []*load.Package, bare []int, pr *printer, stderr io.Writer) bool {
 	if len(bare) == 0 {
 		return false
 	}
 	paths := make([]string, len(bare))
-	at := map[string]int{}
 	for n, i := range bare {
-		paths[n], at[pkgs[i].ImportPath] = pkgs[i].ImportPath, i
+		paths[n] = pkgs[i].ImportPath
 	}
-	o.goFlags = append(slices.Clone(o.goFlags), "-json")
+	graph := o.actionGraph()
+	args := slices.Concat([]string{"build", "-buildmode=archive", "-json", "-o", os.DevNull}, graph.flag, rf.build(), paths)
 	var out bytes.Buffer
-	code := goTest(ctx, dir, o, paths, &out, stderr)
-	streams := map[int][]byte{}
-	for line := range bytes.SplitSeq(out.Bytes(), []byte("\n")) {
-		var e event
-		if len(line) == 0 || json.Unmarshal(line, &e) != nil {
+	cmd := exec.CommandContext(ctx, "go", args...)
+	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Env = dir, &out, stderr, append(os.Environ(), o.cacheProgEnv()...)
+	err := proc.Run(cmd)
+	graph.record(o.tr, cmd.ProcessState, trace.Compile)
+	broken := map[string]string{}
+	for _, e := range events(out.Bytes()) {
+		if e.Action == "build-output" {
+			broken[e.ImportPath] += strings.TrimPrefix(e.Output, "# "+e.ImportPath+"\n")
+		}
+	}
+	shown := map[string]bool{}
+	for _, i := range bare {
+		p := pkgs[i]
+		owner := brokenDependency(p, broken)
+		if owner == nil {
+			pr.done(i, noTestFiles(p.ImportPath, rf.json))
 			continue
 		}
-		if i, ok := at[pkgOf(e)]; ok {
-			streams[i] = append(append(streams[i], line...), '\n')
+		text := ""
+		if !shown[owner.ImportPath] {
+			shown[owner.ImportPath], text = true, broken[owner.ImportPath]
 		}
+		pr.done(i, failedOutcome(p.ImportPath, owner.ImportPath, text, "build failed"))
 	}
-	failed := false
-	for _, i := range bare {
-		r := bareOutcome(pkgs[i].ImportPath, streams[i])
-		failed = failed || r.failed
-		pr.done(i, r)
-	}
-	return code != 0 && !failed
+	return err != nil && len(broken) == 0
 }
 
-func bareOutcome(pkg string, stream []byte) outcome {
-	r := outcome{output: stream}
-	for _, e := range events(stream) {
-		switch {
-		case e.Action == "output" && e.Test == "" && r.summary == "" && slices.ContainsFunc([]string{"FAIL\t", "?   \t", "ok  \t"}, func(p string) bool { return strings.HasPrefix(e.Output, p) }):
-			r.summary = strings.TrimSuffix(e.Output, "\n")
-		case e.Action == "build-fail" || e.Action == "fail" && e.Test == "":
-			r.failed = true
+func brokenDependency(p *load.Package, broken map[string]string) *load.Package {
+	seen := map[*load.Package]bool{}
+	var walk func(q *load.Package) *load.Package
+	walk = func(q *load.Package) *load.Package {
+		if seen[q] {
+			return nil
 		}
+		seen[q] = true
+		if _, ok := broken[q.ImportPath]; ok {
+			return q
+		}
+		for _, d := range q.Imported {
+			if f := walk(d); f != nil {
+				return f
+			}
+		}
+		return nil
 	}
-	if r.summary == "" {
-		r.summary = "?   \t" + pkg + "\t[no test files]"
+	return walk(p)
+}
+
+func failedOutcome(pkg, owner, text, label string) outcome {
+	now := time.Now()
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	var evs []any
+	if text != "" {
+		evs = append(evs,
+			map[string]string{"ImportPath": owner, "Action": "build-output", "Output": "# " + owner + "\n"},
+			map[string]string{"ImportPath": owner, "Action": "build-output", "Output": strings.TrimSuffix(text, "\n") + "\n"},
+			map[string]string{"ImportPath": owner, "Action": "build-fail"})
+	}
+	summary := "FAIL\t" + pkg + " [" + label + "]"
+	evs = append(evs,
+		event{Time: now, Action: "start", Package: pkg},
+		map[string]any{"Time": now, "Action": "output", "Package": pkg, "Output": summary + "\n", "OutputType": "frame"},
+		map[string]any{"Time": now, "Action": "fail", "Package": pkg, "Elapsed": 0, "FailedBuild": owner})
+	for _, e := range evs {
+		_ = enc.Encode(e)
+	}
+	return outcome{output: b.Bytes(), summary: summary, failed: true}
+}
+
+func noTestFiles(pkg string, asJSON bool) outcome {
+	r := outcome{summary: "?   \t" + pkg + "\t[no test files]"}
+	if asJSON {
+		now := time.Now()
+		var b bytes.Buffer
+		enc := json.NewEncoder(&b)
+		for _, e := range []any{
+			event{Time: now, Action: "start", Package: pkg},
+			event{Time: now, Action: "output", Package: pkg, Output: r.summary + "\n"},
+			struct {
+				Time    time.Time
+				Action  string
+				Package string
+				Elapsed float64
+			}{now, "skip", pkg, 0},
+		} {
+			_ = enc.Encode(e)
+		}
+		r.output = b.Bytes()
 	}
 	return r
 }
 
 func setupFailed(dir string, p *load.Package) outcome {
 	cause := loadFailure(p)
-	text := positioned(dir, cause.owner, cause.err)
-	now := time.Now()
-	var b bytes.Buffer
-	enc := json.NewEncoder(&b)
-	for _, e := range []any{
-		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": "# " + p.ImportPath + "\n"},
-		map[string]string{"ImportPath": p.ImportPath, "Action": "build-output", "Output": text + "\n"},
-		map[string]string{"ImportPath": p.ImportPath, "Action": "build-fail"},
-		event{Time: now, Action: "start", Package: p.ImportPath},
-		map[string]any{"Time": now, "Action": "output", "Package": p.ImportPath, "Output": "FAIL\t" + p.ImportPath + " [setup failed]\n", "OutputType": "frame"},
-		map[string]any{"Time": now, "Action": "fail", "Package": p.ImportPath, "Elapsed": 0, "FailedBuild": p.ImportPath},
-	} {
-		_ = enc.Encode(e)
-	}
-	return outcome{output: b.Bytes(), summary: "FAIL\t" + p.ImportPath + " [setup failed]", failed: true}
+	return failedOutcome(p.ImportPath, p.ImportPath, positioned(dir, cause.owner, cause.err), "setup failed")
 }
 
 type failure struct {

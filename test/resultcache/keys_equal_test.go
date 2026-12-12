@@ -44,7 +44,7 @@ func keysWalk(s *Sources, pkgs []*load.Package) map[string]cache.Key {
 		ok := true
 		walk(p, map[*load.Package]bool{p: true}, func(q *load.Package) {
 			h, err := s.pkgHash(q, make([]byte, hashBuffer))
-			if err != nil || q.Err != nil || q.Cgo && !q.Standard {
+			if err != nil || q.Err != nil || s.cgoSpoils(q) {
 				ok = false
 			}
 			parts = append(parts, string(h))
