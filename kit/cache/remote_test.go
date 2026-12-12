@@ -42,6 +42,39 @@ func TestVerifiedRejectsBytesThatChanged(t *testing.T) {
 	}
 }
 
+func TestVerifiedRejectsTheBytesOfAnotherKey(t *testing.T) {
+	m := cache.NewMemory()
+	v := cache.Verified{Store: m}
+	if err := v.Put(key("a"), []byte("value")); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _ := m.Get(key("a"))
+	if err := m.Put(key("b"), raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := v.Get(key("b")); ok || !errors.Is(err, cache.ErrCorrupt) {
+		t.Fatalf("entry under another key: ok=%v err=%v", ok, err)
+	}
+}
+
+func TestTolerantTreatsACorruptEntryAsAMissAndKeepsGoing(t *testing.T) {
+	m := cache.NewMemory()
+	v := cache.Verified{Store: m}
+	if err := v.Put(key("good"), []byte("ok")); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Put(key("bad"), []byte("short")); err != nil {
+		t.Fatal(err)
+	}
+	tol := cache.NewTolerant(v)
+	if _, ok, err := tol.Get(key("bad")); ok || err != nil {
+		t.Fatalf("corrupt entry: ok=%v err=%v", ok, err)
+	}
+	if got, ok, _ := tol.Get(key("good")); !ok || string(got) != "ok" || tol.Err() != nil {
+		t.Fatalf("a corrupt entry stopped the store: got %q ok=%v err=%v", got, ok, tol.Err())
+	}
+}
+
 func TestTolerantStopsAfterTheFirstFailure(t *testing.T) {
 	calls := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

@@ -6,6 +6,7 @@
    <property name="selected.class" value="go"></property>
    <property name="selected.file" value="b/b.go"></property>
    <property name="go.version" value="go1.27.3"></property>
+   <property name="shard" value="1/2"></property>
   </properties>
   <testcase classname="example.com/m/b" name="[package]" time="0.000">
    <failure message="b.go:3:1: syntax error" type="Failure">b.go:3:1: syntax error&#xA;</failure>
@@ -17,6 +18,7 @@
    <property name="selected.class" value="go"></property>
    <property name="selected.file" value="x/x.go"></property>
    <property name="go.version" value="go1.27.3"></property>
+   <property name="shard" value="1/2"></property>
   </properties>
   <testcase classname="example.com/m/x" name="TestA" time="0.500"></testcase>
   <testcase classname="example.com/m/x" name="TestB" time="0.200">
@@ -32,6 +34,7 @@
    <property name="selected.class" value="dependent"></property>
    <property name="selected.file" value="x/x.go"></property>
    <property name="go.version" value="go1.27.3"></property>
+   <property name="shard" value="1/2"></property>
   </properties>
   <testcase classname="example.com/m/y" name="TestD" time="0.010"></testcase>
  </testsuite>

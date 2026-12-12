@@ -21,8 +21,8 @@ import (
 // ErrCorrupt reports an entry whose bytes do not match the checksum stored with them.
 var ErrCorrupt = errors.New("cache entry failed its checksum")
 
-// Verified frames every value with its SHA-256, so a store that may return other bytes than were put (a remote, a
-// shared disk) yields ErrCorrupt instead of a wrong entry.
+// Verified frames every value with the SHA-256 of its key and bytes, so a store that may return other bytes than were
+// put, or the bytes of another key (a remote, a shared disk), yields ErrCorrupt instead of a wrong entry.
 type Verified struct {
 	Store
 }
@@ -37,16 +37,23 @@ func (v Verified) Get(k Key) ([]byte, bool, error) {
 		return nil, false, ErrCorrupt
 	}
 	sum, body := raw[:sha256.Size], raw[sha256.Size:]
-	if got := sha256.Sum256(body); !bytes.Equal(got[:], sum) {
+	if got := frameSum(k, body); !bytes.Equal(got[:], sum) {
 		return nil, false, ErrCorrupt
 	}
 	return body, true, nil
 }
 
-// Put stores the checksum of b followed by b.
+// Put stores the checksum of k and b followed by b.
 func (v Verified) Put(k Key, b []byte) error {
-	sum := sha256.Sum256(b)
+	sum := frameSum(k, b)
 	return v.Store.Put(k, append(sum[:], b...))
+}
+
+func frameSum(k Key, b []byte) [sha256.Size]byte {
+	h := sha256.New()
+	h.Write(k[:])
+	h.Write(b)
+	return [sha256.Size]byte(h.Sum(nil))
 }
 
 // Signer adds authentication to a request of an HTTP store, such as an S3 signature.
@@ -243,8 +250,8 @@ func Handler(s Store) http.Handler {
 	})
 }
 
-// Tolerant passes calls to Store until the first error, then answers every Get with a miss and drops every Put, so an
-// unreachable remote costs one failure per run, never the run itself; Err returns that first error.
+// Tolerant stops using Store after its first error, so an unreachable remote costs one failure per run; Err returns it.
+// An entry that fails its checksum is a miss for its key only.
 type Tolerant struct {
 	Store Store
 	err   *atomic.Pointer[error]
@@ -265,6 +272,9 @@ func (t Tolerant) Get(k Key) ([]byte, bool, error) {
 		return nil, false, nil
 	}
 	v, ok, err := t.Store.Get(k)
+	if errors.Is(err, ErrCorrupt) {
+		return nil, false, nil
+	}
 	t.fail(err)
 	return v, ok && err == nil, nil
 }
