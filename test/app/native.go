@@ -9,6 +9,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 func (o options) vetCache() string {
@@ -44,6 +45,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	var wg sync.WaitGroup
 	for dir, members := range groups {
 		wg.Go(func() {
+			defer recovery.Catch(ctx)
 			b, err := build.Resolve(ctx, members[0].Dir, env, in, members)
 			mu.Lock()
 			resolved[dir], failed[dir] = b, err
@@ -59,6 +61,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 			continue
 		}
 		wg.Go(func() {
+			defer recovery.Catch(ctx)
 			gate <- struct{}{}
 			defer func() { <-gate }()
 			built[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in) == nil

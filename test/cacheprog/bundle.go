@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -204,7 +205,7 @@ func unpackInto(r io.Reader, local, stage cache.Dir) (Bundle, error) {
 		case k == key("body", digest(b)):
 			slots <- struct{}{}
 			writers.Add(1)
-			go install(k, b)
+			recovery.GoDetached(func() { install(k, b) })
 		case len(b) <= maxMetaBytes:
 			if len(metas) >= maxMetas {
 				return finish(ErrTooLarge)

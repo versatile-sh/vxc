@@ -17,6 +17,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 // Sources keys a test binary by what goes into it, so a hit needs no build: the salt, standard packages by path,
@@ -214,6 +215,7 @@ func (s *Sources) hashAll(all []*load.Package, hashes []string, bad []bool) {
 	var wg sync.WaitGroup
 	for range min(hashWorkers, runtime.GOMAXPROCS(0), max(len(all), 1)) {
 		wg.Go(func() {
+			defer recovery.CatchDetached()
 			buf := make([]byte, hashBuffer)
 			for i := range next {
 				h, err := s.pkgHash(all[i], buf)

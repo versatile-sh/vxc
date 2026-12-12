@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- A panic in any goroutine of an `app.Test` call, in the engine or its build, cost, git and cache packages, is recovered and returned as exit code 3 (`app.PanicExit`) with the panic on standard error, so a host that runs vxtest in its own process does not crash with it.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added

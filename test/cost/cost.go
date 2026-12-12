@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 // Entry is the last measured run of one package: wall and CPU seconds, peak resident KiB, the source key of a failed run,
@@ -97,6 +99,7 @@ func Later(open func() *Book) func() *Book {
 	done := make(chan struct{})
 	var b *Book
 	go func() {
+		defer recovery.CatchDetached()
 		defer close(done)
 		b = open()
 	}()
@@ -300,9 +303,14 @@ func (b *Book) encode() ([]byte, error) {
 	errs := make([]error, len(parts)+1)
 	var entries []byte
 	var wg sync.WaitGroup
-	wg.Go(func() { entries, errs[len(parts)] = json.Marshal(b.Entries) })
+	wg.Go(func() {
+		defer recovery.CatchDetached()
+		errs[len(parts)] = errors.New("encoding panicked")
+		entries, errs[len(parts)] = json.Marshal(b.Entries)
+	})
 	for i := range parts {
 		wg.Go(func() {
+			defer recovery.CatchDetached()
 			slice := keys[i*encodeChunk : min((i+1)*encodeChunk, len(keys))]
 			part := make(map[string]TestEntry, len(slice))
 			for _, k := range slice {
@@ -392,6 +400,7 @@ func (b *Book) Stream(jobs []string, ready <-chan int, workers int, budgetKiB in
 				running++
 				used += e.RSSKiB
 				go func() {
+					defer recovery.CatchDetached()
 					defer func() { finished <- e.RSSKiB }()
 					run(i)
 				}()

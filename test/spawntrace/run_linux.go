@@ -24,6 +24,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/versatile-sh/vxc/kit/proc"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -67,7 +68,7 @@ type result struct {
 	privileged bool
 }
 
-var startTracer = func(f func()) { go f() }
+var startTracer = recovery.GoDetached
 
 var (
 	armed    atomic.Bool

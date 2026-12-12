@@ -7,6 +7,8 @@ import (
 	"encoding/binary"
 	"os"
 	"syscall"
+
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 func watchDir(dir string, found func(name string)) func() {
@@ -21,6 +23,7 @@ func watchDir(dir string, found func(name string)) func() {
 	f := os.NewFile(uintptr(fd), "inotify")
 	done := make(chan struct{})
 	go func() {
+		defer recovery.CatchDetached()
 		defer close(done)
 		buf := make([]byte, 64<<10)
 		for {

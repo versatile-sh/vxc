@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -172,6 +173,7 @@ func startTUI(out *os.File, o options, selected, total int, book *cost.Book, pen
 	t.draw()
 	t.mu.Unlock()
 	go func() {
+		defer recovery.CatchDetached()
 		defer close(t.ended)
 		tick := time.NewTicker(redrawEvery)
 		defer tick.Stop()

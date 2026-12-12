@@ -17,6 +17,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -149,6 +150,7 @@ func splitConverted(conv converter, pkg, logf string, parts [][]string, newCmd f
 	for i := range parts {
 		wg.Add(1)
 		go func() {
+			defer recovery.CatchDetached()
 			defer wg.Done()
 			mk := func() *exec.Cmd { return newCmd(logf+"."+strconv.Itoa(i), runPattern(parts[i])) }
 			plain := observe(&quiets[i])
