@@ -474,6 +474,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		}
 		wg.Wait()
 	}()
+	co := &concurrent{}
 	book.Stream(importPaths(missed), ready, rf.workers, o.res.memBudgetKiB(), func(i int) {
 		p := missed[i]
 		o.ui.start(p.ImportPath)
@@ -491,7 +492,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		default:
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		}
-		r := runOne(ctx, store, book, o.tr, ks, recs, psp, alt, p, bin[i], prf, stderr)
+		r := runOne(ctx, store, book, o.tr, co, ks, recs, psp, alt, p, bin[i], prf, stderr)
 		if linked {
 			if err := kept.keep(p.ImportPath, k, bin[i], candidate && (inert || r.quiet)); err != nil {
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
@@ -499,6 +500,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		}
 		done(p, r)
 	})
+	co.flush()
 	if len(link) > 0 {
 		kept.trim(keptBytes)
 	}
@@ -578,7 +580,9 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr *trace.Trace, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
+func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr *trace.Trace, co *concurrent, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
+	self, finish := co.begin()
+	defer finish()
 	key, keyed := keys[p.ImportPath]
 	if run, narrowed := rf.runs[p.ImportPath]; narrowed {
 		rf.test = append(slices.Clone(rf.test), "-test.run="+run)
@@ -734,18 +738,27 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		if traced && spawned.Complete {
 			k, in = tk, tracedInputs(store, ins, spawned, sp.roots, os.Environ())
 		}
-		err := store.Put(k, in, result)
+		stored = put(store, co, self, stderr, k, in, result)
+	}
+	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
+		put(store, co, self, stderr, alt, ins, result)
+	}
+	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s", p.ImportPath, elapsed, note), stored: stored, quiet: quiet}
+}
+
+func put(store resultcache.Results, co *concurrent, self *running, stderr io.Writer, k cache.Key, ins []resultcache.Input, r resultcache.Result) bool {
+	write := func() bool {
+		err := store.Put(k, ins, r)
 		if err != nil {
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
-		stored = err == nil
+		return err == nil
 	}
-	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
-		if err := store.Put(alt, ins, result); err != nil {
-			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
-		}
+	ok := write()
+	if ok && co.overlapped(self) {
+		co.later(func() { write() })
 	}
-	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s", p.ImportPath, elapsed, note), stored: stored, quiet: quiet}
+	return ok
 }
 
 var errUntraced = errors.New("spawn tracing unavailable")
