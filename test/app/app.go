@@ -399,8 +399,15 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	go func() { _, _ = loadOnce() }()
 	diff, err := gitdiff.Since(ctx, dir, plan.Base, merge)
 	if err != nil {
-		_, _ = loadOnce()
-		return fallback(plan, err)
+		ld, loadErr := loadOnce()
+		if errors.Is(loadErr, errGoEnv) {
+			return Plan{}, loadErr
+		}
+		plan, _ = fallback(plan, err)
+		if loadErr == nil {
+			plan.loaded = ld
+		}
+		return plan, nil
 	}
 	plan.Rev = diff.Rev
 	ld, err := loadOnce()
