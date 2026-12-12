@@ -23,7 +23,7 @@ func TestOpenLaterReadsTheBookBeforeAnyoneAsksForIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := syscall.Mkfifo(path, 0o600); err != nil {
-		t.Skip("no named pipes:", err)
+		t.Fatal("no named pipes:", err)
 	}
 	book := cost.OpenLater(dir, "/repo")
 	written := make(chan error, 1)

@@ -22,7 +22,7 @@ func TestTheRunStartsReadingTheCostBookBeforeAnythingAsksForIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := syscall.Mkfifo(path, 0o600); err != nil {
-		t.Skip("no named pipes:", err)
+		t.Fatal("no named pipes:", err)
 	}
 	o = o.withBookRead()
 	written := make(chan error, 1)
