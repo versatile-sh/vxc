@@ -8,7 +8,7 @@ status: preview
 vxtest --shard 2/4
 ```
 
-`--shard i/n` runs shard `i` of `n`. Packages go longest recorded first to the least loaded shard, by their time in the [cost book](/docs/guide/test-runner/result-cache#cost-book). A package with no record weighs the mean, or one second. Every package lands in one shard. All shards must read the same cost book: restore the cache folder, or use a [remote cache](/docs/guide/test-runner/result-cache#remote-cache). A sharded run reads the cost book and never writes it, so shards that share one cache folder still split the packages the same way; record the book with a run that has no `--shard`. Each shard's report, JUnit file and OTLP data carry `shard i/n`.
+`--shard i/n` runs shard `i` of `n`. Packages go longest recorded first to the least loaded shard, by their time in the [cost book](/docs/guide/test-runner/result-cache#cost-book). A package with no record weighs the mean, or one second. Every package lands in one shard. All shards must read the same cost book: restore the cache folder, or use a [remote cache](/docs/guide/test-runner/result-cache#remote-cache). A sharded run saves what it measured to a cost file of its own, never to the shared book, and the shards of one revision never read each other's files, so shards that share a cache folder, or run at once, still split the packages the same way. The next revision reads every shard's file, newest record first, so a CI that only runs shards balances better over time. Each shard keeps its four newest revisions. Each shard's report, JUnit file and OTLP data carry `shard i/n`.
 
 ```yaml title=".github/workflows/test.yml"
 jobs:

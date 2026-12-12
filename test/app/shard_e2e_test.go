@@ -8,8 +8,11 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
+	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/telemetry"
 )
 
@@ -101,7 +104,7 @@ func cloneCache(t *testing.T, seed string, warmBook bool) string {
 	return dst
 }
 
-func runShard(t *testing.T, dir, cache, shard string, extra ...string) shardResult {
+func runShardE(t *testing.T, dir, cache, shard string, extra ...string) (shardResult, error) {
 	t.Helper()
 	report := filepath.Join(t.TempDir(), "report.json")
 	args := append([]string{"-cache", cache, "-report", report}, extra...)
@@ -111,14 +114,42 @@ func runShard(t *testing.T, dir, cache, shard string, extra ...string) shardResu
 	args = append(args, "--", "-count=1")
 	code, out, errOut := run(t, dir, args...)
 	res := shardResult{code: code, shard: shard}
-	if _, err := os.Stat(report); err != nil {
+	raw, err := os.ReadFile(report)
+	if err != nil {
 		if shard != "" && strings.Contains(errOut, "shard "+shard+": 0 packages") {
-			return res
+			return res, nil
 		}
-		t.Fatalf("shard %q: no report; code %d out %q err %q", shard, code, out, errOut)
+		return res, fmt.Errorf("shard %q: no report; code %d out %q err %q", shard, code, out, errOut)
 	}
-	res.report = readReport(t, report)
+	if err := json.Unmarshal(raw, &res.report); err != nil {
+		return res, err
+	}
 	res.pkgs = outcomes(res.report)
+	return res, nil
+}
+
+func runShardCached(t *testing.T, dir, cache, shard string) (shardResult, error) {
+	t.Helper()
+	report := filepath.Join(t.TempDir(), "report.json")
+	code, out, errOut := run(t, dir, "-all", "-cache", cache, "-report", report, "-shard", shard)
+	res := shardResult{code: code, shard: shard}
+	raw, err := os.ReadFile(report)
+	if err != nil {
+		return res, fmt.Errorf("shard %s: no report; code %d out %q err %q", shard, code, out, errOut)
+	}
+	if err := json.Unmarshal(raw, &res.report); err != nil {
+		return res, err
+	}
+	res.pkgs = outcomes(res.report)
+	return res, nil
+}
+
+func runShard(t *testing.T, dir, cache, shard string, extra ...string) shardResult {
+	t.Helper()
+	res, err := runShardE(t, dir, cache, shard, extra...)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return res
 }
 
@@ -288,5 +319,116 @@ func TestEveryShardOfAJUnitReportCarriesItsShard(t *testing.T) {
 		if err != nil || !strings.Contains(string(raw), `<property name="shard" value="`+shard+`"`) {
 			t.Fatalf("shard %s junit: %v\n%s", shard, err, raw)
 		}
+	}
+}
+
+func TestShardsRunningAtOnceOnOneCacheFolderKeepEveryEntryAndOutcome(t *testing.T) {
+	dir, seed := shardSetup(t, false)
+	full := runShard(t, dir, cloneCache(t, seed, true), "", "-all")
+	shared := filepath.Join(t.TempDir(), "shared")
+	const n = 4
+	parts := make([]shardResult, n)
+	errs := make([]error, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			parts[i], errs[i] = runShardCached(t, dir, shared, fmt.Sprintf("%d/%d", i+1, n))
+		}()
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	mergedCode, merged := mergeShards(t, parts)
+	if mergedCode != full.code || !maps.EqualFunc(merged, full.pkgs, func(a, b shardOutcome) bool {
+		return a.Outcome == b.Outcome && maps.Equal(a.Tests, b.Tests)
+	}) {
+		t.Fatalf("parallel shards: code %d, merged %v, full %v", mergedCode, merged, full.pkgs)
+	}
+	report := filepath.Join(t.TempDir(), "again.json")
+	code, _, errOut := run(t, dir, "-all", "-cache", shared, "-report", report)
+	again := readReport(t, report)
+	if code != full.code || !maps.EqualFunc(outcomes(again), full.pkgs, func(a, b shardOutcome) bool { return a.Outcome == b.Outcome }) {
+		t.Fatalf("a run over the cache the shards wrote differs: code %d %v err %q", code, outcomes(again), errOut)
+	}
+	for _, p := range again.Packages {
+		if p.Outcome == telemetry.Pass && !p.Cached {
+			t.Fatalf("package %s did not replay from the entries the parallel shards wrote", p.Name)
+		}
+	}
+	torn, err := filepath.Glob(filepath.Join(shared, "*", ".tmp-*"))
+	if err != nil || len(torn) != 0 {
+		t.Fatalf("temporary files left behind: %v %v", torn, err)
+	}
+}
+
+func commitChange(t *testing.T, dir, name string) {
+	t.Helper()
+	write(t, dir, map[string]string{name: "package bare\n\nconst Revision = 2\n"})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "next revision")
+}
+
+func TestShardedRunsRecordTheCostBookSafelyAndTheNextRevisionBalancesByIt(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, shardFixture())
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	shared := filepath.Join(t.TempDir(), "shared")
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const n = 3
+	var first []shardResult
+	for i := 1; i <= n; i++ {
+		first = append(first, runShard(t, dir, shared, fmt.Sprintf("%d/%d", i, n), "-all"))
+	}
+	files, _ := filepath.Glob(filepath.Join(shared, "costs", "*.shard-*of3-*.json"))
+	if len(files) != n {
+		t.Fatalf("each shard must save its own cost file, got %v", files)
+	}
+	if base, _ := filepath.Glob(filepath.Join(shared, "costs", strings.Repeat("?", 64)+".json")); len(base) != 0 {
+		t.Fatalf("a sharded run wrote the shared book: %v", base)
+	}
+	book := cost.Open(shared, root)
+	for _, p := range first {
+		for name, o := range p.pkgs {
+			if _, ok := book.Get(name); !ok && o.Outcome != telemetry.NoTests {
+				t.Errorf("no cost recorded for %s", name)
+			}
+		}
+	}
+
+	slow := cost.OpenShard(shared, root, "older", 1, 2).Clock(time.Now)
+	slow.Record("example.com/sh/p3", cost.Entry{Seconds: 100})
+	for i := 1; i <= 7; i++ {
+		if i != 3 {
+			slow.Record(fmt.Sprintf("example.com/sh/p%d", i), cost.Entry{Seconds: 1})
+		}
+	}
+	slow.Record("example.com/sh/bare", cost.Entry{Seconds: 1})
+	if err := slow.Save(); err != nil {
+		t.Fatal(err)
+	}
+	commitChange(t, dir, "bare/bare.go")
+	var parts []shardResult
+	for i := 1; i <= 2; i++ {
+		parts = append(parts, runShard(t, dir, shared, fmt.Sprintf("%d/2", i), "-all"))
+	}
+	for _, p := range parts {
+		if _, heavy := p.pkgs["example.com/sh/p3"]; heavy && len(p.pkgs) != 1 {
+			t.Fatalf("the package the book records as slowest must run alone, shard %s ran %v", p.shard, slices.Sorted(maps.Keys(p.pkgs)))
+		}
+	}
+	code, merged := mergeShards(t, parts)
+	if code != 1 || len(merged) < 8 {
+		t.Fatalf("code %d merged %v", code, slices.Sorted(maps.Keys(merged)))
 	}
 }

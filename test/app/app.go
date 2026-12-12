@@ -61,16 +61,24 @@ type options struct {
 
 func (o options) withBookRead() options {
 	if o.cache != "" && !o.dry {
-		o.book = cost.OpenLater(o.cache, o.root)
+		read := o
+		o.book = cost.Later(func() *cost.Book { return read.openBook(headRevision(context.Background(), read.root)) })
 	}
 	return o
+}
+
+func (o options) openBook(gen string) *cost.Book {
+	if o.res.shards > 0 {
+		return cost.OpenShard(o.cache, o.root, gen, o.res.shard, o.res.shards).Clock(time.Now)
+	}
+	return cost.Open(o.cache, o.root).Clock(time.Now)
 }
 
 func (o options) costBook() *cost.Book {
 	if o.book != nil {
 		return o.book()
 	}
-	return cost.Open(o.cache, o.root)
+	return o.openBook("")
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
