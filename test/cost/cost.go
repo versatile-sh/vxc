@@ -14,14 +14,15 @@ import (
 	"sync"
 )
 
-// Entry is the last measured run of one package: wall seconds, CPU seconds of its longest process, peak resident memory in KiB and, when that run failed,
-// the source key it ran with, and whether a run split across processes failed and the package then ran whole.
+// Entry is the last measured run of one package: wall and CPU seconds, peak resident KiB, the source key of a failed run,
+// whether a split run failed and, for a package that ran a setuid binary under the spawn tracer, Privileged.
 type Entry struct {
 	Seconds     float64 `json:"seconds"`
 	CPUSeconds  float64 `json:"cpu_seconds,omitempty"`
 	RSSKiB      int64   `json:"rss_kib"`
 	FailedKey   string  `json:"failed_key,omitempty"`
 	SplitFailed bool    `json:"split_failed,omitempty"`
+	Privileged  bool    `json:"privileged,omitempty"`
 }
 
 // TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.

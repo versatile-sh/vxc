@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -42,6 +43,27 @@ func traced(t *testing.T, dir string, cmd *exec.Cmd) (Trace, error) {
 		t.Skip("ptrace unavailable here")
 	}
 	return tr, err
+}
+
+func tracedExact(t *testing.T, dir string, cmd *exec.Cmd) (Trace, error) {
+	t.Helper()
+	cmd.Dir = dir
+	tr, err := RunExact(cmd, []string{dir}, nil)
+	if testing.Short() || errors.Is(err, ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	return tr, err
+}
+
+func noNewPrivs(t *testing.T, out string) string {
+	t.Helper()
+	for line := range strings.SplitSeq(out, "\n") {
+		if v, ok := strings.CutPrefix(line, "NoNewPrivs:"); ok {
+			return strings.TrimSpace(v)
+		}
+	}
+	t.Fatalf("no NoNewPrivs line in %q", out)
+	return ""
 }
 
 func has(tr Trace, op, path string) bool {
@@ -148,7 +170,7 @@ func TestTraceReturnsItsThreadToTheScheduler(t *testing.T) {
 		err := sleeper.Start()
 		runtime.UnlockOSThread()
 		attached, done := make(chan error, 1), make(chan result, 1)
-		trace(0, 0, nil, attached, make(chan struct{}), done)
+		trace(0, 0, nil, false, attached, make(chan struct{}), done)
 		started <- err
 	}()
 	if err := <-started; err != nil {
@@ -241,5 +263,83 @@ func TestElevatesFlagsOnlyFilesThatGainPrivilege(t *testing.T) {
 	}
 	if !elevates(plain) {
 		t.Fatal("a setgid file elevates")
+	}
+}
+
+func TestRunExactLeavesNoNewPrivsAsUnderGoTest(t *testing.T) {
+	dir := fixture(t)
+	status := "grep NoNewPrivs /proc/self/status; sh -c 'grep NoNewPrivs /proc/self/status'"
+	var plain, filtered, exact bytes.Buffer
+	p := exec.Command("sh", "-c", status)
+	p.Stdout = &plain
+	if err := p.Run(); err != nil {
+		t.Fatal(err)
+	}
+	f := exec.Command("sh", "-c", status)
+	f.Stdout = &filtered
+	if _, err := traced(t, dir, f); err != nil {
+		t.Fatal(err)
+	}
+	e := exec.Command("sh", "-c", status)
+	e.Stdout = &exact
+	if _, err := tracedExact(t, dir, e); err != nil {
+		t.Fatal(err)
+	}
+	if got := noNewPrivs(t, exact.String()); got != noNewPrivs(t, plain.String()) || got != "0" {
+		t.Fatalf("exact tracing: NoNewPrivs %q, a plain run has %q", got, noNewPrivs(t, plain.String()))
+	}
+	if exact.String() != plain.String() {
+		t.Fatalf("exact tracing changed a child's status: %q against %q", exact.String(), plain.String())
+	}
+	if noNewPrivs(t, filtered.String()) != "1" {
+		t.Fatal("the filtered mode is expected to set no_new_privs, which is why a setuid helper needs the exact mode")
+	}
+}
+
+func TestRunExactListsTheSameReadsAsTheFilteredMode(t *testing.T) {
+	dir := fixture(t)
+	script := "cat a.txt; test -e missing; sh -c 'cat sub/b.txt'; ./script.sh >/dev/null; echo x > written.txt"
+	want, err := traced(t, dir, exec.Command("sh", "-c", script))
+	if err != nil || !want.Complete {
+		t.Fatalf("err %v complete %v", err, want.Complete)
+	}
+	got, err := tracedExact(t, dir, exec.Command("sh", "-c", script))
+	if err != nil || !got.Complete || got.Privileged {
+		t.Fatalf("err %v complete %v privileged %v", err, got.Complete, got.Privileged)
+	}
+	if !slices.Equal(got.Reads, want.Reads) {
+		t.Fatalf("reads differ: exact %v, filtered %v", got.Reads, want.Reads)
+	}
+}
+
+func TestRunExactRunsASetuidHelperWithItsPrivilegeAndOnlyOnce(t *testing.T) {
+	helper := setuidHelper(t)
+	if testing.Short() || helper == "" {
+		t.Skip("no setuid helper on this runner")
+	}
+	dir := fixture(t)
+	marker := filepath.Join(dir, "after")
+	cmd := exec.Command("sh", "-c", `"$0" -V >/dev/null 2>&1; touch "`+marker+`"`, helper)
+	tr, err := tracedExact(t, dir, cmd)
+	if err != nil {
+		t.Fatalf("the command must finish as under go test: %v", err)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatal("the command did not run past the privileged exec")
+	}
+	if tr.Complete || !tr.Privileged {
+		t.Fatalf("a trace that lost a setuid helper's subtree must not be complete and must say why: %+v", tr)
+	}
+}
+
+func TestRunFilteredReportsAPrivilegedExec(t *testing.T) {
+	helper := setuidHelper(t)
+	if testing.Short() || helper == "" {
+		t.Skip("no setuid helper on this runner")
+	}
+	dir := fixture(t)
+	tr, _ := traced(t, dir, exec.Command("sh", "-c", `"$0" -V >/dev/null 2>&1`, helper))
+	if tr.Complete || !tr.Privileged {
+		t.Fatalf("got %+v", tr)
 	}
 }

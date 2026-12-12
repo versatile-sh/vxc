@@ -26,20 +26,23 @@ import (
 )
 
 const (
-	noDir      = -1
-	noFlags    = -1
-	atFDCWD    = -100
-	grace      = 5 * time.Second
-	drainTick  = time.Millisecond
-	handshake  = 10 * time.Second
-	execTries  = 5000
-	procTries  = 3
-	cldExited  = 1
-	cldKilled  = 2
-	cldDumped  = 3
-	maxPath    = 4096
-	chunk      = 512
-	ptraceOpts = unix.PTRACE_O_TRACESECCOMP | unix.PTRACE_O_TRACEFORK | unix.PTRACE_O_TRACEVFORK | unix.PTRACE_O_TRACECLONE | unix.PTRACE_O_TRACEEXEC | unix.PTRACE_O_EXITKILL
+	noDir           = -1
+	noFlags         = -1
+	atFDCWD         = -100
+	grace           = 5 * time.Second
+	drainTick       = time.Millisecond
+	handshake       = 10 * time.Second
+	execTries       = 5000
+	procTries       = 3
+	cldExited       = 1
+	cldKilled       = 2
+	cldDumped       = 3
+	maxPath         = 4096
+	chunk           = 512
+	ptraceExactOpts = unix.PTRACE_O_TRACESYSGOOD | unix.PTRACE_O_TRACEFORK | unix.PTRACE_O_TRACEVFORK | unix.PTRACE_O_TRACECLONE | unix.PTRACE_O_TRACEEXEC | unix.PTRACE_O_EXITKILL
+	getSyscallInfo  = 0x420e
+	syscallEntry    = 1
+	ptraceOpts      = unix.PTRACE_O_TRACESECCOMP | unix.PTRACE_O_TRACEFORK | unix.PTRACE_O_TRACEVFORK | unix.PTRACE_O_TRACECLONE | unix.PTRACE_O_TRACEEXEC | unix.PTRACE_O_EXITKILL
 )
 
 type call struct {
@@ -57,8 +60,9 @@ type remoteIov struct {
 }
 
 type result struct {
-	reads    []Read
-	complete bool
+	reads      []Read
+	complete   bool
+	privileged bool
 }
 
 var startTracer = func(f func()) { go f() }
@@ -71,8 +75,8 @@ var (
 // Serve runs first in main and in TestMain: it becomes the launcher of a traced command when Run started this process
 // for that, and otherwise arms Run for this process.
 func Serve(args []string) {
-	if len(args) > 2 && args[1] == launchArg {
-		os.Exit(launch(args[2:]))
+	if len(args) > 2 && (args[1] == launchArg || args[1] == launchExactArg) {
+		os.Exit(launch(args[2:], args[1] == launchExactArg))
 	}
 	armed.Store(true)
 }
@@ -85,6 +89,16 @@ func Run(cmd *exec.Cmd, roots []string) (Trace, error) {
 
 // RunObserved is Run that calls exited with the command's pid once it has exited and before it is waited for.
 func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, error) {
+	return runObserved(cmd, roots, exited, false)
+}
+
+// RunExact is RunObserved with no seccomp filter and so no no_new_privs: a setuid helper keeps its privilege, as under go
+// test, at the price of its process being detached (the trace is not Complete, Privileged is set).
+func RunExact(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, error) {
+	return runObserved(cmd, roots, exited, true)
+}
+
+func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool) (Trace, error) {
 	self, err := os.Executable()
 	if err != nil || !armed.Load() || disabled.Load() {
 		return Trace{}, ErrUnsupported
@@ -103,7 +117,11 @@ func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, er
 	if len(argv) == 0 {
 		argv = []string{cmd.Path}
 	}
-	cmd.Args = slices.Concat([]string{self, launchArg, cmd.Path}, argv)
+	arg := launchArg
+	if exact {
+		arg = launchExactArg
+	}
+	cmd.Args = slices.Concat([]string{self, arg, cmd.Path}, argv)
 	cmd.Path = self
 	cmd.ExtraFiles = []*os.File{goR, ackW}
 	runtime.LockOSThread()
@@ -134,7 +152,7 @@ func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, er
 	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
 	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
-	startTracer(func() { trace(pid, tracerTid, roots, attached, rootGone, done) })
+	startTracer(func() { trace(pid, tracerTid, roots, exact, attached, rootGone, done) })
 	if err := <-attached; err != nil {
 		<-done
 		return abort()
@@ -153,7 +171,7 @@ func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, er
 	}
 	runErr := cmd.Wait()
 	res := <-done
-	return Trace{Reads: res.reads, Complete: res.complete}, runErr
+	return Trace{Reads: res.reads, Complete: res.complete, Privileged: res.privileged}, runErr
 }
 
 func readFull(f *os.File, b []byte) bool {
@@ -170,7 +188,7 @@ func readFull(f *os.File, b []byte) bool {
 	return true
 }
 
-func launch(args []string) int {
+func launch(args []string, exact bool) int {
 	runtime.LockOSThread()
 	var tid [4]byte
 	binary.LittleEndian.PutUint32(tid[:], uint32(syscall.Gettid()))
@@ -189,7 +207,7 @@ func launch(args []string) int {
 		break
 	}
 	syscall.Close(3)
-	if installFilter() != nil {
+	if !exact && installFilter() != nil {
 		return 125
 	}
 	syscall.CloseOnExec(4)
@@ -240,27 +258,33 @@ func buildFilter() []unix.SockFilter {
 }
 
 type tracer struct {
-	roots    []string
-	reads    map[Read]struct{}
-	complete bool
-	scratch  [chunk]byte
-	page     uintptr
-	live     map[int]struct{}
-	root     int
-	self     int
+	roots      []string
+	reads      map[Read]struct{}
+	complete   bool
+	scratch    [chunk]byte
+	page       uintptr
+	live       map[int]struct{}
+	root       int
+	self       int
+	exact      bool
+	privileged bool
 }
 
-func trace(pid, tid int, roots []string, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
+func trace(pid, tid int, roots []string, exact bool, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_SEIZE, uintptr(tid), 0, ptraceOpts, 0, 0); e != 0 {
+	opts := uintptr(ptraceOpts)
+	if exact {
+		opts = ptraceExactOpts
+	}
+	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_SEIZE, uintptr(tid), 0, opts, 0, 0); e != 0 {
 		attached <- e
 		close(rootGone)
 		done <- result{}
 		return
 	}
 	attached <- nil
-	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid()}
+	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid(), exact: exact}
 	t.serve(pid, tid)
 	delete(t.live, pid)
 	delete(t.live, tid)
@@ -433,34 +457,67 @@ func (t *tracer) result() result {
 	reads := slices.SortedFunc(maps.Keys(t.reads), func(a, b Read) int {
 		return cmp.Or(strings.Compare(a.Op, b.Op), strings.Compare(a.Path, b.Path))
 	})
-	return result{reads: reads, complete: t.complete}
+	return result{reads: reads, complete: t.complete, privileged: t.privileged}
+}
+
+func (t *tracer) resume(pid, sig int) {
+	if t.exact {
+		_ = unix.PtraceSyscall(pid, sig)
+		return
+	}
+	_ = unix.PtraceCont(pid, sig)
 }
 
 func (t *tracer) stopped(pid int, ws unix.WaitStatus) {
 	sig := int(ws.StopSignal())
+	if t.exact && sig == int(unix.SIGTRAP)|0x80 {
+		t.syscallStop(pid)
+		return
+	}
 	switch int(uint32(ws) >> 16) {
 	case unix.PTRACE_EVENT_SECCOMP:
 		if t.syscall(pid) {
+			t.privileged = true
 			t.abandon(pid)
 			return
 		}
-		_ = unix.PtraceCont(pid, 0)
+		t.resume(pid, 0)
 	case unix.PTRACE_EVENT_FORK, unix.PTRACE_EVENT_VFORK, unix.PTRACE_EVENT_CLONE:
 		if child, err := unix.PtraceGetEventMsg(pid); err == nil {
 			t.live[int(child)] = struct{}{}
 		}
-		_ = unix.PtraceCont(pid, 0)
+		t.resume(pid, 0)
 	case unix.PTRACE_EVENT_STOP:
 		if sig == int(unix.SIGTRAP) {
-			_ = unix.PtraceCont(pid, 0)
+			t.resume(pid, 0)
 			return
 		}
 		_, _, _ = unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_LISTEN, uintptr(pid), 0, 0, 0, 0)
 	case 0:
-		_ = unix.PtraceCont(pid, sig)
+		t.resume(pid, sig)
 	default:
-		_ = unix.PtraceCont(pid, 0)
+		t.resume(pid, 0)
 	}
+}
+
+func (t *tracer) syscallStop(pid int) {
+	var si [88]byte
+	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, getSyscallInfo, uintptr(pid), uintptr(len(si)), uintptr(unsafe.Pointer(&si[0])), 0, 0); e != 0 {
+		t.complete = false
+		t.resume(pid, 0)
+		return
+	}
+	if si[0] == syscallEntry {
+		if binary.LittleEndian.Uint32(si[4:]) != auditArch {
+			t.complete = false
+		} else if t.syscall(pid) {
+			t.privileged, t.complete = true, false
+			delete(t.live, pid)
+			_ = unix.PtraceDetach(pid)
+			return
+		}
+	}
+	t.resume(pid, 0)
 }
 
 func (t *tracer) abandon(pid int) {
@@ -479,7 +536,7 @@ func (t *tracer) syscall(pid int) bool {
 	nr, a := decode(&r)
 	c, ok := calls[nr]
 	if !ok {
-		t.complete = false
+		t.complete = t.complete && t.exact
 		return false
 	}
 	if (nr == unix.SYS_EXECVE || nr == unix.SYS_EXECVEAT) && t.privilegedExec(pid, nr, a, c) {
