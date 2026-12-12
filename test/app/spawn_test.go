@@ -157,8 +157,8 @@ func TestSubprocessRuleLeavesOutATestBinaryThatCannotStartAProcess(t *testing.T)
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "base")
 	args := []string{"-cache", t.TempDir()}
-	if code, _, errOut := run(t, dir, append([]string{"-all"}, args...)...); code != 0 {
-		t.Fatalf("first run: code %d err %q", code, errOut)
+	if code, out, errOut := run(t, dir, append([]string{"-all"}, args...)...); code != 0 {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
 	}
 	write(t, dir, map[string]string{"mdep/mdep.go": "package mdep\n\nfunc Run() { _ = 1 }\n"})
 	code, out, errOut := run(t, dir, append([]string{"-since", "HEAD", "-dry-run"}, args...)...)
