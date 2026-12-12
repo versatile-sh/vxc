@@ -3,6 +3,7 @@ set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 spec=${CI_SHARDS_SPEC:-.github/test-shards.txt}
+durations=${CI_SHARD_DURATIONS:-shard-durations.json}
 usage="usage: tools/ci-shards.sh check | matrix | pkgs <shard> | run <shard> | rest | affected < paths"
 
 runs() { mise tasks info test --json | jq -r '.run[]'; }
@@ -47,6 +48,11 @@ check() {
   [ $fail = 0 ] || exit 1
   awk '{ c[$3]++ } END { for (s in c) printf "%s %d\n", s, c[s] }' <<<"$table" | sort >&2
   echo "ci-shards: $(wc -l <<<"$table") packages, each in exactly one shard" >&2
+}
+
+longest_first() {
+  if [ ! -s "$durations" ]; then cat; return; fi
+  jq -r --slurpfile d "$durations" -R '[., ($d[0][.] // null)] | @tsv' | awk -F'\t' '{ n++; if ($2 == "") print 0, n, $1; else print 1, -$2, n, $1 }' | sort -k1,1n -k2,2n -k3,3n | awk '{ print $NF }'
 }
 
 reached() {
@@ -103,7 +109,7 @@ rest() {
 
 case "${1:-}" in
   check) check ;;
-  matrix) check; if [ "${CI_AFFECTED-all}" = all ]; then awk 'NF { print $1 }' "$spec"; else assign | reached | awk '{ print $3 }'; fi | awk '!seen[$0]++' | jq -R . | jq -cs . ;;
+  matrix) check; if [ "${CI_AFFECTED-all}" = all ]; then awk 'NF { print $1 }' "$spec"; else assign | reached | awk '{ print $3 }'; fi | awk '!seen[$0]++' | longest_first | jq -R . | jq -cs . ;;
   affected) affected ;;
   pkgs) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; shard_pkgs "$2" | cut -d' ' -f2 ;;
   run) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; run "$2" ;;
