@@ -417,9 +417,6 @@ func (b *Batch) vetTests(ctx context.Context, p Package, in Instrument, cfg impo
 	if in.Vet == nil {
 		return nil
 	}
-	if in.Cover != nil || in.Fuzz {
-		return fmt.Errorf("%w: vet with coverage or fuzzing", ErrUnsupported)
-	}
 	if len(p.CgoFiles) > 0 {
 		return fmt.Errorf("%w: vet of a cgo package", ErrUnsupported)
 	}

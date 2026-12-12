@@ -28,6 +28,7 @@ type goFlags struct {
 	envFlags      string
 	cmdPkgs       []string
 	cover         coverFlags
+	extra         extraFlags
 }
 
 type flagRule struct {
@@ -71,13 +72,39 @@ var goTestFlags = map[string]flagRule{
 		return v != ""
 	}},
 	"coverprofile": {value: true, apply: func(g *goFlags, v string) bool { g.cover.on, g.cover.profile = true, v; return v != "" }},
-	"outputdir":    {value: true, apply: func(g *goFlags, v string) bool { g.cover.outdir = v; return v != "" }},
-	"timeout":      testArg("timeout"),
-	"run":          testArg("run"),
-	"skip":         testArg("skip"),
-	"parallel":     testArg("parallel"),
-	"cpu":          testArg("cpu"),
-	"shuffle":      testArg("shuffle"),
+	"bench": {value: true, apply: func(g *goFlags, v string) bool {
+		g.extra.bench = true
+		return extraArg("bench", false, nil).apply(g, v)
+	}},
+	"benchtime": extraArg("benchtime", false, isBenchtime),
+	"benchmem": {apply: func(g *goFlags, v string) bool {
+		b, ok := boolValue(v)
+		g.extra.on = true
+		g.test = append(g.test, "-test.benchmem="+strconv.FormatBool(b))
+		return ok
+	}},
+	"cpuprofile":           extraArg("cpuprofile", true, nil),
+	"memprofile":           extraArg("memprofile", true, nil),
+	"memprofilerate":       extraArg("memprofilerate", false, isRate),
+	"blockprofile":         extraArg("blockprofile", true, nil),
+	"blockprofilerate":     extraArg("blockprofilerate", false, isRate),
+	"mutexprofile":         extraArg("mutexprofile", true, nil),
+	"mutexprofilefraction": extraArg("mutexprofilefraction", false, isRate),
+	"trace":                extraArg("trace", true, nil),
+	"fuzz": {value: true, apply: func(g *goFlags, v string) bool {
+		g.extra.on, g.extra.fuzz, g.extra.bench = true, v, true
+		g.test = append(g.test, "-test.fuzz="+v)
+		return v != ""
+	}},
+	"fuzztime":         extraArg("fuzztime", false, isBenchtime),
+	"fuzzminimizetime": extraArg("fuzzminimizetime", false, isBenchtime),
+	"outputdir":        {value: true, apply: func(g *goFlags, v string) bool { g.cover.outdir = v; return v != "" }},
+	"timeout":          testArg("timeout"),
+	"run":              testArg("run"),
+	"skip":             testArg("skip"),
+	"parallel":         testArg("parallel"),
+	"cpu":              testArg("cpu"),
+	"shuffle":          testArg("shuffle"),
 }
 
 func boolValue(v string) (value, ok bool) {
@@ -120,6 +147,7 @@ func parseGoFlags(flags []string) goFlags {
 	}
 	g.invalid = badTimeout(g.test)
 	g.settleCover()
+	g.settleExtra()
 	return g
 }
 
@@ -232,9 +260,6 @@ type coverFlags struct {
 }
 
 func (g *goFlags) settleCover() {
-	if g.cover.outdir != "" && !g.cover.on {
-		g.cacheable = false
-	}
 	if !g.cover.on {
 		return
 	}
