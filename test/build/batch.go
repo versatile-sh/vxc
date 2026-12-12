@@ -140,15 +140,16 @@ func testRoots(pkg string, imported []string, in Instrument, own bool) []string 
 	return slices.DeleteFunc(slices.Compact(sorted(roots)), func(s string) bool { return s == pkg })
 }
 
-func (b *Batch) importcfg(pkg string, roots []string) (importcfg, bool, error) {
+func (b *Batch) importcfg(pkg string, roots []string) (importcfg, bool, []string, error) {
 	cfg := importcfg{}
+	var rebuilt []string
 	seen := map[string]bool{}
 	own := slices.Contains(roots, pkg)
 	recompiled := false
 	for _, r := range roots {
 		d, _, ok := b.entry(pkg, r)
 		if !ok {
-			return nil, false, fmt.Errorf("%w: dependency %s was not listed", ErrUnsupported, r)
+			return nil, false, nil, fmt.Errorf("%w: dependency %s was not listed", ErrUnsupported, r)
 		}
 		for _, name := range append([]string{r}, d.Deps...) {
 			path, _, _ := strings.Cut(name, " [")
@@ -156,14 +157,17 @@ func (b *Batch) importcfg(pkg string, roots []string) (importcfg, bool, error) {
 				continue
 			}
 			seen[path] = true
-			variant, err := b.add(cfg, pkg, path, own)
+			variant, need, err := b.add(cfg, pkg, path, own)
 			if err != nil {
-				return nil, false, err
+				return nil, false, nil, err
 			}
 			recompiled = recompiled || variant
+			if need {
+				rebuilt = append(rebuilt, path)
+			}
 		}
 	}
-	return cfg, recompiled, nil
+	return cfg, recompiled, rebuilt, nil
 }
 
 func (b *Batch) entry(pkg, path string) (d listed, variant, ok bool) {
@@ -176,20 +180,19 @@ func (b *Batch) entry(pkg, path string) (d listed, variant, ok bool) {
 	return d, false, ok
 }
 
-func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (bool, error) {
+func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (variant, rebuild bool, err error) {
 	d, variant, ok := b.entry(pkg, path)
+	rebuild = !own && !variant && path != pkg && slices.Contains(d.Deps, pkg)
 	switch {
 	case path == "unsafe":
-		return false, nil
+		return false, false, nil
 	case !ok || d.Error != nil || d.Export == "":
-		return false, fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, path)
-	case !own && !variant && slices.Contains(d.Deps, pkg):
-		return false, fmt.Errorf("%w: dependency %s imports the package under test", ErrUnsupported, path)
+		return false, false, fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, path)
 	case strings.Contains(path, "/vendor/"):
-		return false, fmt.Errorf("%w: vendored dependency %s", ErrUnsupported, path)
+		return false, false, fmt.Errorf("%w: vendored dependency %s", ErrUnsupported, path)
 	}
 	cfg[path] = d.Export
-	return variant, nil
+	return variant, rebuild, nil
 }
 
 func (b *Batch) godebug(pkg string) (string, error) {

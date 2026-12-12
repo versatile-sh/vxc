@@ -2,7 +2,6 @@ package build_test
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,8 +57,8 @@ func TestOneBatchBuildsEachPackageAsItsOwnResolveDoes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := binary(covered, cover, p); !errors.Is(err, build.ErrUnsupported) {
-		t.Fatalf("p in the cover batch: got %v, want ErrUnsupported (its dependency q imports it)", err)
+	if _, err := binary(covered, cover, p); err != nil {
+		t.Fatalf("p in the cover batch: got %v, want q recompiled natively against the instrumented p", err)
 	}
 	if _, err := binary(covered, cover, r); err != nil {
 		t.Fatalf("r in the cover batch with p: %v", err)
@@ -92,8 +91,11 @@ func TestATestWhoseDependencyImportsItLinksGosRecompiledVariants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := build.Build(t.Context(), build.Request{Package: p, Binary: bin, Work: t.TempDir(), Env: environ, Instrument: cover, Batch: covered}); !errors.Is(err, build.ErrUnsupported) {
-		t.Fatalf("p under -cover: got %v, want ErrUnsupported (no prebuilt archives to match)", err)
+	if err := build.Build(t.Context(), build.Request{Package: p, Binary: bin, Work: t.TempDir(), Env: environ, Instrument: cover, Batch: covered}); err != nil {
+		t.Fatalf("p under -cover: got %v, want q recompiled natively against the instrumented p", err)
+	}
+	if code, out := runBinary(t, bin, p.Dir, "-test.v"); code != 0 || !strings.Contains(out, "--- PASS: TestTwice") {
+		t.Fatalf("cover run: code %d out %q", code, out)
 	}
 }
 

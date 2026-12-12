@@ -145,7 +145,7 @@ func Build(ctx context.Context, r Request) error {
 	if in.Race && env["CGO_ENABLED"] != "1" {
 		return fmt.Errorf("%w: -race without cgo", ErrUnsupported)
 	}
-	cfg, recompiled, err := b.importcfg(p.ImportPath, roots)
+	cfg, recompiled, rebuilt, err := b.importcfg(p.ImportPath, roots)
 	if err != nil {
 		return err
 	}
@@ -237,6 +237,9 @@ func Build(ctx context.Context, r Request) error {
 			return err
 		}
 		cfg[p.ImportPath] = out
+		if err := b.buildVariants(ctx, c, in, env, rebuilt, cfg, r.Work); err != nil {
+			return err
+		}
 	}
 	if len(xtest) > 0 {
 		var embedExtra []string
