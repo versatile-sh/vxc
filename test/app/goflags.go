@@ -27,6 +27,7 @@ type goFlags struct {
 	invalid       error
 	envFlags      string
 	cmdPkgs       []string
+	cover         coverFlags
 }
 
 type flagRule struct {
@@ -60,12 +61,23 @@ var goTestFlags = map[string]flagRule{
 		g.workers, g.pSet = n, true
 		return err == nil && n > 0
 	}},
-	"timeout":  testArg("timeout"),
-	"run":      testArg("run"),
-	"skip":     testArg("skip"),
-	"parallel": testArg("parallel"),
-	"cpu":      testArg("cpu"),
-	"shuffle":  testArg("shuffle"),
+	"cover": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.cover.on = g.cover.on || b; return ok }},
+	"covermode": {value: true, apply: func(g *goFlags, v string) bool {
+		g.cover.on, g.cover.mode = true, v
+		return v == "set" || v == "count" || v == "atomic"
+	}},
+	"coverpkg": {value: true, apply: func(g *goFlags, v string) bool {
+		g.cover.on, g.cover.patterns = true, strings.Split(v, ",")
+		return v != ""
+	}},
+	"coverprofile": {value: true, apply: func(g *goFlags, v string) bool { g.cover.on, g.cover.profile = true, v; return v != "" }},
+	"outputdir":    {value: true, apply: func(g *goFlags, v string) bool { g.cover.outdir = v; return v != "" }},
+	"timeout":      testArg("timeout"),
+	"run":          testArg("run"),
+	"skip":         testArg("skip"),
+	"parallel":     testArg("parallel"),
+	"cpu":          testArg("cpu"),
+	"shuffle":      testArg("shuffle"),
 }
 
 func boolValue(v string) (value, ok bool) {
@@ -107,6 +119,7 @@ func parseGoFlags(flags []string) goFlags {
 		g.test = append(g.test, "-test.v=true")
 	}
 	g.invalid = badTimeout(g.test)
+	g.settleCover()
 	return g
 }
 
@@ -205,6 +218,44 @@ func (g goFlags) build() []string {
 	}
 	if g.vet != "" {
 		out = append(out, "-vet="+g.vet)
+	}
+	return out
+}
+
+type coverFlags struct {
+	on       bool
+	mode     string
+	patterns []string
+	profile  string
+	outdir   string
+	run      *coverRun
+}
+
+func (g *goFlags) settleCover() {
+	if g.cover.outdir != "" && !g.cover.on {
+		g.cacheable = false
+	}
+	if !g.cover.on {
+		return
+	}
+	switch {
+	case g.cover.mode == "" && g.race:
+		g.cover.mode = "atomic"
+	case g.cover.mode == "":
+		g.cover.mode = "set"
+	case g.race && g.cover.mode != "atomic":
+		g.cacheable = false
+	}
+	g.fresh = true
+}
+
+func (g goFlags) coverBuild() []string {
+	if !g.cover.on {
+		return nil
+	}
+	out := []string{"-cover", "-covermode=" + g.cover.mode}
+	if len(g.cover.patterns) > 0 {
+		out = append(out, "-coverpkg="+strings.Join(g.cover.patterns, ","))
 	}
 	return out
 }
