@@ -165,10 +165,12 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 		return abort()
 	}
 	done := make(chan result, 1)
+	reaped := make(chan struct{})
+	defer close(reaped)
 	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
 	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
-	startTracer(func() { trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, done) })
+	startTracer(func() { trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, reaped, done) })
 	if err := <-attached; err != nil {
 		<-done
 		return abort()
@@ -307,7 +309,7 @@ type tracer struct {
 	privileged bool
 }
 
-func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
+func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, reaped <-chan struct{}, done chan<- result) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	opts := uintptr(ptraceOpts)
@@ -329,6 +331,7 @@ func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, 
 	t.drain()
 	t.reap()
 	done <- t.result()
+	<-reaped
 }
 
 func (t *tracer) serve(pid, tid int, cancelled <-chan struct{}) {
