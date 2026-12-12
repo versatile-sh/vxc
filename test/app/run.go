@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -578,6 +579,9 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 			cmdline = importPaths(pkgs)
 		}
 		if in, ok := nativeInstrument(rf.envFlags, o.goFlags, dir, cmdline, ldflags != nil); ok {
+			if in.Vet != nil {
+				in.Vet.Dir, in.Vet.Now = cmp.Or(o.vetCache(), filepath.Join(dst, ".vet")), time.Now
+			}
 			if pkgs = nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in); len(pkgs) == 0 {
 				return "", nil
 			}

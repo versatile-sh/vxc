@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -83,14 +84,26 @@ var raceLines = regexp.MustCompile(`(?m)^(--- FAIL.*|FAIL.*|ok .*|WARNING: DATA 
 
 func nativeMatchesGoTest(t *testing.T, dir string, goflags string, pkgs []string, flags []string, filter func(string) string) (code int, traceFile string) {
 	t.Helper()
+	return nativeMatchesGoTestStderr(t, dir, goflags, pkgs, flags, filter, false)
+}
+
+var vxtestLines = regexp.MustCompile(`(?m)^vxtest: .*\n`)
+
+func nativeMatchesGoTestStderr(t *testing.T, dir string, goflags string, pkgs []string, flags []string, filter func(string) string, stderr bool) (code int, traceFile string) {
+	t.Helper()
 	t.Setenv("GOFLAGS", goflags)
 	cmd := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test", "-count=1"}, flags, pkgs)...)
 	cmd.Dir = dir
+	var goErr bytes.Buffer
+	cmd.Stderr = &goErr
 	want, _ := cmd.Output()
 	tf := filepath.Join(t.TempDir(), "trace.json")
 	code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "-trace", tf}, pkgs, []string{"--", "-count=1"}, flags)...)
 	if w, g := filter(string(want)), filter(got); w != g {
 		t.Fatalf("code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", code, w, g, errOut)
+	}
+	if w, g := goErr.String(), vxtestLines.ReplaceAllString(errOut, ""); stderr && w != g {
+		t.Fatalf("code %d\ngo test stderr:\n%s\nvxtest stderr:\n%s", code, w, g)
 	}
 	return code, tf
 }
@@ -274,5 +287,128 @@ func TestANativePanicPrintsTheStackPathsGoTestDoes(t *testing.T) {
 		if code != 1 || clean(string(want)) != clean(got) || !strings.Contains(got, "runtime/panic.go") || strings.Contains(got, "$GOROOT") {
 			t.Fatalf("%v: code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", flags, code, want, got, errOut)
 		}
+	}
+}
+
+const vetWrapper = "package logw\n\nimport \"fmt\"\n\nfunc Logf(format string, args ...any) { fmt.Printf(format, args...) }\n"
+
+func TestANativeBuildVetsAPrintfWrapperInACgoDependencyLikeGoTest(t *testing.T) {
+	if out, err := exec.CommandContext(t.Context(), "go", "env", "CGO_ENABLED").Output(); err != nil || string(out) != "1\n" {
+		if os.Getenv("VXC_SKIP_CGO") != "" {
+			t.Skip("cgo is disabled")
+		}
+		t.Fatalf("cgo is disabled, set VXC_SKIP_CGO to skip: %v", err)
+	}
+	cgoWrapper := "package cw\n\n// static int one(void) { return 1; }\nimport \"C\"\n\nimport \"fmt\"\n\nfunc One() int { return int(C.one()) }\n\nfunc Logf(format string, args ...any) { fmt.Printf(format, args...) }\n"
+	for name, c := range map[string]struct {
+		call    string
+		code    int
+		goLinks bool
+	}{
+		"a misuse of the wrapper": {call: "cw.Logf(\"%d\", \"x\")", code: 1, goLinks: true},
+		"a correct use of it":     {call: "cw.Logf(\"%d\", cw.One())", code: 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := repo(t)
+			write(t, dir, map[string]string{
+				"cw/cw.go":      cgoWrapper,
+				"vc/vc.go":      "package vc\n\nimport \"example.com/m/cw\"\n\nfunc S() { " + c.call + " }\n",
+				"vc/vc_test.go": "package vc\n\nimport \"testing\"\n\nfunc TestS(t *testing.T) { S() }\n",
+			})
+			git(t, dir, "add", ".")
+			git(t, dir, "commit", "-q", "-m", "vet")
+			code, tf := nativeMatchesGoTestStderr(t, dir, "", []string{"./vc"}, nil, timesOnly, true)
+			if code != c.code {
+				t.Fatalf("code %d, want %d", code, c.code)
+			}
+			if got := linkedByGo(t, tf, "example.com/m/vc"); got != c.goLinks {
+				t.Fatalf("linked by go test -c: %v, want %v", got, c.goLinks)
+			}
+		})
+	}
+}
+
+func TestANativeBuildVetsLikeGoTest(t *testing.T) {
+	cases := map[string]struct {
+		files   map[string]string
+		goflags string
+		flags   []string
+		pkg     string
+		code    int
+		goLinks bool
+	}{
+		"a clean package builds natively": {
+			files: map[string]string{
+				"vc/vc.go":      "package vc\n\nimport \"fmt\"\n\nfunc S() string { return fmt.Sprintf(\"%d\", 1) }\n",
+				"vc/vc_test.go": "package vc\n\nimport \"testing\"\n\nfunc TestS(t *testing.T) {\n\tif S() != \"1\" {\n\t\tt.Fatal(S())\n\t}\n}\n",
+			},
+			pkg: "vc",
+		},
+		"a printf mistake in a source file": {
+			files: map[string]string{
+				"vp/vp.go":      "package vp\n\nimport \"fmt\"\n\nfunc S() string { return fmt.Sprintf(\"%d\", \"x\") }\n",
+				"vp/vp_test.go": "package vp\n\nimport \"testing\"\n\nfunc TestS(t *testing.T) { _ = S() }\n",
+			},
+			pkg: "vp", code: 1, goLinks: true,
+		},
+		"a printf mistake in an internal test file": {
+			files: map[string]string{
+				"vi/vi.go":      "package vi\n",
+				"vi/vi_test.go": "package vi\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestS(t *testing.T) { _ = fmt.Sprintf(\"%s\", 1) }\n",
+			},
+			pkg: "vi", code: 1, goLinks: true,
+		},
+		"a printf mistake in an external test file": {
+			files: map[string]string{
+				"vx/vx.go":      "package vx\n",
+				"vx/vx_test.go": "package vx_test\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestS(t *testing.T) { _ = fmt.Sprintf(\"%s\", 1) }\n",
+			},
+			pkg: "vx", code: 1, goLinks: true,
+		},
+		"a printf wrapper in a dependency": {
+			files: map[string]string{
+				"logw/logw.go":  vetWrapper,
+				"vw/vw.go":      "package vw\n\nimport \"example.com/m/logw\"\n\nfunc S() { logw.Logf(\"%d\", \"x\") }\n",
+				"vw/vw_test.go": "package vw\n\nimport \"testing\"\n\nfunc TestS(t *testing.T) { S() }\n",
+			},
+			pkg: "vw", code: 1, goLinks: true,
+		},
+		"a printf wrapper of the package under test called from its external tests": {
+			files: map[string]string{
+				"vt/vt.go":      "package vt\n\nimport \"fmt\"\n\nfunc Logf(format string, args ...any) { fmt.Printf(format, args...) }\n",
+				"vt/vt_test.go": "package vt_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/vt\"\n)\n\nfunc TestS(t *testing.T) { vt.Logf(\"%d\", \"x\") }\n",
+			},
+			pkg: "vt", code: 1, goLinks: true,
+		},
+		"vet off in GOFLAGS": {
+			files: map[string]string{
+				"vo/vo.go":      "package vo\n\nimport \"fmt\"\n\nfunc S() string { return fmt.Sprintf(\"%d\", \"x\") }\n",
+				"vo/vo_test.go": "package vo\n\nimport \"testing\"\n\nfunc TestS(t *testing.T) { _ = S() }\n",
+			},
+			goflags: "-vet=off", pkg: "vo",
+		},
+		"vet limited to another analyzer": {
+			files: map[string]string{
+				"vl/vl.go":      "package vl\n\nimport \"fmt\"\n\nfunc S() string { return fmt.Sprintf(\"%d\", \"x\") }\n",
+				"vl/vl_test.go": "package vl\n\nimport \"testing\"\n\nfunc TestS(t *testing.T) { _ = S() }\n",
+			},
+			flags: []string{"-vet=bools"}, pkg: "vl",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := repo(t)
+			write(t, dir, c.files)
+			git(t, dir, "add", ".")
+			git(t, dir, "commit", "-q", "-m", "vet")
+			pkg := "example.com/m/" + c.pkg
+			code, tf := nativeMatchesGoTestStderr(t, dir, c.goflags, []string{"./" + c.pkg}, c.flags, timesOnly, true)
+			if code != c.code {
+				t.Fatalf("code %d, want %d", code, c.code)
+			}
+			if got := linkedByGo(t, tf, pkg); got != c.goLinks {
+				t.Fatalf("%s linked by go test -c: %v, want %v", pkg, got, c.goLinks)
+			}
+		})
 	}
 }
