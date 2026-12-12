@@ -65,7 +65,7 @@ func strictRFC3339(b []byte) bool {
 		return true
 	}
 	c := b[len(b)-len("Z07:00")]
-	return !('0' <= c && c <= '9') && 10*(b[len(b)-5]-'0')+(b[len(b)-4]-'0') < 24
+	return (c < '0' || c > '9') && 10*(b[len(b)-5]-'0')+(b[len(b)-4]-'0') < 24
 }
 
 func appendField[S ~string | ~[]byte](dst []byte, name string, s S) []byte {

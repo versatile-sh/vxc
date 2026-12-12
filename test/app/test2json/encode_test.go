@@ -19,7 +19,7 @@ var awkward = []string{
 	"�", "\xef\xbf\xbd", "{\"Action\":\"pass\"}", "ÿĀ߿ࠀ￿",
 }
 
-var elapsedValues = []float64{0, 1, -1, 0.25, 1e-7, 1e-6, 9.999999e-7, 123456789.123456789, 1e20, 1e21, 1.5e300, 5e-324, math.MaxFloat64, math.SmallestNonzeroFloat64, 0.000001, 0.1 + 0.2, -0.0, 12, 100, 1e-9, 3.14159}
+var elapsedValues = []float64{0, 1, -1, 0.25, 1e-7, 1e-6, 9.999999e-7, 123456789.123456789, 1e20, 1e21, 1.5e300, 5e-324, math.MaxFloat64, math.SmallestNonzeroFloat64, 0.000001, 0.1 + 0.2, math.Copysign(0, -1), 12, 100, 1e-9, 3.14159}
 
 func zoned(offset int, nsec int, year int) time.Time {
 	return time.Date(year, time.December, 11, 10, 30, 45, nsec, time.FixedZone("z", offset))
