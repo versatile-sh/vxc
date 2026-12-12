@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -48,9 +47,7 @@ func (o *Objects) compilerID(tools string, env []string) (string, error) {
 	if id, ok := o.ids.Load(tools); ok {
 		return id.(string), nil
 	}
-	cmd := exec.Command(filepath.Join(tools, "compile"), "-V=full")
-	cmd.Env = env
-	out, err := cmd.Output()
+	out, err := toolOutput(filepath.Join(tools, "compile"), env, "-V=full")
 	if err != nil {
 		return "", err
 	}
@@ -111,7 +108,7 @@ func (o *Objects) exportSum(archive, work string) (string, error) {
 var errNoExport = errors.New("no export data")
 
 func exportData(archive string) (string, error) {
-	f, err := os.Open(archive)
+	f, err := openFile(archive, os.O_RDONLY)
 	if err != nil {
 		return "", err
 	}
@@ -140,7 +137,7 @@ func exportData(archive string) (string, error) {
 }
 
 func fileSum(path string) (string, error) {
-	f, err := os.Open(path)
+	f, err := openFile(path, os.O_RDONLY)
 	if err != nil {
 		return "", err
 	}
@@ -207,12 +204,12 @@ func place(src, dst string) error {
 	if os.Link(src, dst) == nil {
 		return nil
 	}
-	in, err := os.Open(src)
+	in, err := openFile(src, os.O_RDONLY)
 	if err != nil {
 		return err
 	}
 	defer in.Close()
-	w, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	w, err := openFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
 	if err != nil {
 		return err
 	}

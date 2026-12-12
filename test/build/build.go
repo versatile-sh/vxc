@@ -521,6 +521,18 @@ func (c compiler) runIn(ctx context.Context, dir, pkg, tool string, args []strin
 	return c.tool(ctx, dir, pkg, filepath.Join(c.tools, tool), args, c.env)
 }
 
+func combinedOutput(ctx context.Context, path, dir string, env, args []string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, path, args...)
+	cmd.Dir, cmd.Env = dir, env
+	return cmd.CombinedOutput()
+}
+
+func toolOutput(path string, env []string, args ...string) ([]byte, error) {
+	cmd := exec.Command(path, args...)
+	cmd.Env = env
+	return cmd.Output()
+}
+
 func (c compiler) tool(ctx context.Context, dir, pkg, path string, args, env []string) error {
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir, cmd.Env = dir, env

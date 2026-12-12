@@ -17,7 +17,7 @@ type embedConfig struct {
 func resolveEmbed(dir string, patterns []string) (embedConfig, error) {
 	byPattern, err := load.ResolveEmbedPatterns(dir, patterns)
 	if err != nil {
-		return embedConfig{}, fmt.Errorf("%w: //go:embed: %v", ErrUnsupported, err)
+		return embedConfig{}, fmt.Errorf("%w: //go:embed: %w", ErrUnsupported, err)
 	}
 	cfg := embedConfig{Patterns: byPattern, Files: map[string]string{}}
 	for _, files := range byPattern {

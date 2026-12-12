@@ -148,15 +148,15 @@ func copyHeaders(u asmUnit, env map[string]string) error {
 }
 
 func copyFile(src, dst string) error {
-	b, err := os.ReadFile(src)
+	b, err := readFile(src)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(dst, b, 0o600)
+	return writeFile(dst, b)
 }
 
 func appendMembers(archive string, members []string) error {
-	f, err := os.OpenFile(archive, os.O_WRONLY|os.O_APPEND, 0)
+	f, err := openFile(archive, os.O_WRONLY|os.O_APPEND)
 	if err != nil {
 		return err
 	}
@@ -175,7 +175,7 @@ func appendMembers(archive string, members []string) error {
 }
 
 func writeMember(w *bufio.Writer, path string) error {
-	src, err := os.Open(path)
+	src, err := openFile(path, os.O_RDONLY)
 	if err != nil {
 		return err
 	}

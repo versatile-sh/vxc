@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -170,9 +169,7 @@ func (c compiler) cover(ctx context.Context, tag, pkgPath, pkgName, modulePath, 
 	}
 	sum := sha256.Sum256([]byte(pkgPath))
 	args := slices.Concat([]string{"-pkgcfg", pkgcfg, "-mode", mode, "-var", fmt.Sprintf("goCover_%x_", sum[:6]), "-outfilelist", list}, files)
-	cmd := exec.CommandContext(ctx, c.coverTool, args...)
-	cmd.Dir, cmd.Env = dir, c.env
-	if msg, err := cmd.CombinedOutput(); err != nil {
+	if msg, err := combinedOutput(ctx, c.coverTool, dir, c.env, args); err != nil {
 		return nil, "", &CompileError{Package: pkgPath, Output: string(msg)}
 	}
 	return out, cfg.OutConfig, nil

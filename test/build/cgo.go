@@ -67,7 +67,7 @@ func scanDir(p Package, env map[string]string, tags []string) (*gobuild.Package,
 	ctxt.GOOS, ctxt.GOARCH, ctxt.CgoEnabled, ctxt.BuildTags = env["GOOS"], env["GOARCH"], env["CGO_ENABLED"] == "1", tags
 	bp, err := ctxt.ImportDir(p.Dir, 0)
 	if err != nil {
-		return nil, fmt.Errorf("%w: cgo scan of %s: %v", ErrUnsupported, p.ImportPath, err)
+		return nil, fmt.Errorf("%w: cgo scan of %s: %w", ErrUnsupported, p.ImportPath, err)
 	}
 	return bp, nil
 }
