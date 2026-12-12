@@ -1,0 +1,39 @@
+name: scratch-stress
+
+on:
+  push:
+    branches: [chore/373-stress2]
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: scratch-stress
+      - run: mise run tools
+      - name: stress
+        shell: bash
+        run: |
+          cd test
+          timeout -s QUIT 900 go test -count=150 -v -timeout 12m -run "TestSpawnerIsKeyedBy|TestARunKeepsItsExit" ./app ./spawntrace > ../s.log 2>&1 || true
+          echo "FAILS $(grep -c -e '--- FAIL' ../s.log)"
+          echo "WAITID $(grep -c -e 'waitid: no child' ../s.log)"
+          echo "OKLINES $(grep -c -e '^ok ' ../s.log)"
+          true
