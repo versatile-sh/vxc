@@ -130,6 +130,85 @@ func TestFuzzRunsTheSeedCorpusAndFuzzesNatively(t *testing.T) {
 	}
 }
 
+var failingFuzz = map[string]string{
+	"go.mod": "module example.com/m\n\ngo 1.24\n",
+	"a/a.go": "package a\n\nfunc Bad(s string) bool { return len(s) > 3 && s[0] == 0x42 && s[1] == 0x41 && s[2] == 0x44 }\n",
+	"a/a_test.go": `package a
+
+import "testing"
+
+func FuzzX(f *testing.F) {
+	f.Add("hello")
+	f.Fuzz(func(t *testing.T, s string) {
+		if Bad(s) {
+			t.Fatalf("bad %q", s)
+		}
+	})
+}
+
+func FuzzY(f *testing.F) {
+	f.Add("y")
+	f.Fuzz(func(t *testing.T, s string) {})
+}
+`,
+}
+
+func TestFailingFuzzWritesTheSameCorpusFileAndOutputAsGoTest(t *testing.T) {
+	flags := []string{"-count=1", "-run=^$", "-fuzz=FuzzX", "-fuzztime=60s"}
+	goDir := coverRepo(t, failingFuzz)
+	gc := exec.Command("go", append([]string{"test"}, append(flags, "./a")...)...)
+	gc.Dir = goDir
+	want, _ := gc.CombinedOutput()
+	vxDir := coverRepo(t, failingFuzz)
+	code, got, _ := run(t, vxDir, append([]string{"-all", "-build", "native", "-cache", t.TempDir(), "./a", "--"}, flags...)...)
+	if code != 1 || normalizeFuzzFailure(got) != normalizeFuzzFailure(string(want)) {
+		t.Fatalf("code %d\nvxtest:\n%s\ngo test:\n%s", code, got, want)
+	}
+	wantFiles, _ := filepath.Glob(filepath.Join(goDir, "a/testdata/fuzz/FuzzX/*"))
+	gotFiles, _ := filepath.Glob(filepath.Join(vxDir, "a/testdata/fuzz/FuzzX/*"))
+	if len(wantFiles) != 1 || len(gotFiles) != 1 || filepath.Base(wantFiles[0]) != filepath.Base(gotFiles[0]) {
+		t.Fatalf("corpus files go %v vxtest %v", wantFiles, gotFiles)
+	}
+	a, _ := os.ReadFile(wantFiles[0])
+	b, _ := os.ReadFile(gotFiles[0])
+	if string(a) != string(b) {
+		t.Fatalf("corpus content go %q vxtest %q", a, b)
+	}
+	if !strings.Contains(got, "Failing input written to testdata/fuzz/FuzzX/") || !strings.Contains(got, "go test -run=FuzzX/") {
+		t.Fatalf("missing failure lines: %s", got)
+	}
+	replay := exec.Command("go", "test", "-count=1", "-run=FuzzX", "./a")
+	replay.Dir = vxDir
+	wantReplay, _ := replay.CombinedOutput()
+	code, gotReplay, _ := run(t, vxDir, "-all", "-build", "native", "-cache", t.TempDir(), "./a", "--", "-count=1", "-run=FuzzX")
+	if code != 1 || normalizeFuzzFailure(strings.TrimSuffix(gotReplay, "FAIL\n")) != normalizeFuzzFailure(strings.TrimSuffix(string(wantReplay), "FAIL\n")) {
+		t.Fatalf("replay code %d\nvxtest:\n%s\ngo test:\n%s", code, gotReplay, wantReplay)
+	}
+}
+
+func TestFuzzPatternMatchingSeveralTargetsFailsLikeGoTest(t *testing.T) {
+	dir := coverRepo(t, failingFuzz)
+	flags := []string{"-count=1", "-run=^$", "-fuzz=Fuzz", "-fuzztime=1x"}
+	gc := exec.Command("go", append([]string{"test"}, append(flags, "./a")...)...)
+	gc.Dir = dir
+	want, _ := gc.CombinedOutput()
+	code, got, _ := run(t, dir, append([]string{"-all", "-build", "native", "-cache", t.TempDir(), "./a", "--"}, flags...)...)
+	if code != 1 || normalizeFuzzFailure(got) != normalizeFuzzFailure(string(want)) || !strings.Contains(got, "-fuzz matches more than one fuzz test") {
+		t.Fatalf("code %d\nvxtest:\n%s\ngo test:\n%s", code, got, want)
+	}
+}
+
+func normalizeFuzzFailure(s string) string {
+	var keep []string
+	for _, l := range strings.Split(s, "\n") {
+		if strings.HasPrefix(l, "vxtest:") || strings.HasPrefix(l, "fuzz:") {
+			continue
+		}
+		keep = append(keep, regexp.MustCompile(`[0-9.]+s`).ReplaceAllString(l, "T"))
+	}
+	return strings.Join(keep, "\n")
+}
+
 func TestBenchFlagsAreNotCachedAndInvalidValuesFailLikeGoTest(t *testing.T) {
 	dir := coverRepo(t, benchModule)
 	cache := t.TempDir()

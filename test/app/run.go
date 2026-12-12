@@ -52,6 +52,7 @@ type outcome struct {
 	quiet   bool
 	cached  bool
 	events  []byte
+	exit    string
 }
 
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
@@ -181,7 +182,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		failed = buildFailed
 	}
 	failed = <-bareFailed || failed
-	if pr.failed && !failed && !rf.json {
+	if pr.failed && !failed && !rf.json && rf.extra.fuzz == "" {
 		fmt.Fprintln(stdout, "FAIL")
 	}
 	if failed || pr.failed {
@@ -822,6 +823,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	if runErr != nil {
 		stream = dropPass(stream)
 	}
+	var exit *exec.ExitError
 	output := append(stream, finishJSON(stream, p.ImportPath, runErr != nil, elapsed)...)
 	read := <-logRead
 	ins, logged := read.inputs, read.ok
@@ -831,11 +833,14 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		}
 	}
 	if runErr != nil {
-		var exit *exec.ExitError
 		if !errors.As(runErr, &exit) {
 			output = append(output, outputEvent(p.ImportPath, runErr.Error()+"\n")...)
 		}
-		return outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
+		o := outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
+		if rf.streams() && exit != nil {
+			o.exit = exit.Error()
+		}
+		return o
 	}
 	stored := false
 	note := noRun(output)
@@ -1026,6 +1031,9 @@ func report(w io.Writer, r outcome, rf goFlags) {
 	}
 	if r.failed || rf.verbose || rf.extra.bench {
 		fmt.Fprintf(w, "%s", text(events(r.output), rf.verbose, rf.extra.bench))
+	}
+	if r.exit != "" {
+		fmt.Fprintln(w, r.exit)
 	}
 	fmt.Fprintln(w, r.summary)
 }

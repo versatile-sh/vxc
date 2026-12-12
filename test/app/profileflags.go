@@ -86,3 +86,7 @@ func keepTestBinary(bin, outdir, importPath string) error {
 	}
 	return dst.Close()
 }
+
+func (g goFlags) streams() bool {
+	return g.extra.fuzz != "" || g.extra.bench
+}
