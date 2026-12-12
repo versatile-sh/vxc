@@ -179,3 +179,42 @@ func TestCoverRunAfterAPlainRunOfTheSameSourcesDoesNotReuseTheKeptBinary(t *test
 		t.Fatalf("plain run after a cover one: code %d err %q", code, errOut)
 	}
 }
+
+func TestSecondIdenticalCoverRunLinksAndCompilesNothing(t *testing.T) {
+	for _, flags := range [][]string{{"-cover"}, {"-coverpkg=./...", "-covermode=atomic"}} {
+		dir := coverRepo(t, coverModule)
+		cache := t.TempDir()
+		args := append([]string{"-all", "-build", "native", "-cache", cache, "./...", "--", "-count=1"}, flags...)
+		if code, _, errOut := run(t, dir, args...); code != 0 {
+			t.Fatalf("%v first run: code %d err %q", flags, code, errOut)
+		}
+		code, out, errOut := run(t, dir, args...)
+		if code != 0 || !linkedNothing.MatchString(errOut) || strings.Contains(errOut, "compile ") && !strings.Contains(errOut, "compile 0.0s") {
+			t.Fatalf("%v second run must reuse every kept binary: code %d out %q err %q", flags, code, out, errOut)
+		}
+		if lines := coverLines(out); len(lines) == 0 {
+			t.Fatalf("%v second run lost the coverage lines: %q", flags, out)
+		}
+	}
+}
+
+func TestACoverRunWithAnotherModeOrSelectionDoesNotReuseTheKeptBinary(t *testing.T) {
+	dir := coverRepo(t, coverModule)
+	cache := t.TempDir()
+	base := []string{"-all", "-build", "native", "-cache", cache, "./...", "--", "-count=1"}
+	for _, flags := range [][]string{{"-cover"}, {"-covermode=atomic"}, {"-coverpkg=./..."}, {"-cover"}} {
+		profile := filepath.Join(t.TempDir(), "p.out")
+		code, out, errOut := run(t, dir, append(append([]string{}, base...), append(flags, "-coverprofile="+profile)...)...)
+		if code != 0 || strings.Contains(out+errOut, "not built with coverage") {
+			t.Fatalf("%v: code %d out %q err %q", flags, code, out, errOut)
+		}
+		mode, blocks := profileParts(t, profile)
+		want := "set"
+		if flags[0] == "-covermode=atomic" {
+			want = "atomic"
+		}
+		if mode != "mode: "+want || len(blocks) == 0 {
+			t.Fatalf("%v: mode %q blocks %d", flags, mode, len(blocks))
+		}
+	}
+}

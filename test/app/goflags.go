@@ -287,3 +287,16 @@ func (g goFlags) coverBuild() []string {
 	}
 	return out
 }
+
+func (g goFlags) coverSalt() []string {
+	if !g.cover.on {
+		return nil
+	}
+	out := []string{"cover=" + g.cover.mode, "coverpatterns=" + strconv.FormatBool(len(g.cover.patterns) > 0)}
+	if g.cover.run != nil {
+		selected := slices.Clone(g.cover.run.selected)
+		slices.Sort(selected)
+		out = append(out, "coverselected="+strings.Join(selected, ","))
+	}
+	return out
+}
