@@ -1,10 +1,12 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -81,7 +83,7 @@ func keepTestBinary(bin, cwd, importPath string) error {
 		return err
 	}
 	defer out.Close()
-	dst, err := out.OpenFile(execName(importPath)+".test", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
+	dst, err := out.OpenFile(execName(importPath)+".test"+exeSuffix(cmp.Or(os.Getenv("GOOS"), runtime.GOOS)), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
 	if err != nil {
 		return err
 	}
@@ -94,4 +96,11 @@ func keepTestBinary(bin, cwd, importPath string) error {
 
 func (g goFlags) streams() bool {
 	return g.extra.fuzz != "" || g.extra.bench
+}
+
+func exeSuffix(goos string) string {
+	if goos == "windows" {
+		return ".exe"
+	}
+	return ""
 }
