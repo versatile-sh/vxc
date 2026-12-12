@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
@@ -22,6 +24,7 @@ type coverRun struct {
 	selected []string
 	meta     string
 	work     string
+	failed   atomic.Bool
 }
 
 func profilePath(dir string, c coverFlags) string {
@@ -44,7 +47,7 @@ func profilePath(dir string, c coverFlags) string {
 func startCover(ctx context.Context, dir string, rf *goFlags, ld loaded, tested []*load.Package) (*coverRun, error) {
 	c := &coverRun{mode: rf.cover.mode}
 	var err error
-	if c.work, err = os.MkdirTemp("", "vxtest-cover-"); err != nil {
+	if c.work, err = os.MkdirTemp(envFrom(ctx).tempDir(), "vxtest-cover-"); err != nil {
 		return nil, err
 	}
 	if len(rf.cover.patterns) > 0 {
@@ -145,14 +148,27 @@ func (s coverSession) args() []string {
 	return out
 }
 
-func (c *coverRun) merge(s coverSession) error {
-	defer os.RemoveAll(filepath.Dir(s.dir))
+func (s coverSession) remove() {
+	if s.dir != "" {
+		os.RemoveAll(filepath.Dir(s.dir))
+	}
+}
+
+func (c *coverRun) merge(s coverSession) (err error) {
+	defer func() {
+		if err != nil {
+			c.failed.Store(true)
+		}
+	}()
 	if c.profile == nil || s.profile == "" {
 		return nil
 	}
 	f, err := os.Open(s.profile)
-	if err != nil {
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("reading coverage profile %s: %w", s.profile, err)
 	}
 	defer f.Close()
 	head := "mode: " + c.mode + "\n"
@@ -166,8 +182,10 @@ func (c *coverRun) merge(s coverSession) error {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	_, err = io.Copy(c.profile, f)
-	return err
+	if _, err = io.Copy(c.profile, f); err != nil {
+		return fmt.Errorf("saving coverage profile: %w", err)
+	}
+	return nil
 }
 
 func (c *coverRun) close() {

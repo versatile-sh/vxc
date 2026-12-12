@@ -143,18 +143,20 @@ func runPattern(names []string) string {
 	return "^(" + strings.Join(q, "|") + ")$"
 }
 
-func splitConverted(conv converter, pkg, logf string, parts [][]string, newCmd func(log, run string) *exec.Cmd, plain func(*exec.Cmd) error, killNote func(error) string, out *bytes.Buffer) (*exec.Cmd, error) {
-	outs, cmds, errs := make([]bytes.Buffer, len(parts)), make([]*exec.Cmd, len(parts)), make([]error, len(parts))
+func splitConverted(conv converter, pkg, logf string, parts [][]string, newCmd func(log, run string) *exec.Cmd, quiet *bool, killNote func(error) string, out *bytes.Buffer) (*exec.Cmd, error) {
+	outs, cmds, errs, quiets := make([]bytes.Buffer, len(parts)), make([]*exec.Cmd, len(parts)), make([]error, len(parts)), make([]bool, len(parts))
 	var wg sync.WaitGroup
 	for i := range parts {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			mk := func() *exec.Cmd { return newCmd(logf+"."+strconv.Itoa(i), runPattern(parts[i])) }
+			plain := observe(&quiets[i])
 			cmds[i], errs[i] = converted(conv, mk, pkg, &outs[i], plain, plain, killNote)
 		}()
 	}
 	wg.Wait()
+	*quiet = !slices.Contains(quiets, false)
 	var logs []byte
 	for i := range parts {
 		part, _ := os.ReadFile(filepath.Clean(logf + "." + strconv.Itoa(i)))

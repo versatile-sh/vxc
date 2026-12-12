@@ -58,7 +58,7 @@ type outcome struct {
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
 	"GOEXPERIMENT", "GOFLAGS", "CGO_ENABLED", "CC", "CXX", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS"}
 
-func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package, ld loaded, stdout, stderr io.Writer) int {
+func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package, ld loaded, stdout, stderr io.Writer) (code int) {
 	rf := flagsFrom(ld.env, o.goFlags)
 	rf.workers = o.res.workers(rf.workers, rf.pSet)
 	rf.env = o.testEnv(rf.workers)
@@ -80,7 +80,12 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			fmt.Fprintln(stderr, "vxtest: warning:", err, "; running go test")
 			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 		}
-		defer cov.close()
+		defer func() {
+			cov.close()
+			if cov.failed.Load() && code == 0 {
+				code = 1
+			}
+		}()
 		rf.cover.run = cov
 	}
 	store := o.results()
@@ -122,12 +127,13 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 	}
 	bareFailed := make(chan bool, 1)
+	bareFlags := rf
 	bareStart := make(chan struct{})
 	buildsDone := sync.OnceFunc(func() { close(bareStart) })
 	defer buildsDone()
 	go func() {
 		<-bareStart
-		bareFailed <- runBare(ctx, dir, o, rf, pkgs, bare, pr, stderr)
+		bareFailed <- runBare(ctx, dir, o, bareFlags, pkgs, bare, pr, stderr)
 	}()
 	for i, p := range pkgs {
 		r := hits[i]
@@ -553,10 +559,8 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	if len(link) > 0 {
 		kept.trim(keptBytes)
 	}
-	if o.res.shards == 0 {
-		if err := book.Save(); err != nil {
-			fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
-		}
+	if err := book.Save(); err != nil {
+		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
 	}
 	return failed.Load(), nil
 }
@@ -613,6 +617,9 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 		if in, ok := nativeInstrument(rf.envFlags, o.goFlags, dir, cmdline, ldflags != nil); ok {
 			if rf.cover.run != nil {
 				in.Cover = rf.cover.run.instrument(rf.cover.patterns)
+			}
+			if in.Vet != nil {
+				in.Vet.Dir, in.Vet.Now = cmp.Or(o.vetCache(), filepath.Join(dst, ".vet")), time.Now
 			}
 			if left := nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in); len(left) == 0 {
 				return "", nil
@@ -680,10 +687,12 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	splitFell := false
 	var sess coverSession
 	covering := rf.cover.run != nil
+	defer func() { sess.remove() }()
 	if covering {
 		var err error
 		if sess, err = rf.cover.run.session(p); err != nil {
-			fmt.Fprintln(stderr, "vxtest: warning: coverage:", err)
+			fmt.Fprintln(stderr, "vxtest: coverage:", err)
+			rf.cover.run.failed.Store(true)
 			covering = false
 		}
 	}
@@ -743,7 +752,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		start = time.Now()
 		cmd, runErr = nil, errors.New("split")
 		if parts != nil {
-			cmd, runErr = splitConverted(rf.conv, p.ImportPath, logf, parts, newCmdWith, plain, killNote, &out)
+			cmd, runErr = splitConverted(rf.conv, p.ImportPath, logf, parts, newCmdWith, &quiet, killNote, &out)
 			if runErr != nil {
 				parts, splitFell = nil, true
 				out.Reset()

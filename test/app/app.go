@@ -60,18 +60,26 @@ type options struct {
 	book                                                                                                                      func() *cost.Book
 }
 
-func (o options) withBookRead() options {
+func (o options) withBookRead(ctx context.Context) options {
 	if o.cache != "" && !o.dry {
-		o.book = cost.OpenLater(o.cache, o.root)
+		read := o
+		o.book = cost.Later(func() *cost.Book { return read.openBook(headRevision(ctx, read.root)) })
 	}
 	return o
+}
+
+func (o options) openBook(gen string) *cost.Book {
+	if o.res.shards > 0 {
+		return cost.OpenShard(o.cache, o.root, gen, o.res.shard, o.res.shards).Clock(time.Now)
+	}
+	return cost.Open(o.cache, o.root).Clock(time.Now)
 }
 
 func (o options) costBook() *cost.Book {
 	if o.book != nil {
 		return o.book()
 	}
-	return cost.Open(o.cache, o.root)
+	return o.openBook("")
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -106,7 +114,7 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	o, err := parse(ctx, dir, args, stderr)
 	if err == nil {
 		o.tr, o.startAt, o.cpuAt, o.root = trace.New(), start, selfCPU(), repoRoot(ctx, dir)
-		o = o.withBookRead()
+		o = o.withBookRead(ctx)
 		o.rep = o.collector(start)
 		defer func() {
 			o.finishTrace(start, stderr)

@@ -125,17 +125,15 @@ func (m machine) run(t *testing.T, remote string, args ...string) (int, string, 
 	return run(t, m.dir, append(pre, args...)...)
 }
 
-var (
-	elapsed    = regexp.MustCompile(`\(\d+\.\d+s\)|\t\d+\.\d+s|\t\(cached\)|\d+\.\d+s`)
-	buildPaths = regexp.MustCompile(`(?m)^(ok|FAIL|\?)\s+`)
-)
+var durationColumn = regexp.MustCompile(`(?m)^((?:ok|FAIL)\s+\S+)\s+(?:\(cached\)|\d+\.\d+s)(.*)$`)
+
+var testLine = regexp.MustCompile(`(?m)^(\s*--- (?:PASS|FAIL|SKIP): \S+) \(\d+\.\d+s\)$`)
 
 func outcome(out string) []string {
 	var lines []string
 	for line := range strings.SplitSeq(out, "\n") {
-		line = elapsed.ReplaceAllString(line, "T")
-		line = buildPaths.ReplaceAllString(line, "$1 ")
-		lines = append(lines, line)
+		line = testLine.ReplaceAllString(line, "$1 (DURATION)")
+		lines = append(lines, durationColumn.ReplaceAllString(line, "$1\tDURATION$2"))
 	}
 	slices.Sort(lines)
 	return lines

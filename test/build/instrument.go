@@ -1,6 +1,7 @@
 package build
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -8,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -26,6 +28,7 @@ type Instrument struct {
 	PGO       string
 	Cwd       string
 	Cmdline   []string
+	Vet       *Vet
 }
 
 // Cover is go test's coverage setup: Mode, the -coverpkg Patterns (none covers only the tested package) and the
@@ -68,14 +71,11 @@ func (in Instrument) tagFlag() string {
 	return "-tags=" + strings.Join(in.Tags, ",")
 }
 
+const maxListFlagsBytes = 150_000
+
 func (in Instrument) listFlags(goos, goarch, dir string) ([]string, error) {
 	out := []string{in.tagFlag()}
-	if in.Trimpath {
-		out = append(out, "-trimpath")
-	}
-	if in.PGO != "" {
-		out = append(out, "-pgo="+in.PGO)
-	}
+	out = append(out, "-trimpath="+strconv.FormatBool(in.Trimpath), "-race="+strconv.FormatBool(in.Race), "-pgo="+cmp.Or(in.PGO, "auto"))
 	for _, f := range []struct {
 		name  string
 		flags PackageFlags
@@ -86,8 +86,8 @@ func (in Instrument) listFlags(goos, goarch, dir string) ([]string, error) {
 		}
 		out = append(out, vals...)
 	}
-	if in.Race {
-		out = append(out, "-race")
+	if n := len(strings.Join(out, " ")); n > maxListFlagsBytes {
+		return nil, fmt.Errorf("%w: %d bytes of per-package build flags", ErrUnsupported, n)
 	}
 	if c := in.Cover; c != nil && len(c.Selected) > 0 {
 		out = append(out, "-cover", "-covermode="+c.Mode, "-coverpkg="+strings.Join(c.Selected, ","))
