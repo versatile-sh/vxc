@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -70,5 +72,35 @@ func TestAReplayByBinaryContentNeverSurvivesAChangedInput(t *testing.T) {
 	t.Setenv("VXTEST_BIN_MODE", "fail")
 	if code, out, errOut = run(t, dir, args...); code != 1 || strings.Contains(out, "(cached)") {
 		t.Fatalf("the same binary with a changed variable it read must rerun: code %d out %q err %q", code, out, errOut)
+	}
+}
+
+func TestAGoCacheRestoredAtAnotherPathStillReplaysByBinaryContent(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/b\n\ngo 1.22\n",
+		"d/d.go":      "package d\n\nfunc V() int { return 1 }\n",
+		"u/u.go":      "package u\n\nimport \"example.com/b/d\"\n\nfunc W() int { return d.V() }\n",
+		"u/u_test.go": "package u\n\nimport \"testing\"\n\nfunc TestW(t *testing.T) {\n\tif W() != 1 {\n\t\tt.Fatal(W())\n\t}\n}\n",
+	})
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	root := t.TempDir()
+	first, restored := filepath.Join(root, "first"), filepath.Join(root, "restored-elsewhere")
+	t.Setenv("GOCACHE", first)
+	args := []string{"-all", "-build", "native", "-cache", t.TempDir(), "./u"}
+	if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(out, "(cached)") {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	if err := os.Rename(first, restored); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOCACHE", restored)
+	write(t, dir, map[string]string{"d/d.go": "package d\n\nfunc V() int { return 1 }\n\n// an edit the compiler never sees\n"})
+	code, out, errOut := run(t, dir, args...)
+	if code != 0 || !strings.Contains(out, "ok  \texample.com/b/u\t(cached)") {
+		t.Fatalf("the same go cache at another path must replay by binary content: code %d out %q err %q", code, out, errOut)
 	}
 }
