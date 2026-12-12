@@ -5,6 +5,36 @@ import (
 	"testing"
 )
 
+func TestNativeInstrumentReadsVetLikeGoTest(t *testing.T) {
+	cases := []struct {
+		goflags string
+		cmdline []string
+		ok      bool
+		off     bool
+		flags   []string
+	}{
+		{"", nil, true, false, []string{"-atomic", "-bools", "-buildtag", "-directive", "-errorsas", "-ifaceassert", "-nilfunc", "-printf", "-slog", "-stdversion", "-stringintconv", "-tests"}},
+		{"-vet=off", nil, true, true, nil},
+		{"-vet=off", []string{"-vet", "printf,bools"}, true, false, []string{"-printf", "-bools"}},
+		{"", []string{"-vet=all"}, true, false, nil},
+		{"-vet=", nil, true, false, nil},
+		{"-vet", nil, false, false, nil},
+	}
+	for _, c := range cases {
+		in, ok := nativeInstrument(c.goflags, c.cmdline, "/d", []string{"m/p"}, true)
+		if ok != c.ok {
+			t.Errorf("%q %q: ok %v, want %v", c.goflags, c.cmdline, ok, c.ok)
+			continue
+		}
+		if !ok {
+			continue
+		}
+		if (in.Vet == nil) != c.off || in.Vet != nil && c.flags != nil && !slices.Equal(in.Vet.Flags, c.flags) {
+			t.Errorf("%q %q: vet %+v, want off %v flags %v", c.goflags, c.cmdline, in.Vet, c.off, c.flags)
+		}
+	}
+}
+
 func TestNativeInstrumentReadsGoflagsLikeTheGoCommand(t *testing.T) {
 	cases := []struct {
 		goflags string

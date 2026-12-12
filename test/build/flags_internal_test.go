@@ -2,6 +2,7 @@ package build
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 )
@@ -57,6 +58,17 @@ func TestListedFlagsScopeCommandLineValuesAndRebaseRelativePatterns(t *testing.T
 	got, _ = PackageFlags{"./=-l", "./b/c=-N"}.listed("asmflags", "/w", "/w/b", nil)
 	if want := []string{"-asmflags=..=-l", "-asmflags=./c=-N"}; !slices.Equal(got, want) {
 		t.Fatalf("listed = %q, want %q", got, want)
+	}
+}
+
+func TestListFlagsRefuseAnArgumentListTooLongForTheOS(t *testing.T) {
+	var pkgs []string
+	for i := range 6000 {
+		pkgs = append(pkgs, fmt.Sprintf("example.com/m/pkg%05d/sub", i))
+	}
+	_, err := Instrument{Gcflags: PackageFlags{"-N"}, Cmdline: pkgs}.listFlags("linux", "amd64", "/w")
+	if !errors.Is(err, ErrUnsupported) {
+		t.Fatalf("err = %v, want ErrUnsupported", err)
 	}
 }
 
