@@ -98,7 +98,12 @@ func nativeMatchesGoTest(t *testing.T, dir string, goflags string, pkgs []string
 func timesOnly(s string) string { return goTestTimes.ReplaceAllString(s, "T") }
 
 func raceOnly(s string) string {
-	return timesOnly(strings.Join(raceLines.FindAllString(s, -1), "\n"))
+	found := raceLines.FindAllString(s, -1)
+	for i, l := range found {
+		found[i] = timesOnly(l)
+	}
+	slices.Sort(found)
+	return strings.Join(found, "\n")
 }
 
 func raceRepo(t *testing.T) string {
