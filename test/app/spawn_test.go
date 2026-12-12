@@ -326,10 +326,9 @@ func TestASetuidHelperRerunRunsWithoutNoNewPrivsAndIsRememberedFromThenOn(t *tes
 	if code, out, errOut := run(t, dir, args...); code != 0 {
 		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
 	}
-	before := runs()
 	for i := 1; i <= 3; i++ {
 		write(t, dir, map[string]string{"s/testdata/ok.sh": script(i)})
-		before = runs()
+		before := runs()
 		code, out, errOut := run(t, dir, args...)
 		if code != 0 || strings.Contains(out, "FAIL") {
 			t.Fatalf("rerun %d: the helper must run with its privilege and no_new_privs clear, as under go test: code %d out %q err %q", i, code, out, errOut)
