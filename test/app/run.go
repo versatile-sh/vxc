@@ -484,6 +484,12 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 }
 
 func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
+	if o.build == "native" && !rf.race && !rf.hasTags && os.Getenv("GOFLAGS") == "" && slices.Equal(ldflags, []string{"-ldflags=-s -w"}) {
+		pkgs = nativeBuild(ctx, dst, pkgs)
+		if len(pkgs) == 0 {
+			return "", nil
+		}
+	}
 	graph := o.actionGraph()
 	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(pkgs))
 	var stderr bytes.Buffer
