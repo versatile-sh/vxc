@@ -61,6 +61,21 @@ func Open(dir, root string) *Book {
 	return b
 }
 
+// OpenLater starts reading the book of the repository at root from dir at once and returns a function that waits for
+// it, so the read overlaps the work before the first use; every call returns the same book.
+func OpenLater(dir, root string) func() *Book {
+	done := make(chan struct{})
+	var b *Book
+	go func() {
+		defer close(done)
+		b = Open(dir, root)
+	}()
+	return func() *Book {
+		<-done
+		return b
+	}
+}
+
 // Record sets the entry of pkg.
 func (b *Book) Record(pkg string, e Entry) {
 	b.mu.Lock()
@@ -109,7 +124,7 @@ func (b *Book) Save() error {
 		return nil
 	}
 	b.mu.Lock()
-	raw, err := json.Marshal(b)
+	raw, err := b.encode()
 	b.mu.Unlock()
 	if err != nil {
 		return err
@@ -129,6 +144,47 @@ func (b *Book) Save() error {
 		return errors.Join(werr, os.Remove(tmp.Name()))
 	}
 	return os.Rename(tmp.Name(), b.path)
+}
+
+const encodeChunk = 512
+
+func (b *Book) encode() ([]byte, error) {
+	if len(b.Tests) < 2*encodeChunk {
+		return json.Marshal(b)
+	}
+	keys := make([]string, 0, len(b.Tests))
+	for k := range b.Tests {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	parts := make([][]byte, (len(keys)+encodeChunk-1)/encodeChunk)
+	errs := make([]error, len(parts)+1)
+	var entries []byte
+	var wg sync.WaitGroup
+	wg.Go(func() { entries, errs[len(parts)] = json.Marshal(b.Entries) })
+	for i := range parts {
+		wg.Go(func() {
+			slice := keys[i*encodeChunk : min((i+1)*encodeChunk, len(keys))]
+			part := make(map[string]TestEntry, len(slice))
+			for _, k := range slice {
+				part[k] = b.Tests[k]
+			}
+			parts[i], errs[i] = json.Marshal(part)
+		})
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	out := append([]byte(`{"entries":`), entries...)
+	out = append(out, `,"tests":{`...)
+	for i, p := range parts {
+		if i > 0 {
+			out = append(out, ',')
+		}
+		out = append(out, p[1:len(p)-1]...)
+	}
+	return append(out, "}}"...), nil
 }
 
 // Share is the recorded seconds of the selected packages and of all, and how many of all have a record.
