@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- vxtest replays a package's result when a source edit in a dependency leaves its test binary's code alone (a comment, a constant that folds). The result cache now also keys on the binary's content, without its build IDs, as go test does, so a change that go test replays no longer reruns every dependent package.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
