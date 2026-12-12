@@ -394,7 +394,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	anchored := sync.OnceValue(func() anchors {
 		return newAnchors(reachable(testMains(ld.res.Packages, missed)), openAnchorStore(ld.cacheDir, buildID()))
 	})
-	bins, err := kept.scratch()
+	bins, err := kept.scratch(o.env)
 	if err != nil {
 		return false, err
 	}
@@ -606,7 +606,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(pkgs))
 	var stderr bytes.Buffer
 	cmd := command(ctx, dir, "go", args...)
-	cmd.Stderr, cmd.Env = &stderr, append(cmd.Env, o.cacheProgEnv()...)
+	cmd.Stderr, cmd.Env = &stderr, append(cmd.Environ(), o.cacheProgEnv()...)
 	err := runGoBuild(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Go)
 	return strings.TrimSpace(stderr.String()), err
@@ -1028,7 +1028,7 @@ func runBare(ctx context.Context, dir string, o options, rf goFlags, pkgs []*loa
 	args := slices.Concat([]string{"build", "-buildmode=archive", "-json", "-o", os.DevNull}, graph.flag, rf.build(), paths)
 	var out bytes.Buffer
 	cmd := command(ctx, dir, "go", args...)
-	cmd.Stdout, cmd.Stderr, cmd.Env = &out, stderr, append(cmd.Env, o.cacheProgEnv()...)
+	cmd.Stdout, cmd.Stderr, cmd.Env = &out, stderr, append(cmd.Environ(), o.cacheProgEnv()...)
 	err := runGoBuild(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Compile)
 	broken := map[string]string{}

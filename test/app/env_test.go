@@ -48,24 +48,37 @@ func TestConcurrentCallsWithDifferentEnvEachSeeOnlyTheirOwn(t *testing.T) {
 	})
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "tags")
-	base := without(os.Environ(), "GOFLAGS", "VXTEST_CACHE")
+	base := without(os.Environ(), "GOFLAGS", "VXTEST_CACHE", "TMPDIR", "XDG_CACHE_HOME")
 	cacheA, cacheB, poison := t.TempDir(), t.TempDir(), t.TempDir()
-	envA := append(slices.Clone(base), "GOFLAGS=-tags=a", "VXTEST_CACHE="+cacheA)
-	envB := append(slices.Clone(base), "GOFLAGS=-tags=b", "VXTEST_CACHE="+cacheB)
+	tmpA, tmpB, xdgA, xdgB := t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()
+	envA := append(slices.Clone(base), "GOFLAGS=-tags=a", "VXTEST_CACHE="+cacheA, "TMPDIR="+tmpA, "XDG_CACHE_HOME="+xdgA)
+	envB := append(slices.Clone(base), "GOFLAGS=-tags=b", "VXTEST_CACHE="+cacheB, "TMPDIR="+tmpB, "XDG_CACHE_HOME="+xdgB)
+	poisonTmp, poisonHome, poisonXDG, poisonPath := t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()
 	t.Setenv("GOFLAGS", "-tags=poison")
 	t.Setenv("VXTEST_CACHE", poison)
+	t.Setenv("TMPDIR", poisonTmp)
+	t.Setenv("HOME", poisonHome)
+	t.Setenv("XDG_CACHE_HOME", poisonXDG)
+	t.Setenv("PATH", poisonPath)
 	before := os.Environ()
 
-	stop, watched := make(chan struct{}), make(chan bool, 1)
+	stop, watched, touched := make(chan struct{}), make(chan bool, 1), make(chan []string, 1)
 	go func() {
 		same := true
+		var seen []string
 		for {
 			select {
 			case <-stop:
 				watched <- same
+				touched <- seen
 				return
 			default:
 				same = same && slices.Equal(before, os.Environ())
+				for _, d := range []string{poisonTmp, poisonHome, poisonXDG, poisonPath, poison} {
+					if es, err := os.ReadDir(d); err == nil && len(es) > 0 {
+						seen = append(seen, filepath.Join(d, es[0].Name()))
+					}
+				}
 				time.Sleep(time.Millisecond)
 			}
 		}
@@ -86,7 +99,7 @@ func TestConcurrentCallsWithDifferentEnvEachSeeOnlyTheirOwn(t *testing.T) {
 				env = envB
 			}
 			var out, errOut bytes.Buffer
-			code := app.Test(app.WithEnv(t.Context(), env), dir, []string{"-all", "-v", "-count=1"}, &out, &errOut)
+			code := app.Test(app.WithEnv(t.Context(), env), dir, []string{"-all", "-v", "-count=1", "-trace", filepath.Join(t.TempDir(), "trace.json")}, &out, &errOut)
 			results[i] = result{code, out.String(), errOut.String()}
 		}()
 	}
@@ -97,6 +110,9 @@ func TestConcurrentCallsWithDifferentEnvEachSeeOnlyTheirOwn(t *testing.T) {
 	}
 	if !slices.Equal(before, os.Environ()) {
 		t.Fatal("os.Environ changed after the calls")
+	}
+	if seen := <-touched; len(seen) > 0 {
+		t.Fatalf("a call used the process environment's directories: %v", seen)
 	}
 	for i, r := range results {
 		want, other := "TAG=a", []string{"TAG=b", "TAG=c"}
@@ -115,7 +131,9 @@ func TestConcurrentCallsWithDifferentEnvEachSeeOnlyTheirOwn(t *testing.T) {
 	if entries(t, cacheA) == 0 || entries(t, cacheB) == 0 {
 		t.Fatal("a call did not write to the cache its own environment names")
 	}
-	if n := entries(t, poison); n != 0 {
-		t.Fatalf("%d files reached the process environment's cache", n)
+	for _, d := range []string{poison, poisonTmp, poisonHome, poisonXDG, poisonPath} {
+		if n := entries(t, d); n != 0 {
+			t.Fatalf("%d files reached %s, which only the process environment names", n, d)
+		}
 	}
 }

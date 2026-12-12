@@ -23,7 +23,7 @@ func (o options) actionGraph() actionGraph {
 	if o.traceFile == "" && o.otlp == "" && o.junit == "" && o.report == "" && o.env.get("VXTEST_ACTIONGRAPH") == "" && o.env.get("OTEL_EXPORTER_OTLP_ENDPOINT") == "" && !debug.Enabled() {
 		return actionGraph{}
 	}
-	f, err := os.CreateTemp("", "vxtest-actiongraph-*.json")
+	f, err := os.CreateTemp(o.env.tempDir(), "vxtest-actiongraph-*.json")
 	if err != nil {
 		return actionGraph{}
 	}

@@ -18,7 +18,7 @@ import (
 func CacheProg(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("vxtest cacheprog", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dir := fs.String("dir", goCacheDir(defaultCache(envFrom(context.Background()))), "local directory of the build outputs")
+	dir := fs.String("dir", goCacheDir(defaultCache(environment{})), "local directory of the build outputs")
 	remote := fs.String("remote", os.Getenv("VXTEST_REMOTE"), "remote cache: http(s)://host/path or s3://bucket/prefix")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -71,7 +71,7 @@ func (o options) cacheRoot() string {
 	if o.cache != "" {
 		return o.cache
 	}
-	return defaultCache(envFrom(context.Background()))
+	return defaultCache(o.env)
 }
 
 func (o options) resultStore() cache.Store {

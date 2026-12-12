@@ -175,7 +175,7 @@ func privateIndex(ctx context.Context, root string) ([]string, func()) {
 	if err != nil {
 		return nil, none
 	}
-	f, err := os.CreateTemp("", "vxtest-index-")
+	f, err := os.CreateTemp(envx.TempDir(ctx), "vxtest-index-")
 	if err != nil {
 		return nil, none
 	}
@@ -189,7 +189,7 @@ func privateIndex(ctx context.Context, root string) ([]string, func()) {
 
 func gitWith(ctx context.Context, dir string, env []string, args ...string) (string, error) {
 	cmd := envx.Command(ctx, dir, "git", append([]string{"-c", "core.quotepath=off"}, args...)...)
-	cmd.Env = append(cmd.Env, env...)
+	cmd.Env = append(cmd.Environ(), env...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

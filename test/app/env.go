@@ -49,8 +49,6 @@ func environ(ctx context.Context) []string { return envFrom(ctx).list() }
 
 func getenv(ctx context.Context, key string) string { return envFrom(ctx).get(key) }
 
-func lookupEnv(ctx context.Context, key string) (string, bool) { return envFrom(ctx).lookup(key) }
-
 func (e environment) userCacheDir() (string, error) {
 	if !e.scoped {
 		return os.UserCacheDir()
@@ -104,15 +102,11 @@ func (e environment) lookPath(name string) (string, error) {
 }
 
 func (e environment) command(ctx context.Context, dir, name string, args ...string) *exec.Cmd {
-	path, err := e.lookPath(name)
-	if err != nil {
-		path = name
-	}
-	cmd := exec.CommandContext(ctx, path, args...)
-	cmd.Dir, cmd.Env = dir, e.list()
-	return cmd
+	return envx.CommandEnv(ctx, e.vars, e.scoped, dir, name, args...)
 }
 
 func command(ctx context.Context, dir, name string, args ...string) *exec.Cmd {
-	return envFrom(ctx).command(ctx, dir, name, args...)
+	return envx.Command(ctx, dir, name, args...)
 }
+
+func (e environment) tempDir() string { return envx.TempDirOf(e.vars, e.scoped) }

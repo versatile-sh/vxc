@@ -616,9 +616,5 @@ func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebu
 }
 
 func scopedCommand(ctx context.Context, env []string, name string, args ...string) *exec.Cmd {
-	path, err := envx.LookPath(env, true, name)
-	if err != nil {
-		path = name
-	}
-	return exec.CommandContext(ctx, path, args...)
+	return envx.CommandEnv(ctx, env, true, "", name, args...)
 }

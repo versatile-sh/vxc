@@ -59,7 +59,7 @@ func splitParts(ctx context.Context, book *cost.Book, p *load.Package, bin strin
 		return nil
 	}
 	cmd := command(ctx, p.Dir, bin, "-test.list=.*")
-	cmd.Env = append(cmd.Env, rf.env...)
+	cmd.Env = append(cmd.Environ(), rf.env...)
 	listed, err := cmd.Output()
 	if err != nil {
 		return nil

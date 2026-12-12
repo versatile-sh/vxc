@@ -208,7 +208,7 @@ func seedStd(ctx context.Context, remote string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	tmp, err := os.MkdirTemp("", "vxtest-std-")
+	tmp, err := os.MkdirTemp(envFrom(ctx).tempDir(), "vxtest-std-")
 	if err != nil {
 		return err
 	}
