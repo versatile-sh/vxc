@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-var linkedNothing = regexp.MustCompile(`link [\d.]+s cpu \(0 run, \d+ cached\)`)
+var linkedNothing = regexp.MustCompile(`link [\d.]+s cpu \(0 run, [1-9][0-9]* cached\)`)
 
 func TestRerunOfAnUnchangedTreeLinksNoTestBinary(t *testing.T) {
 	for _, build := range []string{"go", "native"} {
@@ -23,7 +23,7 @@ func TestRerunOfAnUnchangedTreeLinksNoTestBinary(t *testing.T) {
 			for pass := range 2 {
 				code, out, errOut := run(t, dir, args...)
 				if code != 1 || !linkedNothing.MatchString(errOut) {
-					t.Fatalf("rerun %d must link no binary, the failing package's included: code %d out %q err %q", pass, code, out, errOut)
+					t.Fatalf("rerun %d must link no binary, and serve the failing package from its kept binary: code %d out %q err %q", pass, code, out, errOut)
 				}
 			}
 		})
