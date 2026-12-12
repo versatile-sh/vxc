@@ -560,12 +560,17 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	var out bytes.Buffer
 	var spawned spawntrace.Trace
 	traced := false
+	exactTrace := prior.Privileged
 	var quiet bool
 	plain := observe(&quiet)
 	run := plain
 	if canTrace {
 		run = func(c *exec.Cmd) error {
-			t, err := spawntrace.RunObserved(c, sp.roots, func(pid int) {
+			trace := spawntrace.RunObserved
+			if exactTrace {
+				trace = spawntrace.RunExact
+			}
+			t, err := trace(c, sp.roots, func(pid int) {
 				if n, ok := waitedChildren(pid); ok {
 					quiet = n == 0
 				}
@@ -595,14 +600,21 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		if parts == nil {
 			cmd, runErr = converted(rf.conv, newCmd, p.ImportPath, &out, run, plain, killNote)
 		}
-		if runErr == nil || !traced || spawned.Complete {
+		if runErr == nil || !traced || spawned.Complete || exactTrace && spawned.Privileged {
 			break
+		}
+		if spawned.Privileged {
+			exactTrace, traced = true, false
+			continue
 		}
 		traced, run = false, plain
 	}
 	elapsed := time.Since(start).Seconds()
 	if cmd != nil && cmd.ProcessState != nil {
-		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil}
+		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil, Privileged: prior.Privileged}
+		if traced || spawned.Privileged {
+			entry.Privileged = spawned.Privileged
+		}
 		if k, ok := recs[p.ImportPath]; ok && runErr != nil && ctx.Err() == nil {
 			entry.FailedKey = k.String()
 		}

@@ -294,3 +294,48 @@ func hasShadowStatus(helper string) bool {
 	out, err := exec.Command(helper, "-S").Output()
 	return err == nil && len(strings.Fields(string(out))) >= 7
 }
+
+func TestASetuidHelperRerunRunsWithoutNoNewPrivsAndIsRememberedFromThenOn(t *testing.T) {
+	env(t)
+	if _, err := spawntrace.Run(exec.Command("true"), nil); testing.Short() || errors.Is(err, spawntrace.ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	helper, err := exec.LookPath("passwd")
+	if testing.Short() || err != nil || !setuid(helper) || !hasShadowStatus(helper) {
+		t.Skip("no setuid passwd with a shadow status on this runner")
+	}
+	dir := t.TempDir()
+	counter := filepath.Join(t.TempDir(), "runs")
+	script := func(n int) string {
+		return fmt.Sprintf("echo run >> %s\npasswd -S | awk 'NF >= 7 { found = 1 } END { exit !found }' || exit 1\ngrep -q 'NoNewPrivs:\t0' /proc/self/status || exit 1\n: %d\n", counter, n)
+	}
+	write(t, dir, map[string]string{
+		"go.mod":           "module example.com/s\n\ngo 1.22\n",
+		"s/s.go":           "package s\n",
+		"s/testdata/ok.sh": script(0),
+		"s/s_test.go":      traced["s/s_test.go"],
+	})
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	args := []string{"-all", "-cache", t.TempDir()}
+	runs := func() int {
+		b, _ := os.ReadFile(counter)
+		return strings.Count(string(b), "run")
+	}
+	if code, out, errOut := run(t, dir, args...); code != 0 {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	before := runs()
+	for i := 1; i <= 3; i++ {
+		write(t, dir, map[string]string{"s/testdata/ok.sh": script(i)})
+		before = runs()
+		code, out, errOut := run(t, dir, args...)
+		if code != 0 || strings.Contains(out, "FAIL") {
+			t.Fatalf("rerun %d: the helper must run with its privilege and no_new_privs clear, as under go test: code %d out %q err %q", i, code, out, errOut)
+		}
+		if got := runs() - before; i > 1 && got != 1 {
+			t.Fatalf("rerun %d ran the test %d times: once the package is known to run a setuid helper it must run once", i, got)
+		}
+	}
+}
