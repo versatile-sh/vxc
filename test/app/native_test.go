@@ -1,0 +1,58 @@
+package app_test
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/versatile-sh/vxc/test/trace"
+)
+
+func linkedByGo(t *testing.T, traceFile, pkg string) bool {
+	t.Helper()
+	b, err := os.ReadFile(traceFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tr trace.Trace
+	if err := json.Unmarshal(b, &tr); err != nil {
+		t.Fatal(err)
+	}
+	pk := tr.Packages[pkg]
+	return pk != nil && pk.Phases[trace.Link] != nil
+}
+
+func TestANativeBuildRunsLikeGoTestWithoutGoTestC(t *testing.T) {
+	dir := repo(t)
+	write(t, dir, map[string]string{"r/r.go": "package r\n", "r/r_test.go": reportOrderTests})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "native")
+	for _, flags := range [][]string{{"-count=1"}, {"-count=1", "-json"}} {
+		cmd := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test"}, flags, []string{"./a", "./r"})...)
+		cmd.Dir = dir
+		want, _ := cmd.Output()
+		tf := filepath.Join(t.TempDir(), "trace.json")
+		code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "-trace", tf, "./a", "./r", "--"}, flags)...)
+		w, g := goTestTimes.ReplaceAllString(string(want), "T"), goTestTimes.ReplaceAllString(got, "T")
+		if slices.Contains(flags, "-json") {
+			w, g = strings.Join(normalizeJSON(string(want)), "\n"), strings.Join(normalizeJSON(got), "\n")
+		}
+		if code != 1 || w != g {
+			t.Fatalf("%v: code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", flags, code, w, g, errOut)
+		}
+		if linkedByGo(t, tf, "example.com/m/r") {
+			t.Fatalf("%v: example.com/m/r was linked by go test -c", flags)
+		}
+	}
+}
+
+func TestAnUnknownBuildModeIsAUsageError(t *testing.T) {
+	dir := repo(t)
+	if code, _, errOut := run(t, dir, "-build", "bazel", "-dry-run"); code != 2 || !strings.Contains(errOut, `unknown -build "bazel": go or native`) {
+		t.Fatalf("code %d err %q", code, errOut)
+	}
+}
