@@ -129,7 +129,10 @@ func TestANativeTestBinaryCarriesTheBuildInfoGoTestStamps(t *testing.T) {
 	for _, c := range infoCases {
 		t.Run(c.name, func(t *testing.T) {
 			if c.needsCgo && !cgoAvailable(t) {
-				t.Skip("cgo is not available")
+				if testing.Short() {
+					t.Skip("cgo is not available")
+				}
+				t.Fatal("cgo is not available")
 			}
 			moduleEnv(t)
 			root := t.TempDir()

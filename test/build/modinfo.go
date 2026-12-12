@@ -48,7 +48,7 @@ var archEnv = map[string]string{
 	"mips64": "GOMIPS64", "mips64le": "GOMIPS64", "ppc64": "GOPPC64", "ppc64le": "GOPPC64", "riscv64": "GORISCV64", "wasm": "GOWASM",
 }
 
-func (b *Batch) modinfo(p Package, in Instrument, cfg importcfg, godebug string) (string, error) {
+func (b *Batch) modinfo(p Package, in Instrument, cfg importcfg, godebug string, environ []string) (string, error) {
 	if in.VCS {
 		return "", fmt.Errorf("%w: -buildvcs stamps version control data", ErrUnsupported)
 	}
@@ -91,13 +91,13 @@ func (b *Batch) modinfo(p Package, in Instrument, cfg importcfg, godebug string)
 	slices.SortFunc(info.Deps, func(x, y *debug.Module) int {
 		return cmp.Or(strings.Compare(x.Path, y.Path), strings.Compare(x.Version, y.Version))
 	})
-	if info.Settings, err = b.buildSettings(in, godebug); err != nil {
+	if info.Settings, err = b.buildSettings(in, godebug, environ); err != nil {
 		return "", err
 	}
 	return modinfoStart + info.String() + modinfoEnd, nil
 }
 
-func (b *Batch) buildSettings(in Instrument, godebug string) ([]debug.BuildSetting, error) {
+func (b *Batch) buildSettings(in Instrument, godebug string, environ []string) ([]debug.BuildSetting, error) {
 	if fips := b.env["GOFIPS140"]; fips != "" && fips != "off" {
 		return nil, fmt.Errorf("%w: GOFIPS140=%s", ErrUnsupported, fips)
 	}
@@ -135,7 +135,7 @@ func (b *Batch) buildSettings(in Instrument, godebug string) ([]debug.BuildSetti
 	add("CGO_ENABLED", map[bool]string{true: "1", false: "0"}[cgo])
 	if cgo && !in.Trimpath {
 		for _, k := range []string{"CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS"} {
-			add(k, b.env[k])
+			add(k, cgoFlag(environ, k, b.env[k]))
 		}
 	}
 	add("GOARCH", b.env["GOARCH"])
@@ -160,4 +160,20 @@ func (in Instrument) pgoSupported(dir string) error {
 		return nil
 	}
 	return fmt.Errorf("%w: -pgo profile", ErrUnsupported)
+}
+
+func cgoFlag(environ []string, key, goenv string) string {
+	val, set := "", false
+	for _, kv := range environ {
+		if v, ok := strings.CutPrefix(kv, key+"="); ok {
+			val, set = v, true
+		}
+	}
+	switch {
+	case set:
+		return val
+	case goenv == "-O2 -g" && key != "CGO_CPPFLAGS":
+		return ""
+	}
+	return goenv
 }

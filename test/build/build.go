@@ -288,7 +288,7 @@ func (c compiler) testMain(ctx context.Context, b *Batch, p Package, funcs *test
 	if err != nil {
 		return err
 	}
-	modinfo, err := b.modinfo(p, in, cfg, godebug)
+	modinfo, err := b.modinfo(p, in, cfg, godebug, c.env)
 	if err != nil {
 		return err
 	}
