@@ -178,7 +178,7 @@ func summaryOnly(s string) string {
 	return strings.Join(found, "\n")
 }
 
-const checkptrLib = "package lib\n\nimport \"unsafe\"\n\nvar sink []byte\n\nfunc Bad() byte {\n\tb := make([]byte, 8)\n\tsink = b\n\tp := (*[1 << 10]byte)(unsafe.Pointer(&b[0]))\n\treturn p[0]\n}\n"
+const checkptrLib = "package lib\n\nimport \"unsafe\"\n\nfunc Bad() bool {\n\tb := make([]byte, 16)\n\tp := (*[1]*int)(unsafe.Pointer(&b[1]))\n\treturn p[0] != nil\n}\n"
 
 func TestANativeBuildWithGoflagsBuildsLikeGoTest(t *testing.T) {
 	cases := map[string]struct {
@@ -188,11 +188,12 @@ func TestANativeBuildWithGoflagsBuildsLikeGoTest(t *testing.T) {
 		pkgs    []string
 		pkg     string
 		code    int
+		goLinks bool
 	}{
 		"unscoped gcflags reach a command-line package that is only a dependency": {
 			files: map[string]string{
 				"lib/lib.go":      checkptrLib,
-				"use/use.go":      "package use\n\nimport \"example.com/m/lib\"\n\nfunc Use() byte { return lib.Bad() }\n",
+				"use/use.go":      "package use\n\nimport \"example.com/m/lib\"\n\nfunc Use() bool { return lib.Bad() }\n",
 				"use/use_test.go": "package use\n\nimport \"testing\"\n\nfunc TestUse(t *testing.T) { _ = Use() }\n",
 			},
 			goflags: "-gcflags=-d=checkptr", pkgs: []string{"./lib", "./use"}, pkg: "example.com/m/use", code: 1,
@@ -200,7 +201,7 @@ func TestANativeBuildWithGoflagsBuildsLikeGoTest(t *testing.T) {
 		"pattern gcflags": {
 			files: map[string]string{
 				"lib/lib.go":      checkptrLib,
-				"use/use.go":      "package use\n\nimport \"example.com/m/lib\"\n\nfunc Use() byte { return lib.Bad() }\n",
+				"use/use.go":      "package use\n\nimport \"example.com/m/lib\"\n\nfunc Use() bool { return lib.Bad() }\n",
 				"use/use_test.go": "package use\n\nimport \"testing\"\n\nfunc TestUse(t *testing.T) { _ = Use() }\n",
 			},
 			goflags: "-gcflags=example.com/m/lib=-d=checkptr", pkgs: []string{"./use"}, pkg: "example.com/m/use", code: 1,
@@ -221,11 +222,11 @@ func TestANativeBuildWithGoflagsBuildsLikeGoTest(t *testing.T) {
 		},
 		"modfile in GOFLAGS": {
 			files:   modfileFiles,
-			goflags: "-modfile=alt.mod", pkgs: []string{"./w"}, pkg: "example.com/m/w",
+			goflags: "-modfile=alt.mod", pkgs: []string{"./w"}, pkg: "example.com/m/w", goLinks: true,
 		},
 		"modfile on the command line falls back": {
 			files: modfileFiles,
-			flags: []string{"-modfile=alt.mod"}, pkgs: []string{"./w"}, pkg: "example.com/m/w",
+			flags: []string{"-modfile=alt.mod"}, pkgs: []string{"./w"}, pkg: "example.com/m/w", goLinks: true,
 		},
 	}
 	for name, c := range cases {
@@ -238,8 +239,8 @@ func TestANativeBuildWithGoflagsBuildsLikeGoTest(t *testing.T) {
 			if code != c.code {
 				t.Fatalf("code %d, want %d", code, c.code)
 			}
-			if native := c.goflags != "" || len(c.flags) == 0; native && linkedByGo(t, tf, c.pkg) {
-				t.Fatalf("%s was linked by go test -c", c.pkg)
+			if got := linkedByGo(t, tf, c.pkg); got != c.goLinks {
+				t.Fatalf("%s linked by go test -c: %v, want %v", c.pkg, got, c.goLinks)
 			}
 		})
 	}
