@@ -11,6 +11,16 @@ import (
 	"github.com/versatile-sh/vxc/test/build"
 )
 
+func (o options) vetCache() string {
+	if d := os.Getenv("VXTEST_VET_CACHE"); d != "" {
+		return d
+	}
+	if o.cache == "" {
+		return ""
+	}
+	return filepath.Join(o.cache, "vet")
+}
+
 func (o options) objects() *build.Objects {
 	if o.cache == "" {
 		return nil

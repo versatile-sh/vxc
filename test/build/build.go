@@ -56,6 +56,7 @@ type listed struct {
 	Deps           []string
 	DefaultGODEBUG string
 	Error          *struct{ Err string }
+	listedVet
 }
 
 // Build writes the test binary of r.Package to r.Binary; ErrUnsupported names what it cannot build yet.
@@ -174,7 +175,9 @@ func Build(ctx context.Context, r Request) error {
 		if err != nil {
 			return err
 		}
-		return c.link(ctx, cfg, mainA, r.Binary, godebug)
+		return b.vetWhile(ctx, p, in, cfg, r.Env, func() error {
+			return c.link(ctx, cfg, mainA, r.Binary, godebug)
+		})
 	}
 	if recompiled {
 		return fmt.Errorf("%w: a dependency imports the package under test and go's test archives are not usable", ErrUnsupported)
@@ -257,7 +260,9 @@ func Build(ctx context.Context, r Request) error {
 	if syntax != nil {
 		return syntax
 	}
-	return c.testMain(ctx, b, p, funcs, in, cfg, r.Binary)
+	return b.vetWhile(ctx, p, in, cfg, r.Env, func() error {
+		return c.testMain(ctx, b, p, funcs, in, cfg, r.Binary)
+	})
 }
 
 func (c compiler) testMain(ctx context.Context, b *Batch, p Package, funcs *testFuncs, in Instrument, cfg importcfg, binary string) error {
@@ -406,7 +411,7 @@ func lang(goVersion string) string {
 	return "go" + parts[0] + "." + parts[1]
 }
 
-var toolEnv = []string{"GOTOOLDIR", "CC", "GOOS", "GOARCH", "GOROOT", "CGO_ENABLED", "GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64"}
+var toolEnv = []string{"GOVERSION", "GOTOOLDIR", "CC", "GOOS", "GOARCH", "GOROOT", "CGO_ENABLED", "GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64"}
 
 func goEnv(ctx context.Context, dir string, env []string, keys ...string) (map[string]string, error) {
 	cmd := exec.CommandContext(ctx, "go", append([]string{"env"}, keys...)...)
@@ -426,8 +431,8 @@ func goEnv(ctx context.Context, dir string, env []string, keys ...string) (map[s
 	return vars, nil
 }
 
-func list(ctx context.Context, dir string, env []string, args []string) ([]listed, error) {
-	cmd := exec.CommandContext(ctx, "go", slices.Concat([]string{"list", "-e", "-buildvcs=false", "-json=ImportPath,Export,Deps,DefaultGODEBUG,Error"}, args)...)
+func list(ctx context.Context, dir string, env []string, fields string, args []string) ([]listed, error) {
+	cmd := exec.CommandContext(ctx, "go", slices.Concat([]string{"list", "-e", "-buildvcs=false", "-json=" + fields}, args)...)
 	cmd.Dir, cmd.Env = dir, env
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
