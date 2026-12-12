@@ -50,7 +50,7 @@ check() {
   pins "$m/go.mod" || return 1
   [[ ! -s $scratch/bad ]] || return 1
   mkdir -p "$scratch/tree/$m" || return 1
-  git ls-files -z --cached --others --exclude-standard -- "$m" | tar --null --ignore-failed-read -T - -cf - 2>/dev/null | tar -xf - -C "$scratch/tree" || { bad "cannot copy $m"; return 1; }
+  git ls-files -z --cached --others --exclude-standard -- "$m" | tar --null -T - -cf - | tar -xf - -C "$scratch/tree" || { bad "cannot copy $m"; return 1; }
   f=$scratch/tree/$m/go.mod
   while read -r path dir; do
     go mod edit -replace "$path=$scratch/pin/$dir" "$f" || { bad "go mod edit -replace $path failed"; return 1; }

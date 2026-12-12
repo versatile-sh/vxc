@@ -52,4 +52,8 @@ stubbed go '[ "$1" = mod ] && [ "$2" = edit ] && [ "$3" = -replace ]'
 stubbed jq 'true'
 stubbed git '[ "$1" = archive ]'
 stubbed tar '[ "$1" = -x ]'
+chmod 000 b/b.go
+if "$guard" 2>/dev/null; then chmod 644 b/b.go; echo "FAIL: the guard passed while a tracked file could not be read" >&2; exit 1; fi
+chmod 644 b/b.go
+"$guard" 2>/dev/null || { echo "FAIL: the guard refused the tree once the file was readable again" >&2; exit 1; }
 echo ok
