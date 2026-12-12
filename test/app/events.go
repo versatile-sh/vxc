@@ -118,6 +118,7 @@ func text(evs []event, verbose bool) []byte {
 		return held[test]
 	}
 	last, logging := "", map[string]bool{}
+	packageFailed := slices.ContainsFunc(evs, func(e event) bool { return e.Action == "fail" && e.Test == "" })
 	for _, e := range evs {
 		if e.Action == "build-output" {
 			b.WriteString(e.Output)
@@ -137,7 +138,7 @@ func text(evs []event, verbose bool) []byte {
 		case e.Test == "" && (strings.HasPrefix(out, "ok  \t") || strings.HasPrefix(out, "FAIL\t")):
 			continue
 		case e.Test == "":
-			if !verbose && (out == "PASS\n" || strings.HasPrefix(out, "=== ")) {
+			if !verbose && (out == "PASS\n" && !packageFailed || strings.HasPrefix(out, "=== ")) {
 				continue
 			}
 		case strings.HasPrefix(out, "=== NAME"):
