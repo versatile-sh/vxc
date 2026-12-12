@@ -138,12 +138,13 @@ func (c *Cover) selectedPackages(importPath string) []string {
 }
 
 type coverPkgConfig struct {
-	OutConfig   string
-	PkgPath     string
-	PkgName     string
-	Granularity string
-	ModulePath  string
-	Local       bool
+	OutConfig    string
+	PkgPath      string
+	PkgName      string
+	Granularity  string
+	ModulePath   string
+	Local        bool
+	EmitMetaFile string
 }
 
 func (c compiler) cover(ctx context.Context, tag, pkgPath, pkgName, modulePath, mode string, files []string) ([]string, string, error) {

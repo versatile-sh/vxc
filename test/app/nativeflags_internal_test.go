@@ -19,7 +19,7 @@ func TestNativeInstrumentReadsGoflagsLikeTheGoCommand(t *testing.T) {
 		{"-tags=a", []string{"-tags", "c"}, true, []string{"c"}, false},
 		{"-race", []string{"-race=false"}, true, nil, false},
 		{"-gcflags=all=-N -ldflags=-X=a.b=c -trimpath -pgo=off", nil, true, nil, false},
-		{"-cover", nil, false, nil, false},
+		{"-cover", nil, true, nil, false},
 		{"-mod=vendor", nil, false, nil, false},
 		{"-compiler=gc", nil, false, nil, false},
 		{"-tags", nil, false, nil, false},

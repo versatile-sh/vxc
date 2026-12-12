@@ -32,7 +32,7 @@ const (
 var splitBlockers = []string{"-test.run=", "-test.skip=", "-test.shuffle=", "-test.bench=", "-test.fuzz="}
 
 func splitParts(ctx context.Context, book *cost.Book, p *load.Package, bin string, rf goFlags) [][]string {
-	if rf.split == 0 || rf.split == 1 || len(rf.runs) > 0 {
+	if rf.split == 0 || rf.split == 1 || len(rf.runs) > 0 || rf.cover.on {
 		return nil
 	}
 	for _, a := range rf.test {

@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -68,6 +69,19 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+	}
+	if rf.cover.on {
+		if hasBare(pkgs) {
+			fmt.Fprintln(stderr, "vxtest: warning: coverage of a package without test files is not native yet; running go test")
+			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+		}
+		cov, err := startCover(ctx, dir, &rf, ld, pkgs)
+		if err != nil {
+			fmt.Fprintln(stderr, "vxtest: warning:", err, "; running go test")
+			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+		}
+		defer cov.close()
+		rf.cover.run = cov
 	}
 	store := o.results()
 	keys, links := resultKeys(rf, ld, pkgs)
@@ -597,13 +611,18 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 			cmdline = importPaths(pkgs)
 		}
 		if in, ok := nativeInstrument(rf.envFlags, o.goFlags, dir, cmdline, ldflags != nil); ok {
-			if pkgs = nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in); len(pkgs) == 0 {
+			if rf.cover.run != nil {
+				in.Cover = rf.cover.run.instrument(rf.cover.patterns)
+			}
+			if left := nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in); len(left) == 0 {
 				return "", nil
+			} else if rf.cover.run == nil || len(rf.cover.patterns) == 0 {
+				pkgs = left
 			}
 		}
 	}
 	graph := o.actionGraph()
-	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(pkgs))
+	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), rf.coverBuild(), ldflags, importPaths(pkgs))
 	var stderr bytes.Buffer
 	cmd := command(ctx, dir, "go", args...)
 	cmd.Stderr, cmd.Env = &stderr, append(cmd.Environ(), o.cacheProgEnv()...)
@@ -659,8 +678,22 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		fmt.Fprintf(stderr, "vxtest: %s: split across %d processes, recorded %.1fs wall and %.1fs CPU (-split=0 turns it off)\n", p.ImportPath, len(parts), prior.Seconds, prior.CPUSeconds)
 	}
 	splitFell := false
+	var sess coverSession
+	covering := rf.cover.run != nil
+	if covering {
+		var err error
+		if sess, err = rf.cover.run.session(p); err != nil {
+			fmt.Fprintln(stderr, "vxtest: warning: coverage:", err)
+			covering = false
+		}
+	}
 	newCmdWith := func(log, only string) *exec.Cmd {
 		args := append(slices.Clone(rf.test), "-test.testlogfile="+log)
+		extra := rf.env
+		if covering {
+			args = append(args, sess.args()...)
+			extra = append(slices.Clone(rf.env), "GOCOVERDIR="+sess.dir)
+		}
 		if only != "" {
 			args = append(args, "-test.run="+only)
 		}
@@ -669,8 +702,8 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		stops = append(stops, stop)
 		stopsMu.Unlock()
 		cmd.Dir = p.Dir
-		if len(rf.env) > 0 {
-			cmd.Env = append(environ(ctx), rf.env...)
+		if len(extra) > 0 {
+			cmd.Env = append(environ(ctx), extra...)
 		}
 		return cmd
 	}
@@ -730,6 +763,11 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		traced, run = false, plain
 	}
 	elapsed := time.Since(start).Seconds()
+	if covering {
+		if err := rf.cover.run.merge(sess); err != nil {
+			fmt.Fprintln(stderr, "vxtest:", err)
+		}
+	}
 	if cmd != nil && cmd.ProcessState != nil {
 		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil, Privileged: prior.Privileged}
 		if traced || spawned.Privileged {
@@ -780,7 +818,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
 		put(store, co, self, stderr, alt, ins, result)
 	}
-	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s", p.ImportPath, elapsed, note), stored: stored, quiet: quiet}
+	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s%s", p.ImportPath, elapsed, coverageNote(output), note), stored: stored, quiet: quiet}
 }
 
 func put(store resultcache.Results, co *concurrent, self *running, stderr io.Writer, k cache.Key, ins []resultcache.Input, r resultcache.Result) bool {
@@ -849,7 +887,7 @@ func converted(conv converter, newCmd func() *exec.Cmd, pkg string, out *bytes.B
 		if t.n > 0 && t.last != '\n' {
 			fmt.Fprintln(in)
 		}
-		fmt.Fprintf(in, "ok  \t%s\t%.3fs%s\n", pkg, time.Since(start).Seconds(), t.norun())
+		fmt.Fprintf(in, "ok  \t%s\t%.3fs%s%s\n", pkg, time.Since(start).Seconds(), t.coverage(), t.norun())
 	}
 	if err := finish(); err != nil && runErr == nil {
 		return cmd, err
@@ -863,12 +901,50 @@ type tail struct {
 	last  byte
 	ended []byte
 	none  bool
+	line  []byte
+	cover string
+}
+
+var coverMark = []byte("coverage: ")
+
+func (t *tail) scan(b []byte) {
+	for len(b) > 0 && t.cover == "" {
+		i := bytes.IndexByte(b, '\n')
+		if i < 0 {
+			if len(t.line) < 1024 {
+				t.line = append(t.line, b...)
+			}
+			return
+		}
+		t.line = append(t.line, b[:i]...)
+		if j := bytes.Index(t.line, coverMark); j >= 0 {
+			t.cover = string(t.line[j+len(coverMark):])
+		}
+		t.line, b = t.line[:0], b[i+1:]
+	}
+}
+
+func (t *tail) coverage() string {
+	if t.cover == "" {
+		return ""
+	}
+	return "\tcoverage: " + t.cover
+}
+
+var coverageEvent = regexp.MustCompile(`coverage: ([^"\\]*)\\n`)
+
+func coverageNote(output []byte) string {
+	if m := coverageEvent.FindSubmatch(output); m != nil {
+		return "\tcoverage: " + string(m[1])
+	}
+	return ""
 }
 
 var noTestsWarning = []byte("\ntesting: warning: no tests to run\n")
 
 func (t *tail) Write(b []byte) (int, error) {
 	if len(b) > 0 {
+		t.scan(b)
 		t.n += int64(len(b))
 		t.last = b[len(b)-1]
 		if !t.none {

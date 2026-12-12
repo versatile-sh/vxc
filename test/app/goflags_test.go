@@ -17,7 +17,10 @@ func TestParseGoFlags(t *testing.T) {
 		{[]string{"-timeout=1m", "-json"}, true, nil, []string{"-test.timeout=1m", "-test.paniconexit0", "-test.v=test2json"}},
 		{[]string{"-json", "-v"}, true, nil, []string{"-test.timeout=10m0s", "-test.paniconexit0", "-test.v=test2json", "-test.v=true"}},
 		{[]string{"-count=3"}, false, nil, nil},
-		{[]string{"-coverprofile", "c.out", "-tags=x"}, false, []string{"-tags=x"}, nil},
+		{[]string{"-coverprofile", "c.out", "-tags=x"}, true, []string{"-tags=x"}, nil},
+		{[]string{"-covermode=bogus"}, false, nil, nil},
+		{[]string{"-race", "-covermode=count"}, false, []string{"-race"}, nil},
+		{[]string{"-outputdir", "out"}, false, nil, nil},
 		{[]string{"-args", "-tags=x"}, false, nil, nil},
 	}
 	for _, tc := range cases {
@@ -95,6 +98,30 @@ func TestCompileOnlyReadsItsBooleanLikeTheFlagPackage(t *testing.T) {
 	for flag, want := range map[string]bool{"-c": true, "-c=true": true, "-c=false": false, "-c=0": false, "-c=1": true} {
 		if got := compileOnly([]string{flag}); got != want {
 			t.Errorf("%s: got %v, want %v", flag, got, want)
+		}
+	}
+}
+
+func TestParseGoFlagsCoverResolvesTheModeAndRunsUncached(t *testing.T) {
+	cases := []struct {
+		flags    []string
+		on       bool
+		mode     string
+		patterns []string
+		profile  string
+	}{
+		{nil, false, "", nil, ""},
+		{[]string{"-cover"}, true, "set", nil, ""},
+		{[]string{"-cover", "-race"}, true, "atomic", nil, ""},
+		{[]string{"-covermode", "count"}, true, "count", nil, ""},
+		{[]string{"-coverpkg=./...,m/x"}, true, "set", []string{"./...", "m/x"}, ""},
+		{[]string{"-coverprofile=c.out"}, true, "set", nil, "c.out"},
+		{[]string{"-cover=false"}, false, "", nil, ""},
+	}
+	for _, tc := range cases {
+		g := parseGoFlags(tc.flags)
+		if g.cover.on != tc.on || g.cover.mode != tc.mode || !slices.Equal(g.cover.patterns, tc.patterns) || g.cover.profile != tc.profile || g.fresh != tc.on || !g.cacheable {
+			t.Errorf("%q: %+v fresh %v cacheable %v", tc.flags, g.cover, g.fresh, g.cacheable)
 		}
 	}
 }
