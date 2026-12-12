@@ -44,7 +44,11 @@ func TestVerboseFailureLinesMatchGoTest(t *testing.T) {
 	git(t, dir, "commit", "-q", "-m", "verbose failure fixture")
 	for name := range verboseFailBodies {
 		traceShape := name == "panic" || name == "timeout"
-		for _, flags := range [][]string{{"-v", "-timeout=1s"}, {"-timeout=1s"}, {"-json"}, {"-json", "-v"}} {
+		limit := []string{}
+		if name == "timeout" {
+			limit = []string{"-timeout=1s"}
+		}
+		for _, flags := range [][]string{append([]string{"-v"}, limit...), limit, {"-json"}, {"-json", "-v"}} {
 			if traceShape && slices.Contains(flags, "-json") {
 				continue
 			}
