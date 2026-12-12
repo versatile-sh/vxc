@@ -293,3 +293,44 @@ func sortedLines(s string) string {
 	slices.Sort(lines)
 	return strings.Join(lines, "\n")
 }
+
+func TestEditingAFuzzCorpusFileInvalidatesACachedRun(t *testing.T) {
+	dir := coverRepo(t, benchModule)
+	corpus := filepath.Join(dir, "a/testdata/fuzz/FuzzAdd")
+	if err := os.MkdirAll(corpus, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	seed := filepath.Join(corpus, "seed")
+	if err := os.WriteFile(seed, []byte("go test fuzz v1\nint(1)\nint(2)\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cache := t.TempDir()
+	args := []string{"-all", "-build", "native", "-cache", cache, "./a", "--"}
+	if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(out, "(cached)") {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	if code, out, _ := run(t, dir, args...); code != 0 || !strings.Contains(out, "(cached)") {
+		t.Fatalf("second run must be cached: code %d out %q", code, out)
+	}
+	if err := os.WriteFile(seed, []byte("go test fuzz v1\nint(3)\nint(4)\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(out, "(cached)") {
+		t.Fatalf("edited corpus must rerun: code %d out %q err %q", code, out, errOut)
+	}
+}
+
+func TestAFailedVetIsNeverCachedAndFailsAgain(t *testing.T) {
+	dir := coverRepo(t, vetFinding)
+	cache := t.TempDir()
+	for i := 0; i < 3; i++ {
+		code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", cache, "./a", "--", "-count=1")
+		if code != 1 || strings.Contains(out+errOut, "(cached)") || !strings.Contains(out+errOut, "a.go:5") {
+			t.Fatalf("run %d: code %d out %q err %q", i, code, out, errOut)
+		}
+	}
+	code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", cache, "./a", "--")
+	if code != 1 || strings.Contains(out+errOut, "(cached)") {
+		t.Fatalf("without -count=1: code %d out %q err %q", code, out, errOut)
+	}
+}
