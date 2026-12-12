@@ -103,8 +103,11 @@ func raceOnly(s string) string {
 
 func raceRepo(t *testing.T) string {
 	t.Helper()
-	if os.Getenv("CGO_ENABLED") == "0" {
-		t.Skip("cgo is disabled")
+	if out, err := exec.CommandContext(t.Context(), "go", "env", "CGO_ENABLED").Output(); err != nil || string(out) != "1\n" {
+		if os.Getenv("VXC_SKIP_CGO") != "" {
+			t.Skip("cgo is disabled")
+		}
+		t.Fatalf("cgo is disabled, set VXC_SKIP_CGO to skip: %v", err)
 	}
 	dir := repo(t)
 	write(t, dir, map[string]string{
