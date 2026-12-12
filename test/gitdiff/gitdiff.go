@@ -165,7 +165,12 @@ func privateIndex(ctx context.Context, root string) ([]string, func()) {
 	if err != nil {
 		return nil, none
 	}
-	b, err := os.ReadFile(strings.TrimSpace(path))
+	src := strings.TrimSpace(path)
+	info, err := os.Stat(src)
+	if err != nil {
+		return nil, none
+	}
+	b, err := os.ReadFile(src)
 	if err != nil {
 		return nil, none
 	}
@@ -174,7 +179,7 @@ func privateIndex(ctx context.Context, root string) ([]string, func()) {
 		return nil, none
 	}
 	_, err = f.Write(b)
-	if cerr := f.Close(); err != nil || cerr != nil {
+	if cerr := f.Close(); err != nil || cerr != nil || os.Chtimes(f.Name(), info.ModTime(), info.ModTime()) != nil {
 		os.Remove(f.Name())
 		return nil, none
 	}
