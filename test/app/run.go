@@ -465,8 +465,8 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					fmt.Fprintln(stderr, "vxtest: warning: go test -c:", batchErr)
 				}
 				if len(unbuilt) > 0 {
-					for _, p := range unbuilt {
-						done(p, goTestOutcome(ctx, dir, o, p.ImportPath, rf.json, stderr))
+					for i, r := range goTestOutcomes(ctx, dir, o, unbuilt, rf.json, stderr) {
+						done(unbuilt[i], r)
 					}
 				}
 			})
@@ -507,17 +507,47 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	return failed.Load(), nil
 }
 
-func goTestOutcome(ctx context.Context, dir string, o options, pkg string, asJSON bool, stderr io.Writer) outcome {
+func goTestOutcomes(ctx context.Context, dir string, o options, pkgs []*load.Package, asJSON bool, stderr io.Writer) []outcome {
 	var buf bytes.Buffer
-	code := goTest(ctx, dir, o, []string{pkg}, &buf, stderr)
+	code := goTest(ctx, dir, o, importPaths(pkgs), &buf, stderr)
+	out := make([]outcome, len(pkgs))
 	if asJSON {
-		return outcome{output: buf.Bytes(), summary: "FAIL\t" + pkg, failed: code != 0}
+		out[0] = outcome{output: buf.Bytes(), summary: "FAIL\t" + pkgs[0].ImportPath, failed: code != 0}
+		return out
 	}
 	text := buf.String()
 	if code != 0 {
 		text = strings.TrimSuffix(text, "FAIL\n")
 	}
-	return outcome{summary: strings.TrimSuffix(text, "\n"), failed: code != 0}
+	var chunk strings.Builder
+	next := 0
+	for line := range strings.Lines(text) {
+		chunk.WriteString(line)
+		if next >= len(pkgs) || !resultFor(line, pkgs[next].ImportPath) {
+			continue
+		}
+		out[next] = outcome{summary: strings.TrimSuffix(chunk.String(), "\n"), failed: strings.HasPrefix(line, "FAIL")}
+		chunk.Reset()
+		next++
+	}
+	if rest := chunk.String(); rest != "" {
+		last := max(next-1, 0)
+		out[last].summary = strings.TrimSuffix(strings.TrimPrefix(out[last].summary+"\n"+rest, "\n"), "\n")
+		out[last].failed = out[last].failed || code != 0
+	}
+	if code != 0 && !slices.ContainsFunc(out, func(r outcome) bool { return r.failed }) {
+		out[len(out)-1].failed = true
+	}
+	return out
+}
+
+func resultFor(line, pkg string) bool {
+	for _, lead := range []string{"ok  \t", "FAIL\t", "?   \t"} {
+		if rest, ok := strings.CutPrefix(line, lead); ok {
+			return rest == pkg || strings.HasPrefix(rest, pkg+"\t") || strings.HasPrefix(rest, pkg+" ")
+		}
+	}
+	return false
 }
 
 func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
