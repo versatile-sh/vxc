@@ -324,7 +324,7 @@ jobs:
           GOWORK: ${{ github.workspace }}/bench/go.work
       - name: vxtest remote cache and shards end to end
         shell: bash
-        run: go test -count=1 -run 'TestRemote|TestReadOnlyRemote|TestShard|TestEveryShard' ./test/app
+        run: go test -count=1 -run 'TestRemote|TestReadOnlyRemote|TestShard|TestEveryShard|TestS3' ./test/app
 
   lint-bench:
     needs: plan
