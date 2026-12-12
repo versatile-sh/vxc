@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -107,7 +108,13 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 	}
 	bareFailed := make(chan bool, 1)
-	go func() { bareFailed <- runBare(ctx, dir, o, rf, pkgs, bare, pr, stderr) }()
+	bareStart := make(chan struct{})
+	buildsDone := sync.OnceFunc(func() { close(bareStart) })
+	defer buildsDone()
+	go func() {
+		<-bareStart
+		bareFailed <- runBare(ctx, dir, o, rf, pkgs, bare, pr, stderr)
+	}()
 	for i, p := range pkgs {
 		r := hits[i]
 		switch {
@@ -125,10 +132,13 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		pr.done(i, r)
 	}
 	failed := false
+	if len(missed) == 0 {
+		buildsDone()
+	}
 	if len(missed) > 0 {
 		rf.conv = pickConverter(ctx, o.cacheRoot(), ld.env)
 		done := func(p *load.Package, r outcome) { pr.done(at[p], r) }
-		buildFailed, err := runMissed(ctx, dir, o, ld, store, o.costBook(), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, stripped(ld.env["GOFLAGS"]), done, pr, stderr)
+		buildFailed, err := runMissed(ctx, dir, o, ld, store, o.costBook(), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, stripped(ld.env["GOFLAGS"]), done, buildsDone, pr, stderr)
 		if err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
 			<-bareFailed
@@ -377,7 +387,8 @@ func cachedEvents(output []byte, pkg string) []byte {
 	return slices.Concat(output[:from], []byte("(cached)"), output[from+n:])
 }
 
-func runMissed(ctx context.Context, dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), out io.Writer, stderr io.Writer) (bool, error) {
+func runMissed(ctx context.Context, dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), buildsDone func(), out io.Writer, stderr io.Writer) (bool, error) {
+	defer buildsDone()
 	kept := o.binaries()
 	anchored := sync.OnceValue(func() anchors {
 		return newAnchors(reachable(testMains(ld.res.Packages, missed)), openAnchorStore(ld.cacheDir, buildID()))
@@ -402,8 +413,9 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		at[p] = i
 		link = append(link, p)
 	}
+	reach := closureSizes(link)
 	slices.SortStableFunc(link, func(a, b *load.Package) int {
-		return book.Compare(a.ImportPath, b.ImportPath)
+		return cmp.Or(book.Compare(a.ImportPath, b.ImportPath), reach[b]-reach[a])
 	})
 	var failed atomic.Bool
 	go func() {
@@ -473,6 +485,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 			})
 		}
 		wg.Wait()
+		buildsDone()
 	}()
 	co := &concurrent{}
 	book.Stream(importPaths(missed), ready, rf.workers, o.res.memBudgetKiB(), func(i int) {
