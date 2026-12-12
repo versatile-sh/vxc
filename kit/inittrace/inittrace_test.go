@@ -1,6 +1,11 @@
 package inittrace
 
-import "testing"
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+)
 
 func TestParseSumsEveryInitLine(t *testing.T) {
 	trace := "init internal/bytealg @0.008 ms, 0 ms clock, 0 bytes, 0 allocs\n" +
@@ -13,21 +18,57 @@ func TestParseSumsEveryInitLine(t *testing.T) {
 	}
 }
 
-func TestParseOutsideStdIgnoresTheStandardLibraryWhoseInitVaries(t *testing.T) {
-	trace := "init go/types @1 ms, 0.1 ms clock, 100 bytes, 145 allocs\n" +
-		"init go/types @1 ms, 0.1 ms clock, 100 bytes, 147 allocs\n" +
-		"init internal/bytealg @0.008 ms, 0 ms clock, 0 bytes, 0 allocs\n" +
-		"init github.com/versatile-sh/vxc/kit/load @1.5 ms, 0.25 ms clock, 4096 bytes, 30 allocs\n" +
-		"init golang.org/x/sys/unix @1.6 ms, 0.1 ms clock, 64 bytes, 2 allocs\n" +
-		"init main @1.7 ms, 0.01 ms clock, 32 bytes, 1 allocs\n"
-	got, err := ParseOutsideStd([]byte(trace))
-	if err != nil || got != (Work{Allocs: 33, Bytes: 4192}) {
-		t.Fatalf("ParseOutsideStd = %+v, %v", got, err)
+func buildProgram(t *testing.T, imports, decls string) string {
+	t.Helper()
+	dir := t.TempDir()
+	src := "package main\n\nimport (\n" + imports + ")\n\n" + decls + "\nfunc main() {}\n"
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	for _, std := range []string{"145", "147"} {
-		varying := "init go/types @1 ms, 0.1 ms clock, 100 bytes, " + std + " allocs\n" + trace[len("init go/types @1 ms, 0.1 ms clock, 100 bytes, 145 allocs\ninit go/types @1 ms, 0.1 ms clock, 100 bytes, 147 allocs\n"):]
-		if again, _ := ParseOutsideStd([]byte(varying)); again != got {
-			t.Fatalf("the standard library moved the count: %+v, want %+v", again, got)
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module probe\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	exe := filepath.Join(dir, "probe")
+	cmd := exec.CommandContext(t.Context(), "go", "build", "-o", exe, ".")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	return exe
+}
+
+func TestMeasureSeesARegressionLargerThanTheMargin(t *testing.T) {
+	base := buildProgram(t, "\t_ \"fmt\"\n", "")
+	regexp := buildProgram(t, "\t\"regexp\"\n", "var _ = regexp.MustCompile(`^(a|b)+[0-9]{2,}x?$`)\n")
+	http := buildProgram(t, "\t_ \"net/http\"\n", "")
+	b, err := Measure(t.Context(), base, os.Environ())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, exe := range map[string]string{"a global regexp": regexp, "an import of net/http": http} {
+		w, err := Measure(t.Context(), exe, os.Environ())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Allocs <= b.Allocs+Margin {
+			t.Errorf("%s: %d allocations against %d for the base: a budget of base plus %d would not fail", name, w.Allocs, b.Allocs, Margin)
+		}
+	}
+}
+
+func TestMeasureIsStableAcrossRepeatedCalls(t *testing.T) {
+	exe := buildProgram(t, "\t_ \"go/types\"\n", "")
+	first, err := Measure(t.Context(), exe, os.Environ())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		w, err := Measure(t.Context(), exe, os.Environ())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Allocs > first.Allocs+1 || w.Allocs < first.Allocs-1 {
+			t.Fatalf("Measure moved from %d to %d allocations between calls", first.Allocs, w.Allocs)
 		}
 	}
 }

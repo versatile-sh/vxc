@@ -7,7 +7,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/inittrace"
 )
 
-const initAllocsBudget = 900
+const initAllocsBudget = 1644 + inittrace.Margin
 
 func TestMain(m *testing.M) {
 	if os.Getenv(inittrace.ProbeEnv) == "1" {
@@ -17,11 +17,11 @@ func TestMain(m *testing.M) {
 }
 
 func TestStartupInitWorkStaysInBudget(t *testing.T) {
-	w, err := inittrace.MeasureOutsideStd(t.Context(), os.Args[0], os.Environ())
+	w, err := inittrace.Measure(t.Context(), os.Args[0], os.Environ())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if w.Allocs > initAllocsBudget {
-		t.Errorf("package init outside the standard library made %d allocations (%d bytes), budget %d", w.Allocs, w.Bytes, initAllocsBudget)
+		t.Errorf("package init made %d allocations (%d bytes), budget %d", w.Allocs, w.Bytes, initAllocsBudget)
 	}
 }

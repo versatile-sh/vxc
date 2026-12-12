@@ -4,8 +4,8 @@ section: Changed
 
 ## en
 
-- The start-up budget test of `vxtest` now counts only the package init work outside the standard library, whose allocations vary between runs, and its budget is 900 (measured 877, stable over six runs).
+- The start-up budget test of `vxtest` keeps counting every package init, standard library included, and now takes the smallest of five runs, so the allocations that vary between runs no longer move it; the budget is the smallest count of main plus 6.
 
 ## pt-br
 
-- O teste de orçamento de partida do `vxtest` agora conta só o trabalho de init dos pacotes fora da biblioteca padrão, cuja contagem de alocações varia entre execuções, e o orçamento é 900 (medido 877, estável em seis execuções).
+- O teste de orçamento de partida do `vxtest` continua contando o init de todo pacote, biblioteca padrão incluída, e agora usa o menor de cinco runs, então as alocações que variam entre execuções não o movem; o orçamento é a menor contagem do main mais 6.
