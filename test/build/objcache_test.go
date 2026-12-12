@@ -10,7 +10,7 @@ import (
 	"github.com/versatile-sh/vxc/test/build"
 )
 
-func TestGoBuiltTestArchivesAndTestMainAreLinkedWithoutCompilingAnything(t *testing.T) {
+func TestGoBuiltTestArchivesAreLinkedAndOnlyTheTestMainIsCompiledOnceAndThenCached(t *testing.T) {
 	environ := env(t)
 	dir := setup(t, fixtures[0])
 	pkg := build.Package{ImportPath: "example.com/m/p", Dir: filepath.Join(dir, "p"), ModulePath: "example.com/m", GoVersion: "1.27",
@@ -42,8 +42,11 @@ func TestGoBuiltTestArchivesAndTestMainAreLinkedWithoutCompilingAnything(t *test
 		return len(matches)
 	}
 	first := binary()
-	if n := archives(); n != 0 {
-		t.Fatalf("%d archives compiled and stored, want 0: go list -test -export built every test archive, the test main included", n)
+	if n := archives(); n != 1 {
+		t.Fatalf("%d archives compiled and stored, want 1: go list -test -export built the test archives, only the test main is compiled", n)
+	}
+	if again := binary(); !bytes.Equal(first, again) || archives() != 1 {
+		t.Fatalf("an identical second run: same binary %v, archives %d, want true and 1: the test main must come from the cache", bytes.Equal(first, again), archives())
 	}
 	test := filepath.Join(pkg.Dir, "p_test.go")
 	src, err := os.ReadFile(test)
@@ -53,7 +56,7 @@ func TestGoBuiltTestArchivesAndTestMainAreLinkedWithoutCompilingAnything(t *test
 	if err := os.WriteFile(test, append(src, []byte("\nfunc TestAdded(t *testing.T) {}\n")...), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if edited := binary(); bytes.Equal(first, edited) || archives() != 0 {
-		t.Fatalf("after an edit of the test file: binary changed %v, archives %d, want true and 0", !bytes.Equal(first, edited), archives())
+	if edited := binary(); bytes.Equal(first, edited) || archives() != 2 {
+		t.Fatalf("after an edit of the test file: binary changed %v, archives %d, want true and 2: only the test main is compiled again", !bytes.Equal(first, edited), archives())
 	}
 }

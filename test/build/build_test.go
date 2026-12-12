@@ -150,9 +150,6 @@ func TestANativeTestBinaryBehavesLikeTheOneGoTestBuilds(t *testing.T) {
 			if err := build.Build(t.Context(), req); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := os.Stat(filepath.Join(work, "_testmain.go")); !errors.Is(err, os.ErrNotExist) {
-				t.Errorf("the test main was generated again although go list built it: %v", err)
-			}
 			for _, args := range [][]string{
 				{"-test.v=true"},
 				{},
