@@ -246,3 +246,22 @@ func TestUnchangedLinkInputsReuseTheBinaryAcrossFlagsAndInputs(t *testing.T) {
 		}
 	}
 }
+
+func TestAFallbackToEveryPackageStillUsesTheResultCache(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, reader)
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	cache := t.TempDir()
+	args := []string{"-cache", cache}
+	code, out, errOut := run(t, dir, args...)
+	if code != 0 || !strings.Contains(errOut, "no merge base with origin/main") || strings.Contains(out, "(cached)") {
+		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
+	}
+	code, out, errOut = run(t, dir, args...)
+	if code != 0 || strings.Count(out, "(cached)") != 2 {
+		t.Fatalf("a fallback run must go through the result cache, as -all does, not plain go test: code %d out %q err %q", code, out, errOut)
+	}
+}
