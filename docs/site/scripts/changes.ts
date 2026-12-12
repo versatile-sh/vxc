@@ -200,6 +200,23 @@ export function violations(base: Snapshot, head: Snapshot): string[] {
   return out;
 }
 
+export const CONTRACT = /^(test\/app\/testdata\/flags\.golden|docs\/vxtest\.[\w.-]+\.schema\.json)$/;
+
+/** The vxtest contract files a diff touched without adding a changes/ fragment; `diff` lines are `<status>\t<path>`. */
+export function contractViolations(diff: string[]): string[] {
+  const rows = diff.map((l) => l.split("\t"));
+  const touched = rows.filter(([, f]) => f && CONTRACT.test(f)).map(([, f]) => f!);
+  const added = rows.some(([st, f]) => st === "A" && /^changes\/(?!README\.md$)[^/]+\.md$/.test(f ?? ""));
+  if (!touched.length || added) return [];
+  return [`${touched.join(", ")}: a flag snapshot or a schema file changed; ${FIX}`];
+}
+
+function changedFiles(base: string): string[] {
+  const r = spawnSync("git", ["diff", "--name-status", `${base}...HEAD`], { cwd: repo, encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`git diff ${base}...HEAD: ${r.stderr.trim()}`);
+  return r.stdout.split("\n").filter(Boolean);
+}
+
 function gitShow(rev: string, path: string): string {
   const r = spawnSync("git", ["show", `${rev}:${path}`], { cwd: repo, encoding: "utf8" });
   if (r.status !== 0) throw new Error(`git show ${rev}:${path}: ${r.stderr.trim()}`);
@@ -228,7 +245,7 @@ if (import.meta.main) {
     readFragments();
     const base = args[0] ?? mergeBase();
     const baseSnapshot: Snapshot = { changelog: gitShow(base, "CHANGELOG.md"), en: gitShow(base, "docs/site/content/docs/guide/releases.mdx"), pt: gitShow(base, "docs/site/content/docs/guide/releases.pt-br.mdx") };
-    const found = violations(baseSnapshot, currentSnapshot());
+    const found = [...violations(baseSnapshot, currentSnapshot()), ...contractViolations(changedFiles(base))];
     if (found.length) fail(found.join("\n"));
   } else if (command === "release" && args.length === 2) {
     const changelogPath = join(repo, "CHANGELOG.md");

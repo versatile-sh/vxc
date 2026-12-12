@@ -187,7 +187,13 @@ func loadRun(path string) (Run, error) {
 	if err != nil {
 		return run, err
 	}
-	return run, json.Unmarshal(raw, &run)
+	if err := json.Unmarshal(raw, &run); err != nil {
+		return run, err
+	}
+	if run.Schema == "" {
+		run.Schema = RunSchema
+	}
+	return run, nil
 }
 
 // LastCmd runs vxtest last in dir: it reprints the failures of the last run from what that run stored, and runs nothing.
