@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"cmp"
 	"crypto/sha256"
-	"debug/elf"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -157,20 +156,6 @@ func ContentKey(binary string, args []string) (cache.Key, error) {
 		}
 	}
 	return sum(append([]string{"vxtest-content-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
-}
-
-func buildIDRanges(f *os.File) [][2]int64 {
-	ef, err := elf.NewFile(f)
-	if err != nil {
-		return nil
-	}
-	var out [][2]int64
-	for _, name := range []string{".note.go.buildid", ".note.gnu.build-id"} {
-		if s := ef.Section(name); s != nil && s.Type != elf.SHT_NOBITS {
-			out = append(out, [2]int64{int64(s.Offset), int64(s.Size)})
-		}
-	}
-	return out
 }
 
 // ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory;
