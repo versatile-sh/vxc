@@ -544,12 +544,13 @@ func (s *shortener) expr(e ast.Expr, force, chain bool) {
 	if e == nil {
 		return
 	}
+	inherited := force
 	force = force || s.has(e)
 	switch x := e.(type) {
 	case *ast.BinaryExpr:
 		if (x.Op == token.LAND || x.Op == token.LOR) && force {
 			if s.lineStartsAt(s.tf.Offset(x.Y.Pos())) {
-				s.expr(x.X, force, chain)
+				s.expr(x.X, inherited, chain)
 			} else {
 				s.before(x.Y)
 			}
@@ -564,9 +565,6 @@ func (s *shortener) expr(e ast.Expr, force, chain bool) {
 		args := force || s.hasRecursive(x)
 		if _, ok := x.Fun.(*ast.SelectorExpr); ok && args && s.cfg.ChainSplitDots && (chain || chainLength(x) > 1) {
 			s.after(x, false)
-			if n := len(x.Args); n > 0 && s.tf.Line(x.Args[0].Pos()) > s.tf.Line(x.Lparen) {
-				s.after(x.Args[n-1], true)
-			}
 			s.exprs(x.Args, false, true)
 			s.expr(x.Fun, force, true)
 			return

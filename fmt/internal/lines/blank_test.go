@@ -32,3 +32,20 @@ func TestLastArgumentBreakAndIdempotentBreaks(t *testing.T) {
 		}
 	}
 }
+
+func TestGolinesKeepsWhatItLeavesAlone(t *testing.T) {
+	const raw = "`INSERT INTO inventory_items(id,kind,owner_id,enabled,created_at) VALUES(?,?,?,?,?) ON CONFLICT (id) DO NOTHING`"
+	for _, c := range []struct{ name, src string }{
+		{"an && chain led by a long first line in a call argument is not split further", "package repro\n\nfunc check(ok func(bool, string), a, b, c, d, e bool) {\n\tok(\n\t\ta && b && c && d && e && a && b && c && d && e && a && b && c && d && e && a && b && c && d && e && a && b && c && d &&\n\t\t\te,\n\t\t\"message\",\n\t)\n}\n"},
+		{"a method chain call led by a raw string keeps the closing parenthesis on the last argument line", "package repro\n\nfunc (s *Store) Insert(ctx context.Context, item pkg.Item) (bool, error) {\n\tresult := s.db.WithContext(ctx).Exec(\n\t\t" + raw + ",\n\t\titem.ID, item.Kind, item.OwnerID, item.Enabled, item.CreatedAt)\n\tif result.Error != nil {\n\t}\n}\n"},
+		{"the same call after a parenthesised var block", "package repro\n\nimport (\n\t\"context\"\n)\n\nvar (\n\t_ pkg.Interface = (*Store)(nil)\n)\n\nfunc (s *Store) Insert(ctx context.Context, item pkg.Item) (bool, error) {\n\tresult := s.db.WithContext(ctx).Exec(\n\t\t" + raw + ",\n\t\titem.ID, item.Kind, item.OwnerID, item.Enabled, item.CreatedAt)\n\tif result.Error != nil {\n\t}\n}\n"},
+	} {
+		got, err := lines.Process([]byte(c.src), lines.Config{MaxLen: 120, TabLen: 4, ChainSplitDots: true, ReformatTags: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != c.src {
+			t.Errorf("%s:\ngot:\n%s\nwant:\n%s", c.name, got, c.src)
+		}
+	}
+}
