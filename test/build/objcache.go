@@ -63,6 +63,7 @@ func (o *Objects) key(ctx context.Context, c compiler, pkg string, cfg importcfg
 	}
 	h := sha256.New()
 	fmt.Fprintf(h, "vxtest compile 1\x00%s\x00%s\x00%s\x00", id, pkg, strings.Join(args, "\x00"))
+	fmt.Fprintf(h, "tags %s\x00", strings.Join(c.tags, ","))
 	for _, e := range c.env {
 		if name, _, _ := strings.Cut(e, "="); slices.Contains(compileEnv, name) {
 			fmt.Fprintf(h, "env %s\x00", e)
