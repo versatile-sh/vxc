@@ -285,6 +285,44 @@ jobs:
           cache-key: build-all
       - run: mise run build:all
 
+  vxtest-os:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    name: vxtest conformance (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.3
+          cache-dependency-path: |
+            go.work.sum
+            **/go.sum
+      - shell: bash
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@localhost
+          git config --global init.defaultBranch main
+      - name: vxtest and its conformance runner build for this OS
+        shell: bash
+        run: go build ./test/cmd/vxtest ./bench/cmd/vxtestconform
+        env:
+          GOWORK: ${{ github.workspace }}/bench/go.work
+      - name: vxtest against go test, the scenarios of bench/conformance
+        shell: bash
+        run: go run ./bench/cmd/vxtestconform -root . -min 1 ${{ runner.os == 'Windows' && '-exclude-tags posix' || '' }}
+        env:
+          GOWORK: ${{ github.workspace }}/bench/go.work
+
   lint-bench:
     needs: plan
     if: needs.plan.outputs.go == 'true'

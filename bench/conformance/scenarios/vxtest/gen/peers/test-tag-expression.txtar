@@ -80,7 +80,7 @@ func TestS(t *testing.T) {
 	}
 }
 -- .change/d/extra_test.go --
-//go:build linux && !windows
+//go:build (linux || darwin || windows) && !plan9
 
 package d
 

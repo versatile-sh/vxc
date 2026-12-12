@@ -79,7 +79,7 @@ func TestS(t *testing.T) {
 		t.Fatal(S())
 	}
 }
--- .change/d/extra_windows_test.go --
+-- .change/d/extra_plan9_test.go --
 package d
 
 import "testing"

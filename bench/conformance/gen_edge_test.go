@@ -34,7 +34,12 @@ func edgeKinds() []edgeKind {
 	return []edgeKind{
 		{name: "unreadable-dir", keepBase: true, summary: "a directory without read permission next to a good file",
 			layout: func(t edgeTool) []string { return []string{t.file("a"), t.ok, "locked/" + t.file("x"), t.bad} },
-			set:    func(g *gen) { g.unreadable = "locked" }},
+			set: func(g *gen) {
+				g.unreadable = "locked"
+				if g.tool == "vxtest" {
+					g.tags += " posix"
+				}
+			}},
 		{name: "unreadable-file", keepBase: true, summary: "a file without read permission next to a good file",
 			layout: func(t edgeTool) []string { return []string{t.file("a"), t.ok, t.file("b"), t.bad} },
 			set:    func(g *gen) { g.unreadableFile = "b" }},
