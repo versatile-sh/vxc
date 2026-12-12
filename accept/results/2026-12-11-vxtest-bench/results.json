@@ -1,0 +1,3268 @@
+{
+ "run_url": "https://github.com/versatile-labs/acceptance/actions/runs/48872646958",
+ "planned_repos": [
+  "TheAlgorithms/Go",
+  "beego/beego",
+  "caddyserver/caddy",
+  "charmbracelet/bubbletea",
+  "cli/cli",
+  "derailed/k9s",
+  "evanw/esbuild",
+  "fatedier/frp",
+  "gin-gonic/gin",
+  "gitleaks/gitleaks",
+  "go-playground/validator",
+  "gofiber/fiber",
+  "gohugoio/hugo",
+  "helm/helm",
+  "jesseduffield/lazygit",
+  "junegunn/fzf",
+  "labstack/echo",
+  "nektos/act",
+  "restic/restic",
+  "robertkrimen/otto",
+  "spf13/cobra",
+  "spf13/viper",
+  "syncthing/syncthing",
+  "wagoodman/dive",
+  "zeromicro/go-zero"
+ ],
+ "reps": 3,
+ "summary": {
+  "full-cold": {
+   "repos": 25,
+   "wins": 1,
+   "ties": 12,
+   "losses": 12,
+   "median_ratio": 1.0410410410410411,
+   "median_cpu_ratio": 1.0795302462526768,
+   "median_mem_ratio": 1.1023155157789597,
+   "parity_failures": 4
+  },
+  "pr-cold": {
+   "repos": 25,
+   "wins": 4,
+   "ties": 11,
+   "losses": 10,
+   "median_ratio": 1.0108974358974359,
+   "median_cpu_ratio": 1.0106177606177607,
+   "median_mem_ratio": 1.051601256738694,
+   "parity_failures": 3
+  },
+  "pr-warm": {
+   "repos": 25,
+   "wins": 7,
+   "ties": 8,
+   "losses": 10,
+   "median_ratio": 1.0182094081942337,
+   "median_cpu_ratio": 1.0237388724035608,
+   "median_mem_ratio": 1.0505956378439254,
+   "parity_failures": 4
+  },
+  "rerun": {
+   "repos": 25,
+   "wins": 18,
+   "ties": 0,
+   "losses": 7,
+   "median_ratio": 0.35714285714285715,
+   "median_cpu_ratio": 0.14,
+   "median_mem_ratio": 0.366288252191518,
+   "parity_failures": 1
+  }
+ },
+ "rows": [
+  {
+   "repo": "TheAlgorithms/Go",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 53.79,
+   "vx_wall": 73.73,
+   "ratio": 1.3707008737683586,
+   "go_cpu": 103.32,
+   "vx_cpu": 164.57999999999998,
+   "go_mem_mb": 562.8671875,
+   "vx_mem_mb": 847.16015625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "TheAlgorithms/Go",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 56.7,
+   "vx_wall": 6.86,
+   "ratio": 0.12098765432098765,
+   "go_cpu": 116.74000000000001,
+   "vx_cpu": 22.43,
+   "go_mem_mb": 532.94921875,
+   "vx_mem_mb": 523.52734375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "TheAlgorithms/Go",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.82,
+   "vx_wall": 0.76,
+   "ratio": 0.926829268292683,
+   "go_cpu": 1.46,
+   "vx_cpu": 1.03,
+   "go_mem_mb": 262.55078125,
+   "vx_mem_mb": 234.2421875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: FAIL github.com/TheAlgorithms/Go/cipher/diffiehellman: failed in its last run and is outside the selection"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 2,
+     "diffs": [
+      "failing packages among the selected differ: only go [], only vxtest ['github.com/TheAlgorithms/Go/cipher/transposition']",
+      "github.com/TheAlgorithms/Go/cipher/transposition: package pass (go) vs fail (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "TheAlgorithms/Go",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.73,
+   "vx_wall": 0.19,
+   "ratio": 0.2602739726027397,
+   "go_cpu": 0.65,
+   "vx_cpu": 0.09,
+   "go_mem_mb": 198.515625,
+   "vx_mem_mb": 58.9140625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "beego/beego",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 131.15,
+   "vx_wall": 128.22,
+   "ratio": 0.9776591688905832,
+   "go_cpu": 204.76999999999998,
+   "vx_cpu": 321.71999999999997,
+   "go_mem_mb": 2557.85546875,
+   "vx_mem_mb": 3119.58984375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "beego/beego",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 119.52,
+   "vx_wall": 20.54,
+   "ratio": 0.1718540829986613,
+   "go_cpu": 198.23,
+   "vx_cpu": 73.25,
+   "go_mem_mb": 2562.375,
+   "vx_mem_mb": 968.6484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "beego/beego",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 18.83,
+   "vx_wall": 3.84,
+   "ratio": 0.20392989909718534,
+   "go_cpu": 12.200000000000001,
+   "vx_cpu": 10.35,
+   "go_mem_mb": 687.05859375,
+   "vx_mem_mb": 698.625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: FAIL github.com/beego/beego/v2/core/config/json: failed in its last run and is outside the selection\nvxtest: FAIL github.com/beego/beego/v2/core/config/xml: failed in its last run and is outside the selection\nvxtest: FAIL github.com/beego/beego/v2/core/config/yaml: failed in its last run and is outside the selection\nvxtest: FAIL github.com/beego/beego/v2/server/web/session/redis: failed in its last run and is outside the selection"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 3,
+     "diffs": [
+      "failing packages among the selected differ: only go [], only vxtest ['github.com/beego/beego/v2/core/logs']",
+      "github.com/beego/beego/v2/core/logs: package pass (go) vs fail (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "beego/beego",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 11.81,
+   "vx_wall": 18.23,
+   "ratio": 1.5436071126164268,
+   "go_cpu": 4.470000000000001,
+   "vx_cpu": 1.49,
+   "go_mem_mb": 622.38671875,
+   "vx_mem_mb": 541.16015625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "caddyserver/caddy",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 98.01,
+   "vx_wall": 143.55,
+   "ratio": 1.4646464646464648,
+   "go_cpu": 360.71,
+   "vx_cpu": 535.77,
+   "go_mem_mb": 4367.56640625,
+   "vx_mem_mb": 4936.7890625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "caddyserver/caddy",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 95.97,
+   "vx_wall": 94.43,
+   "ratio": 0.9839533187454413,
+   "go_cpu": 353.15,
+   "vx_cpu": 356.43,
+   "go_mem_mb": 4375.79296875,
+   "vx_mem_mb": 5124.8515625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/modules/caddyhttp/fileserver/testdata/notphp.php.txt/index.php: not a directory\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/modules/caddyhttp/fileserver/testdata/notphp.php.txt/index.php: not a directory"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "caddyserver/caddy",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 35.36,
+   "vx_wall": 34.13,
+   "ratio": 0.965214932126697,
+   "go_cpu": 119.27,
+   "vx_cpu": 127.34,
+   "go_mem_mb": 3250.5234375,
+   "vx_mem_mb": 2854.8984375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/modules/caddyhttp/fileserver/testdata/notphp.php.txt/index.php: not a directory\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/modules/caddyhttp/fileserver/testdata/notphp.php.txt/index.php: not a directory"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "caddyserver/caddy",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1.4,
+   "vx_wall": 0.57,
+   "ratio": 0.40714285714285714,
+   "go_cpu": 1.8399999999999999,
+   "vx_cpu": 0.5,
+   "go_mem_mb": 303.5546875,
+   "vx_mem_mb": 147.75,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/caddyconfig/caddyfile/testdata/import_test1.txt/child.txt: not a directory\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/modules/caddyhttp/fileserver/testdata/notphp.php.txt/index.php: not a directory"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "charmbracelet/bubbletea",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 15.58,
+   "vx_wall": 15.88,
+   "ratio": 1.0192554557124518,
+   "go_cpu": 46.5,
+   "vx_cpu": 46.59,
+   "go_mem_mb": 508.9765625,
+   "vx_mem_mb": 557.01171875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "charmbracelet/bubbletea",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 15.6,
+   "vx_wall": 15.77,
+   "ratio": 1.0108974358974359,
+   "go_cpu": 46.6,
+   "vx_cpu": 46.96,
+   "go_mem_mb": 493.69921875,
+   "vx_mem_mb": 531.53125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "charmbracelet/bubbletea",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 4.63,
+   "vx_wall": 4.8,
+   "ratio": 1.036717062634989,
+   "go_cpu": 5.5,
+   "vx_cpu": 5.6,
+   "go_mem_mb": 238.453125,
+   "vx_mem_mb": 259.234375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "charmbracelet/bubbletea",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.4,
+   "vx_wall": 0.18,
+   "ratio": 0.44999999999999996,
+   "go_cpu": 0.5,
+   "vx_cpu": 0.07,
+   "go_mem_mb": 101.296875,
+   "vx_mem_mb": 44.34375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "cli/cli",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 123.27,
+   "vx_wall": 176.16,
+   "ratio": 1.4290581650036505,
+   "go_cpu": 455.96,
+   "vx_cpu": 685.15,
+   "go_mem_mb": 2440.5234375,
+   "vx_mem_mb": 5846.05078125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "cli/cli",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 122.53,
+   "vx_wall": 174.96,
+   "ratio": 1.4278952093364892,
+   "go_cpu": 453.98,
+   "vx_cpu": 680.35,
+   "go_mem_mb": 2447.4921875,
+   "vx_mem_mb": 5732.37890625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "cli/cli",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 7.33,
+   "vx_wall": 6.61,
+   "ratio": 0.9017735334242838,
+   "go_cpu": 19.4,
+   "vx_cpu": 18.02,
+   "go_mem_mb": 1271.5859375,
+   "vx_mem_mb": 1438.95703125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "cli/cli",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 3.76,
+   "vx_wall": 0.53,
+   "ratio": 0.14095744680851066,
+   "go_cpu": 6,
+   "vx_cpu": 0.43,
+   "go_mem_mb": 1126.37890625,
+   "vx_mem_mb": 152.015625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "derailed/k9s",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 197.75,
+   "vx_wall": 227.78,
+   "ratio": 1.151858407079646,
+   "go_cpu": 740.0799999999999,
+   "vx_cpu": 870.4100000000001,
+   "go_mem_mb": 8238.25,
+   "vx_mem_mb": 9703.1640625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "derailed/k9s",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 190.66,
+   "vx_wall": 224.82,
+   "ratio": 1.179167103744886,
+   "go_cpu": 729.23,
+   "vx_cpu": 871.9799999999999,
+   "go_mem_mb": 8321.84765625,
+   "vx_mem_mb": 9853.03125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "derailed/k9s",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 12.95,
+   "vx_wall": 30.31,
+   "ratio": 2.3405405405405406,
+   "go_cpu": 31.779999999999998,
+   "vx_cpu": 87.22,
+   "go_mem_mb": 4809.8984375,
+   "vx_mem_mb": 6224.15625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "derailed/k9s",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 5.2,
+   "vx_wall": 27.8,
+   "ratio": 5.346153846153846,
+   "go_cpu": 5.109999999999999,
+   "vx_cpu": 78.33,
+   "go_mem_mb": 1611.52734375,
+   "vx_mem_mb": 6491.34765625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "evanw/esbuild",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 23.55,
+   "vx_wall": 23.43,
+   "ratio": 0.9949044585987261,
+   "go_cpu": 83.76,
+   "vx_cpu": 83.46000000000001,
+   "go_mem_mb": 893.60546875,
+   "vx_mem_mb": 924.1484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "evanw/esbuild",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 22.82,
+   "vx_wall": 23.0,
+   "ratio": 1.0078878177037687,
+   "go_cpu": 82.88,
+   "vx_cpu": 83.76,
+   "go_mem_mb": 912.55078125,
+   "vx_mem_mb": 934.73828125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "evanw/esbuild",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 10.03,
+   "vx_wall": 10.21,
+   "ratio": 1.0179461615154537,
+   "go_cpu": 35.05,
+   "vx_cpu": 35.99,
+   "go_mem_mb": 658.21875,
+   "vx_mem_mb": 751.19140625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "evanw/esbuild",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.72,
+   "vx_wall": 0.21,
+   "ratio": 0.2916666666666667,
+   "go_cpu": 0.8300000000000001,
+   "vx_cpu": 0.12000000000000001,
+   "go_mem_mb": 145.2265625,
+   "vx_mem_mb": 107.6015625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "fatedier/frp",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 57.17,
+   "vx_wall": 94.97,
+   "ratio": 1.661185936680077,
+   "go_cpu": 212.47,
+   "vx_cpu": 369.46,
+   "go_mem_mb": 1309.09375,
+   "vx_mem_mb": 1869.90234375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 3,
+     "diffs": [
+      "failing packages differ: only go ['github.com/fatedier/frp/server'], only vxtest []",
+      "github.com/fatedier/frp/server: package fail (go) vs pass (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "fatedier/frp",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 56.69,
+   "vx_wall": 90.48,
+   "ratio": 1.5960486858352445,
+   "go_cpu": 210.8,
+   "vx_cpu": 352.54999999999995,
+   "go_mem_mb": 1310.0859375,
+   "vx_mem_mb": 1891.46484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "fatedier/frp",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 6.43,
+   "vx_wall": 5.81,
+   "ratio": 0.9035769828926905,
+   "go_cpu": 14.049999999999999,
+   "vx_cpu": 11.4,
+   "go_mem_mb": 720.49609375,
+   "vx_mem_mb": 653.46484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "fatedier/frp",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 2.32,
+   "vx_wall": 0.41,
+   "ratio": 0.17672413793103448,
+   "go_cpu": 4.32,
+   "vx_cpu": 0.26,
+   "go_mem_mb": 598.6015625,
+   "vx_mem_mb": 113.609375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gin-gonic/gin",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 38.92,
+   "vx_wall": 39.31,
+   "ratio": 1.0100205549845838,
+   "go_cpu": 140.96,
+   "vx_cpu": 141.34,
+   "go_mem_mb": 1908.765625,
+   "vx_mem_mb": 1904.5,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gin-gonic/gin",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 38.98,
+   "vx_wall": 37.66,
+   "ratio": 0.9661364802462802,
+   "go_cpu": 140.97,
+   "vx_cpu": 132.57,
+   "go_mem_mb": 1874.25390625,
+   "vx_mem_mb": 1857.8515625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gin-gonic/gin",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 3.13,
+   "vx_wall": 3.25,
+   "ratio": 1.038338658146965,
+   "go_cpu": 6.74,
+   "vx_cpu": 6.9,
+   "go_mem_mb": 626.61328125,
+   "vx_mem_mb": 645.1796875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gin-gonic/gin",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1.88,
+   "vx_wall": 0.16,
+   "ratio": 0.08510638297872342,
+   "go_cpu": 1.78,
+   "vx_cpu": 0.07,
+   "go_mem_mb": 462.08203125,
+   "vx_mem_mb": 45.40625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gitleaks/gitleaks",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 21.97,
+   "vx_wall": 22.03,
+   "ratio": 1.0027309968138371,
+   "go_cpu": 79.12,
+   "vx_cpu": 78.93,
+   "go_mem_mb": 911.07421875,
+   "vx_mem_mb": 964.7890625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gitleaks/gitleaks",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 20.73,
+   "vx_wall": 20.36,
+   "ratio": 0.9821514712976362,
+   "go_cpu": 76.01,
+   "vx_cpu": 73.61,
+   "go_mem_mb": 912.7421875,
+   "vx_mem_mb": 938.98046875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gitleaks/gitleaks",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1.92,
+   "vx_wall": 2.2,
+   "ratio": 1.1458333333333335,
+   "go_cpu": 4.109999999999999,
+   "vx_cpu": 3.9299999999999997,
+   "go_mem_mb": 524.8125,
+   "vx_mem_mb": 551.0390625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gitleaks/gitleaks",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.56,
+   "vx_wall": 0.2,
+   "ratio": 0.35714285714285715,
+   "go_cpu": 0.55,
+   "vx_cpu": 0.07,
+   "go_mem_mb": 154.2265625,
+   "vx_mem_mb": 53.08984375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "go-playground/validator",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 20.73,
+   "vx_wall": 21.78,
+   "ratio": 1.0506512301013025,
+   "go_cpu": 73.37,
+   "vx_cpu": 75.16,
+   "go_mem_mb": 798.96484375,
+   "vx_mem_mb": 832.53515625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "go-playground/validator",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 20.63,
+   "vx_wall": 20.82,
+   "ratio": 1.0092098885118759,
+   "go_cpu": 73.84,
+   "vx_cpu": 73.92999999999999,
+   "go_mem_mb": 791.98046875,
+   "vx_mem_mb": 832.84765625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/testdata/no.go: invalid argument"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "go-playground/validator",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 6.59,
+   "vx_wall": 6.71,
+   "ratio": 1.0182094081942337,
+   "go_cpu": 23.439999999999998,
+   "vx_cpu": 23.799999999999997,
+   "go_mem_mb": 605.07421875,
+   "vx_mem_mb": 642.90625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/testdata/no.go: invalid argument"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "go-playground/validator",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.52,
+   "vx_wall": 0.23,
+   "ratio": 0.4423076923076923,
+   "go_cpu": 0.6699999999999999,
+   "vx_cpu": 0.18,
+   "go_mem_mb": 111.6953125,
+   "vx_mem_mb": 59.62109375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/testdata/no.go: invalid argument"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gofiber/fiber",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 109.62,
+   "vx_wall": 125.94,
+   "ratio": 1.1488779419813901,
+   "go_cpu": 305.06,
+   "vx_cpu": 405.76,
+   "go_mem_mb": 1608.1171875,
+   "vx_mem_mb": 2171.6796875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gofiber/fiber",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 110.71,
+   "vx_wall": 127.85,
+   "ratio": 1.1548188962153374,
+   "go_cpu": 320.2,
+   "vx_cpu": 396.94,
+   "go_mem_mb": 1578.1171875,
+   "vx_mem_mb": 2173.23046875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gofiber/fiber",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 75.16,
+   "vx_wall": 73.76,
+   "ratio": 0.9813730707823312,
+   "go_cpu": 187.81,
+   "vx_cpu": 203.48,
+   "go_mem_mb": 1624.50390625,
+   "vx_mem_mb": 1700.234375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gofiber/fiber",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 37.51,
+   "vx_wall": 0.72,
+   "ratio": 0.019194881364969343,
+   "go_cpu": 7.3500000000000005,
+   "vx_cpu": 0.95,
+   "go_mem_mb": 737.0,
+   "vx_mem_mb": 219.609375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gohugoio/hugo",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1153.21,
+   "vx_wall": 1245.38,
+   "ratio": 1.0799247318354854,
+   "go_cpu": 4522.040000000001,
+   "vx_cpu": 4901.08,
+   "go_mem_mb": 14890.71484375,
+   "vx_mem_mb": 14939.421875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gohugoio/hugo",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1163.68,
+   "vx_wall": 1260.26,
+   "ratio": 1.082995325175306,
+   "go_cpu": 4568.58,
+   "vx_cpu": 4956.320000000001,
+   "go_mem_mb": 15121.6015625,
+   "vx_mem_mb": 15111.3203125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gohugoio/hugo",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1019.33,
+   "vx_wall": 1087.39,
+   "ratio": 1.0667693484936185,
+   "go_cpu": 3994.66,
+   "vx_cpu": 4286.69,
+   "go_mem_mb": 15158.80078125,
+   "vx_mem_mb": 15171.703125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "gohugoio/hugo",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 7.02,
+   "vx_wall": 4.17,
+   "ratio": 0.594017094017094,
+   "go_cpu": 11.1,
+   "vx_cpu": 9.91,
+   "go_mem_mb": 1471.10546875,
+   "vx_mem_mb": 681.703125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "helm/helm",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 201.07,
+   "vx_wall": 265.4,
+   "ratio": 1.3199383299348484,
+   "go_cpu": 686.1,
+   "vx_cpu": 949.3399999999999,
+   "go_mem_mb": 5145.484375,
+   "vx_mem_mb": 6623.046875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 3,
+     "diffs": [
+      "failing packages differ: only go [], only vxtest ['helm.sh/helm/v4/pkg/registry']",
+      "helm.sh/helm/v4/pkg/registry: package pass (go) vs fail (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "helm/helm",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 199.75,
+   "vx_wall": 270.36,
+   "ratio": 1.3534918648310388,
+   "go_cpu": 687,
+   "vx_cpu": 968.23,
+   "go_mem_mb": 5179.16015625,
+   "vx_mem_mb": 6620.46875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/pkg/action/testdata/charts/chart-with-compressed-dependencies-2.1.8.tgz/charts: not a directory\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/pkg/action/testdata/charts/chart-with-compressed-dependencies-2.1.8.tgz/charts: not a directory\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/pkg/cmd/testdata/testcharts/reqtest-0.1.0.tgz/charts: not a directory"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 2,
+     "diffs": [
+      "failing packages among the selected differ: only go ['helm.sh/helm/v4/pkg/registry'], only vxtest []",
+      "helm.sh/helm/v4/pkg/registry: package fail (go) vs pass (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "helm/helm",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 47.86,
+   "vx_wall": 51.98,
+   "ratio": 1.0860844128708733,
+   "go_cpu": 145.72,
+   "vx_cpu": 166.95000000000002,
+   "go_mem_mb": 3094.1953125,
+   "vx_mem_mb": 4329.578125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/pkg/cmd/testdata/testcharts/reqtest-0.1.0.tgz/charts: not a directory\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/pkg/action/testdata/charts/chart-with-compressed-dependencies-2.1.8.tgz/charts: not a directory\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/pkg/action/testdata/charts/chart-with-compressed-dependencies-2.1.8.tgz/charts: not a directory"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 3,
+     "diffs": [
+      "helm.sh/helm/v4/pkg/registry.TestRegistryScopeTestSuite/Test_2_Check_Pull_Request_Scope: pass (go) vs fail (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "helm/helm",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 3.72,
+   "vx_wall": 28.22,
+   "ratio": 7.586021505376343,
+   "go_cpu": 7.61,
+   "vx_cpu": 14.46,
+   "go_mem_mb": 1141.609375,
+   "vx_mem_mb": 366.421875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/pkg/cmd/testdata/testcharts/reqtest-0.1.0.tgz/charts: not a directory\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/pkg/action/testdata/charts/chart-with-compressed-dependencies-2.1.8.tgz/charts: not a directory"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "jesseduffield/lazygit",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 52.61,
+   "vx_wall": 52.76,
+   "ratio": 1.0028511689792814,
+   "go_cpu": 197.41000000000003,
+   "vx_cpu": 198.63,
+   "go_mem_mb": 1679.19921875,
+   "vx_mem_mb": 1738.35546875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "jesseduffield/lazygit",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 52.84,
+   "vx_wall": 49.98,
+   "ratio": 0.9458743376230128,
+   "go_cpu": 197.23999999999998,
+   "vx_cpu": 189.72,
+   "go_mem_mb": 1741.20703125,
+   "vx_mem_mb": 1713.09765625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "jesseduffield/lazygit",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 25.53,
+   "vx_wall": 25.34,
+   "ratio": 0.9925577751664708,
+   "go_cpu": 97,
+   "vx_cpu": 97.61,
+   "go_mem_mb": 1554.50390625,
+   "vx_mem_mb": 1537.828125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "jesseduffield/lazygit",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 3.33,
+   "vx_wall": 0.31,
+   "ratio": 0.09309309309309309,
+   "go_cpu": 9.57,
+   "vx_cpu": 0.26,
+   "go_mem_mb": 750.140625,
+   "vx_mem_mb": 88.69921875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "junegunn/fzf",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 20.74,
+   "vx_wall": 18.75,
+   "ratio": 0.9040501446480232,
+   "go_cpu": 58.43,
+   "vx_cpu": 56.52,
+   "go_mem_mb": 616.83203125,
+   "vx_mem_mb": 636.97265625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "junegunn/fzf",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 20.55,
+   "vx_wall": 18.72,
+   "ratio": 0.910948905109489,
+   "go_cpu": 58.75,
+   "vx_cpu": 56.1,
+   "go_mem_mb": 605.94140625,
+   "vx_mem_mb": 643.59375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "junegunn/fzf",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 7.64,
+   "vx_wall": 5.08,
+   "ratio": 0.6649214659685865,
+   "go_cpu": 12.370000000000001,
+   "vx_cpu": 9.7,
+   "go_mem_mb": 452.671875,
+   "vx_mem_mb": 481.28125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "junegunn/fzf",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.58,
+   "vx_wall": 0.12,
+   "ratio": 0.20689655172413793,
+   "go_cpu": 0.59,
+   "vx_cpu": 0.06,
+   "go_mem_mb": 213.46484375,
+   "vx_mem_mb": 43.66796875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "labstack/echo",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 17.25,
+   "vx_wall": 16.81,
+   "ratio": 0.9744927536231883,
+   "go_cpu": 55.550000000000004,
+   "vx_cpu": 56.16,
+   "go_mem_mb": 819.5078125,
+   "vx_mem_mb": 840.23828125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "labstack/echo",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 17.13,
+   "vx_wall": 16.58,
+   "ratio": 0.9678925861062463,
+   "go_cpu": 56.43,
+   "vx_cpu": 56.05,
+   "go_mem_mb": 808.5078125,
+   "vx_mem_mb": 833.18359375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "labstack/echo",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 4.52,
+   "vx_wall": 4.12,
+   "ratio": 0.9115044247787611,
+   "go_cpu": 10.489999999999998,
+   "vx_cpu": 10.61,
+   "go_mem_mb": 605.66015625,
+   "vx_mem_mb": 625.2578125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "labstack/echo",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.51,
+   "vx_wall": 0.14,
+   "ratio": 0.27450980392156865,
+   "go_cpu": 0.4,
+   "vx_cpu": 0.05,
+   "go_mem_mb": 125.02734375,
+   "vx_mem_mb": 56.421875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "nektos/act",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 59.33,
+   "vx_wall": 60.75,
+   "ratio": 1.0239339288724085,
+   "go_cpu": 148.67,
+   "vx_cpu": 151.79,
+   "go_mem_mb": 1355.3203125,
+   "vx_mem_mb": 1442.85546875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "nektos/act",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 58.99,
+   "vx_wall": 65.16,
+   "ratio": 1.1045939989828784,
+   "go_cpu": 148.07,
+   "vx_cpu": 156.79,
+   "go_mem_mb": 1379.93359375,
+   "vx_mem_mb": 1423.19921875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "nektos/act",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 30.39,
+   "vx_wall": 33.98,
+   "ratio": 1.1181309641329384,
+   "go_cpu": 34.23,
+   "vx_cpu": 42.62,
+   "go_mem_mb": 843.86328125,
+   "vx_mem_mb": 1000.36328125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "nektos/act",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 27.68,
+   "vx_wall": 32.01,
+   "ratio": 1.1564306358381502,
+   "go_cpu": 22.75,
+   "vx_cpu": 25.909999999999997,
+   "go_mem_mb": 717.67578125,
+   "vx_mem_mb": 372.48046875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "restic/restic",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 84.17,
+   "vx_wall": 87.46,
+   "ratio": 1.0390875608886776,
+   "go_cpu": 298.88,
+   "vx_cpu": 322.65000000000003,
+   "go_mem_mb": 2413.1875,
+   "vx_mem_mb": 2696.85546875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "restic/restic",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 84.84,
+   "vx_wall": 92.91,
+   "ratio": 1.095120226308345,
+   "go_cpu": 304.37,
+   "vx_cpu": 339.08000000000004,
+   "go_mem_mb": 2423.99609375,
+   "vx_mem_mb": 2674.828125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/cmd/restic/invalidpath: invalid argument"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "restic/restic",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 18.07,
+   "vx_wall": 21.39,
+   "ratio": 1.1837299391256226,
+   "go_cpu": 40.19,
+   "vx_cpu": 50.3,
+   "go_mem_mb": 1512.296875,
+   "vx_mem_mb": 1588.8125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/cmd/restic/invalidpath: invalid argument"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "restic/restic",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 2.62,
+   "vx_wall": 11.14,
+   "ratio": 4.251908396946565,
+   "go_cpu": 3.1399999999999997,
+   "vx_cpu": 13.54,
+   "go_mem_mb": 455.1796875,
+   "vx_mem_mb": 338.99609375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file\nvxtest: warning: result cache: stat /home/runner/work/_temp/vxtbench-work/tree/cmd/restic/invalidpath: invalid argument"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "robertkrimen/otto",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 18.13,
+   "vx_wall": 18.37,
+   "ratio": 1.0132377275234419,
+   "go_cpu": 63.71,
+   "vx_cpu": 60.7,
+   "go_mem_mb": 765.39453125,
+   "vx_mem_mb": 761.26953125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "robertkrimen/otto",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 18.14,
+   "vx_wall": 17.49,
+   "ratio": 0.9641675854465269,
+   "go_cpu": 64.02,
+   "vx_cpu": 57.769999999999996,
+   "go_mem_mb": 765.32421875,
+   "vx_mem_mb": 740.7109375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "robertkrimen/otto",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 3.06,
+   "vx_wall": 3.06,
+   "ratio": 1.0,
+   "go_cpu": 7.050000000000001,
+   "vx_cpu": 6.3999999999999995,
+   "go_mem_mb": 440.33984375,
+   "vx_mem_mb": 444.484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "robertkrimen/otto",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.88,
+   "vx_wall": 1.7,
+   "ratio": 1.9318181818181817,
+   "go_cpu": 1.1,
+   "vx_cpu": 2.88,
+   "go_mem_mb": 299.73828125,
+   "vx_mem_mb": 361.23046875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 14.89,
+   "vx_wall": 14.98,
+   "ratio": 1.0060443250503694,
+   "go_cpu": 49.39,
+   "vx_cpu": 49.260000000000005,
+   "go_mem_mb": 492.76953125,
+   "vx_mem_mb": 543.1875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 14.82,
+   "vx_wall": 15.46,
+   "ratio": 1.0431848852901484,
+   "go_cpu": 49.01,
+   "vx_cpu": 50.349999999999994,
+   "go_mem_mb": 524.203125,
+   "vx_mem_mb": 532.71484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 2.34,
+   "vx_wall": 2.73,
+   "ratio": 1.1666666666666667,
+   "go_cpu": 4.95,
+   "vx_cpu": 5.5200000000000005,
+   "go_mem_mb": 320.62890625,
+   "vx_mem_mb": 346.7109375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "spf13/cobra",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.66,
+   "vx_wall": 0.14,
+   "ratio": 0.21212121212121213,
+   "go_cpu": 0.64,
+   "vx_cpu": 0.06999999999999999,
+   "go_mem_mb": 199.875,
+   "vx_mem_mb": 43.61328125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "spf13/viper",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 19.98,
+   "vx_wall": 20.8,
+   "ratio": 1.0410410410410411,
+   "go_cpu": 73.61,
+   "vx_cpu": 75.80000000000001,
+   "go_mem_mb": 670.87890625,
+   "vx_mem_mb": 696.671875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "spf13/viper",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 19.97,
+   "vx_wall": 20.54,
+   "ratio": 1.028542814221332,
+   "go_cpu": 73.11,
+   "vx_cpu": 73.69,
+   "go_mem_mb": 690.36328125,
+   "vx_mem_mb": 690.1171875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "spf13/viper",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1.45,
+   "vx_wall": 1.6,
+   "ratio": 1.103448275862069,
+   "go_cpu": 3.9699999999999998,
+   "vx_cpu": 4.26,
+   "go_mem_mb": 411.1796875,
+   "vx_mem_mb": 441.140625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "spf13/viper",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 0.38,
+   "vx_wall": 0.12,
+   "ratio": 0.3157894736842105,
+   "go_cpu": 0.52,
+   "vx_cpu": 0.05,
+   "go_mem_mb": 120.4921875,
+   "vx_mem_mb": 38.7578125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "syncthing/syncthing",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 132.69,
+   "vx_wall": 153.4,
+   "ratio": 1.1560780767201748,
+   "go_cpu": 309.03,
+   "vx_cpu": 432.21,
+   "go_mem_mb": 2080.44921875,
+   "vx_mem_mb": 2698.71875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 1,
+     "diffs": [
+      "failing packages differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    },
+    {
+     "rep": 2,
+     "diffs": [
+      "failing packages differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    },
+    {
+     "rep": 3,
+     "diffs": [
+      "failing packages differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "syncthing/syncthing",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 130.71,
+   "vx_wall": 152.39,
+   "ratio": 1.1658633616402723,
+   "go_cpu": 309.54999999999995,
+   "vx_cpu": 427.64,
+   "go_mem_mb": 2125.89453125,
+   "vx_mem_mb": 2710.68359375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 1,
+     "diffs": [
+      "failing packages among the selected differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    },
+    {
+     "rep": 2,
+     "diffs": [
+      "failing packages among the selected differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    },
+    {
+     "rep": 3,
+     "diffs": [
+      "failing packages among the selected differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "syncthing/syncthing",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 40.28,
+   "vx_wall": 43.16,
+   "ratio": 1.0714995034756702,
+   "go_cpu": 30.88,
+   "vx_cpu": 49.089999999999996,
+   "go_mem_mb": 996.765625,
+   "vx_mem_mb": 1212.6484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 1,
+     "diffs": [
+      "failing packages among the selected differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    },
+    {
+     "rep": 2,
+     "diffs": [
+      "failing packages among the selected differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    },
+    {
+     "rep": 3,
+     "diffs": [
+      "failing packages among the selected differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "syncthing/syncthing",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1.39,
+   "vx_wall": 36.13,
+   "ratio": 25.992805755395686,
+   "go_cpu": 2.12,
+   "vx_cpu": 27.85,
+   "go_mem_mb": 254.26171875,
+   "vx_mem_mb": 1217.5703125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 1,
+     "diffs": [
+      "failing packages differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    },
+    {
+     "rep": 2,
+     "diffs": [
+      "failing packages differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    },
+    {
+     "rep": 3,
+     "diffs": [
+      "failing packages differ: only go ['github.com/syncthing/syncthing/cmd/syncthing/generate'], only vxtest []",
+      "github.com/syncthing/syncthing/cmd/syncthing/generate: package fail (go) vs skip (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "wagoodman/dive",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 59.48,
+   "vx_wall": 89.3,
+   "ratio": 1.5013449899125757,
+   "go_cpu": 217.66,
+   "vx_cpu": 341.83000000000004,
+   "go_mem_mb": 1647.2265625,
+   "vx_mem_mb": 1955.1796875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "wagoodman/dive",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 58.81,
+   "vx_wall": 58.97,
+   "ratio": 1.002720625743921,
+   "go_cpu": 214.84,
+   "vx_cpu": 217.95,
+   "go_mem_mb": 1642.375,
+   "vx_mem_mb": 1921.484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "wagoodman/dive",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 6.56,
+   "vx_wall": 8.07,
+   "ratio": 1.2301829268292683,
+   "go_cpu": 13.690000000000001,
+   "vx_cpu": 21.55,
+   "go_mem_mb": 1069.546875,
+   "vx_mem_mb": 1297.50390625,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "wagoodman/dive",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 5.63,
+   "vx_wall": 3.72,
+   "ratio": 0.6607460035523979,
+   "go_cpu": 4.87,
+   "vx_cpu": 2.41,
+   "go_mem_mb": 737.0390625,
+   "vx_mem_mb": 269.96875,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "zeromicro/go-zero",
+   "scenario": "full-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 134.81,
+   "vx_wall": 220.95,
+   "ratio": 1.6389733699280469,
+   "go_cpu": 470.33,
+   "vx_cpu": 790.75,
+   "go_mem_mb": 3926.54296875,
+   "vx_mem_mb": 5748.84375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 2,
+     "diffs": [
+      "exit class ok (go) vs fail (vxtest)",
+      "failing packages differ: only go [], only vxtest ['github.com/zeromicro/go-zero/core/queue']",
+      "github.com/zeromicro/go-zero/core/queue: package pass (go) vs fail (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "zeromicro/go-zero",
+   "scenario": "pr-cold",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 135.57,
+   "vx_wall": 211.05,
+   "ratio": 1.5567603452091172,
+   "go_cpu": 469.36,
+   "vx_cpu": 789.96,
+   "go_mem_mb": 3896.46484375,
+   "vx_mem_mb": 5766.08984375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": false,
+   "parity_fail": [
+    {
+     "rep": 1,
+     "diffs": [
+      "failing packages among the selected differ: only go ['github.com/zeromicro/go-zero/core/stores/redis'], only vxtest []",
+      "github.com/zeromicro/go-zero/core/stores/redis: package fail (go) vs pass (vxtest)"
+     ]
+    },
+    {
+     "rep": 2,
+     "diffs": [
+      "failing packages among the selected differ: only go [], only vxtest ['github.com/zeromicro/go-zero/core/stores/redis']",
+      "github.com/zeromicro/go-zero/core/stores/redis: package pass (go) vs fail (vxtest)"
+     ]
+    },
+    {
+     "rep": 3,
+     "diffs": [
+      "failing packages among the selected differ: only go [], only vxtest ['github.com/zeromicro/go-zero/core/stores/redis']",
+      "github.com/zeromicro/go-zero/core/stores/redis: package pass (go) vs fail (vxtest)"
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "zeromicro/go-zero",
+   "scenario": "pr-warm",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 2.13,
+   "vx_wall": 0.33,
+   "ratio": 0.15492957746478875,
+   "go_cpu": 2.3099999999999996,
+   "vx_cpu": 0.25,
+   "go_mem_mb": 351.08984375,
+   "vx_mem_mb": 82.96484375,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  },
+  {
+   "repo": "zeromicro/go-zero",
+   "scenario": "rerun",
+   "reps_go": 3,
+   "reps_vx": 3,
+   "skipped": [],
+   "go_wall": 1.65,
+   "vx_wall": 0.27,
+   "ratio": 0.16363636363636366,
+   "go_cpu": 2.25,
+   "vx_cpu": 0.2,
+   "go_mem_mb": 353.0859375,
+   "vx_mem_mb": 77.48828125,
+   "timeouts": {
+    "go": 0,
+    "vx": 0
+   },
+   "oom": {
+    "go": 0,
+    "vx": 0
+   },
+   "vx_stderr": [
+    "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file"
+   ],
+   "parity_checked": 3,
+   "parity_ok": true,
+   "parity_fail": []
+  }
+ ],
+ "meta": {
+  "TheAlgorithms/Go": {
+   "repo": "TheAlgorithms/Go",
+   "pin": "5ba447ec5ff3d1213de65b92e726ee74c5d5cc19",
+   "child": "5ba447ec5ff3d1213de65b92e726ee74c5d5cc19",
+   "parent": "e8cbbce8349a730ec1d94ff32a77ad3d975b3bdd",
+   "rep": 1,
+   "files": "dynamic/burstballoons.go dynamic/burstballoons_test.go dynamic/dicethrow.go dynamic/dicethrow_test.go dynamic/eggdropping.go dynamic/eggdropping_test.go dynamic/interleavingstrings.go dynamic/interleavingstrings_test.go dynamic/longestarithmeticsubsequence.go dynamic/longestarithmeticsubsequence_test.go dynamic/longestpalindromicsubstring.go dynamic/longestpalindromicsubstring_test.go dynamic/maxsubarraysum.go dynamic/maxsubarraysum_test.go dynamic/optimalbst.go dynamic/optimalbst_test.go dynamic/partitionproblem.go dynamic/partitionproblem_test.go dynamic/tilingproblem.go dynamic/tilingproblem_test.go dynamic/wildcardmatching.go dynamic/wildcardmatching_test.go dynamic/wordbreak.go dynamic/wordbreak_test.go ",
+   "subject": "Add Dynamic Programming Algorithms (#776)"
+  },
+  "beego/beego": {
+   "repo": "beego/beego",
+   "pin": "939cfde380bb9f15844ad633b84f037f7da21584",
+   "child": "939cfde380bb9f15844ad633b84f037f7da21584",
+   "parent": "589a6137078f0bb757bda3a6c4ec1d1bdfcdb11c",
+   "rep": 1,
+   "files": "server/web/router.go ",
+   "subject": "fix(router): use request context for session release"
+  },
+  "caddyserver/caddy": {
+   "repo": "caddyserver/caddy",
+   "pin": "679806f92d49e5b494200f2e90a93f228203a418",
+   "child": "edcdfa0ed88f7dcc1c53720d25218fde9d63eb1e",
+   "parent": "16618f454ca6f78f37dfd85a90573d8ffd43c1c8",
+   "rep": 1,
+   "files": "modules/caddyhttp/idletimeout.go modules/caddyhttp/idletimeout_test.go modules/caddyhttp/server.go modules/caddyhttp/server_test.go ",
+   "subject": "fix: v2.11.9: clearing a handler read deadline installs read_body as a hard deadline, truncating responses of requests longer than read_body (regression from #8284) (#8400)"
+  },
+  "charmbracelet/bubbletea": {
+   "repo": "charmbracelet/bubbletea",
+   "pin": "f510168f189558d57c36ea990c4509c7ba9778f1",
+   "child": "bb45cb61b7642babc469c8e21950d2a0ec1e11a2",
+   "parent": "4d611720dd2bb4036932f29519d519fb4ce8af41",
+   "rep": 1,
+   "files": "UPGRADE_GUIDE_V2.md cursed_renderer.go examples/go.mod examples/go.sum examples/program-resume/main.go exec.go go.mod go.sum nil_renderer.go programresume.go programresume_test.go renderer.go tea.go ",
+   "subject": "feat: program resume protocol (OSC 7577) (#1908)"
+  },
+  "cli/cli": {
+   "repo": "cli/cli",
+   "pin": "aec38089147ae38264668843fa6126022c56a0e4",
+   "child": "aec38089147ae38264668843fa6126022c56a0e4",
+   "parent": "d1d33e5e1cc62e9feac69b7b0c476a3bb056a9a4",
+   "rep": 1,
+   "files": "internal/skills/registry/registry.go internal/skills/registry/registry_test.go pkg/cmd/skills/install/install_test.go ",
+   "subject": "Add WordPress Studio support to `gh skill` (#15175)"
+  },
+  "derailed/k9s": {
+   "repo": "derailed/k9s",
+   "pin": "c732946a6da348ad1b4fdabd6b9bd0f8cd2d3804",
+   "child": "3802caa0acfbbf6e21e37edd8cd618c8dafc0c79",
+   "parent": "617476cfc0673be026fba339e2c204e22d505e53",
+   "rep": 1,
+   "files": "internal/view/pulse.go ",
+   "subject": "fix: check memory chart lookup in pulse (#4403)"
+  },
+  "evanw/esbuild": {
+   "repo": "evanw/esbuild",
+   "pin": "f6058f8364fe7ab91ca57a83e02577ed74c9cae4",
+   "child": "b5d4d79d6b4f0cd199463aa7977bd9409ecc6c11",
+   "parent": "214a9951fe4830c0d98ab33bcbc430760ad419a9",
+   "rep": 1,
+   "files": "cmd/esbuild/service.go internal/logger/logger.go internal/logger/style.go internal/logger/style_clang.go internal/logger/style_default.go lib/shared/types.ts pkg/api/api.go pkg/api/api_impl.go pkg/cli/cli_impl.go scripts/js-api-tests.js ",
+   "subject": "add a `clang` format style"
+  },
+  "fatedier/frp": {
+   "repo": "fatedier/frp",
+   "pin": "a2c975efb5e55102068065d61cfc17ffe34e939d",
+   "child": "a2c975efb5e55102068065d61cfc17ffe34e939d",
+   "parent": "d42812ae0eb68dddff3d75d58645ab545c543147",
+   "rep": 1,
+   "files": "server/ports/ports.go server/ports/ports_test.go ",
+   "subject": "fix(server): avoid reusing an acquired reserved port (#5608)"
+  },
+  "gin-gonic/gin": {
+   "repo": "gin-gonic/gin",
+   "pin": "0f09c3a9b4626d9fe9979cf4d0521d6ae32ab646",
+   "child": "ea9fab99e01d55a5e4f8daacc0d11ccffaee0a15",
+   "parent": "e8f24969d59611428b03d02424b8f4bb55a1ef91",
+   "rep": 1,
+   "files": "routes_test.go tree.go ",
+   "subject": "fix(tree): grow skippedNodes when pooled capacity is stale (#4852)"
+  },
+  "gitleaks/gitleaks": {
+   "repo": "gitleaks/gitleaks",
+   "pin": "5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c",
+   "child": "8d1f98c7967eb1e79cb44ac6241a124e145d2165",
+   "parent": "ca20267a84aa1fa2c2a9c1a13cdb50cafb48eeb0",
+   "rep": 1,
+   "files": "report/template.go report/template_test.go ",
+   "subject": "Removed unnecessary functions from report template (#2040)"
+  },
+  "go-playground/validator": {
+   "repo": "go-playground/validator",
+   "pin": "5e29d8d3e539a4175fa1b7bc2d8826f0d0d5802f",
+   "child": "5e29d8d3e539a4175fa1b7bc2d8826f0d0d5802f",
+   "parent": "df1d7ba65135e7610b9c0d6d7a97f580da28c3a5",
+   "rep": 1,
+   "files": "README.md baked_in.go doc.go validator_test.go ",
+   "subject": "fix: support BIP-350 Bech32m checksums and padding in btc_addr_bech32 (#1697)"
+  },
+  "gofiber/fiber": {
+   "repo": "gofiber/fiber",
+   "pin": "0d4d872a29e844159a59b0b9f4cd7afab6ec624a",
+   "child": "0d4d872a29e844159a59b0b9f4cd7afab6ec624a",
+   "parent": "156f436e5b7b8a44cf30f19b7240afa8aa5fd636",
+   "rep": 1,
+   "files": "bind_test.go binder/binder.go binder/cookie.go binder/cookie_test.go binder/fileheader.go binder/form.go binder/form_test.go binder/mapping.go binder/mapping_test.go docs/api/bind.md docs/api/ctx.md docs/api/log.md docs/middleware/idempotency.md docs/middleware/proxy.md docs/whats_new.md internal/mediatype/mediatype.go internal/mediatype/mediatype_test.go log/context.go log/context_test.go middleware/idempotency/config.go middleware/idempotency/idempotency.go middleware/idempotency/idempotency_test.go middleware/idempotency/locker.go req.go ",
+   "subject": "Merge pull request #4924 from gofiber/fix/binder-idempotency"
+  },
+  "gohugoio/hugo": {
+   "repo": "gohugoio/hugo",
+   "pin": "37e1b7712ce641ca1e12d381be302a3ba4cb7cc6",
+   "child": "37e1b7712ce641ca1e12d381be302a3ba4cb7cc6",
+   "parent": "c14d0f61edeaf5c516143e84162302f4cf138222",
+   "rep": 1,
+   "files": "common/constants/constants.go go.mod go.sum resources/image.go resources/images/codec.go resources/images/config.go resources/images/filters.go resources/images/meta_filter.go resources/images/meta_filter_integration_test.go tpl/images/images.go ",
+   "subject": "resources/images: Add images.Meta filter"
+  },
+  "helm/helm": {
+   "repo": "helm/helm",
+   "pin": "2952f151ad7d0948282367907ddcec375cec1f32",
+   "child": "3b82b52a52b8d856fe6314411280c842938a1c20",
+   "parent": "8edbd3cc1894e69fe0e7caa2f2e68fbf2ee476a8",
+   "rep": 1,
+   "files": "internal/version/version.go internal/version/version_test.go pkg/action/action_test.go pkg/chart/common/capabilities.go pkg/chart/common/capabilities_test.go pkg/cmd/helpers_test.go pkg/cmd/testdata/output/version.txt ",
+   "subject": "fix(chart): stop importing testing in release builds (#32968)"
+  },
+  "jesseduffield/lazygit": {
+   "repo": "jesseduffield/lazygit",
+   "pin": "10f045b8f93232a03e8522f924e65681b0b210d8",
+   "child": "10f045b8f93232a03e8522f924e65681b0b210d8",
+   "parent": "5edbd894b72922f2a3cf6c7d589684a6b4fae8a6",
+   "rep": 1,
+   "files": "pkg/config/editor_presets.go ",
+   "subject": "Fix the nvim-remote editor preset for nushell 0.117 (#6243)"
+  },
+  "junegunn/fzf": {
+   "repo": "junegunn/fzf",
+   "pin": "ed173e71e44b2a5fa6264ecf232a153dee6994d0",
+   "child": "8541cc365dfa3670c0633d4355895073dae5ac2d",
+   "parent": "9a0705815cc690552ac5e2c0a6b51fd4ed3e831a",
+   "rep": 1,
+   "files": "CHANGELOG.md src/tui/light_query_test.go src/tui/light_unix.go ",
+   "subject": "Disable bracketed paste mode query for Terminal.app"
+  },
+  "labstack/echo": {
+   "repo": "labstack/echo",
+   "pin": "59aacddc4a13904b8a80a76f1ec838c495b5feca",
+   "child": "59aacddc4a13904b8a80a76f1ec838c495b5feca",
+   "parent": "fb1d59d42f0e5bdf2a511dbd49850ca64fb90731",
+   "rep": 1,
+   "files": "CHANGELOG.md echo.go echo_test.go group.go group_test.go middleware/middleware.go middleware/middleware_test.go middleware/proxy.go middleware/proxy_test.go middleware/rewrite.go middleware/static.go static_path_security_test.go version.go ",
+   "subject": "Merge commit from fork"
+  },
+  "nektos/act": {
+   "repo": "nektos/act",
+   "pin": "9ae6f10002ba61c3af7112d2a2df1458e22d872a",
+   "child": "9ae6f10002ba61c3af7112d2a2df1458e22d872a",
+   "parent": "6744496499e0b33a2a110fe9afc0fd63949b2b9b",
+   "rep": 1,
+   "files": "pkg/container/docker_logger.go pkg/container/docker_logger_test.go ",
+   "subject": "fix(container): return the Docker errorDetail message"
+  },
+  "restic/restic": {
+   "repo": "restic/restic",
+   "pin": "e63cb63ba646722feda730d44210b3361e6f9dcc",
+   "child": "e63cb63ba646722feda730d44210b3361e6f9dcc",
+   "parent": "1d0668f656ae97b95851134b7a5ca865207c6b0c",
+   "rep": 1,
+   "files": "changelog/unreleased/pull-22209 cmd/restic/cmd_dump.go cmd/restic/cmd_dump_test.go cmd/restic/cmd_repair_snapshots.go cmd/restic/cmd_rewrite.go internal/checker/checker.go internal/checker/checker_test.go internal/data/testing.go internal/data/tree.go internal/data/tree_test.go internal/dump/common.go internal/dump/common_test.go internal/fuse/dir.go internal/fuse/fuse_test.go internal/restorer/restorer.go internal/restorer/restorer_test.go internal/walker/rewriter.go internal/walker/rewriter_test.go internal/walker/walker.go internal/walker/walker_test.go ",
+   "subject": "Merge pull request #22209 from MichaelEischer/enforce-ordering"
+  },
+  "robertkrimen/otto": {
+   "repo": "robertkrimen/otto",
+   "pin": "c96866b0bbd17b9b3d06a06984c546bf6715b4b7",
+   "child": "c96866b0bbd17b9b3d06a06984c546bf6715b4b7",
+   "parent": "63e63c452711fada062b8e9062f01f7a75a1cd86",
+   "rep": 1,
+   "files": "builtin_number.go math_test.go number_format.go number_test.go ",
+   "subject": "fix: align number formatting with ECMA-262 (#577)"
+  },
+  "spf13/cobra": {
+   "repo": "spf13/cobra",
+   "pin": "adbc8813901bba65827259daa8e22ff94ec1f30e",
+   "child": "ad460ea8f249db69c943a365fb84f3a59042d54e",
+   "parent": "746ef07158728502482cea9f880a6f4b21ef29a9",
+   "rep": 1,
+   "files": "args.go args_test.go site/content/user_guide.md ",
+   "subject": "Add cobra unique args validator (#2397)"
+  },
+  "spf13/viper": {
+   "repo": "spf13/viper",
+   "pin": "528f7416c4b56a4948673984b190bf8713f0c3c4",
+   "child": "2959599d7d2bf11c97e46eded5546ba0c48ebbf7",
+   "parent": "15fb4054547eeceb2c7e98175a4ec2b9ff5ad23d",
+   "rep": 1,
+   "files": "encoding.go internal/encoding/dotenv/codec.go internal/encoding/json/codec.go internal/encoding/toml/codec.go internal/encoding/yaml/codec.go internal/features/bind_struct.go internal/features/bind_struct_default.go internal/features/finder.go internal/features/finder_default.go remote.go viper.go ",
+   "subject": "doc: add documentation to all exported methods"
+  },
+  "syncthing/syncthing": {
+   "repo": "syncthing/syncthing",
+   "pin": "1107b3cd11dbe267a8b80bbe1f89fb86a070b5c3",
+   "child": "1107b3cd11dbe267a8b80bbe1f89fb86a070b5c3",
+   "parent": "134b625bcb0f60a527171acc529bf1f8cff71b15",
+   "rep": 1,
+   "files": "gui/default/assets/lang/lang-en.json gui/default/syncthing/core/syncthingController.js gui/default/syncthing/folder/editFolderModalView.html lib/versioner/simple.go lib/versioner/trashcan.go lib/versioner/trashcan_test.go lib/versioner/util.go ",
+   "subject": "feat: add max size config to trashcan and simple versioner (fixes #9581) (#10930)"
+  },
+  "wagoodman/dive": {
+   "repo": "wagoodman/dive",
+   "pin": "75dea9077a4f0c0328cf0084d9b1e32f2f22df87",
+   "child": "06f9a64c72086b7b9ab3a1f93c96c2c2c7549086",
+   "parent": "e97febbeb6956b11f679f6d823762752185e3fef",
+   "rep": 1,
+   "files": "cmd/dive/cli/cli_archive_test.go cmd/dive/cli/cli_config_test.go cmd/dive/cli/cli_load_test.go cmd/dive/cli/internal/ui/tui/app/extract_test.go cmd/dive/cli/internal/ui/tui/viewmodel/filetree_test.go go.sum internal/source/docker_test.go internal/source/ocidir_test.go internal/source/platform_test.go internal/source/podman_test.go internal/source/registry_test.go ",
+   "subject": "add regression tests for issues resolved by the stereoscope port (#740)"
+  },
+  "zeromicro/go-zero": {
+   "repo": "zeromicro/go-zero",
+   "pin": "c669688265c5d714e8f5a68e4ea5e3b45316a4a3",
+   "child": "3628771af6315d71f2a3bd5ec27698b4b0926ec4",
+   "parent": "1450dba7ae24174a83f0175a77a1106a88911660",
+   "rep": 1,
+   "files": "tools/goctl/go.mod tools/goctl/go.sum tools/goctl/internal/version/version.go ",
+   "subject": "chore(goctl): prepare v1.11.0 release (#5900)"
+  }
+ }
+}

@@ -1,0 +1,5 @@
+{
+  "main": {"run": 48872646958, "url": "https://github.com/versatile-labs/acceptance/actions/runs/48872646958", "vxc": "f455f8aa", "repos": 25, "reps": 3, "flags": "-short", "workflow": "vxtest-bench, acceptance branch fix/198-vxtest-bench-parity-noise (acceptance#27)"},
+  "setuid_probe": {"run": 48873930162, "url": "https://github.com/versatile-labs/acceptance/actions/runs/48873930162", "repos": ["frp", "syncthing"]},
+  "baseline": {"run": 48712841565, "url": "https://github.com/versatile-labs/acceptance/actions/runs/48712841565", "note": "older vxc build, full-cold median wall ratio 1.19"}
+}
