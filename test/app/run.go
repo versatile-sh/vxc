@@ -108,12 +108,13 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 	}
 	bareFailed := make(chan bool, 1)
+	bareFlags := rf
 	bareStart := make(chan struct{})
 	buildsDone := sync.OnceFunc(func() { close(bareStart) })
 	defer buildsDone()
 	go func() {
 		<-bareStart
-		bareFailed <- runBare(ctx, dir, o, rf, pkgs, bare, pr, stderr)
+		bareFailed <- runBare(ctx, dir, o, bareFlags, pkgs, bare, pr, stderr)
 	}()
 	for i, p := range pkgs {
 		r := hits[i]
@@ -538,10 +539,8 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	if len(link) > 0 {
 		kept.trim(keptBytes)
 	}
-	if o.res.shards == 0 {
-		if err := book.Save(); err != nil {
-			fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
-		}
+	if err := book.Save(); err != nil {
+		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
 	}
 	return failed.Load(), nil
 }
@@ -709,7 +708,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		start = time.Now()
 		cmd, runErr = nil, errors.New("split")
 		if parts != nil {
-			cmd, runErr = splitConverted(rf.conv, p.ImportPath, logf, parts, newCmdWith, plain, killNote, &out)
+			cmd, runErr = splitConverted(rf.conv, p.ImportPath, logf, parts, newCmdWith, &quiet, killNote, &out)
 			if runErr != nil {
 				parts, splitFell = nil, true
 				out.Reset()
