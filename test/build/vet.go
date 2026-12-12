@@ -125,11 +125,20 @@ func trimVet(dir string, now time.Time) {
 	}
 }
 
-func (v *vetter) flagsFor(l listed) []string {
-	if l.Goroot && !v.cfg.Explicit {
+var factFlags = []string{"-printf"}
+
+func (v *vetter) flagsFor(l listed, vetxOnly bool) []string {
+	switch {
+	case vetxOnly:
+		return factFlags
+	case l.Goroot && !v.cfg.Explicit:
 		return []string{"-unsafeptr=false", "-unreachable=false"}
 	}
 	return v.cfg.Flags
+}
+
+func (v *vetter) wantsFacts() bool {
+	return len(v.cfg.Flags) == 0 || slices.Contains(v.cfg.Flags, "-printf")
 }
 
 func (v *vetter) skipped(l listed) bool {
@@ -149,7 +158,7 @@ func (v *vetter) factsOf(ctx context.Context, path string) vetx {
 
 func (v *vetter) computeFacts(ctx context.Context, path string) vetx {
 	l, ok := v.deps[path]
-	if !ok || v.skipped(l) {
+	if !ok || v.skipped(l) || !v.wantsFacts() {
 		return vetx{}
 	}
 	got, _, err := v.vet(ctx, path, nil, true)
@@ -274,7 +283,7 @@ func (v *vetter) vet(ctx context.Context, path string, over map[string]string, v
 	for imp, f := range facts {
 		cfg.PackageVetx[imp] = f.file
 	}
-	flags := v.flagsFor(l)
+	flags := v.flagsFor(l, vetxOnly)
 	key, err := v.key(l, cfg, flags, vetxOnly, facts)
 	if err != nil {
 		return vetx{}, nil, err
@@ -315,7 +324,7 @@ func (v *vetter) vet(ctx context.Context, path string, over map[string]string, v
 		return vetx{}, nil, err
 	}
 	if !vetxOnly {
-		if again, err := v.key(l, cfg, flags, true, facts); err == nil {
+		if again, err := v.key(l, cfg, factFlags, true, facts); err == nil {
 			_ = publish(work, filepath.Join(v.cfg.Dir, again+".vetx"), data)
 		}
 	}
@@ -354,20 +363,13 @@ func (b *Batch) vetTests(ctx context.Context, p Package, in Instrument, cfg impo
 	if err != nil {
 		return err
 	}
-	variant := p.ImportPath + " [" + p.ImportPath + ".test]"
-	over := map[string]string{}
-	var targets []string
-	if _, ok := v.deps[variant]; ok {
-		targets = append(targets, variant)
-		over[variant] = cfg[p.ImportPath]
-	} else if l, ok := v.deps[p.ImportPath]; ok && len(l.GoFiles) > 0 {
-		targets = append(targets, p.ImportPath)
+	targets, variant, err := v.targets(p)
+	if err != nil {
+		return err
 	}
-	if x := p.ImportPath + "_test [" + p.ImportPath + ".test]"; len(p.XTestGoFiles) > 0 {
-		if _, ok := v.deps[x]; !ok {
-			return fmt.Errorf("%w: external test package %s was not listed", ErrUnsupported, x)
-		}
-		targets = append(targets, x)
+	over := map[string]string{}
+	if variant != "" {
+		over[variant] = cfg[p.ImportPath]
 	}
 	errs := make([]error, len(targets))
 	var wg sync.WaitGroup
@@ -378,6 +380,48 @@ func (b *Batch) vetTests(ctx context.Context, p Package, in Instrument, cfg impo
 	}
 	wg.Wait()
 	return errors.Join(errs...)
+}
+
+func (v *vetter) targets(p Package) (targets []string, variant string, err error) {
+	name := p.ImportPath + " [" + p.ImportPath + ".test]"
+	if _, ok := v.deps[name]; ok {
+		targets, variant = append(targets, name), name
+	} else if l, ok := v.deps[p.ImportPath]; ok && len(l.GoFiles) > 0 {
+		targets = append(targets, p.ImportPath)
+	}
+	if x := p.ImportPath + "_test [" + p.ImportPath + ".test]"; len(p.XTestGoFiles) > 0 {
+		if _, ok := v.deps[x]; !ok {
+			return nil, "", fmt.Errorf("%w: external test package %s was not listed", ErrUnsupported, x)
+		}
+		targets = append(targets, x)
+	}
+	return targets, variant, nil
+}
+
+func (b *Batch) prefetchVet(ctx context.Context, in Instrument, env []string, pkgs []Package) {
+	if in.Vet == nil || in.Cover != nil || in.Fuzz {
+		return
+	}
+	go func() {
+		v, err := b.vetterFor(ctx, *in.Vet, env)
+		if err != nil {
+			return
+		}
+		var wg sync.WaitGroup
+		for _, p := range pkgs {
+			if len(p.CgoFiles) > 0 {
+				continue
+			}
+			targets, _, err := v.targets(p)
+			if err != nil || len(targets) == 0 {
+				continue
+			}
+			if t := targets[0]; t != p.ImportPath+"_test ["+p.ImportPath+".test]" {
+				wg.Go(func() { _, _, _ = v.vet(ctx, t, nil, false) })
+			}
+		}
+		wg.Wait()
+	}()
 }
 
 func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, error) {

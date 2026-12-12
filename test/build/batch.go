@@ -67,7 +67,11 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 			b.deps[l.ImportPath] = l
 		}
 		b.tests = func() (map[string]listed, error) { return b.deps, nil }
-		return finish()
+		done, err := finish()
+		if err == nil {
+			done.prefetchVet(ctx, in, env, pkgs)
+		}
+		return done, err
 	}
 	vals := e()
 	if vals.err != nil {
