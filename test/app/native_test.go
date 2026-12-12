@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -75,5 +76,87 @@ func TestANativeBuildWithTagsLinksTheTaggedFilesLikeGoTest(t *testing.T) {
 	code, got, errOut := run(t, dir, "-all", "-build", "native", "-cache", t.TempDir(), "./g", "--", "-count=1", "-tags", "feat")
 	if w, g := goTestTimes.ReplaceAllString(string(want), "T"), goTestTimes.ReplaceAllString(got, "T"); code != 0 || w != g {
 		t.Fatalf("code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", code, w, g, errOut)
+	}
+}
+
+var raceLines = regexp.MustCompile(`(?m)^(--- FAIL.*|FAIL.*|ok .*|WARNING: DATA RACE|\s+testing\.go:\d+: race detected.*)$`)
+
+func nativeMatchesGoTest(t *testing.T, dir string, goflags string, pkgs []string, flags []string, filter func(string) string) (code int, traceFile string) {
+	t.Helper()
+	t.Setenv("GOFLAGS", goflags)
+	cmd := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test", "-count=1"}, flags, pkgs)...)
+	cmd.Dir = dir
+	want, _ := cmd.Output()
+	tf := filepath.Join(t.TempDir(), "trace.json")
+	code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "-trace", tf}, pkgs, []string{"--", "-count=1"}, flags)...)
+	if w, g := filter(string(want)), filter(got); w != g {
+		t.Fatalf("code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", code, w, g, errOut)
+	}
+	return code, tf
+}
+
+func timesOnly(s string) string { return goTestTimes.ReplaceAllString(s, "T") }
+
+func raceOnly(s string) string {
+	return timesOnly(strings.Join(raceLines.FindAllString(s, -1), "\n"))
+}
+
+func raceRepo(t *testing.T) string {
+	t.Helper()
+	if os.Getenv("CGO_ENABLED") == "0" {
+		t.Skip("cgo is disabled")
+	}
+	dir := repo(t)
+	write(t, dir, map[string]string{
+		"rc/rc.go":      "package rc\n",
+		"rc/rc_test.go": "package rc\n\nimport \"testing\"\n\nfunc TestRace(t *testing.T) {\n\tvar n int\n\tdone := make(chan bool)\n\tgo func() {\n\t\tn++\n\t\tdone <- true\n\t}()\n\tn++\n\t<-done\n}\n",
+		"ok/ok.go":      "package ok\n",
+		"ok/ok_test.go": "package ok\n\nimport \"testing\"\n\nfunc TestOK(t *testing.T) {}\n",
+	})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "race")
+	return dir
+}
+
+func TestANativeBuildWithRaceReportsADataRaceLikeGoTest(t *testing.T) {
+	dir := raceRepo(t)
+	for _, c := range []struct{ goflags, flags string }{{"", "-race"}, {"-race", ""}} {
+		var flags []string
+		if c.flags != "" {
+			flags = []string{c.flags}
+		}
+		code, tf := nativeMatchesGoTest(t, dir, c.goflags, []string{"./rc", "./ok"}, flags, raceOnly)
+		if code != 1 {
+			t.Fatalf("%q %q: code %d, want 1", c.goflags, c.flags, code)
+		}
+		if linkedByGo(t, tf, "example.com/m/rc") {
+			t.Fatalf("%q %q: example.com/m/rc was linked by go test -c", c.goflags, c.flags)
+		}
+	}
+}
+
+func TestANativeBuildWithGoflagsTagsLinksTheTaggedFilesLikeGoTest(t *testing.T) {
+	dir := repo(t)
+	write(t, dir, map[string]string{
+		"g/on.go":     "//go:build feat\n\npackage g\n\nfunc F() int { return 1 }\n",
+		"g/off.go":    "//go:build !feat\n\npackage g\n\nfunc F() int { return 0 }\n",
+		"g/g_test.go": "package g\n\nimport \"testing\"\n\nfunc TestF(t *testing.T) {\n\tif F() != 1 {\n\t\tt.Fatal(F())\n\t}\n}\n",
+	})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "tags")
+	code, tf := nativeMatchesGoTest(t, dir, "-tags=feat", []string{"./g"}, nil, timesOnly)
+	if code != 0 || linkedByGo(t, tf, "example.com/m/g") {
+		t.Fatalf("code %d, linked by go %v", code, linkedByGo(t, tf, "example.com/m/g"))
+	}
+}
+
+func TestANativeBuildWithAnUnsupportedGoflagFallsBackToGoTest(t *testing.T) {
+	dir := repo(t)
+	write(t, dir, map[string]string{"r/r.go": "package r\n", "r/r_test.go": reportOrderTests})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "native")
+	code, tf := nativeMatchesGoTest(t, dir, "-compiler=gc", []string{"./r"}, nil, timesOnly)
+	if code != 1 || !linkedByGo(t, tf, "example.com/m/r") {
+		t.Fatalf("code %d, want 1 and go test -c linking example.com/m/r", code)
 	}
 }

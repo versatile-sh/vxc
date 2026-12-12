@@ -1,0 +1,36 @@
+package app
+
+import (
+	"slices"
+	"testing"
+)
+
+func TestNativeInstrumentReadsGoflagsLikeTheGoCommand(t *testing.T) {
+	cases := []struct {
+		goflags string
+		cmdline []string
+		ok      bool
+		tags    []string
+		race    bool
+	}{
+		{"", nil, true, nil, false},
+		{"-tags=a,b -race", nil, true, []string{"a", "b"}, true},
+		{"'-tags=a b' -mod=mod -buildvcs=false", nil, true, []string{"a", "b"}, false},
+		{"-tags=a", []string{"-tags", "c"}, true, []string{"c"}, false},
+		{"-race", []string{"-race=false"}, true, nil, false},
+		{"-gcflags=all=-N -ldflags=-X=a.b=c -trimpath -pgo=off", nil, true, nil, false},
+		{"-cover", nil, false, nil, false},
+		{"-mod=vendor", nil, false, nil, false},
+		{"-compiler=gc", nil, false, nil, false},
+		{"-tags", nil, false, nil, false},
+		{"'-tags=a", nil, false, nil, false},
+		{"tags=a", nil, false, nil, false},
+		{"-count=1 -short -json", nil, true, nil, false},
+	}
+	for _, c := range cases {
+		in, ok := nativeInstrument(c.goflags, c.cmdline, "/d", []string{"m/p"}, true)
+		if ok != c.ok || ok && (!slices.Equal(in.Tags, c.tags) || in.Race != c.race) {
+			t.Errorf("%q %q: ok %v tags %v race %v, want ok %v tags %v race %v", c.goflags, c.cmdline, ok, in.Tags, in.Race, c.ok, c.tags, c.race)
+		}
+	}
+}
