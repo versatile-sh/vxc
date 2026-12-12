@@ -54,7 +54,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		defer os.RemoveAll(dir)
+		defer func() { _ = os.RemoveAll(dir) }()
 		*bin = filepath.Join(dir, "vxtest"+exeSuffix())
 		build := exec.CommandContext(ctx, "go", "build", "-o", *bin, "./test/cmd/vxtest")
 		build.Dir, build.Stderr = abs, errOut
