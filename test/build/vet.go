@@ -87,10 +87,9 @@ type vetter struct {
 	sem       chan struct{}
 	mu        sync.Mutex
 	facts     map[string]func() factResult
-	exports   sync.Map
 }
 
-func vetEnv(env []string) []string {
+func gentleGC(env []string) []string {
 	if slices.ContainsFunc(env, func(e string) bool { return strings.HasPrefix(e, "GOGC=") }) {
 		return env
 	}
@@ -99,7 +98,7 @@ func vetEnv(env []string) []string {
 
 func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []string, deps map[string]listed) (*vetter, error) {
 	tool := filepath.Join(goEnv["GOTOOLDIR"], "vet")
-	out, err := toolOutput(ctx, tool, env, "-V=full")
+	out, err := cachedToolID(ctx, filepath.Join(filepath.Dir(cfg.Dir), "toolid"), tool, env)
 	if err != nil {
 		return nil, fmt.Errorf("%w: vet tool: %w", ErrUnsupported, err)
 	}
@@ -113,7 +112,7 @@ func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []stri
 		trimVet(cfg.Dir, cfg.Now())
 	}
 	return &vetter{
-		cfg: cfg, tool: tool, id: strings.TrimSpace(string(out)), env: vetEnv(env), goVersion: goEnv["GOVERSION"], deps: deps,
+		cfg: cfg, tool: tool, id: strings.TrimSpace(string(out)), env: gentleGC(env), goVersion: goEnv["GOVERSION"], deps: deps,
 		sem: make(chan struct{}, max(1, runtime.GOMAXPROCS(0))), facts: map[string]func() factResult{},
 	}, nil
 }
@@ -250,17 +249,7 @@ func (v *vetter) importFacts(ctx context.Context, l listed) (map[string]vetx, er
 	return res, errors.Join(errs...)
 }
 
-func (v *vetter) exportSum(archive string) (string, error) {
-	if s, ok := v.exports.Load(archive); ok {
-		return s.(string), nil
-	}
-	s, err := exportData(archive)
-	if err != nil {
-		return "", err
-	}
-	v.exports.Store(archive, s)
-	return s, nil
-}
+func (v *vetter) exportSum(archive string) (string, error) { return sharedExportSum(archive) }
 
 func plain(path string) string {
 	p, _, _ := strings.Cut(path, " [")
@@ -309,12 +298,13 @@ func (v *vetter) config(l listed, path string, over map[string]string) (vetConfi
 func (v *vetter) key(l listed, cfg vetConfig, flags []string, vetxOnly bool, facts map[string]vetx) (string, error) {
 	h := sha256.New()
 	fmt.Fprintf(h, "vxtest vet 1\x00%s\x00%s\x00%q\x00%v\x00%s\x00", v.id, cfg.ID, flags, vetxOnly, cfg.GoVersion)
-	for _, f := range slices.Concat(cfg.GoFiles, cfg.NonGoFiles, cfg.IgnoredFiles) {
-		sum, err := fileSum(f)
-		if err != nil {
-			return "", err
-		}
-		fmt.Fprintf(h, "file %s %s\x00", f, sum)
+	files := slices.Concat(cfg.GoFiles, cfg.NonGoFiles, cfg.IgnoredFiles)
+	sums, err := fileSums(files)
+	if err != nil {
+		return "", err
+	}
+	for i, f := range files {
+		fmt.Fprintf(h, "file %s %s\x00", f, sums[i])
 	}
 	paths := make([]string, 0, len(cfg.ImportMap))
 	for k := range cfg.ImportMap {
@@ -340,6 +330,43 @@ func (v *vetter) key(l listed, cfg vetConfig, flags []string, vetxOnly bool, fac
 }
 
 func (v *vetter) vet(ctx context.Context, path string, over map[string]string, vetxOnly bool) (vetx, []byte, error) {
+	for attempt := 0; ; attempt++ {
+		got, out, err := v.vetOnce(ctx, path, over, vetxOnly)
+		var gone *vanishedFactsError
+		if !errors.As(err, &gone) {
+			return got, out, err
+		}
+		if attempt == vanishedRetries {
+			return got, out, gone.err
+		}
+	}
+}
+
+type vanishedFactsError struct{ err error }
+
+func (e *vanishedFactsError) Error() string { return e.err.Error() }
+func (e *vanishedFactsError) Unwrap() error { return e.err }
+
+const vanishedRetries = 2
+
+func (v *vetter) forgetVanished(l listed, facts map[string]vetx) bool {
+	gone := false
+	for _, imp := range v.vetImports(l) {
+		f, ok := facts[plain(imp)]
+		if !ok || f.file == "" {
+			continue
+		}
+		if _, err := os.Stat(f.file); err != nil {
+			v.mu.Lock()
+			delete(v.facts, imp)
+			v.mu.Unlock()
+			gone = true
+		}
+	}
+	return gone
+}
+
+func (v *vetter) vetOnce(ctx context.Context, path string, over map[string]string, vetxOnly bool) (vetx, []byte, error) {
 	l, _ := v.listed(path)
 	cfg, err := v.config(l, path, over)
 	if err != nil {
@@ -348,6 +375,9 @@ func (v *vetter) vet(ctx context.Context, path string, over map[string]string, v
 	facts, err := v.importFacts(ctx, l)
 	if err != nil {
 		return vetx{}, nil, err
+	}
+	if v.forgetVanished(l, facts) {
+		return vetx{}, nil, &vanishedFactsError{errors.New("vet facts vanished before the read")}
 	}
 	cfg.PackageVetx = make(map[string]string, len(facts))
 	for imp, f := range facts {
@@ -384,7 +414,11 @@ func (v *vetter) vet(ctx context.Context, path string, over map[string]string, v
 	out, err := combinedOutput(ctx, v.tool, l.Dir, v.env, slices.Concat(flags, []string{cfgFile}))
 	<-v.sem
 	if err != nil {
-		return vetx{}, out, &VetError{Package: path, Output: string(out)}
+		failed := &VetError{Package: path, Output: string(out)}
+		if v.forgetVanished(l, facts) {
+			return vetx{}, out, &vanishedFactsError{failed}
+		}
+		return vetx{}, out, failed
 	}
 	data, err := readFile(cfg.VetxOutput)
 	if err != nil {
