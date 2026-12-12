@@ -139,6 +139,9 @@ func Build(ctx context.Context, r Request) error {
 		}
 	}
 	env := b.env
+	if in.Race && env["CGO_ENABLED"] != "1" {
+		return fmt.Errorf("%w: -race without cgo", ErrUnsupported)
+	}
 	cfg, recompiled, err := b.importcfg(p.ImportPath, roots)
 	if err != nil {
 		return err
@@ -155,7 +158,7 @@ func Build(ctx context.Context, r Request) error {
 			return err
 		}
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), test: p.ImportPath, user: user}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.fileTags(), test: p.ImportPath, user: user}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -462,7 +465,7 @@ func (c importcfg) write(path string) error {
 
 type compiler struct {
 	tools, work, lang, extld, coverTool, test string
-	env, flags                                []string
+	env, flags, tags                          []string
 	keepDebug                                 bool
 	objs                                      *Objects
 	user                                      userFlags

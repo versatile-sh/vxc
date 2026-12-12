@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -76,4 +77,181 @@ func TestANativeBuildWithTagsLinksTheTaggedFilesLikeGoTest(t *testing.T) {
 	if w, g := goTestTimes.ReplaceAllString(string(want), "T"), goTestTimes.ReplaceAllString(got, "T"); code != 0 || w != g {
 		t.Fatalf("code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", code, w, g, errOut)
 	}
+}
+
+var raceLines = regexp.MustCompile(`(?m)^(--- FAIL.*|FAIL.*|ok .*|WARNING: DATA RACE|\s+testing\.go:\d+: race detected.*)$`)
+
+func nativeMatchesGoTest(t *testing.T, dir string, goflags string, pkgs []string, flags []string, filter func(string) string) (code int, traceFile string) {
+	t.Helper()
+	t.Setenv("GOFLAGS", goflags)
+	cmd := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test", "-count=1"}, flags, pkgs)...)
+	cmd.Dir = dir
+	want, _ := cmd.Output()
+	tf := filepath.Join(t.TempDir(), "trace.json")
+	code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "-trace", tf}, pkgs, []string{"--", "-count=1"}, flags)...)
+	if w, g := filter(string(want)), filter(got); w != g {
+		t.Fatalf("code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", code, w, g, errOut)
+	}
+	return code, tf
+}
+
+func timesOnly(s string) string { return goTestTimes.ReplaceAllString(s, "T") }
+
+func raceOnly(s string) string {
+	found := raceLines.FindAllString(s, -1)
+	for i, l := range found {
+		found[i] = strings.TrimSuffix(timesOnly(l+"\n"), "\n")
+	}
+	return strings.Join(found, "\n")
+}
+
+func raceRepo(t *testing.T) string {
+	t.Helper()
+	if out, err := exec.CommandContext(t.Context(), "go", "env", "CGO_ENABLED").Output(); err != nil || string(out) != "1\n" {
+		if os.Getenv("VXC_SKIP_CGO") != "" {
+			t.Skip("cgo is disabled")
+		}
+		t.Fatalf("cgo is disabled, set VXC_SKIP_CGO to skip: %v", err)
+	}
+	dir := repo(t)
+	write(t, dir, map[string]string{
+		"rc/rc.go":      "package rc\n",
+		"rc/rc_test.go": "package rc\n\nimport \"testing\"\n\nfunc TestRace(t *testing.T) {\n\tvar n int\n\tdone := make(chan bool)\n\tgo func() {\n\t\tn++\n\t\tdone <- true\n\t}()\n\tn++\n\t<-done\n}\n",
+		"ok/ok.go":      "package ok\n",
+		"ok/ok_test.go": "package ok\n\nimport \"testing\"\n\nfunc TestOK(t *testing.T) {}\n",
+	})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "race")
+	return dir
+}
+
+func TestANativeBuildWithRaceReportsADataRaceLikeGoTest(t *testing.T) {
+	dir := raceRepo(t)
+	for _, c := range []struct{ goflags, flags string }{{"", "-race"}, {"-race", ""}} {
+		var flags []string
+		if c.flags != "" {
+			flags = []string{c.flags}
+		}
+		code, tf := nativeMatchesGoTest(t, dir, c.goflags, []string{"./ok", "./rc"}, flags, raceOnly)
+		if code != 1 {
+			t.Fatalf("%q %q: code %d, want 1", c.goflags, c.flags, code)
+		}
+		if linkedByGo(t, tf, "example.com/m/rc") {
+			t.Fatalf("%q %q: example.com/m/rc was linked by go test -c", c.goflags, c.flags)
+		}
+	}
+}
+
+func TestANativeBuildWithGoflagsTagsLinksTheTaggedFilesLikeGoTest(t *testing.T) {
+	dir := repo(t)
+	write(t, dir, map[string]string{
+		"g/on.go":     "//go:build feat\n\npackage g\n\nfunc F() int { return 1 }\n",
+		"g/off.go":    "//go:build !feat\n\npackage g\n\nfunc F() int { return 0 }\n",
+		"g/g_test.go": "package g\n\nimport \"testing\"\n\nfunc TestF(t *testing.T) {\n\tif F() != 1 {\n\t\tt.Fatal(F())\n\t}\n}\n",
+	})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "tags")
+	code, tf := nativeMatchesGoTest(t, dir, "-tags=feat", []string{"./g"}, nil, timesOnly)
+	if code != 0 || linkedByGo(t, tf, "example.com/m/g") {
+		t.Fatalf("code %d, linked by go %v", code, linkedByGo(t, tf, "example.com/m/g"))
+	}
+}
+
+func TestANativeBuildWithAnUnsupportedGoflagFallsBackToGoTest(t *testing.T) {
+	dir := repo(t)
+	write(t, dir, map[string]string{"r/r.go": "package r\n", "r/r_test.go": reportOrderTests})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "native")
+	code, tf := nativeMatchesGoTest(t, dir, "-compiler=gc", []string{"./r"}, nil, timesOnly)
+	if code != 1 || !linkedByGo(t, tf, "example.com/m/r") {
+		t.Fatalf("code %d, want 1 and go test -c linking example.com/m/r", code)
+	}
+}
+
+var summaryLines = regexp.MustCompile(`(?m)^(--- FAIL.*|FAIL.*|ok .*|fatal error: .*|panic: .*)$`)
+
+func summaryOnly(s string) string {
+	found := summaryLines.FindAllString(s, -1)
+	for i, l := range found {
+		found[i] = strings.TrimSuffix(timesOnly(l+"\n"), "\n")
+	}
+	return strings.Join(found, "\n")
+}
+
+const checkptrLib = "package lib\n\nimport \"unsafe\"\n\nvar sink []byte\n\nfunc Bad() byte {\n\tb := make([]byte, 8)\n\tsink = b\n\tp := (*[1 << 10]byte)(unsafe.Pointer(&b[0]))\n\treturn p[0]\n}\n"
+
+func TestANativeBuildWithGoflagsBuildsLikeGoTest(t *testing.T) {
+	cases := map[string]struct {
+		files   map[string]string
+		goflags string
+		flags   []string
+		pkgs    []string
+		pkg     string
+		code    int
+	}{
+		"unscoped gcflags reach a command-line package that is only a dependency": {
+			files: map[string]string{
+				"lib/lib.go":      checkptrLib,
+				"use/use.go":      "package use\n\nimport \"example.com/m/lib\"\n\nfunc Use() byte { return lib.Bad() }\n",
+				"use/use_test.go": "package use\n\nimport \"testing\"\n\nfunc TestUse(t *testing.T) { _ = Use() }\n",
+			},
+			goflags: "-gcflags=-d=checkptr", pkgs: []string{"./lib", "./use"}, pkg: "example.com/m/use", code: 1,
+		},
+		"pattern gcflags": {
+			files: map[string]string{
+				"lib/lib.go":      checkptrLib,
+				"use/use.go":      "package use\n\nimport \"example.com/m/lib\"\n\nfunc Use() byte { return lib.Bad() }\n",
+				"use/use_test.go": "package use\n\nimport \"testing\"\n\nfunc TestUse(t *testing.T) { _ = Use() }\n",
+			},
+			goflags: "-gcflags=example.com/m/lib=-d=checkptr", pkgs: []string{"./use"}, pkg: "example.com/m/use", code: 1,
+		},
+		"ldflags -X": {
+			files: map[string]string{
+				"v/v.go":      "package v\n\nvar V = \"unset\"\n",
+				"v/v_test.go": "package v\n\nimport \"testing\"\n\nfunc TestV(t *testing.T) {\n\tif V != \"set\" {\n\t\tt.Fatal(V)\n\t}\n}\n",
+			},
+			goflags: "-ldflags=-X=example.com/m/v.V=set", pkgs: []string{"./v"}, pkg: "example.com/m/v",
+		},
+		"trimpath": {
+			files: map[string]string{
+				"tp/tp.go":      "package tp\n",
+				"tp/tp_test.go": "package tp\n\nimport (\n\t\"runtime\"\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestTrimmed(t *testing.T) {\n\t_, file, _, _ := runtime.Caller(0)\n\tif !strings.HasPrefix(file, \"example.com/m/tp/\") {\n\t\tt.Fatal(file)\n\t}\n}\n",
+			},
+			goflags: "-trimpath", pkgs: []string{"./tp"}, pkg: "example.com/m/tp",
+		},
+		"modfile in GOFLAGS": {
+			files:   modfileFiles,
+			goflags: "-modfile=alt.mod", pkgs: []string{"./w"}, pkg: "example.com/m/w",
+		},
+		"modfile on the command line falls back": {
+			files: modfileFiles,
+			flags: []string{"-modfile=alt.mod"}, pkgs: []string{"./w"}, pkg: "example.com/m/w",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := repo(t)
+			write(t, dir, c.files)
+			git(t, dir, "add", ".")
+			git(t, dir, "commit", "-q", "-m", "flags")
+			code, tf := nativeMatchesGoTest(t, dir, c.goflags, c.pkgs, c.flags, summaryOnly)
+			if code != c.code {
+				t.Fatalf("code %d, want %d", code, c.code)
+			}
+			if native := c.goflags != "" || len(c.flags) == 0; native && linkedByGo(t, tf, c.pkg) {
+				t.Fatalf("%s was linked by go test -c", c.pkg)
+			}
+		})
+	}
+}
+
+var modfileFiles = map[string]string{
+	"go.mod":      "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep1\n",
+	"alt.mod":     "module example.com/m\n\ngo 1.22\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep2\n",
+	"dep1/go.mod": "module example.com/dep\n\ngo 1.22\n",
+	"dep1/dep.go": "package dep\n\nfunc V() int { return 1 }\n",
+	"dep2/go.mod": "module example.com/dep\n\ngo 1.22\n",
+	"dep2/dep.go": "package dep\n\nfunc V() int { return 2 }\n",
+	"w/w.go":      "package w\n\nimport \"example.com/dep\"\n\nfunc W() int { return dep.V() }\n",
+	"w/w_test.go": "package w\n\nimport \"testing\"\n\nfunc TestW(t *testing.T) {\n\tif W() != 2 {\n\t\tt.Fatal(W())\n\t}\n}\n",
 }
