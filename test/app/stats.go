@@ -37,7 +37,7 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 	fs.SetOutput(stderr)
 	top := fs.Int("top", 10, "rows per list")
 	format := fs.String("format", "text", "text or json")
-	dirFlag := fs.String("cache", defaultCache(), "directory of the result cache")
+	dirFlag := fs.String("cache", defaultCache(envFrom(ctx)), "directory of the result cache")
 	from := fs.String("from", "", "with -phases: read this --trace file instead of the last run in the cache")
 	htmlFile := fs.String("html", "", "with -phases: also write a self-contained HTML page of the phases to this file")
 	phases := fs.Bool("phases", false, "the phases of the last run: select, compile, link, vet, test, per phase and for the costliest packages")
@@ -47,7 +47,7 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 		}
 		return 2
 	}
-	if v, ok := configValue(dir, "cache"); ok && os.Getenv(envOf["cache"]) == "" && !isSet(fs, "cache") {
+	if v, ok := configValue(dir, "cache"); ok && getenv(ctx, envOf["cache"]) == "" && !isSet(fs, "cache") {
 		*dirFlag = v
 	}
 	if *phases {

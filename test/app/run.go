@@ -77,7 +77,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		spawns, sp = treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
 	}
 	var ui *tui
-	if useTUI(o, rf, stdout, stderr, os.Getenv, fileIsTTY) {
+	if useTUI(o, rf, stdout, stderr, o.env.get, fileIsTTY) {
 		ui = startTUI(stderr.(*os.File), o, len(pkgs), len(ld.universe), cost.Open(o.cache, o.root), importPaths(pkgs))
 		defer ui.stop()
 		stdout, stderr = ui.wrap(stdout), ui.wrap(stderr)
@@ -213,7 +213,7 @@ func (p *printer) Write(b []byte) (int, error) {
 }
 
 func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache.Key, ld loaded, spawns map[string]bool) (map[string]bool, tracing) {
-	traceOff := os.Getenv("VXTEST_SPAWNTRACE") == "off"
+	traceOff := getenv(ctx, "VXTEST_SPAWNTRACE") == "off"
 	sp := tracing{keys: map[string]cache.Key{}, roots: traceRoots(o.root)}
 	if len(spawns) == 0 {
 		return spawns, sp
@@ -265,7 +265,8 @@ func recordKeys(rf goFlags, ld loaded, pkgs []*load.Package) map[string]cache.Ke
 	return keys
 }
 
-func compilerIdentity(cc, dir string) string {
+func compilerIdentity(cc, dir string, environ []string) string {
+	e := environment{vars: environ, scoped: true}
 	words := strings.Fields(cc)
 	if len(words) == 0 {
 		return "none"
@@ -276,7 +277,7 @@ func compilerIdentity(cc, dir string) string {
 		if strings.ContainsRune(w, filepath.Separator) && !filepath.IsAbs(w) {
 			target = filepath.Join(dir, w)
 		}
-		path, err := exec.LookPath(target)
+		path, err := e.lookPath(target)
 		if err != nil {
 			out = append(out, w)
 			continue
@@ -294,7 +295,7 @@ func compilerIdentity(cc, dir string) string {
 var cgoToolchainEnv = []string{"CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "SDKROOT", "PKG_CONFIG", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR"}
 
 func cgoToolchainSalt(env map[string]string, dir string, environ []string) []string {
-	salt := []string{"cc=" + compilerIdentity(env["CC"], dir), "cxx=" + compilerIdentity(env["CXX"], dir)}
+	salt := []string{"cc=" + compilerIdentity(env["CC"], dir, environ), "cxx=" + compilerIdentity(env["CXX"], dir, environ)}
 	for _, kv := range environ {
 		if name, _, _ := strings.Cut(kv, "="); slices.Contains(cgoToolchainEnv, name) {
 			salt = append(salt, "env:"+kv)
@@ -318,7 +319,7 @@ func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[st
 		salt = append(salt, "go.work="+string(b))
 	}
 	if slices.ContainsFunc(ld.res.Packages, func(p *load.Package) bool { return p.Cgo && !p.Standard }) {
-		salt = append(salt, cgoToolchainSalt(ld.env, ld.dir, os.Environ())...)
+		salt = append(salt, cgoToolchainSalt(ld.env, ld.dir, ld.environ)...)
 	}
 	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], GoMod: goMod, Files: ld.hashes}
 	links := src.Keys(testMains(ld.res.Packages, pkgs))
@@ -604,8 +605,8 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 	graph := o.actionGraph()
 	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), ldflags, importPaths(pkgs))
 	var stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir, cmd.Stderr, cmd.Env = dir, &stderr, append(os.Environ(), o.cacheProgEnv()...)
+	cmd := command(ctx, dir, "go", args...)
+	cmd.Stderr, cmd.Env = &stderr, append(cmd.Env, o.cacheProgEnv()...)
 	err := runGoBuild(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Go)
 	return strings.TrimSpace(stderr.String()), err
@@ -669,7 +670,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		stopsMu.Unlock()
 		cmd.Dir = p.Dir
 		if len(rf.env) > 0 {
-			cmd.Env = append(os.Environ(), rf.env...)
+			cmd.Env = append(environ(ctx), rf.env...)
 		}
 		return cmd
 	}
@@ -772,7 +773,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	if keyed && logged && !rf.fresh {
 		k, in := key, ins
 		if traced && spawned.Complete {
-			k, in = tk, tracedInputs(store, ins, spawned, sp.roots, os.Environ())
+			k, in = tk, tracedInputs(store, ins, spawned, sp.roots, environ(ctx))
 		}
 		stored = put(store, co, self, stderr, k, in, result)
 	}
@@ -1026,8 +1027,8 @@ func runBare(ctx context.Context, dir string, o options, rf goFlags, pkgs []*loa
 	graph := o.actionGraph()
 	args := slices.Concat([]string{"build", "-buildmode=archive", "-json", "-o", os.DevNull}, graph.flag, rf.build(), paths)
 	var out bytes.Buffer
-	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Env = dir, &out, stderr, append(os.Environ(), o.cacheProgEnv()...)
+	cmd := command(ctx, dir, "go", args...)
+	cmd.Stdout, cmd.Stderr, cmd.Env = &out, stderr, append(cmd.Env, o.cacheProgEnv()...)
 	err := runGoBuild(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Compile)
 	broken := map[string]string{}

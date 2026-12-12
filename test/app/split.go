@@ -58,11 +58,8 @@ func splitParts(ctx context.Context, book *cost.Book, p *load.Package, bin strin
 	if total < splitMinSeconds || hasTestMain(p) {
 		return nil
 	}
-	cmd := exec.CommandContext(ctx, bin, "-test.list=.*")
-	cmd.Dir = p.Dir
-	if len(rf.env) > 0 {
-		cmd.Env = append(os.Environ(), rf.env...)
-	}
+	cmd := command(ctx, p.Dir, bin, "-test.list=.*")
+	cmd.Env = append(cmd.Env, rf.env...)
 	listed, err := cmd.Output()
 	if err != nil {
 		return nil

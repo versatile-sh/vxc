@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/versatile-sh/vxc/test/envx"
 	"github.com/versatile-sh/vxc/test/selection"
 )
 
@@ -187,11 +188,8 @@ func privateIndex(ctx context.Context, root string) ([]string, func()) {
 }
 
 func gitWith(ctx context.Context, dir string, env []string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotepath=off"}, args...)...)
-	cmd.Dir = dir
-	if len(env) > 0 {
-		cmd.Env = append(cmd.Environ(), env...)
-	}
+	cmd := envx.Command(ctx, dir, "git", append([]string{"-c", "core.quotepath=off"}, args...)...)
+	cmd.Env = append(cmd.Env, env...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

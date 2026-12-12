@@ -91,13 +91,13 @@ func TestRepoRootLeavesWhatItCannotSettleToGit(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = os.WriteFile(cfg, old, 0o600) })
-		if _, ok := walkRoot(sub); ok {
+		if _, ok := walkRoot(environment{}, sub); ok {
 			t.Error("walkRoot settled a repository whose core.worktree is set; git must decide")
 		}
 	})
 	t.Run("GIT_DIR set", func(t *testing.T) {
 		t.Setenv("GIT_DIR", filepath.Join(top, ".git"))
-		if _, ok := walkRoot(sub); ok {
+		if _, ok := walkRoot(environment{}, sub); ok {
 			t.Error("walkRoot settled with GIT_DIR set; git must decide")
 		}
 	})
@@ -147,7 +147,7 @@ func appendConfig(t *testing.T, repo, text string) {
 func TestRepoRootAgreesWithGitWhereItDelegates(t *testing.T) {
 	agree := func(t *testing.T, dir string, settles bool) {
 		t.Helper()
-		if _, ok := walkRoot(dir); ok != settles {
+		if _, ok := walkRoot(environment{}, dir); ok != settles {
 			t.Errorf("walkRoot settled = %v, want %v", ok, settles)
 		}
 		if got, want := repoRoot(t.Context(), dir), gitTop(t, dir); got != want {

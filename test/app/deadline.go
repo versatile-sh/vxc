@@ -18,10 +18,10 @@ var (
 
 func guarded(ctx context.Context, timeout time.Duration, quit *atomic.Bool, bin string, args []string) (*exec.Cmd, context.CancelFunc) {
 	if timeout <= 0 {
-		return exec.CommandContext(ctx, bin, args...), func() {}
+		return command(ctx, "", bin, args...), func() {}
 	}
 	kctx, stop := context.WithTimeout(ctx, timeout+quitGrace)
-	cmd := exec.CommandContext(kctx, bin, args...)
+	cmd := command(kctx, "", bin, args...)
 	cmd.Cancel = func() error {
 		if ctx.Err() != nil {
 			return proc.Kill(cmd)

@@ -201,14 +201,14 @@ func LastCmd(ctx context.Context, dir string, args []string, stdout, stderr io.W
 	fs := flag.NewFlagSet("vxtest last", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	format := fs.String("format", "text", "agent, json or text")
-	cacheDir := fs.String("cache", defaultCache(), "directory of the result cache")
+	cacheDir := fs.String("cache", defaultCache(envFrom(ctx)), "directory of the result cache")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
 		return 2
 	}
-	if v, ok := configValue(dir, "cache"); ok && os.Getenv(envOf["cache"]) == "" && !isSet(fs, "cache") {
+	if v, ok := configValue(dir, "cache"); ok && getenv(ctx, envOf["cache"]) == "" && !isSet(fs, "cache") {
 		*cacheDir = v
 	}
 	if !slices.Contains([]string{"agent", "json", "text"}, *format) {

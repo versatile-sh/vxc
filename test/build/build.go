@@ -24,6 +24,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/versatile-sh/vxc/test/envx"
 )
 
 // ErrUnsupported marks a package the native build does not handle yet; the caller builds it another way.
@@ -409,7 +411,7 @@ func lang(goVersion string) string {
 var toolEnv = []string{"GOTOOLDIR", "CC", "GOOS", "GOARCH", "GOROOT", "CGO_ENABLED", "GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64"}
 
 func goEnv(ctx context.Context, dir string, env []string, keys ...string) (map[string]string, error) {
-	cmd := exec.CommandContext(ctx, "go", append([]string{"env"}, keys...)...)
+	cmd := scopedCommand(ctx, env, "go", append([]string{"env"}, keys...)...)
 	cmd.Dir, cmd.Env = dir, env
 	out, err := cmd.Output()
 	if err != nil {
@@ -427,7 +429,7 @@ func goEnv(ctx context.Context, dir string, env []string, keys ...string) (map[s
 }
 
 func list(ctx context.Context, dir string, env []string, args []string) ([]listed, error) {
-	cmd := exec.CommandContext(ctx, "go", slices.Concat([]string{"list", "-e", "-buildvcs=false", "-json=ImportPath,Export,Deps,DefaultGODEBUG,Error"}, args)...)
+	cmd := scopedCommand(ctx, env, "go", slices.Concat([]string{"list", "-e", "-buildvcs=false", "-json=ImportPath,Export,Deps,DefaultGODEBUG,Error"}, args)...)
 	cmd.Dir, cmd.Env = dir, env
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -611,4 +613,12 @@ func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebu
 		env = append(slices.Clone(env), "GOROOT="+c.goroot)
 	}
 	return c.tool(ctx, c.work, "link", filepath.Join(c.tools, "link"), append(args, mainA), env)
+}
+
+func scopedCommand(ctx context.Context, env []string, name string, args ...string) *exec.Cmd {
+	path, err := envx.LookPath(env, true, name)
+	if err != nil {
+		path = name
+	}
+	return exec.CommandContext(ctx, path, args...)
 }

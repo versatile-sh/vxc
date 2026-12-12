@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -43,7 +42,7 @@ type stdBundle struct {
 }
 
 func startStdBundle(ctx context.Context, dir string, o options) *stdBundle {
-	mode := os.Getenv(StdBundleEnv)
+	mode := getenv(ctx, StdBundleEnv)
 	if o.dry || o.remote == "" || mode == "off" {
 		return nil
 	}
@@ -87,7 +86,7 @@ func (b *stdBundle) report(stderr io.Writer) {
 }
 
 func installStdBundle(ctx context.Context, dir string, o options, verbose bool) string {
-	env, err := goEnvJSON(ctx, dir, os.Environ())
+	env, err := goEnvJSON(ctx, dir, environ(ctx))
 	if err != nil {
 		return "vxtest: std bundle: " + err.Error()
 	}
@@ -97,7 +96,7 @@ func installStdBundle(ctx context.Context, dir string, o options, verbose bool) 
 	if _, err := os.Stat(marker); err == nil {
 		return ""
 	}
-	rs, err := cache.OpenRemote(o.remote, os.Environ(), cache.Context{Context: func() context.Context { return ctx }, Clock: time.Now})
+	rs, err := cache.OpenRemote(o.remote, environ(ctx), cache.Context{Context: func() context.Context { return ctx }, Clock: time.Now})
 	if err != nil {
 		return "vxtest: std bundle: " + err.Error()
 	}
@@ -158,8 +157,7 @@ func buildFlags(goflags string) string {
 }
 
 func goEnvJSON(ctx context.Context, dir string, environ []string) (map[string]string, error) {
-	cmd := exec.CommandContext(ctx, "go", append([]string{"env", "-json"}, stdKeyEnv...)...)
-	cmd.Dir, cmd.Env = dir, environ
+	cmd := environment{vars: environ, scoped: true}.command(ctx, dir, "go", append([]string{"env", "-json"}, stdKeyEnv...)...)
 	raw, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("go env: %w", err)
@@ -180,7 +178,7 @@ func CacheCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 	}
 	fs := flag.NewFlagSet("vxtest cache seed-std", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	remote := fs.String("remote", os.Getenv("VXTEST_REMOTE"), "remote cache that receives the bundle: http(s)://host/path or s3://bucket/prefix")
+	remote := fs.String("remote", getenv(ctx, "VXTEST_REMOTE"), "remote cache that receives the bundle: http(s)://host/path or s3://bucket/prefix")
 	if err := fs.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -199,7 +197,7 @@ func CacheCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 }
 
 func seedStd(ctx context.Context, remote string, stdout io.Writer) error {
-	rs, err := cache.OpenRemote(remote, os.Environ(), cache.Context{Context: func() context.Context { return ctx }, Clock: time.Now})
+	rs, err := cache.OpenRemote(remote, environ(ctx), cache.Context{Context: func() context.Context { return ctx }, Clock: time.Now})
 	if err != nil {
 		return err
 	}
@@ -217,7 +215,7 @@ func seedStd(ctx context.Context, remote string, stdout io.Writer) error {
 	defer os.RemoveAll(tmp)
 	seed := filepath.Join(tmp, "stub")
 	progDir := filepath.Join(tmp, "go")
-	environ := append(os.Environ(), "GOTOOLCHAIN=local", "GOWORK=off", "GOCACHE="+filepath.Join(tmp, "gocache"), "VXTEST_REMOTE=", "GOCACHEPROG="+exe+" cacheprog -dir "+progDir)
+	environ := append(environ(ctx), "GOTOOLCHAIN=local", "GOWORK=off", "GOCACHE="+filepath.Join(tmp, "gocache"), "VXTEST_REMOTE=", "GOCACHEPROG="+exe+" cacheprog -dir "+progDir)
 	if err := os.MkdirAll(seed, 0o750); err != nil {
 		return err
 	}
@@ -267,8 +265,7 @@ func seedStd(ctx context.Context, remote string, stdout io.Writer) error {
 }
 
 func goOutput(ctx context.Context, dir string, environ []string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir, cmd.Env = dir, environ
+	cmd := environment{vars: environ, scoped: true}.command(ctx, dir, "go", args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

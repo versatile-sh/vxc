@@ -73,11 +73,11 @@ func TestCompilerIdentityResolvesARelativeCompilerFromTheBuildDirectory(t *testi
 	}
 	writeCompiler(t, filepath.Join(dir, "tools", "cc"), "#!/bin/sh\n")
 	rel := filepath.Join(".", "tools", "cc")
-	if got := compilerIdentity(rel, dir); got == rel {
+	if got := compilerIdentity(rel, dir, nil); got == rel {
 		t.Fatalf("relative compiler not resolved against the build directory: %q", got)
 	}
 	writeCompiler(t, filepath.Join(dir, "tools", "cc"), "#!/bin/sh\nexit 1\n")
-	if compilerIdentity(rel, dir) == compilerIdentity(rel, t.TempDir()) {
+	if compilerIdentity(rel, dir, nil) == compilerIdentity(rel, t.TempDir(), nil) {
 		t.Fatal("the identity must depend on the build directory for a relative compiler")
 	}
 }

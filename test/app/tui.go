@@ -165,7 +165,7 @@ func startTUI(out *os.File, o options, selected, total int, book *cost.Book, pen
 	if o.since != "" {
 		base = o.since
 	}
-	t := &tui{out: out, color: os.Getenv("NO_COLOR") == "", quit: make(chan struct{}), ended: make(chan struct{})}
+	t := &tui{out: out, color: o.env.get("NO_COLOR") == "", quit: make(chan struct{}), ended: make(chan struct{})}
 	t.m = ViewModel{Base: base, Selected: selected, Total: total, Workers: max(1, o.res.workers(0, false)), Start: time.Now(), Running: map[string]time.Time{}, Costs: costs, Pending: slices.Clone(pending)}
 	fmt.Fprint(out, ansiHideCursor)
 	t.mu.Lock()

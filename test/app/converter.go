@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -30,7 +29,7 @@ func externalConverter(ctx context.Context, tool func() (string, error)) convert
 		if err != nil {
 			return nil, nil, err
 		}
-		cmd := exec.CommandContext(ctx, path, "-t", "-p", pkg)
+		cmd := command(ctx, "", path, "-t", "-p", pkg)
 		in, err := cmd.StdinPipe()
 		if err != nil {
 			return nil, nil, err
@@ -67,7 +66,7 @@ func test2jsonTool(ctx context.Context, root string, env map[string]string) func
 				}
 			}
 		}
-		out, err := exec.CommandContext(ctx, "go", "tool", "-n", "test2json").Output()
+		out, err := command(ctx, "", "go", "tool", "-n", "test2json").Output()
 		path := strings.TrimSpace(string(out))
 		if err == nil && file != "" && os.MkdirAll(root, 0o750) == nil {
 			if tmp, err := os.CreateTemp(root, ".test2json-"); err == nil {

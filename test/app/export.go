@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -17,11 +16,11 @@ import (
 )
 
 func (o options) collector(start time.Time) *telemetry.Collector {
-	_, otel := telemetry.ConfigFromEnv(os.Getenv, o.otlp)
+	_, otel := telemetry.ConfigFromEnv(o.env.fn(), o.otlp)
 	if !otel && o.junit == "" && o.report == "" {
 		return nil
 	}
-	meta := telemetry.Meta{Vxtest: buildVersion(), Base: o.base, CI: telemetry.CIEnv(os.Getenv), Runner: telemetry.RunnerEnv(os.Getenv)}
+	meta := telemetry.Meta{Vxtest: buildVersion(), Base: o.base, CI: telemetry.CIEnv(o.env.fn()), Runner: telemetry.RunnerEnv(o.env.fn())}
 	if o.since != "" {
 		meta.Base = o.since
 	}
@@ -41,8 +40,7 @@ func buildVersion() string {
 func headRevision(ctx context.Context, dir string) string {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", "rev-parse", "HEAD")
-	cmd.Dir = dir
+	cmd := command(ctx, dir, "git", "rev-parse", "HEAD")
 	out, err := cmd.Output()
 	if err != nil {
 		return ""
@@ -83,7 +81,7 @@ func (o options) exportRun(ctx context.Context, dir string, exit int, stderr io.
 	if o.rep == nil {
 		return
 	}
-	rev := os.Getenv("GITHUB_SHA")
+	rev := getenv(ctx, "GITHUB_SHA")
 	if rev == "" {
 		rev = headRevision(ctx, dir)
 	}
@@ -109,7 +107,7 @@ func (o options) exportRun(ctx context.Context, dir string, exit int, stderr io.
 			fmt.Fprintln(stderr, "vxtest: warning: report:", err)
 		}
 	}
-	cfg, ok := telemetry.ConfigFromEnv(os.Getenv, o.otlp)
+	cfg, ok := telemetry.ConfigFromEnv(o.env.fn(), o.otlp)
 	if !ok {
 		return
 	}
