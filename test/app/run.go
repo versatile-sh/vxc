@@ -450,7 +450,12 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 				slices.SortFunc(rest, func(a, b *load.Package) int { return at[a] - at[b] })
 				var unbuilt []*load.Package
 				recovered := false
+				known := parseBrokenBuild(batchErr)
 				for _, p := range rest {
+					if known.breaks(p) {
+						unbuilt = append(unbuilt, p)
+						continue
+					}
 					one := filepath.Join(dst, "r"+strconv.Itoa(at[p]))
 					if os.MkdirAll(one, 0o750) == nil {
 						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p})
