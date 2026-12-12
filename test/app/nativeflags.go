@@ -51,7 +51,7 @@ func joinedFlags(args []string) []string {
 }
 
 func nativeInstrument(goflags string, cmdline []string, dir string, cmdPkgs []string, stripped bool) (build.Instrument, bool) {
-	in := build.Instrument{Cwd: dir, Cmdline: cmdPkgs, KeepDebug: !stripped}
+	in := build.Instrument{Cwd: dir, Cmdline: cmdPkgs, KeepDebug: !stripped, Vet: defaultVet()}
 	env, ok := splitQuoted(goflags)
 	if !ok {
 		return in, false
@@ -84,6 +84,9 @@ func applyBuildFlag(in *build.Instrument, name, val string, has bool, dir string
 			in.Trimpath = b
 		}
 		return true
+	case "vet":
+		in.Vet = vetSetting(val)
+		return has
 	case "gcflags":
 		in.Gcflags = append(in.Gcflags, val)
 	case "asmflags":
@@ -99,6 +102,30 @@ func applyBuildFlag(in *build.Instrument, name, val string, has bool, dir string
 		return test
 	}
 	return has
+}
+
+func defaultVet() *build.Vet {
+	flags := make([]string, len(goTestVet))
+	for i, a := range goTestVet {
+		flags[i] = "-" + a
+	}
+	return &build.Vet{Flags: flags}
+}
+
+func vetSetting(val string) *build.Vet {
+	switch val {
+	case "":
+		return defaultVet()
+	case "off":
+		return nil
+	case "all":
+		return &build.Vet{Explicit: true}
+	}
+	v := &build.Vet{Explicit: true}
+	for a := range strings.SplitSeq(val, ",") {
+		v.Flags = append(v.Flags, "-"+a)
+	}
+	return v
 }
 
 func pgoSetting(val, dir string) string {
