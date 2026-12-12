@@ -76,3 +76,10 @@ func TestTheTestMainSourceGoGeneratedIsNotUsedWhenAnythingItNeedsDidNotBuild(t *
 		}
 	}
 }
+
+func TestABatchWithoutAListOfTestsFallsBackWithoutPanicking(t *testing.T) {
+	b := &Batch{env: map[string]string{}, deps: map[string]listed{}}
+	if source, cfg, ok := b.goTestMain("example.com/m/p", Instrument{}); ok || source != "" || cfg != nil {
+		t.Fatalf("got %q and %v, want the native test main", source, cfg)
+	}
+}

@@ -79,12 +79,12 @@ func Build(ctx context.Context, r Request) error {
 	}
 	b := r.Batch
 	if b == nil {
-		if b, err = Resolve(ctx, p.Dir, r.Env, r.Instrument, []Package{p}); err != nil {
-			return err
-		}
+		b, _ = Resolve(ctx, p.Dir, r.Env, r.Instrument, []Package{p})
 	}
-	if mainA, cfg, ok := b.goTestMain(p.ImportPath, r.Instrument); ok {
-		return linkGoTestMain(ctx, r, b, user, mainA, cfg)
+	if b != nil {
+		if source, cfg, ok := b.goTestMain(p.ImportPath, r.Instrument); ok {
+			return linkGoTestMain(ctx, r, b, user, source, cfg)
+		}
 	}
 	fset := token.NewFileSet()
 	funcs := &testFuncs{}
@@ -144,6 +144,11 @@ func Build(ctx context.Context, r Request) error {
 	}
 	own := ownArchive(p, in, name)
 	roots := testRoots(p.ImportPath, slices.Concat(vImports, xImports), in, own)
+	if b == nil {
+		if b, err = Resolve(ctx, p.Dir, r.Env, in, []Package{p}); err != nil {
+			return err
+		}
+	}
 	env := b.env
 	if in.Race && env["CGO_ENABLED"] != "1" {
 		return fmt.Errorf("%w: -race without cgo", ErrUnsupported)

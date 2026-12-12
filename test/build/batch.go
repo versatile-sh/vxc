@@ -203,7 +203,7 @@ func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (variant, rebuild
 var ownTestMain bool
 
 func (b *Batch) goTestMain(pkg string, in Instrument) (string, importcfg, bool) {
-	if ownTestMain || in.Cover != nil || in.Fuzz {
+	if ownTestMain || in.Cover != nil || in.Fuzz || b.tests == nil {
 		return "", nil, false
 	}
 	all, err := b.tests()
