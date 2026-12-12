@@ -1,6 +1,7 @@
 package build_test
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"os/exec"
@@ -150,8 +151,8 @@ func TestANativeTestBinaryBehavesLikeTheOneGoTestBuilds(t *testing.T) {
 			if err := build.Build(t.Context(), req); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := os.Stat(filepath.Join(work, "_testmain.go")); !errors.Is(err, os.ErrNotExist) {
-				t.Errorf("the test main was generated again although go list built it: %v", err)
+			if _, err := os.Stat(filepath.Join(work, "example_com_m_p.a")); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("the package was compiled again although go list built it: %v", err)
 			}
 			for _, args := range [][]string{
 				{"-test.v=true"},
@@ -210,5 +211,46 @@ func TestACompileErrorNamesThePackage(t *testing.T) {
 	var ce *build.CompileError
 	if !errors.As(err, &ce) || ce.Package != "example.com/m/p" || !strings.Contains(ce.Output, "cannot use \"s\"") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestANativeTestBinaryIsTheSameWhereverTheGoCacheIs(t *testing.T) {
+	for _, f := range fixtures {
+		t.Run(f.name, func(t *testing.T) {
+			env(t)
+			pdir := filepath.Join(setup(t, f), "p")
+			root, work := t.TempDir(), t.TempDir()
+			var bins [2][]byte
+			caches := [2]string{filepath.Join(root, "first"), filepath.Join(root, "restored-elsewhere")}
+			for i, gocache := range caches {
+				if i > 0 {
+					if err := os.Rename(caches[i-1], gocache); err != nil {
+						t.Fatal(err)
+					}
+				}
+				t.Setenv("GOCACHE", gocache)
+				bin := filepath.Join(t.TempDir(), "native.test")
+				req := build.Request{
+					Package: build.Package{ImportPath: "example.com/m/p", Dir: pdir, ModulePath: "example.com/m", GoVersion: f.goVersion, GoFiles: f.goFiles, TestGoFiles: f.testGoFiles, XTestGoFiles: f.xtestGoFiles},
+					Binary:  bin,
+					Work:    work,
+					Env:     os.Environ(),
+				}
+				if err := build.Build(t.Context(), req); err != nil {
+					t.Fatal(err)
+				}
+				b, err := os.ReadFile(bin)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if bytes.Contains(b, []byte(gocache)) {
+					t.Errorf("the binary embeds the path of the go cache %s", gocache)
+				}
+				bins[i] = b
+			}
+			if !bytes.Equal(bins[0], bins[1]) {
+				t.Error("the same tree built against the same go cache at another path links a different binary")
+			}
+		})
 	}
 }
