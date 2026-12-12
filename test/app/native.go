@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -48,7 +50,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 			groups[p.Module.Dir] = append(groups[p.Module.Dir], bp)
 		}
 	}
-	env := environ(ctx)
+	env := withToolGC(environ(ctx))
 	resolved := map[string]*build.Batch{}
 	failed := map[string]error{}
 	var mu sync.Mutex
@@ -84,6 +86,13 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		}
 	}
 	return left
+}
+
+func withToolGC(env []string) []string {
+	if slices.ContainsFunc(env, func(e string) bool { return strings.HasPrefix(e, "GOGC=") }) {
+		return env
+	}
+	return append(slices.Clone(env), "GOGC=400")
 }
 
 func nativePackage(p *load.Package) (build.Package, bool) {
