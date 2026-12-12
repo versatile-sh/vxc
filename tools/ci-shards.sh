@@ -56,16 +56,25 @@ expand() {
 }
 
 shard_tests() {
-  local pkg=$1 part=$2 parts=$3 line dir files name h
+  local pkg=$1 part=$2 parts=$3 line dir files
   line=$(go list -f '{{.Dir}} {{join .TestGoFiles " "}} {{join .XTestGoFiles " "}}' "$pkg")
   dir=${line%% *}
   files=${line#* }
   [ -n "${files// /}" ] || return 0
-  (cd "$dir" && grep -hoE '^func (Test([A-Z0-9_][A-Za-z0-9_]*)?|Example[A-Za-z0-9_]*)\(' $files) | sed -E 's/^func //; s/\($//' | sort -u | while IFS= read -r name; do
-    [ -n "$part" ] || { echo "$name"; continue; }
-    h=$(printf '%s' "$name" | cksum | cut -d' ' -f1)
-    if [ $((h % parts + 1)) -eq "$part" ]; then echo "$name"; fi
-  done
+  (cd "$dir" && awk -v part="$part" -v parts="$parts" '
+    FNR == 1 { cur = "" }
+    /^func / { cur = ""; if (match($0, /^func (Test([A-Z0-9_][A-Za-z0-9_]*)?|Example[A-Za-z0-9_]*)\(/)) { cur = substr($0, 6, RLENGTH - 6); if (!(cur in w)) order[++n] = cur } }
+    cur != "" { w[cur]++ }
+    END {
+      for (i = 2; i <= n; i++) { v = order[i]; j = i - 1; while (j >= 1 && (w[order[j]] < w[v] || (w[order[j]] == w[v] && order[j] > v))) { order[j + 1] = order[j]; j-- } order[j + 1] = v }
+      for (i = 1; i <= n; i++) {
+        if (part == "") { print order[i]; continue }
+        best = 1
+        for (k = 2; k <= parts; k++) if (load[k] < load[best]) best = k
+        load[best] += w[order[i]]
+        if (best == part) print order[i]
+      }
+    }' $files)
 }
 
 longest_first() {
