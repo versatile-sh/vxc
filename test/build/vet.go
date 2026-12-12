@@ -417,9 +417,6 @@ func (b *Batch) vetTests(ctx context.Context, p Package, in Instrument, cfg impo
 	if in.Vet == nil {
 		return nil
 	}
-	if in.Cover != nil || in.Fuzz {
-		return fmt.Errorf("%w: vet with coverage or fuzzing", ErrUnsupported)
-	}
 	if len(p.CgoFiles) > 0 {
 		return fmt.Errorf("%w: vet of a cgo package", ErrUnsupported)
 	}
@@ -503,6 +500,17 @@ func (b *Batch) prefetchVet(ctx context.Context, in Instrument, env []string, pk
 }
 
 func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, error) {
-	b.vetOnce.Do(func() { b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, b.deps) })
+	b.vetOnce.Do(func() {
+		deps := b.deps
+		if tests, err := b.tests(); err == nil {
+			deps = maps.Clone(b.deps)
+			for name, l := range tests {
+				if _, ok := deps[name]; !ok {
+					deps[name] = l
+				}
+			}
+		}
+		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, deps)
+	})
 	return b.vetter, b.vetErr
 }

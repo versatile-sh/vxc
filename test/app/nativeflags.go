@@ -98,7 +98,7 @@ func applyBuildFlag(in *build.Instrument, name, val string, has bool, dir string
 	case "modcacherw", "buildvcs":
 		return fromEnv
 	default:
-		_, test := goTestFlags[name]
+		_, test := goTestFlags()[name]
 		return test
 	}
 	return has

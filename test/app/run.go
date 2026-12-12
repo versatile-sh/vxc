@@ -52,6 +52,7 @@ type outcome struct {
 	quiet   bool
 	cached  bool
 	events  []byte
+	exit    string
 }
 
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
@@ -86,6 +87,21 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			}
 		}()
 		rf.cover.run = cov
+	}
+	if len(rf.extra.profiles) > 0 {
+		if len(pkgs) > 1 {
+			fmt.Fprintln(stderr, "vxtest: warning: a profile flag with several packages is an error in go test; running go test")
+			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+		}
+		rf.extra.cwd, rf.extra.outdir = dir, outputDir(dir, rf)
+		rf.test = append(rf.test, "-test.outputdir="+rf.extra.outdir)
+	}
+	if rf.extra.fuzz != "" {
+		if len(pkgs) != 1 || o.build != "native" {
+			fmt.Fprintln(stderr, "vxtest: warning: -fuzz runs natively only for one package with -build native; running go test")
+			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+		}
+		rf.test = append(rf.test, "-test.fuzzcachedir="+filepath.Join(ld.env["GOCACHE"], "fuzz", pkgs[0].ImportPath))
 	}
 	store := o.results()
 	keys, links := resultKeys(rf, ld, pkgs)
@@ -166,7 +182,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		failed = buildFailed
 	}
 	failed = <-bareFailed || failed
-	if pr.failed && !failed && !rf.json {
+	if pr.failed && !failed && !rf.json && rf.extra.fuzz == "" {
 		fmt.Fprintln(stdout, "FAIL")
 	}
 	if failed || pr.failed {
@@ -409,7 +425,7 @@ func cachedEvents(output []byte, pkg string) []byte {
 
 func runMissed(ctx context.Context, dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), buildsDone func(), out io.Writer, stderr io.Writer) (bool, error) {
 	defer buildsDone()
-	if rf.cover.on {
+	if rf.cover.on || rf.extra.fuzz != "" {
 		links = nil
 	}
 	kept := o.binaries()
@@ -620,6 +636,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 			if rf.cover.run != nil {
 				in.Cover = rf.cover.run.instrument(rf.cover.patterns)
 			}
+			in.Fuzz = rf.extra.fuzz != ""
 			if in.Vet != nil {
 				in.Vet.Dir, in.Vet.Now = cmp.Or(o.vetCache(), filepath.Join(dst, ".vet")), time.Now
 			}
@@ -774,6 +791,11 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		traced, run = false, plain
 	}
 	elapsed := time.Since(start).Seconds()
+	if rf.extra.outdir != "" && rf.extra.keep {
+		if err := keepTestBinary(bin, rf.extra.cwd, p.ImportPath); err != nil {
+			fmt.Fprintln(stderr, "vxtest:", err)
+		}
+	}
 	if covering {
 		if err := rf.cover.run.merge(sess); err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
@@ -801,6 +823,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	if runErr != nil {
 		stream = dropPass(stream)
 	}
+	var exit *exec.ExitError
 	output := append(stream, finishJSON(stream, p.ImportPath, runErr != nil, elapsed)...)
 	read := <-logRead
 	ins, logged := read.inputs, read.ok
@@ -810,11 +833,14 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		}
 	}
 	if runErr != nil {
-		var exit *exec.ExitError
 		if !errors.As(runErr, &exit) {
 			output = append(output, outputEvent(p.ImportPath, runErr.Error()+"\n")...)
 		}
-		return outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
+		o := outcome{output: output, summary: fmt.Sprintf("FAIL\t%s\t%.3fs", p.ImportPath, elapsed), failed: true}
+		if rf.streams() && exit != nil {
+			o.exit = exit.Error()
+		}
+		return o
 	}
 	stored := false
 	note := noRun(output)
@@ -916,7 +942,10 @@ type tail struct {
 	cover string
 }
 
-var coverMark = []byte("coverage: ")
+var (
+	coverMark  = []byte("coverage: ")
+	coverEvent = []byte(`"Output":"coverage: `)
+)
 
 func (t *tail) scan(b []byte) {
 	for len(b) > 0 && t.cover == "" {
@@ -928,8 +957,8 @@ func (t *tail) scan(b []byte) {
 			return
 		}
 		t.line = append(t.line, b[:i]...)
-		if j := bytes.Index(t.line, coverMark); j >= 0 {
-			t.cover = string(t.line[j+len(coverMark):])
+		if rest, ok := bytes.CutPrefix(t.line, coverMark); ok {
+			t.cover = string(rest)
 		}
 		t.line, b = t.line[:0], b[i+1:]
 	}
@@ -943,11 +972,11 @@ func (t *tail) coverage() string {
 }
 
 func coverageNote(output []byte) string {
-	i := bytes.Index(output, coverMark)
+	i := bytes.Index(output, coverEvent)
 	if i < 0 {
 		return ""
 	}
-	rest := output[i+len(coverMark):]
+	rest := output[i+len(coverEvent):]
 	end := bytes.Index(rest, []byte(`\n`))
 	if end < 0 || bytes.ContainsAny(rest[:end], `"\`) {
 		return ""
@@ -1000,8 +1029,11 @@ func report(w io.Writer, r outcome, rf goFlags) {
 		fmt.Fprintf(w, "%s", r.output)
 		return
 	}
-	if r.failed || rf.verbose {
-		fmt.Fprintf(w, "%s", text(events(r.output), rf.verbose))
+	if r.failed || rf.verbose || rf.extra.bench {
+		fmt.Fprintf(w, "%s", text(events(r.output), rf.verbose, rf.extra.bench))
+	}
+	if r.exit != "" {
+		fmt.Fprintln(w, r.exit)
 	}
 	fmt.Fprintln(w, r.summary)
 }

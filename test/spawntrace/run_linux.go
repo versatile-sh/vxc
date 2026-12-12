@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -31,6 +32,7 @@ const (
 	atFDCWD         = -100
 	grace           = 5 * time.Second
 	drainTick       = time.Millisecond
+	minWait         = 20 * time.Microsecond
 	handshake       = 10 * time.Second
 	execTries       = 5000
 	procTries       = 3
@@ -121,6 +123,17 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 	if exact {
 		arg = launchExactArg
 	}
+	cancelled := make(chan struct{})
+	if cmd.Cancel != nil {
+		var once sync.Once
+		if cmd.WaitDelay == 0 {
+			cmd.WaitDelay = grace
+		}
+		cmd.Cancel = func() error {
+			once.Do(func() { close(cancelled) })
+			return proc.Kill(cmd)
+		}
+	}
 	cmd.Args = slices.Concat([]string{self, arg, cmd.Path}, argv)
 	cmd.Path = self
 	cmd.ExtraFiles = []*os.File{goR, ackW}
@@ -152,7 +165,7 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
 	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
-	startTracer(func() { trace(pid, tracerTid, roots, exact, attached, rootGone, done) })
+	startTracer(func() { trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, done) })
 	if err := <-attached; err != nil {
 		<-done
 		return abort()
@@ -165,13 +178,34 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 		<-done
 		return abort()
 	}
-	<-rootGone
+	if !await(rootGone, cancelled) {
+		_ = cmd.Process.Kill()
+		return Trace{}, cmd.Wait()
+	}
 	if exited != nil {
 		exited(pid)
 	}
 	runErr := cmd.Wait()
-	res := <-done
-	return Trace{Reads: res.reads, Complete: res.complete, Privileged: res.privileged}, runErr
+	select {
+	case res := <-done:
+		return Trace{Reads: res.reads, Complete: res.complete, Privileged: res.privileged}, runErr
+	case <-time.After(grace):
+		return Trace{}, runErr
+	}
+}
+
+func await(ch <-chan struct{}, cancelled <-chan struct{}) bool {
+	select {
+	case <-ch:
+		return true
+	case <-cancelled:
+	}
+	select {
+	case <-ch:
+		return true
+	case <-time.After(2 * grace):
+		return false
+	}
 }
 
 func readFull(f *os.File, b []byte) bool {
@@ -270,7 +304,7 @@ type tracer struct {
 	privileged bool
 }
 
-func trace(pid, tid int, roots []string, exact bool, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
+func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	opts := uintptr(ptraceOpts)
@@ -285,7 +319,7 @@ func trace(pid, tid int, roots []string, exact bool, attached chan<- error, root
 	}
 	attached <- nil
 	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid(), exact: exact}
-	t.serve(pid, tid)
+	t.serve(pid, tid, cancelled)
 	delete(t.live, pid)
 	delete(t.live, tid)
 	close(rootGone)
@@ -294,8 +328,20 @@ func trace(pid, tid int, roots []string, exact bool, attached chan<- error, root
 	done <- t.result()
 }
 
-func (t *tracer) serve(pid, tid int) {
+func (t *tracer) serve(pid, tid int, cancelled <-chan struct{}) {
+	wait := minWait
+	var giveUp <-chan time.Time
 	for {
+		select {
+		case <-cancelled:
+			cancelled = nil
+			t.fail(pid)
+			t.killLive()
+			giveUp = time.After(grace)
+		case <-giveUp:
+			return
+		default:
+		}
 		p, code, err := peek()
 		switch {
 		case errors.Is(err, unix.EINTR):
@@ -317,14 +363,28 @@ func (t *tracer) serve(pid, tid int) {
 			continue
 		}
 		var ws unix.WaitStatus
-		if _, err := unix.Wait4(p, &ws, unix.WALL, nil); err != nil {
-			if err != unix.EINTR {
-				t.fail(pid)
-				return
-			}
-			continue
+		switch got, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); {
+		case errors.Is(err, unix.EINTR):
+		case err != nil:
+			t.fail(pid)
+			return
+		case got == 0:
+			wait = idle(wait)
+		default:
+			wait = minWait
+			t.handle(p, ws)
 		}
-		t.handle(p, ws)
+	}
+}
+
+func idle(wait time.Duration) time.Duration {
+	time.Sleep(wait)
+	return min(wait*2, drainTick)
+}
+
+func (t *tracer) killLive() {
+	for p := range t.live {
+		_ = unix.Kill(p, unix.SIGKILL)
 	}
 }
 
@@ -413,13 +473,15 @@ func (t *tracer) drain() {
 
 func (t *tracer) reap() {
 	t.prune()
+	budget := grace / drainTick
 	for p := range t.live {
 		_ = unix.Kill(p, unix.SIGKILL)
-		var ws unix.WaitStatus
-		for {
-			if _, err := unix.Wait4(p, &ws, unix.WALL, nil); !errors.Is(err, unix.EINTR) {
+		for ; budget > 0; budget-- {
+			var ws unix.WaitStatus
+			if got, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); got == p || (err != nil && !errors.Is(err, unix.EINTR)) {
 				break
 			}
+			time.Sleep(drainTick)
 		}
 		delete(t.live, p)
 	}
