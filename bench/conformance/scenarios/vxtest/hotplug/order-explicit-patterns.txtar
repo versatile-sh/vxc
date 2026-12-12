@@ -1,7 +1,7 @@
 tool: vxtest
 peers: go-test
-category: finding
-tags: vxtest hotplug order
+category: success
+tags: vxtest hotplug order pass
 summary: packages print in command-line pattern order, a literal after a wildcard keeps its first position
 args: -run=^$ ./rc ./nt ./ok ./... ./aa-b ./zz
 -- go.mod --
