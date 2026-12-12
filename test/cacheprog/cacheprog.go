@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
-	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 type request struct {
@@ -93,7 +92,7 @@ func (s *Server) Serve(in io.Reader, out io.Writer) error {
 			}
 		case "get":
 			handlers.Go(func() {
-				defer recovery.CatchDetached()
+				defer s.recoverReply(req.ID)
 				if err := s.reply(s.get(req)); err != nil {
 					fmt.Fprintln(os.Stderr, "cacheprog:", err)
 				}
@@ -102,6 +101,21 @@ func (s *Server) Serve(in io.Reader, out io.Writer) error {
 			if err := s.reply(response{ID: req.ID, Err: "unknown command " + req.Command}); err != nil {
 				return err
 			}
+		}
+	}
+}
+
+func recoverLog() {
+	if r := recover(); r != nil {
+		fmt.Fprintln(os.Stderr, "cacheprog: panic:", r)
+	}
+}
+
+func (s *Server) recoverReply(id int64) {
+	if r := recover(); r != nil {
+		fmt.Fprintln(os.Stderr, "cacheprog: panic:", r)
+		if err := s.reply(response{ID: id, Miss: true}); err != nil {
+			fmt.Fprintln(os.Stderr, "cacheprog:", err)
 		}
 	}
 }
@@ -126,7 +140,7 @@ func (s *Server) put(req request, body []byte) response {
 	}
 	if s.Remote != nil {
 		s.pending.Go(func() {
-			defer recovery.CatchDetached()
+			defer recoverLog()
 			if s.Remote.Put(bk, body) == nil {
 				_ = s.Remote.Put(mk, m)
 			}

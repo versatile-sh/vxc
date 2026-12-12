@@ -212,15 +212,18 @@ func linksLibrary(flags string) bool {
 
 func (s *Sources) hashAll(all []*load.Package, hashes []string, bad []bool) {
 	next := make(chan int)
-	var wg sync.WaitGroup
+	var wg recovery.Group
 	for range min(hashWorkers, runtime.GOMAXPROCS(0), max(len(all), 1)) {
-		wg.Go(func() {
-			defer recovery.CatchDetached()
+		wg.Spawn(func() {
 			buf := make([]byte, hashBuffer)
 			for i := range next {
-				h, err := s.pkgHash(all[i], buf)
-				hashes[i] = string(h)
-				bad[i] = err != nil || all[i].Err != nil || s.cgoSpoils(all[i])
+				func() {
+					defer wg.Catch()
+					bad[i] = true
+					h, err := s.pkgHash(all[i], buf)
+					hashes[i] = string(h)
+					bad[i] = err != nil || all[i].Err != nil || s.cgoSpoils(all[i])
+				}()
 			}
 		})
 	}

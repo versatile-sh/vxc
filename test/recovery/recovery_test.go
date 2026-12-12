@@ -1,7 +1,6 @@
 package recovery_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 
@@ -25,13 +24,25 @@ func TestAPanicInAGoroutineIsReportedAndCancelsTheContext(t *testing.T) {
 	}
 }
 
-func TestADetachedPanicReachesTheNextReportOfAnySink(t *testing.T) {
-	func() {
-		defer recovery.CatchDetached()
-		panic("detached")
+func TestAGroupRaisesTheFirstPanicOfItsGoroutinesInTheWaiter(t *testing.T) {
+	var g recovery.Group
+	g.Spawn(func() { panic("in a group") })
+	g.Spawn(func() {})
+	defer func() {
+		p, ok := recover().(recovery.Panic)
+		if !ok || p.Value != "in a group" || p.Stack == "" {
+			t.Fatalf("recovered %+v, want the group's panic with its stack", p)
+		}
 	}()
-	_, sink := recovery.With(t.Context())
-	if got := sink.Report(); !strings.Contains(got, "panic: detached") {
-		t.Fatalf("report %q lost the detached panic", got)
-	}
+	g.Wait()
+	t.Fatal("Wait returned after a goroutine panicked")
+}
+
+func TestAPanicWithNoSinkInTheContextIsNotSwallowed(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("a panic recorded with no sink was swallowed")
+		}
+	}()
+	recovery.Record(t.Context(), "orphan")
 }

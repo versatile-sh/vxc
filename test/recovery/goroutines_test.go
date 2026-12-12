@@ -23,10 +23,10 @@ func TestEveryGoroutineOfTheEngineRecoversItsPanic(t *testing.T) {
 		lines := strings.Split(string(raw), "\n")
 		for i, l := range lines {
 			trimmed := strings.TrimSpace(l)
-			if strings.HasPrefix(trimmed, "//") || !started.MatchString(l) || strings.Contains(l, "recovery.Go") {
+			if strings.HasPrefix(trimmed, "//") || !started.MatchString(l) || strings.Contains(l, "recovery.Go") || strings.Contains(l, "startTracer") {
 				continue
 			}
-			if i+1 >= len(lines) || !strings.Contains(lines[i+1], "defer recovery.Catch") {
+			if i+1 >= len(lines) || !regexp.MustCompile(`defer .*([Cc]atch|recover)`).MatchString(lines[i+1]) {
 				t.Errorf("%s:%d starts a goroutine that does not recover its panic: %s", p, i+1, trimmed)
 			}
 		}

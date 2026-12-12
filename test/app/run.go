@@ -763,6 +763,10 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 					quiet = n == 0
 				}
 			})
+			var tracerPanic *spawntrace.PanicError
+			if errors.As(err, &tracerPanic) {
+				recovery.Record(ctx, tracerPanic.Panic)
+			}
 			if errors.Is(err, spawntrace.ErrUnsupported) {
 				return errUntraced
 			}

@@ -127,11 +127,11 @@ func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writ
 	return runTest(ctx, dir, args, stdout, stderr)
 }
 
-var testSeam func(ctx context.Context)
+var testSeam func(ctx context.Context, args []string)
 
 func runTest(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) (exit int) {
 	if testSeam != nil {
-		testSeam(ctx)
+		testSeam(ctx, args)
 	}
 	defer testRun.Start()()
 	start := time.Now()
