@@ -57,8 +57,9 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 		}
 		defer func() { _ = os.RemoveAll(dir) }()
 		bins[toolName] = filepath.Join(dir, "vxtest"+exeSuffix())
-		build := exec.CommandContext(ctx, "go", "build", "-o", bins[toolName], "./test/cmd/vxtest")
+		build := exec.CommandContext(ctx, "go", "install", "./test/cmd/vxtest")
 		build.Dir, build.Stderr = abs, errOut
+		build.Env = append(os.Environ(), "GOBIN="+dir)
 		if err := build.Run(); err != nil {
 			return fmt.Errorf("build vxtest: %w", err)
 		}
