@@ -28,7 +28,9 @@ pin() {
 }
 
 pins() {
-  go mod edit -json "$1" | jq -r '(.Require // [])[] | "\(.Path) \(.Version)"' | while read -r path version; do pin "$path" "$version"; done
+  local json
+  json=$(go mod edit -json "$1") || { echo "pinned-build: cannot read $1" >&2; echo x >>"$scratch/unresolved"; return 1; }
+  while read -r path version; do pin "$path" "$version" || true; done < <(jq -r '(.Require // [])[] | "\(.Path) \(.Version)"' <<<"$json")
 }
 
 fail=0

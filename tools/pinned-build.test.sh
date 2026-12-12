@@ -35,4 +35,15 @@ sed -i 's#\t./b#\t./b\n\t./0c#' go.work
 printf 'module %s/b\n\ngo 1.27.3\n\nrequire (\n\t%s/0c v0.9.9\n\t%s/a v0.1.1-0.20261212000000-%s\n)\n' "$base" "$base" "$base" "${sha:0:12}" >b/go.mod
 git add -A && git commit -qm "require a tag that does not exist, not last"
 if "$guard"; then echo "FAIL: a require with no commit or tag was accepted" >&2; exit 1; fi
+git reset -q --hard HEAD~1
+printf 'module %s/b\n\ngo 1.27.3\n' "$base" >b/go.mod
+printf 'package b\n\nfunc B() int { return 1 }\n' >b/b.go
+git add -A && git commit -qm "a module with no vxc require"
+realgo=$(command -v go)
+stub=$tmp/stub
+mkdir -p "$stub"
+printf '#!/bin/sh\nif [ "$1" = mod ] && [ "$2" = edit ] && [ "$3" = -json ]; then exit 1; fi\nexec %s "$@"\n' "$realgo" >"$stub/go"
+chmod +x "$stub/go"
+"$guard" 2>/dev/null || { echo "FAIL: setup, the guard refused a good tree" >&2; exit 1; }
+if PATH=$stub:$PATH "$guard" 2>/dev/null; then echo "FAIL: a go.mod that go mod edit cannot read was accepted" >&2; exit 1; fi
 echo ok
