@@ -1,6 +1,10 @@
 package app_test
 
 import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
 	"testing"
 )
 
@@ -14,13 +18,38 @@ var exitBodies = map[string]string{
 	"signal":  "func TestX(t *testing.T) { p, _ := os.FindProcess(os.Getpid()); p.Kill(); time.Sleep(time.Minute) }\n",
 }
 
+type exitCase struct {
+	name string
+	body string
+	args []string
+	want int
+}
+
+func documentedExitCodes(t *testing.T) []int {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "docs", "site", "content", "docs", "guide", "test-runner", "cli.mdx"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	table := regexp.MustCompile(`(?s)## Exit codes\n(.*?)(\n## |\z)`).FindStringSubmatch(string(raw))
+	if len(table) < 2 {
+		t.Fatal("cli.mdx has no Exit codes section")
+	}
+	var codes []int
+	for _, m := range regexp.MustCompile(`(?m)^\| *([^|]+?) *\|`).FindAllStringSubmatch(table[1], -1) {
+		cell := m[1]
+		switch n, err := strconv.Atoi(cell); {
+		case err == nil:
+			codes = append(codes, n)
+		case cell == "`go test`'s":
+			codes = append(codes, 1)
+		}
+	}
+	return codes
+}
+
 func TestExitCodesMatchTheCliTable(t *testing.T) {
-	cases := []struct {
-		name string
-		body string
-		args []string
-		want int
-	}{
+	cases := []exitCase{
 		{"all pass", "pass", []string{"-all"}, 0},
 		{"a test fails", "fail", []string{"-all"}, 1},
 		{"a build error", "build", []string{"-all"}, 1},
@@ -29,6 +58,19 @@ func TestExitCodesMatchTheCliTable(t *testing.T) {
 		{"nothing selected", "fail", []string{"-since", "HEAD"}, 0},
 		{"a bad value of a vxtest flag", "pass", []string{"-all", "-format", "bogus"}, 2},
 		{"a bad memory size", "pass", []string{"-all", "-memory", "lots"}, 2},
+	}
+	covered := map[int]bool{}
+	for _, c := range cases {
+		covered[c.want] = true
+	}
+	documented := documentedExitCodes(t)
+	if len(documented) < 3 {
+		t.Fatalf("parsed %v from the table of cli.mdx, want 0, 1 and 2", documented)
+	}
+	for _, code := range documented {
+		if !covered[code] {
+			t.Errorf("cli.mdx documents exit code %d and no case runs it", code)
+		}
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

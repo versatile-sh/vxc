@@ -200,21 +200,28 @@ export function violations(base: Snapshot, head: Snapshot): string[] {
   return out;
 }
 
+/** The vxtest contract files: the flag snapshot and every JSON Schema of an output. */
 export const CONTRACT = /^(test\/app\/testdata\/flags\.golden|docs\/vxtest\.[\w.-]+\.schema\.json)$/;
+const FRAGMENT = /^changes\/(?!README\.md$)[^/]+\.md$/;
 
-/** The vxtest contract files a diff touched without adding a changes/ fragment; `diff` lines are `<status>\t<path>`. */
+/** The vxtest contract files a diff touched without adding a changes/ fragment; `diff` lines are the `git diff --name-status` rows (`M\tpath`, `R100\told\tnew`), and a rename touches both of its paths. */
 export function contractViolations(diff: string[]): string[] {
-  const rows = diff.map((l) => l.split("\t"));
-  const touched = rows.filter(([, f]) => f && CONTRACT.test(f)).map(([, f]) => f!);
-  const added = rows.some(([st, f]) => st === "A" && /^changes\/(?!README\.md$)[^/]+\.md$/.test(f ?? ""));
+  const rows = diff.map((l) => l.split("\t")).map(([status, ...paths]) => ({ status: status ?? "", paths }));
+  const touched = rows.flatMap((r) => r.paths).filter((f) => CONTRACT.test(f));
+  const added = rows.some((r) => /^[AC]/.test(r.status) && r.paths.some((f) => FRAGMENT.test(f)));
   if (!touched.length || added) return [];
-  return [`${touched.join(", ")}: a flag snapshot or a schema file changed; ${FIX}`];
+  return [`${[...new Set(touched)].join(", ")}: a flag snapshot or a schema file changed; ${FIX}`];
+}
+
+/** The rows of `git diff --name-status` output. */
+export function parseChangedFiles(output: string): string[] {
+  return output.split("\n").filter(Boolean);
 }
 
 function changedFiles(base: string): string[] {
   const r = spawnSync("git", ["diff", "--name-status", `${base}...HEAD`], { cwd: repo, encoding: "utf8" });
   if (r.status !== 0) throw new Error(`git diff ${base}...HEAD: ${r.stderr.trim()}`);
-  return r.stdout.split("\n").filter(Boolean);
+  return parseChangedFiles(r.stdout);
 }
 
 function gitShow(rev: string, path: string): string {

@@ -122,6 +122,9 @@ func removed(old, now any, at string) []string {
 	}
 	n, _ := now.(map[string]any)
 	var out []string
+	if _, has := o["required"]; !has {
+		out = append(out, newlyRequired(nil, n["required"], at)...)
+	}
 	for k, ov := range o {
 		switch k {
 		case "properties":
@@ -152,23 +155,30 @@ func removed(old, now any, at string) []string {
 	return out
 }
 
-func newlyRequired(old, now any, at string) []string {
-	have := map[string]bool{}
-	oldList, _ := old.([]any)
-	for _, r := range oldList {
-		have[r.(string)] = true
+func requiredNames(v any, at string, out *[]string) map[string]bool {
+	names := map[string]bool{}
+	list, _ := v.([]any)
+	for _, r := range list {
+		name, ok := r.(string)
+		if !ok {
+			*out = append(*out, fmt.Sprintf("%s has a required entry that is not a string: %v", at, r))
+			continue
+		}
+		names[name] = true
 	}
-	nowList, _ := now.([]any)
-	seen := map[string]bool{}
+	return names
+}
+
+func newlyRequired(old, now any, at string) []string {
 	var out []string
-	for _, r := range nowList {
-		seen[r.(string)] = true
-		if !have[r.(string)] {
-			out = append(out, at+"."+r.(string)+" became required")
+	have, want := requiredNames(old, at, &out), requiredNames(now, at, &out)
+	for r := range want {
+		if !have[r] {
+			out = append(out, at+"."+r+" became required")
 		}
 	}
 	for r := range have {
-		if !seen[r] {
+		if !want[r] {
 			out = append(out, at+"."+r+" stopped being required")
 		}
 	}
@@ -186,6 +196,13 @@ func TestRemovedCatchesAChangeToRequired(t *testing.T) {
 	now["properties"].(map[string]any)["b"] = map[string]any{"type": "string"}
 	if got := removed(old, now, "x"); !slices.Equal(got, []string{"x.b became required"}) {
 		t.Fatalf("new required: %v", got)
+	}
+	bare := map[string]any{"properties": map[string]any{"a": map[string]any{"type": "string"}}}
+	if got := removed(bare, old, "x"); !slices.Equal(got, []string{"x.a became required"}) {
+		t.Fatalf("required added to a schema that had none: %v", got)
+	}
+	if got := removed(old, map[string]any{"required": []any{1.0}}, "x"); len(got) == 0 {
+		t.Fatal("a non-string required entry must be reported, not panic")
 	}
 	if got := removed(old, old, "x"); len(got) != 0 {
 		t.Fatalf("unchanged: %v", got)

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { assemble, pending, readSource, readTranslation } from "../src/i18n";
 import labels from "../scripts/changes-labels.json";
-import { fold, releasesPage, translate, parseFragment, partial, PT, violations, contractViolations, type Snapshot } from "../scripts/changes";
+import { fold, releasesPage, translate, parseFragment, partial, PT, violations, contractViolations, parseChangedFiles, type Snapshot } from "../scripts/changes";
 
 const fragment = (section: string, en: string, pt: string) => parseFragment("changes/1-x.md", `---\nsection: ${section}\n---\n\n## en\n\n${en}\n\n## pt-br\n\n${pt}\n`);
 const frontmatter = `---\ntitle: "Releases"\ndescription: "All changes."\nsource: "CHANGELOG.md"\n---\n`;
@@ -167,5 +167,17 @@ describe("contractViolations", () => {
 
   test("other files are free", () => {
     expect(contractViolations(["M\ttest/app/app.go", "M\tdocs/vxc.schema.json"])).toEqual([]);
+  });
+
+  test("a rename away from or onto a contract file is a change of it", () => {
+    const away = parseChangedFiles("R100\ttest/app/testdata/flags.golden\ttest/app/testdata/flags.old\n");
+    expect(contractViolations(away)).toEqual([expect.stringContaining("flags.golden")]);
+    const onto = parseChangedFiles("R095\tdocs/old.json\tdocs/vxtest.plan.v1.schema.json\nM\ttest/app/app.go\n");
+    expect(contractViolations(onto)).toEqual([expect.stringContaining("vxtest.plan.v1.schema.json")]);
+  });
+
+  test("a renamed fragment is not an added one", () => {
+    expect(contractViolations(["M\tdocs/vxtest.run.v1.schema.json", "R100\tchanges/1-a.md\tchanges/2-b.md"])).toHaveLength(1);
+    expect(contractViolations(["M\tdocs/vxtest.run.v1.schema.json", "C100\tchanges/1-a.md\tchanges/2-b.md"])).toEqual([]);
   });
 });
