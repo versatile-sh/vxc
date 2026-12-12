@@ -4,44 +4,87 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"slices"
+	"sync"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
 )
 
-func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package) []*load.Package {
+func (o options) objects() *build.Objects {
+	if o.cache == "" {
+		return nil
+	}
+	return build.NewObjects(filepath.Join(o.cache, "obj"), time.Now)
+}
+
+func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int) []*load.Package {
+	native := make([]*build.Package, len(pkgs))
+	groups := map[string][]build.Package{}
+	for i, p := range pkgs {
+		if bp, ok := nativePackage(p); ok {
+			native[i] = &bp
+			groups[p.Module.Dir] = append(groups[p.Module.Dir], bp)
+		}
+	}
+	env := os.Environ()
+	resolved := map[string]*build.Batch{}
+	failed := map[string]error{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for dir, members := range groups {
+		wg.Go(func() {
+			b, err := build.Resolve(ctx, members[0].Dir, env, build.Instrument{}, members)
+			mu.Lock()
+			resolved[dir], failed[dir] = b, err
+			mu.Unlock()
+		})
+	}
+	wg.Wait()
+	objs := o.objects()
+	gate := make(chan struct{}, max(1, workers))
+	built := make([]bool, len(pkgs))
+	for i, p := range pkgs {
+		if native[i] == nil || failed[p.Module.Dir] != nil {
+			continue
+		}
+		wg.Go(func() {
+			gate <- struct{}{}
+			defer func() { <-gate }()
+			built[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs) == nil
+		})
+	}
+	wg.Wait()
 	var left []*load.Package
-	for _, p := range pkgs {
-		if !buildNative(ctx, dst, p) {
+	for i, p := range pkgs {
+		if !built[i] {
 			left = append(left, p)
 		}
 	}
 	return left
 }
 
-func buildNative(ctx context.Context, dst string, p *load.Package) bool {
-	if p.Module == nil || p.Err != nil || len(p.EmbedFiles)+len(p.TestEmbedFiles)+len(p.XTestEmbeds) > 0 {
-		return false
+func nativePackage(p *load.Package) (build.Package, bool) {
+	if p.Module == nil || p.Err != nil {
+		return build.Package{}, false
 	}
+	return build.Package{
+		ImportPath: p.ImportPath, Dir: p.Dir, ModulePath: p.Module.Path, GoVersion: p.Module.GoVersion, ModuleVersion: p.Module.Version,
+		GoFiles: p.GoFiles, TestGoFiles: p.TestGoFiles, XTestGoFiles: p.XTestGoFiles,
+		SFiles: p.SFiles, SysoFiles: p.SysoFiles, CgoFiles: p.CgoFiles,
+	}, true
+}
+
+func buildNative(ctx context.Context, dst string, p build.Package, env []string, b *build.Batch, objs *build.Objects) error {
 	work, err := os.MkdirTemp(dst, ".native-")
 	if err != nil {
-		return false
+		return err
 	}
 	defer os.RemoveAll(work)
 	bin := filepath.Join(work, execName(p.ImportPath)+".test")
-	req := build.Request{
-		Package: build.Package{
-			ImportPath: p.ImportPath, Dir: p.Dir, ModulePath: p.Module.Path, GoVersion: p.Module.GoVersion,
-			GoFiles: p.GoFiles, TestGoFiles: p.TestGoFiles, XTestGoFiles: p.XTestGoFiles,
-			OtherFiles: slices.Concat(p.CgoFiles, p.SFiles, p.SysoFiles),
-		},
-		Binary: bin,
-		Work:   filepath.Join(work, "w"),
-		Env:    os.Environ(),
+	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs}
+	if err := build.Build(ctx, req); err != nil {
+		return err
 	}
-	if build.Build(ctx, req) != nil {
-		return false
-	}
-	return os.Rename(bin, filepath.Join(dst, execName(p.ImportPath)+".test")) == nil
+	return os.Rename(bin, filepath.Join(dst, execName(p.ImportPath)+".test"))
 }
