@@ -190,13 +190,13 @@ func (b *Batch) godebug(pkg string) (string, error) {
 	return all[pkg+".test"].DefaultGODEBUG, err
 }
 
-func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (cfg importcfg, mainA string, ok bool) {
+func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (importcfg, bool) {
 	if in.Cover != nil || in.Fuzz {
-		return nil, "", false
+		return nil, false
 	}
 	all, err := b.tests()
 	if err != nil {
-		return nil, "", false
+		return nil, false
 	}
 	get := func(name string) (string, bool) {
 		l, ok := all[name]
@@ -212,10 +212,9 @@ func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (cfg im
 		}
 		a, ok := get(w.key)
 		if !ok {
-			return nil, "", false
+			return nil, false
 		}
 		out[w.pkg] = a
 	}
-	mainA, ok = get(pkg + ".test")
-	return out, mainA, ok
+	return out, true
 }
