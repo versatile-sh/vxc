@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -75,5 +76,25 @@ func TestANativeBuildWithTagsLinksTheTaggedFilesLikeGoTest(t *testing.T) {
 	code, got, errOut := run(t, dir, "-all", "-build", "native", "-cache", t.TempDir(), "./g", "--", "-count=1", "-tags", "feat")
 	if w, g := goTestTimes.ReplaceAllString(string(want), "T"), goTestTimes.ReplaceAllString(got, "T"); code != 0 || w != g {
 		t.Fatalf("code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", code, w, g, errOut)
+	}
+}
+
+var stackNoise = regexp.MustCompile(`0x[0-9a-f]+\??|goroutine \d+`)
+
+func TestANativePanicPrintsTheStackPathsGoTestDoes(t *testing.T) {
+	for _, flags := range [][]string{{"-count=1"}, {"-count=1", "-trimpath"}} {
+		dir := repo(t)
+		write(t, dir, map[string]string{"p/p.go": "package p\n\nfunc Boom() { panic(\"boom\") }\n", "p/p_test.go": "package p\n\nimport \"testing\"\n\nfunc TestBoom(t *testing.T) { Boom() }\n"})
+		git(t, dir, "add", ".")
+		git(t, dir, "commit", "-q", "-m", "panic")
+		t.Setenv("GOROOT", "")
+		cmd := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test"}, flags, []string{"./p"})...)
+		cmd.Dir = dir
+		want, _ := cmd.Output()
+		code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "./p", "--"}, flags)...)
+		clean := func(s string) string { return stackNoise.ReplaceAllString(goTestTimes.ReplaceAllString(s, "T"), "N") }
+		if code != 1 || clean(string(want)) != clean(got) || !strings.Contains(got, "runtime/panic.go") || strings.Contains(got, "$GOROOT") {
+			t.Fatalf("%v: code %d\ngo test:\n%s\nvxtest:\n%s\nstderr %q", flags, code, want, got, errOut)
+		}
 	}
 }
