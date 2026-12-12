@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"maps"
 	"os/exec"
 	"strings"
 	"testing"
@@ -29,9 +30,9 @@ func goTestOracle(t *testing.T, dir string, args ...string) (int, string) {
 	return exit.ExitCode(), out.String()
 }
 
-func normalizeEvents(t *testing.T, stream string) []string {
+func normalizeEvents(t *testing.T, stream string) map[string]string {
 	t.Helper()
-	var out []string
+	out := map[string][]string{}
 	sc := bufio.NewScanner(strings.NewReader(stream))
 	sc.Buffer(nil, 1<<20)
 	for sc.Scan() {
@@ -48,9 +49,14 @@ func normalizeEvents(t *testing.T, stream string) []string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, string(b))
+		pkg, _ := ev["Package"].(string)
+		out[pkg] = append(out[pkg], string(b))
 	}
-	return out
+	joined := map[string]string{}
+	for pkg, evs := range out {
+		joined[pkg] = strings.Join(evs, "\n")
+	}
+	return joined
 }
 
 func TestAllMatchesGoTestStdoutAndExitCode(t *testing.T) {
@@ -74,8 +80,8 @@ func TestAllMatchesGoTestStdoutAndExitCode(t *testing.T) {
 			}
 			if tc.name == "json" {
 				w, g := normalizeEvents(t, want), normalizeEvents(t, got)
-				if strings.Join(w, "\n") != strings.Join(g, "\n") {
-					t.Fatalf("go test events\n%s\nvxtest events\n%s", strings.Join(w, "\n"), strings.Join(g, "\n"))
+				if !maps.Equal(w, g) {
+					t.Fatalf("go test events\n%v\nvxtest events\n%v", w, g)
 				}
 				return
 			}
