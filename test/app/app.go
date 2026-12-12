@@ -542,6 +542,9 @@ func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, err
 			writeGoEnv(key, out)
 		}
 	}
+	if w := env["GOWORK"]; w != "" && w != "off" {
+		env["GOWORK"] = resolveLinks(w)
+	}
 	return load.FromGoEnv(env, resolveLinks(dir)), env, nil
 }
 
