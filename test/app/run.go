@@ -511,10 +511,11 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 }
 
 func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
-	if o.build == "native" && !rf.race && !rf.hasTags && os.Getenv("GOFLAGS") == "" && slices.Equal(ldflags, []string{"-ldflags=-s -w"}) {
-		pkgs = nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet))
-		if len(pkgs) == 0 {
-			return "", nil
+	if o.build == "native" {
+		if in, ok := nativeInstrument(rf.envFlags, o.goFlags, dir, importPaths(pkgs), ldflags != nil); ok {
+			if pkgs = nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in); len(pkgs) == 0 {
+				return "", nil
+			}
 		}
 	}
 	graph := o.actionGraph()
