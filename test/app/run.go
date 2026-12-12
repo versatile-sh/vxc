@@ -341,7 +341,7 @@ func cgoToolchainSalt(env map[string]string, dir string, environ []string) []str
 }
 
 func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[string]cache.Key, map[string]cache.Key) {
-	salt := rf.build()
+	salt := append(rf.build(), rf.coverSalt()...)
 	for _, k := range saltEnv {
 		v := ld.env[k]
 		if k == "GOFLAGS" {
@@ -425,7 +425,7 @@ func cachedEvents(output []byte, pkg string) []byte {
 
 func runMissed(ctx context.Context, dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), buildsDone func(), out io.Writer, stderr io.Writer) (bool, error) {
 	defer buildsDone()
-	if rf.cover.on || rf.extra.fuzz != "" {
+	if rf.extra.fuzz != "" {
 		links = nil
 	}
 	kept := o.binaries()
