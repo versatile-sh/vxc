@@ -100,7 +100,7 @@ func timesOnly(s string) string { return goTestTimes.ReplaceAllString(s, "T") }
 func raceOnly(s string) string {
 	found := raceLines.FindAllString(s, -1)
 	for i, l := range found {
-		found[i] = timesOnly(l)
+		found[i] = strings.TrimSuffix(timesOnly(l+"\n"), "\n")
 	}
 	return strings.Join(found, "\n")
 }
