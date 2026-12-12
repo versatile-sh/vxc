@@ -32,6 +32,10 @@ exclusions:
     - path: '(^|/)app/engine\.go$'
       linters: [gosec]
       text: 'G204'
+    # The native test build launches the Go toolchain (go env, go list, compile, link, asm, cgo) by design.
+    - path: '(^|/)test/build/build\.go$'
+      linters: [gosec]
+      text: 'G204'
     # The standard library bundle runs the go command it seeds with and the go env that keys the bundle.
     - path: '(^|/)app/stdbundle\.go$'
       linters: [gosec]
