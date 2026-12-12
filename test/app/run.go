@@ -465,11 +465,8 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					fmt.Fprintln(stderr, "vxtest: warning: go test -c:", batchErr)
 				}
 				if len(unbuilt) > 0 {
-					if goTest(ctx, dir, o, importPaths(unbuilt), out, stderr) != 0 {
-						failed.Store(true)
-					}
 					for _, p := range unbuilt {
-						done(p, outcome{})
+						done(p, goTestOutcome(ctx, dir, o, p.ImportPath, rf.json, stderr))
 					}
 				}
 			})
@@ -508,6 +505,19 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		fmt.Fprintln(stderr, "vxtest: warning: cost book:", err)
 	}
 	return failed.Load(), nil
+}
+
+func goTestOutcome(ctx context.Context, dir string, o options, pkg string, asJSON bool, stderr io.Writer) outcome {
+	var buf bytes.Buffer
+	code := goTest(ctx, dir, o, []string{pkg}, &buf, stderr)
+	if asJSON {
+		return outcome{output: buf.Bytes(), summary: "FAIL\t" + pkg, failed: code != 0}
+	}
+	text := buf.String()
+	if code != 0 {
+		text = strings.TrimSuffix(text, "FAIL\n")
+	}
+	return outcome{summary: strings.TrimSuffix(text, "\n"), failed: code != 0}
 }
 
 func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
