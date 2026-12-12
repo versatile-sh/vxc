@@ -121,7 +121,7 @@ Os testes de um pacote servido pelo cache de resultados não têm span (não rod
 
 O GitLab lê com `artifacts: reports: junit: junit.xml`; o Jenkins, com o passo `junit`.
 
-{/* i18n-section:85f02126cdc1 */}
+{/* i18n-section:f57eebe13abc */}
 
 ## Relatório
 
@@ -132,7 +132,7 @@ O GitLab lê com `artifacts: reports: junit: junit.xml`; o Jenkins, com o passo 
 | `schema` | `vxtest.report/v1` |
 | `vxtest`, `go_version`, `revision` | Versão do vxtest, toolchain Go, `HEAD` (ou `GITHUB_SHA`) |
 | `base`, `shard` | Com o que a execução comparou; `i/n` quando há shard |
-| `runner` | O nome do runner informado pelo provedor de CI (`RUNNER_NAME` no GitHub Actions, `CI_RUNNER_DESCRIPTION` no GitLab); ausente fora de CI |
+| `runner` | O nome do runner informado pelo provedor de CI (`RUNNER_NAME` no GitHub Actions, `CI_RUNNER_DESCRIPTION` no GitLab); ausente fora de CI. O nome de um runner self-hosted pode ser o nome da máquina |
 | `ci` | Provedor e identidade da execução, vazio fora do CI |
 | `started`, `wall_s`, `cpu_s` | Início (RFC 3339) e totais |
 | `selection` | `all`, `total`, `selected`, `why` (os gatilhos que forçaram todos os pacotes), `files` (classe e arquivo de cada arquivo alterado) |

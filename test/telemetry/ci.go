@@ -45,7 +45,8 @@ func CIEnv(getenv func(string) string) map[string]string {
 	return out
 }
 
-// RunnerEnv returns the runner name the CI provider reports, never a host or user name; empty outside CI.
+// RunnerEnv returns the runner name the CI provider reports, empty outside CI.
+// A self-hosted runner's name can be its host name.
 func RunnerEnv(getenv func(string) string) string {
 	switch {
 	case getenv("GITHUB_ACTIONS") != "":

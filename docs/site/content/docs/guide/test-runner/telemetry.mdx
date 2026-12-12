@@ -114,7 +114,7 @@ GitLab reads it with `artifacts: reports: junit: junit.xml`; Jenkins with the `j
 | `schema` | `vxtest.report/v1` |
 | `vxtest`, `go_version`, `revision` | vxtest version, Go toolchain, `HEAD` (or `GITHUB_SHA`) |
 | `base`, `shard` | What the run compared with; `i/n` when sharded |
-| `runner` | The runner name the CI provider reports (`RUNNER_NAME` on GitHub Actions, `CI_RUNNER_DESCRIPTION` on GitLab); absent outside CI |
+| `runner` | The runner name the CI provider reports (`RUNNER_NAME` on GitHub Actions, `CI_RUNNER_DESCRIPTION` on GitLab); absent outside CI. A self-hosted runner's name can be its host name |
 | `ci` | Provider and run identity, empty outside CI |
 | `started`, `wall_s`, `cpu_s` | Start (RFC 3339) and totals |
 | `selection` | `all`, `total`, `selected`, `why` (the triggers that forced every package), `files` (class and file of every changed file) |
