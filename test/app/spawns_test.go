@@ -36,7 +36,7 @@ func nativeRepo(t *testing.T, files map[string]string) string {
 	dir := repo(t)
 	write(t, dir, files)
 	git(t, dir, "add", ".")
-	git(t, dir, "commit", "-q", "-m", "native")
+	git(t, dir, "commit", "-q", "--allow-empty", "-m", "native")
 	t.Setenv("VXTEST_BUILD", "")
 	return dir
 }
