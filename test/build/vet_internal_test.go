@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -60,5 +61,18 @@ func TestACgoPackageIsVetForFactsFromItsCompiledFiles(t *testing.T) {
 	cgo.Dir, cgo.CompiledGoFiles = "/w/p", []string{"c.cgo1.go", "/cache/_cgo_gotypes.go"}
 	if got := vetGoFiles(cgo); len(got) != 2 || got[0] != filepath.Join("/w/p", "c.cgo1.go") || got[1] != "/cache/_cgo_gotypes.go" {
 		t.Fatalf("got %v", got)
+	}
+}
+
+func TestACgoPackageImportsWhatItsGeneratedFilesImportAndNotTheCPseudoPackage(t *testing.T) {
+	v := &vetter{deps: map[string]listed{"runtime/cgo": {}, "syscall": {}, "unsafe": {}}}
+	l := listed{CgoFiles: []string{"c.go"}, Imports: []string{"C", "fmt", "unsafe"}}
+	got := v.vetImports(l)
+	want := []string{"fmt", "unsafe", "runtime/cgo", "syscall"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if got := v.vetImports(listed{Imports: []string{"fmt"}}); !slices.Equal(got, []string{"fmt"}) {
+		t.Fatalf("a plain package: got %v", got)
 	}
 }

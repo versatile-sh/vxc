@@ -153,6 +153,24 @@ func (v *vetter) skipped(l listed) bool {
 	return len(l.GoFiles) == 0 && len(l.CgoFiles) == 0
 }
 
+func (v *vetter) vetImports(l listed) []string {
+	if len(l.CgoFiles) == 0 {
+		return l.Imports
+	}
+	out := make([]string, 0, len(l.Imports)+3)
+	for _, imp := range l.Imports {
+		if imp != "C" {
+			out = append(out, imp)
+		}
+	}
+	for _, imp := range []string{"runtime/cgo", "syscall", "unsafe"} {
+		if _, ok := v.deps[imp]; ok && !slices.Contains(out, imp) {
+			out = append(out, imp)
+		}
+	}
+	return out
+}
+
 func vetGoFiles(l listed) []string {
 	if len(l.CgoFiles) == 0 {
 		return abs(l.Dir, l.GoFiles)
@@ -197,15 +215,16 @@ func (v *vetter) computeFacts(ctx context.Context, path string) factResult {
 }
 
 func (v *vetter) importFacts(ctx context.Context, l listed) (map[string]vetx, error) {
-	out := make([]factResult, len(l.Imports))
+	imports := v.vetImports(l)
+	out := make([]factResult, len(imports))
 	var wg sync.WaitGroup
-	for i, imp := range l.Imports {
+	for i, imp := range imports {
 		wg.Go(func() { out[i].vetx, out[i].err = v.factsOf(ctx, imp) })
 	}
 	wg.Wait()
 	res := map[string]vetx{}
 	var errs []error
-	for i, imp := range l.Imports {
+	for i, imp := range imports {
 		if out[i].err != nil {
 			errs = append(errs, out[i].err)
 		} else if out[i].vetx.file != "" {
@@ -247,13 +266,14 @@ func (v *vetter) config(l listed, path string, over map[string]string) (vetConfi
 		}
 		cfg.GoVersion = "go" + cmp.Or(m.GoVersion, "1.16")
 	}
-	for _, imp := range l.Imports {
+	imports := v.vetImports(l)
+	for _, imp := range imports {
 		cfg.ImportMap[plain(imp)] = plain(imp)
 	}
 	for raw, final := range l.ImportMap {
 		cfg.ImportMap[raw] = plain(final)
 	}
-	for _, imp := range l.Imports {
+	for _, imp := range imports {
 		d := v.deps[imp]
 		file := cmp.Or(over[imp], d.Export)
 		switch {
