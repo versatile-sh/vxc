@@ -68,6 +68,9 @@ func (r *Run) JUnit() ([]byte, error) {
 		if r.GoVersion != "" {
 			s.Props = append(s.Props, junitProp{"go.version", r.GoVersion})
 		}
+		if r.Shard != "" {
+			s.Props = append(s.Props, junitProp{"shard", r.Shard})
+		}
 		failedTest := false
 		for _, t := range p.Tests {
 			c := junitCase{Class: p.Name, Name: t.Name, Time: seconds(t.Elapsed)}

@@ -6,13 +6,13 @@ status: preview
 
 {/* i18n-meta:a12513e97215 */}
 
-{/* i18n-section:089ac9482a50 */}
+{/* i18n-section:0ea91859bdcb */}
 
 ```sh
 vxtest --shard 2/4
 ```
 
-`--shard i/n` roda o shard `i` de `n`. Os pacotes vão, do maior tempo registrado para o menor, para o shard menos carregado, pelo seu tempo no [livro de custos](/docs/guide/test-runner/result-cache#livro-de-custos). Um pacote sem registro pesa a média, ou um segundo. Todo pacote cai em um shard. Todos os shards precisam ler o mesmo livro de custos: restaure a pasta de cache, ou use um [cache remoto](/docs/guide/test-runner/result-cache#cache-remoto).
+`--shard i/n` roda o shard `i` de `n`. Os pacotes vão, do maior tempo registrado para o menor, para o shard menos carregado, pelo seu tempo no [livro de custos](/docs/guide/test-runner/result-cache#livro-de-custos). Um pacote sem registro pesa a média, ou um segundo. Todo pacote cai em um shard. Todos os shards precisam ler o mesmo livro de custos: restaure a pasta de cache, ou use um [cache remoto](/docs/guide/test-runner/result-cache#cache-remoto). Uma execução com shard lê o livro de custos e nunca o escreve, então shards que dividem a mesma pasta de cache continuam repartindo os pacotes do mesmo jeito; registre o livro com uma execução sem `--shard`. O relatório, o arquivo JUnit e os dados OTLP de cada shard trazem `shard i/n`.
 
 ```yaml title=".github/workflows/test.yml"
 jobs:
