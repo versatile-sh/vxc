@@ -1,0 +1,66 @@
+tool: vxtest
+peers: go-test
+category: success
+tags: vxtest hotplug order pass
+summary: packages print in command-line pattern order, a literal after a wildcard keeps its first position
+args: -run=^$ ./rc ./nt ./ok ./... ./aa-b ./zz
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- rc/x.go --
+package rc
+-- rc/x_test.go --
+package rc
+
+import "testing"
+
+func TestX(t *testing.T) {}
+-- ok/x.go --
+package ok
+-- ok/x_test.go --
+package ok
+
+import "testing"
+
+func TestX(t *testing.T) {}
+-- zz/x.go --
+package zz
+-- zz/x_test.go --
+package zz
+
+import "testing"
+
+func TestX(t *testing.T) {}
+-- aa/x.go --
+package aa
+-- aa/x_test.go --
+package aa
+
+import "testing"
+
+func TestX(t *testing.T) {}
+-- aa/sub/x.go --
+package sub
+-- aa/sub/x_test.go --
+package sub
+
+import "testing"
+
+func TestX(t *testing.T) {}
+-- aa-b/x.go --
+package aab
+-- aa-b/x_test.go --
+package aab
+
+import "testing"
+
+func TestX(t *testing.T) {}
+-- nt/x.go --
+package nt
+-- .change/go.mod --
+module example.com/m
+
+go 1.24
+
+require ()

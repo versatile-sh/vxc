@@ -26,8 +26,12 @@ func (l *loader) match(patterns []string) ([]*Package, error) {
 		}
 		found = append(found, c...)
 	}
-	slices.SortFunc(found, func(a, b candidate) int { return strings.Compare(a.path, b.path) })
-	found = slices.CompactFunc(found, func(a, b candidate) bool { return a.path == b.path })
+	seen := map[string]bool{}
+	found = slices.DeleteFunc(found, func(c candidate) bool {
+		dup := seen[c.path]
+		seen[c.path] = true
+		return dup
+	})
 	l.wild = map[string]bool{}
 	for _, c := range found {
 		l.roots[c.path] = true
@@ -88,6 +92,7 @@ func (l *loader) candidates(pattern string) ([]candidate, error) {
 			}
 			out = append(out, l.walk(m.Dir, func(path string) bool { return within(path, prefix) }, pattern, false)...)
 		}
+		slices.SortStableFunc(out, func(a, b candidate) int { return strings.Compare(a.path, b.path) })
 		return out, nil
 	}
 	if strings.Contains(pattern, "...") || pattern == "all" || pattern == "std" || pattern == "cmd" {
