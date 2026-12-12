@@ -4,7 +4,7 @@ root=$(git rev-parse --show-toplevel)
 cd "$root"
 spec=${CI_SHARDS_SPEC:-.github/test-shards.txt}
 durations=${CI_SHARD_DURATIONS:-shard-durations.json}
-usage="usage: tools/ci-shards.sh check | matrix | pkgs <shard> | run <shard> | rest | affected < paths"
+usage="usage: tools/ci-shards.sh check | matrix | pkgs <shard> | tests <shard> | run <shard> | rest | affected < paths"
 
 runs() { mise tasks info test --json | jq -r '.run[]'; }
 suites() { runs | grep -E '(^|&& )(\.\./)*\.bin/vxtest --all ' || true; }
@@ -50,6 +50,24 @@ check() {
   echo "ci-shards: $(wc -l <<<"$table") packages, each in exactly one shard" >&2
 }
 
+expand() {
+  awk 'NR == FNR { if ($3 ~ /^split=/) n[$1] = substr($3, 7); next }
+  { if ($0 in n) for (i = 1; i <= n[$0]; i++) print $0 "@" i "of" n[$0]; else print }' "$spec" -
+}
+
+shard_tests() {
+  local pkg=$1 part=$2 parts=$3 line dir files name h
+  line=$(go list -f '{{.Dir}} {{join .TestGoFiles " "}} {{join .XTestGoFiles " "}}' "$pkg")
+  dir=${line%% *}
+  files=${line#* }
+  [ -n "${files// /}" ] || return 0
+  (cd "$dir" && grep -hoE '^func (Test([A-Z0-9_][A-Za-z0-9_]*)?|Example[A-Za-z0-9_]*)\(' $files) | sed -E 's/^func //; s/\($//' | sort -u | while IFS= read -r name; do
+    [ -n "$part" ] || { echo "$name"; continue; }
+    h=$(printf '%s' "$name" | cksum | cut -d' ' -f1)
+    if [ $((h % parts + 1)) -eq "$part" ]; then echo "$name"; fi
+  done
+}
+
 longest_first() {
   if [ ! -s "$durations" ]; then cat; return; fi
   jq -r --slurpfile d "$durations" -R '[., ($d[0][.] // null)] | @tsv' | awk -F'\t' '{ n++; if ($2 == "") print 0, n, $1; else print 1, -$2, n, $1 }' | sort -k1,1n -k2,2n -k3,3n | awk '{ print $NF }'
@@ -81,9 +99,17 @@ affected() {
   echo "${pkgs# }"
 }
 
+split_of() {
+  case "$1" in
+    *@*of*) local base=${1%@*} frac=${1##*@}; echo "$base ${frac%of*} ${frac#*of}" ;;
+    *) echo "$1" ;;
+  esac
+}
+
 run() {
-  local rows dir line flags=""
-  rows=$(shard_pkgs "$1")
+  local rows dir line flags="" shard part="" parts="" re=""
+  read -r shard part parts <<<"$(split_of "$1")"
+  rows=$(shard_pkgs "$shard")
   if [ -z "$rows" ]; then
     [ "${CI_AFFECTED-all}" = all ] || { echo "ci-shards: $1: the change reaches no package of this shard" >&2; exit 0; }
     echo "ci-shards: no package in shard $1" >&2
@@ -94,6 +120,14 @@ run() {
   [ "${CI_RACE:-true}" = true ] || flags=$(sed -E 's/(^| )-race( |$)/\1/' <<<"$flags")
   local pkgs
   pkgs=$(cut -d' ' -f2 <<<"$rows" | awk -v d="$dir" 'd == "." { print "./" $0; next } $0 == d { print "."; next } { print "./" substr($0, length(d) + 2) }')
+  if [ -n "$part" ]; then
+    [ "$(wc -l <<<"$pkgs")" -eq 1 ] || { echo "ci-shards: $1: a split shard holds exactly one package" >&2; exit 1; }
+    local names
+    names=$(cd "$dir" && shard_tests "$pkgs" "$part" "$parts" | paste -sd'|')
+    [ -n "$names" ] || { echo "ci-shards: $1: no test falls in part $part of $parts" >&2; exit 1; }
+    re="^($names)\$"
+    flags="$flags -run $re"
+  fi
   echo "ci-shards: $1: $(wc -l <<<"$pkgs") packages in $dir, go test flags: $flags" >&2
   cd "$dir" && exec "$root/.bin/vxtest" --all $pkgs -- $flags
 }
@@ -109,8 +143,9 @@ rest() {
 
 case "${1:-}" in
   check) check ;;
-  matrix) check; if [ "${CI_AFFECTED-all}" = all ]; then awk 'NF { print $1 }' "$spec"; else assign | reached | awk '{ print $3 }'; fi | awk '!seen[$0]++' | longest_first | jq -R . | jq -cs . ;;
+  matrix) check; if [ "${CI_AFFECTED-all}" = all ]; then awk 'NF { print $1 }' "$spec"; else assign | reached | awk '{ print $3 }'; fi | awk '!seen[$0]++' | expand | longest_first | jq -R . | jq -cs . ;;
   affected) affected ;;
+  tests) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; read -r sh part parts <<<"$(split_of "$2")"; row=$(shard_pkgs "$sh"); [ "$(wc -l <<<"$row")" -eq 1 ] || { echo "ci-shards: $2: tests lists a one-package shard" >&2; exit 1; }; d=${row%% *}; pk=${row#* }; (cd "$d" && shard_tests "./${pk#"$d"/}" "$part" "$parts") ;;
   pkgs) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; shard_pkgs "$2" | cut -d' ' -f2 ;;
   run) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; run "$2" ;;
   rest) rest ;;
