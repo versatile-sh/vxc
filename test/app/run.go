@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -208,7 +209,7 @@ func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache
 	}
 	tree, err := gitdiff.Snapshot(ctx, dir)
 	if err != nil {
-		return spawns, sp
+		return tracedOnly(keys, o, spawns, sp, traceOff)
 	}
 	ix := cover.New(tree, ld.res.Packages)
 	left := map[string]bool{}
@@ -222,6 +223,24 @@ func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache
 			sp.keys[p] = resultcache.TracedKey(k)
 		}
 		keys[p] = resultcache.TreeKey(k, ix.Key(p))
+	}
+	return left, sp
+}
+
+func tracedOnly(keys map[string]cache.Key, o options, spawns map[string]bool, sp tracing, traceOff bool) (map[string]bool, tracing) {
+	if traceOff {
+		return spawns, sp
+	}
+	left := map[string]bool{}
+	nonce := rand.Text()
+	for p := range spawns {
+		k, ok := keys[p]
+		if !ok || o.runs[p] != "" {
+			left[p] = true
+			continue
+		}
+		sp.keys[p] = resultcache.TracedKey(k)
+		keys[p] = resultcache.TreeKey(k, "untracked-tree:"+nonce)
 	}
 	return left, sp
 }
