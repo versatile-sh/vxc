@@ -257,6 +257,7 @@ func decode(t *testing.T, raw string) any {
 }
 
 func sampleReport(t *testing.T) any {
+	t.Helper()
 	dir, cache := schemaFixtureRun(t)
 	file := filepath.Join(t.TempDir(), "report.json")
 	run(t, dir, "-all", "-cache", cache, "-report", file)
@@ -268,12 +269,14 @@ func sampleReport(t *testing.T) any {
 }
 
 func samplePlan(t *testing.T) any {
+	t.Helper()
 	dir, cache := schemaFixtureRun(t)
 	_, out, _ := run(t, dir, "-all", "-cache", cache, "-dry-run", "-format", "json")
 	return decode(t, out)
 }
 
 func sampleSummary(t *testing.T) any {
+	t.Helper()
 	dir, cache := schemaFixtureRun(t)
 	_, out, _ := run(t, dir, "-all", "-cache", cache, "-format", "agent")
 	lines := strings.Split(strings.TrimSpace(out), "\n")
@@ -281,6 +284,7 @@ func sampleSummary(t *testing.T) any {
 }
 
 func sampleRun(t *testing.T) any {
+	t.Helper()
 	dir, cache := schemaFixtureRun(t)
 	run(t, dir, "-all", "-cache", cache, "-format", "agent")
 	var out, errOut bytes.Buffer
@@ -291,6 +295,7 @@ func sampleRun(t *testing.T) any {
 }
 
 func sampleTrace(t *testing.T) any {
+	t.Helper()
 	dir, cache := schemaFixtureRun(t)
 	file := filepath.Join(t.TempDir(), "trace.json")
 	run(t, dir, "-all", "-cache", cache, "-trace", file)
