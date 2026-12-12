@@ -40,22 +40,22 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report string
-	tr                                                                                                                 *trace.Trace
-	startAt                                                                                                            time.Time
-	cpuAt                                                                                                              float64
-	res                                                                                                                resources
-	noCache, noTUI                                                                                                     bool
-	rep                                                                                                                *telemetry.Collector
-	rec                                                                                                                *recorder
-	ui                                                                                                                 *tui
-	split                                                                                                              int
-	all, dry, explain                                                                                                  bool
-	ignore                                                                                                             globs
-	patterns, goFlags                                                                                                  []string
-	gran                                                                                                               *Granular
-	runs                                                                                                               map[string]string
-	std                                                                                                                *stdBundle
+	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report, build string
+	tr                                                                                                                        *trace.Trace
+	startAt                                                                                                                   time.Time
+	cpuAt                                                                                                                     float64
+	res                                                                                                                       resources
+	noCache, noTUI                                                                                                            bool
+	rep                                                                                                                       *telemetry.Collector
+	rec                                                                                                                       *recorder
+	ui                                                                                                                        *tui
+	split                                                                                                                     int
+	all, dry, explain                                                                                                         bool
+	ignore                                                                                                                    globs
+	patterns, goFlags                                                                                                         []string
+	gran                                                                                                                      *Granular
+	runs                                                                                                                      map[string]string
+	std                                                                                                                       *stdBundle
 }
 
 // Plan is what a dry run prints with -format json: the revision compared with, the fallback warning and the selection.
@@ -329,6 +329,8 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 		return o, fmt.Errorf("unknown -granularity %q: package or test", o.granularity)
 	case o.outside != "all" && o.outside != "none":
 		return o, fmt.Errorf("unknown -outside %q: all or none", o.outside)
+	case o.build != "go" && o.build != "native":
+		return o, fmt.Errorf("unknown -build %q: go or native", o.build)
 	}
 	return o, nil
 }
@@ -360,6 +362,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
 	fs.Var((*splitFlag)(&o.split), "split", "run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary; a package with a TestMain, or whose split run fails, runs whole; auto picks the packages whose last run waited more than it computed (default 0: off)")
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
+	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c) or native (vxtest compiles and links them itself; packages it cannot build yet use go)")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)
