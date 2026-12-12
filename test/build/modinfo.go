@@ -32,15 +32,15 @@ func (m *listedModule) debug() *debug.Module {
 	return out
 }
 
-func moduleOf(raw json.RawMessage) (*listedModule, error) {
+func moduleOf(raw json.RawMessage) (m *listedModule, ok bool, err error) {
 	if len(raw) == 0 || string(raw) == "null" {
-		return nil, nil
+		return nil, false, nil
 	}
-	m := &listedModule{}
+	m = &listedModule{}
 	if err := json.Unmarshal(raw, m); err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return m, nil
+	return m, true, nil
 }
 
 var archEnv = map[string]string{
@@ -59,12 +59,12 @@ func (b *Batch) modinfo(p Package, in Instrument, cfg importcfg, godebug string,
 	if err != nil {
 		return "", err
 	}
-	mainMod, err := moduleOf(all[p.ImportPath].Module)
+	mainMod, hasMain, err := moduleOf(all[p.ImportPath].Module)
 	if err != nil {
 		return "", err
 	}
 	info := debug.BuildInfo{Path: p.ImportPath + ".test"}
-	if mainMod != nil {
+	if hasMain {
 		info.Main = *mainMod.debug()
 	}
 	type key struct{ path, version string }
@@ -78,11 +78,11 @@ func (b *Batch) modinfo(p Package, in Instrument, cfg importcfg, godebug string,
 		if !ok {
 			return "", fmt.Errorf("%w: dependency %s was not listed", ErrUnsupported, name)
 		}
-		m, err := moduleOf(d.Module)
+		m, ok, err := moduleOf(d.Module)
 		if err != nil {
 			return "", err
 		}
-		if m == nil || (mainMod != nil && m.Path == mainMod.Path) || seen[key{m.Path, m.Version}] {
+		if !ok || (hasMain && m.Path == mainMod.Path) || seen[key{m.Path, m.Version}] {
 			continue
 		}
 		seen[key{m.Path, m.Version}] = true
