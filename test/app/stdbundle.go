@@ -50,8 +50,7 @@ func startStdBundle(ctx context.Context, dir string, o options) *stdBundle {
 	ctx, cancel := context.WithCancel(ctx)
 	b := &stdBundle{cancel: cancel, done: make(chan struct{})}
 	go func() {
-		defer recovery.Catch(ctx)
-		defer close(b.done)
+		defer recovery.Done(ctx, func() { close(b.done) })
 		b.note = installStdBundle(ctx, dir, o, mode == "verbose")
 	}()
 	return b

@@ -100,8 +100,7 @@ func Later(open func() *Book) func() *Book {
 	var b *Book
 	var guard recovery.Guard
 	go func() {
-		defer guard.Catch()
-		defer close(done)
+		defer guard.Done(func() { close(done) })
 		b = open()
 	}()
 	return func() *Book {
@@ -400,8 +399,7 @@ func (b *Book) Stream(jobs []string, ready <-chan int, workers int, budgetKiB in
 				running++
 				used += e.RSSKiB
 				go func() {
-					defer guard.Catch()
-					defer func() { finished <- e.RSSKiB }()
+					defer guard.Done(func() { finished <- e.RSSKiB })
 					run(i)
 				}()
 				continue

@@ -34,10 +34,9 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		err  error
 	}
 	envc := make(chan envResult, 1)
+	result := envResult{err: errors.New("go env panicked")}
 	go func() {
-		defer recovery.Catch(ctx)
-		result := envResult{err: errors.New("go env panicked")}
-		defer func() { envc <- result }()
+		defer recovery.Done(ctx, func() { envc <- result })
 		v, err := goEnv(ctx, dir, env, toolEnv...)
 		result = envResult{v, err}
 	}()

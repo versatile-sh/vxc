@@ -174,8 +174,7 @@ func startTUI(out *os.File, o options, selected, total int, book *cost.Book, pen
 	t.draw()
 	t.mu.Unlock()
 	go func() {
-		defer t.guard.Catch()
-		defer close(t.ended)
+		defer t.guard.Done(func() { close(t.ended) })
 		tick := time.NewTicker(redrawEvery)
 		defer tick.Stop()
 		for {

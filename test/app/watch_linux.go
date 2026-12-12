@@ -24,8 +24,7 @@ func watchDir(dir string, found func(name string)) func() {
 	done := make(chan struct{})
 	var guard recovery.Guard
 	go func() {
-		defer guard.Catch()
-		defer close(done)
+		defer guard.Done(func() { close(done) })
 		buf := make([]byte, 64<<10)
 		for {
 			n, err := f.Read(buf)

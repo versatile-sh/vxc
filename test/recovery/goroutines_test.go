@@ -11,7 +11,8 @@ import (
 
 var (
 	started   = regexp.MustCompile(`(^|[^A-Za-z_.])go [A-Za-z_.]+\(|\.Go\(func\(`)
-	recovered = regexp.MustCompile(`defer .*([Cc]atch|recover)`)
+	recovered = regexp.MustCompile(`defer .*([Cc]atch|[Dd]one\(|recover)`)
+	signalled = regexp.MustCompile(`defer .*[Dd]one\(`)
 )
 
 func engineSources(t *testing.T) []string {
@@ -53,7 +54,40 @@ func TestEveryGoroutineReachableFromTheEngineRecoversItsPanic(t *testing.T) {
 			}
 			if i+1 >= len(lines) || !recovered.MatchString(lines[i+1]) {
 				t.Errorf("%s:%d starts a goroutine that does not recover its panic: %s", p, i+1, trimmed)
+				continue
+			}
+			if signalled.MatchString(lines[i+1]) {
+				continue
+			}
+			if later := laterDefer(lines, i); later != 0 {
+				t.Errorf("%s:%d defers after the recovery of the goroutine at line %d, so it runs before the panic is recorded; pass it to Done", p, later, i+1)
 			}
 		}
+	}
+}
+
+func laterDefer(lines []string, start int) int {
+	indent := len(lines[start]) - len(strings.TrimLeft(lines[start], "\t"))
+	closing := strings.Repeat("\t", indent) + "}"
+	body := strings.Repeat("\t", indent+1) + "defer "
+	for j := start + 2; j < len(lines); j++ {
+		if strings.HasPrefix(lines[j], closing) {
+			return 0
+		}
+		if strings.HasPrefix(lines[j], body) {
+			return j + 1
+		}
+	}
+	return 0
+}
+
+func TestTheScanFindsADeferThatRunsBeforeThePanicIsRecorded(t *testing.T) {
+	wrong := strings.Split("\tgo func() {\n\t\tdefer g.Catch()\n\t\tdefer wg.Done()\n\t}()\n", "\n")
+	if laterDefer(wrong, 0) != 3 {
+		t.Fatal("the scan misses a defer after the recovery")
+	}
+	right := strings.Split("\tgo func() {\n\t\tdefer g.Catch()\n\t\twork()\n\t}()\n\tdefer last()\n", "\n")
+	if laterDefer(right, 0) != 0 {
+		t.Fatal("the scan reads past the end of the goroutine")
 	}
 }

@@ -26,16 +26,29 @@ type Guard struct {
 // Catch keeps the panic being raised, if any; call it as the first deferred call of a goroutine.
 func (g *Guard) Catch() {
 	if r := recover(); r != nil {
-		p, ok := r.(Panic)
-		if !ok {
-			p = Panic{Value: r, Stack: string(debug.Stack())}
-		}
-		g.mu.Lock()
-		if g.p == nil {
-			g.p = &p
-		}
-		g.mu.Unlock()
+		g.keep(r)
 	}
+}
+
+// Done keeps the panic being raised, if any, and only then runs f, so a waiter that f wakes always finds the panic;
+// defer it as the first deferred call of a goroutine and pass the call that signals the end.
+func (g *Guard) Done(f func()) {
+	defer f()
+	if r := recover(); r != nil {
+		g.keep(r)
+	}
+}
+
+func (g *Guard) keep(r any) {
+	p, ok := r.(Panic)
+	if !ok {
+		p = Panic{Value: r, Stack: string(debug.Stack())}
+	}
+	g.mu.Lock()
+	if g.p == nil {
+		g.p = &p
+	}
+	g.mu.Unlock()
 }
 
 // Rethrow panics in the calling goroutine with the first kept panic, if any.

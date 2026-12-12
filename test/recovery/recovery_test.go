@@ -46,3 +46,39 @@ func TestAPanicWithNoSinkInTheContextIsNotSwallowed(t *testing.T) {
 	}()
 	recovery.Record(t.Context(), "orphan")
 }
+
+func TestDoneRecordsThePanicBeforeItSignals(t *testing.T) {
+	for range 200 {
+		ctx, sink := recovery.With(t.Context())
+		done := make(chan struct{})
+		go func() {
+			defer recovery.Done(ctx, func() { close(done) })
+			panic("before the signal")
+		}()
+		<-done
+		if got := sink.Report(); !strings.Contains(got, "panic: before the signal") {
+			t.Fatalf("report %q is empty after the signal", got)
+		}
+	}
+}
+
+func TestAGuardDoneKeepsThePanicBeforeItSignals(t *testing.T) {
+	for range 200 {
+		var g recovery.Guard
+		done := make(chan struct{})
+		go func() {
+			defer g.Done(func() { close(done) })
+			panic("before the signal")
+		}()
+		<-done
+		func() {
+			defer func() {
+				if p, ok := recover().(recovery.Panic); !ok || p.Value != "before the signal" {
+					t.Fatalf("recovered %+v, want the goroutine's panic", p)
+				}
+			}()
+			g.Rethrow()
+			t.Fatal("the waiter woke before the panic was kept")
+		}()
+	}
+}

@@ -60,10 +60,9 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		if native[i] == nil || failed[p.Module.Dir] != nil {
 			continue
 		}
+		gate <- struct{}{}
 		wg.Go(func() {
-			defer recovery.Catch(ctx)
-			gate <- struct{}{}
-			defer func() { <-gate }()
+			defer recovery.Done(ctx, func() { <-gate })
 			built[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in) == nil
 		})
 	}

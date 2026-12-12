@@ -155,7 +155,6 @@ func unpackInto(r io.Reader, local, stage cache.Dir) (Bundle, error) {
 	)
 	slots := make(chan struct{}, installers)
 	install := func(k cache.Key, b []byte) {
-		defer func() { <-slots; writers.Done() }()
 		_, statErr := os.Stat(local.Path(k))
 		var err error
 		if statErr != nil {
@@ -208,7 +207,7 @@ func unpackInto(r io.Reader, local, stage cache.Dir) (Bundle, error) {
 			slots <- struct{}{}
 			writers.Add(1)
 			go func() {
-				defer guard.Catch()
+				defer guard.Done(func() { <-slots; writers.Done() })
 				install(k, b)
 			}()
 		case len(b) <= maxMetaBytes:

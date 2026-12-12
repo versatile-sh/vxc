@@ -225,8 +225,7 @@ func (l *loader) packageFor(path, dir string, mod *Module, std bool) *Package {
 	if !ok {
 		l.wg.Add(1)
 		go func() {
-			defer l.guard.Catch()
-			defer l.wg.Done()
+			defer l.guard.Done(l.wg.Done)
 			closed := false
 			defer func() {
 				if !closed {
