@@ -35,10 +35,11 @@ type Input struct {
 // Result is a stored passing run: the raw output of the test binary, kept apart from the rest and read only on
 // demand, its elapsed seconds and whether the binary found no test to run.
 type Result struct {
-	Package string  `json:"package"`
-	Output  []byte  `json:"-"`
-	Elapsed float64 `json:"elapsed"`
-	NoTests bool    `json:"no_tests,omitempty"`
+	Package string    `json:"package"`
+	Output  []byte    `json:"-"`
+	Elapsed float64   `json:"elapsed"`
+	Out     cache.Key `json:"out,omitzero"`
+	NoTests bool      `json:"no_tests,omitempty"`
 }
 
 // Results keeps results in a kit/cache Store; Root is the root input paths are relative to, Getenv reads the
@@ -123,6 +124,39 @@ func BinaryKey(binary string, args []string) (cache.Key, error) {
 		return cache.Key{}, err
 	}
 	return sum(append([]string{"vxtest-bin-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
+}
+
+// ContentKey is BinaryKey without the Go and GNU build ID notes of an ELF binary, the only bytes two links of the same
+// code differ in, as go test keys its results; any other file is hashed whole.
+func ContentKey(binary string, args []string) (cache.Key, error) {
+	f, err := os.Open(binary)
+	if err != nil {
+		return cache.Key{}, err
+	}
+	defer f.Close()
+	h := sha256.New()
+	skip := buildIDRanges(f)
+	var at int64
+	buf := make([]byte, 1<<20)
+	for {
+		n, rerr := f.ReadAt(buf, at)
+		chunk := buf[:n]
+		for _, r := range skip {
+			lo, hi := max(r[0], at), min(r[0]+r[1], at+int64(n))
+			if lo < hi {
+				clear(chunk[lo-at : hi-at])
+			}
+		}
+		h.Write(chunk)
+		at += int64(n)
+		if rerr == io.EOF {
+			break
+		}
+		if rerr != nil {
+			return cache.Key{}, rerr
+		}
+	}
+	return sum(append([]string{"vxtest-content-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
 }
 
 // ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory;
@@ -251,7 +285,11 @@ func (s Results) Get(key cache.Key, output bool) (Result, error) {
 		return Result{}, ErrMiss
 	}
 	if output {
-		b, ok, err := s.Store.Get(outputKey(k2))
+		ok2 := outputKey(k2)
+		if r.Out != (cache.Key{}) {
+			ok2 = r.Out
+		}
+		b, ok, err := s.Store.Get(ok2)
 		if err != nil || !ok {
 			return Result{}, ErrMiss
 		}
@@ -288,6 +326,33 @@ func (s Results) Put(key cache.Key, ins []Input, r Result) error {
 		return err
 	}
 	return s.write(key, ins)
+}
+
+// Alias makes the result stored under from answer to as well, sharing its output entry instead of storing it again.
+func (s Results) Alias(from, to cache.Key) error {
+	ins, ok := s.Inputs(from)
+	if !ok {
+		return ErrMiss
+	}
+	kf, err := s.inputsKey(from, ins)
+	if err != nil {
+		return err
+	}
+	var r Result
+	if err := s.read(kf, &r); err != nil {
+		return err
+	}
+	if r.Out == (cache.Key{}) {
+		r.Out = outputKey(kf)
+	}
+	kt, err := s.inputsKey(to, ins)
+	if err != nil {
+		return err
+	}
+	if err := s.write(kt, r); err != nil {
+		return err
+	}
+	return s.write(to, ins)
 }
 
 func (s Results) read(k cache.Key, v any) error {
