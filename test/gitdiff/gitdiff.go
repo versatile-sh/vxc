@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/versatile-sh/vxc/test/envx"
 	"github.com/versatile-sh/vxc/test/selection"
 )
 
@@ -174,7 +175,7 @@ func privateIndex(ctx context.Context, root string) ([]string, func()) {
 	if err != nil {
 		return nil, none
 	}
-	f, err := os.CreateTemp("", "vxtest-index-")
+	f, err := os.CreateTemp(envx.TempDir(ctx), "vxtest-index-")
 	if err != nil {
 		return nil, none
 	}
@@ -187,11 +188,17 @@ func privateIndex(ctx context.Context, root string) ([]string, func()) {
 }
 
 func gitWith(ctx context.Context, dir string, env []string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotepath=off"}, args...)...)
-	cmd.Dir = dir
-	if len(env) > 0 {
-		cmd.Env = append(cmd.Environ(), env...)
+	scoped, isScoped := envx.From(ctx)
+	path, err := envx.LookPath(scoped, isScoped, "git")
+	if err != nil {
+		return "", err
 	}
+	cmd := exec.CommandContext(ctx, path, append([]string{"-c", "core.quotepath=off"}, args...)...)
+	cmd.Dir = dir
+	if isScoped {
+		cmd.Env = slices.Clone(scoped)
+	}
+	cmd.Env = append(cmd.Environ(), env...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

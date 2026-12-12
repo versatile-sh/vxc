@@ -40,6 +40,7 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
+	env                                                                                                                       environment
 	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report, build string
 	tr                                                                                                                        *trace.Trace
 	startAt                                                                                                                   time.Time
@@ -102,7 +103,7 @@ var testRun = debug.NewSpan("test.run")
 func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) (exit int) {
 	defer testRun.Start()()
 	start := time.Now()
-	o, err := parse(dir, args, stderr)
+	o, err := parse(ctx, dir, args, stderr)
 	if err == nil {
 		o.tr, o.startAt, o.cpuAt, o.root = trace.New(), start, selfCPU(), repoRoot(ctx, dir)
 		o = o.withBookRead()
@@ -195,7 +196,7 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 }
 
 func (o options) machineOutput() bool {
-	return flagsFrom(map[string]string{"GOFLAGS": os.Getenv("GOFLAGS")}, o.goFlags).json
+	return flagsFrom(map[string]string{"GOFLAGS": o.env.get("GOFLAGS")}, o.goFlags).json
 }
 
 func (o options) failingOutside(ld loaded, selected []*load.Package, stderr io.Writer) bool {
@@ -291,8 +292,8 @@ func runRegex(tests []string) string {
 	return "^(" + strings.Join(tests, "|") + ")$"
 }
 
-func parse(dir string, args []string, stderr io.Writer) (options, error) {
-	var o options
+func parse(ctx context.Context, dir string, args []string, stderr io.Writer) (options, error) {
+	o := options{env: envFrom(ctx)}
 	var cf configFlags
 	fs := flagSet(&o, &cf, stderr)
 	own, goFlags, patterns := splitArgs(fs, args)
@@ -303,7 +304,7 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 	if isSet(fs, "trace") {
 		fmt.Fprintln(stderr, "vxtest: -trace writes vxtest's phase trace; for go test's execution trace write: -- -trace file")
 	}
-	if err := applyConfig(fs, dir, cf, stderr); err != nil {
+	if err := applyConfig(fs, o.env, dir, cf, stderr); err != nil {
 		return o, err
 	}
 	if debug.Enabled() {
@@ -328,7 +329,7 @@ func parse(dir string, args []string, stderr io.Writer) (options, error) {
 		}
 		o.res.cpuset = set
 	}
-	if err := flagsFrom(map[string]string{"GOFLAGS": os.Getenv("GOFLAGS")}, o.goFlags).invalid; err != nil {
+	if err := flagsFrom(map[string]string{"GOFLAGS": o.env.get("GOFLAGS")}, o.goFlags).invalid; err != nil {
 		return o, err
 	}
 	i, n, err := parseShard(o.shard)
@@ -367,8 +368,8 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.noTUI, "no-tui", false, "never draw the live terminal view")
 	fs.BoolVar(&o.explain, "explain", false, "print why each package was selected")
 	fs.StringVar(&o.outside, "outside", "none", "a changed file outside every package selects: none (only the tests that read it, by a literal path or a recorded run, and the tested packages with no recorded run), or all")
-	fs.StringVar(&o.cache, "cache", defaultCache(), "directory of the content-addressed result cache, shareable across machines")
-	fs.StringVar(&o.remote, "remote", os.Getenv("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
+	fs.StringVar(&o.cache, "cache", defaultCache(o.env), "directory of the content-addressed result cache, shareable across machines")
+	fs.StringVar(&o.remote, "remote", o.env.get("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
 	fs.StringVar(&o.traceFile, "trace", "", "write the run's phases (select, compile, link, vet, test) per package as JSON to this file")
 	fs.StringVar(&o.otlp, "otlp", "", "export the run as OTLP/HTTP JSON traces and metrics to this endpoint (default: OTEL_EXPORTER_OTLP_ENDPOINT)")
 	fs.StringVar(&o.junit, "junit", "", "write the run as JUnit XML to this file")
@@ -467,6 +468,7 @@ type loaded struct {
 	hashes   *resultcache.FileHashes
 	cacheDir string
 	dir      string
+	environ  []string
 }
 
 func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
@@ -494,7 +496,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir, dir: dir}, nil
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx)}, nil
 }
 
 func loadCacheDir(env map[string]string, resultRoot string) string {
@@ -521,11 +523,11 @@ func memAvailableKiB() int64 {
 	return 0
 }
 
-func defaultCache() string {
-	if v := os.Getenv("VXTEST_CACHE"); v != "" {
+func defaultCache(env environment) string {
+	if v := env.get("VXTEST_CACHE"); v != "" {
 		return v
 	}
-	dir, err := os.UserCacheDir()
+	dir, err := env.userCacheDir()
 	if err != nil {
 		return ""
 	}
@@ -548,18 +550,17 @@ func resolveLinks(p string) string {
 var envKeys = append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE"}, saltEnv...)
 
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {
-	key, cacheable := goEnvKey(dir)
+	key, cacheable := goEnvKey(envFrom(ctx), dir)
 	raw, hit := []byte(nil), false
 	if cacheable {
-		raw, hit = readGoEnv(key)
+		raw, hit = readGoEnv(envFrom(ctx), key)
 	}
 	env := map[string]string{}
 	if hit {
 		hit = json.Unmarshal(raw, &env) == nil && goRootPresent(env["GOROOT"])
 	}
 	if !hit {
-		cmd := exec.CommandContext(ctx, "go", append([]string{"env", "-json"}, envKeys...)...)
-		cmd.Dir = dir
+		cmd := command(ctx, dir, "go", append([]string{"env", "-json"}, envKeys...)...)
 		out, err := cmd.Output()
 		if err != nil {
 			return load.Config{}, nil, fmt.Errorf("go env: %w", err)
@@ -569,7 +570,7 @@ func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, err
 			return load.Config{}, nil, fmt.Errorf("go env: %w", err)
 		}
 		if cacheable {
-			writeGoEnv(key, out)
+			writeGoEnv(envFrom(ctx), key, out)
 		}
 	}
 	if w := env["GOWORK"]; w != "" && w != "off" {
@@ -716,9 +717,9 @@ func goTest(ctx context.Context, dir string, o options, pkgs []string, stdout, s
 	}
 	graph := o.actionGraph()
 	args := slices.Concat([]string{"test"}, graph.flag, pre, pkgs, o.goFlags)
-	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = dir, os.Stdin, stdout, stderr
-	cmd.Env = append(append(os.Environ(), o.res.env(workers)...), o.cacheProgEnv()...)
+	cmd := command(ctx, dir, "go", args...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, stdout, stderr
+	cmd.Env = append(append(environ(ctx), o.res.env(workers)...), o.cacheProgEnv()...)
 	err := proc.Run(cmd)
 	graph.record(o.tr, cmd.ProcessState, trace.Test)
 	var exit *exec.ExitError

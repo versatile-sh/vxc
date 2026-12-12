@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -21,19 +20,19 @@ var goEnvSelectors = []string{"go.mod", "go.work", ".tool-versions", ".mise.toml
 
 var goEnvNames = []string{"CC", "CXX", "AR", "FC", "HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "APPDATA", "LOCALAPPDATA", "USERPROFILE"}
 
-func goEnvDir() string {
-	dir, err := os.UserCacheDir()
+func goEnvDir(env environment) string {
+	dir, err := env.userCacheDir()
 	if err != nil {
 		return ""
 	}
 	return filepath.Join(dir, "vxc", "goenv")
 }
 
-func goEnvKey(dir string) (string, bool) {
-	if os.Getenv("VXTEST_GOENV_CACHE") == "off" {
+func goEnvKey(env environment, dir string) (string, bool) {
+	if env.get("VXTEST_GOENV_CACHE") == "off" {
 		return "", false
 	}
-	bin, err := exec.LookPath("go")
+	bin, err := env.lookPath("go")
 	if err != nil {
 		return "", false
 	}
@@ -53,7 +52,7 @@ func goEnvKey(dir string) (string, bool) {
 	}
 	put(real, strconv.FormatInt(info.Size(), 10), strconv.FormatInt(info.ModTime().UnixNano(), 10))
 	var vars []string
-	for _, kv := range os.Environ() {
+	for _, kv := range env.list() {
 		name, _, _ := strings.Cut(kv, "=")
 		if slices.Contains(goEnvNames, name) || slices.ContainsFunc(goEnvPrefixes, func(p string) bool { return strings.HasPrefix(name, p) }) {
 			vars = append(vars, kv)
@@ -61,18 +60,18 @@ func goEnvKey(dir string) (string, bool) {
 	}
 	slices.Sort(vars)
 	put(vars...)
-	put(fileOrAbsent(goEnvFile()))
+	put(fileOrAbsent(goEnvFile(env)))
 	for _, name := range goEnvSelectors {
 		put(nearest(dir, name))
 	}
 	return hex.EncodeToString(h.Sum(nil)), true
 }
 
-func goEnvFile() string {
-	if p := os.Getenv("GOENV"); p != "" {
+func goEnvFile(env environment) string {
+	if p := env.get("GOENV"); p != "" {
 		return p
 	}
-	dir, err := os.UserConfigDir()
+	dir, err := env.userConfigDir()
 	if err != nil {
 		return ""
 	}
@@ -111,8 +110,8 @@ func nearest(dir, name string) string {
 	}
 }
 
-func readGoEnv(key string) ([]byte, bool) {
-	root := goEnvDir()
+func readGoEnv(env environment, key string) ([]byte, bool) {
+	root := goEnvDir(env)
 	if root == "" {
 		return nil, false
 	}
@@ -120,8 +119,8 @@ func readGoEnv(key string) ([]byte, bool) {
 	return b, err == nil && len(b) > 0
 }
 
-func writeGoEnv(key string, raw []byte) {
-	root := goEnvDir()
+func writeGoEnv(env environment, key string, raw []byte) {
+	root := goEnvDir(env)
 	if root == "" || os.MkdirAll(root, 0o750) != nil {
 		return
 	}

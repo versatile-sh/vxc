@@ -16,9 +16,9 @@ func (b binaries) dir(pkg string) string {
 	return filepath.Join(string(b), hex.EncodeToString(h[:8]))
 }
 
-func (b binaries) scratch() (string, error) {
+func (b binaries) scratch(env environment) (string, error) {
 	if b == "" {
-		return os.MkdirTemp("", "vxtest-bin-")
+		return os.MkdirTemp(env.tempDir(), "vxtest-bin-")
 	}
 	if err := os.MkdirAll(string(b), 0o750); err != nil {
 		return "", err

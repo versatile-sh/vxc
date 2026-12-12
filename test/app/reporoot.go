@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -12,11 +11,10 @@ import (
 var gitDiscoveryEnv = []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM", "GIT_NAMESPACE"}
 
 func repoRoot(ctx context.Context, dir string) string {
-	if top, ok := walkRoot(dir); ok {
+	if top, ok := walkRoot(envFrom(ctx), dir); ok {
 		return top
 	}
-	cmd := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel")
-	cmd.Dir = dir
+	cmd := command(ctx, dir, "git", "rev-parse", "--show-toplevel")
 	top, err := cmd.Output()
 	if err != nil {
 		return resolveLinks(dir)
@@ -24,9 +22,9 @@ func repoRoot(ctx context.Context, dir string) string {
 	return resolveLinks(strings.TrimSpace(string(top)))
 }
 
-func walkRoot(dir string) (string, bool) {
+func walkRoot(env environment, dir string) (string, bool) {
 	for _, k := range gitDiscoveryEnv {
-		if _, set := os.LookupEnv(k); set {
+		if _, set := env.lookup(k); set {
 			return "", false
 		}
 	}

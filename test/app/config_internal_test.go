@@ -31,7 +31,7 @@ func suite(t *testing.T, files map[string]string) string {
 func TestTestSectionSetsEveryFlagBelowEnvAndFlags(t *testing.T) {
 	t.Setenv("VXTEST_CACHE", "")
 	dir := suite(t, map[string]string{"vxc.yml": "test:\n  format: json\n  cache: /from/file\n  procs: 3\n  all: true\n  ignore: [docs/**, '*.md']\n"})
-	o, err := parse(dir, nil, io.Discard)
+	o, err := parse(t.Context(), dir, nil, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,20 +39,20 @@ func TestTestSectionSetsEveryFlagBelowEnvAndFlags(t *testing.T) {
 		t.Fatalf("file not applied: %+v", o)
 	}
 	t.Setenv("VXTEST_CACHE", "/from/env")
-	if o, _ = parse(dir, nil, io.Discard); o.cache != "/from/env" {
+	if o, _ = parse(t.Context(), dir, nil, io.Discard); o.cache != "/from/env" {
 		t.Fatalf("env must beat the file: %q", o.cache)
 	}
-	if o, _ = parse(dir, []string{"-cache", "/from/flag", "-format", "text", "-ignore", "x"}, io.Discard); o.cache != "/from/flag" || o.format != "text" || strings.Join(o.ignore, ",") != "x" {
+	if o, _ = parse(t.Context(), dir, []string{"-cache", "/from/flag", "-format", "text", "-ignore", "x"}, io.Discard); o.cache != "/from/flag" || o.format != "text" || strings.Join(o.ignore, ",") != "x" {
 		t.Fatalf("flags must beat env and file: %+v", o)
 	}
-	if o, _ = parse(dir, []string{"-no-config"}, io.Discard); o.format != "text" || o.all {
+	if o, _ = parse(t.Context(), dir, []string{"-no-config"}, io.Discard); o.format != "text" || o.all {
 		t.Fatalf("-no-config must ignore the file: %+v", o)
 	}
 }
 
 func TestVxtestOwnFileAndErrors(t *testing.T) {
 	dir := suite(t, map[string]string{".vxtest.yaml": "granularity: test\n"})
-	if o, err := parse(dir, nil, io.Discard); err != nil || o.granularity != "test" {
+	if o, err := parse(t.Context(), dir, nil, io.Discard); err != nil || o.granularity != "test" {
 		t.Fatalf("the per-tool file: %+v %v", o, err)
 	}
 	for body, want := range map[string]string{
@@ -62,7 +62,7 @@ func TestVxtestOwnFileAndErrors(t *testing.T) {
 		"test:\n  format: xml\n":      `unknown format "xml"`,
 	} {
 		dir := suite(t, map[string]string{"vxc.yml": body})
-		if _, err := parse(dir, nil, io.Discard); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := parse(t.Context(), dir, nil, io.Discard); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: err = %v, want %q", body, err, want)
 		}
 	}
@@ -106,7 +106,7 @@ func TestSchemaTestSectionListsEveryFlag(t *testing.T) {
 
 func TestBothVxtestSpellingsAreAnError(t *testing.T) {
 	dir := suite(t, map[string]string{".vxtest.yml": "all: true\n", ".vxtest.yaml": "all: true\n"})
-	if _, err := parse(dir, nil, io.Discard); err == nil || !strings.Contains(err.Error(), "keep one") {
+	if _, err := parse(t.Context(), dir, nil, io.Discard); err == nil || !strings.Contains(err.Error(), "keep one") {
 		t.Fatalf("err = %v", err)
 	}
 }
