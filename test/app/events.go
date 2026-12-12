@@ -138,7 +138,7 @@ func text(evs []event, verbose bool) []byte {
 		case e.Test == "" && (strings.HasPrefix(out, "ok  \t") || strings.HasPrefix(out, "FAIL\t")):
 			continue
 		case e.Test == "":
-			if !verbose && (out == "PASS\n" && !packageFailed || strings.HasPrefix(out, "=== ")) {
+			if !verbose && !packageFailed && (out == "PASS\n" || strings.HasPrefix(out, "=== ")) {
 				continue
 			}
 		case strings.HasPrefix(out, "=== NAME"):
