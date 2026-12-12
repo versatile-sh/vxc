@@ -1,0 +1,61 @@
+usage: vxtest [flags and go test flags] [packages]
+  -all
+    	run every package, no selection
+  -base string
+    	compare with the merge base of this ref and HEAD (default "origin/main")
+  -build string
+    	how test binaries are built: go (go test -c) or native (vxtest compiles and links them itself; packages it cannot build yet use go) (default "go")
+  -cache string
+    	directory of the content-addressed result cache, shareable across machines (default "/cache")
+  -config string
+    	path of the .vxtest.yml, or of a vxc.yml whose test: section to use (default: the test: section of the nearest vxc.yml, else the nearest .vxtest.yml, up to the repository root)
+  -cpus int
+    	cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)
+  -cpuset string
+    	CPUs vxtest, go and the test binaries may run on, such as 0-3,8 (Linux)
+  -dry-run
+    	print the selection and do not run go test
+  -explain
+    	print why each package was selected
+  -explain-config
+    	print which configuration file the run uses, and any it ignores, to stderr
+  -format string
+    	dry-run output: text or json; agent runs the tests and prints only what a coding agent needs per failure, then one JSON summary line (default "text")
+  -granularity string
+    	what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration) (default "package")
+  -ignore value
+    	glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree
+  -junit string
+    	write the run as JUnit XML to this file
+  -memory string
+    	memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G (default "auto")
+  -nice int
+    	scheduling niceness of the run (Linux)
+  -no-cache
+    	run plain go test, with only go test's own cache
+  -no-config
+    	ignore vxc.yml and .vxtest.yml
+  -no-tui
+    	never draw the live terminal view
+  -otlp string
+    	export the run as OTLP/HTTP JSON traces and metrics to this endpoint (default: OTEL_EXPORTER_OTLP_ENDPOINT)
+  -outside string
+    	a changed file outside every package selects: none (only the tests that read it, by a literal path or a recorded run, and the tested packages with no recorded run), or all (default "none")
+  -procs int
+    	test binaries running at once, go test's -p (default: -p, else -cpus)
+  -remote string
+    	remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix
+  -report string
+    	write the run as one JSON document (vxtest.report/v1) to this file
+  -shard string
+    	run only shard i of n, such as 2/4, balanced by recorded run time
+  -since string
+    	compare with this revision directly instead of a merge base
+  -split value
+    	run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary; a package with a TestMain, or whose split run fails, runs whole; auto picks the packages whose last run waited more than it computed (default 0: off)
+  -threads int
+    	GOMAXPROCS inside each test binary (default: unchanged, or -cpus divided by -procs)
+  -trace string
+    	write the run's phases (select, compile, link, vet, test) per package as JSON to this file
+  -vet string
+    	go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs) (default "on")

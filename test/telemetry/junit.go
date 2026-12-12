@@ -6,6 +6,9 @@ import (
 	"strings"
 )
 
+// JUnitSchema is the version tag the JUnit document carries as the vxtest.schema property of its testsuites element.
+const JUnitSchema = "vxtest.junit/v1"
+
 type junitSuites struct {
 	XMLName  xml.Name     `xml:"testsuites"`
 	Name     string       `xml:"name,attr"`
@@ -13,6 +16,7 @@ type junitSuites struct {
 	Failures int          `xml:"failures,attr"`
 	Skipped  int          `xml:"skipped,attr"`
 	Time     string       `xml:"time,attr"`
+	Props    []junitProp  `xml:"properties>property"`
 	Suites   []junitSuite `xml:"testsuite"`
 }
 
@@ -54,7 +58,7 @@ type junitSkipped struct {
 // JUnit encodes the run as JUnit XML: a testsuite per package with tests and a testcase per test, which the GitHub,
 // GitLab and Jenkins test-report parsers read.
 func (r *Run) JUnit() ([]byte, error) {
-	root := junitSuites{Name: "vxtest", Time: seconds(r.WallS)}
+	root := junitSuites{Name: "vxtest", Time: seconds(r.WallS), Props: []junitProp{{"vxtest.schema", JUnitSchema}}}
 	stamp := r.Started.UTC().Format("2006-01-02T15:04:05")
 	for _, p := range r.Packages {
 		if p.Outcome == NoTests {

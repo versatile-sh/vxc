@@ -1,0 +1,304 @@
+{
+  "$id": "https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxtest.report.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "base": {
+      "type": "string"
+    },
+    "base_rev": {
+      "type": "string"
+    },
+    "cache": {
+      "properties": {
+        "hits": {
+          "type": "integer"
+        },
+        "misses": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "hits",
+        "misses"
+      ],
+      "type": "object"
+    },
+    "ci": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "cpu_s": {
+      "type": "number"
+    },
+    "exit_code": {
+      "type": "integer"
+    },
+    "go_version": {
+      "type": "string"
+    },
+    "packages": {
+      "items": {
+        "properties": {
+          "cached": {
+            "type": "boolean"
+          },
+          "elapsed_s": {
+            "type": "number"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "phases": {
+            "additionalProperties": {
+              "properties": {
+                "actions": {
+                  "type": "integer"
+                },
+                "cached": {
+                  "type": "integer"
+                },
+                "cpu_s": {
+                  "type": "number"
+                },
+                "wall_s": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "actions",
+                "cached",
+                "cpu_s",
+                "wall_s"
+              ],
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "selected_because": {
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "class"
+            ],
+            "type": "object"
+          },
+          "tests": {
+            "items": {
+              "properties": {
+                "elapsed_s": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "output": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "elapsed_s",
+                "name",
+                "outcome"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "cached",
+          "elapsed_s",
+          "outcome",
+          "package"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "phases": {
+      "additionalProperties": {
+        "properties": {
+          "actions": {
+            "type": "integer"
+          },
+          "cached": {
+            "type": "integer"
+          },
+          "cpu_s": {
+            "type": "number"
+          },
+          "wall_s": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "actions",
+          "cached",
+          "cpu_s",
+          "wall_s"
+        ],
+        "type": "object"
+      },
+      "type": "object"
+    },
+    "revision": {
+      "type": "string"
+    },
+    "runner": {
+      "type": "string"
+    },
+    "schema": {
+      "const": "vxtest.report/v1",
+      "type": "string"
+    },
+    "selection": {
+      "properties": {
+        "all": {
+          "type": "boolean"
+        },
+        "files": {
+          "items": {
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "selected": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "why": {
+          "items": {
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "all",
+        "selected",
+        "total"
+      ],
+      "type": "object"
+    },
+    "shard": {
+      "type": "string"
+    },
+    "started": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "totals": {
+      "properties": {
+        "packages": {
+          "type": "integer"
+        },
+        "packages_failed": {
+          "type": "integer"
+        },
+        "packages_passed": {
+          "type": "integer"
+        },
+        "packages_without_tests": {
+          "type": "integer"
+        },
+        "selection_share": {
+          "type": "number"
+        },
+        "tests": {
+          "type": "integer"
+        },
+        "tests_failed": {
+          "type": "integer"
+        },
+        "tests_passed": {
+          "type": "integer"
+        },
+        "tests_skipped": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "packages",
+        "packages_failed",
+        "packages_passed",
+        "packages_without_tests",
+        "selection_share",
+        "tests",
+        "tests_failed",
+        "tests_passed",
+        "tests_skipped"
+      ],
+      "type": "object"
+    },
+    "vxtest": {
+      "type": "string"
+    },
+    "wall_s": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "cache",
+    "cpu_s",
+    "exit_code",
+    "packages",
+    "phases",
+    "schema",
+    "selection",
+    "started",
+    "totals",
+    "wall_s"
+  ],
+  "title": "vxtest -report document (vxtest.report/v1)",
+  "type": "object"
+}

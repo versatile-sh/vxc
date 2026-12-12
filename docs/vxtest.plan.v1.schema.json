@@ -1,0 +1,186 @@
+{
+  "$id": "https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxtest.plan.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "base": {
+      "type": "string"
+    },
+    "cost": {
+      "properties": {
+        "recorded": {
+          "type": "integer"
+        },
+        "selected_seconds": {
+          "type": "number"
+        },
+        "total_seconds": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "recorded",
+        "selected_seconds",
+        "total_seconds"
+      ],
+      "type": "object"
+    },
+    "granular": {
+      "properties": {
+        "build": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "changed_decls": {
+          "type": "integer"
+        },
+        "skipped": {
+          "type": "string"
+        },
+        "tests": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "whole": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "why": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "changed_decls"
+      ],
+      "type": "object"
+    },
+    "result": {
+      "properties": {
+        "all": {
+          "type": "boolean"
+        },
+        "exec": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "files": {
+          "items": {
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "class",
+              "file"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "selected": {
+          "items": {
+            "properties": {
+              "package": {
+                "type": "string"
+              },
+              "trigger": {
+                "properties": {
+                  "class": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string"
+                  },
+                  "package": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "class",
+                  "file"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "package",
+              "trigger"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "why": {
+          "items": {
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "class",
+              "file"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "all",
+        "files",
+        "selected",
+        "total"
+      ],
+      "type": "object"
+    },
+    "rev": {
+      "type": "string"
+    },
+    "schema": {
+      "const": "vxtest.plan/v1",
+      "type": "string"
+    },
+    "warning": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "result",
+    "schema"
+  ],
+  "title": "vxtest -format json dry-run plan (vxtest.plan/v1)",
+  "type": "object"
+}

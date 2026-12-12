@@ -1,0 +1,45 @@
+{
+  "$id": "https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxtest.summary.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "all": {
+      "type": "boolean"
+    },
+    "exit": {
+      "type": "integer"
+    },
+    "failed": {
+      "type": "integer"
+    },
+    "passed": {
+      "type": "integer"
+    },
+    "schema": {
+      "const": "vxtest.summary/v1",
+      "type": "string"
+    },
+    "selected": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "skipped": {
+      "type": "integer"
+    },
+    "wall_seconds": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "exit",
+    "failed",
+    "passed",
+    "schema",
+    "selected",
+    "skipped",
+    "wall_seconds"
+  ],
+  "title": "vxtest -format agent final line (vxtest.summary/v1)",
+  "type": "object"
+}

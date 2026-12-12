@@ -17,6 +17,7 @@
     "---Migração---",
     "migrate",
     "---Referência---",
-    "cli"
+    "cli",
+    "compatibility"
   ]
 }

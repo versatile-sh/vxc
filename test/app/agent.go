@@ -40,6 +40,7 @@ type Failure struct {
 
 // Run is what vxtest keeps of a run for vxtest last: the failures, their go test text and the numbers of the final summary.
 type Run struct {
+	Schema   string    `json:"schema"`
 	Version  int       `json:"version"`
 	Exit     int       `json:"exit"`
 	Wall     float64   `json:"wall_seconds"`
@@ -51,8 +52,15 @@ type Run struct {
 	Note     string    `json:"note,omitempty"`
 }
 
+// SummarySchema is the version tag of the agent format's final JSON line.
+const SummarySchema = "vxtest.summary/v1"
+
+// RunSchema is the version tag of the last-run record.
+const RunSchema = "vxtest.run/v1"
+
 // Summary is the final JSON line of the agent format.
 type Summary struct {
+	Schema string `json:"schema"`
 	*Counts
 	Selected []string `json:"selected"`
 	All      bool     `json:"all,omitempty"`
@@ -377,7 +385,7 @@ func RenderAgent(w io.Writer, r Run) error {
 		}
 		fmt.Fprintln(w, "rerun: "+f.Rerun)
 	}
-	raw, err := json.Marshal(Summary{Counts: r.Counts, Selected: r.Selected, All: r.All, Wall: math.Round(r.Wall*1000) / 1000, Exit: r.Exit})
+	raw, err := json.Marshal(Summary{Schema: SummarySchema, Counts: r.Counts, Selected: r.Selected, All: r.All, Wall: math.Round(r.Wall*1000) / 1000, Exit: r.Exit})
 	if err != nil {
 		return err
 	}

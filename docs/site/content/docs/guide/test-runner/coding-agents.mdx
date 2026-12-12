@@ -46,10 +46,10 @@ FAIL example.com/m/b TestB
 at b/b_test.go:7
   b_test.go:7: B
 rerun: vxtest ./b -- -run '^TestB$'
-{"passed":1,"failed":1,"skipped":0,"selected":["example.com/m/a","example.com/m/b"],"wall_seconds":1.204,"exit":1}
+{"schema":"vxtest.summary/v1","passed":1,"failed":1,"skipped":0,"selected":["example.com/m/a","example.com/m/b"],"wall_seconds":1.204,"exit":1}
 ```
 
-The summary has the test counts, the selected packages (`all: true` when selection ran every package), the wall time and the exit code. Without `--format agent`, the output stays what `go test` prints.
+The summary has the test counts, the selected packages (`all: true` when selection ran every package), the wall time, the exit code and the `schema` (`vxtest.summary/v1`). Without `--format agent`, the output stays what `go test` prints.
 
 ## Last run
 

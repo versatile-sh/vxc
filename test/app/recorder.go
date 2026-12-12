@@ -116,7 +116,7 @@ func (r *recorder) selected() ([]string, bool) {
 }
 
 func (r *recorder) build(code int) Run {
-	run := Run{Version: runVersion, Exit: code, Wall: time.Since(r.start).Seconds(), Failures: []Failure{}}
+	run := Run{Schema: RunSchema, Version: runVersion, Exit: code, Wall: time.Since(r.start).Seconds(), Failures: []Failure{}}
 	run.Selected, run.All = r.selected()
 	if r.agent {
 		counts, failures, text := FailuresOf(r.stream.Bytes(), r.context())

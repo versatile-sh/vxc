@@ -78,7 +78,7 @@ func TestAgentFormatPassingRunIsOneSummaryLine(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, map[string]string{"c/c.go": "package c\n\nconst X = 1\n"})
 	code, out, _ := run(t, dir, "-since", "HEAD", "-format", "agent")
-	if code != 0 || strings.Count(out, "\n") != 1 || !strings.HasPrefix(out, `{"passed":`) || !strings.Contains(out, `"exit":0`) {
+	if code != 0 || strings.Count(out, "\n") != 1 || !strings.HasPrefix(out, `{"schema":"vxtest.summary/v1","passed":`) || !strings.Contains(out, `"exit":0`) {
 		t.Fatalf("code %d out %q", code, out)
 	}
 }

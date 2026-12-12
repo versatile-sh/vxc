@@ -17,4 +17,4 @@ BUILD example.com/m/r
 at r/r.go:3
   undefined: nope
 rerun: vxtest ./r
-{"passed":1,"failed":4,"skipped":1,"selected":["example.com/m/p","example.com/m/q","example.com/m/r"],"wall_seconds":1.235,"exit":1}
+{"schema":"vxtest.summary/v1","passed":1,"failed":4,"skipped":1,"selected":["example.com/m/p","example.com/m/q","example.com/m/r"],"wall_seconds":1.235,"exit":1}

@@ -1,0 +1,98 @@
+{
+  "$id": "https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxtest.run.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "all": {
+      "type": "boolean"
+    },
+    "counts": {
+      "properties": {
+        "failed": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "integer"
+        },
+        "skipped": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "failed",
+        "passed",
+        "skipped"
+      ],
+      "type": "object"
+    },
+    "exit": {
+      "type": "integer"
+    },
+    "failures": {
+      "items": {
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "rerun": {
+            "type": "string"
+          },
+          "test": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "message",
+          "package",
+          "rerun"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "note": {
+      "type": "string"
+    },
+    "schema": {
+      "const": "vxtest.run/v1",
+      "type": "string"
+    },
+    "selected": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "text": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "wall_seconds": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "exit",
+    "failures",
+    "schema",
+    "selected",
+    "version",
+    "wall_seconds"
+  ],
+  "title": "vxtest last -format json record (vxtest.run/v1)",
+  "type": "object"
+}

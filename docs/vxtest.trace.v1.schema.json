@@ -1,0 +1,125 @@
+{
+  "$id": "https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/vxtest.trace.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "cpu_s": {
+      "type": "number"
+    },
+    "packages": {
+      "additionalProperties": {
+        "properties": {
+          "phases": {
+            "additionalProperties": {
+              "properties": {
+                "actions": {
+                  "type": "integer"
+                },
+                "cached": {
+                  "type": "integer"
+                },
+                "cpu_s": {
+                  "type": "number"
+                },
+                "wall_s": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "actions",
+                "cached",
+                "cpu_s",
+                "wall_s"
+              ],
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "tests_run": {
+            "type": "integer"
+          },
+          "tests_skipped": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phases",
+          "tests_run",
+          "tests_skipped"
+        ],
+        "type": "object"
+      },
+      "type": "object"
+    },
+    "phases": {
+      "additionalProperties": {
+        "properties": {
+          "actions": {
+            "type": "integer"
+          },
+          "cached": {
+            "type": "integer"
+          },
+          "cpu_s": {
+            "type": "number"
+          },
+          "wall_s": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "actions",
+          "cached",
+          "cpu_s",
+          "wall_s"
+        ],
+        "type": "object"
+      },
+      "type": "object"
+    },
+    "schema": {
+      "const": "vxtest.trace/v1",
+      "type": "string"
+    },
+    "spans": {
+      "items": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "end",
+          "package",
+          "phase",
+          "start"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "wall_s": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "cpu_s",
+    "packages",
+    "phases",
+    "schema",
+    "spans",
+    "wall_s"
+  ],
+  "title": "vxtest -trace document (vxtest.trace/v1)",
+  "type": "object"
+}

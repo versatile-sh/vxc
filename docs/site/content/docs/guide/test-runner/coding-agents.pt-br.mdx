@@ -37,7 +37,7 @@ O resumo da seleção e a linha de fases vão para a saída de erro padrão, ent
 | 1 | Um teste ou build falhou: leia, corrija, rode de novo |
 | 2 | Valor inválido de flag do vxtest, configuração inválida ou erro de setup |
 
-{/* i18n-section:26465dd2990f */}
+{/* i18n-section:a2fedb84bac0 */}
 
 ## Formato agent
 
@@ -52,10 +52,10 @@ FAIL example.com/m/b TestB
 at b/b_test.go:7
   b_test.go:7: B
 rerun: vxtest ./b -- -run '^TestB$'
-{"passed":1,"failed":1,"skipped":0,"selected":["example.com/m/a","example.com/m/b"],"wall_seconds":1.204,"exit":1}
+{"schema":"vxtest.summary/v1","passed":1,"failed":1,"skipped":0,"selected":["example.com/m/a","example.com/m/b"],"wall_seconds":1.204,"exit":1}
 ```
 
-O resumo traz as contagens de testes, os pacotes selecionados (`all: true` quando a seleção rodou todos os pacotes), o tempo total e o código de saída. Sem `--format agent`, a saída continua sendo a que o `go test` imprime.
+O resumo traz as contagens de testes, os pacotes selecionados (`all: true` quando a seleção rodou todos os pacotes), o tempo de parede, o código de saída e o `schema` (`vxtest.summary/v1`). Sem `--format agent`, a saída continua sendo a que o `go test` imprime.
 
 {/* i18n-section:fb7c15618732 */}
 
