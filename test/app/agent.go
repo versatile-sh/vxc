@@ -171,7 +171,7 @@ func FailuresOf(stream []byte, rc RunContext) (Counts, []Failure, string) {
 }
 
 func pkgText(p *pkgRec) []byte {
-	body := text(p.evs, false)
+	body := text(p.evs, false, false)
 	return append(body, fmt.Sprintf("FAIL\t%s\t%.3fs\n", p.name, p.elapsed)...)
 }
 

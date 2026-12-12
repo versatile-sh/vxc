@@ -108,7 +108,7 @@ func recordTests(book *cost.Book, tr *trace.Trace, pkg string, evs []event) {
 	tr.Tests(pkg, run, skipped)
 }
 
-func text(evs []event, verbose bool) []byte {
+func text(evs []event, verbose, keepPass bool) []byte {
 	var b bytes.Buffer
 	held, open := map[string]*bytes.Buffer{}, map[string]*bytes.Buffer{}
 	hold := func(test string) *bytes.Buffer {
@@ -119,7 +119,13 @@ func text(evs []event, verbose bool) []byte {
 	}
 	last, logging := "", map[string]bool{}
 	packageFailed := slices.ContainsFunc(evs, func(e event) bool { return e.Action == "fail" && e.Test == "" })
+	headerless := keepPass && packageFailed && !slices.ContainsFunc(evs, func(e event) bool {
+		return e.Action == "output" && strings.Contains(e.Output, "ns/op")
+	})
 	for _, e := range evs {
+		if headerless && e.Test == "" && benchHeader(e.Output) {
+			continue
+		}
 		if e.Action == "build-output" {
 			b.WriteString(e.Output)
 			continue
@@ -138,10 +144,12 @@ func text(evs []event, verbose bool) []byte {
 		case e.Test == "" && (strings.HasPrefix(out, "ok  \t") || strings.HasPrefix(out, "FAIL\t")):
 			continue
 		case e.Test == "":
-			if !verbose && !packageFailed && (out == "PASS\n" || strings.HasPrefix(out, "=== ")) {
+			if !verbose && !packageFailed && (out == "PASS\n" && !keepPass || strings.HasPrefix(out, "=== ")) {
 				continue
 			}
 		case strings.HasPrefix(out, "=== NAME"):
+			continue
+		case !verbose && keepPass && e.Test != "" && out == e.Test+"\n":
 			continue
 		case strings.HasPrefix(out, "=== "):
 			if !verbose {
@@ -198,4 +206,13 @@ func logLine(s string, inLog bool) bool {
 	}
 	_, err := strconv.Atoi(head[i+1:])
 	return err == nil
+}
+
+func benchHeader(out string) bool {
+	for _, p := range []string{"goos: ", "goarch: ", "pkg: ", "cpu: "} {
+		if strings.HasPrefix(out, p) {
+			return true
+		}
+	}
+	return false
 }
