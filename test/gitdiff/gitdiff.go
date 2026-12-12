@@ -32,12 +32,14 @@ func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
 		return Diff{}, fmt.Errorf("not a git work tree: %w", err)
 	}
 	d := Diff{Root: filepath.Clean(strings.TrimSpace(top))}
+	env, release := privateIndex(ctx, d.Root)
+	defer release()
 	type listing struct {
 		out string
 		err error
 	}
 	others := sync.OnceValue(func() listing {
-		out, err := git(ctx, d.Root, "ls-files", "--others", "--exclude-standard", "-z")
+		out, err := gitWith(ctx, d.Root, env, "ls-files", "--others", "--exclude-standard", "-z")
 		return listing{out, err}
 	})
 	go others()
@@ -56,7 +58,7 @@ func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
 		rev = strings.TrimSpace(full)
 	}
 	d.Rev = rev
-	diff, err := git(ctx, d.Root, "diff", "--name-status", "--no-renames", "-z", rev, "--")
+	diff, err := gitWith(ctx, d.Root, env, "diff", "--name-status", "--no-renames", "-z", rev, "--")
 	if err != nil {
 		return Diff{}, err
 	}
@@ -154,8 +156,42 @@ func (d *Diff) add(rel string, deleted bool) {
 }
 
 func git(ctx context.Context, dir string, args ...string) (string, error) {
+	return gitWith(ctx, dir, nil, args...)
+}
+
+func privateIndex(ctx context.Context, root string) ([]string, func()) {
+	none := func() {}
+	path, err := git(ctx, root, "rev-parse", "--path-format=absolute", "--git-path", "index")
+	if err != nil {
+		return nil, none
+	}
+	src := strings.TrimSpace(path)
+	info, err := os.Stat(src)
+	if err != nil {
+		return nil, none
+	}
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return nil, none
+	}
+	f, err := os.CreateTemp("", "vxtest-index-")
+	if err != nil {
+		return nil, none
+	}
+	_, err = f.Write(b)
+	if cerr := f.Close(); err != nil || cerr != nil || os.Chtimes(f.Name(), info.ModTime(), info.ModTime()) != nil {
+		os.Remove(f.Name())
+		return nil, none
+	}
+	return []string{"GIT_INDEX_FILE=" + f.Name()}, func() { os.Remove(f.Name()) }
+}
+
+func gitWith(ctx context.Context, dir string, env []string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotepath=off"}, args...)...)
 	cmd.Dir = dir
+	if len(env) > 0 {
+		cmd.Env = append(cmd.Environ(), env...)
+	}
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

@@ -1,12 +1,14 @@
 package gitdiff_test
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/test/gitdiff"
 )
@@ -107,5 +109,62 @@ func TestSnapshotListsEveryFileSortedByPathWithSlashes(t *testing.T) {
 	}
 	if want := []string{"a.txt", "b.txt", "d/e/f.txt"}; !slices.Equal(got, want) {
 		t.Fatalf("files %v, want %v", got, want)
+	}
+}
+
+func TestSnapshotLeavesTheIndexAsItFoundIt(t *testing.T) {
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q", "-b", "main")
+	put(t, dir, "a.txt", "one\n")
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-q", "-m", "base")
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(filepath.Join(dir, "a.txt"), later, later); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(filepath.Join(dir, ".git", "index"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := digest(t, dir); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.ReadFile(filepath.Join(dir, ".git", "index"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Fatal("a snapshot must not refresh the index: a test that reads .git/index would see a new hash on every run")
+	}
+}
+
+func TestSnapshotSeesAFileRewrittenWithTheSameSizeAndTimestampAsItsIndexEntry(t *testing.T) {
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q", "-b", "main")
+	stamp := time.Now().Add(-time.Hour)
+	file, index := filepath.Join(dir, "a.txt"), filepath.Join(dir, ".git", "index")
+	put(t, dir, "a.txt", "one\n")
+	if err := os.Chtimes(file, stamp, stamp); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-q", "-m", "base")
+	if err := os.Chtimes(index, stamp, stamp); err != nil {
+		t.Fatal(err)
+	}
+	clean, err := digest(t, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, "a.txt", "two\n")
+	if err := os.Chtimes(file, stamp, stamp); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := digest(t, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clean == changed {
+		t.Fatal("a rewrite that keeps the size and the timestamp is racy for git: the copy of the index must keep its timestamp so git compares the content")
 	}
 }
