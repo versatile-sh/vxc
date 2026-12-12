@@ -18,7 +18,7 @@ func (o options) objects() *build.Objects {
 	return build.NewObjects(filepath.Join(o.cache, "obj"), time.Now)
 }
 
-func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int) []*load.Package {
+func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) []*load.Package {
 	native := make([]*build.Package, len(pkgs))
 	groups := map[string][]build.Package{}
 	for i, p := range pkgs {
@@ -34,7 +34,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	var wg sync.WaitGroup
 	for dir, members := range groups {
 		wg.Go(func() {
-			b, err := build.Resolve(ctx, members[0].Dir, env, build.Instrument{}, members)
+			b, err := build.Resolve(ctx, members[0].Dir, env, in, members)
 			mu.Lock()
 			resolved[dir], failed[dir] = b, err
 			mu.Unlock()
@@ -51,7 +51,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		wg.Go(func() {
 			gate <- struct{}{}
 			defer func() { <-gate }()
-			built[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs) == nil
+			built[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in) == nil
 		})
 	}
 	wg.Wait()
@@ -75,14 +75,14 @@ func nativePackage(p *load.Package) (build.Package, bool) {
 	}, true
 }
 
-func buildNative(ctx context.Context, dst string, p build.Package, env []string, b *build.Batch, objs *build.Objects) error {
+func buildNative(ctx context.Context, dst string, p build.Package, env []string, b *build.Batch, objs *build.Objects, in build.Instrument) error {
 	work, err := os.MkdirTemp(dst, ".native-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(work)
 	bin := filepath.Join(work, execName(p.ImportPath)+".test")
-	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs}
+	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs, Instrument: in}
 	if err := build.Build(ctx, req); err != nil {
 		return err
 	}
