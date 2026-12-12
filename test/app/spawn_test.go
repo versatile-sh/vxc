@@ -380,3 +380,34 @@ func TestSpawnerIsKeyedByItsTraceOutsideGit(t *testing.T) {
 		t.Fatalf("the main package a spawner runs must rerun only it: %v", ran)
 	}
 }
+
+func TestSpawnerWhoseTraceLostAReadIsNeverAnsweredFromTheCache(t *testing.T) {
+	env(t)
+	if _, err := spawntrace.Run(exec.Command("true"), nil); testing.Short() || errors.Is(err, spawntrace.ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/s\n\ngo 1.22\n",
+		"l/l.go":      "package l\n",
+		"l/l_test.go": "package l\n\nimport (\n\t\"os/exec\"\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestLong(t *testing.T) {\n\t_ = exec.Command(\"cat\", \"/\"+strings.Repeat(\"a\", 5000)).Run()\n}\n",
+		"q/q.go":      "package q\n",
+		"q/q_test.go": "package q\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestQ(t *testing.T) {\n\t_ = exec.Command(\"cat\", \"q.go\").Run()\n}\n",
+	})
+	args := []string{"-all", "-cache", t.TempDir()}
+	rerun := func() (long, steady bool) {
+		code, out, errOut := run(t, dir, args...)
+		if code != 0 {
+			t.Fatalf("code %d out %q err %q", code, out, errOut)
+		}
+		return !strings.Contains(out, "ok  \texample.com/s/l\t(cached)"), !strings.Contains(out, "ok  \texample.com/s/q\t(cached)")
+	}
+	rerun()
+	long, steady := rerun()
+	if !long {
+		t.Fatal("a spawner whose trace lost a read must run again, never come from the cache")
+	}
+	if steady {
+		t.Fatal("a spawner whose trace is complete must stay cached")
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -66,6 +67,8 @@ type result struct {
 	complete   bool
 	privileged bool
 }
+
+var readlink = os.Readlink
 
 var startTracer = func(f func()) { go f() }
 
@@ -615,8 +618,9 @@ func (t *tracer) syscall(pid int) bool {
 	if c.dirfd != noDir {
 		dirfd = int(int32(a[c.dirfd]))
 	}
-	abs, ok := resolve(pid, dirfd, p)
-	if !ok {
+	abs, err := resolve(pid, dirfd, p)
+	if err != nil {
+		t.complete = t.complete && dirfd != atFDCWD && errors.Is(err, fs.ErrNotExist)
 		return false
 	}
 	for _, root := range t.roots {
@@ -647,8 +651,8 @@ func (t *tracer) privilegedExec(pid int, nr uint64, a [5]uint64, c call) bool {
 	case p == "":
 		return false
 	}
-	abs, ok := resolve(pid, dirfd, p)
-	return !ok || elevates(abs)
+	abs, err := resolve(pid, dirfd, p)
+	return err != nil || elevates(abs)
 }
 
 func sharesRoot(pid int) bool {
@@ -679,19 +683,19 @@ func elevates(path string) bool {
 	return n > 0 || err != nil && !errors.Is(err, unix.ENODATA) && !errors.Is(err, unix.ENOTSUP) && !errors.Is(err, unix.ENOENT)
 }
 
-func resolve(pid, dirfd int, p string) (string, bool) {
+func resolve(pid, dirfd int, p string) (string, error) {
 	if p[0] != '/' {
 		link := "/proc/" + strconv.Itoa(pid) + "/cwd"
 		if dirfd != atFDCWD {
 			link = "/proc/" + strconv.Itoa(pid) + "/fd/" + strconv.Itoa(dirfd)
 		}
-		base, err := os.Readlink(link)
+		base, err := readlink(link)
 		if err != nil {
-			return "", false
+			return "", err
 		}
 		p = base + "/" + p
 	}
-	return filepath.Clean(p), true
+	return filepath.Clean(p), nil
 }
 
 func (t *tracer) readString(pid int, addr uintptr) (string, bool) {
@@ -712,5 +716,6 @@ func (t *tracer) readString(pid int, addr uintptr) (string, bool) {
 		out = append(out, b...)
 		addr += got
 	}
+	t.complete = false
 	return "", false
 }
