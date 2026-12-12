@@ -7,6 +7,8 @@ import (
 	"encoding/binary"
 	"os"
 	"syscall"
+
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 func watchDir(dir string, found func(name string)) func() {
@@ -20,7 +22,9 @@ func watchDir(dir string, found func(name string)) func() {
 	}
 	f := os.NewFile(uintptr(fd), "inotify")
 	done := make(chan struct{})
+	var guard recovery.Guard
 	go func() {
+		defer guard.Catch()
 		defer close(done)
 		buf := make([]byte, 64<<10)
 		for {
@@ -39,5 +43,6 @@ func watchDir(dir string, found func(name string)) func() {
 	return func() {
 		f.Close()
 		<-done
+		guard.Rethrow()
 	}
 }

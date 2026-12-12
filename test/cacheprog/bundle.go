@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -148,6 +149,7 @@ func unpackInto(r io.Reader, local, stage cache.Dir) (Bundle, error) {
 		total                 int64
 		mu                    sync.Mutex
 		writers               sync.WaitGroup
+		guard                 recovery.Guard
 		failed                error
 		bodies, present, size int
 	)
@@ -173,6 +175,7 @@ func unpackInto(r io.Reader, local, stage cache.Dir) (Bundle, error) {
 	}
 	finish := func(err error) (Bundle, error) {
 		writers.Wait()
+		guard.Rethrow()
 		st.Bodies, st.Present, st.Bytes = bodies, present, int64(size)
 		return st, errors.Join(err, failed)
 	}
@@ -204,7 +207,10 @@ func unpackInto(r io.Reader, local, stage cache.Dir) (Bundle, error) {
 		case k == key("body", digest(b)):
 			slots <- struct{}{}
 			writers.Add(1)
-			go install(k, b)
+			go func() {
+				defer guard.Catch()
+				install(k, b)
+			}()
 		case len(b) <= maxMetaBytes:
 			if len(metas) >= maxMetas {
 				return finish(ErrTooLarge)
