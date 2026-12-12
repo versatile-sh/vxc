@@ -9,5 +9,12 @@ import (
 
 func TestMain(m *testing.M) {
 	spawntrace.Serve(os.Args)
-	os.Exit(m.Run())
+	dir, err := os.MkdirTemp("", "vxtest-vet-")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("VXTEST_VET_CACHE", dir)
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
 }

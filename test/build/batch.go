@@ -17,6 +17,10 @@ type Batch struct {
 	env   map[string]string
 	deps  map[string]listed
 	tests func() (map[string]listed, error)
+
+	vetOnce sync.Once
+	vetter  *vetter
+	vetErr  error
 }
 
 // Resolve runs go env and, from dir, one go list -test -export -deps over pkgs, or, under coverage or fuzzing, go list
@@ -55,7 +59,7 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		if err != nil {
 			return nil, err
 		}
-		all, err := list(ctx, dir, env, slices.Concat([]string{"-test", "-export", "-deps"}, flags, tested))
+		all, err := list(ctx, dir, env, listFields(in), slices.Concat([]string{"-test", "-export", "-deps"}, flags, tested))
 		if err != nil {
 			return nil, err
 		}
@@ -75,7 +79,7 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		return nil, err
 	}
 	b.tests = sync.OnceValues(func() (map[string]listed, error) {
-		all, err := list(ctx, dir, env, slices.Concat([]string{"-test", in.tagFlag()}, tested))
+		all, err := list(ctx, dir, env, listFields(in), slices.Concat([]string{"-test", in.tagFlag()}, tested))
 		if err != nil {
 			return nil, err
 		}
@@ -86,7 +90,7 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		return out, nil
 	})
 	go func() { _, _ = b.tests() }()
-	deps, err := list(ctx, dir, env, slices.Concat([]string{"-export", "-deps"}, flags, slices.Compact(sorted(roots))))
+	deps, err := list(ctx, dir, env, listFields(in), slices.Concat([]string{"-export", "-deps"}, flags, slices.Compact(sorted(roots))))
 	if err != nil {
 		return nil, err
 	}
