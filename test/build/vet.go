@@ -39,7 +39,7 @@ type listedVet struct {
 
 func listFields(in Instrument) string {
 	fields := "ImportPath,Export,Deps,DefaultGODEBUG,Error"
-	if in.Vet != nil {
+	if in.Vet != nil || in.Cover != nil || in.Fuzz {
 		fields += vetListFields
 	}
 	return fields
@@ -210,7 +210,7 @@ func (v *vetter) factsOf(ctx context.Context, path string) (vetx, error) {
 }
 
 func (v *vetter) computeFacts(ctx context.Context, path string) factResult {
-	l, ok := v.deps[path]
+	l, ok := v.listed(path)
 	if !ok {
 		return factResult{err: fmt.Errorf("%w: vet facts of %s: package not listed", ErrUnsupported, path)}
 	}
@@ -285,7 +285,7 @@ func (v *vetter) config(l listed, path string, over map[string]string) (vetConfi
 	}
 	for _, imp := range imports {
 		d := v.deps[imp]
-		file := cmp.Or(over[imp], d.Export)
+		file := cmp.Or(over[imp], over[variantKey(plain(imp))], d.Export)
 		switch {
 		case imp == "unsafe":
 		case file == "":
@@ -334,7 +334,7 @@ func (v *vetter) key(l listed, cfg vetConfig, flags []string, vetxOnly bool, fac
 }
 
 func (v *vetter) vet(ctx context.Context, path string, over map[string]string, vetxOnly bool) (vetx, []byte, error) {
-	l := v.deps[path]
+	l, _ := v.listed(path)
 	cfg, err := v.config(l, path, over)
 	if err != nil {
 		return vetx{}, nil, err
@@ -432,6 +432,9 @@ func (b *Batch) vetTests(ctx context.Context, p Package, in Instrument, cfg impo
 	if variant != "" {
 		over[variant] = cfg[p.ImportPath]
 	}
+	for path, archive := range cfg {
+		over[variantKey(path)] = archive
+	}
 	errs := make([]error, len(targets))
 	var wg sync.WaitGroup
 	for i, t := range targets {
@@ -513,4 +516,14 @@ func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, 
 		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, deps)
 	})
 	return b.vetter, b.vetErr
+}
+
+func variantKey(path string) string { return "variant " + path }
+
+func (v *vetter) listed(path string) (listed, bool) {
+	if l, ok := v.deps[path]; ok {
+		return l, true
+	}
+	l, ok := v.deps[plain(path)]
+	return l, ok && plain(path) != path
 }
