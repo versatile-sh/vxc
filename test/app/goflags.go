@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -28,6 +29,7 @@ type goFlags struct {
 	envFlags      string
 	cmdPkgs       []string
 	cover         coverFlags
+	extra         extraFlags
 }
 
 type flagRule struct {
@@ -39,46 +41,74 @@ func testArg(name string) flagRule {
 	return flagRule{value: true, apply: func(g *goFlags, v string) bool { g.test = append(g.test, "-test."+name+"="+v); return true }}
 }
 
-var goTestFlags = map[string]flagRule{
-	"tags": {value: true, apply: func(g *goFlags, v string) bool {
-		g.tags, g.hasTags = strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' }), true
-		return true
-	}},
-	"vet":  {value: true, apply: func(g *goFlags, v string) bool { g.vet = v; return true }},
-	"race": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.race = b; return ok }},
-	"json": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.json = b; return ok }},
-	"v":    {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.verbose = b; return ok }},
-	"short": {apply: func(g *goFlags, v string) bool {
-		b, ok := boolValue(v)
-		if b {
-			g.test = append(g.test, "-test.short")
-		}
-		return ok
-	}},
-	"count": {value: true, apply: func(g *goFlags, v string) bool { g.fresh = true; return v == "1" }},
-	"p": {value: true, apply: func(g *goFlags, v string) bool {
-		n, err := strconv.Atoi(v)
-		g.workers, g.pSet = n, true
-		return err == nil && n > 0
-	}},
-	"cover": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.cover.on = g.cover.on || b; return ok }},
-	"covermode": {value: true, apply: func(g *goFlags, v string) bool {
-		g.cover.on, g.cover.mode = true, v
-		return v == "set" || v == "count" || v == "atomic"
-	}},
-	"coverpkg": {value: true, apply: func(g *goFlags, v string) bool {
-		g.cover.on, g.cover.patterns = true, strings.Split(v, ",")
-		return v != ""
-	}},
-	"coverprofile": {value: true, apply: func(g *goFlags, v string) bool { g.cover.on, g.cover.profile = true, v; return v != "" }},
-	"outputdir":    {value: true, apply: func(g *goFlags, v string) bool { g.cover.outdir = v; return v != "" }},
-	"timeout":      testArg("timeout"),
-	"run":          testArg("run"),
-	"skip":         testArg("skip"),
-	"parallel":     testArg("parallel"),
-	"cpu":          testArg("cpu"),
-	"shuffle":      testArg("shuffle"),
-}
+var goTestFlags = sync.OnceValue(func() map[string]flagRule {
+	return map[string]flagRule{
+		"tags": {value: true, apply: func(g *goFlags, v string) bool {
+			g.tags, g.hasTags = strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' }), true
+			return true
+		}},
+		"vet":  {value: true, apply: func(g *goFlags, v string) bool { g.vet = v; return true }},
+		"race": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.race = b; return ok }},
+		"json": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.json = b; return ok }},
+		"v":    {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.verbose = b; return ok }},
+		"short": {apply: func(g *goFlags, v string) bool {
+			b, ok := boolValue(v)
+			if b {
+				g.test = append(g.test, "-test.short")
+			}
+			return ok
+		}},
+		"count": {value: true, apply: func(g *goFlags, v string) bool { g.fresh = true; return v == "1" }},
+		"p": {value: true, apply: func(g *goFlags, v string) bool {
+			n, err := strconv.Atoi(v)
+			g.workers, g.pSet = n, true
+			return err == nil && n > 0
+		}},
+		"cover": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.cover.on = g.cover.on || b; return ok }},
+		"covermode": {value: true, apply: func(g *goFlags, v string) bool {
+			g.cover.on, g.cover.mode = true, v
+			return v == "set" || v == "count" || v == "atomic"
+		}},
+		"coverpkg": {value: true, apply: func(g *goFlags, v string) bool {
+			g.cover.on, g.cover.patterns = true, strings.Split(v, ",")
+			return v != ""
+		}},
+		"coverprofile": {value: true, apply: func(g *goFlags, v string) bool { g.cover.on, g.cover.profile = true, v; return v != "" }},
+		"bench": {value: true, apply: func(g *goFlags, v string) bool {
+			g.extra.bench = true
+			return extraArg("bench", false, nil).apply(g, v)
+		}},
+		"benchtime": extraArg("benchtime", false, isBenchtime),
+		"benchmem": {apply: func(g *goFlags, v string) bool {
+			b, ok := boolValue(v)
+			g.extra.on = true
+			g.test = append(g.test, "-test.benchmem="+strconv.FormatBool(b))
+			return ok
+		}},
+		"cpuprofile":           extraArg("cpuprofile", true, nil),
+		"memprofile":           extraArg("memprofile", true, nil),
+		"memprofilerate":       extraArg("memprofilerate", false, isRate),
+		"blockprofile":         extraArg("blockprofile", true, nil),
+		"blockprofilerate":     extraArg("blockprofilerate", false, isRate),
+		"mutexprofile":         extraArg("mutexprofile", true, nil),
+		"mutexprofilefraction": extraArg("mutexprofilefraction", false, isRate),
+		"trace":                extraArg("trace", true, nil),
+		"fuzz": {value: true, apply: func(g *goFlags, v string) bool {
+			g.extra.on, g.extra.fuzz, g.extra.bench = true, v, true
+			g.test = append(g.test, "-test.fuzz="+v)
+			return v != ""
+		}},
+		"fuzztime":         extraArg("fuzztime", false, isBenchtime),
+		"fuzzminimizetime": extraArg("fuzzminimizetime", false, isBenchtime),
+		"outputdir":        {value: true, apply: func(g *goFlags, v string) bool { g.cover.outdir = v; return v != "" }},
+		"timeout":          testArg("timeout"),
+		"run":              testArg("run"),
+		"skip":             testArg("skip"),
+		"parallel":         testArg("parallel"),
+		"cpu":              testArg("cpu"),
+		"shuffle":          testArg("shuffle"),
+	}
+})
 
 func boolValue(v string) (value, ok bool) {
 	if v == "" {
@@ -102,7 +132,7 @@ func parseGoFlags(flags []string) goFlags {
 			g.cacheable = false
 			continue
 		}
-		rule, known := goTestFlags[name]
+		rule, known := goTestFlags()[name]
 		if rule.value && !hasVal && i+1 < len(flags) {
 			i++
 			val = flags[i]
@@ -120,6 +150,7 @@ func parseGoFlags(flags []string) goFlags {
 	}
 	g.invalid = badTimeout(g.test)
 	g.settleCover()
+	g.settleExtra()
 	return g
 }
 
@@ -163,7 +194,7 @@ func envTestFlags(goflags string) []string {
 	var out []string
 	for f := range strings.FieldsSeq(goflags) {
 		name, _, _ := strings.Cut(strings.TrimLeft(f, "-"), "=")
-		if _, ok := goTestFlags[name]; ok && strings.HasPrefix(f, "-") && !buildOnly[name] {
+		if _, ok := goTestFlags()[name]; ok && strings.HasPrefix(f, "-") && !buildOnly[name] {
 			out = append(out, f)
 		}
 	}
@@ -232,9 +263,6 @@ type coverFlags struct {
 }
 
 func (g *goFlags) settleCover() {
-	if g.cover.outdir != "" && !g.cover.on {
-		g.cacheable = false
-	}
 	if !g.cover.on {
 		return
 	}
