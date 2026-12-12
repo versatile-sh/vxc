@@ -338,3 +338,45 @@ func TestASetuidHelperRerunRunsWithoutNoNewPrivsAndIsRememberedFromThenOn(t *tes
 		}
 	}
 }
+
+func TestSpawnerIsKeyedByItsTraceOutsideGit(t *testing.T) {
+	env(t)
+	if _, err := spawntrace.Run(exec.Command("true"), nil); testing.Short() || errors.Is(err, spawntrace.ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	dir := t.TempDir()
+	write(t, dir, traced)
+	args := []string{"-all", "-cache", t.TempDir()}
+	pkgs := []string{"example.com/s/s", "example.com/s/t", "example.com/s/r"}
+	rerun := func() map[string]bool {
+		code, out, errOut := run(t, dir, args...)
+		if code != 0 {
+			t.Fatalf("code %d out %q err %q", code, out, errOut)
+		}
+		ran := map[string]bool{}
+		for _, p := range pkgs {
+			ran[p] = !strings.Contains(out, "ok  \t"+p+"\t(cached)")
+		}
+		return ran
+	}
+	if ran := rerun(); !ran[pkgs[0]] || !ran[pkgs[1]] || !ran[pkgs[2]] {
+		t.Fatalf("first run must run every spawner: %v", ran)
+	}
+	if ran := rerun(); ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
+		t.Fatalf("an unchanged tree without git must stay cached: %v", ran)
+	}
+	write(t, dir, map[string]string{"docs/note.txt": "changed\n"})
+	if ran := rerun(); ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
+		t.Fatalf("a file no subprocess reads must not rerun a spawner: %v", ran)
+	}
+	write(t, dir, map[string]string{"s/testdata/ok.sh": "echo changed\n"})
+	ran := rerun()
+	if !ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
+		t.Fatalf("a script one spawner runs must rerun only it: %v", ran)
+	}
+	write(t, dir, map[string]string{"cmd/tool/main.go": "package main\n\nfunc main() { _ = 1 }\n"})
+	ran = rerun()
+	if ran[pkgs[0]] || ran[pkgs[1]] || !ran[pkgs[2]] {
+		t.Fatalf("the main package a spawner runs must rerun only it: %v", ran)
+	}
+}
