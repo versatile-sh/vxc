@@ -25,6 +25,8 @@ type goFlags struct {
 	keepEvents    bool
 	runs          map[string]string
 	invalid       error
+	envFlags      string
+	cmdPkgs       []string
 }
 
 type flagRule struct {
@@ -164,7 +166,9 @@ func linkGoFlags(goflags string) string {
 }
 
 func flagsFrom(env map[string]string, flags []string) goFlags {
-	return parseGoFlags(append(envTestFlags(env["GOFLAGS"]), flags...))
+	g := parseGoFlags(append(envTestFlags(env["GOFLAGS"]), flags...))
+	g.envFlags = env["GOFLAGS"]
+	return g
 }
 
 func hasTimeout(args []string) bool {
