@@ -87,7 +87,6 @@ type vetter struct {
 	sem       chan struct{}
 	mu        sync.Mutex
 	facts     map[string]func() factResult
-	exports   sync.Map
 }
 
 func vetEnv(env []string) []string {
@@ -250,17 +249,7 @@ func (v *vetter) importFacts(ctx context.Context, l listed) (map[string]vetx, er
 	return res, errors.Join(errs...)
 }
 
-func (v *vetter) exportSum(archive string) (string, error) {
-	if s, ok := v.exports.Load(archive); ok {
-		return s.(string), nil
-	}
-	s, err := exportData(archive)
-	if err != nil {
-		return "", err
-	}
-	v.exports.Store(archive, s)
-	return s, nil
-}
+func (v *vetter) exportSum(archive string) (string, error) { return sharedExportSum(archive) }
 
 func plain(path string) string {
 	p, _, _ := strings.Cut(path, " [")
