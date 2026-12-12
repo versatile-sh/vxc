@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 )
@@ -197,7 +198,7 @@ func (s Results) hashInput(in Input) (string, error) {
 	}
 	p := filepath.Join(s.Root, filepath.FromSlash(in.Name))
 	info, err := os.Stat(p)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.EINVAL) || errors.Is(err, syscall.ENAMETOOLONG) {
 		return "missing", nil
 	}
 	if err != nil {
