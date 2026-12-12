@@ -28,4 +28,11 @@ sha=$(git rev-parse HEAD)
 printf 'module %s/b\n\ngo 1.27.3\n\nrequire %s/a v0.1.1-0.20261212000000-%s\n' "$base" "$base" "${sha:0:12}" >b/go.mod
 git add -A && git commit -qm "require the commit"
 "$guard" 2>/dev/null || { echo "FAIL: a module that requires the commit with the symbol was refused" >&2; exit 1; }
+mkdir -p 0c
+printf 'module %s/0c\n\ngo 1.27.3\n' "$base" >0c/go.mod
+printf 'package c\n' >0c/c.go
+sed -i 's#\t./b#\t./b\n\t./0c#' go.work
+printf 'module %s/b\n\ngo 1.27.3\n\nrequire (\n\t%s/0c v0.9.9\n\t%s/a v0.1.1-0.20261212000000-%s\n)\n' "$base" "$base" "$base" "${sha:0:12}" >b/go.mod
+git add -A && git commit -qm "require a tag that does not exist, not last"
+if "$guard"; then echo "FAIL: a require with no commit or tag was accepted" >&2; exit 1; fi
 echo ok

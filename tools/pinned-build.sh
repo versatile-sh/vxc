@@ -20,9 +20,9 @@ pin() {
   dir=$(awk -v p="$path" '$1 == p { print $2 }' "$scratch/dirs")
   [[ -n $dir && ! -e $scratch/pin/$dir ]] || return 0
   local ref
-  ref=$(ref_of "$dir" "$version") || { echo "pinned-build: $path $version has no commit or tag in this clone" >&2; return 1; }
+  ref=$(ref_of "$dir" "$version") || { echo "pinned-build: $path $version has no commit or tag in this clone" >&2; echo x >>"$scratch/unresolved"; return 1; }
   mkdir -p "$scratch/pin/$dir"
-  git archive "$ref" -- "$dir" | tar -x -C "$scratch/pin"
+  git archive "$ref" -- "$dir" | tar -x -C "$scratch/pin" || { echo "pinned-build: cannot extract $path at $ref" >&2; echo x >>"$scratch/unresolved"; return 1; }
   echo "$path $dir" >>"$scratch/pinned"
   pins "$scratch/pin/$dir/go.mod"
 }
@@ -36,7 +36,9 @@ for m in $mods; do
   rm -rf "$scratch/pin" "$scratch/pinned"
   mkdir "$scratch/pin"
   : >"$scratch/pinned"
-  pins "$m/go.mod" || { fail=1; continue; }
+  rm -f "$scratch/unresolved"
+  pins "$m/go.mod" || true
+  [[ ! -s $scratch/unresolved ]] || { fail=1; continue; }
   rm -rf "$scratch/tree/$m"
   mkdir -p "$scratch/tree/$m"
   git ls-files -z --cached --others --exclude-standard -- "$m" | tar --null --ignore-failed-read -T - -cf - 2>/dev/null | tar -xf - -C "$scratch/tree"
