@@ -95,6 +95,20 @@ func (s *specBuild) claim(universe, missed, link []*load.Package, rf goFlags, ld
 	return s
 }
 
+func (s *specBuild) target(dst string) string {
+	if s == nil {
+		return dst
+	}
+	return s.dst
+}
+
+func (s *specBuild) build(compile func() (string, error)) (string, error) {
+	if s == nil {
+		return compile()
+	}
+	return s.wait()
+}
+
 func (s *specBuild) wait() (string, error) {
 	<-s.done
 	s.mu.Lock()
