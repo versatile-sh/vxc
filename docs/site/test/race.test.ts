@@ -43,7 +43,7 @@ describe("buildRace", () => {
   describe("when a correction marks a vxc record invalid", () => {
     test("leaves the pair as measuring instead of drawing it", () => {
       const scratch = mkdtempSync(join(tmpdir(), "race-"));
-      for (const f of ["tables.json", "grid.json"]) copyFileSync(join(dir, f), join(scratch, f));
+      for (const f of ["tables.json"]) copyFileSync(join(dir, f), join(scratch, f));
       const fresh = race[0]!.pairs[0]!.measured!.ours.id;
       const correction = JSON.stringify({ source: "correction", invalid: true, corrects: [fresh], note: "test" });
       writeFileSync(join(scratch, "history.jsonl"), `${readFileSync(join(dir, "history.jsonl"), "utf8").trimEnd()}\n${correction}\n`);
