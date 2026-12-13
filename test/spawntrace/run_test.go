@@ -352,7 +352,10 @@ func TestWaitStoppedLeavesAnExitedTraceeForItsParent(t *testing.T) {
 	cmd := exec.Command("/bin/true")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Ptrace: true}
 	if err := cmd.Start(); err != nil {
-		t.Skip("ptrace unavailable here")
+		if testing.Short() {
+			t.Skip("ptrace unavailable here")
+		}
+		t.Fatal(err)
 	}
 	pid := cmd.Process.Pid
 	var ws syscall.WaitStatus
@@ -387,7 +390,10 @@ func TestWaitStoppedReportsTheStopAndItsEvent(t *testing.T) {
 	cmd := exec.Command("/bin/sh", "-c", "/bin/true; /bin/true")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Ptrace: true}
 	if err := cmd.Start(); err != nil {
-		t.Skip("ptrace unavailable here")
+		if testing.Short() {
+			t.Skip("ptrace unavailable here")
+		}
+		t.Fatal(err)
 	}
 	pid := cmd.Process.Pid
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
@@ -405,13 +411,23 @@ func TestWaitStoppedReportsTheStopAndItsEvent(t *testing.T) {
 	var ws unix.WaitStatus
 	for range 5000 {
 		var err error
-		if got, ws, err = waitStopped(pid); err != nil || got != 0 {
-			if err != nil {
-				t.Fatal(err)
-			}
+		if got, ws, err = waitStopped(pid); err != nil {
+			t.Fatal(err)
+		}
+		if got == 0 {
+			time.Sleep(time.Millisecond)
+			continue
+		}
+		if ws.TrapCause() == syscall.PTRACE_EVENT_FORK {
 			break
 		}
-		time.Sleep(time.Millisecond)
+		sig := 0
+		if ws.TrapCause() < 0 {
+			sig = int(ws.StopSignal())
+		}
+		if err := syscall.PtraceCont(pid, sig); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if got != pid || !ws.Stopped() || ws.TrapCause() != syscall.PTRACE_EVENT_FORK {
 		t.Fatalf("waitStopped = %d, %v (trap cause %d); want %d, a stop with PTRACE_EVENT_FORK", got, ws, ws.TrapCause(), pid)
