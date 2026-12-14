@@ -16,6 +16,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules/nonlatinliteral"
 	"github.com/versatile-sh/vxc/lint/rules/slogstyle"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
+	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 	nativeconfig "github.com/versatile-sh/vxc/lint/typed/native/config"
 	"github.com/versatile-sh/vxc/lint/typed/native/wrapcheck"
@@ -67,7 +68,12 @@ func registry() map[string]Analyzer {
 		r[l.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Name, Configure: l.Configure}
 	}
 	for _, a := range slices.Concat(staticcheck.Analyzers, simple.Analyzers, stylecheck.Analyzers, quickfix.Analyzers) {
-		r[a.Analyzer.Name] = Analyzer{Analyzer: a.Analyzer, Linter: "staticcheck"}
+		check := a.Analyzer
+		switch check.Name {
+		case "QF1005", "QF1011", "ST1023":
+			check = checkexpr.Guard(check)
+		}
+		r[check.Name] = Analyzer{Analyzer: check, Linter: "staticcheck"}
 	}
 	for _, a := range native.Checks {
 		hosted := r[a.Name]
@@ -90,10 +96,23 @@ func ported(opts Options) ([]Analyzer, string) {
 	for i, a := range out {
 		if a.Native != nil && opts.Levers.Native && !slices.Contains(opts.Hosted, a.Name) && (opts.Levers.NativeIR || !slices.Contains(native.AwaitingFlip, a.Name)) {
 			out[i].Analyzer = a.Native
-			salt += ";native:" + a.Name
+			if len(a.Native.FactTypes) > 0 {
+				salt += ";native:" + a.Name
+			}
 		}
 	}
 	return out, salt
+}
+
+func nativeReportSalt(as []Analyzer) string {
+	var b strings.Builder
+	for _, a := range as {
+		if a.Analyzer == a.Native && a.Native != nil && len(a.Native.FactTypes) == 0 {
+			b.WriteString(";native:")
+			b.WriteString(a.Name)
+		}
+	}
+	return b.String()
 }
 
 func members() map[string][]string {

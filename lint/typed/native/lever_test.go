@@ -157,3 +157,31 @@ func TestTheOracleCatchesAWrongFact(t *testing.T) {
 	}
 	t.Logf("%d facts compared, %d differences, first: %.200s", v.facts, len(v.diffs), v.diffs[0])
 }
+
+func TestHostedCopylocksDoesNotReplayNativeFindings(t *testing.T) {
+	dir := fixture{dir: filepath.Join("testdata", "upstream", "copylocks", "go1.21"), version: "go1.21"}.module(t)
+	store := cache.NewMemory()
+	as, err := typed.Select([]string{"copylocks"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(hosted []string) typed.Result {
+		res, err := typed.Run(t.Context(), typed.Options{
+			Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader(t, dir),
+			Store: store, Levers: typed.AllLevers(), Hosted: hosted,
+		})
+		if err != nil || len(res.Errors) > 0 || len(res.Findings) == 0 {
+			t.Fatalf("copylocks: %v, errors %v, findings %v", err, res.Errors, res.Findings)
+		}
+		return res
+	}
+	native := run(nil)
+	hosted := run([]string{"copylocks"})
+	sameFindings(t, "hosted copylocks", hosted.Findings, native.Findings)
+	if hosted.Stats.Checked == 0 {
+		t.Fatal("the hosted pass reused the native result")
+	}
+	if warm := run(nil); warm.Stats.Checked != 0 {
+		t.Fatal("the hosted pass displaced the native result")
+	}
+}

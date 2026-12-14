@@ -407,6 +407,388 @@
    "scenario": "gosmopolitan/watch-for-scripts_"
   }
  },
+ "govet": {
+  "disable-all": {
+   "status": "live",
+   "scenario": "govet/disable-all"
+  },
+  "disable[]=appends": {
+   "status": "live",
+   "scenario": "govet/disable_=appends"
+  },
+  "disable[]=asmdecl": {
+   "status": "default",
+   "scenario": "govet/disable_=asmdecl"
+  },
+  "disable[]=assign": {
+   "status": "live",
+   "scenario": "govet/disable_=assign"
+  },
+  "disable[]=atomic": {
+   "status": "live",
+   "scenario": "govet/disable_=atomic"
+  },
+  "disable[]=atomicalign": {
+   "status": "default",
+   "scenario": "govet/disable_=atomicalign"
+  },
+  "disable[]=bools": {
+   "status": "live",
+   "scenario": "govet/disable_=bools"
+  },
+  "disable[]=buildtag": {
+   "status": "live",
+   "scenario": "govet/disable_=buildtag"
+  },
+  "disable[]=cgocall": {
+   "status": "live",
+   "scenario": "govet/disable_=cgocall"
+  },
+  "disable[]=composites": {
+   "status": "live",
+   "scenario": "govet/disable_=composites"
+  },
+  "disable[]=copylocks": {
+   "status": "live",
+   "scenario": "govet/disable_=copylocks"
+  },
+  "disable[]=deepequalerrors": {
+   "status": "live",
+   "scenario": "govet/disable_=deepequalerrors"
+  },
+  "disable[]=defers": {
+   "status": "live",
+   "scenario": "govet/disable_=defers"
+  },
+  "disable[]=directive": {
+   "status": "live",
+   "scenario": "govet/disable_=directive"
+  },
+  "disable[]=errorsas": {
+   "status": "live",
+   "scenario": "govet/disable_=errorsas"
+  },
+  "disable[]=fieldalignment": {
+   "status": "live",
+   "scenario": "govet/disable_=fieldalignment"
+  },
+  "disable[]=findcall": {
+   "status": "live",
+   "scenario": "govet/disable_=findcall"
+  },
+  "disable[]=framepointer": {
+   "status": "default",
+   "scenario": "govet/disable_=framepointer"
+  },
+  "disable[]=hostport": {
+   "status": "live",
+   "scenario": "govet/disable_=hostport"
+  },
+  "disable[]=httpmux": {
+   "status": "live",
+   "scenario": "govet/disable_=httpmux"
+  },
+  "disable[]=httpresponse": {
+   "status": "live",
+   "scenario": "govet/disable_=httpresponse"
+  },
+  "disable[]=ifaceassert": {
+   "status": "live",
+   "scenario": "govet/disable_=ifaceassert"
+  },
+  "disable[]=inline": {
+   "status": "live",
+   "scenario": "govet/disable_=inline"
+  },
+  "disable[]=loopclosure": {
+   "status": "live",
+   "scenario": "govet/disable_=loopclosure"
+  },
+  "disable[]=lostcancel": {
+   "status": "live",
+   "scenario": "govet/disable_=lostcancel"
+  },
+  "disable[]=nilfunc": {
+   "status": "live",
+   "scenario": "govet/disable_=nilfunc"
+  },
+  "disable[]=nilness": {
+   "status": "live",
+   "scenario": "govet/disable_=nilness"
+  },
+  "disable[]=printf": {
+   "status": "live",
+   "scenario": "govet/disable_=printf"
+  },
+  "disable[]=reflectvaluecompare": {
+   "status": "live",
+   "scenario": "govet/disable_=reflectvaluecompare"
+  },
+  "disable[]=shadow": {
+   "status": "live",
+   "scenario": "govet/disable_=shadow"
+  },
+  "disable[]=shift": {
+   "status": "live",
+   "scenario": "govet/disable_=shift"
+  },
+  "disable[]=sigchanyzer": {
+   "status": "live",
+   "scenario": "govet/disable_=sigchanyzer"
+  },
+  "disable[]=slog": {
+   "status": "live",
+   "scenario": "govet/disable_=slog"
+  },
+  "disable[]=sortslice": {
+   "status": "live",
+   "scenario": "govet/disable_=sortslice"
+  },
+  "disable[]=stdmethods": {
+   "status": "live",
+   "scenario": "govet/disable_=stdmethods"
+  },
+  "disable[]=stdversion": {
+   "status": "live",
+   "scenario": "govet/disable_=stdversion"
+  },
+  "disable[]=stringintconv": {
+   "status": "live",
+   "scenario": "govet/disable_=stringintconv"
+  },
+  "disable[]=structtag": {
+   "status": "live",
+   "scenario": "govet/disable_=structtag"
+  },
+  "disable[]=testinggoroutine": {
+   "status": "live",
+   "scenario": "govet/disable_=testinggoroutine"
+  },
+  "disable[]=tests": {
+   "status": "live",
+   "scenario": "govet/disable_=tests"
+  },
+  "disable[]=timeformat": {
+   "status": "live",
+   "scenario": "govet/disable_=timeformat"
+  },
+  "disable[]=unmarshal": {
+   "status": "live",
+   "scenario": "govet/disable_=unmarshal"
+  },
+  "disable[]=unreachable": {
+   "status": "live",
+   "scenario": "govet/disable_=unreachable"
+  },
+  "disable[]=unsafeptr": {
+   "status": "live",
+   "scenario": "govet/disable_=unsafeptr"
+  },
+  "disable[]=unusedresult": {
+   "status": "live",
+   "scenario": "govet/disable_=unusedresult"
+  },
+  "disable[]=unusedwrite": {
+   "status": "live",
+   "scenario": "govet/disable_=unusedwrite"
+  },
+  "disable[]=waitgroup": {
+   "status": "live",
+   "scenario": "govet/disable_=waitgroup"
+  },
+  "enable-all": {
+   "status": "live",
+   "scenario": "govet/enable-all"
+  },
+  "enable[]=appends": {
+   "status": "live",
+   "scenario": "govet/enable_=appends"
+  },
+  "enable[]=asmdecl": {
+   "status": "default",
+   "scenario": "govet/enable_=asmdecl"
+  },
+  "enable[]=assign": {
+   "status": "live",
+   "scenario": "govet/enable_=assign"
+  },
+  "enable[]=atomic": {
+   "status": "live",
+   "scenario": "govet/enable_=atomic"
+  },
+  "enable[]=atomicalign": {
+   "status": "default",
+   "scenario": "govet/enable_=atomicalign"
+  },
+  "enable[]=bools": {
+   "status": "live",
+   "scenario": "govet/enable_=bools"
+  },
+  "enable[]=buildtag": {
+   "status": "live",
+   "scenario": "govet/enable_=buildtag"
+  },
+  "enable[]=cgocall": {
+   "status": "live",
+   "scenario": "govet/enable_=cgocall"
+  },
+  "enable[]=composites": {
+   "status": "live",
+   "scenario": "govet/enable_=composites"
+  },
+  "enable[]=copylocks": {
+   "status": "live",
+   "scenario": "govet/enable_=copylocks"
+  },
+  "enable[]=deepequalerrors": {
+   "status": "live",
+   "scenario": "govet/enable_=deepequalerrors"
+  },
+  "enable[]=defers": {
+   "status": "live",
+   "scenario": "govet/enable_=defers"
+  },
+  "enable[]=directive": {
+   "status": "live",
+   "scenario": "govet/enable_=directive"
+  },
+  "enable[]=errorsas": {
+   "status": "live",
+   "scenario": "govet/enable_=errorsas"
+  },
+  "enable[]=fieldalignment": {
+   "status": "live",
+   "scenario": "govet/enable_=fieldalignment"
+  },
+  "enable[]=findcall": {
+   "status": "live",
+   "scenario": "govet/enable_=findcall"
+  },
+  "enable[]=framepointer": {
+   "status": "default",
+   "scenario": "govet/enable_=framepointer"
+  },
+  "enable[]=hostport": {
+   "status": "live",
+   "scenario": "govet/enable_=hostport"
+  },
+  "enable[]=httpmux": {
+   "status": "live",
+   "scenario": "govet/enable_=httpmux"
+  },
+  "enable[]=httpresponse": {
+   "status": "live",
+   "scenario": "govet/enable_=httpresponse"
+  },
+  "enable[]=ifaceassert": {
+   "status": "live",
+   "scenario": "govet/enable_=ifaceassert"
+  },
+  "enable[]=inline": {
+   "status": "live",
+   "scenario": "govet/enable_=inline"
+  },
+  "enable[]=loopclosure": {
+   "status": "live",
+   "scenario": "govet/enable_=loopclosure"
+  },
+  "enable[]=lostcancel": {
+   "status": "live",
+   "scenario": "govet/enable_=lostcancel"
+  },
+  "enable[]=nilfunc": {
+   "status": "live",
+   "scenario": "govet/enable_=nilfunc"
+  },
+  "enable[]=nilness": {
+   "status": "live",
+   "scenario": "govet/enable_=nilness"
+  },
+  "enable[]=printf": {
+   "status": "live",
+   "scenario": "govet/enable_=printf"
+  },
+  "enable[]=reflectvaluecompare": {
+   "status": "live",
+   "scenario": "govet/enable_=reflectvaluecompare"
+  },
+  "enable[]=shadow": {
+   "status": "live",
+   "scenario": "govet/enable_=shadow"
+  },
+  "enable[]=shift": {
+   "status": "live",
+   "scenario": "govet/enable_=shift"
+  },
+  "enable[]=sigchanyzer": {
+   "status": "live",
+   "scenario": "govet/enable_=sigchanyzer"
+  },
+  "enable[]=slog": {
+   "status": "live",
+   "scenario": "govet/enable_=slog"
+  },
+  "enable[]=sortslice": {
+   "status": "live",
+   "scenario": "govet/enable_=sortslice"
+  },
+  "enable[]=stdmethods": {
+   "status": "live",
+   "scenario": "govet/enable_=stdmethods"
+  },
+  "enable[]=stdversion": {
+   "status": "live",
+   "scenario": "govet/enable_=stdversion"
+  },
+  "enable[]=stringintconv": {
+   "status": "live",
+   "scenario": "govet/enable_=stringintconv"
+  },
+  "enable[]=structtag": {
+   "status": "live",
+   "scenario": "govet/enable_=structtag"
+  },
+  "enable[]=testinggoroutine": {
+   "status": "live",
+   "scenario": "govet/enable_=testinggoroutine"
+  },
+  "enable[]=tests": {
+   "status": "live",
+   "scenario": "govet/enable_=tests"
+  },
+  "enable[]=timeformat": {
+   "status": "live",
+   "scenario": "govet/enable_=timeformat"
+  },
+  "enable[]=unmarshal": {
+   "status": "live",
+   "scenario": "govet/enable_=unmarshal"
+  },
+  "enable[]=unreachable": {
+   "status": "live",
+   "scenario": "govet/enable_=unreachable"
+  },
+  "enable[]=unsafeptr": {
+   "status": "live",
+   "scenario": "govet/enable_=unsafeptr"
+  },
+  "enable[]=unusedresult": {
+   "status": "live",
+   "scenario": "govet/enable_=unusedresult"
+  },
+  "enable[]=unusedwrite": {
+   "status": "live",
+   "scenario": "govet/enable_=unusedwrite"
+  },
+  "enable[]=waitgroup": {
+   "status": "live",
+   "scenario": "govet/enable_=waitgroup"
+  },
+  "settings.*": {
+   "status": "live",
+   "scenario": "govet/settings.~"
+  }
+ },
  "grouper": {
   "const-require-grouping": {
    "status": "live",
@@ -1323,6 +1705,1672 @@
   "ignore-check-signatures[]": {
    "status": "live",
    "scenario": "spancheck/ignore-check-signatures_"
+  }
+ },
+ "staticcheck": {
+  "checks[]": {
+   "status": "live",
+   "scenario": "staticcheck/checks_"
+  },
+  "checks[]=*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=~"
+  },
+  "checks[]=-QF*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF~"
+  },
+  "checks[]=-QF1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1~"
+  },
+  "checks[]=-QF1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1001"
+  },
+  "checks[]=-QF1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1002"
+  },
+  "checks[]=-QF1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1003"
+  },
+  "checks[]=-QF1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1004"
+  },
+  "checks[]=-QF1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1005"
+  },
+  "checks[]=-QF1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1006"
+  },
+  "checks[]=-QF1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1007"
+  },
+  "checks[]=-QF1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1008"
+  },
+  "checks[]=-QF1009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1009"
+  },
+  "checks[]=-QF1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1010"
+  },
+  "checks[]=-QF1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1011"
+  },
+  "checks[]=-QF1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1012"
+  },
+  "checks[]=-S*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S~"
+  },
+  "checks[]=-S1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1~"
+  },
+  "checks[]=-S1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1000"
+  },
+  "checks[]=-S1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1001"
+  },
+  "checks[]=-S1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1002"
+  },
+  "checks[]=-S1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1003"
+  },
+  "checks[]=-S1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1004"
+  },
+  "checks[]=-S1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1005"
+  },
+  "checks[]=-S1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1006"
+  },
+  "checks[]=-S1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1007"
+  },
+  "checks[]=-S1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1008"
+  },
+  "checks[]=-S1009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1009"
+  },
+  "checks[]=-S1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1010"
+  },
+  "checks[]=-S1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1011"
+  },
+  "checks[]=-S1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1012"
+  },
+  "checks[]=-S1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1016"
+  },
+  "checks[]=-S1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1017"
+  },
+  "checks[]=-S1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1018"
+  },
+  "checks[]=-S1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1019"
+  },
+  "checks[]=-S1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1020"
+  },
+  "checks[]=-S1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1021"
+  },
+  "checks[]=-S1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1023"
+  },
+  "checks[]=-S1024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1024"
+  },
+  "checks[]=-S1025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1025"
+  },
+  "checks[]=-S1028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1028"
+  },
+  "checks[]=-S1029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1029"
+  },
+  "checks[]=-S1030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1030"
+  },
+  "checks[]=-S1031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1031"
+  },
+  "checks[]=-S1032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1032"
+  },
+  "checks[]=-S1033": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1033"
+  },
+  "checks[]=-S1034": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1034"
+  },
+  "checks[]=-S1035": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1035"
+  },
+  "checks[]=-S1036": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1036"
+  },
+  "checks[]=-S1037": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1037"
+  },
+  "checks[]=-S1038": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1038"
+  },
+  "checks[]=-S1039": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1039"
+  },
+  "checks[]=-S1040": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1040"
+  },
+  "checks[]=-SA*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA~"
+  },
+  "checks[]=-SA1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1~"
+  },
+  "checks[]=-SA1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1000"
+  },
+  "checks[]=-SA1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1001"
+  },
+  "checks[]=-SA1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1002"
+  },
+  "checks[]=-SA1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1003"
+  },
+  "checks[]=-SA1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1004"
+  },
+  "checks[]=-SA1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1005"
+  },
+  "checks[]=-SA1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1006"
+  },
+  "checks[]=-SA1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1007"
+  },
+  "checks[]=-SA1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1008"
+  },
+  "checks[]=-SA1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1010"
+  },
+  "checks[]=-SA1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1011"
+  },
+  "checks[]=-SA1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1012"
+  },
+  "checks[]=-SA1013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1013"
+  },
+  "checks[]=-SA1014": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1014"
+  },
+  "checks[]=-SA1015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1015"
+  },
+  "checks[]=-SA1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1016"
+  },
+  "checks[]=-SA1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1017"
+  },
+  "checks[]=-SA1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1018"
+  },
+  "checks[]=-SA1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1019"
+  },
+  "checks[]=-SA1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1020"
+  },
+  "checks[]=-SA1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1021"
+  },
+  "checks[]=-SA1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1023"
+  },
+  "checks[]=-SA1024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1024"
+  },
+  "checks[]=-SA1025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1025"
+  },
+  "checks[]=-SA1026": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1026"
+  },
+  "checks[]=-SA1027": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1027"
+  },
+  "checks[]=-SA1028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1028"
+  },
+  "checks[]=-SA1029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1029"
+  },
+  "checks[]=-SA1030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1030"
+  },
+  "checks[]=-SA1031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1031"
+  },
+  "checks[]=-SA1032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1032"
+  },
+  "checks[]=-SA2*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2~"
+  },
+  "checks[]=-SA2000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2000"
+  },
+  "checks[]=-SA2001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2001"
+  },
+  "checks[]=-SA2002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2002"
+  },
+  "checks[]=-SA2003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2003"
+  },
+  "checks[]=-SA3*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA3~"
+  },
+  "checks[]=-SA3000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA3000"
+  },
+  "checks[]=-SA3001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA3001"
+  },
+  "checks[]=-SA4*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4~"
+  },
+  "checks[]=-SA4000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4000"
+  },
+  "checks[]=-SA4001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4001"
+  },
+  "checks[]=-SA4003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4003"
+  },
+  "checks[]=-SA4004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4004"
+  },
+  "checks[]=-SA4005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4005"
+  },
+  "checks[]=-SA4006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4006"
+  },
+  "checks[]=-SA4008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4008"
+  },
+  "checks[]=-SA4009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4009"
+  },
+  "checks[]=-SA4010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4010"
+  },
+  "checks[]=-SA4011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4011"
+  },
+  "checks[]=-SA4012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4012"
+  },
+  "checks[]=-SA4013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4013"
+  },
+  "checks[]=-SA4014": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4014"
+  },
+  "checks[]=-SA4015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4015"
+  },
+  "checks[]=-SA4016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4016"
+  },
+  "checks[]=-SA4017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4017"
+  },
+  "checks[]=-SA4018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4018"
+  },
+  "checks[]=-SA4019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4019"
+  },
+  "checks[]=-SA4020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4020"
+  },
+  "checks[]=-SA4021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4021"
+  },
+  "checks[]=-SA4022": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4022"
+  },
+  "checks[]=-SA4023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4023"
+  },
+  "checks[]=-SA4024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4024"
+  },
+  "checks[]=-SA4025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4025"
+  },
+  "checks[]=-SA4026": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4026"
+  },
+  "checks[]=-SA4027": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4027"
+  },
+  "checks[]=-SA4028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4028"
+  },
+  "checks[]=-SA4029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4029"
+  },
+  "checks[]=-SA4030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4030"
+  },
+  "checks[]=-SA4031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4031"
+  },
+  "checks[]=-SA4032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4032"
+  },
+  "checks[]=-SA5*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5~"
+  },
+  "checks[]=-SA5000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5000"
+  },
+  "checks[]=-SA5001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5001"
+  },
+  "checks[]=-SA5002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5002"
+  },
+  "checks[]=-SA5003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5003"
+  },
+  "checks[]=-SA5004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5004"
+  },
+  "checks[]=-SA5005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5005"
+  },
+  "checks[]=-SA5007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5007"
+  },
+  "checks[]=-SA5008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5008"
+  },
+  "checks[]=-SA5009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5009"
+  },
+  "checks[]=-SA5010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5010"
+  },
+  "checks[]=-SA5011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5011"
+  },
+  "checks[]=-SA5012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5012"
+  },
+  "checks[]=-SA6*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6~"
+  },
+  "checks[]=-SA6000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6000"
+  },
+  "checks[]=-SA6001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6001"
+  },
+  "checks[]=-SA6002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6002"
+  },
+  "checks[]=-SA6003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6003"
+  },
+  "checks[]=-SA6005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6005"
+  },
+  "checks[]=-SA6006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6006"
+  },
+  "checks[]=-SA9*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9~"
+  },
+  "checks[]=-SA9001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9001"
+  },
+  "checks[]=-SA9002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9002"
+  },
+  "checks[]=-SA9003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9003"
+  },
+  "checks[]=-SA9004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9004"
+  },
+  "checks[]=-SA9005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9005"
+  },
+  "checks[]=-SA9006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9006"
+  },
+  "checks[]=-SA9007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9007"
+  },
+  "checks[]=-SA9008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9008"
+  },
+  "checks[]=-SA9009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9009"
+  },
+  "checks[]=-ST*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST~"
+  },
+  "checks[]=-ST1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1~"
+  },
+  "checks[]=-ST1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1000"
+  },
+  "checks[]=-ST1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1001"
+  },
+  "checks[]=-ST1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1003"
+  },
+  "checks[]=-ST1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1005"
+  },
+  "checks[]=-ST1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1006"
+  },
+  "checks[]=-ST1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1008"
+  },
+  "checks[]=-ST1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1011"
+  },
+  "checks[]=-ST1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1012"
+  },
+  "checks[]=-ST1013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1013"
+  },
+  "checks[]=-ST1015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1015"
+  },
+  "checks[]=-ST1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1016"
+  },
+  "checks[]=-ST1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1017"
+  },
+  "checks[]=-ST1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1018"
+  },
+  "checks[]=-ST1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1019"
+  },
+  "checks[]=-ST1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1020"
+  },
+  "checks[]=-ST1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1021"
+  },
+  "checks[]=-ST1022": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1022"
+  },
+  "checks[]=-ST1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1023"
+  },
+  "checks[]=QF*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF~"
+  },
+  "checks[]=QF1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1~"
+  },
+  "checks[]=QF1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1001"
+  },
+  "checks[]=QF1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1002"
+  },
+  "checks[]=QF1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1003"
+  },
+  "checks[]=QF1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1004"
+  },
+  "checks[]=QF1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1005"
+  },
+  "checks[]=QF1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1006"
+  },
+  "checks[]=QF1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1007"
+  },
+  "checks[]=QF1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1008"
+  },
+  "checks[]=QF1009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1009"
+  },
+  "checks[]=QF1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1010"
+  },
+  "checks[]=QF1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1011"
+  },
+  "checks[]=QF1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1012"
+  },
+  "checks[]=S*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S~"
+  },
+  "checks[]=S1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1~"
+  },
+  "checks[]=S1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1000"
+  },
+  "checks[]=S1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1001"
+  },
+  "checks[]=S1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1002"
+  },
+  "checks[]=S1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1003"
+  },
+  "checks[]=S1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1004"
+  },
+  "checks[]=S1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1005"
+  },
+  "checks[]=S1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1006"
+  },
+  "checks[]=S1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1007"
+  },
+  "checks[]=S1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1008"
+  },
+  "checks[]=S1009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1009"
+  },
+  "checks[]=S1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1010"
+  },
+  "checks[]=S1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1011"
+  },
+  "checks[]=S1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1012"
+  },
+  "checks[]=S1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1016"
+  },
+  "checks[]=S1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1017"
+  },
+  "checks[]=S1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1018"
+  },
+  "checks[]=S1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1019"
+  },
+  "checks[]=S1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1020"
+  },
+  "checks[]=S1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1021"
+  },
+  "checks[]=S1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1023"
+  },
+  "checks[]=S1024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1024"
+  },
+  "checks[]=S1025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1025"
+  },
+  "checks[]=S1028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1028"
+  },
+  "checks[]=S1029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1029"
+  },
+  "checks[]=S1030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1030"
+  },
+  "checks[]=S1031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1031"
+  },
+  "checks[]=S1032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1032"
+  },
+  "checks[]=S1033": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1033"
+  },
+  "checks[]=S1034": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1034"
+  },
+  "checks[]=S1035": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1035"
+  },
+  "checks[]=S1036": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1036"
+  },
+  "checks[]=S1037": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1037"
+  },
+  "checks[]=S1038": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1038"
+  },
+  "checks[]=S1039": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1039"
+  },
+  "checks[]=S1040": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1040"
+  },
+  "checks[]=SA*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA~"
+  },
+  "checks[]=SA1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1~"
+  },
+  "checks[]=SA1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1000"
+  },
+  "checks[]=SA1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1001"
+  },
+  "checks[]=SA1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1002"
+  },
+  "checks[]=SA1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1003"
+  },
+  "checks[]=SA1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1004"
+  },
+  "checks[]=SA1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1005"
+  },
+  "checks[]=SA1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1006"
+  },
+  "checks[]=SA1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1007"
+  },
+  "checks[]=SA1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1008"
+  },
+  "checks[]=SA1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1010"
+  },
+  "checks[]=SA1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1011"
+  },
+  "checks[]=SA1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1012"
+  },
+  "checks[]=SA1013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1013"
+  },
+  "checks[]=SA1014": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1014"
+  },
+  "checks[]=SA1015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1015"
+  },
+  "checks[]=SA1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1016"
+  },
+  "checks[]=SA1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1017"
+  },
+  "checks[]=SA1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1018"
+  },
+  "checks[]=SA1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1019"
+  },
+  "checks[]=SA1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1020"
+  },
+  "checks[]=SA1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1021"
+  },
+  "checks[]=SA1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1023"
+  },
+  "checks[]=SA1024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1024"
+  },
+  "checks[]=SA1025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1025"
+  },
+  "checks[]=SA1026": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1026"
+  },
+  "checks[]=SA1027": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1027"
+  },
+  "checks[]=SA1028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1028"
+  },
+  "checks[]=SA1029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1029"
+  },
+  "checks[]=SA1030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1030"
+  },
+  "checks[]=SA1031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1031"
+  },
+  "checks[]=SA1032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1032"
+  },
+  "checks[]=SA2*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2~"
+  },
+  "checks[]=SA2000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2000"
+  },
+  "checks[]=SA2001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2001"
+  },
+  "checks[]=SA2002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2002"
+  },
+  "checks[]=SA2003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2003"
+  },
+  "checks[]=SA3*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA3~"
+  },
+  "checks[]=SA3000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA3000"
+  },
+  "checks[]=SA3001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA3001"
+  },
+  "checks[]=SA4*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4~"
+  },
+  "checks[]=SA4000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4000"
+  },
+  "checks[]=SA4001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4001"
+  },
+  "checks[]=SA4003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4003"
+  },
+  "checks[]=SA4004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4004"
+  },
+  "checks[]=SA4005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4005"
+  },
+  "checks[]=SA4006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4006"
+  },
+  "checks[]=SA4008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4008"
+  },
+  "checks[]=SA4009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4009"
+  },
+  "checks[]=SA4010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4010"
+  },
+  "checks[]=SA4011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4011"
+  },
+  "checks[]=SA4012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4012"
+  },
+  "checks[]=SA4013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4013"
+  },
+  "checks[]=SA4014": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4014"
+  },
+  "checks[]=SA4015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4015"
+  },
+  "checks[]=SA4016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4016"
+  },
+  "checks[]=SA4017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4017"
+  },
+  "checks[]=SA4018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4018"
+  },
+  "checks[]=SA4019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4019"
+  },
+  "checks[]=SA4020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4020"
+  },
+  "checks[]=SA4021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4021"
+  },
+  "checks[]=SA4022": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4022"
+  },
+  "checks[]=SA4023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4023"
+  },
+  "checks[]=SA4024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4024"
+  },
+  "checks[]=SA4025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4025"
+  },
+  "checks[]=SA4026": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4026"
+  },
+  "checks[]=SA4027": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4027"
+  },
+  "checks[]=SA4028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4028"
+  },
+  "checks[]=SA4029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4029"
+  },
+  "checks[]=SA4030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4030"
+  },
+  "checks[]=SA4031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4031"
+  },
+  "checks[]=SA4032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4032"
+  },
+  "checks[]=SA5*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5~"
+  },
+  "checks[]=SA5000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5000"
+  },
+  "checks[]=SA5001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5001"
+  },
+  "checks[]=SA5002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5002"
+  },
+  "checks[]=SA5003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5003"
+  },
+  "checks[]=SA5004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5004"
+  },
+  "checks[]=SA5005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5005"
+  },
+  "checks[]=SA5007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5007"
+  },
+  "checks[]=SA5008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5008"
+  },
+  "checks[]=SA5009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5009"
+  },
+  "checks[]=SA5010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5010"
+  },
+  "checks[]=SA5011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5011"
+  },
+  "checks[]=SA5012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5012"
+  },
+  "checks[]=SA6*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6~"
+  },
+  "checks[]=SA6000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6000"
+  },
+  "checks[]=SA6001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6001"
+  },
+  "checks[]=SA6002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6002"
+  },
+  "checks[]=SA6003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6003"
+  },
+  "checks[]=SA6005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6005"
+  },
+  "checks[]=SA6006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6006"
+  },
+  "checks[]=SA9*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9~"
+  },
+  "checks[]=SA9001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9001"
+  },
+  "checks[]=SA9002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9002"
+  },
+  "checks[]=SA9003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9003"
+  },
+  "checks[]=SA9004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9004"
+  },
+  "checks[]=SA9005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9005"
+  },
+  "checks[]=SA9006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9006"
+  },
+  "checks[]=SA9007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9007"
+  },
+  "checks[]=SA9008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9008"
+  },
+  "checks[]=SA9009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9009"
+  },
+  "checks[]=ST*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST~"
+  },
+  "checks[]=ST1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1~"
+  },
+  "checks[]=ST1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1000"
+  },
+  "checks[]=ST1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1001"
+  },
+  "checks[]=ST1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1003"
+  },
+  "checks[]=ST1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1005"
+  },
+  "checks[]=ST1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1006"
+  },
+  "checks[]=ST1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1008"
+  },
+  "checks[]=ST1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1011"
+  },
+  "checks[]=ST1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1012"
+  },
+  "checks[]=ST1013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1013"
+  },
+  "checks[]=ST1015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1015"
+  },
+  "checks[]=ST1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1016"
+  },
+  "checks[]=ST1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1017"
+  },
+  "checks[]=ST1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1018"
+  },
+  "checks[]=ST1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1019"
+  },
+  "checks[]=ST1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1020"
+  },
+  "checks[]=ST1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1021"
+  },
+  "checks[]=ST1022": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1022"
+  },
+  "checks[]=ST1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1023"
+  },
+  "checks[]=all": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=all"
+  },
+  "dot-import-whitelist[]": {
+   "status": "live",
+   "scenario": "staticcheck/dot-import-whitelist_"
+  },
+  "http-status-code-whitelist[]=100": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=100"
+  },
+  "http-status-code-whitelist[]=101": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=101"
+  },
+  "http-status-code-whitelist[]=102": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=102"
+  },
+  "http-status-code-whitelist[]=103": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=103"
+  },
+  "http-status-code-whitelist[]=200": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=200"
+  },
+  "http-status-code-whitelist[]=201": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=201"
+  },
+  "http-status-code-whitelist[]=202": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=202"
+  },
+  "http-status-code-whitelist[]=203": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=203"
+  },
+  "http-status-code-whitelist[]=204": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=204"
+  },
+  "http-status-code-whitelist[]=205": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=205"
+  },
+  "http-status-code-whitelist[]=206": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=206"
+  },
+  "http-status-code-whitelist[]=207": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=207"
+  },
+  "http-status-code-whitelist[]=208": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=208"
+  },
+  "http-status-code-whitelist[]=226": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=226"
+  },
+  "http-status-code-whitelist[]=300": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=300"
+  },
+  "http-status-code-whitelist[]=301": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=301"
+  },
+  "http-status-code-whitelist[]=302": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=302"
+  },
+  "http-status-code-whitelist[]=303": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=303"
+  },
+  "http-status-code-whitelist[]=304": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=304"
+  },
+  "http-status-code-whitelist[]=305": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=305"
+  },
+  "http-status-code-whitelist[]=306": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=306"
+  },
+  "http-status-code-whitelist[]=307": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=307"
+  },
+  "http-status-code-whitelist[]=308": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=308"
+  },
+  "http-status-code-whitelist[]=400": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=400"
+  },
+  "http-status-code-whitelist[]=401": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=401"
+  },
+  "http-status-code-whitelist[]=402": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=402"
+  },
+  "http-status-code-whitelist[]=403": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=403"
+  },
+  "http-status-code-whitelist[]=404": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=404"
+  },
+  "http-status-code-whitelist[]=405": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=405"
+  },
+  "http-status-code-whitelist[]=406": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=406"
+  },
+  "http-status-code-whitelist[]=407": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=407"
+  },
+  "http-status-code-whitelist[]=408": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=408"
+  },
+  "http-status-code-whitelist[]=409": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=409"
+  },
+  "http-status-code-whitelist[]=410": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=410"
+  },
+  "http-status-code-whitelist[]=411": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=411"
+  },
+  "http-status-code-whitelist[]=412": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=412"
+  },
+  "http-status-code-whitelist[]=413": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=413"
+  },
+  "http-status-code-whitelist[]=414": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=414"
+  },
+  "http-status-code-whitelist[]=415": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=415"
+  },
+  "http-status-code-whitelist[]=416": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=416"
+  },
+  "http-status-code-whitelist[]=417": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=417"
+  },
+  "http-status-code-whitelist[]=418": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=418"
+  },
+  "http-status-code-whitelist[]=421": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=421"
+  },
+  "http-status-code-whitelist[]=422": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=422"
+  },
+  "http-status-code-whitelist[]=423": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=423"
+  },
+  "http-status-code-whitelist[]=424": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=424"
+  },
+  "http-status-code-whitelist[]=425": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=425"
+  },
+  "http-status-code-whitelist[]=426": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=426"
+  },
+  "http-status-code-whitelist[]=428": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=428"
+  },
+  "http-status-code-whitelist[]=429": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=429"
+  },
+  "http-status-code-whitelist[]=431": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=431"
+  },
+  "http-status-code-whitelist[]=451": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=451"
+  },
+  "http-status-code-whitelist[]=500": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=500"
+  },
+  "http-status-code-whitelist[]=501": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=501"
+  },
+  "http-status-code-whitelist[]=502": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=502"
+  },
+  "http-status-code-whitelist[]=503": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=503"
+  },
+  "http-status-code-whitelist[]=504": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=504"
+  },
+  "http-status-code-whitelist[]=505": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=505"
+  },
+  "http-status-code-whitelist[]=506": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=506"
+  },
+  "http-status-code-whitelist[]=507": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=507"
+  },
+  "http-status-code-whitelist[]=508": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=508"
+  },
+  "http-status-code-whitelist[]=510": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=510"
+  },
+  "http-status-code-whitelist[]=511": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=511"
+  },
+  "initialisms[]": {
+   "status": "live",
+   "scenario": "staticcheck/initialisms_"
   }
  },
  "swaggo": {},

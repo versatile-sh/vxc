@@ -43,8 +43,13 @@ func TestTypedOffKeepsPortedChecksHosted(t *testing.T) {
 	if err != nil || all.levers.Native || len(all.hosted) != 0 {
 		t.Fatalf("native: %+v, %v", all, err)
 	}
-	if _, err := tune([]string{typedapi.HostedPrefix + "printf"}); err == nil || !strings.Contains(err.Error(), "printf is no ported check") {
-		t.Fatalf("native:printf: %v", err)
+	hosted := slices.IndexFunc(slices.Sorted(maps.Keys(typed.Registry)), func(name string) bool { return typed.Registry[name].Native == nil })
+	if hosted < 0 {
+		return
+	}
+	name := slices.Sorted(maps.Keys(typed.Registry))[hosted]
+	if _, err := tune([]string{typedapi.HostedPrefix + name}); err == nil || !strings.Contains(err.Error(), name+" is no ported check") {
+		t.Fatalf("native:%s: %v", name, err)
 	}
 }
 

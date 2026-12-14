@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"go/build"
 	"go/token"
+	"go/types"
 	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"slices"
@@ -133,16 +135,23 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 			requires = append(requires, r)
 		}
 	}
+	var space *factSpace
+	var factTypes []analysis.Fact
+	if typed.Registry[want.Name].Linter == "govet" && len(got.FactTypes) > 0 {
+		space = newFactSpace()
+		factTypes = slices.Clone(want.FactTypes)
+	}
 	return typed.Analyzer{Linter: typed.Registry[want.Name].Linter, Analyzer: &analysis.Analyzer{
-		Name:     want.Name,
-		Doc:      "the diagnostics of the hosted " + want.Name + ", compared with those of its port",
-		Requires: requires,
+		Name:      want.Name,
+		Doc:       "the diagnostics of the hosted " + want.Name + ", compared with those of its port",
+		Requires:  requires,
+		FactTypes: factTypes,
 		Run: func(pass *analysis.Pass) (any, error) {
 			theirs, err := diagnose(pass, want)
 			if err != nil {
 				return nil, fmt.Errorf("hosted: %w", err)
 			}
-			ours, err := diagnose(pass, got)
+			ours, err := diagnoseWithFacts(pass, got, space)
 			if err != nil {
 				return nil, fmt.Errorf("native: %w", err)
 			}
@@ -154,8 +163,13 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 			for _, d := range minus(b, a) {
 				diffs = append(diffs, pass.Pkg.Path()+": only native: "+d)
 			}
-			if p.facts != nil {
-				theirs, ours := p.facts(pass)
+			if p.facts != nil || space != nil {
+				var theirs, ours []string
+				if p.facts != nil {
+					theirs, ours = p.facts(pass)
+				} else {
+					theirs, ours = passFacts(pass), spaceFacts(space, pass)
+				}
 				for _, d := range minus(theirs, ours) {
 					diffs = append(diffs, pass.Pkg.Path()+": fact only hosted: "+d)
 				}
@@ -174,7 +188,14 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 }
 
 func diagnose(pass *analysis.Pass, a *analysis.Analyzer) ([]analysis.Diagnostic, error) {
+	return diagnoseWithFacts(pass, a, nil)
+}
+
+func diagnoseWithFacts(pass *analysis.Pass, a *analysis.Analyzer, space *factSpace) ([]analysis.Diagnostic, error) {
 	shadow := *pass
+	if space != nil {
+		space.install(&shadow)
+	}
 	shadow.Analyzer = a
 	shadow.ResultOf = map[*analysis.Analyzer]any{}
 	for _, r := range a.Requires {
@@ -193,6 +214,41 @@ var goCache = sync.OnceValue(func() string {
 	}
 	return strings.TrimSpace(string(out)) + string(filepath.Separator)
 })
+
+func passFacts(pass *analysis.Pass) []string {
+	return factLines(pass.Fset, pass.Pkg, pass.AllObjectFacts(), pass.AllPackageFacts())
+}
+
+func spaceFacts(s *factSpace, pass *analysis.Pass) []string {
+	objs, pkgs := s.of(pass.Pkg)
+	return factLines(pass.Fset, pass.Pkg, objs, pkgs)
+}
+
+func factLines(fset *token.FileSet, pkg *types.Package, objs []analysis.ObjectFact, pkgs []analysis.PackageFact) []string {
+	var out []string
+	for _, f := range objs {
+		if f.Object == nil || f.Object.Pkg() != pkg {
+			continue
+		}
+		out = append(out, fmt.Sprintf("object %s.%s %s %s %s", f.Object.Pkg().Path(), f.Object.Name(), fset.Position(f.Object.Pos()), factType(f.Fact), f.Fact))
+	}
+	for _, f := range pkgs {
+		if f.Package != pkg {
+			continue
+		}
+		out = append(out, fmt.Sprintf("package %s %s %s", f.Package.Path(), factType(f.Fact), f.Fact))
+	}
+	slices.Sort(out)
+	return out
+}
+
+func factType(f analysis.Fact) string {
+	t := reflect.TypeOf(f)
+	if t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	return t.Name()
+}
 
 func rendered(fset *token.FileSet, ds []analysis.Diagnostic) []string {
 	span := func(pos, end token.Pos) string {
@@ -506,13 +562,45 @@ func goList(tb testing.TB, dir string) typed.GoList {
 	return typed.GoList{Environ: env}
 }
 
+var govetGlobalFlags = map[string]bool{"printf": true, "findcall": true, "inline": true}
+
+var govetFlagMu sync.Mutex
+
+func guardGovetFlags(name string, a *analysis.Analyzer, configure func(map[string]any) (*analysis.Analyzer, error), settings map[string]any) *analysis.Analyzer {
+	b := *a
+	b.Run = func(pass *analysis.Pass) (result any, err error) {
+		govetFlagMu.Lock()
+		defer govetFlagMu.Unlock()
+		if _, err := configure(settings); err != nil {
+			return nil, err
+		}
+		defer func() {
+			if _, resetErr := configure(nil); resetErr != nil {
+				err = errors.Join(err, fmt.Errorf("reset %s flags: %w", name, resetErr))
+			}
+		}()
+		return a.Run(pass)
+	}
+	return &b
+}
+
+func analyzerPair(name string, want, got *analysis.Analyzer, settings map[string]any) pair {
+	p := pair{want: want, got: got, facts: facts[name]}
+	if govetGlobalFlags[name] {
+		a := typed.Registry[name]
+		p.want = guardGovetFlags(name, want, a.Configure, settings)
+		p.got = guardGovetFlags(name, got, a.NativeConfigure, settings)
+	}
+	return p
+}
+
 func ported() []pair {
 	var out []pair
 	for _, a := range native.Checks {
-		out = append(out, pair{want: hosted[a.Name], got: a, facts: facts[a.Name]})
+		out = append(out, analyzerPair(a.Name, hosted[a.Name], a, nil))
 	}
 	for _, l := range native.Linters {
-		out = append(out, pair{want: hosted[l.Analyzer.Name], got: l.Analyzer, facts: facts[l.Analyzer.Name]})
+		out = append(out, analyzerPair(l.Analyzer.Name, hosted[l.Analyzer.Name], l.Analyzer, nil))
 	}
 	return out
 }
@@ -553,6 +641,9 @@ var variants = []variant{
 }
 
 var flagsetVariants = []variant{
+	{"warn-funcs", map[string]map[string]any{"printf": {"funcs": []any{"Warn", "Warnf"}}}},
+	{"println", map[string]map[string]any{"findcall": {"name": "println"}}},
+	{"allow-binding-decl", map[string]map[string]any{"inline": {"allow_binding_decl": true}}},
 	{"check-consumption", map[string]map[string]any{"bodyclose": {"check-consumption": true}}},
 	{"always", map[string]map[string]any{"makezero": {"always": true}}},
 	{"disableerrorchecks", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "ignore-check-signatures": []any{"telemetry.Record", "recordErr"}}}},
@@ -634,7 +725,7 @@ func exhaustructV5(s map[string]any) map[string]map[string]any {
 	return map[string]map[string]any{"exhaustruct_v5": s}
 }
 
-var flagsetChecks = map[string]bool{"exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true, "gocognit": true, "funlen": true, "exhaustruct_v5": true}
+var flagsetChecks = map[string]bool{"findcall": true, "printf": true, "inline": true, "exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true, "gocognit": true, "funlen": true, "exhaustruct_v5": true}
 
 var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true, "exhaustruct_v5": true}
 
@@ -664,7 +755,7 @@ var variantPairs = func() map[string][]pair {
 	out := map[string][]pair{}
 	for _, v := range append(slices.Clone(variants), flagsetVariants...) {
 		as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
-		if err == nil {
+		if err == nil && !(len(as) == 1 && govetGlobalFlags[as[0].Name]) {
 			as, err = typed.Configure(as, v.settings)
 		}
 		if err != nil {
@@ -674,7 +765,7 @@ var variantPairs = func() map[string][]pair {
 			if a.Native == nil {
 				panic(fmt.Sprintf("the variant %s configures %s, which has no native analyzer", v.name, a.Name))
 			}
-			out[v.name] = append(out[v.name], pair{want: a.Analyzer, got: a.Native, facts: facts[a.Name]})
+			out[v.name] = append(out[v.name], analyzerPair(a.Name, a.Analyzer, a.Native, v.settings[a.Name]))
 		}
 	}
 	return out
@@ -752,6 +843,9 @@ var userDirs = sync.OnceValue(func() *strings.Replacer {
 })
 
 func machineIndependent(s, dir string) string {
+	if root := runtime.GOROOT(); root != "" {
+		s = strings.ReplaceAll(s, root+string(filepath.Separator), "$GOROOT"+string(filepath.Separator))
+	}
 	return withoutCache(s, dir, goCache())
 }
 
@@ -899,7 +993,6 @@ func (f fixture) record(t *testing.T, label string, verdicts map[string]*verdict
 }
 
 func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
-	t.Parallel()
 	var mu sync.Mutex
 	own := map[string]int{}
 	runs := []variant{{name: "", settings: nil}}

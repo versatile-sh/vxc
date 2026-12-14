@@ -80,8 +80,8 @@ type Options struct {
 	SkipOnIllTyped bool
 	Timed          bool
 
-	goMod   string
-	overlay map[string]string
+	rootSalt string
+	overlay  map[string]string
 }
 
 // Stats counts what a run did: packages, roots, type-checks, cache hits and pre-filter reductions.
@@ -135,7 +135,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 			p.Sums = nil
 		}
 	}
-	opts.goMod = goModSalt(pkgs, opts.Analyzers)
+	opts.rootSalt = goModSalt(pkgs, opts.Analyzers) + nativeReportSalt(opts.Analyzers)
 	memo, memoOK := cache.Key{}, false
 	if opts.Store != nil {
 		memo, memoOK = runMemoKey(env, pkgs, opts)

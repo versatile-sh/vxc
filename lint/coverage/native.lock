@@ -18,6 +18,7 @@ gocognit
 goconst
 goheader
 gosmopolitan
+govet
 grouper
 interfacebloat
 lll
@@ -40,6 +41,7 @@ rowserrcheck
 sloglint
 spancheck
 sqlclosecheck
+staticcheck
 tagliatelle
 testpackage
 thelper

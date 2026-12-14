@@ -201,7 +201,7 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 	write(&b, n.mode.String(), fmt.Sprint(n.bodies()), n.pkg.ID, n.pkg.Name, n.pkg.Dir, n.goVersion())
 	b.WriteString(n.runKey)
 	if n.mode == modeFull {
-		b.WriteString(g.opts.goMod)
+		b.WriteString(g.opts.rootSalt)
 	}
 	b.Write(n.kept[:])
 	conf := g.confs.of(n.pkg.Dir)

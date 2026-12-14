@@ -17,7 +17,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | | native | hosted | partial | vxfmt | missing | all |
 |---|---|---|---|---|---|---|
 | syntax linters | 18 | 29 | 0 | 0 | 0 | 47 |
-| typed linters | 39 | 28 | 1 | 0 | 0 | 68 |
+| typed linters | 41 | 26 | 1 | 0 | 0 | 68 |
 | formatters | 0 | 0 | 0 | 6 | 0 | 6 |
 
 ## Table
@@ -26,9 +26,9 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 
 | Linter | Uses | Status | vxlint | Upstream | Version | Licence | Wrap | Load | Facts | SSA | Default | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| govet | 409 | hosted | `typed govet` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | all 46 passes, at x/tools v0.53.0 (golangci-lint pins v0.52.0); the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, asmdecl, assign, atomic, atomicalign, bools, buildtag, cgocall, composites, deepequalerrors, defers, directive, errorsas, fieldalignment, framepointer, hostport, httpmux, httpresponse, ifaceassert, loopclosure, nilfunc, reflectvaluecompare, shadow, shift, sigchanyzer, slog, sortslice, stdmethods, stdversion, stringintconv, structtag, testinggoroutine, tests, timeformat, unmarshal, unreachable, unusedresult and waitgroup run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one |
+| govet | 409 | native | `typed govet` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo | yes | yes | yes | All 46 passes run natively with golangci-lint's defaults and x/tools v0.52.0. Per-pass `settings` use `typed-options`. Use `-typed-off native:<pass>` for the hosted pass. |
 | ineffassign | 398 | hosted | `typed ineffassign` | `github.com/gordonklaus/ineffassign` | v0.2.0 | MIT | A | Syntax |  |  | yes | `check-escaping-errors` read through `typed-options` |
-| staticcheck | 393 | hosted | `typed staticcheck` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | SA, S, ST and QF checks; `checks` mapped; settings come from staticcheck.conf, or from linters.settings (also through `vxlint migrate`) when a .golangci.yml is read directly |
+| staticcheck | 393 | native | `typed staticcheck` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo | yes | yes | yes | SA, S, ST and QF checks; `checks` mapped; settings come from staticcheck.conf, or from linters.settings (also through `vxlint migrate`) when a .golangci.yml is read directly |
 | unused | 379 | native | `typed unused` | `honnef.co/go/tools` | v0.8.2 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | errcheck | 319 | native | `typed errcheck` | `github.com/kisielk/errcheck` | v1.30.0 | MIT | C | TypesInfo |  |  | yes | golangci-lint settings read through `typed-options` |
 | misspell | 292 | native | `typed misspell` | `github.com/golangci/misspell` | v0.8.0 | MIT | A | Syntax |  |  |  | `mode`, `locale` (an unknown value is ignored), `extra-words` and `ignore-rules` read through `typed-options` |

@@ -25,12 +25,13 @@ const shown = 20
 const knownUnloaded = 2
 
 var checksWithNoStaticcheckTestData = []string{
-	"appends", "asmdecl", "assign", "atomic", "atomicalign", "bools", "buildtag", "cgocall",
-	"deepequalerrors", "defers", "directive", "errorsas", "fieldalignment", "framepointer", "hostport",
-	"httpmux", "httpresponse", "ifaceassert", "loopclosure", "nilerr", "nilfunc", "nilness", "noctx",
-	"reflectvaluecompare", "shift", "sigchanyzer", "slog", "sortslice", "sqlclosecheck", "stdmethods",
-	"stdversion", "stringintconv", "structtag", "tests", "timeformat", "unmarshal", "unreachable",
-	"waitgroup", "wastedassign",
+	"appends", "arangolint", "asmdecl", "assign", "atomic", "atomicalign", "bools", "buildtag",
+	"cgocall", "clickhouselint", "containedctx", "copylocks", "deepequalerrors", "defers", "directive", "durationcheck",
+	"errname", "errorsas", "fieldalignment", "forcetypeassert", "framepointer", "hostport", "httpmux", "httpresponse",
+	"ifaceassert", "loopclosure", "lostcancel", "nilerr", "nilfunc", "nilness", "nilnesserr", "noctx",
+	"noinlineerr", "reflectvaluecompare", "shift", "sigchanyzer", "slog", "sortslice", "sqlclosecheck", "stdmethods",
+	"stdversion", "stringintconv", "structtag", "tests", "timeformat", "tparallel", "unmarshal", "unreachable",
+	"unsafeptr", "unusedwrite", "waitgroup", "wastedassign",
 }
 
 func corpus(t *testing.T, dir string) {

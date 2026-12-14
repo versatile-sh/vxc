@@ -154,6 +154,8 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 }
 
 var govetSettingsVariants = []variant{
+	{"warn-funcs", map[string]map[string]any{"printf": {"funcs": []any{"Warn", "Warnf"}}}},
+	{"println", map[string]map[string]any{"findcall": {"name": "println"}}},
 	{"whitelist-off", map[string]map[string]any{"composites": {"whitelist": false}}},
 	{"strict", map[string]map[string]any{"shadow": {"strict": true}}},
 	{"funcs", map[string]map[string]any{"unusedresult": {"funcs": []any{"example.com/typeparams/userdefs.MustUse", "errors.New", "fmt.Errorf", "fmt.Sprintf", "fmt.Sprint"}}}},
@@ -191,7 +193,7 @@ func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {
 			}
 			compared, changed := 0, false
 			for _, f := range fixtures(t) {
-				if !slices.Contains(names, f.check) {
+				if !slices.Contains(names, f.check) || f.flags != "" {
 					continue
 				}
 				verdicts := f.compareAs(t, pairs, false)

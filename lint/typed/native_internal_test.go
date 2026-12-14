@@ -160,7 +160,8 @@ func TestSettingsConfigureTheNativeAnalyzerToo(t *testing.T) {
 }
 
 func TestTheNativeLeverPicksTheAnalyzerAndSaltsTheKeys(t *testing.T) {
-	name := native.Checks[0].Name
+	nat := native.Checks[slices.IndexFunc(native.Checks, func(c *analysis.Analyzer) bool { return len(c.FactTypes) == 0 })]
+	name := nat.Name
 	as, err := Select([]string{name, "printf"})
 	if err != nil {
 		t.Fatal(err)
@@ -172,13 +173,13 @@ func TestTheNativeLeverPicksTheAnalyzerAndSaltsTheKeys(t *testing.T) {
 	on, onSalt := pick(Options{Analyzers: as, Levers: AllLevers(), Settings: "s"})
 	off, offSalt := pick(Options{Analyzers: as, Levers: Levers{}, Settings: "s"})
 	kept, keptSalt := pick(Options{Analyzers: as, Levers: AllLevers(), Settings: "s", Hosted: []string{name}})
-	if on.Analyzer != native.Checks[0] || off.Analyzer != Registry[name].Analyzer || kept.Analyzer != Registry[name].Analyzer {
-		t.Fatalf("native lever on, off, kept hosted: %p %p %p; native %p, hosted %p", on.Analyzer, off.Analyzer, kept.Analyzer, native.Checks[0], Registry[name].Analyzer)
+	if on.Analyzer != nat || off.Analyzer != Registry[name].Analyzer || kept.Analyzer != Registry[name].Analyzer {
+		t.Fatalf("native lever on, off, kept hosted: %p %p %p; native %p, hosted %p", on.Analyzer, off.Analyzer, kept.Analyzer, nat, Registry[name].Analyzer)
 	}
-	if onSalt == offSalt || offSalt != "s" || keptSalt != "s" {
+	if onSalt != "s;native:printf" || offSalt != "s" || keptSalt != "s;native:printf" {
 		t.Fatalf("salts: native %q, hosted %q, kept hosted %q", onSalt, offSalt, keptSalt)
 	}
-	if as[0].Analyzer == native.Checks[0] || as[1].Analyzer == native.Checks[0] {
+	if as[0].Analyzer == nat || as[1].Analyzer == nat {
 		t.Fatal("ported changed the analyzers it was given")
 	}
 }
@@ -224,15 +225,19 @@ func TestACheckAwaitingTheIRFlipRunsHostedUnlessNativeIRIsOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	levers := AllLevers()
-	if got, salt := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Analyzer || strings.Contains(salt, "native:") {
+	pick := func() (*analysis.Analyzer, string) {
+		got, salt := ported(Options{Analyzers: as, Levers: levers})
+		return got[0].Analyzer, salt + nativeReportSalt(got)
+	}
+	if got, salt := pick(); got != Registry[name].Analyzer || strings.Contains(salt, "native:") {
 		t.Errorf("%s ran on its port by default while it awaits the IR flip (salt %q)", name, salt)
 	}
 	levers.NativeIR = true
-	if got, salt := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Native || !strings.Contains(salt, "native:"+name) {
+	if got, salt := pick(); got != Registry[name].Native || !strings.Contains(salt, "native:"+name) {
 		t.Errorf("%s did not run on its port with NativeIR on (salt %q)", name, salt)
 	}
 	levers.Native = false
-	if got, _ := ported(Options{Analyzers: as, Levers: levers}); got[0].Analyzer != Registry[name].Analyzer {
+	if got, _ := pick(); got != Registry[name].Analyzer {
 		t.Errorf("%s ran on its port with the native lever off", name)
 	}
 }
@@ -241,6 +246,24 @@ func TestEveryCheckAwaitingTheIRFlipIsPorted(t *testing.T) {
 	for _, name := range native.AwaitingFlip {
 		if Registry[name].Native == nil {
 			t.Errorf("%s awaits the IR flip but has no port in native.Checks", name)
+		}
+	}
+}
+
+func TestGovetAndStaticcheckRunEveryMemberNatively(t *testing.T) {
+	for name, count := range map[string]int{"govet": 46, "staticcheck": 160} {
+		if len(Members[name]) != count {
+			t.Errorf("%s has %d members, want %d", name, len(Members[name]), count)
+		}
+		as, err := Select(Members[name])
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, _ := ported(Options{Analyzers: as, Levers: AllLevers()})
+		for i, a := range out {
+			if a.Analyzer != as[i].Native || a.Analyzer == as[i].Analyzer {
+				t.Errorf("%s still runs the hosted %s", name, as[i].Name)
+			}
 		}
 	}
 }

@@ -1,5 +1,7 @@
 package optionparity
 
+import "github.com/versatile-sh/vxc/lint/typed"
+
 var tagNames = []string{"json", "yaml", "xml", "toml", "bson", "avro", "mapstructure", "header", "envconfig", "env", "db"}
 
 func pairDisabled(check string) [2]map[string]any {
@@ -11,6 +13,40 @@ func pairDisabled(check string) [2]map[string]any {
 
 // Probes are the probe tables of the linters the recorder covers: every linter of the inventory that has settings.
 var Probes = map[string]Table{
+	"govet": {
+		Context: map[string]map[string]any{
+			"enable":  {"disable-all": true},
+			"disable": {"enable-all": true},
+		},
+		Keys:   map[string][]string{"settings.*": {"printf"}},
+		Values: map[string][]any{"settings.*": {map[string]any{"funcs": []any{"logf"}}}},
+		Pairs: map[string][2]map[string]any{
+			"disable[]=nilfunc":  {{}, {"disable": []any{"nilfunc"}}},
+			"enable[]=findcall":  govetFindcallPair("enable", "disable-all"),
+			"disable[]=findcall": govetFindcallPair("disable", "enable-all"),
+		},
+		Equivalent: map[string]string{
+			"enable[]=asmdecl":       govetAssembly,
+			"disable[]=asmdecl":      govetAssembly,
+			"enable[]=framepointer":  govetAssembly,
+			"disable[]=framepointer": govetAssembly,
+			"enable[]=atomicalign":   govetAtomicAlign,
+			"disable[]=atomicalign":  govetAtomicAlign,
+		},
+	},
+	"staticcheck": {
+		Pairs: staticcheckPairs(),
+		Context: map[string]map[string]any{
+			"dot-import-whitelist":       {"checks": []any{"ST1001"}},
+			"http-status-code-whitelist": {"checks": []any{"ST1013"}},
+			"initialisms":                {"checks": []any{"ST1003"}},
+		},
+		Values: map[string][]any{
+			"checks[]":               {"SA100*"},
+			"dot-import-whitelist[]": {"strings", "fmt"},
+			"initialisms[]":          {"API", "URL"},
+		},
+	},
 	"wrapcheck": {
 		Values: map[string][]any{
 			"extra-ignore-sigs[]":        {".Marshal(", ".Open("},
@@ -416,4 +452,30 @@ var Probes = map[string]Table{
 	"whitespace":     {},
 	"interfacebloat": {Values: map[string][]any{"max": {1, 3}}},
 	"thelper":        {},
+}
+
+func staticcheckPairs() map[string][2]map[string]any {
+	pairs := map[string][2]map[string]any{}
+	groups := []string{"SA*", "SA1*", "SA2*", "SA3*", "SA4*", "SA5*", "SA6*", "SA9*", "ST*", "ST1*", "S*", "S1*", "QF*", "QF1*"}
+	for _, check := range append(groups, typed.Members["staticcheck"]...) {
+		switch check {
+		case "S1029", "SA1027", "SA5005", "SA6003", "SA9007", "ST1023":
+			continue
+		}
+		on := map[string]any{"checks": []any{check}}
+		pairs["checks[]="+check] = [2]map[string]any{{"checks": []any{"-all"}}, on}
+		pairs["checks[]=-"+check] = [2]map[string]any{on, {"checks": []any{check, "-" + check}}}
+	}
+	return pairs
+}
+
+const govetAssembly = "asmdecl and framepointer report on .s files, which golangci-lint 2.15.0 filters out in processors.InvalidIssue.shouldPassIssue"
+const govetAtomicAlign = "x/tools atomicalign.run returns immediately on 64-bit platforms, and the recorder and gate clear GOARCH"
+
+func govetFindcallPair(key, mode string) [2]map[string]any {
+	settings := map[string]any{"findcall": map[string]any{"name": "logf"}}
+	return [2]map[string]any{
+		{mode: true, "settings": settings},
+		{mode: true, "settings": settings, key: []any{"findcall"}},
+	}
 }
