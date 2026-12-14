@@ -613,11 +613,7 @@ func (c compiler) run(ctx context.Context, pkg, tool string, args []string) erro
 }
 
 func (c compiler) runIn(ctx context.Context, dir, pkg, tool string, args []string) error {
-	env := c.env
-	if tool == "compile" || tool == "asm" {
-		env = gentleGC(env)
-	}
-	return c.tool(ctx, dir, pkg, filepath.Join(c.tools, tool), args, env)
+	return c.tool(ctx, dir, pkg, filepath.Join(c.tools, tool), args, c.env)
 }
 
 func combinedOutput(ctx context.Context, path, dir string, env, args []string) ([]byte, error) {

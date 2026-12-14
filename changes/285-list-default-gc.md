@@ -4,8 +4,8 @@ section: Changed
 
 ## en
 
-- `go list -export` no longer runs with `GOGC=400`: the compiles it starts inherited it, which also disabled the compiler's own starting-heap tuning and raised the cold peak anonymous memory of `-build native` by about 10% on 4 cores, above `go test`. The compile and asm children vxtest starts itself keep the gentler GC. Part of #285.
+- `-build native` no longer raises `GOGC` for any child it starts (`go list`, compile, asm, vet): the compiles under `go list -export` inherited `GOGC=400`, which also disabled the compiler's own starting-heap tuning and put the cold peak anonymous memory above `go test`. A `GOGC` you set still reaches every child. Part of #285.
 
 ## pt-br
 
-- `go list -export` deixa de rodar com `GOGC=400`: os compiles que ele inicia herdavam o valor, o que também desligava o ajuste de heap inicial do compilador e subia em cerca de 10% o pico de memória anônima a frio de `-build native` em 4 núcleos, acima do `go test`. Os filhos compile e asm que o próprio vxtest inicia mantêm o GC mais brando. Part of #285.
+- `-build native` deixa de elevar o `GOGC` de qualquer processo filho (`go list`, compile, asm, vet): os compiles sob `go list -export` herdavam `GOGC=400`, o que também desligava o ajuste de heap inicial do compilador e deixava o pico de memória anônima a frio acima do `go test`. Um `GOGC` definido por você continua chegando a todos os filhos. Part of #285.
