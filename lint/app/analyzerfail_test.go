@@ -56,3 +56,22 @@ func TestAnAnalyzerPanicIsPrintedWhenTheWideTypecheckAlsoFails(t *testing.T) {
 		t.Errorf("stderr drops the analyzer panic when the wide typecheck fails:\n%s", errOut.String())
 	}
 }
+
+func TestReadThroughReportsTheAnalyzerPanicBeforeFindings(t *testing.T) {
+	t.Chdir(fixture(t, map[string]string{
+		"m.go":          "package m\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [wrapcheck]\n",
+	}))
+	p := &typedapi.AnalyzerPanicError{Analyzer: "wrapcheck", Package: "m", Initial: true, Message: "boom", Stack: "trace"}
+	host := failingHost{typedapi.Outcome{Panic: p, Errors: []string{p.Error()}, AnalyzerErrors: []string{p.Error()}}}
+	var out, stderr strings.Builder
+	code := app.Tool{Host: host}.Main("vxlint", []string{"-no-cache", "."}, &out, &stderr)
+	const detail = `wrapcheck: package \"m\" (isInitialPkg: true, needAnalyzeSource: true): boom`
+	const want = `level=error msg="[runner] Panic: ` + detail + `: trace"
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: goanalysis_metalinter: ` + detail + `"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngoanalysis_metalinter: ` + detail + `"
+`
+	if code != 3 || out.Len() != 0 || stderr.String() != want {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, out.String(), stderr.String())
+	}
+}

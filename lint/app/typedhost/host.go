@@ -20,6 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/native/spancheck"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -108,6 +109,13 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		return typedapi.Outcome{}, fmt.Errorf("unknown loader %q; known loaders: %s", r.Loader, known(loaders))
 	}
 	as, err := typed.Select(r.Names)
+	if r.Golangci {
+		for i := range as {
+			if as[i].Name == "spancheck" {
+				as[i].NativeConfigure = spancheck.ConfigureQuiet
+			}
+		}
+	}
 	if err == nil {
 		as, err = typed.ConfigureAt(as, r.Settings, r.Cwd)
 	}
@@ -173,6 +181,9 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		out.Errors = append(out.Errors, e.Error())
 		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {
 			out.AnalyzerErrors = append(out.AnalyzerErrors, e.Error())
+			if out.Panic == nil {
+				out.Panic, _ = errors.AsType[*typedapi.AnalyzerPanicError](e)
+			}
 		}
 	}
 	if res.CacheErr != nil {

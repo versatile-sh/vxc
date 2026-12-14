@@ -226,6 +226,12 @@ var Probes = map[string]Table{
 			"ignore-check-signatures[]":     {"recordErr"},
 		},
 	},
+	"swaggo": {
+		Cases: map[string]Case{
+			"annotations": {Unit: "api"},
+			"clean":       {Unit: "clean"},
+		},
+	},
 	"testifylint": {
 		Context: map[string]map[string]any{
 			"enable":  {"disable-all": true},

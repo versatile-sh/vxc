@@ -5,6 +5,7 @@ package spancheck
 import (
 	"go/ast"
 	"go/types"
+	"io"
 	"regexp"
 	"slices"
 	"sync"
@@ -50,6 +51,10 @@ var Analyzer = New(typedapi.SpancheckSettings{})
 
 // New returns the analyzer for the given settings, as golangci-lint builds it from them.
 func New(s typedapi.SpancheckSettings) *analysis.Analyzer {
+	return newAnalyzer(settingsConfig(s))
+}
+
+func settingsConfig(s typedapi.SpancheckSettings) *checkConfig {
 	cfg := newDefaultConfig()
 	if len(s.Checks) > 0 {
 		cfg.enabledChecks = s.Checks
@@ -60,7 +65,7 @@ func New(s typedapi.SpancheckSettings) *analysis.Analyzer {
 	if len(s.ExtraStartSpanSignatures) > 0 {
 		cfg.startSpanMatchersSlice = append(slices.Clone(cfg.startSpanMatchersSlice), s.ExtraStartSpanSignatures...)
 	}
-	return newAnalyzer(cfg)
+	return cfg
 }
 
 // Configure builds the analyzer from a linters.settings.spancheck entry.
@@ -70,6 +75,17 @@ func Configure(m map[string]any) (*analysis.Analyzer, error) {
 		return nil, err
 	}
 	return New(s), nil
+}
+
+// ConfigureQuiet builds the native analyzer when the hosted constructor has already logged the settings warnings.
+func ConfigureQuiet(m map[string]any) (*analysis.Analyzer, error) {
+	s, err := typedapi.DecodeSpancheck(m)
+	if err != nil {
+		return nil, err
+	}
+	cfg := settingsConfig(s)
+	cfg.warnings = io.Discard
+	return newAnalyzer(cfg), nil
 }
 
 func newAnalyzer(config *checkConfig) *analysis.Analyzer {

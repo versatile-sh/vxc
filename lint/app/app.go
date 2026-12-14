@@ -218,6 +218,11 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		fmt.Fprintf(errOut, "typed: off (typed-engine off); %d analyzers not run\n", len(analyzers))
 		analyzers = nil
 	}
+	if deleg != nil {
+		if err := deleg.configureLinters(typedOptions(cfg), errOut); err != nil {
+			return asConfigError(err)
+		}
+	}
 	var typedRun func() (typedapi.Outcome, error)
 	buildTags := selectedTags(*tags, cfg)
 	if len(analyzers) > 0 {
@@ -231,7 +236,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 			return err
 		}
 		warnTokenInClear(*remote, os.Environ(), errOut)
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Settings: typedSettings(typedOptions(cfg), analyzers, chosen, configured), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, RemoteReadOnly: *remoteReadOnly, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped, Timed: timed})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Golangci: deleg != nil, Settings: typedSettings(typedOptions(cfg), analyzers, chosen, configured), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, RemoteReadOnly: *remoteReadOnly, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped, Timed: timed})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))
@@ -321,6 +326,9 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	more, err := delegated()
 	if err = errors.Join(formatErr, err); err != nil {
 		return err
+	}
+	if deleg != nil && typedOut.Panic != nil {
+		return golangciAnalyzerPanic(typedOut.Panic, errOut)
 	}
 	more = append(formatFound, more...)
 	if len(more) > 0 {
