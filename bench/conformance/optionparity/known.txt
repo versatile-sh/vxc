@@ -3,29 +3,3 @@
 # fmt-stderr, fmt-exit or delegated), pinned to vxlint's exit code or to a hash of the bytes it prints there. The gate
 # fails on any other difference, on other bytes in a pinned field, and on a listed field that matches; go test
 # ./conformance/optionparity -run RecordingsMatch -rescope rewrites the scopes of the listed lines.
-testifylint disable-all @recorded/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=blank-import @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=bool-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=compares @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=contains @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=empty @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=encoded-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=equal-values @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=error-is-as @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=error-nil @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=expected-actual @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=float-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=formatter @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=go-require @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=len @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=negative-positive @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=nil-compare @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=regexp @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=require-error @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=suite-broken-parallel @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=suite-dont-use-pkg @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=suite-extra-assert-call @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=suite-method-signature @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=suite-subtest-run @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=suite-thelper @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
-testifylint enable_=useless-assert @base/stderr=sha256:3ac44c4546e6 #1407: vxlint prints a settings failure in its own form, not golangci-lint's level=warning and level=error runner lines
