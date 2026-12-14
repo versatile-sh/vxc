@@ -97,7 +97,6 @@ func requireSameFindings(t *testing.T, native, hosted *analysis.Analyzer, dir, p
 }
 
 func TestUpstreamFixturesMatchHosted(t *testing.T) {
-	t.Parallel()
 	dir, err := filepath.Abs("testdata/a")
 	if err != nil {
 		t.Fatal(err)
@@ -132,11 +131,11 @@ func TestUpstreamFixturesMatchHosted(t *testing.T) {
 		}
 		hostedAnalyzer := hosted(t, m)
 		got := canonicalFindings(analysistest.Run(&capture{T: t}, dir, nativeAnalyzer, pkgs...))
-		var hostedResults []*analysistest.Result
+		var want []string
 		for _, pkg := range pkgs {
-			hostedResults = append(hostedResults, analysistest.Run(&capture{T: t}, dir, hostedAnalyzer, pkg)...)
+			want = append(want, canonicalFindings(analysistest.Run(&capture{T: t}, dir, hostedAnalyzer, pkg))...)
 		}
-		want := canonicalFindings(hostedResults)
+		slices.Sort(want)
 		if !slices.Equal(got, want) {
 			t.Fatalf("native findings or fixes differ from hosted\nnative:\n%v\nhosted:\n%v", got, want)
 		}
@@ -178,7 +177,6 @@ func TestUpstreamFixturesMatchHosted(t *testing.T) {
 		{"a/to_and_not", map[string]any{"force-tonot": true}},
 	} {
 		t.Run(c.pkg+"/flags", func(t *testing.T) {
-			t.Parallel()
 			compared.Add(int64(compare(t, c.m, c.pkg)))
 		})
 	}
