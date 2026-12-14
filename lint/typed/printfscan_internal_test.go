@@ -192,8 +192,8 @@ func TestEveryPackageThatExportsAPrintfFactIsACandidateOfThePreScan(t *testing.T
 	b.WriteString(")\n")
 	writeScanFile(t, filepath.Join(dir, "std.go"), b.String())
 	g := scanGraph(t, dir, []string{"./..."}, false)
-	if err := g.compileCgo(t.Context()); len(err) > 0 {
-		t.Fatal(err)
+	if errs, err := g.compileCgo(t.Context()); len(errs) > 0 || err != nil {
+		t.Fatal(errs, err)
 	}
 	g.schedule(t.Context(), 4)
 	wrappers := 0
@@ -218,8 +218,8 @@ func TestNoPrintfWrapperOfARealModuleGraphIsMissedByThePreScan(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := scanGraph(t, root, []string{"./..."}, false)
-	if err := g.compileCgo(t.Context()); len(err) > 0 {
-		t.Fatal(err)
+	if errs, err := g.compileCgo(t.Context()); len(errs) > 0 || err != nil {
+		t.Fatal(errs, err)
 	}
 	g.schedule(t.Context(), 4)
 	wrappers := 0

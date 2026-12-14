@@ -214,11 +214,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		formatters = v1.Formatters
 	}
 	for _, n := range formatters {
-		note := "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it"
-		if n == "gofmt" || n == "goimports" {
-			note = "formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
-		}
-		p.add(source, n, "", Unsupported, note)
+		p.add(source, n, "", Unsupported, "formatter: vxlint checks it through vxfmt when reading the original config. Use the fmt section of vxc.yml after migration")
 		p.delegate = append(p.delegate, n)
 		handled[n] = true
 	}

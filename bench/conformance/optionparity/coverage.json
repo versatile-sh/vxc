@@ -46,6 +46,10 @@
    "status": "live",
    "scenario": "depguard/rules.~.list-mode=lax"
   },
+  "rules.*.list-mode=original": {
+   "status": "default",
+   "scenario": "depguard/rules.~.list-mode=original"
+  },
   "rules.*.list-mode=strict": {
    "status": "live",
    "scenario": "depguard/rules.~.list-mode=strict"
@@ -1321,6 +1325,7 @@
    "scenario": "spancheck/ignore-check-signatures_"
   }
  },
+ "swaggo": {},
  "tagliatelle": {
   "case.extended-rules.*.case=": {
    "status": "live",

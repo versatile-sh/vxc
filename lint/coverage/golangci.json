@@ -2205,7 +2205,7 @@
    "uses": 111,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when `sections` lack `default` or name an unknown section, or the module has no `go.mod`"
+   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when explicit sections lack `default` or the module has no `go.mod`"
   },
   {
    "name": "gofmt",
@@ -2262,7 +2262,7 @@
    "uses": 46,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": ""
+   "note": "`vxlint` checks `max-len`, `tab-len`, `shorten-comments`, `reformat-tags` and `chain-split-dots` with the golines v0.16.0 shortener"
   },
   {
    "name": "goimports",
@@ -2298,9 +2298,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 36,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "vxfmt",
+   "vxlint": "vxfmt",
+   "note": "`vxlint` checks Swagger annotation alignment and import formatting directly"
   }
  ]
 }

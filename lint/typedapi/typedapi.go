@@ -41,6 +41,7 @@ type Request struct {
 	Build          string
 	Stop           bool
 	NoTests        bool
+	Golangci       bool              `json:",omitempty"`
 	SkipOnIllTyped bool              `json:",omitempty"`
 	Timed          bool              `json:",omitempty"`
 	Exports        map[string]string `json:",omitempty"`
@@ -62,16 +63,29 @@ type Stats struct {
 	Exported  int `json:",omitempty"`
 }
 
+// AnalyzerPanicError is an analyzer that panicked on a package, reported as golangci-lint reports it.
+type AnalyzerPanicError struct {
+	Analyzer string
+	Package  string
+	Initial  bool
+	Message  string
+	Stack    string
+}
+
+// Error returns the panic message followed by its stack.
+func (p *AnalyzerPanicError) Error() string { return "panic: " + p.Message + "\n" + p.Stack }
+
 // Outcome is what a typed run reports: findings, the errors that fail the run (AnalyzerErrors repeats those of a failing analyzer),
 // cache warnings, stats, Uncompiled for a cgo fallback, Broken for packages that failed to check and BrokenDirs for their directories, Cut for a stop after an ill-typed root.
 type Outcome struct {
 	Findings       []port.Finding
 	Errors         []string
-	Broken         []string `json:",omitempty"`
-	BrokenDirs     []string `json:",omitempty"`
-	AnalyzerErrors []string `json:",omitempty"`
-	Uncompiled     bool     `json:",omitempty"`
-	Cut            bool     `json:",omitempty"`
+	Broken         []string            `json:",omitempty"`
+	BrokenDirs     []string            `json:",omitempty"`
+	AnalyzerErrors []string            `json:",omitempty"`
+	Panic          *AnalyzerPanicError `json:",omitempty"`
+	Uncompiled     bool                `json:",omitempty"`
+	Cut            bool                `json:",omitempty"`
 	CacheErr       string
 	RemoteErr      string
 	Stats          Stats

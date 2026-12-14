@@ -736,6 +736,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 				end()
 			})
 			if err != nil {
+				if p, ok := errors.AsType[*typedapi.AnalyzerPanicError](err); ok {
+					p.Package, p.Initial = pkg.Name(), n.root
+				}
 				errs[i] = &AnalyzerError{Package: n.pkg.ID, Analyzer: a.Name, Err: err}
 				return
 			}

@@ -18,7 +18,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 |---|---|---|---|---|---|---|
 | syntax linters | 18 | 29 | 0 | 0 | 0 | 47 |
 | typed linters | 39 | 28 | 1 | 0 | 0 | 68 |
-| formatters | 0 | 0 | 0 | 5 | 1 | 6 |
+| formatters | 0 | 0 | 0 | 6 | 0 | 6 |
 
 ## Table
 
@@ -50,7 +50,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | durationcheck | 118 | native | `typed durationcheck` | `github.com/charithe/durationcheck` | v0.0.11 | Apache-2.0 | A | TypesInfo |  |  |  |  |
 | modernize | 115 | native | `typed modernize` | `golang.org/x/tools` | v0.52.0 | BSD-3-Clause | C | TypesInfo |  |  |  | `disable` read through `typed-options`; the 26 analyzers of the suite at x/tools v0.52.0, the version golangci-lint pins, messages prefixed with the analyzer name as golangci-lint does |
 | goprintffuncname | 113 | hosted | `typed goprintffuncname` | `github.com/golangci/go-printf-func-name` | v0.1.1 | MIT | A | Syntax |  |  |  |  |
-| gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when `sections` lack `default` or name an unknown section, or the module has no `go.mod` |
+| gci (formatter) | 111 | vxfmt | `vxfmt` | `github.com/daixiang0/gci` | v0.13.7 | BSD-3-Clause | F | Syntax |  |  |  | gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when explicit sections lack `default` or the module has no `go.mod` |
 | nilerr | 110 | native | `typed nilerr` | `github.com/gostaticanalysis/nilerr` | v0.1.2 | MIT | A | TypesInfo |  | yes |  |  |
 | depguard | 109 | native | `import-policy` | `github.com/OpenPeeDeeP/depguard/v2` | v2.2.1 | GPL-3.0 | A | Syntax |  |  |  | the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box specification are identical, the other 10 are host behaviour documented in lint/rules/importpolicy/SPEC.md |
 | usestdlibvars | 109 | hosted | `typed usestdlibvars` | `github.com/sashamelentyev/usestdlibvars` | v1.29.0 | MIT | A | Syntax |  |  |  | every golangci-lint key read through `typed-options` |
@@ -105,7 +105,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | iface | 50 | hosted | `typed iface` | `github.com/uudashr/iface` | v1.5.3 | Apache-2.0 | C | TypesInfo |  |  |  | `enable` and `settings.unused.exclude` / `settings.unusedmethod.exclude` read through `typed-options`; every finding is prefixed with the analyzer name; the `nerd` flag of each analyzer is read as golangci-lint does |
 | lll | 49 | native | `max-line-length` | `github.com/golangci/golangci-lint/v2 (in-tree)` | v2.15.0 | GPL-3.0 | T | Syntax |  |  |  | line-length and tab-width; generated files follow exclusions.generated (lax, strict or disable), as for every native rule |
 | containedctx | 46 | native | `typed containedctx` | `github.com/sivchari/containedctx` | v1.0.3 | MIT | A | TypesInfo |  |  |  |  |
-| golines (formatter) | 46 | vxfmt | `vxfmt` | `github.com/golangci/golines` | v0.16.0 | MIT | F | Syntax |  |  |  |  |
+| golines (formatter) | 46 | vxfmt | `vxfmt` | `github.com/golangci/golines` | v0.16.0 | MIT | F | Syntax |  |  |  | `vxlint` checks `max-len`, `tab-len`, `shorten-comments`, `reformat-tags` and `chain-split-dots` with the golines v0.16.0 shortener |
 | recvcheck | 46 | hosted | `typed recvcheck` | `github.com/raeperd/recvcheck` | v0.3.1 | MIT | A | TypesInfo |  |  |  | `disable-builtin` and `exclusions` read through `typed-options` |
 | zerologlint | 46 | native | `typed zerologlint` | `github.com/ykadowak/zerologlint` | v0.1.5 | MIT | A | TypesInfo |  | yes |  | no settings; ported from github.com/ykadowak/zerologlint v0.1.5 (MIT) without its module graph, which reaches github.com/hashicorp/go-version (MPL-2.0); SSA is built only for a package with an expression of type github.com/rs/zerolog.Event; findings are sorted by position, so under the default max-same-issues cap vxlint keeps the first ones where golangci-lint keeps those its map order emits first |
 | canonicalheader | 45 | native | `typed canonicalheader` | `github.com/golangci/canonicalheader` | v0.0.0-20260928145534-e18e5c5a078f | MIT | A | TypesInfo |  |  |  | use-default-exclusions (decoded as golangci-lint decodes booleans) and exclusions (a string is one entry; entries are comma-split and trimmed, as the upstream flag reads them) |
@@ -119,7 +119,7 @@ Every linter and formatter of golangci-lint 2.15.0 and what `vxlint` runs for it
 | gosmopolitan | 37 | native | `typed gosmopolitan` | `github.com/xen0n/gosmopolitan` | v1.3.0 | GPL-3.0 | A | TypesInfo |  |  |  | written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; `allow-time-local`, `escape-hatches` and `watch-for-scripts` read through `typed-options` |
 | nestif | 37 | hosted | `typed nestif` | `github.com/nakabonne/nestif` | v0.3.1 | BSD-2-Clause | A | Syntax |  |  |  | `min-complexity` read through `typed-options` |
 | interfacebloat | 36 | native | `typed interfacebloat` | `github.com/sashamelentyev/interfacebloat` | v1.1.0 | MIT | A | Syntax |  |  |  | `max` read through `typed-options` |
-| swaggo (formatter) | 36 | missing |  | `github.com/golangci/swaggoswag` | v0.0.0-20250504205917-77f2aca3143e | MIT | F | Syntax |  |  |  |  |
+| swaggo (formatter) | 36 | vxfmt | `vxfmt` | `github.com/golangci/swaggoswag` | v0.0.0-20250504205917-77f2aca3143e | MIT | F | Syntax |  |  |  | `vxlint` checks Swagger annotation alignment and import formatting directly |
 | inamedparam | 35 | hosted | `typed inamedparam` | `github.com/macabu/inamedparam` | v0.2.0 | MIT | A | Syntax |  |  |  | `skip-single-param` read through `typed-options` |
 | arangolint | 33 | native | `typed arangolint` | `go.augendre.info/arangolint` | v0.4.0 | MIT | A | TypesInfo |  |  |  |  |
 | clickhouselint | 33 | native | `typed clickhouselint` | `github.com/ClickHouse/clickhouse-go-linter` | v1.2.1 | Apache-2.0 | C | TypesInfo |  |  |  | two analyzers (`chbatchclosecheck`, `chrowserrcheck`) under one name, each finding prefixed with the analyzer name as golangci-lint prints it |

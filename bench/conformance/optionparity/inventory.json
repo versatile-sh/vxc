@@ -2251,6 +2251,13 @@
    "points": []
   },
   {
+   "name": "swaggo",
+   "kind": "formatter",
+   "status": "vxfmt",
+   "section": "formatters",
+   "points": []
+  },
+  {
    "name": "tagliatelle",
    "kind": "linter",
    "status": "native",
