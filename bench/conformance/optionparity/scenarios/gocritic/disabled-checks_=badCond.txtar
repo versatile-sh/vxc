@@ -807,3 +807,10 @@ x-badCond/positive_tests.go:42:6: badCond: `x == 10 && x == y` condition is susp
 	    ^
 12 issues:
 * gocritic: 12
+-- @defaults --
+exit: 1
+x-badCond/negative_tests.go:23:3: assignOp: replace `i = i - 10` with `i -= 10` (gocritic)
+		i = i - 10
+		^
+1 issues:
+* gocritic: 1

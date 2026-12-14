@@ -107,3 +107,13 @@ x-app/main.go:4:2: import of package `github.com/gofrs/uuid` is blocked because 
 -- @base/stderr --
 level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
 level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n  settings:\n    gomodguard_v2:\n      blocked:\n        - module: github.com/gofrs/uuid\n          recommendations:\n            - github.com/google/uuid\n"
+-- @defaults --
+exit: 1
+x-app/main.go:4:2: import of package `github.com/gofrs/uuid` is blocked because the module is in the blocked modules list. `github.com/google/uuid` is a recommended module. use google. (gomodguard)
+	_ "github.com/gofrs/uuid"
+	^
+1 issues:
+* gomodguard: 1
+-- @defaults/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n  settings:\n    gomodguard_v2:\n      blocked:\n        - module: github.com/gofrs/uuid\n          recommendations:\n            - github.com/google/uuid\n          reason: use google\n"

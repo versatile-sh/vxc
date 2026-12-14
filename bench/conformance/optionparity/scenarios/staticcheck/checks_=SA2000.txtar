@@ -66,3 +66,10 @@ x-sync/sync.go:14:8: SA6002: argument should be pointer-like to avoid allocation
 	      ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-sync/sync.go:7:3: SA2000: should call wg.Add(1) before starting the goroutine to avoid a race (staticcheck)
+		wg.Add(1)
+		^
+1 issues:
+* staticcheck: 1

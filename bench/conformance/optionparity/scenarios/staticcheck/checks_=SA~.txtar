@@ -51,3 +51,10 @@ var _ = 2 % 1
         ^
 2 issues:
 * staticcheck: 2
+-- @defaults --
+exit: 1
+x-status100/status.go:6:9: SA4028: x % 1 is always zero (staticcheck)
+var _ = 2 % 1
+        ^
+1 issues:
+* staticcheck: 1

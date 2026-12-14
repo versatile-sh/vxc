@@ -662,3 +662,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleTypeUnparen/a.go:3:7: typeUnparen: could simplify [](func()) to []func() (gocritic)
+var x [](func())
+      ^
+1 issues:
+* gocritic: 1

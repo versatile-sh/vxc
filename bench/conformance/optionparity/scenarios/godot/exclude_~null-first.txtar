@@ -60,3 +60,6 @@ up-godot/godot.go:15:1: Comment should end in a period (godot)
 ^
 2 issues:
 * godot: 2
+-- @defaults --
+exit: 0
+0 issues.

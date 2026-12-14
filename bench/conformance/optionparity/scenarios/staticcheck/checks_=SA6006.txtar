@@ -79,3 +79,10 @@ x-text/text.go:18:2: SA6006: use io.Writer.Write instead of converting from []by
 	^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-text/text.go:18:2: SA6006: use io.Writer.Write instead of converting from []byte to string to use io.WriteString (staticcheck)
+	io.WriteString(nil, string(b))
+	^
+1 issues:
+* staticcheck: 1

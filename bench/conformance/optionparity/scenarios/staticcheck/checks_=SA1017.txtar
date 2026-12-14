@@ -81,3 +81,10 @@ x-files/files.go:19:21: SA9002: file mode '644' evaluates to 01204; did you mean
 	                   ^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-files/files.go:16:16: SA1017: the channel used with signal.Notify should be buffered (staticcheck)
+	signal.Notify(make(chan os.Signal), os.Interrupt)
+	              ^
+1 issues:
+* staticcheck: 1

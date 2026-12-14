@@ -50,3 +50,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-renamed/renamed.go:6:2: use of `f.Println` forbidden by pattern `^fmt\.Print.*$` (forbidigo)
+	f.Println("x")
+	^
+1 issues:
+* forbidigo: 1

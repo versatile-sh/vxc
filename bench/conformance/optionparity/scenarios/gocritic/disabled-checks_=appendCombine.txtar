@@ -840,3 +840,13 @@ x-appendCombine/positive_tests.go:89:2: appendCombine: can combine chain of 2 ap
 	^
 16 issues:
 * gocritic: 16
+-- @defaults --
+exit: 1
+x-appendCombine/negative_tests.go:31:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+x-appendCombine/negative_tests.go:33:3: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+		{
+		^
+2 issues:
+* gocritic: 2

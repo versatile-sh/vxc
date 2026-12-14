@@ -62,3 +62,19 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-d/d.go:4:1: multiple "type" declarations are not allowed; use parentheses instead (decorder)
+type B int
+^
+x-d/d.go:7:1: multiple "const" declarations are not allowed; use parentheses instead (decorder)
+const C2 = 2
+^
+x-d/d.go:10:1: multiple "var" declarations are not allowed; use parentheses instead (decorder)
+var _ = 2
+^
+x-d/d.go:16:1: multiple "var" declarations are not allowed; use parentheses instead (decorder)
+var late = 3
+^
+4 issues:
+* decorder: 4

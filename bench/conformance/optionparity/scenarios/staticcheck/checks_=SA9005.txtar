@@ -71,3 +71,10 @@ x-encode/encode.go:16:15: SA9005: struct type 'example.com/m/x-encode.hidden' do
 	             ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-encode/encode.go:16:15: SA9005: struct type 'example.com/m/x-encode.hidden' doesn't have any exported fields, nor custom marshaling (staticcheck)
+	json.Marshal(hidden{})
+	             ^
+1 issues:
+* staticcheck: 1

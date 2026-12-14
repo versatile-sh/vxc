@@ -726,3 +726,10 @@ x-syncMapLoadAndDelete/positive_tests.go:10:3: syncMapLoadAndDelete: use m.LoadA
 		^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 1
+x-syncMapLoadAndDelete/negative_tests.go:33:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+1 issues:
+* gocritic: 1

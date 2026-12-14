@@ -84,3 +84,6 @@ repo-g407-s040/sample_40_0.go:9:22: G407: Use of hardcoded IV/nonce for encrypti
 	                    ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

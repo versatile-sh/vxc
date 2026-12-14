@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleCaptLocalParam/a.go:3:8: captLocal: `Foo' should not be capitalized (gocritic)
+func f(Foo int) int {
+       ^
+1 issues:
+* gocritic: 1

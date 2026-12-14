@@ -119,3 +119,16 @@ type Healthcheck interface {
      ^
 2 issues:
 * iface: 2
+-- @defaults --
+exit: 1
+up-iface_opaque/iface_opaque.go:9:6: unused: interface 'Pinger' is declared but not used within the package (iface)
+type Pinger interface {
+     ^
+up-iface_opaque/iface_opaque.go:13:6: unused: interface 'Healthcheck' is declared but not used within the package (iface)
+type Healthcheck interface {
+     ^
+up-iface_opaque/iface_opaque.go:42:6: unused: interface 'UserRepository' is declared but not used within the package (iface)
+type UserRepository interface {
+     ^
+3 issues:
+* iface: 3

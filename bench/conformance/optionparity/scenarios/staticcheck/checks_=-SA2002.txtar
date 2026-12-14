@@ -63,3 +63,6 @@ func BenchmarkLoop(b *testing.B) { b.N = 1 }
                                    ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 0
+0 issues.

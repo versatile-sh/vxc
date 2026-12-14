@@ -105,3 +105,13 @@ x-app/main.go:5:2: import of package `github.com/mitchellh/go-homedir` is blocke
 -- @base/stderr --
 level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
 level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n"
+-- @defaults --
+exit: 1
+x-app/main.go:5:2: import of package `github.com/mitchellh/go-homedir` is blocked because the module is in the blocked modules list. version `v1.1.0` is blocked because it does not meet the version constraint `<=1.1.0`. too old. (gomodguard)
+	_ "github.com/mitchellh/go-homedir"
+	^
+1 issues:
+* gomodguard: 1
+-- @defaults/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n"

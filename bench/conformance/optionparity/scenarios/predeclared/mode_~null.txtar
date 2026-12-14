@@ -49,3 +49,10 @@ repo-declare-shadow-go1.26-testfiles/file_test.go:6:7: println: shadows predecla
 	     ^
 1 issues:
 * predeclared: 1
+-- @defaults --
+exit: 1
+repo-declare-shadow-go1.26-testfiles/file_test.go:6:7: println: shadows predeclared identifier (predeclared)
+	type println func() //@ diag(re`^println: shadows predeclared identifier$`), diag(re`^println: same name as predeclared identifier$`)
+	     ^
+1 issues:
+* predeclared: 1

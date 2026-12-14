@@ -719,3 +719,22 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-methodExprCall/positive_tests.go:22:2: methodExprCall: consider to change `foo.bar` to `f.bar` (gocritic)
+	foo.bar(f, 20)
+	^
+x-methodExprCall/positive_tests.go:24:2: methodExprCall: consider to change `foo.bar2` to `f.bar2` (gocritic)
+	foo.bar2(f, 20, "str")
+	^
+x-methodExprCall/positive_tests.go:27:2: methodExprCall: consider to change `(*foo).ptrRecv` to `f.ptrRecv` (gocritic)
+	(*foo).ptrRecv(&f)
+	^
+x-methodExprCall/positive_tests.go:29:2: methodExprCall: consider to change `iface.ptrRecv` to `f.ptrRecv` (gocritic)
+	iface.ptrRecv(&f)
+	^
+x-methodExprCall/positive_tests.go:33:2: methodExprCall: consider to change `(*foo).ptrRecv` to `nilVar.ptrRecv` (gocritic)
+	(*foo).ptrRecv(nilVar)
+	^
+5 issues:
+* gocritic: 5

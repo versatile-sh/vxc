@@ -761,3 +761,10 @@ x-typeAssertChain/positive_tests.go:23:2: typeAssertChain: rewrite if-else to ty
 	^
 4 issues:
 * gocritic: 4
+-- @defaults --
+exit: 1
+x-typeAssertChain/negative_tests.go:23:2: ifElseChain: rewrite if-else to switch statement (gocritic)
+	if true {
+	^
+1 issues:
+* gocritic: 1

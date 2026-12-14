@@ -829,3 +829,13 @@ func genericMixed3[T any](a T, b T, c int, d int32, e int32) (f int64, g int64, 
 ^
 22 issues:
 * gocritic: 22
+-- @defaults --
+exit: 1
+repo-paramTypeCombine/negative_tests.go:16:1: unnamedResult: consider giving a name to these results (gocritic)
+func unnamedResults(sep []byte) (uint32, uint32) {
+^
+repo-paramTypeCombine/negative_tests.go:37:1: unnamedResult: consider giving a name to these results (gocritic)
+func genericUnnamedResults[T any]() (T, T) {
+^
+2 issues:
+* gocritic: 2

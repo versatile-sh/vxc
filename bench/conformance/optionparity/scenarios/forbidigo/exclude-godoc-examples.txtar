@@ -46,3 +46,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+up-forbidigo_include_godoc_examples_test/forbidigo_include_godoc_examples_test.go:8:2: use of `fmt.Printf` forbidden by pattern `^(fmt\.Print(|f|ln)|print|println)$` (forbidigo)
+	fmt.Printf("too noisy!!!") // want "use of `fmt.Printf` forbidden by pattern.*"
+	^
+1 issues:
+* forbidigo: 1

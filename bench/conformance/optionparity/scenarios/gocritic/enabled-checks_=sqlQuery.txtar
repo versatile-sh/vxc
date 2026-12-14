@@ -775,3 +775,28 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sqlQuery/positive_tests.go:38:11: sqlQuery: use db.Exec() if returned result is not needed (gocritic)
+	_, err = db.Query(queryString)
+	         ^
+x-sqlQuery/positive_tests.go:41:11: sqlQuery: use qe.Exec() if returned result is not needed (gocritic)
+	_, err = qe.Query(queryString)
+	         ^
+x-sqlQuery/positive_tests.go:44:11: sqlQuery: use qe.Exec() if returned result is not needed (gocritic)
+	_, err = qe.Queryx(queryString)
+	         ^
+x-sqlQuery/positive_tests.go:47:11: sqlQuery: use mydb.Exec() if returned result is not needed (gocritic)
+	_, err = mydb.Query(queryString)
+	         ^
+x-sqlQuery/positive_tests.go:50:11: sqlQuery: ignoring Query() rows result may lead to a connection leak (gocritic)
+	_, err = q.Query(queryString)
+	         ^
+x-sqlQuery/positive_tests.go:53:11: sqlQuery: use qea.Exec() if returned result is not needed (gocritic)
+	_, err = qea.Query(queryString)
+	         ^
+x-sqlQuery/positive_tests.go:56:11: sqlQuery: ignoring Query() rows result may lead to a connection leak (gocritic)
+	_, err = q.Queryx(queryString)
+	         ^
+7 issues:
+* gocritic: 7

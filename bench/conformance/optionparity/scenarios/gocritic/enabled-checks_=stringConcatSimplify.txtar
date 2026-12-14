@@ -687,3 +687,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stringConcatSimplify/positive_tests.go:7:6: stringConcatSimplify: suggestion: x + "_" + y (gocritic)
+	_ = strings.Join([]string{x, y}, "_")
+	    ^
+x-stringConcatSimplify/positive_tests.go:10:6: stringConcatSimplify: suggestion: y + x (gocritic)
+	_ = strings.Join([]string{y, x}, "")
+	    ^
+x-stringConcatSimplify/positive_tests.go:13:6: stringConcatSimplify: suggestion: x + y + z (gocritic)
+	_ = strings.Join([]string{x, y, z}, "")
+	    ^
+3 issues:
+* gocritic: 3

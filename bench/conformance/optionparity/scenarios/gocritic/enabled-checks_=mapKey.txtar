@@ -802,3 +802,22 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-mapKey/positive_tests.go:6:3: mapKey: suspicious whitespace in `foo ` key (gocritic)
+		`foo `: 1,
+		^
+x-mapKey/positive_tests.go:15:3: mapKey: suspicious whitespace in " baz" key (gocritic)
+		" baz": 3,
+		^
+x-mapKey/positive_tests.go:23:3: mapKey: suspicious whitespace in "bar " key (gocritic)
+		"bar ": 2,
+		^
+x-mapKey/positive_tests.go:36:3: mapKey: suspicious duplicate k key (gocritic)
+		k: 2,
+		^
+x-mapKey/positive_tests.go:43:3: mapKey: suspicious duplicate keys[0] key (gocritic)
+		keys[0]: 3,
+		^
+5 issues:
+* gocritic: 5

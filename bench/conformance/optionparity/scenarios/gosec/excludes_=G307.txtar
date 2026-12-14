@@ -81,3 +81,6 @@ x-g307/a.go:6:9: G307: Expect file permissions to be 0600 or less but os.Create 
 	       ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

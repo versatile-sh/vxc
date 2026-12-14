@@ -83,3 +83,13 @@ up-mnd_custom/mnd_custom.go:27:25: Magic number: 0775, in <argument> detected (m
 	                       ^
 4 issues:
 * mnd: 4
+-- @defaults --
+exit: 1
+up-mnd_custom/mnd_custom.go:26:25: Magic number: 0777, in <argument> detected (mnd)
+	_ = os.Mkdir("my/dir", 0777)
+	                       ^
+up-mnd_custom/mnd_custom.go:27:25: Magic number: 0775, in <argument> detected (mnd)
+	_ = os.Mkdir("my/dir", 0775) // want "Magic number: 0775, in <argument> detected"
+	                       ^
+2 issues:
+* mnd: 2

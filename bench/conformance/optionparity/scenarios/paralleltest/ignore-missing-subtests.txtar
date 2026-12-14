@@ -234,3 +234,16 @@ func TestFunctionWithParallelLookalike(t *testing.T) { //@ diag(re`Function\ Tes
 ^
 9 issues:
 * paralleltest: 9
+-- @defaults --
+exit: 1
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:46:1: Function TestFunctionMissingCallToParallel missing the call to method parallel (paralleltest)
+func TestFunctionMissingCallToParallel(t *testing.T) {} //@ diag(re`Function\ TestFunctionMissingCallToParallel\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:66:1: Function TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun missing the call to method parallel (paralleltest)
+func TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun(t *testing.T) { //@ diag(re`Function\ TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:155:1: Function TestFunctionWithParallelLookalike missing the call to method parallel (paralleltest)
+func TestFunctionWithParallelLookalike(t *testing.T) { //@ diag(re`Function\ TestFunctionWithParallelLookalike\ missing\ the\ call\ to\ method\ parallel`)
+^
+3 issues:
+* paralleltest: 3

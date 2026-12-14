@@ -710,3 +710,6 @@ x-preferDecodeRune/positive_tests.go:16:6: preferDecodeRune: consider replacing 
 	    ^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 0
+0 issues.

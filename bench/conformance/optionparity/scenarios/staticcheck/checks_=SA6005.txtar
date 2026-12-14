@@ -79,3 +79,10 @@ x-text/text.go:18:2: SA6006: use io.Writer.Write instead of converting from []by
 	^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-text/text.go:15:5: SA6005: should use strings.EqualFold instead (staticcheck)
+	if strings.ToLower(s) == strings.ToLower(t) {
+	   ^
+1 issues:
+* staticcheck: 1

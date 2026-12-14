@@ -666,3 +666,6 @@ x-c_typeSwitchVar/c.go:4:2: typeSwitchVar: 2 cases can benefit from type switch 
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

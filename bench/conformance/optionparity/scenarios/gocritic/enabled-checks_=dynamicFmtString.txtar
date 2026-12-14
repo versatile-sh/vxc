@@ -700,3 +700,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-dynamicFmtString/positive_tests.go:12:2: dynamicFmtString: use errors.New(foo) or fmt.Errorf("%s", foo) instead (gocritic)
+	fmt.Errorf(foo)
+	^
+x-dynamicFmtString/positive_tests.go:15:2: dynamicFmtString: use errors.New(fooFunc("123")) or fmt.Errorf("%s", fooFunc("123")) instead (gocritic)
+	fmt.Errorf(fooFunc("123"))
+	^
+x-dynamicFmtString/positive_tests.go:18:2: dynamicFmtString: use errors.New(barFunc()) or fmt.Errorf("%s", barFunc()) instead (gocritic)
+	fmt.Errorf(barFunc())
+	^
+3 issues:
+* gocritic: 3

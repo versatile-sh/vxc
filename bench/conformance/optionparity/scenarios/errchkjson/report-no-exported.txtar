@@ -67,3 +67,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-go1.0-noexport/a.go:15:11: Error argument passed to `encoding/json.Marshal` does not contain any exported field (errchkjson)
+	_, err = json.Marshal(withoutExportedFields) //@ diag("Error argument passed to `encoding/json.Marshal` does not contain any exported field")
+	         ^
+1 issues:
+* errchkjson: 1

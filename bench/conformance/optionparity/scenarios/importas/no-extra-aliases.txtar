@@ -69,3 +69,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-ias/one/one.go:5:2: import "os" has alias "wrong" which is not part of config (importas)
+	wrong "os"
+	^
+x-ias/two/two.go:5:2: import "strings" has alias "str" which is not part of config (importas)
+	str "strings"
+	^
+2 issues:
+* importas: 2

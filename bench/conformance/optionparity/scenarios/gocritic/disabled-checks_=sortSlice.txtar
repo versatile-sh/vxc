@@ -908,3 +908,10 @@ x-sortSlice/positive_tests.go:98:11: sortSlice: unusual order of {a,b} params in
 			       ^
 12 issues:
 * gocritic: 12
+-- @defaults --
+exit: 1
+x-sortSlice/positive_tests.go:72:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+1 issues:
+* gocritic: 1

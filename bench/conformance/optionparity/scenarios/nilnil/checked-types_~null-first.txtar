@@ -103,3 +103,10 @@ up-nilnil_pointers_only/nilnil_pointers_only.go:38:2: return both a `nil` error 
 	^
 8 issues:
 * nilnil: 8
+-- @defaults --
+exit: 1
+up-nilnil_pointers_only/nilnil_pointers_only.go:26:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+1 issues:
+* nilnil: 1

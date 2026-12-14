@@ -696,3 +696,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-badSyncOnceFunc/positive_tests.go:9:2: badSyncOnceFunc: possible sync.OnceFunc misuse, sync.OnceFunc(foo) result is not used (gocritic)
+	sync.OnceFunc(foo)
+	^
+x-badSyncOnceFunc/positive_tests.go:14:2: badSyncOnceFunc: possible sync.OnceFunc misuse, consider to assign sync.OnceFunc(foo) to a variable (gocritic)
+	sync.OnceFunc(foo)()
+	^
+2 issues:
+* gocritic: 2

@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_newDeref/c.go:4:6: newDeref: replace `*new(int)` with `0` (gocritic)
+	_ = *new(int)
+	    ^
+1 issues:
+* gocritic: 1

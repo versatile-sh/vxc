@@ -85,3 +85,6 @@ repo-g706-s005/sample_5_0.go:10:13: G706: Log injection via taint analysis (gose
 	           ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

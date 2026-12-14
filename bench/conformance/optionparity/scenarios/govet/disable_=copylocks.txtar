@@ -69,3 +69,13 @@ x-atomic/atomic.go:11:9: waitgroup: WaitGroup.Add called from inside new gorouti
 		      ^
 3 issues:
 * govet: 3
+-- @defaults --
+exit: 1
+x-atomic/atomic.go:9:2: atomic: direct assignment to atomic value (govet)
+	*p = atomic.AddInt32(p, 1)
+	^
+x-atomic/atomic.go:11:9: waitgroup: WaitGroup.Add called from inside new goroutine (govet)
+		wg.Add(1)
+		      ^
+2 issues:
+* govet: 2

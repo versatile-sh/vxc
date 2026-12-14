@@ -88,3 +88,6 @@ repo-g301-s000/sample_0_0.go:9:9: G301: Expect directory permissions to be 0750 
 	       ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

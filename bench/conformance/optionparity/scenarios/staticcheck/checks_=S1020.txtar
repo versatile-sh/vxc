@@ -84,3 +84,10 @@ x-types/types.go:20:6: S1040: type assertion to the same type: e already has typ
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-types/types.go:9:2: S1020: when ok is true, x can't be nil (staticcheck)
+	if _, ok := x.(string); ok && x != nil {
+	^
+1 issues:
+* staticcheck: 1

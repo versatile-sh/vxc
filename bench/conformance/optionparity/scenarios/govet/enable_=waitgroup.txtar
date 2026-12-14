@@ -56,3 +56,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-atomic/atomic.go:11:9: waitgroup: WaitGroup.Add called from inside new goroutine (govet)
+		wg.Add(1)
+		      ^
+1 issues:
+* govet: 1

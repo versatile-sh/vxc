@@ -87,3 +87,10 @@ x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value co
 	   ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-times/times.go:7:3: S1037: should use time.Sleep instead of elaborate way of sleeping (staticcheck)
+		select {
+		^
+1 issues:
+* staticcheck: 1

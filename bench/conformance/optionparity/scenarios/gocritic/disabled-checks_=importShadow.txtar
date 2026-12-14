@@ -672,3 +672,6 @@ up-gocritic_importShadow/gocritic_importShadow.go:15:2: importShadow: shadow of 
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

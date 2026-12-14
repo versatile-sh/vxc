@@ -666,3 +666,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleFilepathJoin/a.go:6:23: filepathJoin: "testdata/" contains a path separator (gocritic)
+	return filepath.Join("testdata/", name)
+	                     ^
+1 issues:
+* gocritic: 1

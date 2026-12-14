@@ -86,3 +86,6 @@ repo-g123-s000/sample_0_0.go:10:24: G123: tls.Config uses VerifyPeerCertificate 
 		                     ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

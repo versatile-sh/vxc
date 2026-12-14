@@ -56,3 +56,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-atomic/atomic.go:8:15: copylocks: change passes lock by value: sync.Mutex (govet)
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+              ^
+1 issues:
+* govet: 1

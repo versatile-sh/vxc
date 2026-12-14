@@ -668,3 +668,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_initClause/c.go:6:2: initClause: consider to move `g()` before if (gocritic)
+	if g(); true {
+	^
+1 issues:
+* gocritic: 1

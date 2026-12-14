@@ -118,3 +118,16 @@ type Healthcheck interface {
      ^
 2 issues:
 * iface: 2
+-- @defaults --
+exit: 1
+up-iface_opaque/iface_opaque.go:9:6: identical: interface 'Pinger' contains identical methods or type constraints with another interface, causing redundancy (see: Healthcheck) (iface)
+type Pinger interface {
+     ^
+up-iface_opaque/iface_opaque.go:13:6: identical: interface 'Healthcheck' contains identical methods or type constraints with another interface, causing redundancy (see: Pinger) (iface)
+type Healthcheck interface {
+     ^
+up-iface_opaque/iface_opaque.go:42:6: unused: interface 'UserRepository' is declared but not used within the package (iface)
+type UserRepository interface {
+     ^
+3 issues:
+* iface: 3

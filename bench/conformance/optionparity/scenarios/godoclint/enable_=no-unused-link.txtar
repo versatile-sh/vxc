@@ -67,3 +67,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-default_config_good/good.go:19:1: godoc has unused link ("link") (godoclint)
+// Baz is a const with an unused link
+^
+1 issues:
+* godoclint: 1

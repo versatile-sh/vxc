@@ -72,3 +72,10 @@ x-naming/naming.go:15:9: ST1005: error strings should not be capitalized (static
 	       ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-naming/naming.go:12:7: ST1006: receiver name should be a reflection of its identity; don't use generic names such as "this" or "self" (staticcheck)
+func (this item) use() {}
+      ^
+1 issues:
+* staticcheck: 1

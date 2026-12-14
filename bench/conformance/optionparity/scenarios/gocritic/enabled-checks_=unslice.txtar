@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleUnslice/a.go:4:9: unslice: could simplify xs[:] to xs (gocritic)
+	return xs[:]
+	       ^
+1 issues:
+* gocritic: 1

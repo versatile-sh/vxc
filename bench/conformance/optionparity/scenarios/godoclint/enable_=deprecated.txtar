@@ -52,3 +52,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-short/short.go:4:1: deprecation note should be formatted as "Deprecated: " (godoclint)
+// Foo is a type.
+^
+1 issues:
+* godoclint: 1

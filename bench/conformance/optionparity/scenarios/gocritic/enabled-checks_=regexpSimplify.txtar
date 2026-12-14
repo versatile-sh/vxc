@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleBadRegexp/a.go:5:29: regexpSimplify: can re-write `x|x` as `[xx]` (gocritic)
+var re = regexp.MustCompile(`x|x`)
+                            ^
+1 issues:
+* gocritic: 1

@@ -65,3 +65,6 @@ x-forever/forever.go:17:3: SA5004: should not have an empty default case in a fo
 		^
 3 issues:
 * staticcheck: 3
+-- @defaults --
+exit: 0
+0 issues.

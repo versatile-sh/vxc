@@ -84,3 +84,10 @@ x-types/types.go:20:6: S1040: type assertion to the same type: e already has typ
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-types/types.go:12:2: S1021: should merge variable declaration with assignment on next line (staticcheck)
+	var n int
+	^
+1 issues:
+* staticcheck: 1

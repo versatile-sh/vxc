@@ -87,3 +87,13 @@ x-types/types.go:20:6: S1040: type assertion to the same type: e already has typ
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-types/types.go:15:9: S1034: assigning the result of this type assertion to a variable (switch x := x.(type)) could eliminate type assertions in switch cases (staticcheck)
+	switch x.(type) {
+	       ^
+x-types/types.go:17:9: S1034(related information): could eliminate this type assertion (staticcheck)
+		print(x.(string))
+		      ^
+2 issues:
+* staticcheck: 2

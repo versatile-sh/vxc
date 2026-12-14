@@ -694,3 +694,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-initClause/negative_tests.go:7:2: singleCaseSwitch: found switch with default case only (gocritic)
+	switch x := foo(); x {
+	^
+x-initClause/positive_tests.go:9:2: singleCaseSwitch: found switch with default case only (gocritic)
+	switch sideEffect(); true {
+	^
+2 issues:
+* gocritic: 2

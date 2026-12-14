@@ -709,3 +709,6 @@ type reciv struct{ x, y int }
 ^
 4 issues:
 * gocritic: 4
+-- @defaults --
+exit: 0
+0 issues.

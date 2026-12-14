@@ -913,3 +913,16 @@ x-offBy1/positive_tests.go:85:7: offBy1: Index() can return -1; maybe you wanted
 		    ^
 22 issues:
 * gocritic: 22
+-- @defaults --
+exit: 1
+x-offBy1/negative_tests.go:46:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+x-offBy1/negative_tests.go:49:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+x-offBy1/negative_tests.go:73:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+3 issues:
+* gocritic: 3

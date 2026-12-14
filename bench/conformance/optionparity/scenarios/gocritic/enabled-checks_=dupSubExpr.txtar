@@ -752,3 +752,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-nestingReduce/negative_tests.go:4:5: dupSubExpr: suspicious identical LHS and RHS for `==` operator (gocritic)
+	if 5 == 5 {
+	   ^
+1 issues:
+* gocritic: 1

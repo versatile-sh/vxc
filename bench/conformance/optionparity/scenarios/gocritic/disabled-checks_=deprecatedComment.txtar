@@ -1065,3 +1065,6 @@ repo-deprecatedComment/positive_tests.go:212:1: deprecatedComment: `Deprecated: 
 ^
 43 issues:
 * gocritic: 43
+-- @defaults --
+exit: 0
+0 issues.

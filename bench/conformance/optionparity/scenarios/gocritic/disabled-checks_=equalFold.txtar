@@ -858,3 +858,6 @@ x-equalFold/positive_tests.go:89:6: equalFold: consider replacing with bytes.Equ
 	    ^
 24 issues:
 * gocritic: 24
+-- @defaults --
+exit: 0
+0 issues.

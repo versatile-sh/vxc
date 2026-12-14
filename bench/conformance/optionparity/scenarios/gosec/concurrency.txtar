@@ -78,3 +78,10 @@ x-g304/a.go:6:9: G304: Potential file inclusion via variable (gosec)
 	       ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 1
+x-g304/a.go:6:9: G304: Potential file inclusion via variable (gosec)
+	_, _ = os.Open(p)
+	       ^
+1 issues:
+* gosec: 1

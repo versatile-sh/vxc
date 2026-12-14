@@ -63,3 +63,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-no_structpointer/example.go:15:3: potential nested context in struct pointer (fatcontext)
+		r.Ctx = ctx
+		^
+repo-go1.22-no_structpointer/example.go:22:2: potential nested context in struct pointer (fatcontext)
+	r.Ctx = ctx
+	^
+2 issues:
+* fatcontext: 2

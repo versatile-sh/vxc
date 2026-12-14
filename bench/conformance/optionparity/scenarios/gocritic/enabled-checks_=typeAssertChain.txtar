@@ -758,3 +758,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-typeAssertChain/positive_tests.go:7:2: typeAssertChain: rewrite if-else to type switch statement (gocritic)
+	if v, ok := x.(int8); ok {
+	^
+x-typeAssertChain/positive_tests.go:14:2: typeAssertChain: rewrite if-else to type switch statement (gocritic)
+	if v, ok := x.(int8); ok {
+	^
+x-typeAssertChain/positive_tests.go:23:2: typeAssertChain: rewrite if-else to type switch statement (gocritic)
+	if v1, ok := x.(int8); ok {
+	^
+3 issues:
+* gocritic: 3

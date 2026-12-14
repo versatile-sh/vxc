@@ -48,3 +48,6 @@ up-prealloc/prealloc.go:5:6: Consider preallocating dest with capacity len(sourc
 	    ^
 1 issues:
 * prealloc: 1
+-- @defaults --
+exit: 0
+0 issues.

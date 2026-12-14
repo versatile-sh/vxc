@@ -94,3 +94,10 @@ repo-g501-s000/sample_0_0.go:11:27: G401: Use of weak cryptographic primitive (g
 		                        ^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+repo-g501-s000/sample_0_0.go:4:2: G501: Blocklisted import crypto/md5: weak cryptographic primitive (gosec)
+	"crypto/md5" //@ diag("G501: Blocklisted import crypto/md5: weak cryptographic primitive")
+	^
+1 issues:
+* gosec: 1

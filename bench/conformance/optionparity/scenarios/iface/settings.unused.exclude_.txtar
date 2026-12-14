@@ -155,3 +155,22 @@ up-iface_unused/iface_unused.go:62:2: unusedmethod: method 'Allow()' is declared
 	^
 8 issues:
 * iface: 8
+-- @defaults --
+exit: 1
+up-iface_unused/iface_unused.go:10:2: unusedmethod: method 'Ping()' is declared on interface 'Pinger' but not used within the package (iface)
+	Ping() error
+	^
+up-iface_unused/iface_unused.go:14:2: unusedmethod: method 'Ping()' is declared on interface 'Healthcheck' but not used within the package (iface)
+	Ping() error
+	^
+up-iface_unused/iface_unused.go:20:2: unusedmethod: method 'Serve()' is declared on interface 'Server' but not used within the package (iface)
+	Serve() error
+	^
+up-iface_unused/iface_unused.go:43:2: unusedmethod: method 'UserOf()' is declared on interface 'UserRepository' but not used within the package (iface)
+	UserOf(id string) (*User, error)
+	^
+up-iface_unused/iface_unused.go:62:2: unusedmethod: method 'Allow()' is declared on interface 'Allower' but not used within the package (iface)
+	Allow(permission string) error
+	^
+5 issues:
+* iface: 5

@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_regexpMust/c.go:5:13: regexpMust: for const patterns like `pat123`, use regexp.MustCompile (gocritic)
+var re, _ = regexp.Compile(`pat123`)
+            ^
+1 issues:
+* gocritic: 1

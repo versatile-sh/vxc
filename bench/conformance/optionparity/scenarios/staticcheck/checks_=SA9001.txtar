@@ -73,3 +73,10 @@ x-loops/loops.go:20:3: SA9001: defers in this range loop won't run unless the ch
 		^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-loops/loops.go:20:3: SA9001: defers in this range loop won't run unless the channel gets closed (staticcheck)
+		defer println()
+		^
+1 issues:
+* staticcheck: 1

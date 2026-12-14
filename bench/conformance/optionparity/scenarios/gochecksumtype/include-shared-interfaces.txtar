@@ -80,3 +80,10 @@ repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:33:2: exhaustiveness c
 	^
 2 issues:
 * gochecksumtype: 2
+-- @defaults --
+exit: 1
+repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:33:2: exhaustiveness check failed for sum type "T1" (from repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:4:6): missing cases for B, C (gochecksumtype)
+	switch T1(nil).(type) { //@ diag(re`exhaustiveness check failed for sum type "T1" .*missing cases for B, C`)
+	^
+1 issues:
+* gochecksumtype: 1

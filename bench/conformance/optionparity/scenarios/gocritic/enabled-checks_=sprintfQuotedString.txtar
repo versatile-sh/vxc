@@ -711,3 +711,22 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sprintfQuotedString/positive_tests.go:7:6: sprintfQuotedString: use %q instead of "%s" for quoted strings (gocritic)
+	_ = fmt.Sprintf(`"%s"`, s)
+	    ^
+x-sprintfQuotedString/positive_tests.go:9:6: sprintfQuotedString: use %q instead of "%s" for quoted strings (gocritic)
+	_ = fmt.Sprintf(`foo "%s" bar`, s)
+	    ^
+x-sprintfQuotedString/positive_tests.go:12:6: sprintfQuotedString: use %q instead of "%s" for quoted strings (gocritic)
+	_ = fmt.Sprintf("\"%s\"", s)
+	    ^
+x-sprintfQuotedString/positive_tests.go:17:6: sprintfQuotedString: use %#q instead of "`%s`" for backquoted strings (gocritic)
+	_ = fmt.Sprintf("`%s`", s)
+	    ^
+x-sprintfQuotedString/positive_tests.go:19:6: sprintfQuotedString: use %#q instead of "`%s`" for backquoted strings (gocritic)
+	_ = fmt.Sprintf("foo `%s` bar", s)
+	    ^
+5 issues:
+* gocritic: 5

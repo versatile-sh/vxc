@@ -899,3 +899,25 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-unlabelStmt/positive_tests.go:5:1: unlabelStmt: label label1 is redundant (gocritic)
+label1:
+^
+x-unlabelStmt/positive_tests.go:11:1: unlabelStmt: label label2 is redundant (gocritic)
+label2:
+^
+x-unlabelStmt/positive_tests.go:20:1: unlabelStmt: label label3 is redundant (gocritic)
+label3:
+^
+x-unlabelStmt/positive_tests.go:33:1: unlabelStmt: label label4 is redundant (gocritic)
+label4:
+^
+x-unlabelStmt/positive_tests.go:50:4: unlabelStmt: change `continue outer1` to `break` (gocritic)
+			continue outer1
+			^
+x-unlabelStmt/positive_tests.go:59:4: unlabelStmt: change `continue outer2` to `break` (gocritic)
+			continue outer2
+			^
+6 issues:
+* gocritic: 6

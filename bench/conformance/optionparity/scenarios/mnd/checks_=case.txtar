@@ -75,3 +75,6 @@ up-mnd_custom/mnd_custom.go:27:25: Magic number: 0775, in <argument> detected (m
 	                       ^
 4 issues:
 * mnd: 4
+-- @defaults --
+exit: 0
+0 issues.

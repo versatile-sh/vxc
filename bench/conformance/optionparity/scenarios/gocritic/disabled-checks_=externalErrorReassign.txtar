@@ -662,3 +662,6 @@ x-singleExternalErrorReassign/a.go:6:2: externalErrorReassign: suspicious reassi
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

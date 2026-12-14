@@ -69,3 +69,13 @@ func BenchmarkLoop(b *testing.B) { b.N = 1 }
                                    ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-tests/main_test.go:8:2: SA2002: the goroutine calls T.Fatal, which must be called in the same goroutine as the test (staticcheck)
+	go func() {
+	^
+x-tests/main_test.go:9:3: SA2002(related information): call to T.Fatal (staticcheck)
+		t.Fatal("failed")
+		^
+2 issues:
+* staticcheck: 2

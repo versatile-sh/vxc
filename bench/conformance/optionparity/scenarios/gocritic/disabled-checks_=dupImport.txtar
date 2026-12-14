@@ -688,3 +688,6 @@ x-dupImport/positive_tests.go:10:2: dupImport: package is imported 3 times under
 	^
 3 issues:
 * gocritic: 3
+-- @defaults --
+exit: 0
+0 issues.

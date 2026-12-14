@@ -156,3 +156,6 @@ repo-with-loop-other-ops-go1.22/p.go:44:4: concat-loop: string concatenation in 
 			^
 7 issues:
 * perfsprint: 7
+-- @defaults --
+exit: 0
+0 issues.

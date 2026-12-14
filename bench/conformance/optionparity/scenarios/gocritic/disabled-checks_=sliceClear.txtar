@@ -698,3 +698,6 @@ x-sliceClear/positive_tests.go:17:3: sliceClear: rewrite as for-range so compile
 		^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 0
+0 issues.

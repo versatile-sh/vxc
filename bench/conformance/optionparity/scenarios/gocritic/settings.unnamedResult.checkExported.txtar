@@ -673,3 +673,6 @@ func f() (int, int) {
 ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -56,3 +56,10 @@ var hidden = "zero​width"
              ^
 2 issues:
 * staticcheck: 2
+-- @defaults --
+exit: 1
+x-style/style.go:11:14: ST1018: string literal contains the Unicode format character U+200B, consider using the '\u200b' escape sequence instead (staticcheck)
+var hidden = "zero​width"
+             ^
+1 issues:
+* staticcheck: 1

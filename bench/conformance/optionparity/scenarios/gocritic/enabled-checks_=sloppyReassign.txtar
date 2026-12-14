@@ -719,3 +719,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sloppyReassign/positive_tests.go:14:5: sloppyReassign: re-assignment to `err` can be replaced with `err := returnsError()` (gocritic)
+	if err = returnsError(); err != nil {
+	   ^
+x-sloppyReassign/positive_tests.go:20:5: sloppyReassign: re-assignment to `err2` can be replaced with `err2 := err` (gocritic)
+	if err2 = err; err2 != nil {
+	   ^
+2 issues:
+* gocritic: 2

@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:25:9: stdversion: os.Root requires go1.24 or later (module is go1.21) (govet)
+	_ = os.Root{}
+	       ^
+1 issues:
+* govet: 1

@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-caps/caps.go:5:1: Comment should end in a period (godot)
+	// inner comment without a period
+^
+1 issues:
+* godot: 1

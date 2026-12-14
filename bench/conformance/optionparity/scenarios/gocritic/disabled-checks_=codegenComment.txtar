@@ -661,3 +661,6 @@ repo-codegenComment/positive_tests.go:2:1: codegenComment: comment should match 
 ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

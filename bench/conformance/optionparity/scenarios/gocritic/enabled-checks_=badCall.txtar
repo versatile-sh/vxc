@@ -744,3 +744,25 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-badCall/positive_tests.go:11:35: badCall: suspicious arg 0, probably meant -1 (gocritic)
+	_ = strings.Replace(s, from, to, 0)
+	                                 ^
+x-badCall/positive_tests.go:16:29: badCall: suspicious arg 0, probably meant -1 (gocritic)
+	_ = strings.SplitN(s, sep, 0)
+	                           ^
+x-badCall/positive_tests.go:21:33: badCall: suspicious arg 0, probably meant -1 (gocritic)
+	_ = bytes.Replace(s, from, to, 0)
+	                               ^
+x-badCall/positive_tests.go:31:6: badCall: no-op append call, probably missing arguments (gocritic)
+	_ = append(xs)
+	    ^
+x-badCall/positive_tests.go:33:6: badCall: no-op append call, probably missing arguments (gocritic)
+	_ = append(xs[2:])
+	    ^
+x-badCall/positive_tests.go:38:6: badCall: suspicious Join on 1 argument (gocritic)
+	_ = filepath.Join(s)
+	    ^
+6 issues:
+* gocritic: 6

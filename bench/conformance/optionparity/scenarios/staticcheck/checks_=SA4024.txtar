@@ -78,3 +78,10 @@ x-nils/nils.go:14:2: SA5000: assignment to nil map (staticcheck)
 	^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-nils/nils.go:8:6: SA4024: builtin function len does not return negative values (staticcheck)
+	_ = len(s) < 0
+	    ^
+1 issues:
+* staticcheck: 1

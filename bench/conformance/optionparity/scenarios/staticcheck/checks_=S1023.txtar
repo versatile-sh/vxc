@@ -84,3 +84,10 @@ x-types/types.go:20:6: S1040: type assertion to the same type: e already has typ
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-types/types.go:18:3: S1023: redundant break statement (staticcheck)
+		break
+		^
+1 issues:
+* staticcheck: 1

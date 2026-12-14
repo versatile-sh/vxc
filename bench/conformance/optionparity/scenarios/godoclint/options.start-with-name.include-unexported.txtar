@@ -123,3 +123,25 @@ package strict
         ^
 1 issues:
 * godoclint: 1
+-- @defaults --
+exit: 1
+repo-go1.22-start_with_name_exclude_unexported/good.go:1:9: package should have a godoc ("strict") (godoclint)
+package strict
+        ^
+repo-go1.22-start_with_name_exclude_unexported/good.go:5:1: godoc should start with symbol name ("fooBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:8:1: godoc should start with symbol name ("owlBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:11:1: godoc should start with symbol name ("catBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:14:1: godoc should start with symbol name ("yoloBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:20:1: godoc should start with symbol name ("Foo") (godoclint)
+// Bad godoc but should be ignored since the receiver base type is unexported.
+^
+6 issues:
+* godoclint: 6

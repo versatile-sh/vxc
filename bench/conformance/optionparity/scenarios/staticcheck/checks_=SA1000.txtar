@@ -66,3 +66,10 @@ x-patterns/patterns.go:13:3: SA6000: calling regexp.MatchString in a loop has po
 		^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-patterns/patterns.go:9:21: SA1000: error parsing regexp: missing closing ): `(` (staticcheck)
+	regexp.MustCompile("(")
+	                   ^
+1 issues:
+* staticcheck: 1

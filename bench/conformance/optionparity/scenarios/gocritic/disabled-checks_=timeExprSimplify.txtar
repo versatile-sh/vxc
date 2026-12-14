@@ -697,3 +697,6 @@ x-timeExprSimplify/positive_tests.go:14:6: timeExprSimplify: use tp.UnixMicro() 
 	    ^
 4 issues:
 * gocritic: 4
+-- @defaults --
+exit: 0
+0 issues.

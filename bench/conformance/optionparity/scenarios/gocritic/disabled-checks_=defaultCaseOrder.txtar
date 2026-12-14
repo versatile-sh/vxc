@@ -695,3 +695,6 @@ x-defaultCaseOrder/positive_tests.go:9:2: defaultCaseOrder: consider to make `de
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

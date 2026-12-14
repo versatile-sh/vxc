@@ -712,3 +712,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-dupBranchBody/positive_tests.go:5:2: dupBranchBody: both branches in if statement have same body (gocritic)
+	if cond1 {
+	^
+x-dupBranchBody/positive_tests.go:14:9: dupBranchBody: both branches in if statement have same body (gocritic)
+	} else if cond2 {
+	       ^
+2 issues:
+* gocritic: 2

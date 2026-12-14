@@ -733,3 +733,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-rangeAppendAll/positive_tests.go:8:20: rangeAppendAll: append all `ns` data while range it (gocritic)
+			rs = append(rs, ns...)
+			                ^
+x-rangeAppendAll/positive_tests.go:19:20: rangeAppendAll: append all `ns` data while range it (gocritic)
+			rs = append(rs, ns...)
+			                ^
+x-rangeAppendAll/positive_tests.go:33:19: rangeAppendAll: append all `ns` data while range it (gocritic)
+		rs = append(rs, ns...)
+		                ^
+3 issues:
+* gocritic: 3

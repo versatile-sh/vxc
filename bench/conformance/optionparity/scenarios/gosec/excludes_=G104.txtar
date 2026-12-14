@@ -84,3 +84,6 @@ repo-g703-s002/sample_2_0.go:9:2: G104: Errors unhandled (gosec)
 	^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

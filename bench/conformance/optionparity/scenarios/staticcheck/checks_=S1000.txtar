@@ -87,3 +87,10 @@ x-conditions/conditions.go:26:2: S1008: should use 'return x' instead of 'if x {
 	^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-conditions/conditions.go:4:2: S1000: should use a simple channel send/receive instead of select with a single case (staticcheck)
+	select {
+	^
+1 issues:
+* staticcheck: 1

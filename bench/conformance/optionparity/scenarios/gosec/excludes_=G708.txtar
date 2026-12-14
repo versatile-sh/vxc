@@ -93,3 +93,10 @@ repo-g708-s000/sample_0_0.go:11:2: G104: Errors unhandled (gosec)
 	^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+repo-g708-s000/sample_0_0.go:11:2: G104: Errors unhandled (gosec)
+	t.Execute(w, nil)                            //@ diag("G104: Errors unhandled")
+	^
+1 issues:
+* gosec: 1

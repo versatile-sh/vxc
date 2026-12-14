@@ -785,3 +785,22 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-exitAfterDefer/positive_tests.go:10:2: exitAfterDefer: os.Exit will exit, and `defer println("before return")` will not run (gocritic)
+	os.Exit(0)
+	^
+x-exitAfterDefer/positive_tests.go:17:3: exitAfterDefer: os.Exit will exit, and `defer println("I'm deferred")` will not run (gocritic)
+		os.Exit(0)
+		^
+x-exitAfterDefer/positive_tests.go:30:3: exitAfterDefer: os.Exit will exit, and `defer println("")` will not run (gocritic)
+		os.Exit(0)
+		^
+x-exitAfterDefer/positive_tests.go:39:2: exitAfterDefer: os.Exit will exit, and `defer println("")` will not run (gocritic)
+	os.Exit(0)
+	^
+x-exitAfterDefer/positive_tests.go:49:2: exitAfterDefer: os.Exit will exit, and `defer func(x int){...}(...)` will not run (gocritic)
+	os.Exit(0)
+	^
+5 issues:
+* gocritic: 5

@@ -72,3 +72,10 @@ x-naming/naming.go:15:9: ST1005: error strings should not be capitalized (static
 	       ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-naming/naming.go:14:14: ST1008: error should be returned as the last argument (staticcheck)
+func fail() (error, int) {
+             ^
+1 issues:
+* staticcheck: 1

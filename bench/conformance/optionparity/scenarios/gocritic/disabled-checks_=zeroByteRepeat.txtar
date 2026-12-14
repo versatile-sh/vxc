@@ -697,3 +697,6 @@ x-zeroByteRepeat/positive_tests.go:15:6: zeroByteRepeat: avoid bytes.Repeat with
 	    ^
 3 issues:
 * gocritic: 3
+-- @defaults --
+exit: 0
+0 issues.

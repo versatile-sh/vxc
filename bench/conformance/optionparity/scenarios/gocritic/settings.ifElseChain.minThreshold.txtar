@@ -672,3 +672,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleIfElseChain/a.go:4:2: ifElseChain: rewrite if-else to switch statement (gocritic)
+	if x > 1 {
+	^
+1 issues:
+* gocritic: 1

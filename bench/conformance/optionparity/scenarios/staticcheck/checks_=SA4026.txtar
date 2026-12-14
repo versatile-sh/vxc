@@ -66,3 +66,10 @@ x-numeric/numeric.go:10:2: SA9006: shifting 8-bit value by 8 bits will always cl
 	^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-numeric/numeric.go:7:6: SA4026: in Go, the floating-point literal '-0.0' is the same as '0.0', it does not produce a negative zero (staticcheck)
+	_ = -0.0
+	    ^
+1 issues:
+* staticcheck: 1

@@ -83,3 +83,6 @@ repo-g115-s058/sample_58_0.go:7:13: G115: integer overflow conversion int64 -> u
 	           ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

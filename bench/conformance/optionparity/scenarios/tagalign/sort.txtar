@@ -50,3 +50,6 @@ up-tagalign_strict/tagalign_strict.go:9:19: tag is not aligned, should be: gorm:
 	                 ^
 2 issues:
 * tagalign: 2
+-- @defaults --
+exit: 0
+0 issues.

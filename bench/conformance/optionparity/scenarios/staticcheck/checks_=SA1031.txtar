@@ -71,3 +71,10 @@ x-encode/encode.go:16:15: SA9005: struct type 'example.com/m/x-encode.hidden' do
 	             ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-encode/encode.go:15:17: SA1031: overlapping dst and src (staticcheck)
+	ascii85.Encode(b, b)
+	               ^
+1 issues:
+* staticcheck: 1

@@ -84,3 +84,6 @@ repo-g703-s011/sample_11_0.go:9:16: G703: Path traversal via taint analysis (gos
 	              ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -83,3 +83,6 @@ repo-dirtrav/dirtrav.go:6:35: G111: Potential directory traversal (gosec)
 	                                 ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

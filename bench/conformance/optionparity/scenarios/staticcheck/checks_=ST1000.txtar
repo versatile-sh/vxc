@@ -51,3 +51,10 @@ var _ = 2 % 1
         ^
 2 issues:
 * staticcheck: 2
+-- @defaults --
+exit: 1
+x-status100/status.go:1:1: ST1000: at least one file in a package should have a package comment (staticcheck)
+package p
+^
+1 issues:
+* staticcheck: 1

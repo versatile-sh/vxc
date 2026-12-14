@@ -73,3 +73,10 @@ x-loops/loops.go:20:3: SA9001: defers in this range loop won't run unless the ch
 		^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-loops/loops.go:16:4: SA4011: ineffective break statement. Did you mean to break out of the outer loop? (staticcheck)
+			break
+			^
+1 issues:
+* staticcheck: 1

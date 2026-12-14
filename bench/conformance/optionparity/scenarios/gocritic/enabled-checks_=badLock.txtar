@@ -813,3 +813,34 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-badLock/positive_tests.go:14:2: badLock: defer is missing, mutex is unlocked immediately (gocritic)
+	mu.Unlock()
+	^
+x-badLock/positive_tests.go:21:2: badLock: defer is missing, mutex is unlocked immediately (gocritic)
+	mu.RUnlock()
+	^
+x-badLock/positive_tests.go:28:2: badLock: defer is missing, mutex is unlocked immediately (gocritic)
+	x.mu.Unlock()
+	^
+x-badLock/positive_tests.go:35:8: badLock: suspicious unlock, maybe Unlock was intended? (gocritic)
+	defer mu.RUnlock()
+	      ^
+x-badLock/positive_tests.go:42:8: badLock: suspicious unlock, maybe RUnlock was intended? (gocritic)
+	defer mu.Unlock()
+	      ^
+x-badLock/positive_tests.go:49:8: badLock: suspicious unlock, maybe Unlock was intended? (gocritic)
+	defer x.mu.RUnlock()
+	      ^
+x-badLock/positive_tests.go:56:8: badLock: suspicious unlock, maybe RUnlock was intended? (gocritic)
+	defer x.mu.Unlock()
+	      ^
+x-badLock/positive_tests.go:63:8: badLock: maybe defer x.mu.Unlock() was intended? (gocritic)
+	defer x.mu.Lock()
+	      ^
+x-badLock/positive_tests.go:70:8: badLock: maybe defer x.mu.RUnlock() was intended? (gocritic)
+	defer x.mu.RLock()
+	      ^
+9 issues:
+* gocritic: 9

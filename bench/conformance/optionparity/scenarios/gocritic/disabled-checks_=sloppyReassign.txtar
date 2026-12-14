@@ -715,3 +715,6 @@ x-sloppyReassign/positive_tests.go:20:5: sloppyReassign: re-assignment to `err2`
 	   ^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 0
+0 issues.

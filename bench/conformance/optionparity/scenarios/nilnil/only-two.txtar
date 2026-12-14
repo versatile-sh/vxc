@@ -55,3 +55,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+up-nilnil_multiple_nils/nilnil_multiple_nils.go:12:52: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+func withError3rd() (*User, bool, error)         { return nil, false, nil }    // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+                                                   ^
+up-nilnil_multiple_nils/nilnil_multiple_nils.go:13:52: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+func withError4th() (*User, *User, *User, error) { return nil, nil, nil, nil } // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+                                                   ^
+2 issues:
+* nilnil: 2

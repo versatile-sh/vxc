@@ -668,3 +668,8 @@ var r = strings.Count("a", "b") == 0
         ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.
+-- @defaults/stderr --
+level=warning msg="[linters_context] ruleguard: settings were provided for disabled check \"gocritic\""

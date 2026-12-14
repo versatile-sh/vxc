@@ -672,3 +672,10 @@ exit: 0
 0 issues.
 -- @base/stderr --
 level=warning msg="[linters_context] ruleguard: settings were provided for disabled check \"gocritic\""
+-- @defaults --
+exit: 1
+x-c_ruleguard/c.go:5:9: ruleguard: use Contains (gocritic)
+var r = strings.Count("a", "b") == 0
+        ^
+1 issues:
+* gocritic: 1

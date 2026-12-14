@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_stringXbytes/c.go:4:2: stringXbytes: can simplify `[]byte(s)` to `s` (gocritic)
+	copy(b, []byte(s))
+	^
+1 issues:
+* gocritic: 1

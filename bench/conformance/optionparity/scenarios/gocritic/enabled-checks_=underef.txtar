@@ -820,3 +820,37 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-underef/positive_tests.go:21:6: underef: could simplify (*globalStruct).field to globalStruct.field (gocritic)
+	_ = (*globalStruct).field
+	    ^
+x-underef/positive_tests.go:24:6: underef: could simplify (*globalArray)[0] to globalArray[0] (gocritic)
+	_ = (*globalArray)[0]
+	    ^
+x-underef/positive_tests.go:30:2: underef: could simplify (*k).field to k.field (gocritic)
+	(*k).field = 5
+	^
+x-underef/positive_tests.go:33:2: underef: could simplify (*k).nestedStruct to k.nestedStruct (gocritic)
+	(*k).nestedStruct.nestedField = 6
+	^
+x-underef/positive_tests.go:40:2: underef: could simplify (*k)[2] to k[2] (gocritic)
+	(*k)[2] = 3
+	^
+x-underef/positive_tests.go:47:6: underef: could simplify (*p).field to p.field (gocritic)
+	_ = (*p).field
+	    ^
+x-underef/positive_tests.go:52:6: underef: could simplify (**ptr2).field to (*ptr2).field (gocritic)
+	_ = (**ptr2).field
+	    ^
+x-underef/positive_tests.go:57:6: underef: could simplify (***ptr3).field to (**ptr3).field (gocritic)
+	_ = (***ptr3).field
+	    ^
+x-underef/positive_tests.go:62:6: underef: could simplify (**xs)[0] to (*xs)[0] (gocritic)
+	_ = (**xs)[0]
+	    ^
+x-underef/positive_tests.go:67:6: underef: could simplify (***xsPtr)[1] to (**xsPtr)[1] (gocritic)
+	_ = (***xsPtr)[1]
+	    ^
+10 issues:
+* gocritic: 10

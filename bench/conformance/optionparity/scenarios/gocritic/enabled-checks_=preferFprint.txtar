@@ -669,3 +669,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_preferFprint/c.go:9:2: preferFprint: fmt.Fprintf(w, "%d", 1) should be preferred to the w.Write([]byte(fmt.Sprintf("%d", 1))) (gocritic)
+	w.Write([]byte(fmt.Sprintf("%d", 1)))
+	^
+1 issues:
+* gocritic: 1

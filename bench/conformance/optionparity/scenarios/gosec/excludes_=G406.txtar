@@ -88,3 +88,10 @@ x-g406/a.go:6:6: G406: Use of deprecated weak cryptographic primitive (gosec)
 	    ^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+x-g406/a.go:3:8: G506: Blocklisted import golang.org/x/crypto/md4: deprecated and weak cryptographic primitive (gosec)
+import "golang.org/x/crypto/md4"
+       ^
+1 issues:
+* gosec: 1

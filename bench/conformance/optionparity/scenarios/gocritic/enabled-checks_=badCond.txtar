@@ -804,3 +804,40 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-badCond/positive_tests.go:5:2: badCond: `i > start` in loop; probably meant `i < start`? (gocritic)
+	for i := 0; i > start; i++ {
+	^
+x-badCond/positive_tests.go:10:2: badCond: `start < i` in loop; probably meant `start > i`? (gocritic)
+	for i := 0; start < i; i++ {
+	^
+x-badCond/positive_tests.go:17:5: badCond: `x < -10 && x > 10` condition is always false (gocritic)
+	if x < -10 && x > 10 {
+	   ^
+x-badCond/positive_tests.go:21:6: badCond: `(x < -10) && x > 10` condition is always false (gocritic)
+	_ = (x < -10) && x > 10
+	    ^
+x-badCond/positive_tests.go:23:6: badCond: `x < -10 && (x > 10)` condition is always false (gocritic)
+	_ = x < -10 && (x > 10)
+	    ^
+x-badCond/positive_tests.go:25:6: badCond: `(x < -10) && (x > 10)` condition is always false (gocritic)
+	_ = (x < -10) && (x > 10)
+	    ^
+x-badCond/positive_tests.go:30:6: badCond: `x == 10 && x == 20` condition is suspicious (gocritic)
+	_ = x == 10 && x == 20
+	    ^
+x-badCond/positive_tests.go:32:6: badCond: `(x == 10) && x == 20` condition is suspicious (gocritic)
+	_ = (x == 10) && x == 20
+	    ^
+x-badCond/positive_tests.go:34:6: badCond: `x == 10 && (x == 20)` condition is suspicious (gocritic)
+	_ = x == 10 && (x == 20)
+	    ^
+x-badCond/positive_tests.go:36:6: badCond: `(x == 10) && (x == 20)` condition is suspicious (gocritic)
+	_ = (x == 10) && (x == 20)
+	    ^
+x-badCond/positive_tests.go:42:6: badCond: `x == 10 && x == y` condition is suspicious (gocritic)
+	_ = x == 10 && x == y
+	    ^
+11 issues:
+* gocritic: 11

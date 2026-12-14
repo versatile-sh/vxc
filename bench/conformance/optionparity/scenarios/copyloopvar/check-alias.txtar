@@ -96,3 +96,19 @@ up-copyloopvar/copyloopvar.go:32:3: The copy of the 'for' variable "i" can be de
 		^
 3 issues:
 * copyloopvar: 3
+-- @defaults --
+exit: 1
+up-copyloopvar/copyloopvar.go:12:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		^
+up-copyloopvar/copyloopvar.go:16:3: The copy of the 'for' variable "v" can be deleted (Go 1.22+) (copyloopvar)
+		v := v // want `The copy of the 'for' variable "v" can be deleted \(Go 1\.22\+\)`
+		^
+up-copyloopvar/copyloopvar.go:20:3: The copy of the 'for' variable "v" can be deleted (Go 1.22+) (copyloopvar)
+		_v := v
+		^
+up-copyloopvar/copyloopvar.go:32:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		^
+4 issues:
+* copyloopvar: 4

@@ -125,3 +125,24 @@ repo-exhaustruct-empty-global-go1.22-empty_global/empty_global.go:46:6: empty_gl
 * exhaustruct: 7
 -- @base/stderr --
 level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."
+-- @defaults --
+exit: 1
+repo-exhaustruct-empty-global-go1.22-empty_global/empty_global.go:15:6: empty_global.TestStruct is missing fields A, B (exhaustruct)
+	_ = TestStruct{}
+	    ^
+repo-exhaustruct-empty-global-go1.22-empty_global/empty_global.go:20:6: empty_global.NestedStruct is missing fields Inner, Value (exhaustruct)
+	_ = NestedStruct{}
+	    ^
+repo-exhaustruct-empty-global-go1.22-empty_global/empty_global.go:25:19: empty_global.TestStruct is missing fields A, B (exhaustruct)
+	_ = []TestStruct{{}}
+	                 ^
+repo-exhaustruct-empty-global-go1.22-empty_global/empty_global.go:36:9: empty_global.TestStruct is missing fields A, B (exhaustruct)
+	test = TestStruct{}
+	       ^
+repo-exhaustruct-empty-global-go1.22-empty_global/empty_global.go:46:6: empty_global.TestStruct is missing field B (exhaustruct)
+	_ = TestStruct{A: "x"} //@ diag("empty_global.TestStruct is missing field B")
+	    ^
+5 issues:
+* exhaustruct: 5
+-- @defaults/stderr --
+level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."

@@ -670,3 +670,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleRangeExprCopy/a.go:5:2: rangeExprCopy: copy of xs (16 bytes) can be avoided with &xs (gocritic)
+	for _, x := range xs {
+	^
+1 issues:
+* gocritic: 1

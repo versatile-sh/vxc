@@ -51,3 +51,10 @@ var missing = run == nil
               ^
 1 issues:
 * govet: 1
+-- @defaults --
+exit: 1
+x-nilfunc/nilfunc.go:5:15: nilfunc: comparison of function run == nil is always false (govet)
+var missing = run == nil
+              ^
+1 issues:
+* govet: 1

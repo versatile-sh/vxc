@@ -85,3 +85,6 @@ repo-g705-s000/sample_0_0.go:10:13: G705: XSS via taint analysis (gosec)
 	           ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

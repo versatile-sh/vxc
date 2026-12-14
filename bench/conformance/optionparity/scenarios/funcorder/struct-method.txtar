@@ -85,3 +85,10 @@ func NewMyStruct2() *MyStruct2 { // want `constructor "NewMyStruct2" for struct 
 ^
 2 issues:
 * funcorder: 2
+-- @defaults --
+exit: 1
+up-funcorder_struct_method/funcorder_struct_method.go:35:1: constructor "NewMyStruct2" for struct "MyStruct2" should be placed before struct method "GetName" (funcorder)
+func NewMyStruct2() *MyStruct2 { // want `constructor "NewMyStruct2" for struct "MyStruct2" should be placed before struct method "GetName"`
+^
+1 issues:
+* funcorder: 1

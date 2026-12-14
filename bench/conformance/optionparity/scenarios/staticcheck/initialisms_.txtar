@@ -58,3 +58,6 @@ func userId(s string) {
      ^
 1 issues:
 * staticcheck: 1
+-- @defaults --
+exit: 0
+0 issues.

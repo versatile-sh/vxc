@@ -42,3 +42,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-package_naming_top_level_pkg_skip/package_naming_top_level_pkg_skip.go:1:1: package-comments: should have a package comment (revive)
+package pkg
+^
+1 issues:
+* revive: 1

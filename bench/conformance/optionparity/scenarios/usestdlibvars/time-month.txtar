@@ -109,3 +109,16 @@ up-usestdlibvars_non_default/usestdlibvars_non_default.go:16:16: "200" can be re
 	              ^
 1 issues:
 * usestdlibvars: 1
+-- @defaults --
+exit: 1
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:16:16: "200" can be replaced by http.StatusOK (usestdlibvars)
+	w.WriteHeader(200)
+	              ^
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:45:6: "April" can be replaced by time.April.String() (usestdlibvars)
+	_ = "April"  // want `"April" can be replaced by time\.April\.String\(\)`
+	    ^
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:46:6: "August" can be replaced by time.August.String() (usestdlibvars)
+	_ = "August" // want `"August" can be replaced by time\.August\.String\(\)`
+	    ^
+3 issues:
+* usestdlibvars: 3

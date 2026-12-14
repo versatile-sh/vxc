@@ -391,3 +391,31 @@ import _ "github.com/not/listed"
        ^
 9 issues:
 * gomodguard_v2: 9
+-- @defaults --
+exit: 1
+x-allowed/p.go:4:8: import of package `github.com/ok/exact2` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/ok/exact2"
+       ^
+x-allowed/p.go:5:8: import of package `github.com/ok/versioned` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/ok/versioned"
+       ^
+x-allowed/p.go:6:8: import of package `github.com/ok/versioned/v2` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/ok/versioned/v2"
+       ^
+x-allowed/p.go:7:8: import of package `github.com/ok/strict` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/ok/strict"
+       ^
+x-allowed/p.go:8:8: import of package `github.com/ok/pfx/deep` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/ok/pfx/deep"
+       ^
+x-allowed/p.go:9:8: import of package `github.com/rx/old` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/rx/old"
+       ^
+x-allowed/p.go:10:8: import of package `github.com/rx/new` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/rx/new"
+       ^
+x-allowed/p.go:11:8: import of package `github.com/not/listed` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/not/listed"
+       ^
+8 issues:
+* gomodguard_v2: 8

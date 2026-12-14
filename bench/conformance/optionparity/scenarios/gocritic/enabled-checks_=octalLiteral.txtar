@@ -662,3 +662,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleOctalLiteral/a.go:3:9: octalLiteral: use new octal literal style, 0o12 (gocritic)
+var x = 012
+        ^
+1 issues:
+* gocritic: 1

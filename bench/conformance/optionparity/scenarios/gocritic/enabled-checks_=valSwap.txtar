@@ -726,3 +726,19 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-valSwap/positive_tests.go:10:2: valSwap: can re-write as `p.first, p.second = p.second, p.first` (gocritic)
+	tmp := p.first
+	^
+x-valSwap/positive_tests.go:17:2: valSwap: can re-write as `x, y = y, x` (gocritic)
+	tmp := x
+	^
+x-valSwap/positive_tests.go:24:2: valSwap: can re-write as `*x, *y = *y, *x` (gocritic)
+	tmp := *x
+	^
+x-valSwap/positive_tests.go:31:2: valSwap: can re-write as `*y, *x = *x, *y` (gocritic)
+	tmp := *y
+	^
+4 issues:
+* gocritic: 4

@@ -72,3 +72,13 @@ x-web/web.go:13:8: httpresponse: using resp before checking for errors (govet)
 	      ^
 3 issues:
 * govet: 3
+-- @defaults --
+exit: 1
+x-web/web.go:10:30: hostport: address format "%s:%d" does not work with IPv6 (govet)
+	net.Dial("tcp", fmt.Sprintf("%s:%d", h, 1))
+	                            ^
+x-web/web.go:13:8: httpresponse: using resp before checking for errors (govet)
+	defer resp.Body.Close()
+	      ^
+2 issues:
+* govet: 2

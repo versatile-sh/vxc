@@ -660,3 +660,6 @@ x-c_newDeref/c.go:4:6: newDeref: replace `*new(int)` with `0` (gocritic)
 	    ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

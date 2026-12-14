@@ -40,3 +40,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-require_pkg_doc_missing_godoc_single_file/single_file.go:3:9: package should have a godoc ("missing_godoc") (godoclint)
+package missing_godoc // want `package should have a godoc \("missing_godoc"\)`
+        ^
+1 issues:
+* godoclint: 1

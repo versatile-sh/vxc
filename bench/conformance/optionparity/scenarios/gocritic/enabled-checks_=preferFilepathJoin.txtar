@@ -696,3 +696,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-preferFilepathJoin/positive_tests.go:9:6: preferFilepathJoin: filepath.Join(a, b) should be preferred to the a + string(os.PathSeparator) + b (gocritic)
+	_ = a + string(os.PathSeparator) + b
+	    ^
+x-preferFilepathJoin/positive_tests.go:12:6: preferFilepathJoin: filepath.Join(a, b) should be preferred to the a + string(os.PathSeparator) + b (gocritic)
+	_ = a + string(os.PathSeparator) + b + c
+	    ^
+x-preferFilepathJoin/positive_tests.go:15:6: preferFilepathJoin: filepath.Join(c + a, b) should be preferred to the c + a + string(os.PathSeparator) + b (gocritic)
+	_ = c + a + string(os.PathSeparator) + b + c
+	    ^
+3 issues:
+* gocritic: 3

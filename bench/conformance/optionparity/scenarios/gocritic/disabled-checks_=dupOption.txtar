@@ -836,3 +836,13 @@ x-dupOption/positive_tests.go:123:3: dupOption: function argument `defaultOpt` i
 		^
 8 issues:
 * gocritic: 8
+-- @defaults --
+exit: 1
+x-dupOption/negative_tests.go:16:1: unnamedResult: consider giving a name to these results (gocritic)
+func g() (int, string, float64) {
+^
+x-dupOption/negative_tests.go:20:1: unnamedResult: consider giving a name to these results (gocritic)
+func h() (int, string) {
+^
+2 issues:
+* gocritic: 2

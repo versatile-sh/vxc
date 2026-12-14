@@ -70,3 +70,10 @@ repo-fatcontext-nofunclit-go1.22-no_function_literals/example.go:22:3: nested co
 		^
 2 issues:
 * fatcontext: 2
+-- @defaults --
+exit: 1
+repo-fatcontext-nofunclit-go1.22-no_function_literals/example.go:12:3: nested context in loop (fatcontext)
+		ctx = context.WithValue(ctx, "key", i) //@ diag("nested context in loop")
+		^
+1 issues:
+* fatcontext: 1

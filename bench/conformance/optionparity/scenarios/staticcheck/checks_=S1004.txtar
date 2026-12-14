@@ -72,3 +72,10 @@ x-search/search.go:16:6: S1030: should use b.Bytes() instead of []byte(b.String(
 	    ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-search/search.go:11:6: S1004: should use bytes.Equal(nil, nil) instead (staticcheck)
+	_ = bytes.Compare(nil, nil) == 0
+	    ^
+1 issues:
+* staticcheck: 1

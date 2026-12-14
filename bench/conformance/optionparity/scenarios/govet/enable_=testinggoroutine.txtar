@@ -55,3 +55,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-testing/main_test.go:6:14: testinggoroutine: call to (*testing.T).Fatal from a non-test goroutine (govet)
+	go func() { t.Fatal("oops") }()
+	            ^
+1 issues:
+* govet: 1

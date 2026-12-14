@@ -731,3 +731,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+up-gocritic/gocritic.go:61:2: preferStringWriter: w.WriteString("test") should be preferred to the w.Write([]byte("test")) (gocritic)
+	w.Write([]byte("test")) // want "ruleguard: w\\.WriteString\\(\"test\"\\) should be preferred.*"
+	^
+1 issues:
+* gocritic: 1

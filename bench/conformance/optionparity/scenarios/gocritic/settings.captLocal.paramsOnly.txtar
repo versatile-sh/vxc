@@ -668,3 +668,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleCaptLocalVar/a.go:4:2: captLocal: `Bar' should not be capitalized (gocritic)
+	Bar := 1
+	^
+1 issues:
+* gocritic: 1

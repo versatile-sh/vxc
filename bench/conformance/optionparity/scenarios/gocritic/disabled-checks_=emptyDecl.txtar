@@ -722,3 +722,6 @@ type ()
 ^
 6 issues:
 * gocritic: 6
+-- @defaults --
+exit: 0
+0 issues.

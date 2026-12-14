@@ -695,3 +695,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-todoCommentWithoutDetail/positive_tests.go:6:2: todoCommentWithoutDetail: may want to add detail/assignee to this TODO/FIXME/BUG comment (gocritic)
+	// TODO
+	^
+x-todoCommentWithoutDetail/positive_tests.go:9:2: todoCommentWithoutDetail: may want to add detail/assignee to this TODO/FIXME/BUG comment (gocritic)
+	// FIX
+	^
+x-todoCommentWithoutDetail/positive_tests.go:12:2: todoCommentWithoutDetail: may want to add detail/assignee to this TODO/FIXME/BUG comment (gocritic)
+	// FIXME
+	^
+3 issues:
+* gocritic: 3

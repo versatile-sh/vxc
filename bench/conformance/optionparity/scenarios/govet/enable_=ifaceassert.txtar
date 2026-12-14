@@ -63,3 +63,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-methods/methods.go:16:9: ifaceassert: impossible type assertion: no type can implement both example.com/m/x-methods.left and example.com/m/x-methods.right (conflicting types for Get method) (govet)
+	_ = v.(right)
+	       ^
+1 issues:
+* govet: 1

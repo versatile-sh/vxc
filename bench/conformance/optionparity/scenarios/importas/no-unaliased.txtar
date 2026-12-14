@@ -66,3 +66,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-ias/two/two.go:4:2: import "fmt" imported without alias but must be with alias "fff" according to config (importas)
+	"fmt"
+	^
+1 issues:
+* importas: 1

@@ -698,3 +698,6 @@ type Cacher struct {
 ^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 0
+0 issues.

@@ -109,3 +109,16 @@ up-usestdlibvars_non_default/usestdlibvars_non_default.go:16:16: "200" can be re
 	              ^
 1 issues:
 * usestdlibvars: 1
+-- @defaults --
+exit: 1
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:16:16: "200" can be replaced by http.StatusOK (usestdlibvars)
+	w.WriteHeader(200)
+	              ^
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:20:6: "Bool" can be replaced by constant.Bool.String() (usestdlibvars)
+	_ = "Bool"    // want `"Bool" can be replaced by constant\.Bool\.String\(\)`
+	    ^
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:21:6: "Complex" can be replaced by constant.Complex.String() (usestdlibvars)
+	_ = "Complex" // want `"Complex" can be replaced by constant\.Complex\.String\(\)`
+	    ^
+3 issues:
+* usestdlibvars: 3

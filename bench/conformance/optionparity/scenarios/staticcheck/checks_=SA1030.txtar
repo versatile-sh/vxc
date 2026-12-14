@@ -79,3 +79,10 @@ x-text/text.go:18:2: SA6006: use io.Writer.Write instead of converting from []by
 	^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-text/text.go:13:25: SA1030: 'bitSize' argument is invalid, must be either 32 or 64 (staticcheck)
+	strconv.ParseFloat("", 16)
+	                       ^
+1 issues:
+* staticcheck: 1

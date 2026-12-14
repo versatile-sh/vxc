@@ -683,3 +683,6 @@ x-stringConcatSimplify/positive_tests.go:13:6: stringConcatSimplify: suggestion:
 	    ^
 3 issues:
 * gocritic: 3
+-- @defaults --
+exit: 0
+0 issues.

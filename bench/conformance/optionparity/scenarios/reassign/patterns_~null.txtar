@@ -51,3 +51,6 @@ up-reassign/reassign.go:12:2: reassigning variable EOF in other package io (reas
 	^
 1 issues:
 * reassign: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -62,3 +62,10 @@ up-forbidigo_example/forbidigo_example.go:12:2: use of `fmt.Printf` forbidden by
 	^
 1 issues:
 * forbidigo: 1
+-- @defaults --
+exit: 1
+up-forbidigo_example/forbidigo_example.go:12:2: use of `fmt.Printf` forbidden because "no printing" (forbidigo)
+	fmt.Printf("too noisy!!!")  // want "use of `fmt\\.Printf` forbidden by pattern `fmt\\\\.Print\\.\\*`"
+	^
+1 issues:
+* forbidigo: 1

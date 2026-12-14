@@ -795,3 +795,6 @@ x-argOrder/positive_tests.go:52:6: argOrder: "optional foo bar" and s arguments 
 	    ^
 13 issues:
 * gocritic: 13
+-- @defaults --
+exit: 0
+0 issues.

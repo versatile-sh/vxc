@@ -43,3 +43,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-builtin/builtin.go:5:15: pass []any as any to func logger.Debug func(args ...interface{}) (asasalint)
+	logger.Debug(values)
+	             ^
+1 issues:
+* asasalint: 1

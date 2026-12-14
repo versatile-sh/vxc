@@ -84,3 +84,10 @@ x-types/types.go:20:6: S1040: type assertion to the same type: e already has typ
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-types/types.go:8:21: S1019: should use make(chan int) instead (staticcheck)
+	_ = make(chan int, 0)
+	                   ^
+1 issues:
+* staticcheck: 1

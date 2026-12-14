@@ -84,3 +84,10 @@ x-values/values.go:23:2: QF1012: Use fmt.Fprint(...) instead of Write([]byte(fmt
 	^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-values/values.go:21:12: QF1010: could convert argument to string (staticcheck)
+	fmt.Print(b)
+	          ^
+1 issues:
+* staticcheck: 1

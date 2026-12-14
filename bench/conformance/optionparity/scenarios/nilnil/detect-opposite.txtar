@@ -145,3 +145,19 @@ up-nilnil_detect_opposite/nilnil_detect_opposite.go:78:2: return both a `nil` er
 	^
 1 issues:
 * nilnil: 1
+-- @defaults --
+exit: 1
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:18:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return new(int), errors.New("validation failed") // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:25:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return new(User), fmt.Errorf("invalid %v", 42) // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:33:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return unsafe.Pointer(&i), io.EOF // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:78:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+4 issues:
+* nilnil: 4

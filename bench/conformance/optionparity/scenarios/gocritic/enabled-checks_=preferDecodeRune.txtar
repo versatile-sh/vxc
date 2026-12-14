@@ -714,3 +714,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-preferDecodeRune/positive_tests.go:11:6: preferDecodeRune: consider replacing []rune("abc")[0] with utf8.DecodeRuneInString("abc") (gocritic)
+	_ = []rune("abc")[0]
+	    ^
+x-preferDecodeRune/positive_tests.go:16:6: preferDecodeRune: consider replacing []rune(makeString())[0] with utf8.DecodeRuneInString(makeString()) (gocritic)
+	_ = []rune(makeString())[0]
+	    ^
+2 issues:
+* gocritic: 2

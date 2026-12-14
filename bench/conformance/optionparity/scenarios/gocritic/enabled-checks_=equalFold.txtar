@@ -862,3 +862,52 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-equalFold/positive_tests.go:14:6: equalFold: consider replacing with strings.EqualFold(x, y) (gocritic)
+	_ = strings.ToLower(x) == y
+	    ^
+x-equalFold/positive_tests.go:20:6: equalFold: consider replacing with strings.EqualFold(x, y) (gocritic)
+	_ = x == strings.ToLower(y)
+	    ^
+x-equalFold/positive_tests.go:23:6: equalFold: consider replacing with !strings.EqualFold(x, "y") (gocritic)
+	_ = strings.ToLower(x) != "y"
+	    ^
+x-equalFold/positive_tests.go:29:6: equalFold: consider replacing with strings.EqualFold(x, "y") (gocritic)
+	_ = x == strings.ToLower("y")
+	    ^
+x-equalFold/positive_tests.go:34:6: equalFold: consider replacing with strings.EqualFold(x, y) (gocritic)
+	_ = strings.ToUpper(x) == y
+	    ^
+x-equalFold/positive_tests.go:37:6: equalFold: consider replacing with !strings.EqualFold(x, y) (gocritic)
+	_ = strings.ToUpper(x) != strings.ToUpper(y)
+	    ^
+x-equalFold/positive_tests.go:40:6: equalFold: consider replacing with !strings.EqualFold(x, y) (gocritic)
+	_ = x != strings.ToUpper(y)
+	    ^
+x-equalFold/positive_tests.go:43:6: equalFold: consider replacing with strings.EqualFold(x, "y") (gocritic)
+	_ = strings.ToUpper(x) == "y"
+	    ^
+x-equalFold/positive_tests.go:46:6: equalFold: consider replacing with strings.EqualFold(x, "y") (gocritic)
+	_ = strings.ToUpper(x) == strings.ToUpper("y")
+	    ^
+x-equalFold/positive_tests.go:63:7: equalFold: consider replacing with bytes.EqualFold(x, []byte("y")) (gocritic)
+	_ = !bytes.Equal(bytes.ToLower(x), []byte("y"))
+	     ^
+x-equalFold/positive_tests.go:74:6: equalFold: consider replacing with bytes.EqualFold(x, y) (gocritic)
+	_ = bytes.Equal(bytes.ToUpper(x), y)
+	    ^
+x-equalFold/positive_tests.go:77:7: equalFold: consider replacing with bytes.EqualFold(x, y) (gocritic)
+	_ = !bytes.Equal(bytes.ToUpper(x), bytes.ToUpper(y))
+	     ^
+x-equalFold/positive_tests.go:80:6: equalFold: consider replacing with bytes.EqualFold(x, y) (gocritic)
+	_ = bytes.Equal(x, bytes.ToUpper(y))
+	    ^
+x-equalFold/positive_tests.go:86:6: equalFold: consider replacing with bytes.EqualFold(x, []byte("y")) (gocritic)
+	_ = bytes.Equal(bytes.ToUpper(x), bytes.ToUpper([]byte("y")))
+	    ^
+x-equalFold/positive_tests.go:89:6: equalFold: consider replacing with bytes.EqualFold(x, []byte("y")) (gocritic)
+	_ = bytes.Equal(x, bytes.ToUpper([]byte("y")))
+	    ^
+15 issues:
+* gocritic: 15

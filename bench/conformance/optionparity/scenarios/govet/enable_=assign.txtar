@@ -58,3 +58,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-simple/simple.go:10:2: assign: self-assignment of n (govet)
+	n = n
+	^
+1 issues:
+* govet: 1

@@ -66,3 +66,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:15:1: TestError returns interface (error) (ireturn)
+func TestError() error {
+^
+1 issues:
+* ireturn: 1

@@ -716,3 +716,6 @@ func Barr() {}
 ^
 7 issues:
 * gocritic: 7
+-- @defaults --
+exit: 0
+0 issues.

@@ -103,3 +103,6 @@ repo-g408-s000/sample_0_0.go:24:9: G408: Stateful misuse of ssh.PublicKeyCallbac
 	       ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

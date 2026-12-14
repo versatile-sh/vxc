@@ -65,3 +65,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-nested/nested.go:5:13: fieldalignment: padded has size 24 but the optimal size is 16 leading to a waste of 8 bytes (33%) (govet)
+type padded struct {
+            ^
+1 issues:
+* govet: 1

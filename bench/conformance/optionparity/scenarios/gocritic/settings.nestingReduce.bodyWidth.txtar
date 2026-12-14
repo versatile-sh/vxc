@@ -671,3 +671,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleNestingReduce/a.go:5:3: nestingReduce: invert if cond, replace body with `continue`, move old body after the statement (gocritic)
+		if x > 0 {
+		^
+1 issues:
+* gocritic: 1

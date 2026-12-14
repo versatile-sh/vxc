@@ -66,3 +66,13 @@ x-tags/tags.go:11:1: directive: //go:debug directive only valid in package main 
 ^
 3 issues:
 * govet: 3
+-- @defaults --
+exit: 1
+x-tags/tags.go:8:2: inline: Call of tags.One should be inlined (govet)
+	One()
+	^
+x-tags/tags.go:11:1: directive: //go:debug directive only valid in package main or test (govet)
+//go:debug panicnil=1
+^
+2 issues:
+* govet: 2

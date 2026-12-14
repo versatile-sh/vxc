@@ -84,3 +84,13 @@ x-assign/assign.go:19:2: SA1023: io.Writer.Write must not modify the provided bu
 	^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-assign/assign.go:5:20: SA4009: argument x is overwritten before first use (staticcheck)
+func (v value) set(x int, gen func() int) {
+                   ^
+x-assign/assign.go:9:2: SA4009(related information): assignment to x (staticcheck)
+	x = gen()
+	^
+2 issues:
+* staticcheck: 2

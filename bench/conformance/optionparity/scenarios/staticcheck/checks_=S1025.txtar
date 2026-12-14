@@ -72,3 +72,10 @@ x-formats/formats.go:14:13: SA5009: Printf format %b has arg #1 of wrong type st
 	           ^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-formats/formats.go:9:6: S1025: the argument is already a string, there's no need to use fmt.Sprintf (staticcheck)
+	_ = fmt.Sprintf("%s", s)
+	    ^
+1 issues:
+* staticcheck: 1

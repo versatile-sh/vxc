@@ -331,3 +331,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-local-replace/p.go:4:8: import of package `github.com/loc/unused/sub` is blocked because the module has a local replace directive. (gomodguard_v2)
+import _ "github.com/loc/unused/sub"
+       ^
+1 issues:
+* gomodguard_v2: 1

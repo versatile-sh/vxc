@@ -59,3 +59,10 @@ x-short/short.go:9:1: godoc should start with symbol name ("Bar") (godoclint)
 ^
 2 issues:
 * godoclint: 2
+-- @defaults --
+exit: 1
+x-short/short.go:9:1: godoc should start with symbol name ("Bar") (godoclint)
+// wrong start of the comment.
+^
+1 issues:
+* godoclint: 1

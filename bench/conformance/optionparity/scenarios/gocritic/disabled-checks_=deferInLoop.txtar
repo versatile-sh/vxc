@@ -1649,3 +1649,22 @@ x-deferInLoop/positive_tests.go:363:7: deferInLoop: Possible resource leak, 'def
 						^
 83 issues:
 * gocritic: 83
+-- @defaults --
+exit: 1
+x-deferInLoop/negative_tests.go:13:2: unnecessaryDefer: defer println(222) is placed just before return (gocritic)
+	defer println(222)
+	^
+x-deferInLoop/negative_tests.go:23:2: unnecessaryDefer: defer println(222) is placed just before return (gocritic)
+	defer println(222)
+	^
+x-deferInLoop/negative_tests.go:78:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+x-deferInLoop/negative_tests.go:86:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+x-deferInLoop/negative_tests.go:94:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+5 issues:
+* gocritic: 5

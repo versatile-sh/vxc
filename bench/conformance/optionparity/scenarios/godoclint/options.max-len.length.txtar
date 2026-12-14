@@ -120,3 +120,22 @@ package strict
         ^
 1 issues:
 * godoclint: 1
+-- @defaults --
+exit: 1
+repo-go1.22-start_with_name_exclude_unexported/good.go:1:9: package should have a godoc ("strict") (godoclint)
+package strict
+        ^
+repo-go1.22-start_with_name_exclude_unexported/good.go:17:1: godoc line is too long (57 > 40) (godoclint)
+// Bad godoc, but should be ignored due to blank identifier.
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:20:1: godoc line is too long (75 > 40) (godoclint)
+// Bad godoc but should be ignored since the receiver base type is unexported.
+^
+repo-go1.22-start_with_name_exclude_unexported/good_pkg_test.go:17:1: godoc line is too long (57 > 40) (godoclint)
+// Bad godoc, but should be ignored due to blank identifier.
+^
+repo-go1.22-start_with_name_exclude_unexported/good_test.go:17:1: godoc line is too long (57 > 40) (godoclint)
+// Bad godoc, but should be ignored due to blank identifier.
+^
+5 issues:
+* godoclint: 5

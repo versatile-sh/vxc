@@ -70,3 +70,10 @@ x-network/network.go:15:2: SA1021: use net.IP.Equal to compare net.IPs, not byte
 	^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-network/network.go:15:2: SA1021: use net.IP.Equal to compare net.IPs, not bytes.Equal (staticcheck)
+	bytes.Equal(a, b)
+	^
+1 issues:
+* staticcheck: 1

@@ -79,3 +79,10 @@ x-slices/slices.go:21:12: S1010: should omit second index in slice, s[a:len(s)] 
 	          ^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-slices/slices.go:20:2: S1032: should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...)) (staticcheck)
+	sort.Sort(sort.IntSlice(b))
+	^
+1 issues:
+* staticcheck: 1

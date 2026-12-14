@@ -692,3 +692,6 @@ x-badSyncOnceFunc/positive_tests.go:14:2: badSyncOnceFunc: possible sync.OnceFun
 	^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 0
+0 issues.

@@ -85,3 +85,16 @@ x-assertions/assertions.go:20:9: SA9008: x refers to the result of a failed type
 		      ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-assertions/assertions.go:16:5: SA9008(related information): this is the variable being read (staticcheck)
+	if x, ok :=
+	   ^
+x-assertions/assertions.go:17:3: SA9008(related information): this is the variable being shadowed (staticcheck)
+		x.(int); ok {
+		^
+x-assertions/assertions.go:20:9: SA9008: x refers to the result of a failed type assertion and is a zero value, not the value that was being type-asserted (staticcheck)
+		print(x)
+		      ^
+3 issues:
+* staticcheck: 3

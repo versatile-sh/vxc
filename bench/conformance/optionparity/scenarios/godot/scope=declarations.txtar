@@ -65,3 +65,13 @@ up-godot/godot.go:15:1: Comment should end in a period (godot)
 ^
 2 issues:
 * godot: 2
+-- @defaults --
+exit: 1
+up-godot/godot.go:6:1: Comment should end in a period (godot)
+// Godot checks top-level comments
+^
+up-godot/godot.go:15:1: Comment should end in a period (godot)
+// Nulla at erat tellus. Maecenas id dapibus velit, ut porttitor ipsum
+^
+2 issues:
+* godot: 2

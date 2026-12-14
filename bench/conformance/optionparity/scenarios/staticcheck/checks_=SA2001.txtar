@@ -66,3 +66,10 @@ x-sync/sync.go:14:8: SA6002: argument should be pointer-like to avoid allocation
 	      ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-sync/sync.go:11:2: SA2001: empty critical section (staticcheck)
+	x.Unlock()
+	^
+1 issues:
+* staticcheck: 1

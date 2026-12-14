@@ -68,3 +68,20 @@ package api
 //	@Success	200	{object}	string
 //	@Router		/items/{id} [get]
 func Get() {}
+-- @defaults --
+exit: 1
+x-api/api.go:3:1: File is not properly formatted (swaggo)
+// Get godoc
+^
+1 issues:
+* swaggo: 1
+-- @defaults/fmt/x-api/api.go --
+package api
+
+// Get godoc
+//
+//	@Summary	Get one
+//	@Param		id	path		int	true	"Item ID"
+//	@Success	200	{object}	string
+//	@Router		/items/{id} [get]
+func Get() {}

@@ -59,3 +59,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-web/web.go:13:8: httpresponse: using resp before checking for errors (govet)
+	defer resp.Body.Close()
+	      ^
+1 issues:
+* govet: 1

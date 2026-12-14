@@ -50,3 +50,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-flags/flags.go:6:8: printf: example.com/m/x-flags.logf format %s has arg 1 of wrong type int (govet)
+	logf("%s", 1)
+	      ^
+1 issues:
+* govet: 1

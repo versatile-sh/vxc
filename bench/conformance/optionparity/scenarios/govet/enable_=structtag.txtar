@@ -65,3 +65,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-nested/nested.go:11:2: structtag: struct field tag `json:abc` not compatible with reflect.StructTag.Get: bad syntax for struct tag value (govet)
+	Field int `json:abc`
+	^
+1 issues:
+* govet: 1

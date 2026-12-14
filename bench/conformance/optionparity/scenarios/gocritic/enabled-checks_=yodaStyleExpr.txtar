@@ -780,3 +780,34 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-yodaStyleExpr/positive_tests.go:8:5: yodaStyleExpr: consider to change order in expression to m == nil (gocritic)
+	if nil == m {
+	   ^
+x-yodaStyleExpr/positive_tests.go:13:5: yodaStyleExpr: consider to change order in expression to a == 10 (gocritic)
+	if 10 == a {
+	   ^
+x-yodaStyleExpr/positive_tests.go:18:5: yodaStyleExpr: consider to change order in expression to s == "" (gocritic)
+	if "" == s {
+	   ^
+x-yodaStyleExpr/positive_tests.go:22:6: yodaStyleExpr: consider to change order in expression to unsafe.Sizeof(0) == 0 (gocritic)
+	_ = 0 == unsafe.Sizeof(0)
+	    ^
+x-yodaStyleExpr/positive_tests.go:29:7: yodaStyleExpr: consider to change order in expression to ch == nil (gocritic)
+	case nil == ch:
+	     ^
+x-yodaStyleExpr/positive_tests.go:33:9: yodaStyleExpr: consider to change order in expression to ch == nil (gocritic)
+	return nil == ch
+	       ^
+x-yodaStyleExpr/positive_tests.go:43:5: yodaStyleExpr: consider to change order in expression to k.a == 0 (gocritic)
+	if 0 == k.a {
+	   ^
+x-yodaStyleExpr/positive_tests.go:51:4: yodaStyleExpr: consider to change order in expression to a == 10 (gocritic)
+	f(10 == a)
+	  ^
+x-yodaStyleExpr/positive_tests.go:57:9: yodaStyleExpr: consider to change order in expression to f() != nil (gocritic)
+	return nil != f()
+	       ^
+9 issues:
+* gocritic: 9

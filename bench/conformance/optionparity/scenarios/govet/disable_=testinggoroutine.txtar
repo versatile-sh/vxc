@@ -68,3 +68,13 @@ x-testing/main_test.go:11:21: loopclosure: loop variable x captured by func lite
 		                  ^
 3 issues:
 * govet: 3
+-- @defaults --
+exit: 1
+x-testing/main_test.go:5:6: tests: Testbad has malformed name: first letter after 'Test' must not be lowercase (govet)
+func Testbad(t *testing.T) {
+     ^
+x-testing/main_test.go:11:21: loopclosure: loop variable x captured by func literal (govet)
+		go func() { print(x) }()
+		                  ^
+2 issues:
+* govet: 2

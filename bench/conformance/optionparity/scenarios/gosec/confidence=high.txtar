@@ -77,3 +77,6 @@ repo-g602-s053/sample_53_0.go:8:17: G601: Implicit memory aliasing in for loop. 
 		              ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

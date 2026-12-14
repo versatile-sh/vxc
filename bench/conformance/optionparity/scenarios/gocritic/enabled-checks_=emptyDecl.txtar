@@ -726,3 +726,25 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-emptyDecl/positive_tests.go:5:2: emptyDecl: empty var() block (gocritic)
+	var ()
+	^
+x-emptyDecl/positive_tests.go:7:2: emptyDecl: empty const() block (gocritic)
+	const ()
+	^
+x-emptyDecl/positive_tests.go:9:2: emptyDecl: empty type() block (gocritic)
+	type ()
+	^
+x-emptyDecl/positive_tests.go:13:1: emptyDecl: empty var() block (gocritic)
+var (
+^
+x-emptyDecl/positive_tests.go:18:1: emptyDecl: empty const() block (gocritic)
+const (
+^
+x-emptyDecl/positive_tests.go:25:1: emptyDecl: empty type() block (gocritic)
+type ()
+^
+6 issues:
+* gocritic: 6

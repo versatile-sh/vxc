@@ -827,3 +827,25 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-dupOption/positive_tests.go:92:3: dupOption: function argument `withWidth(w)` is duplicated (gocritic)
+		withWidth(w),
+		^
+x-dupOption/positive_tests.go:98:3: dupOption: function argument `withImage(nil, "")` is duplicated (gocritic)
+		withImage(nil, ""),
+		^
+x-dupOption/positive_tests.go:105:3: dupOption: function argument `withDefaultWidth()` is duplicated (gocritic)
+		withDefaultWidth(),
+		^
+x-dupOption/positive_tests.go:108:3: dupOption: function argument `defaultWidth` is duplicated (gocritic)
+		defaultWidth,
+		^
+x-dupOption/positive_tests.go:115:3: dupOption: function argument `defaultWidth` is duplicated (gocritic)
+		defaultWidth,
+		^
+x-dupOption/positive_tests.go:123:3: dupOption: function argument `defaultOpt` is duplicated (gocritic)
+		defaultOpt,
+		^
+6 issues:
+* gocritic: 6

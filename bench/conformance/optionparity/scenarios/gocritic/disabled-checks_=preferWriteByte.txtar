@@ -662,3 +662,6 @@ x-c_preferWriteByte/c.go:6:2: preferWriteByte: consider writing single byte rune
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

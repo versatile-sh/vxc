@@ -723,3 +723,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-syncMapLoadAndDelete/negative_tests.go:33:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+1 issues:
+* gocritic: 1

@@ -659,3 +659,6 @@ x-c_whyNoLint/c.go:3:1: whyNoLint: include an explanation for nolint directive (
 ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

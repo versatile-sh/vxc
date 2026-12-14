@@ -54,3 +54,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-order/order.go:15:1: unexported function "helper" should be placed after the exported function "Exported" (funcorder)
+func helper() int { return 1 }
+^
+1 issues:
+* funcorder: 1

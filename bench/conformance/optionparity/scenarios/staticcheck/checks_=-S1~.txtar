@@ -59,3 +59,6 @@ x-docs/docs.go:14:2: S1006: should use for {} instead of for true {} (staticchec
 	^
 2 issues:
 * staticcheck: 2
+-- @defaults --
+exit: 0
+0 issues.

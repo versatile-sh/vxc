@@ -86,3 +86,6 @@ repo-g119-s002/sample_2_0.go:8:18: G119: Sensitive headers should not be re-adde
 			              ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

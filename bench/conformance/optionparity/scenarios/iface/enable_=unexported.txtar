@@ -109,3 +109,6 @@ type Healthcheck interface {
      ^
 2 issues:
 * iface: 2
+-- @defaults --
+exit: 0
+0 issues.

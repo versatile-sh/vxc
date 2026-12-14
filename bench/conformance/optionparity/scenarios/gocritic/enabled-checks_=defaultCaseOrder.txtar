@@ -699,3 +699,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-defaultCaseOrder/positive_tests.go:9:2: defaultCaseOrder: consider to make `default` case as first or as last case (gocritic)
+	default:
+	^
+1 issues:
+* gocritic: 1

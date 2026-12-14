@@ -56,3 +56,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-atomic/atomic.go:9:2: atomic: direct assignment to atomic value (govet)
+	*p = atomic.AddInt32(p, 1)
+	^
+1 issues:
+* govet: 1

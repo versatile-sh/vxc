@@ -73,3 +73,19 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-forbid-mutex-go1.24-mutex/mutex.go:6:2: sync.Mutex should not be embedded (embeddedstructfieldcheck)
+	sync.Mutex //@ diag(re`sync.Mutex should not be embedded`)
+	^
+repo-forbid-mutex-go1.24-mutex/mutex.go:14:3: sync.Mutex should not be embedded (embeddedstructfieldcheck)
+	*sync.Mutex //@ diag(re`sync.Mutex should not be embedded`)
+	 ^
+repo-forbid-mutex-go1.24-mutex/mutex.go:18:2: sync.RWMutex should not be embedded (embeddedstructfieldcheck)
+	sync.RWMutex //@ diag(re`sync.RWMutex should not be embedded`)
+	^
+repo-forbid-mutex-go1.24-mutex/mutex.go:26:3: sync.RWMutex should not be embedded (embeddedstructfieldcheck)
+	*sync.RWMutex //@ diag(re`sync.RWMutex should not be embedded`)
+	 ^
+4 issues:
+* embeddedstructfieldcheck: 4

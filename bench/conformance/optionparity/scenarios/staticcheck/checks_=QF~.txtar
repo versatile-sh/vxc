@@ -99,3 +99,22 @@ x-logic/logic.go:25:2: QF1007: could merge conditional assignment into variable 
 	^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-logic/logic.go:4:6: QF1001: could apply De Morgan's law (staticcheck)
+	_ = !(a && b)
+	    ^
+x-logic/logic.go:6:2: QF1002: could use tagged switch on x (staticcheck)
+	switch {
+	^
+x-logic/logic.go:12:2: QF1003: could use tagged switch on x (staticcheck)
+	if x == 1 {
+	^
+x-logic/logic.go:20:3: QF1006: could lift into loop condition (staticcheck)
+		if a {
+		^
+x-logic/logic.go:25:2: QF1007: could merge conditional assignment into variable declaration (staticcheck)
+	y := false
+	^
+5 issues:
+* staticcheck: 5

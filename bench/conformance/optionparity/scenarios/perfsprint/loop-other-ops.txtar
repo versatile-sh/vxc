@@ -184,3 +184,16 @@ repo-with-loop-other-ops-go1.22/p.go:44:4: concat-loop: string concatenation in 
 			^
 7 issues:
 * perfsprint: 7
+-- @defaults --
+exit: 1
+repo-with-loop-other-ops-go1.22/p.go:11:3: concat-loop: string concatenation in a loop (perfsprint)
+		s += words[w] // want "concat-loop: string concatenation in a loop"
+		^
+repo-with-loop-other-ops-go1.22/p.go:14:3: concat-loop: string concatenation in a loop (perfsprint)
+		s = s + words[w] // want "concat-loop: string concatenation in a loop"
+		^
+repo-with-loop-other-ops-go1.22/p.go:17:3: concat-loop: string concatenation in a loop (perfsprint)
+		s = s + "y" // want "concat-loop: string concatenation in a loop"
+		^
+3 issues:
+* perfsprint: 3

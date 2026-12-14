@@ -79,3 +79,10 @@ up-mnd_custom/mnd_custom.go:27:25: Magic number: 0775, in <argument> detected (m
 	                       ^
 4 issues:
 * mnd: 4
+-- @defaults --
+exit: 1
+up-mnd_custom/mnd_custom.go:14:12: Magic number: 5, in <assign> detected (mnd)
+		Timeout: 5 * time.Second,
+		         ^
+1 issues:
+* mnd: 1

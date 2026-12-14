@@ -89,3 +89,16 @@ func (byte *t1) m1() {} // want "byte: shadows predeclared identifier$"
       ^
 4 issues:
 * predeclared: 4
+-- @defaults --
+exit: 1
+up-predeclared/predeclared.go:7:2: copy: shadows predeclared identifier (predeclared)
+	copy := Clone(a) // want "copy: shadows predeclared identifier"
+	^
+up-predeclared/predeclared.go:27:6: recover: shadows predeclared identifier (predeclared)
+func recover() {} // want "recover: shadows predeclared identifier"
+     ^
+up-predeclared/predeclared.go:31:7: byte: shadows predeclared identifier (predeclared)
+func (byte *t1) m1() {} // want "byte: shadows predeclared identifier$"
+      ^
+3 issues:
+* predeclared: 3

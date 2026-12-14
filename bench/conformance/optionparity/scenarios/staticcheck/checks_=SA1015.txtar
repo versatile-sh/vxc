@@ -87,3 +87,10 @@ x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value co
 	   ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-times/times.go:17:6: SA1015: using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here (staticcheck)
+	_ = time.Tick(time.Second)
+	    ^
+1 issues:
+* staticcheck: 1

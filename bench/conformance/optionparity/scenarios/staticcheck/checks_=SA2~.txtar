@@ -72,3 +72,16 @@ x-sync/sync.go:14:8: SA6002: argument should be pointer-like to avoid allocation
 	      ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-sync/sync.go:7:3: SA2000: should call wg.Add(1) before starting the goroutine to avoid a race (staticcheck)
+		wg.Add(1)
+		^
+x-sync/sync.go:11:2: SA2001: empty critical section (staticcheck)
+	x.Unlock()
+	^
+x-sync/sync.go:13:2: SA2003: deferring Lock right after having locked already; did you mean to defer Unlock? (staticcheck)
+	defer x.Lock()
+	^
+3 issues:
+* staticcheck: 3

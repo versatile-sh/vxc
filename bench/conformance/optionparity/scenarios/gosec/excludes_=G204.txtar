@@ -89,3 +89,6 @@ repo-stub-sys-execabs/execabs.go:11:9: G204: Subprocess launched with variable (
 	       ^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 0
+0 issues.

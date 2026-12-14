@@ -688,3 +688,6 @@ x-returnAfterHttpError/positive_tests.go:14:14: returnAfterHttpError: Possibly r
 		           ^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 0
+0 issues.

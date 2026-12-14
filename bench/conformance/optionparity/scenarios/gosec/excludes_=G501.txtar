@@ -88,3 +88,6 @@ up-gosec_nosec/gosec_nosec.go:6:2: G501: Blocklisted import crypto/md5: weak cry
 	^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

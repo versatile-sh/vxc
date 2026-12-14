@@ -710,3 +710,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-switchTrue/negative_tests.go:11:3: emptyFallthrough: remove empty case containing only fallthrough to default case (gocritic)
+		fallthrough
+		^
+repo-switchTrue/positive_tests.go:13:3: emptyFallthrough: remove empty case containing only fallthrough to default case (gocritic)
+		fallthrough
+		^
+2 issues:
+* gocritic: 2

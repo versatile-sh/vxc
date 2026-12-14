@@ -868,3 +868,46 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-offBy1/positive_tests.go:12:6: offBy1: index expr always panics; maybe you wanted xs[len(xs)-1]? (gocritic)
+	_ = xs[len(xs)]
+	    ^
+x-offBy1/positive_tests.go:14:6: offBy1: index expr always panics; maybe you wanted ys[len(ys)-1]? (gocritic)
+	_ = ys[len(ys)]
+	    ^
+x-offBy1/positive_tests.go:24:7: offBy1: Index() can return -1; maybe you wanted to do s[start+1:] (gocritic)
+		_ = s[start:]
+		    ^
+x-offBy1/positive_tests.go:29:7: offBy1: Index() can return -1; maybe you wanted to do b[start+1:] (gocritic)
+		_ = b[start:]
+		    ^
+x-offBy1/positive_tests.go:33:7: offBy1: Index() can return -1; maybe you wanted to do Index()+1 (gocritic)
+		_ = s[strings.Index(s, "/"):]
+		    ^
+x-offBy1/positive_tests.go:42:10: offBy1: Index() can return -1; maybe you wanted to do s[start+1:] (gocritic)
+		res := s[start:]
+		       ^
+x-offBy1/positive_tests.go:48:10: offBy1: Index() can return -1; maybe you wanted to do b[start+1:] (gocritic)
+		res := b[start:]
+		       ^
+x-offBy1/positive_tests.go:54:8: offBy1: Index() can return -1; maybe you wanted to do Index()+1 (gocritic)
+		sink(s[:strings.Index(s, "/")])
+		     ^
+x-offBy1/positive_tests.go:59:8: offBy1: Index() can return -1; maybe you wanted to do Index()+1 (gocritic)
+		sink(b[:bytes.Index(b, []byte("/"))])
+		     ^
+x-offBy1/positive_tests.go:65:10: offBy1: Index() can return -1; maybe you wanted to do s[:end+1] (gocritic)
+		res := s[:end]
+		       ^
+x-offBy1/positive_tests.go:72:10: offBy1: Index() can return -1; maybe you wanted to do b[:end+1] (gocritic)
+		res := b[:end]
+		       ^
+x-offBy1/positive_tests.go:79:7: offBy1: Index() can return -1; maybe you wanted to do s[:end+1] (gocritic)
+		_ = s[:end]
+		    ^
+x-offBy1/positive_tests.go:85:7: offBy1: Index() can return -1; maybe you wanted to do b[:end+1] (gocritic)
+		_ = b[:end]
+		    ^
+13 issues:
+* gocritic: 13

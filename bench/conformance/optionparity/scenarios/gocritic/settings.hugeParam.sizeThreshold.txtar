@@ -665,3 +665,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-importable-strings/strings.go:3:15: hugeParam: s is heavy (24 bytes); consider passing it by pointer (gocritic)
+func Contains(s ...string) {}
+              ^
+1 issues:
+* gocritic: 1

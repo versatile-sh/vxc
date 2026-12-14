@@ -691,3 +691,6 @@ x-sloppyTypeAssert/positive_tests.go:11:6: sloppyTypeAssert: type assertion from
 	    ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

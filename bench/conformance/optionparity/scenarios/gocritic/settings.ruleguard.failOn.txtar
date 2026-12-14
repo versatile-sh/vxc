@@ -671,3 +671,8 @@ var r = strings.Count("a", "b") == 0
         ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 3
+-- @defaults/stderr --
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: gocritic: ruleguard init error: <dir>/_rules/bad.go:8: parse match pattern: cannot parse expr: 1:17: expected operand, found '}'"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngocritic: ruleguard init error: <dir>/_rules/bad.go:8: parse match pattern: cannot parse expr: 1:17: expected operand, found '}'"

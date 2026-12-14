@@ -61,3 +61,10 @@ x-headers/headers.go:9:22: SA1020: invalid port or service name in host:port pai
 	                    ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-headers/headers.go:9:22: SA1020: invalid port or service name in host:port pair (staticcheck)
+	http.ListenAndServe("localhost:8080/", nil)
+	                    ^
+1 issues:
+* staticcheck: 1

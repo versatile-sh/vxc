@@ -106,3 +106,10 @@ repo-g110-s000/sample_0_0.go:24:2: G104: Errors unhandled (gosec)
 	^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+repo-g110-s000/sample_0_0.go:24:2: G104: Errors unhandled (gosec)
+	r.Close() //@ diag("G104: Errors unhandled")
+	^
+1 issues:
+* gosec: 1

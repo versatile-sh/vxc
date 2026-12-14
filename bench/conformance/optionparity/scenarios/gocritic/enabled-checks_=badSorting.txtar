@@ -701,3 +701,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-badSorting/positive_tests.go:9:2: badSorting: suspicious sort.IntSlice usage, maybe sort.Ints was intended? (gocritic)
+	is = sort.IntSlice(is)
+	^
+x-badSorting/positive_tests.go:13:2: badSorting: suspicious sort.Float64s usage, maybe sort.Float64s was intended? (gocritic)
+	fs = sort.Float64Slice(fs)
+	^
+x-badSorting/positive_tests.go:17:2: badSorting: suspicious sort.StringSlice usage, maybe sort.Strings was intended? (gocritic)
+	xs = sort.StringSlice(xs)
+	^
+3 issues:
+* gocritic: 3

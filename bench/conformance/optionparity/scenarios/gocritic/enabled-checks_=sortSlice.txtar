@@ -905,3 +905,40 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sortSlice/positive_tests.go:13:12: sortSlice: cmp func must use xs slice in comparison (gocritic)
+			return (ys[i] < ys[j])
+			        ^
+x-sortSlice/positive_tests.go:17:11: sortSlice: cmp func must use ys slice in comparison (gocritic)
+			return (xs[i]) >= (xs[j])
+			       ^
+x-sortSlice/positive_tests.go:23:12: sortSlice: cmp func must use xs slice in comparison (gocritic)
+			return (ys[i] < ys[j])
+			        ^
+x-sortSlice/positive_tests.go:27:11: sortSlice: cmp func must use ys slice in comparison (gocritic)
+			return (xs[i]) >= (xs[j])
+			       ^
+x-sortSlice/positive_tests.go:36:12: sortSlice: cmp func must use *xs slice in comparison (gocritic)
+			return (ys[i] < ys[j])
+			        ^
+x-sortSlice/positive_tests.go:45:11: sortSlice: cmp func must use xs[0] slice in comparison (gocritic)
+			return ys[i] <= ys[j]
+			       ^
+x-sortSlice/positive_tests.go:61:11: sortSlice: cmp func must use o.elems slice in comparison (gocritic)
+			return ys[i] < ys[j]
+			       ^
+x-sortSlice/positive_tests.go:66:11: sortSlice: cmp func must use iface.(object).elems slice in comparison (gocritic)
+			return ys[i] < ys[j]
+			       ^
+x-sortSlice/positive_tests.go:77:12: sortSlice: unusual order of {i,j} params in comparison (gocritic)
+				return (xs[j]) >= (xs[i])
+				       ^
+x-sortSlice/positive_tests.go:93:11: sortSlice: unusual order of {i,j} params in comparison (gocritic)
+			return o.elems[j].key < o.elems[i].key
+			       ^
+x-sortSlice/positive_tests.go:98:11: sortSlice: unusual order of {a,b} params in comparison (gocritic)
+			return iface.(object).elems[b].val < iface.(object).elems[a].val
+			       ^
+11 issues:
+* gocritic: 11

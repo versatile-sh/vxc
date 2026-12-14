@@ -87,3 +87,10 @@ x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value co
 	   ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value correctly, as there is a race condition between draining the channel and the new timer expiring (staticcheck)
+	if timer.Reset(time.Second) {
+	   ^
+1 issues:
+* staticcheck: 1

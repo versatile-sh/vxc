@@ -71,3 +71,10 @@ x-encode/encode.go:16:15: SA9005: struct type 'example.com/m/x-encode.hidden' do
 	             ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-encode/encode.go:12:41: SA1003: value of type string cannot be used with binary.Write (staticcheck)
+	binary.Write(nil, binary.LittleEndian, "hello")
+	                                       ^
+1 issues:
+* staticcheck: 1

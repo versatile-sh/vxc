@@ -70,3 +70,10 @@ up-forbidigo_example/forbidigo_example.go:14:2: use of `time.Sleep` forbidden by
 	^
 4 issues:
 * forbidigo: 4
+-- @defaults --
+exit: 1
+up-forbidigo_example/forbidigo_example.go:12:2: use of `fmt.Printf` forbidden by pattern `fmt\.Print.*` (forbidigo)
+	fmt.Printf("too noisy!!!")  // want "use of `fmt\\.Printf` forbidden by pattern `fmt\\\\.Print\\.\\*`"
+	^
+1 issues:
+* forbidigo: 1

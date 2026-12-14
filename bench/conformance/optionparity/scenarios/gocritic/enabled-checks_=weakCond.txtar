@@ -741,3 +741,37 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-weakCond/positive_tests.go:9:6: weakCond: suspicious `xs != nil && xs[0] == 10`; nil check may not be enough, check for len (gocritic)
+	_ = xs != nil && xs[0] == 10
+	    ^
+x-weakCond/positive_tests.go:11:6: weakCond: suspicious `(xs != nil) && xs[1] == 10`; nil check may not be enough, check for len (gocritic)
+	_ = (xs != nil) && xs[1] == 10
+	    ^
+x-weakCond/positive_tests.go:13:6: weakCond: suspicious `xs != nil && add1(xs[0]) == 0`; nil check may not be enough, check for len (gocritic)
+	_ = xs != nil && add1(xs[0]) == 0
+	    ^
+x-weakCond/positive_tests.go:15:6: weakCond: suspicious `xs != nil && (xs[0]+xs[1]) != 0`; nil check may not be enough, check for len (gocritic)
+	_ = xs != nil && (xs[0]+xs[1]) != 0
+	    ^
+x-weakCond/positive_tests.go:17:6: weakCond: suspicious `xs != nil && xs[i] > 10`; nil check may not be enough, check for len (gocritic)
+	_ = xs != nil && xs[i] > 10
+	    ^
+x-weakCond/positive_tests.go:24:6: weakCond: suspicious `xs == nil || xs[0] == 10`; nil check may not be enough, check for len (gocritic)
+	_ = xs == nil || xs[0] == 10
+	    ^
+x-weakCond/positive_tests.go:26:6: weakCond: suspicious `(xs == nil) || xs[1] == 10`; nil check may not be enough, check for len (gocritic)
+	_ = (xs == nil) || xs[1] == 10
+	    ^
+x-weakCond/positive_tests.go:28:6: weakCond: suspicious `xs == nil || add1(xs[0]) == 0`; nil check may not be enough, check for len (gocritic)
+	_ = xs == nil || add1(xs[0]) == 0
+	    ^
+x-weakCond/positive_tests.go:30:6: weakCond: suspicious `xs == nil || (xs[0]+xs[1]) != 0`; nil check may not be enough, check for len (gocritic)
+	_ = xs == nil || (xs[0]+xs[1]) != 0
+	    ^
+x-weakCond/positive_tests.go:32:6: weakCond: suspicious `xs == nil || xs[i] > 10`; nil check may not be enough, check for len (gocritic)
+	_ = xs == nil || xs[i] > 10
+	    ^
+10 issues:
+* gocritic: 10

@@ -794,3 +794,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-unnecessaryDefer/positive_tests.go:44:4: deferInLoop: Possible resource leak, 'defer' is called in the 'for' loop (gocritic)
+			defer foo1()
+			^
+1 issues:
+* gocritic: 1

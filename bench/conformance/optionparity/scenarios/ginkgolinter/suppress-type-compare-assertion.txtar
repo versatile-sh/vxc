@@ -254,3 +254,37 @@ x-core/a_test.go:44:3: ginkgo-linter: use Equal with different types: Comparing 
 		^
 11 issues:
 * ginkgolinter: 11
+-- @defaults --
+exit: 1
+x-core/a_test.go:16:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(HaveLen(1))` instead (ginkgolinter)
+		Expect(len(s)).To(Equal(1))
+		^
+x-core/a_test.go:17:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(BeEmpty())` instead (ginkgolinter)
+		Expect(len(s)).To(BeZero())
+		^
+x-core/a_test.go:18:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(BeEmpty())` instead (ginkgolinter)
+		Expect(s).To(HaveLen(0))
+		^
+x-core/a_test.go:22:3: ginkgo-linter: wrong nil assertion. Consider using `Expect(p).To(BeNil())` instead (ginkgolinter)
+		Expect(p == nil).To(BeTrue())
+		^
+x-core/a_test.go:23:3: ginkgo-linter: wrong nil assertion. Consider using `Expect(p).To(BeNil())` instead (ginkgolinter)
+		Expect(p).To(Equal(nil))
+		^
+x-core/a_test.go:27:3: ginkgo-linter: wrong error assertion. Consider using `Expect(err).ToNot(HaveOccurred())` instead (ginkgolinter)
+		Expect(err).To(BeNil())
+		^
+x-core/a_test.go:28:3: ginkgo-linter: wrong error assertion. Consider using `Expect(err).ToNot(HaveOccurred())` instead (ginkgolinter)
+		Expect(err == nil).To(BeTrue())
+		^
+x-core/a_test.go:29:3: ginkgo-linter: wrong error assertion. Consider using `Expect(f()).To(Succeed())` instead (ginkgolinter)
+		Expect(f()).To(BeNil())
+		^
+x-core/a_test.go:34:3: ginkgo-linter: wrong comparison assertion. Consider using `Expect(a).To(Equal(b))` instead (ginkgolinter)
+		Expect(a == b).To(BeTrue())
+		^
+x-core/a_test.go:38:3: ginkgo-linter: use a function call in Eventually. This actually checks nothing, because Eventually receives the function returned value, instead of function itself, and this value is never changed. Consider using `Eventually(f).Should(Succeed())` instead (ginkgolinter)
+		Eventually(f()).Should(Succeed())
+		^
+10 issues:
+* ginkgolinter: 10

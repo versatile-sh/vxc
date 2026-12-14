@@ -42,3 +42,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-filename_ok_default/filename_ok_default.go:1:1: package-comments: should have a package comment (revive)
+package main
+^
+1 issues:
+* revive: 1

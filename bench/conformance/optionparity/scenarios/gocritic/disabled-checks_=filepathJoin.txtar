@@ -662,3 +662,6 @@ x-singleFilepathJoin/a.go:6:23: filepathJoin: "testdata/" contains a path separa
 	                     ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

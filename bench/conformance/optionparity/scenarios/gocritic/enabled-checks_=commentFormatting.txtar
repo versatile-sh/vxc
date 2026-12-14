@@ -699,3 +699,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-defaultCaseOrder/positive_tests.go:9:11: commentFormatting: put a space between `//` and comment text (gocritic)
+	default: //@ diag("defaultCaseOrder: consider to make `default` case as first or as last case") diag("commentFormatting: put a space between `//` and comment text")
+	         ^
+1 issues:
+* gocritic: 1

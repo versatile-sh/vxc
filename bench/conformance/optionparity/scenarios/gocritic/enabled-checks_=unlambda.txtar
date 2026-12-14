@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_unlambda/c.go:5:9: unlambda: replace `func(x int) int { return g(x) }` with `g` (gocritic)
+var h = func(x int) int { return g(x) }
+        ^
+1 issues:
+* gocritic: 1

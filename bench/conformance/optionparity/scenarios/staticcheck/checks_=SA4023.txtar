@@ -81,3 +81,13 @@ x-nils/nils.go:14:2: SA5000: assignment to nil map (staticcheck)
 	^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-nils/nils.go:6:22: SA4023(related information): the lhs of the comparison gets its value from here and has a concrete type (staticcheck)
+	var v interface{} = (*int)(nil)
+	                    ^
+x-nils/nils.go:7:6: SA4023: this comparison is never true (staticcheck)
+	_ = v == nil
+	    ^
+2 issues:
+* staticcheck: 2

@@ -764,3 +764,25 @@ up-gocritic/gocritic.go:71:2: wrapperFunc: use strings.ReplaceAll method in `str
 	^
 7 issues:
 * gocritic: 7
+-- @defaults --
+exit: 1
+up-gocritic/gocritic.go:12:9: flagDeref: immediate deref in *flag.Bool("global1", false, "") is most likely an error; consider using flag.BoolVar (gocritic)
+var _ = *flag.Bool("global1", false, "") // want `flagDeref: immediate deref in \*flag.Bool\(.global1., false, ..\) is most likely an error; consider using flag\.BoolVar`
+        ^
+up-gocritic/gocritic.go:31:5: dupSubExpr: suspicious identical LHS and RHS for `&&` operator (gocritic)
+	if x && x { // want "dupSubExpr: suspicious identical LHS and RHS.*"
+	   ^
+up-gocritic/gocritic.go:49:2: switchTrue: replace 'switch true {}' with 'switch {}' (gocritic)
+	switch true {
+	^
+up-gocritic/gocritic.go:61:2: preferStringWriter: w.WriteString("test") should be preferred to the w.Write([]byte("test")) (gocritic)
+	w.Write([]byte("test")) // want "ruleguard: w\\.WriteString\\(\"test\"\\) should be preferred.*"
+	^
+up-gocritic/gocritic.go:66:6: wrapperFunc: use strings.ReplaceAll method in `strings.Replace(s, ",", "", -1)` (gocritic)
+	s = strings.Replace(s, ",", "", -1) // want "ruleguard: this Replace call can be simplified.*"
+	    ^
+up-gocritic/gocritic.go:71:2: wrapperFunc: use strings.ReplaceAll method in `strings.Replace("abcabc", "a", "d", -1)` (gocritic)
+	strings.Replace("abcabc", "a", "d", -1) // want "ruleguard: this Replace call can be simplified.*"
+	^
+6 issues:
+* gocritic: 6

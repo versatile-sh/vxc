@@ -713,3 +713,19 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-typeDefFirst/positive_tests.go:6:1: typeDefFirst: definition of type 'recv' should appear before its methods (gocritic)
+type recv struct{}
+^
+x-typeDefFirst/positive_tests.go:11:1: typeDefFirst: definition of type 'genericPositiveStruct' should appear before its methods (gocritic)
+type genericPositiveStruct[T any] struct{ _ []T }
+^
+x-typeDefFirst/positive_tests.go:16:1: typeDefFirst: definition of type 'multiGenericPositiveStruct' should appear before its methods (gocritic)
+type multiGenericPositiveStruct[T any, X any] struct{ _ []T }
+^
+x-typeDefFirst/positive_tests2.go:6:1: typeDefFirst: definition of type 'reciv' should appear before its methods (gocritic)
+type reciv struct{ x, y int }
+^
+4 issues:
+* gocritic: 4

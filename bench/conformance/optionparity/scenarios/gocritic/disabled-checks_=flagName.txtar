@@ -846,3 +846,6 @@ x-flagName/positive_tests.go:62:2: flagName: flag name "   name   " contains whi
 	^
 21 issues:
 * gocritic: 21
+-- @defaults --
+exit: 0
+0 issues.

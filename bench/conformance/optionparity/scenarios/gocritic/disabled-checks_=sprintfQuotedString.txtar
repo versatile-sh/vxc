@@ -714,3 +714,10 @@ x-sprintfQuotedString/positive_tests.go:19:6: sprintfQuotedString: use %#q inste
 	    ^
 7 issues:
 * gocritic: 7
+-- @defaults --
+exit: 1
+x-sprintfQuotedString/negative_tests.go:12:6: redundantSprint: s is already string (gocritic)
+	_ = fmt.Sprintf("%s", s)
+	    ^
+1 issues:
+* gocritic: 1

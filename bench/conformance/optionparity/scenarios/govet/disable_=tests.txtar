@@ -68,3 +68,13 @@ x-testing/main_test.go:11:21: loopclosure: loop variable x captured by func lite
 		                  ^
 3 issues:
 * govet: 3
+-- @defaults --
+exit: 1
+x-testing/main_test.go:6:14: testinggoroutine: call to (*testing.T).Fatal from a non-test goroutine (govet)
+	go func() { t.Fatal("oops") }()
+	            ^
+x-testing/main_test.go:11:21: loopclosure: loop variable x captured by func literal (govet)
+		go func() { print(x) }()
+		                  ^
+2 issues:
+* govet: 2

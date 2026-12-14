@@ -667,3 +667,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleTruncateCmp/a.go:4:9: truncateCmp: truncation in comparison 64->32 bit; cast the other operand to int instead (gocritic)
+	return int32(x) == y
+	       ^
+1 issues:
+* gocritic: 1

@@ -49,3 +49,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-skipping/skipping.go:4:6: Consider preallocating out with capacity len(in) (prealloc)
+	var out []int
+	    ^
+1 issues:
+* prealloc: 1

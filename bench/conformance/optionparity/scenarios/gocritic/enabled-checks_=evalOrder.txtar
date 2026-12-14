@@ -670,3 +670,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleEvalOrder/a.go:10:12: evalOrder: may want to evaluate mutate(&x) before the return statement (gocritic)
+	return x, mutate(&x)
+	          ^
+1 issues:
+* gocritic: 1

@@ -685,3 +685,6 @@ x-sloppyLen/positive_tests.go:11:6: sloppyLen: len(a) <= 0 can be len(a) == 0 (g
 	    ^
 3 issues:
 * gocritic: 3
+-- @defaults --
+exit: 0
+0 issues.

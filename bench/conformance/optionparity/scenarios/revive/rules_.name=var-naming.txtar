@@ -61,3 +61,16 @@ exit: 7
 0 issues.
 -- @base/stderr --
 level=error msg="[linters_context] setup revive: cannot find rule: "
+-- @defaults --
+exit: 1
+repo-var_naming_skip_initialism_name_checks_true/var_naming_skip_initialism_name_checks_true.go:3:7: var-naming: const HttpRes should be HTTPRes (revive)
+const HttpRes = 200
+      ^
+repo-var_naming_skip_initialism_name_checks_true/var_naming_skip_initialism_name_checks_true.go:5:6: var-naming: func readJson should be readJSON (revive)
+func readJson() {
+     ^
+repo-var_naming_skip_initialism_name_checks_true/var_naming_skip_initialism_name_checks_true.go:9:6: var-naming: type SshConfig should be SSHConfig (revive)
+type SshConfig struct {
+     ^
+3 issues:
+* revive: 3

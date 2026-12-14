@@ -62,3 +62,10 @@ x-docs/docs.go:14:2: S1006: should use for {} instead of for true {} (staticchec
 	^
 2 issues:
 * staticcheck: 2
+-- @defaults --
+exit: 1
+x-docs/docs.go:9:1: ST1022: comment on exported var Count should be of the form "Count ..." (staticcheck)
+// Wrong counts items.
+^
+1 issues:
+* staticcheck: 1

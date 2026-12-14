@@ -109,3 +109,16 @@ up-usestdlibvars_non_default/usestdlibvars_non_default.go:16:16: "200" can be re
 	              ^
 1 issues:
 * usestdlibvars: 1
+-- @defaults --
+exit: 1
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:16:16: "200" can be replaced by http.StatusOK (usestdlibvars)
+	w.WriteHeader(200)
+	              ^
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:35:6: "Read Committed" can be replaced by sql.LevelReadCommitted.String() (usestdlibvars)
+	_ = "Read Committed"   // want `"Read Committed" can be replaced by sql\.LevelReadCommitted\.String\(\)`
+	    ^
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:36:6: "Read Uncommitted" can be replaced by sql.LevelReadUncommitted.String() (usestdlibvars)
+	_ = "Read Uncommitted" // want `"Read Uncommitted" can be replaced by sql\.LevelReadUncommitted\.String\(\)`
+	    ^
+3 issues:
+* usestdlibvars: 3

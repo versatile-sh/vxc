@@ -92,3 +92,6 @@ repo-g107-s007/sample_7_0.go:13:15: G107: Potential HTTP request made with varia
 	             ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

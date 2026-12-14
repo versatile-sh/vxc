@@ -80,3 +80,6 @@ repo-go1.22-pkg_doc_command_pkg/good_test.go:3:1: package has more than one godo
 ^
 2 issues:
 * godoclint: 2
+-- @defaults --
+exit: 0
+0 issues.

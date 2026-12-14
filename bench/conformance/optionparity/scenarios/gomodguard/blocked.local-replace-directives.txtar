@@ -104,3 +104,22 @@ exit: 0
 -- @base/stderr --
 level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
 level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n"
+-- @defaults --
+exit: 1
+x-app/main.go:4:2: import of package `github.com/gofrs/uuid` is blocked because the module has a local replace directive. (gomodguard)
+	_ "github.com/gofrs/uuid"
+	^
+x-app/main.go:5:2: import of package `github.com/mitchellh/go-homedir` is blocked because the module has a local replace directive. (gomodguard)
+	_ "github.com/mitchellh/go-homedir"
+	^
+x-app/main.go:6:2: import of package `github.com/uudashr/go-module` is blocked because the module has a local replace directive. (gomodguard)
+	_ "github.com/uudashr/go-module"
+	^
+x-app/main.go:7:2: import of package `golang.org/x/text` is blocked because the module has a local replace directive. (gomodguard)
+	_ "golang.org/x/text"
+	^
+4 issues:
+* gomodguard: 4
+-- @defaults/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n  settings:\n    gomodguard_v2:\n      local-replace-directives: true\n"

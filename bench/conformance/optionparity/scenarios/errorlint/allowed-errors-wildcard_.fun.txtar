@@ -82,3 +82,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-errlint/use/use.go:21:9: comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error (errorlint)
+	return err == pkg.ErrMagic
+	       ^
+1 issues:
+* errorlint: 1

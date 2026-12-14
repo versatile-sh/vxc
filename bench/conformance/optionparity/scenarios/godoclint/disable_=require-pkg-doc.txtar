@@ -45,3 +45,6 @@ package missing_godoc // want `package should have a godoc \("missing_godoc"\)`
         ^
 1 issues:
 * godoclint: 1
+-- @defaults --
+exit: 0
+0 issues.

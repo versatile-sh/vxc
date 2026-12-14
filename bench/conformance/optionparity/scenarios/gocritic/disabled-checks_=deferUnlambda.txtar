@@ -663,3 +663,6 @@ x-c_deferUnlambda/c.go:6:2: deferUnlambda: can rewrite as `defer g()` (gocritic)
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

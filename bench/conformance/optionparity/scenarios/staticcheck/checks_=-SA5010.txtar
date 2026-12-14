@@ -76,3 +76,6 @@ x-assertions/assertions.go:20:9: SA9008: x refers to the result of a failed type
 		      ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 0
+0 issues.

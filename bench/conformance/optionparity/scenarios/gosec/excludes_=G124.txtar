@@ -85,3 +85,6 @@ repo-g124-s000/sample_0_0.go:6:24: G124: http.Cookie missing or has insecure Sec
 	                      ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

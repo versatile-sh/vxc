@@ -59,3 +59,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-default_exhaustive/main.go:17:2: exhaustiveness check failed for sum type "T" (from repo-go1.22-default_exhaustive/main.go:6:6): missing cases for B (gochecksumtype)
+	switch T(nil).(type) {
+	^
+1 issues:
+* gochecksumtype: 1

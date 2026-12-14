@@ -53,3 +53,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-d/d.go:14:1: init func must be the first function in file (decorder)
+func init() {}
+^
+1 issues:
+* decorder: 1

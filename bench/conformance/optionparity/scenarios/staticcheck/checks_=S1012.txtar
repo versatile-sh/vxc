@@ -87,3 +87,10 @@ x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value co
 	   ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-times/times.go:14:6: S1012: should use time.Since instead of time.Now().Sub (staticcheck)
+	_ = time.Now().Sub(t)
+	    ^
+1 issues:
+* staticcheck: 1

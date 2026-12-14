@@ -70,3 +70,10 @@ x-network/network.go:15:2: SA1021: use net.IP.Equal to compare net.IPs, not byte
 	^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-network/network.go:12:2: SA4027: (*net/url.URL).Query returns a copy, modifying it doesn't change the URL (staticcheck)
+	u.Query().Add("", "")
+	^
+1 issues:
+* staticcheck: 1

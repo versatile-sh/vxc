@@ -87,3 +87,10 @@ x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value co
 	   ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-times/times.go:18:13: SA1004: sleeping for 1 nanoseconds is probably a bug; be explicit if it isn't (staticcheck)
+	time.Sleep(1)
+	           ^
+1 issues:
+* staticcheck: 1

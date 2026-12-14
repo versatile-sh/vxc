@@ -664,3 +664,6 @@ x-singleRuleguard/a.go:6:6: wrapperFunc: use strings.ReplaceAll method in `strin
 	    ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

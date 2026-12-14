@@ -70,3 +70,6 @@ x-simple/simple.go:15:2: unreachable: unreachable code (govet)
 	^
 6 issues:
 * govet: 6
+-- @defaults --
+exit: 0
+0 issues.

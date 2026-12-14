@@ -727,3 +727,6 @@ x-builtinShadowDecl/positive_tests.go:27:2: builtinShadowDecl: shadowing of pred
 	^
 8 issues:
 * gocritic: 8
+-- @defaults --
+exit: 0
+0 issues.

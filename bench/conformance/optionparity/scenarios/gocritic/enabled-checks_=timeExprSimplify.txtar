@@ -701,3 +701,19 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-timeExprSimplify/positive_tests.go:7:6: timeExprSimplify: use t.UnixMilli() instead of t.Unix() / 1000 (gocritic)
+	_ = t.Unix() / 1000
+	    ^
+x-timeExprSimplify/positive_tests.go:9:6: timeExprSimplify: use tp.UnixMilli() instead of tp.Unix() / 1000 (gocritic)
+	_ = tp.Unix() / 1000
+	    ^
+x-timeExprSimplify/positive_tests.go:12:6: timeExprSimplify: use t.UnixMicro() instead of t.UnixNano() * 1000 (gocritic)
+	_ = t.UnixNano() * 1000
+	    ^
+x-timeExprSimplify/positive_tests.go:14:6: timeExprSimplify: use tp.UnixMicro() instead of tp.UnixNano() * 1000 (gocritic)
+	_ = tp.UnixNano() * 1000
+	    ^
+4 issues:
+* gocritic: 4

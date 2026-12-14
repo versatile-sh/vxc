@@ -68,3 +68,16 @@ up-dupword/dupword.go:13:7: Duplicate words (and,the) found (dupword)
 	     ^
 3 issues:
 * dupword: 3
+-- @defaults --
+exit: 1
+up-dupword/dupword.go:7:2: Duplicate words (the) found (dupword)
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	^
+up-dupword/dupword.go:12:7: Duplicate words (and) found (dupword)
+	a := "this line include duplicate word and and"                   // want `Duplicate words \(and\) found`
+	     ^
+up-dupword/dupword.go:13:7: Duplicate words (the,and) found (dupword)
+	b := "print the\n the line, print the the \n\t the line. and and" // want `Duplicate words \(and,the\) found`
+	     ^
+3 issues:
+* dupword: 3

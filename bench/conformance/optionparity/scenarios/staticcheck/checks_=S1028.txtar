@@ -72,3 +72,10 @@ x-formats/formats.go:14:13: SA5009: Printf format %b has arg #1 of wrong type st
 	           ^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-formats/formats.go:10:6: S1028: should use fmt.Errorf(...) instead of errors.New(fmt.Sprintf(...)) (staticcheck)
+	_ = errors.New(fmt.Sprintf("%d", 0))
+	    ^
+1 issues:
+* staticcheck: 1

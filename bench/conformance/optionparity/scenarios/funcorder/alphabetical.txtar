@@ -57,3 +57,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-order/order.go:9:1: constructor "NewAlpha" for struct "Box" should be placed before constructor "NewZed" (funcorder)
+func NewAlpha() *Box { return &Box{} }
+^
+x-order/order.go:13:1: method "Alpha" for struct "Box" should be placed before method "Zulu" (funcorder)
+func (b *Box) Alpha() int { return b.n }
+^
+2 issues:
+* funcorder: 2

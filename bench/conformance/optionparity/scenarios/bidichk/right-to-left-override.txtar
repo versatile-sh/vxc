@@ -50,3 +50,10 @@ x-override/override.go:5:10: found dangerous unicode character sequence RIGHT-TO
 	        ^
 2 issues:
 * bidichk: 2
+-- @defaults --
+exit: 1
+x-override/override.go:5:10: found dangerous unicode character sequence RIGHT-TO-LEFT-OVERRIDE (bidichk)
+	rlo = "a‮b"
+	        ^
+1 issues:
+* bidichk: 1

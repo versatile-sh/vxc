@@ -54,3 +54,6 @@ repo-go1.22-suggestedfix/fix.go:14:3: nested context in loop (fatcontext)
 		^
 1 issues:
 * fatcontext: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -109,3 +109,25 @@ go.mod:31:2: a comment is mandatory to explain why the version has been retracte
 	^
 8 issues:
 * gomoddirectives: 8
+-- @defaults --
+exit: 1
+go.mod:11:1: directories named 'testdata' are ignored by default (gomoddirectives)
+ignore ./testdata
+^
+go.mod:17:1: replacement are not allowed: example.com/a (gomoddirectives)
+replace example.com/a => example.com/a v1.2.3
+^
+go.mod:19:1: replacement are not allowed: example.com/c (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:21:1: replacement are not allowed: example.com/c (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:23:1: replacement are not allowed: example.com/d (gomoddirectives)
+replace example.com/d v1.0.0 => example.com/d v1.0.0
+^
+go.mod:25:1: local replacement are not allowed: example.com/loc (gomoddirectives)
+replace example.com/loc => ./loc
+^
+6 issues:
+* gomoddirectives: 6

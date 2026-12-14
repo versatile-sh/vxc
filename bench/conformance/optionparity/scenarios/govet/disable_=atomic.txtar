@@ -69,3 +69,13 @@ x-atomic/atomic.go:11:9: waitgroup: WaitGroup.Add called from inside new gorouti
 		      ^
 3 issues:
 * govet: 3
+-- @defaults --
+exit: 1
+x-atomic/atomic.go:8:15: copylocks: change passes lock by value: sync.Mutex (govet)
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+              ^
+x-atomic/atomic.go:11:9: waitgroup: WaitGroup.Add called from inside new goroutine (govet)
+		wg.Add(1)
+		      ^
+2 issues:
+* govet: 2

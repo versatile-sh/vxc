@@ -783,3 +783,10 @@ x-yodaStyleExpr/positive_tests.go:57:9: yodaStyleExpr: consider to change order 
 	       ^
 10 issues:
 * gocritic: 10
+-- @defaults --
+exit: 1
+x-yodaStyleExpr/positive_tests.go:27:2: singleCaseSwitch: should rewrite switch statement to if statement (gocritic)
+	switch {
+	^
+1 issues:
+* gocritic: 1

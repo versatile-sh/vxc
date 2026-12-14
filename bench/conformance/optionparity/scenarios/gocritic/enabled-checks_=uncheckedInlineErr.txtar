@@ -755,3 +755,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-errCheckInIf/positive_tests.go:24:5: uncheckedInlineErr: err error is unchecked, maybe intended to check it instead of err2 (gocritic)
+	if err := boo(); err2 != nil {
+	   ^
+x-errCheckInIf/positive_tests.go:30:5: uncheckedInlineErr: err error is unchecked, maybe intended to check it instead of err2 (gocritic)
+	if err = boo(); err2 != nil {
+	   ^
+x-errCheckInIf/positive_tests.go:42:5: uncheckedInlineErr: err error is unchecked, maybe intended to check it instead of err2 (gocritic)
+	if err := d.boo(); err2 != nil {
+	   ^
+3 issues:
+* gocritic: 3

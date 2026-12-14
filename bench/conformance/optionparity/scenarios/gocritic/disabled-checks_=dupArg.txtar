@@ -825,3 +825,34 @@ x-stringsCompare/positive_tests.go:35:6: stringsCompare: suggestion: "s" < "ww" 
 	    ^
 10 issues:
 * gocritic: 10
+-- @defaults --
+exit: 1
+x-stringsCompare/negative_tests.go:20:2: importShadow: shadow of imported package 'strings' (gocritic)
+	strings := s{}
+	^
+x-stringsCompare/positive_tests.go:11:5: stringsCompare: suggestion: f == b (gocritic)
+	if strings.Compare(f, b) == 0 {
+	   ^
+x-stringsCompare/positive_tests.go:15:16: stringsCompare: suggestion: f > b (gocritic)
+	switch foo := strings.Compare(f, b) > 0; foo {
+	              ^
+x-stringsCompare/positive_tests.go:23:6: stringsCompare: suggestion: "s" < "ww" (gocritic)
+	_ = strings.Compare("s", "ww") < 0
+	    ^
+x-stringsCompare/positive_tests.go:25:6: stringsCompare: suggestion: "s" == "ww" (gocritic)
+	_ = strings.Compare("s", "ww") == 0
+	    ^
+x-stringsCompare/positive_tests.go:27:6: stringsCompare: suggestion: "s" > "ww" (gocritic)
+	_ = strings.Compare("s", "ww") > 0
+	    ^
+x-stringsCompare/positive_tests.go:30:6: stringsCompare: suggestion: "s" > "ww" (gocritic)
+	_ = strings.Compare("s", "ww") > 0
+	    ^
+x-stringsCompare/positive_tests.go:33:6: stringsCompare: suggestion: "s" > "ww" (gocritic)
+	_ = strings.Compare("s", "ww") == 1
+	    ^
+x-stringsCompare/positive_tests.go:35:6: stringsCompare: suggestion: "s" < "ww" (gocritic)
+	_ = strings.Compare("s", "ww") == -1
+	    ^
+9 issues:
+* gocritic: 9

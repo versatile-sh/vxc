@@ -660,3 +660,6 @@ x-c_boolExprSimplify/c.go:4:9: boolExprSimplify: can simplify `!(a == b)` to `a 
 	       ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

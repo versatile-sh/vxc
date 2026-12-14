@@ -680,3 +680,10 @@ x-singleRuleguard/a.go:7:6: ruleguard: use Contains (gocritic)
 	    ^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 1
+x-singleRuleguard/a.go:7:6: ruleguard: use Contains (gocritic)
+	_ = strings.Count(s, "x") == 0
+	    ^
+1 issues:
+* gocritic: 1

@@ -691,3 +691,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-initClause/positive_tests.go:9:2: switchTrue: replace 'switch sideEffect(); true {}' with 'switch sideEffect(); {}' (gocritic)
+	switch sideEffect(); true {
+	^
+1 issues:
+* gocritic: 1

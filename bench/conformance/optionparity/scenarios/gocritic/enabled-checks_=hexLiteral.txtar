@@ -727,3 +727,25 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-hexLiteral/positive_tests.go:5:6: hexLiteral: prefer 0x over 0X, s/0X12/0x12/ (gocritic)
+	_ = 0X12
+	    ^
+x-hexLiteral/positive_tests.go:7:6: hexLiteral: prefer 0x over 0X, s/0XEE/0xEE/ (gocritic)
+	_ = 0XEE
+	    ^
+x-hexLiteral/positive_tests.go:9:6: hexLiteral: prefer 0x over 0X, s/0Xaa/0xaa/ (gocritic)
+	_ = 0Xaa
+	    ^
+x-hexLiteral/positive_tests.go:14:6: hexLiteral: don't mix hex literal letter digits casing (gocritic)
+	_ = 0xfF
+	    ^
+x-hexLiteral/positive_tests.go:16:6: hexLiteral: don't mix hex literal letter digits casing (gocritic)
+	_ = 0xFf
+	    ^
+x-hexLiteral/positive_tests.go:18:6: hexLiteral: don't mix hex literal letter digits casing (gocritic)
+	_ = 0x11f0F
+	    ^
+6 issues:
+* gocritic: 6

@@ -51,3 +51,10 @@ var _ = 2 % 1
         ^
 2 issues:
 * staticcheck: 2
+-- @defaults --
+exit: 1
+x-status100/status.go:5:25: ST1013: should use constant http.StatusContinue instead of numeric literal 100 (staticcheck)
+var _ = http.StatusText(100)
+                        ^
+1 issues:
+* staticcheck: 1

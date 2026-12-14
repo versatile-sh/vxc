@@ -72,3 +72,13 @@ x-web/web.go:13:8: httpresponse: using resp before checking for errors (govet)
 	      ^
 3 issues:
 * govet: 3
+-- @defaults --
+exit: 1
+x-web/web.go:11:13: httpmux: possible enhanced ServeMux pattern used with Go version before 1.22 (update go.mod file?) (govet)
+	mux.Handle("GET /items/{id}", nil)
+	           ^
+x-web/web.go:13:8: httpresponse: using resp before checking for errors (govet)
+	defer resp.Body.Close()
+	      ^
+2 issues:
+* govet: 2

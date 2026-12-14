@@ -74,3 +74,6 @@ repo-g602-s045/sample_45_0.go:6:7: G602: slice bounds out of range (gosec)
 	     ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

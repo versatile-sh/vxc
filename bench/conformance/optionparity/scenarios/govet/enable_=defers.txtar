@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:26:20: defers: call to time.Since is not deferred (govet)
+	defer fmt.Println(time.Since(time.Now()))
+	                  ^
+1 issues:
+* govet: 1

@@ -70,3 +70,10 @@ x-network/network.go:15:2: SA1021: use net.IP.Equal to compare net.IPs, not byte
 	^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-network/network.go:14:25: SA1029: should not use built-in type string as key for value; define your own type to avoid collisions (staticcheck)
+	context.WithValue(ctx, "key", nil)
+	                       ^
+1 issues:
+* staticcheck: 1

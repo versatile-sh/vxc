@@ -92,3 +92,19 @@ repo-go1.22-default_config_good/good.go:24:1: text "encoding/json.Encoder" shoul
 ^
 5 issues:
 * godoclint: 5
+-- @defaults --
+exit: 1
+repo-go1.22-default_config_good/good.go:7:9: package should have a godoc ("default_config") (godoclint)
+package default_config
+        ^
+repo-go1.22-default_config_good/good.go:11:7: symbol should have a godoc ("FooNG") (godoclint)
+const FooNG = 0
+      ^
+repo-go1.22-default_config_good/good.go:16:1: godoc line is too long (78 > 77) (godoclint)
+// ??????????????????????????????????????????????????????????????????????????????
+^
+repo-go1.22-default_config_good/good.go:24:1: text "encoding/json.Encoder" should be replaced with "[encoding/json.Encoder]" to link to stdlib type (godoclint)
+// Yolo godoc has a potential doc link to encoding/json.Encoder, but it's okay.
+^
+4 issues:
+* godoclint: 4

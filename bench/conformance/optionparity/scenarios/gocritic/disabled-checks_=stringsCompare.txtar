@@ -804,3 +804,13 @@ x-stringsCompare/positive_tests.go:35:6: stringsCompare: suggestion: "s" < "ww" 
 	    ^
 10 issues:
 * gocritic: 10
+-- @defaults --
+exit: 1
+x-stringsCompare/negative_tests.go:18:2: dupArg: suspicious duplicated args in bytes.Compare([]byte{}, []byte{}) (gocritic)
+	bytes.Compare([]byte{}, []byte{})
+	^
+x-stringsCompare/negative_tests.go:20:2: importShadow: shadow of imported package 'strings' (gocritic)
+	strings := s{}
+	^
+2 issues:
+* gocritic: 2

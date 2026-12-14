@@ -721,3 +721,13 @@ x-dupBranchBody/positive_tests.go:14:9: dupBranchBody: both branches in if state
 	       ^
 4 issues:
 * gocritic: 4
+-- @defaults --
+exit: 1
+x-dupBranchBody/negative_tests.go:10:2: ifElseChain: rewrite if-else to switch statement (gocritic)
+	if cond1 {
+	^
+x-dupBranchBody/positive_tests.go:11:2: ifElseChain: rewrite if-else to switch statement (gocritic)
+	if cond1 {
+	^
+2 issues:
+* gocritic: 2

@@ -86,3 +86,6 @@ repo-g707-s000/sample_0_0.go:11:19: G707: SMTP command/header injection via tain
 	                 ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

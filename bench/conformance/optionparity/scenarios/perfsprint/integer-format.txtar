@@ -167,3 +167,34 @@ up-perfsprint_custom/perfsprint_custom.go:39:2: string-format: fmt.Sprintf can b
 	^
 16 issues:
 * perfsprint: 16
+-- @defaults --
+exit: 1
+up-perfsprint_custom/perfsprint_custom.go:19:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%s", s)   // want "fmt.Sprintf can be replaced with just using the string"
+	^
+up-perfsprint_custom/perfsprint_custom.go:20:2: string-format: fmt.Sprint can be replaced with just using the string (perfsprint)
+	fmt.Sprint(s)          // want "fmt.Sprint can be replaced with just using the string"
+	^
+up-perfsprint_custom/perfsprint_custom.go:23:2: bool-format: fmt.Sprintf can be replaced with faster strconv.FormatBool (perfsprint)
+	fmt.Sprintf("%t", b)   // want "fmt.Sprintf can be replaced with faster strconv.FormatBool"
+	^
+up-perfsprint_custom/perfsprint_custom.go:24:2: bool-format: fmt.Sprint can be replaced with faster strconv.FormatBool (perfsprint)
+	fmt.Sprint(b)          // want "fmt.Sprint can be replaced with faster strconv.FormatBool"
+	^
+up-perfsprint_custom/perfsprint_custom.go:31:2: hex-format: fmt.Sprintf can be replaced with faster hex.EncodeToString (perfsprint)
+	fmt.Sprintf("%x", []byte{'a'}) // want "fmt.Sprintf can be replaced with faster hex.EncodeToString"
+	^
+up-perfsprint_custom/perfsprint_custom.go:32:2: error-format: fmt.Errorf can be replaced with errors.New (perfsprint)
+	fmt.Errorf("hello")
+	^
+up-perfsprint_custom/perfsprint_custom.go:33:2: string-format: fmt.Sprintf can be replaced with string concatenation (perfsprint)
+	fmt.Sprintf("Hello %s", s) // want "fmt.Sprintf can be replaced with string concatenation"
+	^
+up-perfsprint_custom/perfsprint_custom.go:37:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("test")
+	^
+up-perfsprint_custom/perfsprint_custom.go:38:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%v")
+	^
+9 issues:
+* perfsprint: 9

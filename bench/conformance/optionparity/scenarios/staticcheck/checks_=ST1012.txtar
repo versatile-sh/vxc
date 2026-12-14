@@ -72,3 +72,10 @@ x-naming/naming.go:15:9: ST1005: error strings should not be capitalized (static
 	       ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-naming/naming.go:10:5: ST1012: error var failure should have name of the form errFoo (staticcheck)
+var failure = errors.New("failed")
+    ^
+1 issues:
+* staticcheck: 1

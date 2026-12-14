@@ -667,3 +667,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleDupCase/a.go:6:7: dupCase: 'case y' is duplicated (gocritic)
+	case y:
+	     ^
+1 issues:
+* gocritic: 1

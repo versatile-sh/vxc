@@ -764,3 +764,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-rangeValCopy/positive_tests.go:19:2: rangeValCopy: each iteration copies 1032 bytes (consider pointers or indexing) (gocritic)
+	for _, x := range xs { /* //@ diag("rangeValCopy: each iteration copies 1032 bytes (consider pointers or indexing)") */
+	^
+repo-rangeValCopy/positive_tests.go:27:2: rangeValCopy: each iteration copies 1032 bytes (consider pointers or indexing) (gocritic)
+	for _, x := range xs { /* //@ diag("rangeValCopy: each iteration copies 1032 bytes (consider pointers or indexing)") */
+	^
+2 issues:
+* gocritic: 2

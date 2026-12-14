@@ -187,3 +187,6 @@ repo-go1.24/interfaces.go:11:13: pass []any as any to func count func(args ...in
 	           ^
 2 issues:
 * asasalint: 2
+-- @defaults --
+exit: 0
+0 issues.

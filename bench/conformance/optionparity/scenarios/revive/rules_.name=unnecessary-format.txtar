@@ -51,3 +51,10 @@ exit: 7
 0 issues.
 -- @base/stderr --
 level=error msg="[linters_context] setup revive: cannot find rule: "
+-- @defaults --
+exit: 1
+repo-string_format_config_reset_ok/string_format_config_reset_ok.go:6:2: unnecessary-format: unnecessary use of formatting function "fmt.Errorf", you can replace it with "errors.New" (revive)
+	fmt.Errorf("bad") // OK
+	^
+1 issues:
+* revive: 1

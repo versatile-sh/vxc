@@ -664,3 +664,10 @@ issues:
 exit: 3
 -- @base/stderr --
 level=error msg="[linters_context] gocritic: invalid settings: all checks were disabled, but no one check was enabled: at least one must be enabled"
+-- @defaults --
+exit: 1
+x-c_preferWriteByte/c.go:6:2: preferWriteByte: consider writing single byte rune 'a' with b.WriteByte('a') (gocritic)
+	b.WriteRune('a')
+	^
+1 issues:
+* gocritic: 1

@@ -925,3 +925,6 @@ x-truncateCmp/positive_tests.go:97:12: truncateCmp: truncation in comparison 64-
 	          ^
 34 issues:
 * gocritic: 34
+-- @defaults --
+exit: 0
+0 issues.

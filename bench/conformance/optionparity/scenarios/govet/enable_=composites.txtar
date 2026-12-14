@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:24:6: composites: os.PathError struct literal uses unkeyed fields (govet)
+	_ = os.PathError{"open", "file", os.ErrNotExist}
+	    ^
+1 issues:
+* govet: 1

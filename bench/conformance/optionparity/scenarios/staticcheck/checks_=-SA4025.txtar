@@ -63,3 +63,6 @@ x-numeric/numeric.go:10:2: SA9006: shifting 8-bit value by 8 bits will always cl
 	^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 0
+0 issues.

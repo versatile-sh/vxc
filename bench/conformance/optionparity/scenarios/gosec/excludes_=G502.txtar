@@ -106,3 +106,10 @@ repo-g405-s000/sample_0_0.go:11:10: G405: Use of weak cryptographic primitive (g
 	        ^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+repo-g405-s000/sample_0_0.go:11:10: G405: Use of weak cryptographic primitive (gosec)
+	c, e := des.NewCipher([]byte("mySecret")) //@ diag("G405: Use of weak cryptographic primitive")
+	        ^
+1 issues:
+* gosec: 1

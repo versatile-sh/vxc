@@ -54,3 +54,10 @@ func New() IreturnDoer     { return new(ireturnDoer) } // want `New returns inte
 ^
 1 issues:
 * ireturn: 1
+-- @defaults --
+exit: 1
+up-ireturn/ireturn.go:9:1: New returns interface (example.com/m/up-ireturn.IreturnDoer) (ireturn)
+func New() IreturnDoer     { return new(ireturnDoer) } // want `New returns interface \(command-line-arguments.IreturnDoer\)`
+^
+1 issues:
+* ireturn: 1

@@ -79,3 +79,10 @@ x-slices/slices.go:21:12: S1010: should omit second index in slice, s[a:len(s)] 
 	          ^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-slices/slices.go:15:2: S1031: unnecessary nil check around range (staticcheck)
+	if a != nil {
+	^
+1 issues:
+* staticcheck: 1

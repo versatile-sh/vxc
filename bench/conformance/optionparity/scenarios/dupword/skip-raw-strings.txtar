@@ -55,3 +55,10 @@ up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:9:7: Duplicate words (th
 	     ^
 2 issues:
 * dupword: 2
+-- @defaults --
+exit: 1
+up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:8:2: Duplicate words (the) found (dupword)
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	^
+1 issues:
+* dupword: 1

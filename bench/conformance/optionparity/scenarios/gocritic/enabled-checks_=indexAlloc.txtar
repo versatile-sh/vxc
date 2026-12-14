@@ -719,3 +719,19 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-indexAlloc/positive_tests.go:7:6: indexAlloc: consider replacing strings.Index(string(x), y) with bytes.Index(x, []byte(y)) (gocritic)
+	_ = strings.Index(string(x), y)
+	    ^
+x-indexAlloc/positive_tests.go:10:6: indexAlloc: consider replacing strings.Index(string([]byte("12")), y) with bytes.Index([]byte("12"), []byte(y)) (gocritic)
+	_ = strings.Index(string([]byte("12")), y)
+	    ^
+x-indexAlloc/positive_tests.go:13:6: indexAlloc: consider replacing strings.Index(string([]byte{'1', '2'}), y) with bytes.Index([]byte{'1', '2'}, []byte(y)) (gocritic)
+	_ = strings.Index(string([]byte{'1', '2'}), y)
+	    ^
+x-indexAlloc/positive_tests.go:16:6: indexAlloc: consider replacing strings.Index(string(x), "a"+y) with bytes.Index(x, []byte("a"+y)) (gocritic)
+	_ = strings.Index(string(x), "a"+y)
+	    ^
+4 issues:
+* gocritic: 4

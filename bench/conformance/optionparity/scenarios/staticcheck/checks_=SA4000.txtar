@@ -81,3 +81,10 @@ x-compare/compare.go:17:6: SA4016: x & 0 always equals 0 (staticcheck)
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-compare/compare.go:6:6: SA4000: identical expressions on the left and right side of the '==' operator (staticcheck)
+	_ = x == x
+	    ^
+1 issues:
+* staticcheck: 1

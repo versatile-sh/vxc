@@ -667,3 +667,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleCommentedOutCode/a.go:4:2: commentedOutCode: may want to remove commented-out code (gocritic)
+	// x := 1
+	^
+1 issues:
+* gocritic: 1

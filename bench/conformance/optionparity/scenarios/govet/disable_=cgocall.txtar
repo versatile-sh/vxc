@@ -52,3 +52,6 @@ x-cgo/cgo.go:9:6: cgocall: possibly passing Go type with embedded pointer to C (
 	    ^
 1 issues:
 * govet: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -57,3 +57,13 @@ up-reassign/reassign.go:12:2: reassigning variable EOF in other package io (reas
 	^
 1 issues:
 * reassign: 1
+-- @defaults --
+exit: 1
+up-reassign/reassign.go:10:2: reassigning variable DefaultClient in other package http (reassign)
+	http.DefaultClient = nil
+	^
+up-reassign/reassign.go:11:2: reassigning variable DefaultTransport in other package http (reassign)
+	http.DefaultTransport = nil
+	^
+2 issues:
+* reassign: 2

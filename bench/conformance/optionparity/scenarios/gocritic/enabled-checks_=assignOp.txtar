@@ -759,3 +759,46 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-assignOp/positive_tests.go:11:2: assignOp: replace `x = x * 2` with `x *= 2` (gocritic)
+	x = x * 2
+	^
+x-assignOp/positive_tests.go:14:2: assignOp: replace `x = x + (x * 2)` with `x += (x * 2)` (gocritic)
+	x = x + (x * 2)
+	^
+x-assignOp/positive_tests.go:17:2: assignOp: replace `x = x - (y - y)` with `x -= (y - y)` (gocritic)
+	x = x - (y - y)
+	^
+x-assignOp/positive_tests.go:20:2: assignOp: replace `y = y & 1` with `y &= 1` (gocritic)
+	y = y & 1
+	^
+x-assignOp/positive_tests.go:22:2: assignOp: replace `y = y | 2` with `y |= 2` (gocritic)
+	y = y | 2
+	^
+x-assignOp/positive_tests.go:24:2: assignOp: replace `y = y ^ y` with `y ^= y` (gocritic)
+	y = y ^ y
+	^
+x-assignOp/positive_tests.go:26:2: assignOp: replace `y = y << 3` with `y <<= 3` (gocritic)
+	y = y << 3
+	^
+x-assignOp/positive_tests.go:28:2: assignOp: replace `y = y >> uint(x)` with `y >>= uint(x)` (gocritic)
+	y = y >> uint(x)
+	^
+x-assignOp/positive_tests.go:30:2: assignOp: replace `y = y &^ (1 << 10)` with `y &^= (1 << 10)` (gocritic)
+	y = y &^ (1 << 10)
+	^
+x-assignOp/positive_tests.go:32:2: assignOp: replace `y = y + 1` with `y++` (gocritic)
+	y = y + 1
+	^
+x-assignOp/positive_tests.go:34:2: assignOp: replace `y = y - 1` with `y--` (gocritic)
+	y = y - 1
+	^
+x-assignOp/positive_tests.go:38:3: assignOp: replace `o.count = o.count / 2` with `o.count /= 2` (gocritic)
+		o.count = o.count / 2
+		^
+x-assignOp/positive_tests.go:40:3: assignOp: replace `*z = *z % 2` with `*z %= 2` (gocritic)
+		*z = *z % 2
+		^
+13 issues:
+* gocritic: 13

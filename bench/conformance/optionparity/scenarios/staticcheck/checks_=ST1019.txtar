@@ -68,3 +68,13 @@ x-imports/imports.go:10:5: ST1017: don't use Yoda conditions (staticcheck)
 	   ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-imports/imports.go:4:2: ST1019: package "fmt" is being imported more than once (staticcheck)
+	"fmt"
+	^
+x-imports/imports.go:5:2: ST1019(related information): other import of "fmt" (staticcheck)
+	other "fmt"
+	^
+2 issues:
+* staticcheck: 2

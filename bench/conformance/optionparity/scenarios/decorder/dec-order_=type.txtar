@@ -83,3 +83,28 @@ var late = 3
 ^
 1 issues:
 * decorder: 1
+-- @defaults --
+exit: 1
+x-d/d.go:6:1: const must not be placed after type (desired order: const,var,func,type) (decorder)
+const C1 = 1
+^
+x-d/d.go:7:1: const must not be placed after type (desired order: const,var,func,type) (decorder)
+const C2 = 2
+^
+x-d/d.go:9:1: var must not be placed after type (desired order: const,var,func,type) (decorder)
+var _ = 1
+^
+x-d/d.go:10:1: var must not be placed after type (desired order: const,var,func,type) (decorder)
+var _ = 2
+^
+x-d/d.go:12:1: func must not be placed after type (desired order: const,var,func,type) (decorder)
+func f() {}
+^
+x-d/d.go:14:1: func must not be placed after type (desired order: const,var,func,type) (decorder)
+func init() {}
+^
+x-d/d.go:16:1: var must not be placed after func (desired order: const,var,func,type) (decorder)
+var late = 3
+^
+7 issues:
+* decorder: 7

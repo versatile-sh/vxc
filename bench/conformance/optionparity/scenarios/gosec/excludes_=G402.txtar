@@ -85,3 +85,6 @@ repo-g402-s001/sample_1_0.go:10:28: G402: TLS InsecureSkipVerify set to true. (g
 	                          ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

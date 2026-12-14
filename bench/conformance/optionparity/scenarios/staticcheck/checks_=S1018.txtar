@@ -79,3 +79,10 @@ x-slices/slices.go:21:12: S1010: should omit second index in slice, s[a:len(s)] 
 	          ^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-slices/slices.go:12:2: S1018: should use copy() instead of loop for sliding slice elements (staticcheck)
+	for i := 0; i < n; i++ {
+	^
+1 issues:
+* staticcheck: 1

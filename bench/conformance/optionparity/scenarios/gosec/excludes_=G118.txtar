@@ -86,3 +86,6 @@ repo-g118-s002/sample_2_0.go:10:13: G118: Long-running loop performs calls witho
 		          ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

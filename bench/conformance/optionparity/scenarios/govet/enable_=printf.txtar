@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:15:14: printf: fmt.Printf format %s has arg n of wrong type int (govet)
+	fmt.Printf("%s", n)
+	            ^
+1 issues:
+* govet: 1

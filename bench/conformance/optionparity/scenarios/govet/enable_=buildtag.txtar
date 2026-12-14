@@ -53,3 +53,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-tags/tags.go:7:2: buildtag: misplaced +build comment (govet)
+	// +build linux
+	^
+1 issues:
+* govet: 1

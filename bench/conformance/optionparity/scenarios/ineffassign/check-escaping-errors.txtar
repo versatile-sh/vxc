@@ -52,3 +52,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-escaping/escaping.go:9:2: ineffectual assignment to err (ineffassign)
+	err = io.ErrUnexpectedEOF
+	^
+x-escaping/escaping.go:10:2: ineffectual assignment to err (ineffassign)
+	err = io.ErrShortWrite
+	^
+2 issues:
+* ineffassign: 2

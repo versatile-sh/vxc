@@ -65,3 +65,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-require_stdlib_doclink_with_import_multiple_same_aliases/missing.go:11:1: text "blah.Encoder" should be replaced with "[blah.Encoder]" to link to stdlib type (godoclint)
+// godoc with potential doclink to blah.Encoder. // want `text "blah\.Encoder" should be replaced with "\[blah\.Encoder\]" to link to stdlib type`
+^
+1 issues:
+* godoclint: 1

@@ -743,3 +743,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-deferUnlambda/negative_tests.go:43:2: unnecessaryDefer: defer func(){...}(...) is placed just before return (gocritic)
+	defer func() {
+	^
+x-deferUnlambda/negative_tests.go:51:2: unnecessaryDefer: defer func(v int){...}(...) is placed just before return (gocritic)
+	defer func(v int) { f(v) }(10)
+	^
+x-deferUnlambda/positive_tests.go:20:2: unnecessaryDefer: defer func(){...}(...) is placed just before return (gocritic)
+	defer func() { fmt.Println("hello") }()
+	^
+3 issues:
+* gocritic: 3

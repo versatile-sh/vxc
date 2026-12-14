@@ -82,3 +82,6 @@ x-errlint/use/use.go:21:9: comparing with == will fail on wrapped errors. Use er
 	       ^
 3 issues:
 * errorlint: 3
+-- @defaults --
+exit: 0
+0 issues.

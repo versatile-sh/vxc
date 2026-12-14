@@ -759,3 +759,16 @@ x-badCall/positive_tests.go:38:6: badCall: suspicious Join on 1 argument (gocrit
 	    ^
 10 issues:
 * gocritic: 10
+-- @defaults --
+exit: 1
+x-badCall/negative_tests.go:9:6: wrapperFunc: use strings.ReplaceAll method in `strings.Replace(s, from, to, -1)` (gocritic)
+	_ = strings.Replace(s, from, to, -1)
+	    ^
+x-badCall/negative_tests.go:13:6: wrapperFunc: use strings.Split method in `strings.SplitN(s, sep, -1)` (gocritic)
+	_ = strings.SplitN(s, sep, -1)
+	    ^
+x-badCall/negative_tests.go:17:6: wrapperFunc: use bytes.ReplaceAll method in `bytes.Replace(s, from, to, -1)` (gocritic)
+	_ = bytes.Replace(s, from, to, -1)
+	    ^
+3 issues:
+* gocritic: 3

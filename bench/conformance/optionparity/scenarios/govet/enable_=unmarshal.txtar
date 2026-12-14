@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:20:16: unmarshal: call of Unmarshal passes non-pointer as second argument (govet)
+	json.Unmarshal(nil, n)
+	              ^
+1 issues:
+* govet: 1

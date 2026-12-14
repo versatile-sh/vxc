@@ -63,3 +63,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-methods/methods.go:10:14: stdmethods: method ReadByte() byte should have signature ReadByte() (byte, error) (govet)
+func (value) ReadByte() byte { return 0 }
+             ^
+1 issues:
+* govet: 1

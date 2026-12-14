@@ -79,3 +79,10 @@ x-text/text.go:18:2: SA6006: use io.Writer.Write instead of converting from []by
 	^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-text/text.go:10:22: SA1011: argument is not a valid UTF-8 encoded string (staticcheck)
+	_ = strings.Trim(s, "\xff")
+	                    ^
+1 issues:
+* staticcheck: 1

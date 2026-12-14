@@ -85,3 +85,6 @@ repo-g114-s000/sample_0_0.go:9:9: G114: Use of net/http serve function that has 
 	       ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -106,3 +106,22 @@ go.mod:31:2: a comment is mandatory to explain why the version has been retracte
 	^
 8 issues:
 * gomoddirectives: 8
+-- @defaults --
+exit: 1
+go.mod:11:1: directories named 'testdata' are ignored by default (gomoddirectives)
+ignore ./testdata
+^
+go.mod:21:1: multiple replacement of the same module (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:23:1: the original module and the replacement are identical (gomoddirectives)
+replace example.com/d v1.0.0 => example.com/d v1.0.0
+^
+go.mod:27:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+retract v1.0.0
+^
+go.mod:31:2: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+	v1.0.2
+	^
+5 issues:
+* gomoddirectives: 5

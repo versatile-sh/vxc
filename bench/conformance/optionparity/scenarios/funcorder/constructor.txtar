@@ -85,3 +85,10 @@ func NewMyStruct2() *MyStruct2 { // want `constructor "NewMyStruct2" for struct 
 ^
 2 issues:
 * funcorder: 2
+-- @defaults --
+exit: 1
+up-funcorder_struct_method/funcorder_struct_method.go:11:1: unexported method "lenName" for struct "MyStruct" should be placed after the exported method "SetName" (funcorder)
+func (m MyStruct) lenName() int {
+^
+1 issues:
+* funcorder: 1

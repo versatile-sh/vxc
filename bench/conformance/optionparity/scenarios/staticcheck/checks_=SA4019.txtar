@@ -62,3 +62,10 @@ var bad = runtime.GOOS == "windows"
           ^
 3 issues:
 * staticcheck: 3
+-- @defaults --
+exit: 1
+x-constraints/constraints.go:6:1: SA4019: identical build constraints "one go1.1" and "go1.1 one" (staticcheck)
+package constraints
+^
+1 issues:
+* staticcheck: 1

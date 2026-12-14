@@ -825,3 +825,28 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-nilValReturn/positive_tests.go:11:4: nilValReturn: returned expr is always nil; replace err with nil (gocritic)
+			return err
+			^
+x-nilValReturn/positive_tests.go:19:4: nilValReturn: returned expr is always nil; replace o with nil (gocritic)
+			return o
+			^
+x-nilValReturn/positive_tests.go:27:4: nilValReturn: returned expr is always nil; replace o.data with nil (gocritic)
+			return o.data
+			^
+x-nilValReturn/positive_tests.go:35:4: nilValReturn: returned expr is always nil; replace err with nil (gocritic)
+			return nil, err
+			^
+x-nilValReturn/positive_tests.go:43:4: nilValReturn: returned expr is always nil; replace o with nil (gocritic)
+			return o
+			^
+x-nilValReturn/positive_tests.go:51:4: nilValReturn: returned expr is always nil; replace pointers[0][1][2]["ptr"] with nil (gocritic)
+			return pointers[0][1][2]["ptr"]
+			^
+x-nilValReturn/positive_tests.go:55:4: nilValReturn: returned expr is always nil; replace ptr with nil (gocritic)
+			return ptr
+			^
+7 issues:
+* gocritic: 7

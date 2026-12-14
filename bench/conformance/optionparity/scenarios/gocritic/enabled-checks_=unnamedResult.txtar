@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleUnnamedResult/a.go:3:1: unnamedResult: consider giving a name to these results (gocritic)
+func F() (int, int) {
+^
+1 issues:
+* gocritic: 1

@@ -78,3 +78,6 @@ x-files/files.go:19:21: SA9002: file mode '644' evaluates to 01204; did you mean
 	                   ^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 0
+0 issues.

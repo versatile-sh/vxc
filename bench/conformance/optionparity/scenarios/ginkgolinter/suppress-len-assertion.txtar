@@ -132,3 +132,6 @@ x-sub/s_test.go:11:3: ginkgo-linter: wrong length assertion. Consider using `Exp
 		^
 1 issues:
 * ginkgolinter: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -78,3 +78,6 @@ up-iface_unusedmethod/iface_unusedmethod.go:10:2: unusedmethod: method 'Close()'
 	^
 2 issues:
 * iface: 2
+-- @defaults --
+exit: 0
+0 issues.

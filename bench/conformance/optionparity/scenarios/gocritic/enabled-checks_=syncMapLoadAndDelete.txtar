@@ -723,3 +723,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-syncMapLoadAndDelete/positive_tests.go:10:3: syncMapLoadAndDelete: use m.LoadAndDelete to perform load+delete operations atomically (gocritic)
+		actual, ok := m.Load("key")
+		^
+1 issues:
+* gocritic: 1

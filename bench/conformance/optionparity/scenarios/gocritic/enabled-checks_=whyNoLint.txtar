@@ -663,3 +663,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_whyNoLint/c.go:3:1: whyNoLint: include an explanation for nolint directive (gocritic)
+// nolint:govet
+^
+1 issues:
+* gocritic: 1

@@ -701,3 +701,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-zeroByteRepeat/positive_tests.go:7:6: zeroByteRepeat: avoid bytes.Repeat([]byte{0}, 5); consider using make([]byte, 5) instead (gocritic)
+	_ = bytes.Repeat([]byte{0}, 5)
+	    ^
+x-zeroByteRepeat/positive_tests.go:11:6: zeroByteRepeat: avoid bytes.Repeat with a const 0; use make([]byte, 5) instead (gocritic)
+	_ = bytes.Repeat([]byte{i}, 5)
+	    ^
+x-zeroByteRepeat/positive_tests.go:15:6: zeroByteRepeat: avoid bytes.Repeat with a const 0; use make([]byte, 5) instead (gocritic)
+	_ = bytes.Repeat([]byte{byte(r)}, 5)
+	    ^
+3 issues:
+* gocritic: 3

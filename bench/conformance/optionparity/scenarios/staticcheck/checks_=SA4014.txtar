@@ -81,3 +81,10 @@ x-compare/compare.go:17:6: SA4016: x & 0 always equals 0 (staticcheck)
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-compare/compare.go:13:12: SA4014: this condition occurs multiple times in this if/else if chain (staticcheck)
+	} else if b {
+	          ^
+1 issues:
+* staticcheck: 1

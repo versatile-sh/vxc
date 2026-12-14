@@ -663,3 +663,6 @@ x-singleDupCase/a.go:6:7: dupCase: 'case y' is duplicated (gocritic)
 	     ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

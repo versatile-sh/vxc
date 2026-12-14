@@ -670,3 +670,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_typeSwitchVar/c.go:4:2: typeSwitchVar: 2 cases can benefit from type switch with assignment (gocritic)
+	switch x.(type) {
+	^
+1 issues:
+* gocritic: 1

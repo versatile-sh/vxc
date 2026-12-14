@@ -65,3 +65,10 @@ func recurse(x int) int { return recurse(x + 1) }
                                  ^
 3 issues:
 * staticcheck: 3
+-- @defaults --
+exit: 1
+x-calls/calls.go:9:2: SA4017: Replace doesn't have side effects and its return value is ignored (staticcheck)
+	strings.Replace("", "", "", 1)
+	^
+1 issues:
+* staticcheck: 1

@@ -90,3 +90,28 @@ up-godox/godox.go:12:3: Line contains TODO/BUG/FIXME: "todo 789 // want `Line co
 	 ^
 7 issues:
 * godox: 7
+-- @defaults --
+exit: 1
+up-godox/godox.go:6:3: Line contains FIXME/TODO: "TODO implement me // want `Line contains..." (godox)
+	// TODO implement me // want `Line contains FIXME/TODO: "TODO implement me`
+	 ^
+up-godox/godox.go:7:3: Line contains FIXME/TODO: "TODO no space // want `Line contains FIX..." (godox)
+	//TODO no space // want `Line contains FIXME/TODO: "TODO no space`
+	 ^
+up-godox/godox.go:8:3: Line contains FIXME/TODO: "TODO(author): 123 // want `Line contains..." (godox)
+	// TODO(author): 123 // want `Line contains FIXME/TODO: "TODO\(author\): 123`
+	 ^
+up-godox/godox.go:9:3: Line contains FIXME/TODO: "TODO(author): 123 // want `Line contains..." (godox)
+	//TODO(author): 123 // want `Line contains FIXME/TODO: "TODO\(author\): 123`
+	 ^
+up-godox/godox.go:10:3: Line contains FIXME/TODO: "TODO(author) 456 // want `Line contains ..." (godox)
+	//TODO(author) 456 // want `Line contains FIXME/TODO: "TODO\(author\) 456`
+	 ^
+up-godox/godox.go:11:3: Line contains FIXME/TODO: "TODO: qwerty // want `Line contains FIXM..." (godox)
+	// TODO: qwerty // want `Line contains FIXME/TODO: "TODO: qwerty`
+	 ^
+up-godox/godox.go:12:3: Line contains FIXME/TODO: "todo 789 // want `Line contains FIXME/TO..." (godox)
+	// todo 789 // want `Line contains FIXME/TODO: "todo 789`
+	 ^
+7 issues:
+* godox: 7

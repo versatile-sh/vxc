@@ -56,3 +56,10 @@ var hidden = "zero​width"
              ^
 2 issues:
 * staticcheck: 2
+-- @defaults --
+exit: 1
+x-style/style.go:6:2: ST1015: default case should be first or last in switch statement (staticcheck)
+	default:
+	^
+1 issues:
+* staticcheck: 1

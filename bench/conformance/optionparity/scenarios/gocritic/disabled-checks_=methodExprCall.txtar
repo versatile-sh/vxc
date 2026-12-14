@@ -715,3 +715,6 @@ x-methodExprCall/positive_tests.go:33:2: methodExprCall: consider to change `(*f
 	^
 5 issues:
 * gocritic: 5
+-- @defaults --
+exit: 0
+0 issues.

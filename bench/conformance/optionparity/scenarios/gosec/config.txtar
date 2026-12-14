@@ -82,3 +82,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-g115-s008/sample_8_0.go:11:12: G115: integer overflow conversion uint -> int64 (gosec)
+	b := int64(a)
+	          ^
+1 issues:
+* gosec: 1

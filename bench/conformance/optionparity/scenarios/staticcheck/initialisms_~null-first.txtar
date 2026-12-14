@@ -64,3 +64,6 @@ x-imports/imports.go:10:5: ST1017: don't use Yoda conditions (staticcheck)
 	   ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 0
+0 issues.

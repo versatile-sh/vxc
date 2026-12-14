@@ -702,3 +702,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sliceClear/positive_tests.go:9:3: sliceClear: rewrite as for-range so compiler can recognize this pattern (gocritic)
+		for i := 0; i < len(xs); i++ {
+		^
+x-sliceClear/positive_tests.go:17:3: sliceClear: rewrite as for-range so compiler can recognize this pattern (gocritic)
+		for i := 0; i < len(xs); i++ {
+		^
+2 issues:
+* gocritic: 2

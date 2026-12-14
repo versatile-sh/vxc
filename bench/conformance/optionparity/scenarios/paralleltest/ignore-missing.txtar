@@ -64,3 +64,6 @@ func TestParallelTestEmptyIgnore(t *testing.T) {}
 ^
 2 issues:
 * paralleltest: 2
+-- @defaults --
+exit: 0
+0 issues.

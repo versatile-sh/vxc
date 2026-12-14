@@ -75,3 +75,6 @@ repo-fix-go1.24-block-comments/block-comments.go:21:2: there must be an empty li
 	^
 2 issues:
 * embeddedstructfieldcheck: 2
+-- @defaults --
+exit: 0
+0 issues.

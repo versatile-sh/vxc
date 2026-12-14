@@ -665,3 +665,6 @@ x-c_preferFprint/c.go:9:2: preferFprint: fmt.Fprintf(w, "%d", 1) should be prefe
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

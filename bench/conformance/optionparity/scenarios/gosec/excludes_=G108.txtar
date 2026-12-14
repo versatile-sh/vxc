@@ -96,3 +96,10 @@ repo-g108-s000/sample_0_0.go:14:12: G114: Use of net/http serve function that ha
 	          ^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+repo-g108-s000/sample_0_0.go:14:12: G114: Use of net/http serve function that has no support for setting timeouts (gosec)
+	log.Fatal(http.ListenAndServe(":8080", nil)) //@ diag("G114: Use of net/http serve function that has no support for setting timeouts")
+	          ^
+1 issues:
+* gosec: 1

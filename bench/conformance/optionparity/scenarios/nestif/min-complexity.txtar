@@ -103,3 +103,22 @@ up-nestif/nestif.go:29:1: `if b1` has complex nested blocks (complexity: 9) (nes
 ^
 2 issues:
 * nestif: 2
+-- @defaults --
+exit: 1
+up-nestif/nestif.go:8:1: `if b1` has complex nested blocks (complexity: 1) (nestif)
+	if b1 { // want "`if b1` has complex nested blocks \\(complexity: 1\\)"
+^
+up-nestif/nestif.go:13:1: `if b1` has complex nested blocks (complexity: 3) (nestif)
+	if b1 { // want "`if b1` has complex nested blocks \\(complexity: 3\\)"
+^
+up-nestif/nestif.go:20:1: `if b1` has complex nested blocks (complexity: 5) (nestif)
+	if b1 { // want "`if b1` has complex nested blocks \\(complexity: 5\\)"
+^
+up-nestif/nestif.go:29:1: `if b1` has complex nested blocks (complexity: 9) (nestif)
+	if b1 { // want "`if b1` has complex nested blocks \\(complexity: 9\\)"
+^
+up-nestif/nestif.go:43:1: `if b1 == b2 == b3` has complex nested blocks (complexity: 1) (nestif)
+	if b1 == b2 == b3 { // want "`if b1 == b2 == b3` has complex nested blocks \\(complexity: 1\\)"
+^
+5 issues:
+* nestif: 5

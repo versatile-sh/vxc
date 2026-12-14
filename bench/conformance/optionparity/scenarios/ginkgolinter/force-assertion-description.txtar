@@ -136,3 +136,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-clean/c_test.go:11:3: ginkgo-linter: missing assertion description (ginkgolinter)
+		Expect(s).To(HaveLen(1))
+		^
+x-clean/c_test.go:12:3: ginkgo-linter: missing assertion description (ginkgolinter)
+		Expect(s).ToNot(BeEmpty())
+		^
+2 issues:
+* ginkgolinter: 2

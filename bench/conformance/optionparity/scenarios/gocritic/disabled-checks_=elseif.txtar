@@ -759,3 +759,13 @@ x-elseif/positive_tests.go:18:10: elseif: can replace 'else {if cond {}}' with '
 		       ^
 4 issues:
 * gocritic: 4
+-- @defaults --
+exit: 1
+x-elseif/negative_tests.go:30:2: ifElseChain: rewrite if-else to switch statement (gocritic)
+	if cond1 {
+	^
+x-elseif/negative_tests.go:50:3: dupBranchBody: both branches in if statement have same body (gocritic)
+		if true {
+		^
+2 issues:
+* gocritic: 2

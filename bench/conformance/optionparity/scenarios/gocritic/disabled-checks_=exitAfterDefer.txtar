@@ -794,3 +794,13 @@ x-exitAfterDefer/positive_tests.go:49:2: exitAfterDefer: os.Exit will exit, and 
 	^
 7 issues:
 * gocritic: 7
+-- @defaults --
+exit: 1
+x-exitAfterDefer/negative_tests.go:16:2: unnecessaryDefer: defer os.Exit(1) is placed just before return (gocritic)
+	defer os.Exit(1)
+	^
+x-exitAfterDefer/negative_tests.go:50:2: unnecessaryDefer: defer println("") is placed just before return (gocritic)
+	defer println("")
+	^
+2 issues:
+* gocritic: 2

@@ -117,3 +117,25 @@ const ( //@ diag(re"iota mixing. keep iotas in separate blocks to consts with r-
 ^
 4 issues:
 * iotamixing: 4
+-- @defaults --
+exit: 1
+repo-go1.22-per_block/invalid_iota_decl_above.go:4:2: InvalidIotaDeclAboveAnything is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+	InvalidIotaDeclAboveAnything = "anything"
+	^
+repo-go1.22-per_block/invalid_iota_decl_below.go:7:2: InvalidIotaDeclBelowAnything is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+	InvalidIotaDeclBelowAnything = "anything"
+	^
+repo-go1.22-per_block/invalid_iota_decl_between.go:6:2: InvalidIotaDeclBetweenAnything is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+	InvalidIotaDeclBetweenAnything = "anything"
+	^
+repo-go1.22-per_block/invalid_iota_decl_multiple.go:4:2: InvalidIotaDeclMultipleAbove is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+	InvalidIotaDeclMultipleAbove   = "above"
+	^
+repo-go1.22-per_block/invalid_iota_decl_multiple.go:7:2: InvalidIotaDeclMultipleBetween is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+	InvalidIotaDeclMultipleBetween = "between"
+	^
+repo-go1.22-per_block/invalid_iota_decl_multiple.go:9:2: InvalidIotaDeclMultipleBelow is a const with r-val in same const block as iota. keep iotas in separate const blocks (iotamixing)
+	InvalidIotaDeclMultipleBelow = "below"
+	^
+6 issues:
+* iotamixing: 6

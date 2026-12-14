@@ -53,3 +53,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-tags/tags.go:8:2: inline: Call of tags.One should be inlined (govet)
+	One()
+	^
+1 issues:
+* govet: 1

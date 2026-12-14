@@ -58,3 +58,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-simple/simple.go:13:6: stringintconv: conversion from int to string yields a string of one rune, not a string of digits (govet)
+	_ = string(n)
+	    ^
+1 issues:
+* govet: 1

@@ -668,3 +668,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleRuleguard/a.go:6:6: wrapperFunc: use strings.ReplaceAll method in `strings.Replace(s, "a", "b", -1)` (gocritic)
+	_ = strings.Replace(s, "a", "b", -1)
+	    ^
+1 issues:
+* gocritic: 1

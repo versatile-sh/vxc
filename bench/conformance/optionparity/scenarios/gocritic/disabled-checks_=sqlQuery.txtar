@@ -778,3 +778,10 @@ x-sqlQuery/positive_tests.go:56:11: sqlQuery: ignoring Query() rows result may l
 	         ^
 8 issues:
 * gocritic: 8
+-- @defaults --
+exit: 1
+x-sqlQuery/negative_tests.go:7:1: unnamedResult: consider giving a name to these results (gocritic)
+func foo() (int, int) { return 0, 0 }
+^
+1 issues:
+* gocritic: 1

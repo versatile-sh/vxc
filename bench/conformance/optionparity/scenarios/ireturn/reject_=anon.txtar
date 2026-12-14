@@ -50,3 +50,6 @@ func New() IreturnDoer     { return new(ireturnDoer) } // want `New returns inte
 ^
 1 issues:
 * ireturn: 1
+-- @defaults --
+exit: 0
+0 issues.

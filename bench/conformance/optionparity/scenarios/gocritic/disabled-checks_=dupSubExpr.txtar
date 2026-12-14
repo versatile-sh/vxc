@@ -755,3 +755,10 @@ x-nestingReduce/positive_tests.go:6:3: nestingReduce: invert if cond, replace bo
 		^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 1
+x-nestingReduce/positive_tests.go:6:3: nestingReduce: invert if cond, replace body with `continue`, move old body after the statement (gocritic)
+		if v == 5 {
+		^
+1 issues:
+* gocritic: 1

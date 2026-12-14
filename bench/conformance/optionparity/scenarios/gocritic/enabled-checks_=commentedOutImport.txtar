@@ -667,3 +667,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleCommentedOutImport/a.go:5:2: commentedOutImport: remove commented-out "fmt" import (gocritic)
+	// "fmt"
+	^
+1 issues:
+* gocritic: 1

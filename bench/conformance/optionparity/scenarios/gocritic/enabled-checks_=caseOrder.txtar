@@ -669,3 +669,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_caseOrder/c.go:8:2: caseOrder: case *os.PathError must go before the error case (gocritic)
+	case *os.PathError:
+	^
+1 issues:
+* gocritic: 1

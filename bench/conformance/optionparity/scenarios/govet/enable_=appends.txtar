@@ -58,3 +58,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-simple/simple.go:9:6: appends: append with no values (govet)
+	_ = append(a)
+	    ^
+1 issues:
+* govet: 1

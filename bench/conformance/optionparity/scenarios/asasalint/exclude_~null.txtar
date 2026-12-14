@@ -194,3 +194,13 @@ repo-go1.24/interfaces.go:11:13: pass []any as any to func count func(args ...in
 	           ^
 2 issues:
 * asasalint: 2
+-- @defaults --
+exit: 1
+repo-go1.24/interfaces.go:9:13: pass []any as any to func count func(args ...interface{}) int (asasalint)
+	n := count(values)
+	           ^
+repo-go1.24/interfaces.go:11:13: pass []any as any to func count func(args ...interface{}) int (asasalint)
+	n += count([]interface{}{4, 5})
+	           ^
+2 issues:
+* asasalint: 2

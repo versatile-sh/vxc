@@ -760,3 +760,6 @@ repo-rangeValCopy/positive_tests.go:27:2: rangeValCopy: each iteration copies 10
 	^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 0
+0 issues.

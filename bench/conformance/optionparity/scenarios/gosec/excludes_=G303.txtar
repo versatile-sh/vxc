@@ -81,3 +81,6 @@ x-g303/a.go:6:6: G303: File creation in shared tmp directory without using iouti
 	    ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

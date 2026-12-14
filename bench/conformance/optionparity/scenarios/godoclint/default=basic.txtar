@@ -53,3 +53,10 @@ repo-go1.22-require_pkg_doc_good/with_godoc.go:3:1: package godoc should start w
 ^
 1 issues:
 * godoclint: 1
+-- @defaults --
+exit: 1
+repo-go1.22-require_pkg_doc_good/with_godoc.go:3:1: package godoc should start with "Package good " (godoclint)
+// this package has a godoc.
+^
+1 issues:
+* godoclint: 1

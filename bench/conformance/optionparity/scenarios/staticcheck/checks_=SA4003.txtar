@@ -81,3 +81,10 @@ x-compare/compare.go:17:6: SA4016: x & 0 always equals 0 (staticcheck)
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-compare/compare.go:8:6: SA4003: every value of type uint is >= 0 (staticcheck)
+	_ = x >= 0
+	    ^
+1 issues:
+* staticcheck: 1

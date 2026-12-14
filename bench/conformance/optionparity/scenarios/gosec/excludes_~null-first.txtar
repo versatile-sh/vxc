@@ -78,3 +78,6 @@ repo-g101-s005/sample_5_0.go:6:2: G101: Potential hardcoded credentials (gosec)
 	^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

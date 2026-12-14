@@ -697,3 +697,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-httpNoBody/positive_tests.go:11:9: httpNoBody: http.NoBody should be preferred to the nil request body (gocritic)
+	_, _ = http.NewRequest("GET", "https://some.url.com/", nil)
+	       ^
+x-httpNoBody/positive_tests.go:14:9: httpNoBody: http.NoBody should be preferred to the nil request body (gocritic)
+	_, _ = http.NewRequestWithContext(context.TODO(), "GET", "https://some.url.com/", nil)
+	       ^
+x-httpNoBody/positive_tests.go:17:6: httpNoBody: http.NoBody should be preferred to the nil request body (gocritic)
+	_ = httptest.NewRequest("GET", "https://some.url.com/", nil)
+	    ^
+3 issues:
+* gocritic: 3

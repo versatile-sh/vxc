@@ -84,3 +84,10 @@ x-types/types.go:20:6: S1040: type assertion to the same type: e already has typ
 	    ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-types/types.go:7:6: S1016: should convert a (type first) to second instead of using struct literal (staticcheck)
+	_ = second{A: a.A}
+	    ^
+1 issues:
+* staticcheck: 1

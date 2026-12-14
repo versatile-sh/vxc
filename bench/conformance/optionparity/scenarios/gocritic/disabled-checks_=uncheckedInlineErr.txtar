@@ -751,3 +751,6 @@ x-errCheckInIf/positive_tests.go:72:8: uncheckedInlineErr: err error is unchecke
 	      ^
 8 issues:
 * gocritic: 8
+-- @defaults --
+exit: 0
+0 issues.

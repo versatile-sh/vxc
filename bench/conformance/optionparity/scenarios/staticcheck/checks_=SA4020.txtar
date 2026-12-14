@@ -79,3 +79,10 @@ x-assertions/assertions.go:20:9: SA9008: x refers to the result of a failed type
 		      ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-assertions/assertions.go:12:2: SA4020: unreachable case clause: io.Reader will always match before io.ReadCloser (staticcheck)
+	case io.ReadCloser:
+	^
+1 issues:
+* staticcheck: 1

@@ -58,3 +58,6 @@ x-imports/imports.go:6:2: ST1001: should not use dot imports (staticcheck)
 	^
 1 issues:
 * staticcheck: 1
+-- @defaults --
+exit: 0
+0 issues.

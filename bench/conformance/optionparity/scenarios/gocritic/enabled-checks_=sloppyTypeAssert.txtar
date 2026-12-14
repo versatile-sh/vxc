@@ -695,3 +695,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sloppyTypeAssert/positive_tests.go:11:6: sloppyTypeAssert: type assertion from/to types are identical (gocritic)
+	_ = rc.(io.ReadCloser)
+	    ^
+1 issues:
+* gocritic: 1

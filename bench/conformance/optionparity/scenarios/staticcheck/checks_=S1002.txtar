@@ -62,3 +62,10 @@ var bad = runtime.GOOS == "windows"
           ^
 3 issues:
 * staticcheck: 3
+-- @defaults --
+exit: 1
+x-constraints/constraints.go:8:35: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)
+func active(b bool) bool { return b == true }
+                                  ^
+1 issues:
+* staticcheck: 1

@@ -68,3 +68,10 @@ x-forever/forever.go:17:3: SA5004: should not have an empty default case in a fo
 		^
 3 issues:
 * staticcheck: 3
+-- @defaults --
+exit: 1
+x-forever/forever.go:17:3: SA5004: should not have an empty default case in a for+select loop; the loop will spin (staticcheck)
+		default:
+		^
+1 issues:
+* staticcheck: 1

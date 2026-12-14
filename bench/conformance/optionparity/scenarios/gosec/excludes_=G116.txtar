@@ -90,3 +90,6 @@ func main() {
 }
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

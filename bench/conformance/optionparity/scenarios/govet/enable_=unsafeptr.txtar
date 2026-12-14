@@ -65,3 +65,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-nested/nested.go:20:6: unsafeptr: possible misuse of unsafe.Pointer (govet)
+	_ = unsafe.Pointer(a)
+	    ^
+1 issues:
+* govet: 1

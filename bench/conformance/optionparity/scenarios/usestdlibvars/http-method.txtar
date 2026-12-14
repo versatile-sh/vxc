@@ -64,3 +64,10 @@ repo-go1.26-a/defaults.go:10:24: "404" can be replaced by http.StatusNotFound (u
 	                      ^
 2 issues:
 * usestdlibvars: 2
+-- @defaults --
+exit: 1
+repo-go1.26-a/defaults.go:10:24: "404" can be replaced by http.StatusNotFound (usestdlibvars)
+	http.Error(w, "gone", 404)
+	                      ^
+1 issues:
+* usestdlibvars: 1

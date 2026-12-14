@@ -696,3 +696,6 @@ x-dynamicFmtString/positive_tests.go:18:2: dynamicFmtString: use errors.New(barF
 	^
 3 issues:
 * gocritic: 3
+-- @defaults --
+exit: 0
+0 issues.

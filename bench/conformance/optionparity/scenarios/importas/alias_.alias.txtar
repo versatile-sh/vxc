@@ -68,3 +68,10 @@ x-ias/one/one.go:4:2: import "fmt" imported as "fff" but must be "" according to
 	^
 1 issues:
 * importas: 1
+-- @defaults --
+exit: 1
+x-ias/one/one.go:4:2: import "fmt" imported as "fff" but must be "std_os" according to config (importas)
+	fff "fmt"
+	^
+1 issues:
+* importas: 1

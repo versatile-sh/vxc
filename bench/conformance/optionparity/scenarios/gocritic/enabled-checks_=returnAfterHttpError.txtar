@@ -692,3 +692,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-returnAfterHttpError/positive_tests.go:9:14: returnAfterHttpError: Possibly return is missed after the http.Error call (gocritic)
+		http.Error(w, "err", 503)
+		           ^
+x-returnAfterHttpError/positive_tests.go:14:14: returnAfterHttpError: Possibly return is missed after the http.Error call (gocritic)
+		http.Error(w, "err", 505)
+		           ^
+2 issues:
+* gocritic: 2

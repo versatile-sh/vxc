@@ -914,3 +914,16 @@ x-unlabelStmt/positive_tests.go:59:4: unlabelStmt: change `continue outer2` to `
 			^
 9 issues:
 * gocritic: 9
+-- @defaults --
+exit: 1
+x-unlabelStmt/negative_tests.go:16:4: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+			{
+			^
+x-unlabelStmt/negative_tests.go:53:4: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+			{
+			^
+x-unlabelStmt/positive_tests.go:23:3: unnecessaryBlock: case statement doesn't require a block statement (gocritic)
+		{
+		^
+3 issues:
+* gocritic: 3

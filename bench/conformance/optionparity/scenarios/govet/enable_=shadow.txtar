@@ -65,3 +65,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-nested/nested.go:16:3: shadow: declaration of "n" shadows declaration at line 14 (govet)
+		n := 1
+		^
+1 issues:
+* govet: 1

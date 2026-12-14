@@ -53,3 +53,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-plain/plain.go:6:1: specify-disable-reason: reason of lint disabling not found (revive)
+//revive:disable
+^
+1 issues:
+* revive: 1

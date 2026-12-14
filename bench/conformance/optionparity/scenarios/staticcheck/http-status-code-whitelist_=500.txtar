@@ -60,3 +60,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-common/status.go:6:18: ST1013: should use constant http.StatusOK instead of numeric literal 200 (staticcheck)
+	http.StatusText(200),
+	                ^
+x-common/status.go:7:18: ST1013: should use constant http.StatusBadRequest instead of numeric literal 400 (staticcheck)
+	http.StatusText(400),
+	                ^
+x-common/status.go:8:18: ST1013: should use constant http.StatusNotFound instead of numeric literal 404 (staticcheck)
+	http.StatusText(404),
+	                ^
+3 issues:
+* staticcheck: 3

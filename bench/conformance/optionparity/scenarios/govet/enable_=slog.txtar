@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:17:2: slog: call to slog.Info missing a final value (govet)
+	slog.Info("value", "key")
+	^
+1 issues:
+* govet: 1

@@ -75,3 +75,10 @@ x-simple/simple.go:15:2: unreachable: unreachable code (govet)
 	^
 6 issues:
 * govet: 6
+-- @defaults --
+exit: 1
+x-simple/simple.go:9:6: appends: append with no values (govet)
+	_ = append(a)
+	    ^
+1 issues:
+* govet: 1

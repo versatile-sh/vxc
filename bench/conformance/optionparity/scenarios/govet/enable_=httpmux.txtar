@@ -59,3 +59,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-web/web.go:11:13: httpmux: possible enhanced ServeMux pattern used with Go version before 1.22 (update go.mod file?) (govet)
+	mux.Handle("GET /items/{id}", nil)
+	           ^
+1 issues:
+* govet: 1

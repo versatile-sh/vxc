@@ -73,3 +73,13 @@ type Wild struct{}
      ^
 2 issues:
 * recvcheck: 2
+-- @defaults --
+exit: 1
+repo-go1.24/a.go:3:6: the methods of "Mixed" use pointer receiver and non-pointer receiver. (recvcheck)
+type Mixed struct{ n int }
+     ^
+repo-go1.24/a.go:15:6: the methods of "Wild" use pointer receiver and non-pointer receiver. (recvcheck)
+type Wild struct{}
+     ^
+2 issues:
+* recvcheck: 2

@@ -689,3 +689,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sloppyLen/positive_tests.go:7:6: sloppyLen: len(a) >= 0 is always true (gocritic)
+	_ = len(a) >= 0
+	    ^
+x-sloppyLen/positive_tests.go:9:6: sloppyLen: len(a) < 0 is always false (gocritic)
+	_ = len(a) < 0
+	    ^
+x-sloppyLen/positive_tests.go:11:6: sloppyLen: len(a) <= 0 can be len(a) == 0 (gocritic)
+	_ = len(a) <= 0
+	    ^
+3 issues:
+* gocritic: 3

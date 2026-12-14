@@ -378,3 +378,40 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-blocked-exact/p.go:3:8: import of package `github.com/mod/blocked` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/blocked"
+       ^
+x-blocked-exact/p.go:4:8: import of package `github.com/mod/blocked/sub` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/blocked/sub"
+       ^
+x-blocked-exact/p.go:5:8: import of package `github.com/mod/blocked/v2` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/blocked/v2"
+       ^
+x-blocked-exact/p.go:6:8: import of package `github.com/mod/versioned` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/versioned"
+       ^
+x-blocked-exact/p.go:7:8: import of package `github.com/mod/newer` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/newer"
+       ^
+x-blocked-exact/p.go:8:8: import of package `github.com/mod/rec1` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/rec1"
+       ^
+x-blocked-exact/p.go:9:8: import of package `github.com/mod/rec2` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/rec2"
+       ^
+x-blocked-exact/p.go:10:8: import of package `github.com/mod/rec3` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/rec3"
+       ^
+x-blocked-exact/p.go:11:8: import of package `github.com/mod/exempt` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/exempt"
+       ^
+x-blocked-exact/p.go:12:8: import of package `github.com/mod/free` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/free"
+       ^
+x-blocked-exact/q_test.go:3:8: import of package `github.com/mod/blocked` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/blocked"
+       ^
+11 issues:
+* gomodguard_v2: 11

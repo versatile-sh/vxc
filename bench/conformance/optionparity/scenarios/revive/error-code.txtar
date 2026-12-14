@@ -38,3 +38,6 @@ package pkg
 ^
 1 issues:
 * revive: 1
+-- @defaults --
+exit: 0
+0 issues.

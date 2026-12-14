@@ -124,3 +124,19 @@ up-nakedret/nakedret.go:38:2: naked return in func `NakedretIssue` with 33 lines
 	^
 2 issues:
 * nakedret: 2
+-- @defaults --
+exit: 1
+up-nakedret/nakedret.go:8:3: naked return in func `NakedretIssue` with 33 lines of code (nakedret)
+		return // want "naked return in func `NakedretIssue` with 33 lines of code"
+		^
+up-nakedret/nakedret.go:38:2: naked return in func `NakedretIssue` with 33 lines of code (nakedret)
+	return // want "naked return in func `NakedretIssue` with 33 lines of code"
+	^
+up-nakedret/nakedret.go:43:3: naked return in func `NoNakedretIssue` with 30 lines of code (nakedret)
+		return
+		^
+up-nakedret/nakedret.go:70:2: naked return in func `NoNakedretIssue` with 30 lines of code (nakedret)
+	return
+	^
+4 issues:
+* nakedret: 4

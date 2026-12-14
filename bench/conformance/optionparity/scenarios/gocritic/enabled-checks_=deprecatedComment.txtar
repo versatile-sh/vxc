@@ -1069,3 +1069,100 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-deprecatedComment/positive_tests.go:4:1: deprecatedComment: use `Deprecated: ` (note the casing) instead of `deprecated: ` (gocritic)
+// deprecated: part of the old API; use API v2 //@ diag("deprecatedComment: use `Deprecated: ` (note the casing) instead of `deprecated: `")
+^
+repo-deprecatedComment/positive_tests.go:8:1: deprecatedComment: use `Deprecated: ` (note the casing) instead of `DEPRECATED: ` (gocritic)
+// DEPRECATED: part of the old API; use API v2 //@ diag("deprecatedComment: use `Deprecated: ` (note the casing) instead of `DEPRECATED: `")
+^
+repo-deprecatedComment/positive_tests.go:12:1: deprecatedComment: use `:` instead of `,` in `Deprecated, ` (gocritic)
+// Deprecated, use XYZ instead. //@ diag("deprecatedComment: use `:` instead of `,` in `Deprecated, `")
+^
+repo-deprecatedComment/positive_tests.go:17:1: deprecatedComment: the proper format is `Deprecated: <text>` (gocritic)
+// This function is deprecated, use XYZ instead. //@ diag("deprecatedComment: the proper format is `Deprecated: <text>`")
+^
+repo-deprecatedComment/positive_tests.go:23:1: deprecatedComment: the proper format is `Deprecated: <text>` (gocritic)
+// this function is deprecated, use XYZ instead. //@ diag("deprecatedComment: the proper format is `Deprecated: <text>`")
+^
+repo-deprecatedComment/positive_tests.go:29:1: deprecatedComment: the proper format is `Deprecated: <text>` (gocritic)
+// This type is deprecated, use XYZ instead. //@ diag("deprecatedComment: the proper format is `Deprecated: <text>`")
+^
+repo-deprecatedComment/positive_tests.go:72:1: deprecatedComment: use `Deprecated: ` (note the casing) instead of `DEPRECATED: ` (gocritic)
+// DEPRECATED: part of the old API; use API v2 //@ diag("deprecatedComment: use `Deprecated: ` (note the casing) instead of `DEPRECATED: `")
+^
+repo-deprecatedComment/positive_tests.go:77:2: deprecatedComment: use `Deprecated: ` (note the casing) instead of `deprecated: ` (gocritic)
+	// deprecated: ha-ha //@ diag("deprecatedComment: use `Deprecated: ` (note the casing) instead of `deprecated: `")
+	^
+repo-deprecatedComment/positive_tests.go:80:3: deprecatedComment: use `:` instead of `,` in `Deprecated, ` (gocritic)
+		// Deprecated, first deprecated field //@ diag("deprecatedComment: use `:` instead of `,` in `Deprecated, `")
+		^
+repo-deprecatedComment/positive_tests.go:84:3: deprecatedComment: use `Deprecated: ` (note the casing) instead of `deprecated: ` (gocritic)
+		// deprecated: another one //@ diag("deprecatedComment: use `Deprecated: ` (note the casing) instead of `deprecated: `")
+		^
+repo-deprecatedComment/positive_tests.go:94:1: deprecatedComment: typo in `Dprecated`; should be `Deprecated` (gocritic)
+// Dprecated: ... //@ diag("deprecatedComment: typo in `Dprecated`; should be `Deprecated`")
+^
+repo-deprecatedComment/positive_tests.go:99:2: deprecatedComment: typo in `Dprecated`; should be `Deprecated` (gocritic)
+	// Dprecated: ... //@ diag("deprecatedComment: typo in `Dprecated`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:103:2: deprecatedComment: typo in `Derecated`; should be `Deprecated` (gocritic)
+	// Derecated: ... //@ diag("deprecatedComment: typo in `Derecated`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:107:2: deprecatedComment: typo in `Depecated`; should be `Deprecated` (gocritic)
+	// Depecated: ... //@ diag("deprecatedComment: typo in `Depecated`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:111:2: deprecatedComment: typo in `Deprcated`; should be `Deprecated` (gocritic)
+	// Deprcated: ... //@ diag("deprecatedComment: typo in `Deprcated`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:115:2: deprecatedComment: typo in `Depreated`; should be `Deprecated` (gocritic)
+	// Depreated: ... //@ diag("deprecatedComment: typo in `Depreated`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:119:2: deprecatedComment: typo in `Deprected`; should be `Deprecated` (gocritic)
+	// Deprected: ... //@ diag("deprecatedComment: typo in `Deprected`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:123:2: deprecatedComment: typo in `Deprecaed`; should be `Deprecated` (gocritic)
+	// Deprecaed: ... //@ diag("deprecatedComment: typo in `Deprecaed`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:127:2: deprecatedComment: typo in `Deprecatd`; should be `Deprecated` (gocritic)
+	// Deprecatd: ... //@ diag("deprecatedComment: typo in `Deprecatd`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:131:2: deprecatedComment: typo in `Deprecate`; should be `Deprecated` (gocritic)
+	// Deprecate: ... //@ diag("deprecatedComment: typo in `Deprecate`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:135:2: deprecatedComment: typo in `DeprEcate`; should be `Deprecated` (gocritic)
+	// DeprEcate: ... //@ diag("deprecatedComment: typo in `DeprEcate`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:139:2: deprecatedComment: typo in `deprecate`; should be `Deprecated` (gocritic)
+	// deprecate: ... //@ diag("deprecatedComment: typo in `deprecate`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:143:2: deprecatedComment: typo in `dePrecate`; should be `Deprecated` (gocritic)
+	// dePrecate: ... //@ diag("deprecatedComment: typo in `dePrecate`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:147:2: deprecatedComment: typo in `Depekated`; should be `Deprecated` (gocritic)
+	// Depekated: ... //@ diag("deprecatedComment: typo in `Depekated`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:151:2: deprecatedComment: typo in `DepeKated`; should be `Deprecated` (gocritic)
+	// DepeKated: ... //@ diag("deprecatedComment: typo in `DepeKated`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:155:2: deprecatedComment: typo in `Derpecate`; should be `Deprecated` (gocritic)
+	// Derpecate: ... //@ diag("deprecatedComment: typo in `Derpecate`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:159:2: deprecatedComment: typo in `DERPecate`; should be `Deprecated` (gocritic)
+	// DERPecate: ... //@ diag("deprecatedComment: typo in `DERPecate`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:163:2: deprecatedComment: typo in `Depreacted`; should be `Deprecated` (gocritic)
+	// Depreacted: ... //@ diag("deprecatedComment: typo in `Depreacted`; should be `Deprecated`")
+	^
+repo-deprecatedComment/positive_tests.go:189:1: deprecatedComment: use `Deprecated: ` (note the casing) instead of `DeprecaTEd: ` (gocritic)
+// DeprecaTEd: This API is deprecated in v1.19+ //@ diag("deprecatedComment: use `Deprecated: ` (note the casing) instead of `DeprecaTEd: `")
+^
+repo-deprecatedComment/positive_tests.go:201:1: deprecatedComment: use `Deprecated: ` (note the casing) instead of `DeprecaTed: ` (gocritic)
+// DeprecaTed: This API is deprecated in v1.19+ //@ diag("deprecatedComment: use `Deprecated: ` (note the casing) instead of `DeprecaTed: `")
+^
+repo-deprecatedComment/positive_tests.go:212:1: deprecatedComment: `Deprecated: ` notices should be in a dedicated paragraph, separated from the rest (gocritic)
+// Deprecated: use something else. //@ diag("deprecatedComment: `Deprecated: ` notices should be in a dedicated paragraph, separated from the rest")
+^
+31 issues:
+* gocritic: 31

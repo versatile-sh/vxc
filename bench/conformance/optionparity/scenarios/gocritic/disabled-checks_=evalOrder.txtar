@@ -673,3 +673,10 @@ x-singleEvalOrder/a.go:10:12: evalOrder: may want to evaluate mutate(&x) before 
 	          ^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 1
+x-singleEvalOrder/a.go:8:1: unnamedResult: consider giving a name to these results (gocritic)
+func f() (int, int) {
+^
+1 issues:
+* gocritic: 1

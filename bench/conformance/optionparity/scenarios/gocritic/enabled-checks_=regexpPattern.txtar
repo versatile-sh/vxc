@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_regexpPattern/c.go:5:29: regexpPattern: '.com' should probably be '\.com' (gocritic)
+var re = regexp.MustCompile(`google.com|yandex.ru`)
+                            ^
+1 issues:
+* gocritic: 1

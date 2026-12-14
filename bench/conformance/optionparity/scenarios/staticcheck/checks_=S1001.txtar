@@ -79,3 +79,10 @@ x-slices/slices.go:21:12: S1010: should omit second index in slice, s[a:len(s)] 
 	          ^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-slices/slices.go:6:2: S1001: should use copy(to, from) instead of a loop (staticcheck)
+	for i, v := range b {
+	^
+1 issues:
+* staticcheck: 1

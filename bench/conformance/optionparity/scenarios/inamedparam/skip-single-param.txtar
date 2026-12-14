@@ -68,3 +68,13 @@ up-inamedparam_skip_single_param/inamedparam_skip_single_param.go:16:3: interfac
 		^
 3 issues:
 * inamedparam: 3
+-- @defaults --
+exit: 1
+up-inamedparam_skip_single_param/inamedparam_skip_single_param.go:15:3: interface method WithoutName must have named param for type context.Context (inamedparam)
+		context.Context, // want "interface method WithoutName must have named param for type context.Context"
+		^
+up-inamedparam_skip_single_param/inamedparam_skip_single_param.go:16:3: interface method WithoutName must have named param for type int (inamedparam)
+		int, // want "interface method WithoutName must have named param for type int"
+		^
+2 issues:
+* inamedparam: 2

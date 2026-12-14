@@ -56,3 +56,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+up-gocyclo/gocyclo.go:7:1: cyclomatic complexity 22 of func `GocycloBigComplexity` is high (> 1) (gocyclo)
+func GocycloBigComplexity(s string) { // want "cyclomatic complexity .* of func .* is high .*"
+^
+1 issues:
+* gocyclo: 1

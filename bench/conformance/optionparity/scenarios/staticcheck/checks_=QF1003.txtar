@@ -87,3 +87,10 @@ x-logic/logic.go:25:2: QF1007: could merge conditional assignment into variable 
 	^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 1
+x-logic/logic.go:12:2: QF1003: could use tagged switch on x (staticcheck)
+	if x == 1 {
+	^
+1 issues:
+* staticcheck: 1

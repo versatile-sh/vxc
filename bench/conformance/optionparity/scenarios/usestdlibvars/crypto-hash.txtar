@@ -109,3 +109,16 @@ up-usestdlibvars_non_default/usestdlibvars_non_default.go:16:16: "200" can be re
 	              ^
 1 issues:
 * usestdlibvars: 1
+-- @defaults --
+exit: 1
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:16:16: "200" can be replaced by http.StatusOK (usestdlibvars)
+	w.WriteHeader(200)
+	              ^
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:25:6: "BLAKE2b-256" can be replaced by crypto.BLAKE2b_256.String() (usestdlibvars)
+	_ = "BLAKE2b-256" // want `"BLAKE2b-256" can be replaced by crypto\.BLAKE2b_256\.String\(\)`
+	    ^
+up-usestdlibvars_non_default/usestdlibvars_non_default.go:26:6: "BLAKE2b-384" can be replaced by crypto.BLAKE2b_384.String() (usestdlibvars)
+	_ = "BLAKE2b-384" // want `"BLAKE2b-384" can be replaced by crypto\.BLAKE2b_384\.String\(\)`
+	    ^
+3 issues:
+* usestdlibvars: 3

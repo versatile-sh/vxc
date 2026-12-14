@@ -666,3 +666,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleExternalErrorReassign/a.go:6:2: externalErrorReassign: suspicious reassignment of error from another package (gocritic)
+	io.EOF = nil
+	^
+1 issues:
+* gocritic: 1

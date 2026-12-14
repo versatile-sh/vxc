@@ -692,3 +692,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-dupImport/positive_tests.go:4:8: dupImport: package is imported 3 times under different aliases on lines 4, 8 and 10 (gocritic)
+import printing "fmt"
+       ^
+x-dupImport/positive_tests.go:8:2: dupImport: package is imported 3 times under different aliases on lines 4, 8 and 10 (gocritic)
+	"fmt"
+	^
+x-dupImport/positive_tests.go:10:2: dupImport: package is imported 3 times under different aliases on lines 4, 8 and 10 (gocritic)
+	print "fmt"
+	^
+3 issues:
+* gocritic: 3

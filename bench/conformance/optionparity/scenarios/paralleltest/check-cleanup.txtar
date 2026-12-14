@@ -179,3 +179,28 @@ func TestWithoutParallelButWithDefer(t *testing.T) { //@ diag(re`Function\ TestW
 ^
 1 issues:
 * paralleltest: 1
+-- @defaults --
+exit: 1
+repo-cleanup-go1.24/cleanup_test.go:15:2: Function TestWithParallelAndDefer uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete (paralleltest)
+	defer os.Remove(tempFile) //@ diag(re`Function\ TestWithParallelAndDefer\ uses\ defer\ with\ t\.Parallel,\ use\ t\.Cleanup\ instead\ to\ ensure\ cleanup\ runs\ after\ parallel\ subtests\ complete`)
+	^
+repo-cleanup-go1.24/cleanup_test.go:16:2: Function TestWithParallelAndDefer uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete (paralleltest)
+	defer f.Close()           //@ diag(re`Function\ TestWithParallelAndDefer\ uses\ defer\ with\ t\.Parallel,\ use\ t\.Cleanup\ instead\ to\ ensure\ cleanup\ runs\ after\ parallel\ subtests\ complete`)
+	^
+repo-cleanup-go1.24/cleanup_test.go:42:1: Function TestWithoutParallelButWithDefer missing the call to method parallel (paralleltest)
+func TestWithoutParallelButWithDefer(t *testing.T) { //@ diag(re`Function\ TestWithoutParallelButWithDefer\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-cleanup-go1.24/cleanup_test.go:70:2: Function TestWithMultipleDefersAndParallel uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete (paralleltest)
+	defer fmt.Println("cleanup 1") //@ diag(re`Function\ TestWithMultipleDefersAndParallel\ uses\ defer\ with\ t\.Parallel,\ use\ t\.Cleanup\ instead\ to\ ensure\ cleanup\ runs\ after\ parallel\ subtests\ complete`)
+	^
+repo-cleanup-go1.24/cleanup_test.go:71:2: Function TestWithMultipleDefersAndParallel uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete (paralleltest)
+	defer fmt.Println("cleanup 2") //@ diag(re`Function\ TestWithMultipleDefersAndParallel\ uses\ defer\ with\ t\.Parallel,\ use\ t\.Cleanup\ instead\ to\ ensure\ cleanup\ runs\ after\ parallel\ subtests\ complete`)
+	^
+repo-cleanup-go1.24/cleanup_test.go:72:2: Function TestWithMultipleDefersAndParallel uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete (paralleltest)
+	defer fmt.Println("cleanup 3") //@ diag(re`Function\ TestWithMultipleDefersAndParallel\ uses\ defer\ with\ t\.Parallel,\ use\ t\.Cleanup\ instead\ to\ ensure\ cleanup\ runs\ after\ parallel\ subtests\ complete`)
+	^
+repo-cleanup-go1.24/cleanup_test.go:82:2: Function TestDemonstratingProblem uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete (paralleltest)
+	defer func() { //@ diag(re`Function\ TestDemonstratingProblem\ uses\ defer\ with\ t\.Parallel,\ use\ t\.Cleanup\ instead\ to\ ensure\ cleanup\ runs\ after\ parallel\ subtests\ complete`)
+	^
+7 issues:
+* paralleltest: 7

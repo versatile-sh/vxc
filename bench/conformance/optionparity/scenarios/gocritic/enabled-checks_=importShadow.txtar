@@ -676,3 +676,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+up-gocritic_importShadow/gocritic_importShadow.go:15:2: importShadow: shadow of imported package 'filepath' (gocritic)
+	filepath := "foo.txt" // want "importShadow: shadow of imported package 'filepath'"
+	^
+1 issues:
+* gocritic: 1

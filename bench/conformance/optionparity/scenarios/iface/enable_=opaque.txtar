@@ -113,3 +113,10 @@ type Healthcheck interface {
      ^
 2 issues:
 * iface: 2
+-- @defaults --
+exit: 1
+up-iface_opaque/iface_opaque.go:31:29: opaque: 'NewServer' function return 'Server' interface at the 1st result, abstract a single concrete implementation of '*server' (iface)
+func NewServer(addr string) Server { // want "opaque: 'NewServer' function return 'Server' interface at the 1st result, abstract a single concrete implementation of '\\*server'"
+                            ^
+1 issues:
+* iface: 1

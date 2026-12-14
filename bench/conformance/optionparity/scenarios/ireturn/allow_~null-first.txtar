@@ -73,3 +73,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:10:1: NewWriter returns interface (io.Writer) (ireturn)
+func NewWriter() io.Writer { // want `NewWriter returns interface \(io.Writer\)`
+^
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:15:1: TestError returns interface (error) (ireturn)
+func TestError() error {
+^
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:26:1: NewFoo returns interface (example.com/m/up-ireturn_reject_stdlib.Foo) (ireturn)
+func NewFoo() Foo {
+^
+3 issues:
+* ireturn: 3

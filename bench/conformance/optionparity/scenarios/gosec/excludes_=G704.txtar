@@ -88,3 +88,6 @@ x-g704/a.go:10:30: G704: SSRF via taint analysis (gosec)
 	                            ^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 0
+0 issues.

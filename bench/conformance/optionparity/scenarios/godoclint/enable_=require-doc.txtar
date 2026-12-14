@@ -67,3 +67,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-default_config_good/good.go:11:7: symbol should have a godoc ("FooNG") (godoclint)
+const FooNG = 0
+      ^
+1 issues:
+* godoclint: 1

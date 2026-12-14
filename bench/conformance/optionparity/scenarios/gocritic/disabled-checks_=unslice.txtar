@@ -660,3 +660,6 @@ x-singleUnslice/a.go:4:9: unslice: could simplify xs[:] to xs (gocritic)
 	       ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

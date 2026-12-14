@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_tooManyResultsChecker/c.go:3:1: tooManyResultsChecker: function has more than 5 results, consider to simplify the function (gocritic)
+func f() (a, b, c, d, e, g int) {
+^
+1 issues:
+* gocritic: 1

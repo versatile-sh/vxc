@@ -51,3 +51,6 @@ up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:9:7: Duplicate words (th
 	     ^
 2 issues:
 * dupword: 2
+-- @defaults --
+exit: 0
+0 issues.

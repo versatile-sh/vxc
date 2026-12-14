@@ -671,3 +671,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleNestingReduce/a.go:4:2: rangeValCopy: each iteration copies 8 bytes (consider pointers or indexing) (gocritic)
+	for _, x := range xs {
+	^
+1 issues:
+* gocritic: 1

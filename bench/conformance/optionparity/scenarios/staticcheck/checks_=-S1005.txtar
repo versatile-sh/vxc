@@ -84,3 +84,6 @@ x-conditions/conditions.go:26:2: S1008: should use 'return x' instead of 'if x {
 	^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 0
+0 issues.

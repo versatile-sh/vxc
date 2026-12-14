@@ -66,3 +66,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+up-iface_unusedmethod/iface_unusedmethod.go:7:2: unusedmethod: method 'MustSendMessage()' is declared on interface 'MessageSender' but not used within the package (iface)
+	MustSendMessage(username, msg string) // want "method 'MustSendMessage\\(\\)' is declared on interface 'MessageSender' but not used within the package"
+	^
+up-iface_unusedmethod/iface_unusedmethod.go:10:2: unusedmethod: method 'Close()' is declared on interface 'MessageSender' but not used within the package (iface)
+	Close() error // want "method 'Close\\(\\)' is declared on interface 'MessageSender' but not used within the package"
+	^
+2 issues:
+* iface: 2

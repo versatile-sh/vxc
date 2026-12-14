@@ -88,3 +88,6 @@ repo-g302-s000/sample_0_0.go:9:9: G302: Expect file permissions to be 0600 or le
 	       ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -737,3 +737,6 @@ x-weakCond/positive_tests.go:32:6: weakCond: suspicious `xs == nil || xs[i] > 10
 	    ^
 10 issues:
 * gocritic: 10
+-- @defaults --
+exit: 0
+0 issues.

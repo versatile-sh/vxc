@@ -81,3 +81,10 @@ x-assign/assign.go:19:2: SA1023: io.Writer.Write must not modify the provided bu
 	^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-assign/assign.go:14:7: SA4010: this result of append is never used, except maybe in other appends (staticcheck)
+		s = append(s, i)
+		    ^
+1 issues:
+* staticcheck: 1

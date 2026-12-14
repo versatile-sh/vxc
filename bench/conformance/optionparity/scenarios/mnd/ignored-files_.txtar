@@ -79,3 +79,6 @@ up-mnd/mnd.go:20:23: Magic number: 200, in <condition> detected (mnd)
 	                     ^
 2 issues:
 * mnd: 2
+-- @defaults --
+exit: 0
+0 issues.

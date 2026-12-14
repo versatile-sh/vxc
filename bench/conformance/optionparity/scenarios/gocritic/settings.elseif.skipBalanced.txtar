@@ -763,3 +763,16 @@ x-elseif/positive_tests.go:18:10: elseif: can replace 'else {if cond {}}' with '
 		       ^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 1
+x-elseif/negative_tests.go:13:9: elseif: can replace 'else {if cond {}}' with 'else if cond {}' (gocritic)
+	} else {
+	       ^
+x-elseif/positive_tests.go:8:9: elseif: can replace 'else {if cond {}}' with 'else if cond {}' (gocritic)
+	} else {
+	       ^
+x-elseif/positive_tests.go:18:10: elseif: can replace 'else {if cond {}}' with 'else if cond {}' (gocritic)
+		} else {
+		       ^
+3 issues:
+* gocritic: 3

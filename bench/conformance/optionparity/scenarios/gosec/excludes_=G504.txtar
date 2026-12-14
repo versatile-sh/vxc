@@ -91,3 +91,10 @@ repo-g504-s000/sample_0_0.go:9:2: G104: Errors unhandled (gosec)
 	^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+repo-g504-s000/sample_0_0.go:9:2: G104: Errors unhandled (gosec)
+	cgi.Serve(http.FileServer(http.Dir("/usr/share/doc"))) //@ diag("G104: Errors unhandled")
+	^
+1 issues:
+* gosec: 1

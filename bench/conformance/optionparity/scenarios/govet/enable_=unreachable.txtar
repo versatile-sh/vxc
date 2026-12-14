@@ -58,3 +58,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-simple/simple.go:15:2: unreachable: unreachable code (govet)
+	print(n)
+	^
+1 issues:
+* govet: 1

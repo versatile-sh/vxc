@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:23:5: lostcancel: the cancel function returned by context.WithCancel should be called, not discarded, to avoid a context leak (govet)
+	_, _ = context.WithCancel(ctx)
+	   ^
+1 issues:
+* govet: 1

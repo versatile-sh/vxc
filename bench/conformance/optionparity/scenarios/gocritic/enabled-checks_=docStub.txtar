@@ -720,3 +720,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-docStub/positive_tests.go:5:1: docStub: silencing go lint doc-comment warnings is unadvised (gocritic)
+func Z() {
+^
+x-docStub/positive_tests.go:11:2: docStub: silencing go lint doc-comment warnings is unadvised (gocritic)
+	XX struct{}
+	^
+x-docStub/positive_tests.go:16:6: docStub: silencing go lint doc-comment warnings is unadvised (gocritic)
+type YY struct{}
+     ^
+3 issues:
+* gocritic: 3

@@ -659,3 +659,7 @@ var x = 012
         ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 3
+-- @defaults/stderr --
+level=error msg="[linters_context] gocritic: invalid settings: disabled tag \"security\" doesn't exist, see gocritic's documentation"

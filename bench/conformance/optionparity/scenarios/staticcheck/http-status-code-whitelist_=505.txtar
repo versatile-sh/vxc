@@ -49,3 +49,6 @@ var statusText = http.StatusText(505)
                                  ^
 1 issues:
 * staticcheck: 1
+-- @defaults --
+exit: 0
+0 issues.

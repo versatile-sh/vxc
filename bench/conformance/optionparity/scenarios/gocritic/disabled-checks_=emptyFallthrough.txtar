@@ -847,3 +847,10 @@ x-emptyFallthrough/positive_tests.go:91:3: emptyFallthrough: remove empty case c
 		^
 12 issues:
 * gocritic: 12
+-- @defaults --
+exit: 1
+x-emptyFallthrough/positive_tests.go:59:2: defaultCaseOrder: consider to make `default` case as first or as last case (gocritic)
+	default:
+	^
+1 issues:
+* gocritic: 1

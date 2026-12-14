@@ -731,3 +731,31 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-builtinShadowDecl/positive_tests.go:4:6: builtinShadowDecl: shadowing of predeclared identifier: int (gocritic)
+type int struct{}
+     ^
+x-builtinShadowDecl/positive_tests.go:8:2: builtinShadowDecl: shadowing of predeclared identifier: int8 (gocritic)
+	int8 = int
+	^
+x-builtinShadowDecl/positive_tests.go:10:2: builtinShadowDecl: shadowing of predeclared identifier: int16 (gocritic)
+	int16 = int
+	^
+x-builtinShadowDecl/positive_tests.go:14:6: builtinShadowDecl: shadowing of predeclared identifier: bool (gocritic)
+func bool() {}
+     ^
+x-builtinShadowDecl/positive_tests.go:18:2: builtinShadowDecl: shadowing of predeclared identifier: float32 (gocritic)
+	float32 = 1
+	^
+x-builtinShadowDecl/positive_tests.go:20:2: builtinShadowDecl: shadowing of predeclared identifier: float64 (gocritic)
+	float64 = 2
+	^
+x-builtinShadowDecl/positive_tests.go:25:2: builtinShadowDecl: shadowing of predeclared identifier: complex64 (gocritic)
+	complex64 = 1
+	^
+x-builtinShadowDecl/positive_tests.go:27:2: builtinShadowDecl: shadowing of predeclared identifier: complex128 (gocritic)
+	complex128 = 2
+	^
+8 issues:
+* gocritic: 8

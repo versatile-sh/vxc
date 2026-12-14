@@ -726,3 +726,6 @@ x-rangeExprCopy/positive_tests.go:25:3: rangeExprCopy: copy of xsList[0] (512 by
 		^
 3 issues:
 * gocritic: 3
+-- @defaults --
+exit: 0
+0 issues.

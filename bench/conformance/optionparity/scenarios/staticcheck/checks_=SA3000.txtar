@@ -66,3 +66,10 @@ func BenchmarkLoop(b *testing.B) { b.N = 1 }
                                    ^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-tests/main_test.go:5:1: SA3000: TestMain should call os.Exit to set exit code (staticcheck)
+func TestMain(m *testing.M) { m.Run() }
+^
+1 issues:
+* staticcheck: 1

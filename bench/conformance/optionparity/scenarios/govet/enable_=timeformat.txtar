@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:21:21: timeformat: 2006-02-01 should be 2006-01-02 (govet)
+	time.Now().Format("2006-02-01")
+	                   ^
+1 issues:
+* govet: 1

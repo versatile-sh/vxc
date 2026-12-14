@@ -664,3 +664,6 @@ x-c_initClause/c.go:6:2: initClause: consider to move `g()` before if (gocritic)
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

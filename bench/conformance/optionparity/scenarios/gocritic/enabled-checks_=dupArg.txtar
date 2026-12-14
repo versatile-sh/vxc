@@ -774,3 +774,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stringsCompare/negative_tests.go:18:2: dupArg: suspicious duplicated args in bytes.Compare([]byte{}, []byte{}) (gocritic)
+	bytes.Compare([]byte{}, []byte{})
+	^
+1 issues:
+* gocritic: 1

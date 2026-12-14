@@ -48,3 +48,6 @@ var _ = 2 % 1
         ^
 2 issues:
 * staticcheck: 2
+-- @defaults --
+exit: 0
+0 issues.

@@ -42,3 +42,6 @@ var missing = run == nil
               ^
 1 issues:
 * govet: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -94,3 +94,10 @@ repo-g505-s000/sample_0_0.go:11:27: G401: Use of weak cryptographic primitive (g
 		                        ^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+repo-g505-s000/sample_0_0.go:11:27: G401: Use of weak cryptographic primitive (gosec)
+		fmt.Printf("%x - %s\n", sha1.Sum([]byte(arg)), arg) //@ diag("G401: Use of weak cryptographic primitive")
+		                        ^
+1 issues:
+* gosec: 1

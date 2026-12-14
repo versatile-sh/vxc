@@ -64,3 +64,10 @@ x-declarations/declarations.go:14:2: SA9003: empty branch (staticcheck)
 	^
 3 issues:
 * staticcheck: 3
+-- @defaults --
+exit: 1
+x-declarations/declarations.go:4:8: SA5008: duplicate struct tag "foo" (staticcheck)
+	F int `foo:"" foo:""`
+	      ^
+1 issues:
+* staticcheck: 1

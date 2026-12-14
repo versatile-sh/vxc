@@ -660,3 +660,6 @@ var h = func(x int) int { return g(x) }
         ^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

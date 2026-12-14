@@ -87,3 +87,10 @@ x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value co
 	   ^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-times/times.go:19:20: SA1002: parsing time "12345" as "12345": cannot parse "" as "4" (staticcheck)
+	_, _ = time.Parse("12345", "")
+	                  ^
+1 issues:
+* staticcheck: 1

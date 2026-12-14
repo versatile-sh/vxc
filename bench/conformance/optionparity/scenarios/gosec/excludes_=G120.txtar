@@ -82,3 +82,6 @@ repo-g120-s000/sample_0_0.go:7:26: G120: Unbounded form parsing in HTTP handlers
 	                        ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

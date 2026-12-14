@@ -97,3 +97,6 @@ repo-g202-s020/sample_20_0.go:11:2: G202: SQL string concatenation (gosec)
 	^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

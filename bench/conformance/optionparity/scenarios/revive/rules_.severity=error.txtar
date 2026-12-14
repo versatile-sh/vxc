@@ -71,3 +71,14 @@ exit: 1
 </checkstyle>
 1 issues:
 * revive: 1
+-- @defaults --
+exit: 1
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="repo-file_length_limit_disabled/file_length_limit_disabled.go">
+    <error column="10" line="6" message="unused-parameter: parameter &#39;a&#39; seems to be unused, consider removing or renaming it as _" severity="error" source="revive"></error>
+  </file>
+</checkstyle>
+1 issues:
+* revive: 1

@@ -417,3 +417,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-declare-shadow-qualified-go1.26-syncmap/map.go:284:17: delete: same name as predeclared identifier (predeclared)
+func (e *entry) delete() (hadValue bool) { //@ diag(re`^delete: same name as predeclared identifier$`)
+                ^
+1 issues:
+* predeclared: 1

@@ -46,3 +46,6 @@ x-override/override.go:5:10: found dangerous unicode character sequence RIGHT-TO
 	        ^
 2 issues:
 * bidichk: 2
+-- @defaults --
+exit: 0
+0 issues.

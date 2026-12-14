@@ -99,3 +99,10 @@ repo-g503-s000/sample_0_0.go:10:17: G405: Use of weak cryptographic primitive (g
 	               ^
 2 issues:
 * gosec: 2
+-- @defaults --
+exit: 1
+repo-g503-s000/sample_0_0.go:4:2: G503: Blocklisted import crypto/rc4: weak cryptographic primitive (gosec)
+	"crypto/rc4" //@ diag("G503: Blocklisted import crypto/rc4: weak cryptographic primitive")
+	^
+1 issues:
+* gosec: 1

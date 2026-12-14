@@ -81,3 +81,10 @@ x-files/files.go:19:21: SA9002: file mode '644' evaluates to 01204; did you mean
 	                   ^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 1
+x-files/files.go:13:15: SA1005: first argument to exec.Command looks like a shell command, but a program name or path are expected (staticcheck)
+	exec.Command("ls arg1")
+	             ^
+1 issues:
+* staticcheck: 1

@@ -692,3 +692,8 @@ x-whyNoLint/negative_tests.go:13:1: commentFormatting: put a space between `//` 
 * gocritic: 1
 -- @base/stderr --
 level=warning msg="[runner/nolint_filter] Found unknown linters in //nolint directives: whynolint"
+-- @defaults --
+exit: 0
+0 issues.
+-- @defaults/stderr --
+level=warning msg="[runner/nolint_filter] Found unknown linters in //nolint directives: whynolint"

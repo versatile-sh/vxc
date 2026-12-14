@@ -81,3 +81,13 @@ up-errorlint/errorlint.go:27:9: type switch on error will fail on wrapped errors
 	       ^
 3 issues:
 * errorlint: 3
+-- @defaults --
+exit: 1
+up-errorlint/errorlint.go:20:5: comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error (errorlint)
+	if err == errLintFoo { // want "comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error"
+	   ^
+up-errorlint/errorlint.go:25:26: non-wrapping format verb for fmt.Errorf. Use `%w` to format errors (errorlint)
+	fmt.Errorf("error: %v", err) // want "non-wrapping format verb for fmt.Errorf. Use `%w` to format errors"
+	                        ^
+2 issues:
+* errorlint: 2

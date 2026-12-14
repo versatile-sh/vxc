@@ -84,3 +84,6 @@ repo-g710-s000/sample_0_0.go:9:15: G710: Open redirect via taint analysis (gosec
 	             ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

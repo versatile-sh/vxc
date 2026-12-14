@@ -81,3 +81,6 @@ x-values/values.go:23:2: QF1012: Use fmt.Fprint(...) instead of Write([]byte(fmt
 	^
 7 issues:
 * staticcheck: 7
+-- @defaults --
+exit: 0
+0 issues.

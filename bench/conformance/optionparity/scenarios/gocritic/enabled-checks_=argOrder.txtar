@@ -799,3 +799,46 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-argOrder/positive_tests.go:10:6: argOrder: "http://" and s arguments order looks reversed (gocritic)
+	_ = strings.HasPrefix("http://", s)
+	    ^
+x-argOrder/positive_tests.go:13:6: argOrder: []byte("http://") and b arguments order looks reversed (gocritic)
+	_ = bytes.HasPrefix([]byte("http://"), b)
+	    ^
+x-argOrder/positive_tests.go:15:6: argOrder: []byte{'h', 't', 't', 'p', ':', '/', '/'} and b arguments order looks reversed (gocritic)
+	_ = bytes.HasPrefix([]byte{'h', 't', 't', 'p', ':', '/', '/'}, b)
+	    ^
+x-argOrder/positive_tests.go:18:6: argOrder: ":" and s arguments order looks reversed (gocritic)
+	_ = strings.Contains(":", s)
+	    ^
+x-argOrder/positive_tests.go:20:6: argOrder: []byte(":") and b arguments order looks reversed (gocritic)
+	_ = bytes.Contains([]byte(":"), b)
+	    ^
+x-argOrder/positive_tests.go:23:6: argOrder: ":" and s arguments order looks reversed (gocritic)
+	_ = strings.TrimPrefix(":", s)
+	    ^
+x-argOrder/positive_tests.go:25:6: argOrder: []byte(":") and b arguments order looks reversed (gocritic)
+	_ = bytes.TrimPrefix([]byte(":"), b)
+	    ^
+x-argOrder/positive_tests.go:28:6: argOrder: ":" and s arguments order looks reversed (gocritic)
+	_ = strings.TrimSuffix(":", s)
+	    ^
+x-argOrder/positive_tests.go:30:6: argOrder: []byte(":") and b arguments order looks reversed (gocritic)
+	_ = bytes.TrimSuffix([]byte(":"), b)
+	    ^
+x-argOrder/positive_tests.go:33:6: argOrder: "/" and s arguments order looks reversed (gocritic)
+	_ = strings.Split("/", s)
+	    ^
+x-argOrder/positive_tests.go:35:6: argOrder: []byte("/") and b arguments order looks reversed (gocritic)
+	_ = bytes.Split([]byte("/"), b)
+	    ^
+x-argOrder/positive_tests.go:44:6: argOrder: "uint uint8 uint16 uint32" and s arguments order looks reversed (gocritic)
+	_ = strings.Contains("uint uint8 uint16 uint32", s)
+	    ^
+x-argOrder/positive_tests.go:52:6: argOrder: "optional foo bar" and s arguments order looks reversed (gocritic)
+	_ = strings.TrimPrefix("optional foo bar", s)
+	    ^
+13 issues:
+* gocritic: 13

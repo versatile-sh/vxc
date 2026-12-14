@@ -729,3 +729,6 @@ x-rangeAppendAll/positive_tests.go:33:19: rangeAppendAll: append all `ns` data w
 		                ^
 3 issues:
 * gocritic: 3
+-- @defaults --
+exit: 0
+0 issues.

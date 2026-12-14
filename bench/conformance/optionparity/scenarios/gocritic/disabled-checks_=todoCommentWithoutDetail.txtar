@@ -691,3 +691,6 @@ x-todoCommentWithoutDetail/positive_tests.go:15:2: todoCommentWithoutDetail: may
 	^
 4 issues:
 * gocritic: 4
+-- @defaults --
+exit: 0
+0 issues.

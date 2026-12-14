@@ -73,3 +73,10 @@ x-loops/loops.go:20:3: SA9001: defers in this range loop won't run unless the ch
 		^
 4 issues:
 * staticcheck: 4
+-- @defaults --
+exit: 1
+x-loops/loops.go:10:14: SA4008: variable in loop condition never changes (staticcheck)
+	for j := 0; j < 10; i++ {
+	            ^
+1 issues:
+* staticcheck: 1

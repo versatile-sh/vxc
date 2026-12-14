@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:22:2: sortslice: sort.Slice's argument must be a slice; is called with int (govet)
+	sort.Slice(n, nil)
+	^
+1 issues:
+* govet: 1

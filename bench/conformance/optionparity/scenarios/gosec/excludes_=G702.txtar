@@ -85,3 +85,6 @@ x-g702/a.go:9:6: G204: Subprocess launched with a potential tainted input or cmd
 	    ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -69,3 +69,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:16:2: unusedresult: result of fmt.Sprintf call not used (govet)
+	fmt.Sprintf("%d", n)
+	^
+1 issues:
+* govet: 1

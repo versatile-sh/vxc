@@ -57,3 +57,10 @@ exit: 3
 -- @base/stderr --
 level=warning msg="[runner] Can't run linter goanalysis_metalinter: failed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: []"
 level=error msg="Running error: can't run linter goanalysis_metalinter\nfailed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: []"
+-- @defaults --
+exit: 1
+x-flags/flags.go:6:6: findcall: call of logf(...) (govet)
+	logf("%s", 1)
+	    ^
+1 issues:
+* govet: 1

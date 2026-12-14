@@ -55,3 +55,8 @@ var missing = run == nil
               ^
 1 issues:
 * govet: 1
+-- @defaults --
+exit: 3
+-- @defaults/stderr --
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: failed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: [appends asmdecl assign atomic atomicalign bools buildtag cgocall composites copylocks deepequalerrors defers directive errorsas fieldalignment framepointer hostport httpmux httpresponse ifaceassert inline loopclosure lostcancel nilfunc nilness printf reflectvaluecompare shadow shift sigchanyzer slog sortslice stdmethods stdversion stringintconv structtag testinggoroutine tests timeformat unmarshal unreachable unsafeptr unusedresult unusedwrite waitgroup]"
+level=error msg="Running error: can't run linter goanalysis_metalinter\nfailed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: [appends asmdecl assign atomic atomicalign bools buildtag cgocall composites copylocks deepequalerrors defers directive errorsas fieldalignment framepointer hostport httpmux httpresponse ifaceassert inline loopclosure lostcancel nilfunc nilness printf reflectvaluecompare shadow shift sigchanyzer slog sortslice stdmethods stdversion stringintconv structtag testinggoroutine tests timeformat unmarshal unreachable unsafeptr unusedresult unusedwrite waitgroup]"

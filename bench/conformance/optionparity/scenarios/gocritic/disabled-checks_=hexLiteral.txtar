@@ -723,3 +723,6 @@ x-hexLiteral/positive_tests.go:22:6: hexLiteral: don't mix hex literal letter di
 	    ^
 8 issues:
 * gocritic: 8
+-- @defaults --
+exit: 0
+0 issues.

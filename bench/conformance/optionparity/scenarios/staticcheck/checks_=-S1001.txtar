@@ -76,3 +76,6 @@ x-slices/slices.go:21:12: S1010: should omit second index in slice, s[a:len(s)] 
 	          ^
 6 issues:
 * staticcheck: 6
+-- @defaults --
+exit: 0
+0 issues.

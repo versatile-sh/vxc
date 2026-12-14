@@ -83,3 +83,6 @@ repo-g115-s041/sample_41_0.go:7:7: G103: Use of unsafe calls should be audited (
 	     ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

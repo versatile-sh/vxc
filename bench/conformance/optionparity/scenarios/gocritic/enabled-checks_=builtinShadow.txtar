@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_builtinShadow/c.go:3:8: builtinShadow: shadowing of predeclared identifier: len (gocritic)
+func f(len int) int {
+       ^
+1 issues:
+* gocritic: 1

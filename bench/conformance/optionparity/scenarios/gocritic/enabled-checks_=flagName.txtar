@@ -850,3 +850,70 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-flagName/positive_tests.go:9:6: flagName: empty flag name (gocritic)
+	_ = flag.Bool("", false, "")
+	    ^
+x-flagName/positive_tests.go:14:6: flagName: flag name "-name" should not start with a hyphen (gocritic)
+	_ = flag.Bool("-name", false, "")
+	    ^
+x-flagName/positive_tests.go:16:6: flagName: flag name "--name" should not start with a hyphen (gocritic)
+	_ = flag.Bool("--name", false, "")
+	    ^
+x-flagName/positive_tests.go:21:6: flagName: flag name "foo=bar" should not contain '=' (gocritic)
+	_ = flag.Bool("foo=bar", false, "")
+	    ^
+x-flagName/positive_tests.go:26:6: flagName: flag name "foo=" should not contain '=' (gocritic)
+	_ = flag.Bool(flagName, false, "")
+	    ^
+x-flagName/positive_tests.go:31:6: flagName: flag name " name" contains whitespace (gocritic)
+	_ = flag.Bool(" name", false, "")
+	    ^
+x-flagName/positive_tests.go:33:6: flagName: flag name "  name  " contains whitespace (gocritic)
+	_ = flag.Duration("  name  ", 0, "")
+	    ^
+x-flagName/positive_tests.go:35:6: flagName: flag name "  name " contains whitespace (gocritic)
+	_ = flag.Float64("  name ", 0, "")
+	    ^
+x-flagName/positive_tests.go:37:6: flagName: flag name "name " contains whitespace (gocritic)
+	_ = flag.String("name ", "", "")
+	    ^
+x-flagName/positive_tests.go:39:6: flagName: flag name "name      " contains whitespace (gocritic)
+	_ = flag.Int("name      ", 0, "")
+	    ^
+x-flagName/positive_tests.go:41:6: flagName: flag name "name    " contains whitespace (gocritic)
+	_ = flag.Int64("name    ", 0, "")
+	    ^
+x-flagName/positive_tests.go:43:6: flagName: flag name "name  " contains whitespace (gocritic)
+	_ = flag.Uint("name  ", 0, "")
+	    ^
+x-flagName/positive_tests.go:45:6: flagName: flag name "   name   " contains whitespace (gocritic)
+	_ = flag.Uint64("   name   ", 0, "")
+	    ^
+x-flagName/positive_tests.go:48:2: flagName: flag name " name" contains whitespace (gocritic)
+	flag.BoolVar(nil, " name", false, "")
+	^
+x-flagName/positive_tests.go:50:2: flagName: flag name "  name  " contains whitespace (gocritic)
+	flag.DurationVar(nil, "  name  ", 0, "")
+	^
+x-flagName/positive_tests.go:52:2: flagName: flag name "  name " contains whitespace (gocritic)
+	flag.Float64Var(nil, "  name ", 0, "")
+	^
+x-flagName/positive_tests.go:54:2: flagName: flag name "name " contains whitespace (gocritic)
+	flag.StringVar(nil, "name ", "", "")
+	^
+x-flagName/positive_tests.go:56:2: flagName: flag name "name      " contains whitespace (gocritic)
+	flag.IntVar(nil, "name      ", 0, "")
+	^
+x-flagName/positive_tests.go:58:2: flagName: flag name "name    " contains whitespace (gocritic)
+	flag.Int64Var(nil, "name    ", 0, "")
+	^
+x-flagName/positive_tests.go:60:2: flagName: flag name "name  " contains whitespace (gocritic)
+	flag.UintVar(nil, "name  ", 0, "")
+	^
+x-flagName/positive_tests.go:62:2: flagName: flag name "   name   " contains whitespace (gocritic)
+	flag.Uint64Var(nil, "   name   ", 0, "")
+	^
+21 issues:
+* gocritic: 21

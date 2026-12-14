@@ -87,3 +87,6 @@ x-g109/a.go:11:7: G109: Potential Integer overflow made by strconv.Atoi result c
 		    ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

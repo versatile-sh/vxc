@@ -696,3 +696,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sprintfQuotedString/negative_tests.go:12:6: redundantSprint: s is already string (gocritic)
+	_ = fmt.Sprintf("%s", s)
+	    ^
+1 issues:
+* gocritic: 1

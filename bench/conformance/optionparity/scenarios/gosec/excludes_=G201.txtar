@@ -85,3 +85,6 @@ x-g201/a.go:9:7: G201: SQL string formatting (gosec)
 	     ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

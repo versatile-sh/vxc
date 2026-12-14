@@ -822,3 +822,13 @@ x-badLock/positive_tests.go:70:8: badLock: maybe defer x.mu.RUnlock() was intend
 	      ^
 11 issues:
 * gocritic: 11
+-- @defaults --
+exit: 1
+x-badLock/negative_tests.go:32:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+x-badLock/negative_tests.go:39:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+2 issues:
+* gocritic: 2

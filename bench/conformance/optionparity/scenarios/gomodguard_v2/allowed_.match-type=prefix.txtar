@@ -377,3 +377,16 @@ import _ "github.com/not/listed"
        ^
 9 issues:
 * gomodguard_v2: 9
+-- @defaults --
+exit: 1
+x-allowed/p.go:9:8: import of package `github.com/rx/old` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/rx/old"
+       ^
+x-allowed/p.go:10:8: import of package `github.com/rx/new` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/rx/new"
+       ^
+x-allowed/p.go:11:8: import of package `github.com/not/listed` is blocked because the module is not in the allowed modules list. (gomodguard_v2)
+import _ "github.com/not/listed"
+       ^
+3 issues:
+* gomodguard_v2: 3

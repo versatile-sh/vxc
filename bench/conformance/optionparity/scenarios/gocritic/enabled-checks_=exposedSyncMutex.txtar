@@ -702,3 +702,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-exposedSyncMutex/positive_tests.go:6:1: exposedSyncMutex: don't embed sync.Mutex (gocritic)
+type App struct {
+^
+x-exposedSyncMutex/positive_tests.go:13:1: exposedSyncMutex: don't embed *sync.RWMutex (gocritic)
+type Cacher struct {
+^
+2 issues:
+* gocritic: 2

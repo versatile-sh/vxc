@@ -663,3 +663,6 @@ x-singleCommentedOutImport/a.go:5:2: commentedOutImport: remove commented-out "f
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

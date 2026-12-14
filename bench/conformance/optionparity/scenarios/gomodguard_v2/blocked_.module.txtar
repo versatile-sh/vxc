@@ -353,3 +353,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-blocked-exact/p.go:3:8: import of package `github.com/mod/blocked` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/blocked"
+       ^
+x-blocked-exact/p.go:4:8: import of package `github.com/mod/blocked/sub` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/blocked/sub"
+       ^
+x-blocked-exact/q_test.go:3:8: import of package `github.com/mod/blocked` is blocked because the module is in the blocked modules list. (gomodguard_v2)
+import _ "github.com/mod/blocked"
+       ^
+3 issues:
+* gomodguard_v2: 3

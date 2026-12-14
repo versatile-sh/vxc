@@ -816,3 +816,6 @@ x-underef/positive_tests.go:67:6: underef: could simplify (***xsPtr)[1] to (**xs
 	    ^
 10 issues:
 * gocritic: 10
+-- @defaults --
+exit: 0
+0 issues.

@@ -71,3 +71,10 @@ x-encode/encode.go:16:15: SA9005: struct type 'example.com/m/x-encode.hidden' do
 	             ^
 5 issues:
 * staticcheck: 5
+-- @defaults --
+exit: 1
+x-encode/encode.go:13:20: SA1014: json.Unmarshal expects to unmarshal into a pointer, but the provided value is not a pointer (staticcheck)
+	json.Unmarshal(b, 1)
+	                  ^
+1 issues:
+* staticcheck: 1

@@ -70,3 +70,6 @@ up-godox/godox.go:12:3: Line contains TODO/BUG/FIXME: "todo 789 // want `Line co
 	 ^
 7 issues:
 * godox: 7
+-- @defaults --
+exit: 0
+0 issues.

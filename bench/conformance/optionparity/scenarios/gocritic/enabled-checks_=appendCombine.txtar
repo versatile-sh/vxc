@@ -844,3 +844,34 @@ x-appendCombine/negative_tests.go:33:3: unnecessaryBlock: block doesn't have def
 		^
 2 issues:
 * gocritic: 2
+-- @defaults --
+exit: 1
+x-appendCombine/negative_tests.go:31:2: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+	{
+	^
+x-appendCombine/negative_tests.go:33:3: unnecessaryBlock: block doesn't have definitions, can be simply deleted (gocritic)
+		{
+		^
+x-appendCombine/positive_tests.go:7:2: appendCombine: can combine chain of 2 appends into one (gocritic)
+	xs = append(xs, 1)
+	^
+x-appendCombine/positive_tests.go:13:2: appendCombine: can combine chain of 2 appends into one (gocritic)
+	xs = append(xs, 1, 2)
+	^
+x-appendCombine/positive_tests.go:19:2: appendCombine: can combine chain of 3 appends into one (gocritic)
+	xs = append(xs, 1)
+	^
+x-appendCombine/positive_tests.go:26:3: appendCombine: can combine chain of 2 appends into one (gocritic)
+		xs = append(xs, 1)
+		^
+x-appendCombine/positive_tests.go:30:3: appendCombine: can combine chain of 4 appends into one (gocritic)
+		xs = append(xs, 1)
+		^
+x-appendCombine/positive_tests.go:46:3: appendCombine: can combine chain of 3 appends into one (gocritic)
+		xs = append(xs, 5, 6)
+		^
+x-appendCombine/positive_tests.go:73:2: appendCombine: can combine chain of 3 appends into one (gocritic)
+	xs = append(xs, 1)
+	^
+9 issues:
+* gocritic: 9

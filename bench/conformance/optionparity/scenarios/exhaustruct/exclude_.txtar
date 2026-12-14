@@ -218,3 +218,27 @@ up-exhaustruct_v4_custom/exhaustruct_v4_custom.go:127:6: testdata.ExhaustructCus
 * exhaustruct: 9
 -- @base/stderr --
 level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."
+-- @defaults --
+exit: 1
+up-exhaustruct_v4_custom/exhaustruct_v4_custom.go:69:6: testdata.ExhaustructCustom1 is missing field B (exhaustruct)
+	_ = ExhaustructCustom1{
+	    ^
+up-exhaustruct_v4_custom/exhaustruct_v4_custom.go:77:6: testdata.ExhaustructCustom1 is missing fields B, D (exhaustruct)
+	_ = ExhaustructCustom1{
+	    ^
+up-exhaustruct_v4_custom/exhaustruct_v4_custom.go:84:6: testdata.ExhaustructCustom1 is missing field c (exhaustruct)
+	_ = ExhaustructCustom1{
+	    ^
+up-exhaustruct_v4_custom/exhaustruct_v4_custom.go:112:6: testdata.ExhaustructCustom2 is missing field B (exhaustruct)
+	_ = ExhaustructCustom2{
+	    ^
+up-exhaustruct_v4_custom/exhaustruct_v4_custom.go:120:6: testdata.ExhaustructCustom2 is missing fields B, D (exhaustruct)
+	_ = ExhaustructCustom2{
+	    ^
+up-exhaustruct_v4_custom/exhaustruct_v4_custom.go:127:6: testdata.ExhaustructCustom2 is missing field c (exhaustruct)
+	_ = ExhaustructCustom2{
+	    ^
+6 issues:
+* exhaustruct: 6
+-- @defaults/stderr --
+level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."

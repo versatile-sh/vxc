@@ -68,3 +68,10 @@ x-forever/forever.go:17:3: SA5004: should not have an empty default case in a fo
 		^
 3 issues:
 * staticcheck: 3
+-- @defaults --
+exit: 1
+x-forever/forever.go:4:2: SA5002: this loop will spin, using 100% CPU (staticcheck)
+	for {
+	^
+1 issues:
+* staticcheck: 1

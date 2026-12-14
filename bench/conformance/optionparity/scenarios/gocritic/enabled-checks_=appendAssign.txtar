@@ -738,3 +738,13 @@ up-gocritic/gocritic.go:61:2: preferStringWriter: w.WriteString("test") should b
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 1
+up-gocritic/gocritic.go:25:14: appendAssign: append result not assigned to the same slice (gocritic)
+	positives = append(negatives, 1)
+	            ^
+up-gocritic/gocritic.go:61:2: preferStringWriter: w.WriteString("test") should be preferred to the w.Write([]byte("test")) (gocritic)
+	w.Write([]byte("test")) // want "ruleguard: w\\.WriteString\\(\"test\"\\) should be preferred.*"
+	^
+2 issues:
+* gocritic: 2

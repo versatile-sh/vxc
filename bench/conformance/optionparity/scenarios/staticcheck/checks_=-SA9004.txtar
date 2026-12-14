@@ -61,3 +61,6 @@ x-declarations/declarations.go:14:2: SA9003: empty branch (staticcheck)
 	^
 3 issues:
 * staticcheck: 3
+-- @defaults --
+exit: 0
+0 issues.

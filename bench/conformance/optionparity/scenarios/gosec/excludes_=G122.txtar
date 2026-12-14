@@ -89,3 +89,6 @@ repo-g122-s000/sample_0_0.go:13:19: G122: Filesystem operation in filepath.Walk/
 		                ^
 1 issues:
 * gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

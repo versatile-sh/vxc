@@ -664,3 +664,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-c_emptyStringTest/c.go:4:9: emptyStringTest: replace `len(s) == 0` with `s == ""` (gocritic)
+	return len(s) == 0
+	       ^
+1 issues:
+* gocritic: 1

@@ -671,3 +671,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-singleUnderef/a.go:8:2: underef: could simplify (*p).M to p.M (gocritic)
+	(*p).M()
+	^
+1 issues:
+* gocritic: 1

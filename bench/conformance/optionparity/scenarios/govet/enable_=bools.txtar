@@ -58,3 +58,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-simple/simple.go:11:6: bools: redundant and: b && b (govet)
+	_ = b && b
+	    ^
+1 issues:
+* govet: 1

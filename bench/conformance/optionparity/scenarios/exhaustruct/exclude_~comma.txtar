@@ -198,3 +198,8 @@ up-exhaustruct_v4_custom/exhaustruct_v4_custom.go:127:6: testdata.ExhaustructCus
 * exhaustruct: 9
 -- @base/stderr --
 level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."
+-- @defaults --
+exit: 0
+0 issues.
+-- @defaults/stderr --
+level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."

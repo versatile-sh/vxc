@@ -66,3 +66,10 @@ exit: 7
 0 issues.
 -- @base/stderr --
 level=error msg="[linters_context] invalid configuration, empty package: pkg= alias=fff"
+-- @defaults --
+exit: 1
+x-ias/one/one.go:5:2: import "os" imported as "wrong" but must be "fff" according to config (importas)
+	wrong "os"
+	^
+1 issues:
+* importas: 1

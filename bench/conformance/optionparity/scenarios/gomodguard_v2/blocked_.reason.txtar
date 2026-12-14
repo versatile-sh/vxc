@@ -352,3 +352,10 @@ import _ "github.com/mod/versioned"
        ^
 1 issues:
 * gomodguard_v2: 1
+-- @defaults --
+exit: 1
+x-blocked-exact/p.go:6:8: import of package `github.com/mod/versioned` is blocked because the module is in the blocked modules list. too old. (gomodguard_v2)
+import _ "github.com/mod/versioned"
+       ^
+1 issues:
+* gomodguard_v2: 1

@@ -665,3 +665,6 @@ x-c_caseOrder/c.go:8:2: caseOrder: case *os.PathError must go before the error c
 	^
 1 issues:
 * gocritic: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -78,3 +78,10 @@ x-nils/nils.go:14:2: SA5000: assignment to nil map (staticcheck)
 	^
 8 issues:
 * staticcheck: 8
+-- @defaults --
+exit: 1
+x-nils/nils.go:5:6: SA4022: the address of a variable cannot be nil (staticcheck)
+	_ = &s == nil
+	    ^
+1 issues:
+* staticcheck: 1
