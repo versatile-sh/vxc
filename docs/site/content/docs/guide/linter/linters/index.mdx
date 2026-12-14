@@ -4,7 +4,7 @@ description: "Every golangci-lint linter vxlint runs, native or hosted, with its
 source: "lint/coverage"
 ---
 
-vxlint runs 115 of the linters of golangci-lint 2.15.0: 57 native and 58 hosted, whose upstream analyzers run unmodified. Each keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working.
+vxlint runs 115 of the linters of golangci-lint 2.15.0: 59 native and 56 hosted, whose upstream analyzers run unmodified. Each keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working.
 
 ## All linters
 
@@ -61,7 +61,7 @@ vxlint runs 115 of the linters of golangci-lint 2.15.0: 57 native and 58 hosted,
 | `goprintffuncname` | Requires printf-like functions to end their name in `f`. | Hosted |  | MIT |
 | [`gosec`](/docs/guide/linter/linters/gosec) | Finds security problems | Hosted | [61](/docs/guide/linter/linters/gosec) | Apache-2.0 |
 | `gosmopolitan` | Flags string literals in watched writing systems and uses | Native |  | GPL-3.0 |
-| [`govet`](/docs/guide/linter/linters/govet) | Runs the analyzers of `go vet` for suspicious constructs. | Hosted | [46](/docs/guide/linter/linters/govet) | BSD-3-Clause |
+| [`govet`](/docs/guide/linter/linters/govet) | Runs the analyzers of `go vet` for suspicious constructs. | Native | [46](/docs/guide/linter/linters/govet) | BSD-3-Clause |
 | `grouper` | Checks how `import`, `const`, `type` and `var` declarations | Native ([`decl-groups`](/docs/guide/linter/rules/decl-groups), rule) |  | GPL-3.0 |
 | `iface` | Flags interface pollution | Hosted |  | Apache-2.0 |
 | `importas` | Enforces consistent import aliases. | Hosted |  | Apache-2.0 |
@@ -104,7 +104,7 @@ vxlint runs 115 of the linters of golangci-lint 2.15.0: 57 native and 58 hosted,
 | `sloglint` | Checks `log/slog` calls | Native |  | MPL-2.0 |
 | `spancheck` | Flags OpenTelemetry and OpenCensus spans | Native |  | MIT |
 | `sqlclosecheck` | Flags `sql.Rows` and prepared statements that are never closed. | Native |  | MIT |
-| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Runs the Staticcheck suite of bug, simplification, style | Hosted | [160](/docs/guide/linter/linters/staticcheck) | MIT |
+| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Runs the Staticcheck suite of bug, simplification, style | Native | [160](/docs/guide/linter/linters/staticcheck) | MIT |
 | `tagalign` | Checks that struct tags are aligned and sorted. | Hosted |  | MIT |
 | `tagliatelle` | Checks that struct tag names follow a naming | Native |  | Apache-2.0 |
 | `testableexamples` | Flags example functions that have no expected output. | Hosted |  | MIT |

@@ -6,11 +6,11 @@ source: "lint/coverage"
 
 {/* i18n-meta:b86e4de2a79e */}
 
-{/* i18n-section:134aa074008c */}
+{/* i18n-section:be75f2eb7353 */}
 
-O vxlint executa 115 dos linters do golangci-lint 2.15.0: 57 nativos e 58 hospedados, cujos analisadores de origem rodam sem alteração. Cada um mantém o nome do golangci-lint, então um `.golangci.yml` e os comentários `//nolint:nome` continuam valendo.
+O vxlint executa 115 dos linters do golangci-lint 2.15.0: 59 nativos e 56 hospedados, cujos analisadores de origem rodam sem alteração. Cada um mantém o nome do golangci-lint, então um `.golangci.yml` e os comentários `//nolint:nome` continuam valendo.
 
-{/* i18n-section:a3271ad47f3c */}
+{/* i18n-section:ef5105f3e710 */}
 
 ## Todos os linters
 
@@ -67,7 +67,7 @@ O vxlint executa 115 dos linters do golangci-lint 2.15.0: 57 nativos e 58 hosped
 | `goprintffuncname` | Exige que funções no estilo printf terminem o nome | Hospedado |  | MIT |
 | [`gosec`](/docs/guide/linter/linters/gosec) | Encontra problemas de segurança | Hospedado | [61](/docs/guide/linter/linters/gosec) | Apache-2.0 |
 | `gosmopolitan` | Aponta literais | Nativo |  | GPL-3.0 |
-| [`govet`](/docs/guide/linter/linters/govet) | Executa os analisadores do `go vet` para construções suspeitas. | Hospedado | [46](/docs/guide/linter/linters/govet) | BSD-3-Clause |
+| [`govet`](/docs/guide/linter/linters/govet) | Executa os analisadores do `go vet` para construções suspeitas. | Nativo | [46](/docs/guide/linter/linters/govet) | BSD-3-Clause |
 | `grouper` | Verifica como as declarações `import`, `const`, `type` e `var` | Nativo ([`decl-groups`](/docs/guide/linter/rules/decl-groups), regra) |  | GPL-3.0 |
 | `iface` | Aponta poluição de interfaces | Hospedado |  | Apache-2.0 |
 | `importas` | Impõe apelidos de importação consistentes. | Hospedado |  | Apache-2.0 |
@@ -110,7 +110,7 @@ O vxlint executa 115 dos linters do golangci-lint 2.15.0: 57 nativos e 58 hosped
 | `sloglint` | Verifica chamadas de `log/slog` | Nativo |  | MPL-2.0 |
 | `spancheck` | Aponta spans do OpenTelemetry e do OpenCensus | Nativo |  | MIT |
 | `sqlclosecheck` | Aponta `sql.Rows` e prepared statements que nunca são fechados. | Nativo |  | MIT |
-| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Executa o conjunto Staticcheck | Hospedado | [160](/docs/guide/linter/linters/staticcheck) | MIT |
+| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Executa o conjunto Staticcheck | Nativo | [160](/docs/guide/linter/linters/staticcheck) | MIT |
 | `tagalign` | Verifica se as tags | Hospedado |  | MIT |
 | `tagliatelle` | Verifica se os nomes nas tags | Nativo |  | Apache-2.0 |
 | `testableexamples` | Aponta funções de exemplo sem saída esperada. | Hospedado |  | MIT |
