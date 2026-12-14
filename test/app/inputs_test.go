@@ -70,23 +70,23 @@ func TestSumDelta(t *testing.T) {
 }
 
 func TestSumUsedDelta(t *testing.T) {
-	goMod := "module m\n\ngo 1.22\n\nrequire (\n\ta v1.0.0\n\tb v2.0.0\n)\n\nreplace c => ./c\n"
-	before := "a v1.0.0 h1:x=\na v1.0.0/go.mod h1:y=\nb v2.0.0 h1:z=\n"
+	goMod := "module m\n\ngo 1.22\n\nrequire (\n\ta.io v1.0.0\n\tb.io v2.0.0\n)\n\nreplace c.io => ./c\n"
+	before := "a.io v1.0.0 h1:x=\na.io v1.0.0/go.mod h1:y=\nb.io v2.0.0 h1:z=\n"
 	cases := []struct {
 		name, mod, after string
 		want             []string
 	}{
 		{"unchanged", goMod, before, []string{}},
-		{"unrequired version added", goMod, before + "a v0.9.0 h1:w=\na v0.9.0/go.mod h1:v=\nd v1.0.0 h1:u=\n", []string{}},
-		{"unrequired version removed", goMod, "a v1.0.0 h1:x=\na v1.0.0/go.mod h1:y=\n", []string{"b"}},
-		{"required hash rewritten", goMod, "a v1.0.0 h1:other=\na v1.0.0/go.mod h1:y=\nb v2.0.0 h1:z=\n", []string{"a"}},
-		{"required go.mod hash rewritten", goMod, "a v1.0.0 h1:x=\na v1.0.0/go.mod h1:other=\nb v2.0.0 h1:z=\n", []string{"a"}},
-		{"required hash removed", goMod, "a v1.0.0 h1:x=\na v1.0.0/go.mod h1:y=\n", []string{"b"}},
-		{"replaced module any version", goMod, before + "c v3.0.0 h1:t=\n", []string{"c"}},
-		{"mixed", goMod, before + "d v1.0.0 h1:u=\nb v2.0.0/go.mod h1:s=\n", []string{"b"}},
-		{"unpruned go keeps every change", "module m\n\ngo 1.16\n\nrequire a v1.0.0\n", before + "d v1.0.0 h1:u=\n", []string{"d"}},
-		{"unparsable go.mod keeps every change", "module", before + "d v1.0.0 h1:u=\n", []string{"d"}},
-		{"missing go.mod keeps every change", "", before + "d v1.0.0 h1:u=\n", []string{"d"}},
+		{"unrequired version added", goMod, before + "a.io v0.9.0 h1:w=\na.io v0.9.0/go.mod h1:v=\nd.io v1.0.0 h1:u=\n", []string{}},
+		{"required module line removed", goMod, "a.io v1.0.0 h1:x=\na.io v1.0.0/go.mod h1:y=\n", []string{"b.io"}},
+		{"required hash rewritten", goMod, "a.io v1.0.0 h1:other=\na.io v1.0.0/go.mod h1:y=\nb.io v2.0.0 h1:z=\n", []string{"a.io"}},
+		{"required go.mod hash rewritten", goMod, "a.io v1.0.0 h1:x=\na.io v1.0.0/go.mod h1:other=\nb.io v2.0.0 h1:z=\n", []string{"a.io"}},
+		{"required hash removed", goMod, "a.io v1.0.0 h1:x=\na.io v1.0.0/go.mod h1:y=\n", []string{"b.io"}},
+		{"replaced module any version", goMod, before + "c.io v3.0.0 h1:t=\n", []string{"c.io"}},
+		{"mixed", goMod, before + "d.io v1.0.0 h1:u=\nb.io v2.0.0/go.mod h1:s=\n", []string{"b.io"}},
+		{"unpruned go keeps every change", "module m\n\ngo 1.16\n\nrequire a.io v1.0.0\n", before + "d.io v1.0.0 h1:u=\n", []string{"d.io"}},
+		{"unparsable go.mod keeps every change", "module", before + "d.io v1.0.0 h1:u=\n", []string{"d.io"}},
+		{"missing go.mod keeps every change", "", before + "d.io v1.0.0 h1:u=\n", []string{"d.io"}},
 	}
 	for _, tc := range cases {
 		got, ok := sumUsedDelta([]byte(before), []byte(tc.after), []byte(tc.mod))
