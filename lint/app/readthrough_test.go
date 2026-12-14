@@ -341,3 +341,38 @@ func nolintTypedExe(t *testing.T) string {
 	}
 	return exe
 }
+
+func TestRunGoControlsReviveAndGocritic(t *testing.T) {
+	dir := fixture(t, map[string]string{"a.go": `package m
+import "time"
+var v interface{}
+func f(t time.Time) int64 { return t.Unix()/1000 }
+`})
+	cache := t.TempDir()
+	for _, tc := range []struct {
+		version    string
+		any, milli bool
+	}{
+		{"1.16.7", false, false},
+		{"1.17", false, true},
+		{"1.18rc1", true, true},
+		{"", true, true},
+	} {
+		write(t, dir, map[string]string{".golangci.yml": fmt.Sprintf(`version: "2"
+run:
+  go: %q
+linters:
+  default: none
+  enable: [revive, gocritic]
+  settings:
+    revive:
+      rules: [{name: use-any}]
+    gocritic:
+      enabled-checks: [timeExprSimplify]
+`, tc.version)})
+		out, stderr, err := lint("-cache-dir", cache, "-delegate=false", dir)
+		if failed(err) || strings.Contains(out, "use-any:") != tc.any || strings.Contains(out, "timeExprSimplify:") != tc.milli {
+			t.Errorf("run.go=%q: %v, stdout %q, stderr %q", tc.version, err, out, stderr)
+		}
+	}
+}

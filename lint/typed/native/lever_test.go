@@ -1,6 +1,7 @@
 package native_test
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -31,15 +32,50 @@ func findings(t *testing.T, dir string, loader typed.Loader, store cache.Store, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Errors) > 0 {
-		t.Fatalf("%s: %d errors, first: %v", dir, len(res.Errors), res.Errors[0])
-	}
 	return res
 }
 
 func selectedPorted(tb testing.TB) []string {
 	tb.Helper()
 	return slices.DeleteFunc(typed.Ported(), func(n string) bool { return !selected(tb, n) })
+}
+
+func failedPackages(errs []error) int {
+	pkgs := map[string]bool{}
+	for _, err := range errs {
+		if ae, ok := errors.AsType[*typed.AnalyzerError](err); ok {
+			pkgs[ae.Package] = true
+		} else {
+			pkgs[err.Error()] = true
+		}
+	}
+	return len(pkgs)
+}
+
+func analyzerFailures(t *testing.T, errs []error) []string {
+	t.Helper()
+	var failures []string
+	for _, err := range errs {
+		ae, ok := errors.AsType[*typed.AnalyzerError](err)
+		if !ok {
+			t.Fatalf("unexpected engine error: %v", err)
+		}
+		message := ae.Err.Error()
+		if strings.HasPrefix(message, "panic: ") {
+			message, _, _ = strings.Cut(message, "\n")
+		}
+		failures = append(failures, fmt.Sprintf("%s: %s: %s", ae.Package, ae.Analyzer, message))
+	}
+	slices.Sort(failures)
+	return failures
+}
+
+func sameResult(t *testing.T, what string, got, want typed.Result) {
+	t.Helper()
+	sameFindings(t, what, got.Findings, want.Findings)
+	if a, b := analyzerFailures(t, got.Errors), analyzerFailures(t, want.Errors); !slices.Equal(a, b) {
+		t.Errorf("%s: analyzer failures %q, the native run has %q", what, a, b)
+	}
 }
 
 func sameFindings(t *testing.T, what string, got, want []port.Finding) {
@@ -71,14 +107,31 @@ func TestTheNativeLeverChangesNoFinding(t *testing.T) {
 			hosted := findings(t, dir, loader(t, dir), store, func(o *typed.Options) { o.Levers.Native, o.DepStore = false, hostedDeps })
 			kept := findings(t, dir, loader(t, dir), store, func(o *typed.Options) { o.Hosted, o.DepStore = selectedPorted(t), keptDeps })
 			again := findings(t, dir, loader(t, dir), store, nil)
-			sameFindings(t, "every check hosted", hosted.Findings, native.Findings)
-			sameFindings(t, "each check kept hosted", kept.Findings, native.Findings)
-			sameFindings(t, "the native run from the cache", again.Findings, native.Findings)
+			var wantErrors []string
+			if f.check == "config" && selected(t, "godot") {
+				wantErrors = append(wantErrors, "example.com/moved: godot: parse input file: read file: open moved/conf/elsewhere.go: no such file or directory")
+			}
+			if f.check == "config" && selected(t, "revive") {
+				wantErrors = append(wantErrors, "example.com/moved: revive: error during linting: open moved/conf/elsewhere.go: no such file or directory")
+			}
+			for _, result := range []typed.Result{native, hosted, kept, again} {
+				var got []string
+				for _, err := range result.Errors {
+					got = append(got, machineIndependent(err.Error(), dir))
+				}
+				slices.Sort(got)
+				if !slices.Equal(got, wantErrors) {
+					t.Errorf("analysis errors %q, want %q", got, wantErrors)
+				}
+			}
+			sameResult(t, "every check hosted", hosted, native)
+			sameResult(t, "each check kept hosted", kept, native)
+			sameResult(t, "the native run from the cache", again, native)
 			if hosted.Stats.Checked == 0 {
 				t.Error("the hosted run replayed the entries of the native run")
 			}
-			if again.Stats.Checked != 0 {
-				t.Errorf("the second native run checked %d packages again", again.Stats.Checked)
+			if failed := failedPackages(again.Errors); again.Stats.Checked != failed {
+				t.Errorf("the second native run checked %d packages again, %d failed", again.Stats.Checked, failed)
 			}
 			total.Add(int64(len(native.Findings)))
 		})

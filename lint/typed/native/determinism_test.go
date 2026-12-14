@@ -44,7 +44,7 @@ func TestNativeLintersReportTheSameFindingsInTheSameOrderOnEveryRun(t *testing.T
 		return
 	}
 	for _, f := range fixtures(t) {
-		if f.flags != "" || !selected(t, f.check) {
+		if f.flags != "" || !selected(t, f.check) || notCompared[filepath.Join(f.set, f.check)] != "" {
 			continue
 		}
 		t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {

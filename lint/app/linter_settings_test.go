@@ -34,6 +34,13 @@ level=warning msg="[linter] exhaustive: the value 'map' has been replaced by 'ma
 level=warning msg="[linter] exhaustive: the option 'ignore-enum-members' has been replaced by 'ignore-constants'."
 level=warning msg="[linter] exhaustive: the option 'ignore-enum-types' has been replaced by 'ignore-types'."
 ` + gofumpt + gofumpt, 0},
+		{"native setup between formatter warnings", `  enable: [exhaustruct]
+formatters:
+  enable: [gofumpt]
+  settings:
+    gofumpt: {extra-rules: true}
+`, gofumpt + `level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."
+` + gofumpt, 0},
 		{"misspell", `  enable: [misspell]
   settings:
     misspell:

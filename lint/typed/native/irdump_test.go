@@ -442,13 +442,18 @@ func irCompare(t *testing.T, dir string, loader typed.Loader, m irMode) (*irVerd
 
 func irCompareAll(t *testing.T, dir string, loader typed.Loader, modes []irMode) (map[string]*irVerdict, error) {
 	t.Helper()
+	return irCompareWith(t, dir, loader, modes, false)
+}
+
+func irCompareWith(t *testing.T, dir string, loader typed.Loader, modes []irMode, brokenAllowed bool) (map[string]*irVerdict, error) {
+	t.Helper()
 	out := map[string]*irVerdict{}
 	var as []typed.Analyzer
 	for _, m := range modes {
 		out[m.name] = &irVerdict{}
 		as = append(as, irOracle(m, out[m.name]))
 	}
-	_, err := analyse(t, dir, loader, as)
+	_, err := analyseAllowing(t, dir, loader, as, brokenAllowed)
 	return out, err
 }
 
@@ -503,6 +508,10 @@ func irFixture(t *testing.T, version string) string {
 	return fixture{set: "irdump", check: "irdump", version: version, dir: filepath.Join("testdata", "irdump", version)}.module(t)
 }
 
+var unbuildableUpstream = map[string]string{
+	"upstream/revive/go1.24": "revive's testdata is read by its own harness with per-sample configuration, so samples such as add_constant_default name symbols that no package declares; each package that fails to build is compared by how it fails on both sides",
+}
+
 func TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
@@ -513,7 +522,7 @@ func TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData(t *testing.T) {
 			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
 				t.Parallel()
 				dir := f.module(t)
-				vs, err := irCompareAll(t, dir, loader(t, dir), irModes)
+				vs, err := irCompareWith(t, dir, loader(t, dir), irModes, f.illTypedSample() || unbuildableUpstream[filepath.Join(f.set, f.check, f.version)] != "")
 				if err != nil {
 					t.Fatal(err)
 				}

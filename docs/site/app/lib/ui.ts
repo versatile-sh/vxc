@@ -196,7 +196,7 @@ const en: Strings = {
       },
       {
         q: 'Does vxlint replace golangci-lint?',
-        a: 'Not yet in full. Of the 115 golangci-lint linters, 57 run native, 57 run hosted and 1 is partial, each under its golangci-lint name, and all six formatters are in vxfmt; the 160 checks of staticcheck and the go vet passes run with -typed. A fixer and editor integration are not in this release, so golangci-lint still runs those.',
+        a: 'Not yet in full. All 115 golangci-lint linters run natively, each under its golangci-lint name, and all six formatters are in vxfmt; the 160 checks of staticcheck and the go vet passes run with -typed. A fixer and editor integration are not in this release, so golangci-lint still runs those.',
       },
       {
         q: 'Why is it so much faster?',
@@ -474,7 +474,7 @@ const ptBr: Strings = {
       },
       {
         q: 'O vxlint substitui o golangci-lint?',
-        a: 'Ainda não por completo. Dos 115 linters do golangci-lint, 57 rodam nativos, 57 rodam hospedados e 1 é parcial, cada um com o nome que tem no golangci-lint, e os seis formatadores estão no vxfmt; as 160 verificações do staticcheck e as passadas do go vet rodam com -typed. Correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando esses.',
+        a: 'Ainda não por completo. Os 115 linters do golangci-lint rodam nativamente, cada um com o nome que tem no golangci-lint, e os seis formatadores estão no vxfmt; as 160 verificações do staticcheck e as passadas do go vet rodam com -typed. Correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando esses.',
       },
       {
         q: 'Por que é tão mais rápido?',

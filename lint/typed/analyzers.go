@@ -65,7 +65,11 @@ func registry() map[string]Analyzer {
 		r[a.Name] = Analyzer{Analyzer: a, Imports: vetImports[a.Name], Linter: "govet", Configure: func(m map[string]any) (*analysis.Analyzer, error) { return host.ConfigureGovet(a, m) }}
 	}
 	for _, l := range host.Linters {
-		r[l.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Name, Configure: l.Configure}
+		a := Analyzer{Analyzer: l.Analyzer, Linter: l.Name, Configure: l.Configure}
+		if l.Name == "exptostd" {
+			a.Imports = []string{"golang.org/x/exp/maps", "golang.org/x/exp/slices", "golang.org/x/exp/constraints"}
+		}
+		r[l.Name] = a
 	}
 	for _, a := range slices.Concat(staticcheck.Analyzers, simple.Analyzers, stylecheck.Analyzers, quickfix.Analyzers) {
 		check := a.Analyzer

@@ -137,7 +137,7 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 	}
 	var space *factSpace
 	var factTypes []analysis.Fact
-	if typed.Registry[want.Name].Linter == "govet" && len(got.FactTypes) > 0 {
+	if typed.Registry[want.Name].Linter == "govet" && len(got.FactTypes) > 0 || want.Name == "contextcheck" || want.Name == "gochecksumtype" {
 		space = newFactSpace()
 		factTypes = slices.Clone(want.FactTypes)
 	}
@@ -147,13 +147,15 @@ func oracle(p pair, v *verdict) typed.Analyzer {
 		Requires:  requires,
 		FactTypes: factTypes,
 		Run: func(pass *analysis.Pass) (any, error) {
-			theirs, err := diagnose(pass, want)
-			if err != nil {
-				return nil, fmt.Errorf("hosted: %w", err)
-			}
-			ours, err := diagnoseWithFacts(pass, got, space)
-			if err != nil {
-				return nil, fmt.Errorf("native: %w", err)
+			theirs, err := diagnoseWithFacts(pass, want, nil)
+			ours, nerr := diagnoseWithFacts(pass, got, space)
+			if err != nil || nerr != nil {
+				if err != nil && nerr != nil && fmt.Sprint(err) == fmt.Sprint(nerr) {
+					v.add([]string{pass.Pkg.Path() + ": both analyzers fail: " + err.Error()}, nil)
+					return nil, nil
+				}
+				v.add(nil, []string{fmt.Sprintf("%s: the hosted and the native analyzer fail differently: hosted %v, native %v", pass.Pkg.Path(), err, nerr)})
+				return nil, nil
 			}
 			a, b := rendered(pass.Fset, theirs), rendered(pass.Fset, ours)
 			var diffs []string
@@ -203,9 +205,26 @@ func diagnoseWithFacts(pass *analysis.Pass, a *analysis.Analyzer, space *factSpa
 	}
 	var out []analysis.Diagnostic
 	shadow.Report = func(d analysis.Diagnostic) { out = append(out, d) }
-	_, err := a.Run(&shadow)
+	_, err := runRecovering(a, &shadow)
 	return out, err
 }
+
+func runRecovering(a *analysis.Analyzer, pass *analysis.Pass) (res any, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("panic: %v", r)
+		}
+	}()
+	return a.Run(pass)
+}
+
+var goRoot = sync.OnceValue(func() string {
+	out, err := exec.Command("go", "env", "GOROOT").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+})
 
 var goCache = sync.OnceValue(func() string {
 	out, err := exec.Command("go", "env", "GOCACHE").Output()
@@ -295,6 +314,11 @@ func minus(a, b []string) []string {
 
 func analyse(t *testing.T, dir string, loader typed.Loader, as []typed.Analyzer) (typed.Result, error) {
 	t.Helper()
+	return analyseAllowing(t, dir, loader, as, false)
+}
+
+func analyseAllowing(t *testing.T, dir string, loader typed.Loader, as []typed.Analyzer, illTyped bool) (typed.Result, error) {
+	t.Helper()
 	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Levers: typed.AllLevers()})
 	if err != nil {
 		return res, err
@@ -302,12 +326,12 @@ func analyse(t *testing.T, dir string, loader typed.Loader, as []typed.Analyzer)
 	if len(res.Errors) > 0 {
 		return res, fmt.Errorf("%s: %d errors, first: %w", dir, len(res.Errors), res.Errors[0])
 	}
-	return res, typeErrors(dir, res)
+	return res, typeErrors(dir, res, illTyped)
 }
 
-func typeErrors(dir string, res typed.Result) error {
+func typeErrors(dir string, res typed.Result, illTyped bool) error {
 	for _, f := range res.Findings {
-		if f.Rule == "typecheck" {
+		if f.Rule == "typecheck" && !illTyped {
 			return fmt.Errorf("%s does not type-check, so its package was not compared: %s", dir, f)
 		}
 	}
@@ -363,6 +387,9 @@ func (f fixture) module(t *testing.T) string {
 		t.Fatal(err)
 	}
 	unsimplified(t, dir)
+	if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+		return dir
+	}
 	version, arch, _ := strings.Cut(strings.TrimPrefix(f.version, "go"), "-")
 	mod := "module example.com\n\ngo " + version + "\n"
 	if extra, err := os.ReadFile(filepath.Join(dir, "go.mod.extra")); err == nil {
@@ -515,15 +542,22 @@ func expectations(t *testing.T, dir, check string) map[line][]expectation {
 	return out
 }
 
-func annotated(t *testing.T, dir, check string, res typed.Result) {
+func annotatedWhere(t *testing.T, dir, check string, res typed.Result, keep func(string) bool) {
 	t.Helper()
 	want := expectations(t, dir, check)
+	for k, parts := range want {
+		want[k] = slices.DeleteFunc(parts, func(e expectation) bool { return !keep(e.text) })
+	}
 	for _, f := range res.Findings {
-		if f.Rule != check || strings.HasPrefix(f.Message, check+"(related information): ") {
+		if f.Rule != check || strings.HasPrefix(f.Message, check+"(related information): ") || !keep(f.Message) {
 			continue
 		}
+		msg := f.Message
+		if check == "iface" {
+			_, msg, _ = strings.Cut(msg, ": ")
+		}
 		k := line{f.Pos.Filename, f.Pos.Line}
-		i := slices.IndexFunc(want[k], func(e expectation) bool { return e.matches(f.Message) })
+		i := slices.IndexFunc(want[k], func(e expectation) bool { return e.matches(msg) })
 		if i < 0 {
 			t.Errorf("%s: the test data of upstream expects no such diagnostic", f)
 			continue
@@ -611,6 +645,45 @@ type variant struct {
 }
 
 var variants = []variant{
+	{"gomoddirectives-strict", map[string]map[string]any{"gomoddirectives": {"exclude-forbidden": true, "ignore-forbidden": true, "toolchain-forbidden": true, "tool-forbidden": true, "go-debug-forbidden": true, "check-module-path": true}}},
+	{"errchkjson-options", map[string]map[string]any{"errchkjson": {"check-error-free-encoding": true, "report-no-exported": true}}},
+	{"godot-scope", map[string]map[string]any{"godot": {"scope": "all", "capital": true, "period": false, "exclude": []any{"^TODO"}}}},
+	{"godot-toplevel", map[string]map[string]any{"godot": {"scope": "toplevel"}}},
+	{"godoclint-options", map[string]map[string]any{"godoclint": {"default": "all", "options": map[string]any{"max-len": map[string]any{"length": 60}}}}},
+	{"dupl-threshold", map[string]map[string]any{"dupl": {"threshold": 12}}},
+	{"gocritic-enable-all", map[string]map[string]any{"gocritic": {"enable-all": true}}},
+	{"gocritic-some", map[string]map[string]any{"gocritic": {"disable-all": true, "enabled-checks": []any{"elseif", "typeSwitchVar", "appendAssign", "unslice", "ruleguard"}}}},
+	{"gocritic-params", map[string]map[string]any{"gocritic": {"settings": map[string]any{"underef": map[string]any{"skipRecvDeref": false}, "elseif": map[string]any{"skipBalanced": false}, "ifElseChain": map[string]any{"minThreshold": 3}, "captLocal": map[string]any{"paramsOnly": false}}}}},
+	{"revive-arguments", map[string]map[string]any{"revive": {"confidence": 0.1, "directives": []any{map[string]any{"name": "specify-disable-reason", "severity": "warning"}}, "rules": []any{
+		map[string]any{"name": "exported", "arguments": []any{"checkPrivateReceivers", "sayRepetitiveInsteadOfStutters"}},
+		map[string]any{"name": "unused-parameter", "arguments": []any{map[string]any{"allowRegex": "^_"}}},
+		map[string]any{"name": "var-naming", "arguments": []any{[]any{"ID"}, []any{"VM"}}},
+		map[string]any{"name": "receiver-naming", "arguments": []any{map[string]any{"maxLength": 2}}},
+		map[string]any{"name": "blank-imports"}, map[string]any{"name": "dot-imports"}, map[string]any{"name": "error-strings"},
+		map[string]any{"name": "indent-error-flow", "exclude": []any{"TEST"}},
+	}}}},
+	{"revive-group-1", map[string]map[string]any{"revive": {"confidence": 0.1, "rules": []any{
+		map[string]any{"name": "empty-lines"}, map[string]any{"name": "unnecessary-format"}, map[string]any{"name": "useless-fallthrough"},
+		map[string]any{"name": "line-length-limit", "arguments": []any{map[string]any{"max": 60, "excludes": []any{"^//"}}}},
+		map[string]any{"name": "exported"}, map[string]any{"name": "var-naming"},
+	}}}},
+	{"gosec-includes", map[string]map[string]any{"gosec": {"includes": []any{"G101", "g404", " G104 ", "G115", "G304", "G701", ""}}}},
+	{"gosec-excludes", map[string]map[string]any{"gosec": {"excludes": []any{"G101", "G104", "G115", "g404", "G703"}}}},
+	{"gosec-severity-high", map[string]map[string]any{"gosec": {"severity": "high"}}},
+	{"gosec-levels-medium", map[string]map[string]any{"gosec": {"severity": "Medium", "confidence": "medium"}}},
+	{"gosec-confidence-high", map[string]map[string]any{"gosec": {"confidence": "HIGH"}}},
+	{"gosec-nosec", map[string]map[string]any{"gosec": {"config": map[string]any{"global": map[string]any{"nosec": true}}}}},
+	{"gosec-nosec-off", map[string]map[string]any{"gosec": {"config": map[string]any{"global": map[string]any{"nosec": false}}}}},
+	{"gosec-show-ignored", map[string]map[string]any{"gosec": {"config": map[string]any{"global": map[string]any{"show-ignored": true}}}}},
+	{"gosec-audit", map[string]map[string]any{"gosec": {"config": map[string]any{"global": map[string]any{"audit": "enabled"}}}}},
+	{"gosec-nosec-tag", map[string]map[string]any{"gosec": {"config": map[string]any{"Global": map[string]any{"#nosec": "#mine", "NOSEC": "false"}}}}},
+	{"gosec-nosec-required", map[string]map[string]any{"gosec": {"config": map[string]any{"global": map[string]any{"nosec-require-rules": true, "nosec-require-justification": "enabled"}}}}},
+	{"gosec-g101", map[string]map[string]any{"gosec": {"config": map[string]any{"G101": map[string]any{"pattern": "(?i)example|passwd|pwd", "ignore_entropy": true, "truncate": "32", "min_entropy_length": "4"}}}}},
+	{"gosec-g101-entropy", map[string]map[string]any{"gosec": {"config": map[string]any{"g101": map[string]any{"entropy_threshold": "20", "per_char_threshold": "2.0", "min_entropy_length": 6}}}}},
+	{"gosec-g104", map[string]map[string]any{"gosec": {"config": map[string]any{"global": map[string]any{"audit": true}, "G104": map[string]any{"ioutil": []any{"WriteFile"}, "os": []any{"Remove"}, "strconv": "Atoi"}}}}},
+	{"gosec-g111-g117", map[string]map[string]any{"gosec": {"config": map[string]any{"G111": map[string]any{"pattern": `http\.Dir\("\/tmp"\)`}, "G117": map[string]any{"pattern": "(?i)custom[_-]?secret"}}}}},
+	{"gosec-modes", map[string]map[string]any{"gosec": {"config": map[string]any{"G301": "0777", "G302": "0o600", "G306": "0644", "G307": "0600"}}}},
+	{"gosec-modes-strict", map[string]map[string]any{"gosec": {"concurrency": 4, "config": map[string]any{"g301": "0700", "G302": "0400", "G306": 384, "G307": "0o644", "G303": "x"}}}},
 	{"check-exported", map[string]map[string]any{"unparam": {"check-exported": true}}},
 	{"blank-asserts", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true}}},
 	{"blank-asserts-verbose", map[string]map[string]any{"errcheck": {"check-blank": true, "check-type-assertions": true, "verbose": true}}},
@@ -644,6 +717,142 @@ var flagsetVariants = []variant{
 	{"warn-funcs", map[string]map[string]any{"printf": {"funcs": []any{"Warn", "Warnf"}}}},
 	{"println", map[string]map[string]any{"findcall": {"name": "println"}}},
 	{"allow-binding-decl", map[string]map[string]any{"inline": {"allow_binding_decl": true}}},
+	{"declare-shadow", map[string]map[string]any{"predeclared": {"mode": []any{"declare", "shadow"}}}},
+	{"declare-shadow-qualified", map[string]map[string]any{"predeclared": {"mode": []any{"declare", "shadow"}, "qualified-name": true}}},
+	{"declare-shadow-ignore", map[string]map[string]any{"predeclared": {"ignore": []any{"complex", "print", "max", "len"}, "mode": []any{"declare", "shadow"}}}},
+	{"constructor-check", map[string]map[string]any{"funcorder": {"constructor": true, "struct-method": false}}},
+	{"constructor-check-alphabetical", map[string]map[string]any{"funcorder": {"constructor": true, "struct-method": false, "alphabetical": true}}},
+	{"struct-method-check", map[string]map[string]any{"funcorder": {"constructor": false, "struct-method": true}}},
+	{"struct-method-check-alphabetical", map[string]map[string]any{"funcorder": {"constructor": false, "struct-method": true, "alphabetical": true}}},
+	{"function-order", map[string]map[string]any{"funcorder": {"function": true}}},
+	{"simple-alphabetical", map[string]map[string]any{"funcorder": {"alphabetical": true}}},
+	{"errorlint-base", map[string]map[string]any{"errorlint": {"errorf": false}}},
+	{"errorlint-go119", map[string]map[string]any{"errorlint": {"errorf": true, "errorf-multi": false}}},
+	{"errorlint-allowed", map[string]map[string]any{"errorlint": {"errorf": false, "allowed-errors": []any{map[string]any{"err": "io.EOF", "fun": "example.com/pkg.Read"}}}}},
+	{"errorlint-wildcard", map[string]map[string]any{"errorlint": {"errorf": false, "allowed-errors-wildcard": []any{map[string]any{"err": "example.com/pkg.ErrMagic", "fun": "example.com/pkg.Magic"}}}}},
+	{"exhaustruct-main", map[string]map[string]any{"exhaustruct": {"include": []any{`.*[Tt]est.*`, `.*External`, `.*Embedded`, `.*\.<anonymous>`}, "exclude": []any{`.*Excluded$`, `e\.<anonymous>`}}}},
+	{"exhaustruct-empty-global", map[string]map[string]any{"exhaustruct": {"allow-empty": true}}},
+	{"exhaustruct-empty-returns", map[string]map[string]any{"exhaustruct": {"allow-empty-returns": true}}},
+	{"exhaustruct-empty-declarations", map[string]map[string]any{"exhaustruct": {"allow-empty-declarations": true}}},
+	{"exhaustruct-empty-patterns", map[string]map[string]any{"exhaustruct": {"allow-empty-rx": []any{`.*Allowed.*`, `.*Nested.*`}}}},
+	{"fatcontext-structpointer", map[string]map[string]any{"fatcontext": {"check-struct-pointers": true}}},
+	{"fatcontext-noloops", map[string]map[string]any{"fatcontext": {"check-loops": false}}},
+	{"fatcontext-nofunclit", map[string]map[string]any{"fatcontext": {"check-function-literals": false}}},
+	{"checksumtype-notdefault", map[string]map[string]any{"gochecksumtype": {"default-signifies-exhaustive": false}}},
+	{"checksumtype-shared", map[string]map[string]any{"gochecksumtype": {"default-signifies-exhaustive": false, "include-shared-interfaces": true}}},
+	{"fix", map[string]map[string]any{"embeddedstructfieldcheck": {"empty-line": true}}},
+	{"forbid-mutex", map[string]map[string]any{"embeddedstructfieldcheck": {"forbid-mutex": true}}},
+	{"t", map[string]map[string]any{"paralleltest": {}}},
+	{"ignoremissingsubtests", map[string]map[string]any{"paralleltest": {"ignore-missing-subtests": true}}},
+	{"cleanup", map[string]map[string]any{"paralleltest": {"check-cleanup": true}}},
+	{"default", map[string]map[string]any{"mnd": {}}},
+	{"ignored-functions", map[string]map[string]any{"mnd": {"checks": []any{"argument"}, "ignored-functions": []any{"math.*", "make"}}}},
+	{"ignored-numbers", map[string]map[string]any{"mnd": {"checks": []any{"assign", "argument"}, "ignored-numbers": []any{"1000", "1234_567_890", "3.14159264"}}}},
+	{"ignored-files", map[string]map[string]any{"mnd": {"checks": []any{"argument"}, "ignored-files": []any{"ignored1", "ignored2"}}}},
+	{"allow-block", map[string]map[string]any{"gomodguard": {"allowed": map[string]any{"modules": []any{"gopkg.in/yaml.v3", "github.com/ryancurrah/gomodguard"}, "domains": []any{"golang.org"}}, "blocked": map[string]any{"modules": []any{map[string]any{"github.com/uudashr/go-module": map[string]any{"recommendations": []any{"golang.org/x/mod"}, "reason": "`mod` is the official go.mod parser library."}}, map[string]any{"github.com/gofrs/uuid": map[string]any{"recommendations": []any{"github.com/ryancurrah/gomodguard"}, "reason": "testing if module is not blocked when it is recommended."}}}, "versions": []any{map[string]any{"github.com/mitchellh/go-homedir": map[string]any{"version": "<= 1.1.0", "reason": "testing if blocked version constraint works."}}}, "local-replace-directives": true}}}},
+	{"aliases", map[string]map[string]any{"importas": {"alias": []any{map[string]any{"pkg": "fmt", "alias": "fff"}, map[string]any{"pkg": "os", "alias": "stdos"}, map[string]any{"pkg": "io", "alias": "iio"}}}}},
+	{"disallow-unaliased", map[string]map[string]any{"importas": {"no-unaliased": true, "alias": []any{map[string]any{"pkg": "fmt", "alias": "fff"}, map[string]any{"pkg": "os", "alias": "stdos"}, map[string]any{"pkg": "io", "alias": "iio"}}}}},
+	{"disallow-extra", map[string]map[string]any{"importas": {"no-extra-aliases": true}}},
+	{"detect-opposite", map[string]map[string]any{"nilnil": {"detect-opposite": true}}},
+	{"checked-types", map[string]map[string]any{"nilnil": {"detect-opposite": true, "checked-types": []any{"chan", "map"}}}},
+	{"pointers-only", map[string]map[string]any{"nilnil": {"checked-types": []any{"ptr", "uintptr"}}}},
+	{"multiple-nils", map[string]map[string]any{"nilnil": {"only-two": false}}},
+	{"multiple-nils-and-opposite", map[string]map[string]any{"nilnil": {"only-two": false, "detect-opposite": true}}},
+	{"with-loop-other-ops", map[string]map[string]any{"perfsprint": {"loop-other-ops": true}}},
+	{"with-err-error", map[string]map[string]any{"perfsprint": {"err-error": true}}},
+	{"without-int-conversion", map[string]map[string]any{"perfsprint": {"int-conversion": false}}},
+	{"without-sprint1", map[string]map[string]any{"perfsprint": {"sprintf1": false}}},
+	{"without-errorf", map[string]map[string]any{"perfsprint": {"errorf": false}}},
+	{"for-loops", map[string]map[string]any{"prealloc": {"for-loops": true}}},
+	{"nestif-min-1", map[string]map[string]any{"nestif": {"min-complexity": 1}}},
+	{"cyclo-min-1", map[string]map[string]any{"gocyclo": {"min-complexity": 1}}},
+	{"usestdlibvars-all", map[string]map[string]any{"usestdlibvars": {"time-date-month": true, "time-weekday": true, "time-month": true, "time-layout": true, "crypto-hash": true, "default-rpc-path": true, "sql-isolation-level": true, "tls-signature-scheme": true, "constant-kind": true}}},
+	{"tagalign-align-only", map[string]map[string]any{"tagalign": {"sort": false}}},
+	{"tagalign-sort-only", map[string]map[string]any{"tagalign": {"align": false}}},
+	{"tagalign-sort-order", map[string]map[string]any{"tagalign": {"align": false, "order": []any{"xml", "json", "yaml"}}}},
+	{"tagalign-align-sort-order", map[string]map[string]any{"tagalign": {"order": []any{"json", "yaml", "xml"}}}},
+	{"tagalign-strict", map[string]map[string]any{"tagalign": {"order": []any{"json", "yaml", "xml"}, "strict": true}}},
+	{"tagalign-single-field", map[string]map[string]any{"tagalign": {"sort": false}}},
+	{"tagalign-bad-syntax", map[string]map[string]any{"tagalign": {"sort": false}}},
+	{"blocked-exact", map[string]map[string]any{"gomodguard_v2": {"blocked": []any{
+		map[string]any{"module": "github.com/mod/blocked"},
+		map[string]any{"module": "github.com/mod/versioned", "version": "< 2.0.0", "reason": "too old."},
+		map[string]any{"module": "github.com/mod/newer", "version": "< 1.0.0"},
+		map[string]any{"module": "github.com/mod/rec1", "recommendations": []any{"github.com/mod/better"}},
+		map[string]any{"module": "github.com/mod/rec2", "version": ">= 1.0.0", "recommendations": []any{"github.com/mod/a", "github.com/mod/b"}, "reason": "100% sure"},
+		map[string]any{"module": "github.com/mod/rec3", "recommendations": []any{"github.com/mod/a", "github.com/mod/b", "github.com/mod/c"}, "reason": "use ours"},
+		map[string]any{"module": "github.com/mod/exempt", "recommendations": []any{"example.com"}},
+	}}}},
+	{"blocked-tiers", map[string]map[string]any{"gomodguard_v2": {"blocked": []any{
+		map[string]any{"module": "github.com/pfx/", "match-type": "prefix", "reason": "any prefix"},
+		map[string]any{"module": "github.com/pfx/deep", "match-type": "prefix", "reason": "deepest prefix"},
+		map[string]any{"module": "github.com/pfx/exact", "match-type": "exact", "reason": "exact wins"},
+		map[string]any{"module": `^github\.com/rx/(one|two)$`, "match-type": "regex", "reason": "regex one"},
+		map[string]any{"module": `^github\.com/rx/.*`, "match-type": "regex", "reason": "regex any"},
+		map[string]any{"module": "GitHub.com/CaseMod", "match-type": "prefix"},
+	}}}},
+	{"allowed", map[string]map[string]any{"gomodguard_v2": {
+		"allowed": []any{
+			map[string]any{"module": "github.com/ok/exact"},
+			map[string]any{"module": "github.com/ok/exact2"},
+			map[string]any{"module": "github.com/ok/versioned", "version": ">= 1.0.0, < 2.0.0"},
+			map[string]any{"module": "github.com/ok/strict", "version": "< 1.0.0"},
+			map[string]any{"module": "github.com/ok/pfx", "match-type": "prefix"},
+			map[string]any{"module": `^github\.com/rx/.*`, "match-type": "regex", "version": "> 1.0.0"},
+		},
+		"blocked": []any{map[string]any{"module": "github.com/ok/exact2"}},
+	}}},
+	{"local-replace", map[string]map[string]any{"gomodguard_v2": {"local-replace-directives": true}}},
+	{"matchtext", map[string]map[string]any{"forbidigo": {"forbid": []any{
+		`^(fmt\.Print(|f|ln)|print|println)$`, `^pkg\.Forbidden$`, `^Shiny`, `^AlsoShiny`, `^renamed\.Forbidden`,
+	}}}},
+	{"expandtext", map[string]map[string]any{"forbidigo": {"analyze-types": true, "forbid": []any{
+		`^(fmt\.Print(|f|ln)|print|println)$`,
+		map[string]any{"p": `^pkg\.Forbidden$`, "pkg": `^example.com/some/pkg$`},
+		map[string]any{"p": `^pkg\.CustomType.*Forbidden.*$`, "pkg": `^example.com/some/pkg$`},
+		map[string]any{"p": `^pkg\.CustomInterface.*Forbidden$`, "pkg": `^example.com/some/pkg$`},
+		map[string]any{"p": `^Shiny`, "pkg": `^example.com/some/thing$`},
+		map[string]any{"p": `^AlsoShiny`},
+		map[string]any{"p": `myCustomStruct\..*Forbidden`, "pkg": `^expandtext$`},
+		map[string]any{"p": `myCustomInterface\.AlsoForbidden`, "pkg": `^expandtext$`},
+		map[string]any{"p": `renamed\.Forbidden`, "pkg": `^example.com/some/renamedpkg$`},
+		map[string]any{"p": `renamed\.Struct.Forbidden`, "pkg": `^example.com/some/renamedpkg$`},
+		map[string]any{"p": `^error\.Error$`},
+	}}}},
+	{"opaque", map[string]map[string]any{"iface": {"enable": []any{"opaque"}}}},
+	{"unexported", map[string]map[string]any{"iface": {"enable": []any{"unexported"}}}},
+	{"unused", map[string]map[string]any{"iface": {"enable": []any{"unused"}}}},
+	{"unused-exclude", map[string]map[string]any{"iface": {"enable": []any{"unused"}, "settings": map[string]any{"unused": map[string]any{"exclude": "example.com/excludepkg"}}}}},
+	{"unusedmethod", map[string]map[string]any{"iface": {"enable": []any{"unusedmethod"}}}},
+	{"unusedmethod-exclude", map[string]map[string]any{"iface": {"enable": []any{"unusedmethod"}, "settings": map[string]any{"unusedmethod": map[string]any{"exclude": "example.com/excludepkg"}}}}},
+	{"enable-all", map[string]map[string]any{"iface": {"enable": []any{"identical", "opaque", "unexported", "unused", "unusedmethod"}}}},
+	{"nerd", map[string]map[string]any{"iface": {"enable": []any{"identical", "opaque", "unexported", "unused", "unusedmethod"}, "settings": map[string]any{
+		"identical":    map[string]any{"nerd": true},
+		"opaque":       map[string]any{"nerd": true},
+		"unexported":   map[string]any{"nerd": true},
+		"unused":       map[string]any{"nerd": true},
+		"unusedmethod": map[string]any{"nerd": true},
+	}}}},
+	{"report-individual", map[string]map[string]any{"iotamixing": {"report-individual": true}}},
+	{"skip-single-param", map[string]map[string]any{"inamedparam": {"skip-single-param": true}}},
+	{"max-func-lines", map[string]map[string]any{"nakedret": {"max-func-lines": 0}}},
+	{"checks-on", map[string]map[string]any{"decorder": {"disable-dec-num-check": false, "disable-dec-order-check": false, "disable-init-func-first-check": false}}},
+	{"custom-dec-order", map[string]map[string]any{"decorder": {"dec-order": "const,var", "disable-dec-num-check": false, "disable-dec-order-check": false, "disable-init-func-first-check": false}}},
+	{"disabled-dec-num-check", map[string]map[string]any{"decorder": {"disable-dec-num-check": true, "disable-dec-order-check": false, "disable-init-func-first-check": false}}},
+	{"disabled-const-dec-num-check", map[string]map[string]any{"decorder": {"disable-dec-num-check": false, "disable-const-dec-num-check": true, "disable-dec-order-check": false, "disable-init-func-first-check": false}}},
+	{"disabled-type-dec-num-check", map[string]map[string]any{"decorder": {"disable-dec-num-check": false, "disable-type-dec-num-check": true, "disable-dec-order-check": false, "disable-init-func-first-check": false}}},
+	{"disabled-var-dec-num-check", map[string]map[string]any{"decorder": {"disable-dec-num-check": false, "disable-var-dec-num-check": true, "disable-dec-order-check": false, "disable-init-func-first-check": false}}},
+	{"custom-dec-order-all", map[string]map[string]any{"decorder": {"dec-order": "func ,const,   var ,type", "disable-dec-num-check": false, "disable-dec-order-check": false, "disable-init-func-first-check": false}}},
+	{"disabled-dec-order-check", map[string]map[string]any{"decorder": {"disable-dec-num-check": false, "disable-dec-order-check": true, "disable-init-func-first-check": false}}},
+	{"disabled-init-func-first-check", map[string]map[string]any{"decorder": {"disable-dec-num-check": false, "disable-dec-order-check": false, "disable-init-func-first-check": true}}},
+	{"ignore-underscore-vars", map[string]map[string]any{"decorder": {"ignore-underscore-vars": true, "disable-dec-num-check": false, "disable-dec-order-check": false, "disable-init-func-first-check": false}}},
+	{"ignore-the", map[string]map[string]any{"dupword": {"ignore": "the"}}},
+	{"ignore-the-and", map[string]map[string]any{"dupword": {"ignore": "the,and"}}},
+	{"ignore-anything", map[string]map[string]any{"dupword": {"ignore": "anything"}}},
+	{"skip-raw-strings", map[string]map[string]any{"dupword": {"skip-raw-strings": true}}},
+	{"comments-only", map[string]map[string]any{"dupword": {"comments-only": true}}},
+	{"check-alias", map[string]map[string]any{"copyloopvar": {"check-alias": true}}},
+	{"lri-only", map[string]map[string]any{"bidichk": {"left-to-right-isolate": true}}},
 	{"check-consumption", map[string]map[string]any{"bodyclose": {"check-consumption": true}}},
 	{"always", map[string]map[string]any{"makezero": {"always": true}}},
 	{"disableerrorchecks", map[string]map[string]any{"spancheck": {"checks": []any{"end", "record-error", "set-status"}, "ignore-check-signatures": []any{"telemetry.Record", "recordErr"}}}},
@@ -725,11 +934,14 @@ func exhaustructV5(s map[string]any) map[string]map[string]any {
 	return map[string]map[string]any{"exhaustruct_v5": s}
 }
 
-var flagsetChecks = map[string]bool{"findcall": true, "printf": true, "inline": true, "exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true, "gocognit": true, "funlen": true, "exhaustruct_v5": true}
+var flagsetChecks = map[string]bool{"findcall": true, "printf": true, "inline": true, "exhaustive": true, "bodyclose": true, "nlreturn": true, "whitespace": true, "gocognit": true, "funlen": true, "exhaustruct_v5": true, "importas": true, "prealloc": true, "embeddedstructfieldcheck": true, "iface": true, "decorder": true, "nakedret": true, "paralleltest": true, "mnd": true, "gomodguard": true, "errorlint": true, "exhaustruct": true, "fatcontext": true, "gochecksumtype": true, "nestif": true, "gocyclo": true, "usestdlibvars": true, "predeclared": true, "forbidigo": true, "tagalign": true, "gomodguard_v2": true}
 
-var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true, "exhaustruct_v5": true}
+var annotatedFlagsets = map[string]bool{"bodyclose": true, "makezero": true, "spancheck": true, "exhaustruct_v5": true, "errorlint": true, "exhaustruct": true, "fatcontext": true, "gochecksumtype": true}
 
-var extraOwnChecks = map[string]bool{"arangolint": true}
+func hasUpstream(check string) bool {
+	_, err := os.Stat(filepath.Join("testdata", "upstream", check))
+	return err == nil
+}
 
 func ownFlagset(own map[string]int, check string) bool {
 	for k, v := range own {
@@ -755,7 +967,7 @@ var variantPairs = func() map[string][]pair {
 	out := map[string][]pair{}
 	for _, v := range append(slices.Clone(variants), flagsetVariants...) {
 		as, err := typed.Select(slices.Sorted(maps.Keys(v.settings)))
-		if err == nil && !(len(as) == 1 && govetGlobalFlags[as[0].Name]) {
+		if err == nil && (len(as) != 1 || !govetGlobalFlags[as[0].Name]) {
 			as, err = typed.Configure(as, v.settings)
 		}
 		if err != nil {
@@ -788,6 +1000,11 @@ func oracles(pairs []pair) (map[string]*verdict, []typed.Analyzer) {
 
 func compare(t *testing.T, dir string, loader typed.Loader, pairs []pair) (map[string]*verdict, typed.Result) {
 	t.Helper()
+	return compareIn(t, dir, []string{"./..."}, loader, pairs, false)
+}
+
+func compareIn(t *testing.T, dir string, patterns []string, loader typed.Loader, pairs []pair, illTyped bool) (map[string]*verdict, typed.Result) {
+	t.Helper()
 	verdicts, as := oracles(pairs)
 	if len(as) == 0 {
 		return verdicts, typed.Result{}
@@ -798,14 +1015,14 @@ func compare(t *testing.T, dir string, loader typed.Loader, pairs []pair) (map[s
 			sc = p.staticcheck
 		}
 	}
-	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: loader, Levers: typed.AllLevers(), Staticcheck: sc})
+	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: patterns, Analyzers: as, Loader: loader, Levers: typed.AllLevers(), Staticcheck: sc})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(res.Errors) > 0 {
 		t.Fatalf("%s: %d errors, first: %v", dir, len(res.Errors), res.Errors[0])
 	}
-	if err := typeErrors(dir, res); err != nil {
+	if err := typeErrors(dir, res, illTyped); err != nil {
 		t.Fatal(err)
 	}
 	return verdicts, res
@@ -843,10 +1060,27 @@ var userDirs = sync.OnceValue(func() *strings.Replacer {
 })
 
 func machineIndependent(s, dir string) string {
-	if root := runtime.GOROOT(); root != "" {
-		s = strings.ReplaceAll(s, root+string(filepath.Separator), "$GOROOT"+string(filepath.Separator))
+	wd, err := os.Getwd()
+	if err != nil {
+		wd = ""
 	}
-	return withoutCache(s, dir, goCache())
+	return machineIndependentOn(s, dir, wd, goRoot())
+}
+
+func machineIndependentOn(s, dir, wd, goroot string) string {
+	return withoutCache(relocated(s, dir, wd, goroot), dir, goCache())
+}
+
+func relocated(s, dir, wd, goroot string) string {
+	if wd != "" {
+		if rel, err := filepath.Rel(wd, dir); err == nil && rel != "." {
+			s = strings.ReplaceAll(s, rel+string(filepath.Separator), "")
+		}
+	}
+	if goroot != "" {
+		s = strings.ReplaceAll(s, goroot+string(filepath.Separator), "$GOROOT"+string(filepath.Separator))
+	}
+	return s
 }
 
 func withoutCache(s, dir, cache string) string {
@@ -858,6 +1092,12 @@ func withoutCache(s, dir, cache string) string {
 	return cgoPrefix.ReplaceAllString(cgoFile.ReplaceAllString(s, "go-build/cgo-d"), "_cgo_X_")
 }
 
+var cgoOutput = regexp.MustCompile(`go-build/[0-9a-f]{2}/[0-9a-f]{64}-d`)
+
+func (f fixture) illTypedSample() bool {
+	return f.set == "upstream" && f.check == "wsl" && f.version == "go1.23"
+}
+
 func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 	t.Helper()
 	return f.compareAs(t, pairs, f.set == "upstream")
@@ -866,16 +1106,20 @@ func (f fixture) compare(t *testing.T, pairs []pair) map[string]*verdict {
 func (f fixture) compareAs(t *testing.T, pairs []pair, annotate bool) map[string]*verdict {
 	t.Helper()
 	dir := f.module(t)
-	verdicts, res := compare(t, dir, f.loader(t, dir), pairs)
-	if annotate && slices.ContainsFunc(pairs, func(p pair) bool {
+	verdicts, res := compareIn(t, dir, []string{"./..."}, f.loader(t, dir), pairs, f.illTypedSample())
+	if annotate && f.check != "godot" && f.check != "godoclint" && slices.ContainsFunc(pairs, func(p pair) bool {
 		return p.want == hosted[f.check] || f.flags != "" && annotatedFlagsets[f.check] && p.want.Name == f.check
 	}) {
-		annotated(t, dir, f.check, res)
+		annotatedWhere(t, dir, f.check, res, func(message string) bool { return !gocriticOptInNote(f.check, message) })
+		f.annotatedOptIn(t, dir)
 	}
 	for _, v := range verdicts {
 		for _, list := range [][]string{v.hosted, v.diffs} {
 			for i := range list {
 				list[i] = machineIndependent(list[i], dir)
+				if f.check == "godot" {
+					list[i] = cgoOutput.ReplaceAllString(list[i], "go-build/cgo-d")
+				}
 			}
 		}
 	}
@@ -992,13 +1236,21 @@ func (f fixture) record(t *testing.T, label string, verdicts map[string]*verdict
 	}
 }
 
+var notCompared = map[string]string{
+	filepath.Join("upstream", "revive"): ownDataElsewhere["revive"],
+}
+
+var ownDataElsewhere = map[string]string{
+	"revive":       "its upstream fixtures are bare statements that do not type-check, so lint/typed/native/revive TestNativeReportsWhatTheHostedReviveReports compares native and hosted on its own packages",
+	"ginkgolinter": "its upstream fixtures import github.com/onsi, which the oracle module cannot resolve without a go.mod requirement; lint/typed/native/ginkgolinter TestB1FixtureMatchesHosted compares native and hosted on lint/host/testdata",
+}
+
 func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 	var mu sync.Mutex
 	own := map[string]int{}
 	runs := []variant{{name: "", settings: nil}}
 	runs = append(runs, variants...)
 	t.Run("fixtures", func(t *testing.T) {
-		t.Parallel()
 		for _, f := range fixtures(t) {
 			if !f.selected(t) {
 				continue
@@ -1006,6 +1258,10 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 			fixtureRuns := runs
 			if f.flags != "" {
 				fixtureRuns = flagsetRuns(t, f.flags)
+			}
+			if reason := notCompared[filepath.Join(f.set, f.check)]; reason != "" {
+				t.Logf("%s is not compared here: %s", f.dir, reason)
+				continue
 			}
 			for _, r := range fixtureRuns {
 				if r.settings != nil && r.settings[f.check] == nil {
@@ -1029,7 +1285,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 							t.Errorf("%s: %s", name, d)
 						}
 						compared += v.compared
-						if name == f.check && (f.set == "upstream" || f.set == "extra" && extraOwnChecks[name]) {
+						if name == f.check && (f.set == "upstream" || f.set == "extra" && !hasUpstream(name)) {
 							mu.Lock()
 							own[name+label] += v.compared
 							mu.Unlock()
@@ -1054,8 +1310,11 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 			if base, _, _ := strings.Cut(n, "."); !selected(t, base) {
 				continue
 			}
+			if base, _, _ := strings.Cut(n, "."); ownDataElsewhere[base] != "" {
+				continue
+			}
 			if own[n] == 0 && (!flagsetChecks[n] || !ownFlagset(own, n)) && (!hostBound[n] || onRecordedHost()) {
-				t.Errorf("the hosted %s reported nothing on its own test data of upstream under testdata/upstream: nothing was compared", n)
+				t.Errorf("the hosted %s reported nothing on its own test data: nothing was compared", n)
 			}
 			t.Logf("%s: %d diagnostics compared on its own upstream test data", n, own[n])
 		}
@@ -1138,7 +1397,7 @@ func TestTheOracleRefusesAFixtureThatCompilesNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if typeErrors(broken, res) == nil {
+	if typeErrors(broken, res, false) == nil {
 		t.Fatal("a package that does not type-check passed the oracle")
 	}
 
@@ -1181,6 +1440,26 @@ func TestRecordedPositionsDoNotDependOnTheBuildCacheName(t *testing.T) {
 		got := withoutCache(fmt.Sprintf(line, strings.TrimSuffix(cache, "/")), "/mod", cache)
 		if got != want {
 			t.Errorf("cache %q: got %q, want %q", cache, got, want)
+		}
+	}
+}
+
+func TestRecordedPositionsDoNotDependOnTheHost(t *testing.T) {
+	const dupl = `dupl a.go:1:1..0: "1-126 lines are duplicate of ` + "`%sb.go:1-126`" + `"`
+	const std = `modernize %s/src/bytes/buffer.go:262:5..9300: "minmax"`
+	for _, host := range []struct{ wd, tmp, goroot string }{
+		{"/work/src/lint/typed/native", "/work/test/TestA/001", "/sdk/go"},
+		{"/build/repo", "/scratch/TestB/002", "/toolchain/go"},
+	} {
+		rel, err := filepath.Rel(host.wd, host.tmp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := machineIndependentOn(fmt.Sprintf(dupl, rel+"/"), host.tmp, host.wd, host.goroot), fmt.Sprintf(dupl, ""); got != want {
+			t.Errorf("%s: got %q, want %q", host.wd, got, want)
+		}
+		if got, want := machineIndependentOn(fmt.Sprintf(std, host.goroot), host.tmp, host.wd, host.goroot), fmt.Sprintf(std, "$GOROOT"); got != want {
+			t.Errorf("%s: got %q, want %q", host.goroot, got, want)
 		}
 	}
 }

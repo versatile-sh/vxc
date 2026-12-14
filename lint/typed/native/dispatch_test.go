@@ -30,7 +30,7 @@ func TestSharedCallDispatchMatchesOneWalkPerCheck(t *testing.T) {
 	t.Run("fixtures", func(t *testing.T) {
 		t.Parallel()
 		for _, f := range fixtures(t) {
-			if !selected(t, f.check) {
+			if !selected(t, f.check) || notCompared[filepath.Join(f.set, f.check)] != "" {
 				continue
 			}
 			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {

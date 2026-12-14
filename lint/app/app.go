@@ -218,10 +218,9 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		fmt.Fprintf(errOut, "typed: off (typed-engine off); %d analyzers not run\n", len(analyzers))
 		analyzers = nil
 	}
-	if deleg != nil {
-		if err := deleg.configureLinters(typedOptions(cfg), errOut); err != nil {
-			return asConfigError(err)
-		}
+	analyzers, setupErrors, err := deleg.configureLinters(analyzers, typedOptions(cfg), errOut)
+	if err != nil {
+		return asConfigError(err)
 	}
 	var typedRun func() (typedapi.Outcome, error)
 	buildTags := selectedTags(*tags, cfg)
@@ -367,7 +366,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	}
 	warnUnused(errOut, cfg)
 	reportTimings(errOut, res, *timings)
-	return lintVerdict(res, verdictInput{logged: len(logged), failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	return lintVerdict(res, verdictInput{logged: len(logged) + setupErrors, failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {

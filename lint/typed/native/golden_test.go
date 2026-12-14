@@ -41,11 +41,14 @@ func applyEdits(src []byte, edits []edit) string {
 	return out.String()
 }
 
-func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic) []string {
+func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic, label string, dest func(string) string) []string {
 	byFile := map[string]map[string][]edit{}
 	for _, d := range ds {
 		for _, sf := range d.SuggestedFixes {
 			for _, e := range sf.TextEdits {
+				if !e.End.IsValid() {
+					e.End = e.Pos
+				}
 				start, end := pass.Fset.PositionFor(e.Pos, false), pass.Fset.PositionFor(e.End, false)
 				if byFile[start.Filename] == nil {
 					byFile[start.Filename] = map[string][]edit{}
@@ -62,7 +65,23 @@ func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic) []string {
 			continue
 		}
 		ar, err := txtar.ParseFile(file + ".golden")
+		if *update && label == "the hosted" && (err != nil || len(ar.Files) == 0) {
+			var all []edit
+			for _, es := range fixes {
+				all = append(all, es...)
+			}
+			got, err := format.Source([]byte(applyEdits(src, all)))
+			if err != nil {
+				problems = append(problems, fmt.Sprintf("%s: the edited source does not format: %v", file, err))
+			} else if err := os.WriteFile(dest(file)+".golden", got, 0o644); err != nil {
+				problems = append(problems, err.Error())
+			}
+			continue
+		}
 		if err != nil {
+			if goldens, _ := filepath.Glob(filepath.Join(filepath.Dir(file), "*.golden")); len(goldens) == 0 {
+				continue
+			}
 			problems = append(problems, fmt.Sprintf("%s has fixes and no golden file: %v", file, err))
 			continue
 		}
@@ -71,6 +90,9 @@ func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic) []string {
 			if err != nil {
 				problems = append(problems, fmt.Sprintf("%s: the edited source does not format: %v", label, err))
 				return
+			}
+			if formatted, err := format.Source([]byte(want)); err == nil {
+				want = string(formatted)
 			}
 			if want != string(got) {
 				problems = append(problems, fmt.Sprintf("%s: the fixes give\n%s\nbut the golden file holds\n%s", label, got, want))
@@ -101,7 +123,7 @@ func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic) []string {
 	return problems
 }
 
-func goldenAnalyzer(a *analysis.Analyzer, label string, mu *sync.Mutex, problems *[]string) typed.Analyzer {
+func goldenAnalyzer(a *analysis.Analyzer, label string, mu *sync.Mutex, problems *[]string, dest func(string) string) typed.Analyzer {
 	return typed.Analyzer{Linter: "staticcheck", Analyzer: &analysis.Analyzer{
 		Name:     a.Name,
 		Doc:      "applies the fixes of " + label + " " + a.Name + " and compares them with the golden files of upstream",
@@ -111,7 +133,7 @@ func goldenAnalyzer(a *analysis.Analyzer, label string, mu *sync.Mutex, problems
 			if err != nil {
 				return nil, err
 			}
-			ps := goldenProblems(pass, ds)
+			ps := goldenProblems(pass, ds, label, dest)
 			mu.Lock()
 			*problems = append(*problems, ps...)
 			mu.Unlock()
@@ -140,15 +162,25 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 		}
 		t.Run(filepath.Join(f.check, f.version), func(t *testing.T) {
 			t.Parallel()
-			for _, p := range ported() {
+			pairs := ported()
+			if f.flags != "" {
+				pairs = flagsetRuns(t, f.flags)[0].pairs(t)
+			}
+			for _, p := range pairs {
 				if p.want.Name != f.check {
 					continue
 				}
 				for label, a := range map[string]*analysis.Analyzer{"the hosted": p.want, "the port of": p.got} {
+					if *update && label == "the port of" {
+						continue
+					}
 					dir := f.module(t)
 					var mu sync.Mutex
 					var problems []string
-					run(t, dir, typed.GoList{}, []typed.Analyzer{goldenAnalyzer(a, label, &mu, &problems)})
+					golden := goldenAnalyzer(a, label, &mu, &problems, func(p string) string { return filepath.Join(f.dir, strings.TrimPrefix(p, dir)) })
+					if _, err := analyseAllowing(t, dir, typed.GoList{}, []typed.Analyzer{golden}, f.illTypedSample()); err != nil {
+						t.Fatal(err)
+					}
 					for _, pr := range problems {
 						t.Errorf("%s %s: %s", label, f.check, strings.ReplaceAll(pr, dir+string(filepath.Separator), ""))
 					}
@@ -160,7 +192,7 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 		})
 	}
 	t.Cleanup(func() {
-		for _, c := range []string{"QF1001", "QF1002", "QF1003", "QF1004", "QF1005", "QF1006", "QF1008", "QF1009", "QF1010", "QF1011", "QF1012", "S1001", "S1002", "S1003", "S1004", "S1010", "S1016", "S1018", "S1021", "S1024", "S1028", "S1033", "S1034", "S1035", "S1037", "S1039", "SA1004", "SA1008", "SA1012", "SA1013", "SA1016", "SA4013", "SA4026", "SA5004", "SA6005", "SA9004", "ST1013", "ST1017", "ST1023"} {
+		for _, c := range []string{"tagalign", "QF1001", "QF1002", "QF1003", "QF1004", "QF1005", "QF1006", "QF1008", "QF1009", "QF1010", "QF1011", "QF1012", "S1001", "S1002", "S1003", "S1004", "S1010", "S1016", "S1018", "S1021", "S1024", "S1028", "S1033", "S1034", "S1035", "S1037", "S1039", "SA1004", "SA1008", "SA1012", "SA1013", "SA1016", "SA4013", "SA4026", "SA5004", "SA6005", "SA9004", "ST1013", "ST1017", "ST1023"} {
 			if checked[c] == 0 && !t.Failed() && selected(t, c) {
 				t.Errorf("no golden file of upstream was compared for %s", c)
 			}

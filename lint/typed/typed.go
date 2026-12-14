@@ -24,7 +24,6 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/rule"
 )
 
@@ -488,7 +487,7 @@ func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
 			linted = append(linted, p.Path())
 		}
 	}
-	return host.ContextcheckScope(linted)
+	return ContextcheckScope(linted)
 }
 
 func (g *graph) planOutOfScope(n *node) {

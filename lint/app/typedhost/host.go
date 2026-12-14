@@ -17,9 +17,14 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/tools/go/analysis"
+
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/native/gocritic"
+	"github.com/versatile-sh/vxc/lint/typed/native/gocritic/settings"
+	"github.com/versatile-sh/vxc/lint/typed/native/gosec"
 	"github.com/versatile-sh/vxc/lint/typed/native/spancheck"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
@@ -109,17 +114,36 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		return typedapi.Outcome{}, fmt.Errorf("unknown loader %q; known loaders: %s", r.Loader, known(loaders))
 	}
 	as, err := typed.Select(r.Names)
-	if r.Golangci {
-		for i := range as {
-			if as[i].Name == "spancheck" {
-				as[i].NativeConfigure = spancheck.ConfigureQuiet
-			}
-		}
-	}
-	if err == nil {
-		as, err = typed.ConfigureAt(as, r.Settings, r.Cwd)
-	}
 	if err != nil {
+		return typedapi.Outcome{}, err
+	}
+	for i, a := range as {
+		if a.Name == "spancheck" && r.Golangci {
+			as[i].NativeConfigure = spancheck.ConfigureQuiet
+		}
+		if a.Name != "gocritic" && a.Name != "gosec" {
+			continue
+		}
+		if !t.levers.Native || slices.Contains(t.hosted, a.Name) {
+			as[i].Native = nil
+			continue
+		}
+		configure := a.NativeConfigure
+		if a.Name == "gocritic" && r.Golangci {
+			configure = gocritic.ConfigureQuiet
+		}
+		build := sync.OnceValues(func() (*analysis.Analyzer, error) { return configure(r.Settings[a.Name]) })
+		as[i].Configure = func(map[string]any) (*analysis.Analyzer, error) { return build() }
+		as[i].NativeConfigure = as[i].Configure
+	}
+	as, err = typed.ConfigureAt(as, r.Settings, r.Cwd)
+	if err != nil {
+		if te, ok := errors.AsType[*typedapi.TestifylintError](err); ok && r.Golangci {
+			return typedapi.Outcome{}, runnerFailure("testifylint: " + te.Error())
+		}
+		if se, ok := errors.AsType[*settings.SettingsError](err); ok && r.Golangci {
+			return typedapi.Outcome{}, &typedapi.ExitError{Code: 3, Err: fmt.Errorf("level=error msg=%q", "[linters_context] gocritic: invalid settings: "+se.Golangci)}
+		}
 		return typedapi.Outcome{}, err
 	}
 	sc, err := typed.StaticcheckFor(r.Settings)
@@ -130,8 +154,13 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
-	if slices.ContainsFunc(r.Names, func(n string) bool { return n == "dupl" || n == "goconst" }) {
+	if slices.ContainsFunc(as, func(a typed.Analyzer) bool { return a.NativeConfigureAt != nil }) || slices.Contains(r.Names, "dupl") {
 		salt = append(salt, r.Cwd...)
+	}
+	if slices.ContainsFunc(as, func(a typed.Analyzer) bool { return a.Name == "gosec" }) {
+		if key := gosec.UseEnviron(environOr(r.Environ)); key != "" {
+			salt = append(salt, "\x00"+key...)
+		}
 	}
 	var store, deps cache.Store
 	var remote cache.Tolerant
@@ -179,6 +208,9 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors, Facts: s.Facts, Skipped: s.Skipped, Exported: s.Exported}, Uncompiled: res.Uncompiled, Broken: res.Broken, BrokenDirs: res.BrokenDirs, Cut: res.Cut}
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
+		if ce, ok := errors.AsType[*gocritic.CheckerError](e); ok && r.Golangci {
+			return typedapi.Outcome{}, runnerFailure("gocritic: " + ce.Err.Error())
+		}
 		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {
 			out.AnalyzerErrors = append(out.AnalyzerErrors, e.Error())
 			if out.Panic == nil {
@@ -200,6 +232,12 @@ func patternsOr(p []string) []string {
 		return []string{"./..."}
 	}
 	return p
+}
+
+func runnerFailure(detail string) error {
+	return &typedapi.ExitError{Code: 3, Err: fmt.Errorf("level=warning msg=%q\nlevel=error msg=%q",
+		"[runner] Can't run linter goanalysis_metalinter: "+detail,
+		"Running error: can't run linter goanalysis_metalinter\n"+detail)}
 }
 
 func environOr(environ []string) []string {

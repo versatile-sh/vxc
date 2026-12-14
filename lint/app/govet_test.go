@@ -66,3 +66,28 @@ func TestGovetIgnoresUnknownEnableWithoutDelegation(t *testing.T) {
 		t.Fatalf("exit %d\n%s%s", code, &out, &stderr)
 	}
 }
+
+func TestGovetPrintfPanicMatchesGolangciLint(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [govet]\n  settings:\n    govet: {disable-all: true, enable: [printf]}\n",
+		"p.go":          "package p\nfunc f() int { return 1 }\nfunc g() { (_) = f() }\n",
+	})
+	const detail = `printf: package \"p\" (isInitialPkg: true, needAnalyzeSource: true): no type for *ast.ParenExpr`
+	const prefix = `level=error msg="[runner] Panic: ` + detail + ": goroutine "
+	const tail = `level=warning msg="[runner] Can't run linter goanalysis_metalinter: goanalysis_metalinter: ` + detail + `"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ngoanalysis_metalinter: ` + detail + `"
+`
+	for _, off := range []string{"", "prefilter"} {
+		t.Run("off="+off, func(t *testing.T) {
+			var out, stderr strings.Builder
+			code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", "-typed-off=" + off, "."}, &out, &stderr)
+			first, rest, _ := strings.Cut(stderr.String(), "\n")
+			if code != 3 || out.Len() != 0 || !strings.HasPrefix(first, prefix) || !strings.Contains(first, "refactor/satisfy.(*Finder).expr") || rest != tail {
+				t.Errorf("exit %d\nstdout: %q\nstderr: %s", code, out.String(), &stderr)
+			}
+		})
+	}
+}
