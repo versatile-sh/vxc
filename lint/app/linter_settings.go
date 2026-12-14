@@ -10,7 +10,10 @@ import (
 
 const gofumptWarning = "level=warning msg=\"[formatter] gofumpt: `extra-rules` is deprecated, please use `extra.group-params` and `extra.clothe-returns` instead.\""
 
-func (d *delegation) configureLinters(settings map[string]map[string]any, w io.Writer) error {
+func (d *delegation) configureLinters(as []typedapi.Entry, settings map[string]map[string]any, w io.Writer) ([]typedapi.Entry, int, error) {
+	if d == nil {
+		return as, 0, nil
+	}
 	if raw := d.setup.Exhaustive; raw != nil {
 		if s, err := typedapi.DecodeSettings[typedapi.ExhaustiveSettings]("exhaustive", raw); err == nil {
 			replaceExhaustiveOptions(w, settings["exhaustive"], s)
@@ -22,14 +25,15 @@ func (d *delegation) configureLinters(settings map[string]map[string]any, w io.W
 	if raw := d.setup.Misspell; raw != nil {
 		if s, err := typedapi.DecodeSettings[typedapi.MisspellSettings]("misspell", raw); err == nil {
 			if _, _, err := misspellcfg.Normalize(s); err != nil {
-				return fmt.Errorf("level=error msg=%q", "[linter] misspell: "+err.Error())
+				return nil, 0, fmt.Errorf("level=error msg=%q", "[linter] misspell: "+err.Error())
 			}
 		}
 	}
+	as, logged := d.setupLinters(as, settings, w)
 	if d.setup.GofumptExtraRules {
 		fmt.Fprintln(w, gofumptWarning)
 	}
-	return nil
+	return as, logged, nil
 }
 
 func replaceExhaustiveOptions(w io.Writer, opts map[string]any, s typedapi.ExhaustiveSettings) {

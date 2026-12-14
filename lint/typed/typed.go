@@ -24,7 +24,6 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/rule"
 )
 
@@ -38,8 +37,6 @@ type Levers struct {
 	CriticalPath      bool
 	ScopedFacts       bool
 	SharedImports     bool
-	Native            bool
-	NativeIR          bool
 	VendorDeps        bool
 	PrintfScan        bool
 	ExportData        bool
@@ -51,14 +48,13 @@ const DefaultBudget = 4 << 20
 // BudgetFor returns the source size of packages checked at once under a soft memory limit: a 1024th of it, at least DefaultBudget.
 func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 
-// AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
-// native.AwaitingFlip on their ports.
+// AllLevers returns the default engine optimisations.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true, PrintfScan: true, ExportData: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, VendorDeps: true, PrintfScan: true, ExportData: true}
 }
 
 // Options configures one run: Cwd is where the go command resolves a relative -overlay (the process's directory when empty), a nil Store runs without a cache, DepStore keeps GOROOT and module packages apart, Version and Settings salt every key.
-// SkipOnIllTyped stops analysing once a root fails to type-check; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted; Exports, when set, returns the go command's export data files once known (nil before), which unchanged dependencies load from.
+// SkipOnIllTyped stops analysing once a root fails to type-check; Budget caps the source checked at once (0: none); Exports, when set, returns the go command's export data files once known (nil before), which unchanged dependencies load from.
 type Options struct {
 	Dir            string
 	Cwd            string
@@ -73,15 +69,14 @@ type Options struct {
 	Budget         int64
 	Universe       *Universe
 	Settings       string
-	Hosted         []string
 	Staticcheck    *config.Config
 	Exports        func() ExportFiles
 	NoTests        bool
 	SkipOnIllTyped bool
 	Timed          bool
 
-	goMod   string
-	overlay map[string]string
+	rootSalt string
+	overlay  map[string]string
 }
 
 // Stats counts what a run did: packages, roots, type-checks, cache hits and pre-filter reductions.
@@ -117,7 +112,6 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if len(opts.Analyzers) == 0 {
 		return Result{}, errors.New("no typed analyzer selected")
 	}
-	opts.Analyzers, opts.Settings = ported(opts)
 	if opts.Staticcheck != nil {
 		opts.Settings += fmt.Sprintf(";staticcheck:%+v", *opts.Staticcheck)
 	}
@@ -135,7 +129,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 			p.Sums = nil
 		}
 	}
-	opts.goMod = goModSalt(pkgs, opts.Analyzers)
+	opts.rootSalt = goModSalt(pkgs, opts.Analyzers)
 	memo, memoOK := cache.Key{}, false
 	if opts.Store != nil {
 		memo, memoOK = runMemoKey(env, pkgs, opts)
@@ -488,7 +482,7 @@ func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
 			linted = append(linted, p.Path())
 		}
 	}
-	return host.ContextcheckScope(linted)
+	return ContextcheckScope(linted)
 }
 
 func (g *graph) planOutOfScope(n *node) {

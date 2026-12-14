@@ -144,7 +144,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	fs.StringVar(&tf.names, "typed", "", "comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file")
 	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory)")
 	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
-	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", ")+"; "+typedapi.HostedPrefix+"<check> runs one ported staticcheck check on its hosted analyzer")
+	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", "))
 	golangciAliases(fs)
 	fs.Usage = func() {
 		fmt.Fprintln(fs.Output(), "usage: vxlint [run] [flags] [dir]")
@@ -218,10 +218,9 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		fmt.Fprintf(errOut, "typed: off (typed-engine off); %d analyzers not run\n", len(analyzers))
 		analyzers = nil
 	}
-	if deleg != nil {
-		if err := deleg.configureLinters(typedOptions(cfg), errOut); err != nil {
-			return asConfigError(err)
-		}
+	analyzers, setupErrors, err := deleg.configureLinters(analyzers, typedOptions(cfg), errOut)
+	if err != nil {
+		return asConfigError(err)
 	}
 	var typedRun func() (typedapi.Outcome, error)
 	buildTags := selectedTags(*tags, cfg)
@@ -367,7 +366,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	}
 	warnUnused(errOut, cfg)
 	reportTimings(errOut, res, *timings)
-	return lintVerdict(res, verdictInput{logged: len(logged), failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	return lintVerdict(res, verdictInput{logged: len(logged) + setupErrors, failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {
@@ -489,6 +488,10 @@ func startTyped(run typedRunner, warn *bytes.Buffer, errOut io.Writer, r typedap
 func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 	if len(args) == 1 && (args[0] == "-version" || args[0] == "--version") {
 		fmt.Fprintln(out, name, Version())
+		return 0
+	}
+	if len(args) == 1 && args[0] == "-vet-protocol" {
+		fmt.Fprintln(out, VetProtocol)
 		return 0
 	}
 	if _, err := memory.Apply(os.Getenv, memory.Config{}, DefaultMemory); err != nil {

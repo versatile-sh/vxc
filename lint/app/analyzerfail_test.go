@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -73,5 +74,29 @@ level=error msg="Running error: can't run linter goanalysis_metalinter\ngoanalys
 `
 	if code != 3 || out.Len() != 0 || stderr.String() != want {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, out.String(), stderr.String())
+	}
+}
+
+func TestReviveSetupErrorLeavesOtherLintersRunning(t *testing.T) {
+	for _, tc := range []struct {
+		enable string
+		code   int
+		want   string
+	}{
+		{"revive", 7, "0 issues.\n"},
+		{"revive, gochecknoinits", 1, "(gochecknoinits)"},
+	} {
+		t.Run(tc.enable, func(t *testing.T) {
+			t.Chdir(fixture(t, map[string]string{
+				"init.go":       "package m\nfunc init() {}\n",
+				".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [" + tc.enable + "]\n  settings:\n    revive:\n      rules: [{name: package-comments}, {}]\n",
+			}))
+			var out, stderr strings.Builder
+			code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-no-cache", "."}, &out, &stderr)
+			if code != tc.code || !strings.Contains(out.String(), tc.want) || strings.Contains(out.String(), "(revive)") ||
+				stderr.String() != `level=error msg="[linters_context] setup revive: cannot find rule: "`+"\n" {
+				t.Fatalf("exit %d, stdout %q, stderr %q", code, out.String(), stderr.String())
+			}
+		})
 	}
 }

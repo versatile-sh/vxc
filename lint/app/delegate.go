@@ -41,6 +41,7 @@ type delegation struct {
 	setup       migrate.LinterSetup
 
 	linterSeverity map[severityKey]string
+	reviveSeverity func(string) string
 }
 
 type golangciIssue struct {

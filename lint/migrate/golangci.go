@@ -167,7 +167,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("goheader") {
 		p.goheader(d, d.obj(settings, "goheader"), use)
 	}
-	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source) {
+	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source, d.str(d.obj(m, "run"), "go")) {
 		handled["govet"] = true
 	}
 	if sel.on("staticcheck") {

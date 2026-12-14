@@ -5,9 +5,10 @@ package spancheck
 import (
 	"go/ast"
 	"go/types"
-	"io"
+	"log"
 	"regexp"
 	"slices"
+	"strings"
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
@@ -77,14 +78,14 @@ func Configure(m map[string]any) (*analysis.Analyzer, error) {
 	return New(s), nil
 }
 
-// ConfigureQuiet builds the native analyzer when the hosted constructor has already logged the settings warnings.
-func ConfigureQuiet(m map[string]any) (*analysis.Analyzer, error) {
+// ConfigureGolangci builds the analyzer and logs its settings warnings in golangci-lint's [WARN] format.
+func ConfigureGolangci(m map[string]any) (*analysis.Analyzer, error) {
 	s, err := typedapi.DecodeSpancheck(m)
 	if err != nil {
 		return nil, err
 	}
 	cfg := settingsConfig(s)
-	cfg.warnings = io.Discard
+	cfg.warnings = golangciLog{}
 	return newAnalyzer(cfg), nil
 }
 
@@ -535,4 +536,11 @@ func errorsByArg(pass *analysis.Pass, call *ast.CallExpr) []bool {
 
 func isErrorType(t types.Type) bool {
 	return types.Implements(t, errorType())
+}
+
+type golangciLog struct{}
+
+func (golangciLog) Write(p []byte) (int, error) {
+	log.Default().Print("[WARN] " + strings.TrimPrefix(string(p), "spancheck: "))
+	return len(p), nil
 }

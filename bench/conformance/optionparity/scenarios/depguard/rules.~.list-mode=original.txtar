@@ -89,3 +89,16 @@ x-local/local.go:7:2: import 'example.com/m/x-local/settings' is not allowed fro
 	^
 3 issues:
 * depguard: 3
+-- @defaults --
+exit: 1
+x-local/local.go:4:2: import 'compress/gzip' is not allowed from list 'main': nope (depguard)
+	"compress/gzip"
+	^
+x-local/local.go:5:2: import 'log' is not allowed from list 'main' (depguard)
+	"log"
+	^
+x-local/local.go:7:2: import 'example.com/m/x-local/settings' is not allowed from list 'main' (depguard)
+	"example.com/m/x-local/settings"
+	^
+3 issues:
+* depguard: 3

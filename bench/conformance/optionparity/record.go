@@ -23,6 +23,7 @@ import (
 	"golang.org/x/tools/txtar"
 
 	"github.com/versatile-sh/vxc/bench/conformance"
+	"github.com/versatile-sh/vxc/kit/port"
 )
 
 // RecordedFile is the archive member holding golangci-lint's result with the settings; the gate strips the members
@@ -60,6 +61,7 @@ type Recorder struct {
 	Workers  int
 	Log      io.Writer
 	Env      []string
+	Now      port.Clock
 
 	mu    sync.Mutex
 	cache map[string]Result
@@ -127,7 +129,8 @@ func (r *Recorder) Record(ctx context.Context, inv Inventory, names []string) (C
 		cov[name] = got
 		uncovered = append(uncovered, miss...)
 	}
-	return cov, uncovered, nil
+	miss, err := r.recordDefaults(ctx, inv, names)
+	return cov, append(uncovered, miss...), err
 }
 
 type outcome struct {
@@ -516,9 +519,9 @@ func Golangci(ctx context.Context, base []string, fs []txtar.File, format bool) 
 	env := append(conformance.Env(base, &conformance.Scenario{}), "GOLANGCI_LINT_CACHE="+filepath.Join(dir, "cache"))
 	var run *exec.Cmd
 	if formatsSet(fs) {
-		run = exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--max-issues-per-linter=0", "--max-same-issues=0", "./...")
+		run = exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "./...")
 	} else {
-		run = exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout", "./...")
+		run = exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--output.text.path=stdout", "./...")
 	}
 	run.Dir, run.Env, run.WaitDelay = work, env, time.Second
 	o, err := peer(ctx, run)
@@ -748,6 +751,12 @@ func (r *Recorder) fixture(name string, t Table) (fixture, error) {
 // Refresh reruns golangci-lint on every recording (of only, when set) and, once every run succeeds unchanged but for
 // stderr with no new error line, replaces each file whole with the new stderr; otherwise it writes nothing.
 func (r *Recorder) Refresh(ctx context.Context, inv Inventory, only []string) error {
+	return r.rewrite(inv, only, func(l Linter, path string) ([]byte, error) {
+		return r.refresh(ctx, l, path)
+	})
+}
+
+func (r *Recorder) rewrite(inv Inventory, only []string, update func(Linter, string) ([]byte, error)) error {
 	root := filepath.Join(r.Dir, "scenarios")
 	var paths []string
 	var linters []Linter
@@ -780,7 +789,7 @@ func (r *Recorder) Refresh(ctx context.Context, inv Inventory, only []string) er
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			staged[i], errs[i] = r.refresh(ctx, linters[i], path)
+			staged[i], errs[i] = update(linters[i], path)
 		}()
 	}
 	wg.Wait()
@@ -840,8 +849,11 @@ func (r *Recorder) refresh(ctx context.Context, l Linter, path string) ([]byte, 
 	for _, side := range []struct {
 		name   string
 		config []byte
-	}{{RecordedFile, nil}, {BaseFile, base}} {
+	}{{RecordedFile, nil}, {BaseFile, base}, {DefaultsFile, nil}} {
 		want, found, err := decode(side.name, a.Files)
+		if !found && side.name == DefaultsFile {
+			continue
+		}
 		if err != nil || !found {
 			return nil, fmt.Errorf("%s: no %s member or a malformed one: %w", path, side.name, err)
 		}
@@ -853,7 +865,12 @@ func (r *Recorder) refresh(ctx context.Context, l Linter, path string) ([]byte, 
 			}
 			fs[i].Data = side.config
 		}
-		got, err := Golangci(ctx, r.Env, fs, l.Section == "formatters")
+		var got Result
+		if side.name == DefaultsFile {
+			got, err = r.defaults(ctx, l, a.Files)
+		} else {
+			got, err = Golangci(ctx, r.Env, fs, l.Section == "formatters")
+		}
 		if err != nil {
 			return nil, fmt.Errorf("%s: %s: %w", path, side.name, err)
 		}

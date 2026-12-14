@@ -2,9 +2,12 @@ package spancheck
 
 import (
 	"bytes"
+	"log"
 	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/analysis/analysistest"
 )
 
 func TestStartSpanSignatureWarnings(t *testing.T) {
@@ -73,6 +76,25 @@ func TestIgnoreSignatureFlagRegexWarning(t *testing.T) {
 	}
 
 	want := "spancheck: failed to compile regex from signature flag regex=(() err=error parsing regexp: missing closing ): `(()`\n"
+	if got := buf.String(); got != want {
+		t.Fatalf("warning = %q, want %q", got, want)
+	}
+}
+
+func TestGolangciLogWritesUpstreamWarnFormat(t *testing.T) {
+	var buf bytes.Buffer
+	flags, out := log.Flags(), log.Writer()
+	log.SetFlags(0)
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetFlags(flags); log.SetOutput(out) })
+
+	a, err := ConfigureGolangci(map[string]any{"extra-start-span-signatures": []any{""}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, analysistest.TestData(), a, "base")
+
+	const want = "[WARN] invalid start span signature \"\". expected regex:telemetry-type\n"
 	if got := buf.String(); got != want {
 		t.Fatalf("warning = %q, want %q", got, want)
 	}

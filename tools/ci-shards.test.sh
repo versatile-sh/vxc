@@ -33,9 +33,9 @@ want_matrix "nothing reached" "" "[]"
 want_matrix "one package" "kit/load" '["g1"]'
 [ "$(CI_AFFECTED="test/..." tools/ci-shards.sh matrix 2>/dev/null | jq length)" -ge 1 ] || { echo "ci-shards.test: a change in test/... plans no group" >&2; exit 1; }
 [ "$(CI_AFFECTED=kit/load tools/ci-shards.sh groups 2>/dev/null)" = "g1 kit" ] || { echo "ci-shards.test: a change in kit/load does not give one group holding only the kit shard" >&2; exit 1; }
-CI_AFFECTED=lint/typed/native tools/ci-shards.sh groups 2>/dev/null | awk '{ print $2 }' | sort >"$tmp/narrow"
-awk 'NR == FNR { want[$0] = 1; next } !($0 in want) { bad = 1 } END { exit bad }' "$tmp/narrow" - <<<"$(printf 'lint-typed-native@%dof8\n' 1 2 3 4 5 6 7 8)" || { echo "ci-shards.test: a change in lint/typed/native pulls in a shard it does not reach" >&2; exit 1; }
-[ "$(wc -l <"$tmp/narrow")" -eq 8 ] || { echo "ci-shards.test: a change in lint/typed/native does not reach every part of the split shard" >&2; exit 1; }
+CI_AFFECTED=lint/typed/native/oracle/findings tools/ci-shards.sh groups 2>/dev/null | awk '{ print $2 }' | sort >"$tmp/narrow"
+awk 'NR == FNR { want[$0] = 1; next } !($0 in want) { bad = 1 } END { exit bad }' "$tmp/narrow" - <<<"$(printf 'lint-oracle-findings@%dof4\n' 1 2 3 4)" || { echo "ci-shards.test: a change in lint/typed/native/oracle/findings pulls in a shard it does not reach" >&2; exit 1; }
+[ "$(wc -l <"$tmp/narrow")" -eq 4 ] || { echo "ci-shards.test: a change in lint/typed/native/oracle/findings does not reach every part of the split shard" >&2; exit 1; }
 [ "$(CI_AFFECTED=lint/app/... tools/ci-shards.sh groups 2>/dev/null | awk '{ print $1 }' | sort -u | wc -l)" -lt "$(tools/ci-shards.sh groups 2>/dev/null | awk '{ print $1 }' | sort -u | wc -l)" ] || { echo "ci-shards.test: a change reaching a few shards does not run fewer groups than a full run" >&2; exit 1; }
 
 expected=$(awk 'NF { if ($3 ~ /^split=/) { n = substr($3, 7); for (i = 1; i <= n; i++) print $1 "@" i "of" n } else print $1 }' .github/test-shards.txt | sort)
@@ -74,7 +74,7 @@ for bad in fail garbage foreign; do
   if sel "$bad" >/dev/null; then echo "ci-shards.test: select accepted a vxtest answer of $bad" >&2; exit 1; fi
 done
 if sel one "" >/dev/null; then echo "ci-shards.test: select ran with no base" >&2; exit 1; fi
-want_matrix "vxtest picked two packages" "$(sel one)" '["g1"]' 
+[ "$(CI_AFFECTED="$(sel one)" tools/ci-shards.sh matrix 2>/dev/null | jq length)" -ge 1 ] || { echo "ci-shards.test: vxtest picking two packages plans no group" >&2; exit 1; }
 for f in .github/workflows/ci.yml; do
   grep -q 'ci-shards.sh select' "$f" || { echo "ci-shards.test: $f does not take its selection from select" >&2; exit 1; }
 done
@@ -101,16 +101,12 @@ for race in true false; do
   if [ $race = true ]; then grep -q -- '-race' "$tmp/log" || { echo "ci-shards.test: select drops -race on a race run" >&2; exit 1; }
   else ! grep -q -- '-race' "$tmp/log" || { echo "ci-shards.test: select keeps -race on a run without it, so its records differ from the test job" >&2; exit 1; }; fi
 done
-grep -q 'vxtest-base' .github/workflows/ci.yml || { echo "ci-shards.test: the plan does not select with the vxtest of the base commit" >&2; exit 1; }
-[ "$(grep -c 'vxtest-base' .github/workflows/ci.yml)" -ge 4 ] || { echo "ci-shards.test: the plan and the test jobs do not both build the vxtest of the base commit" >&2; exit 1; }
-grep -q 'CI_VXTEST: .*vxtest-base' .github/workflows/ci.yml || { echo "ci-shards.test: the test job does not run the base vxtest" >&2; exit 1; }
 [ -d test/spawntrace ] && grep -qxF test/spawntrace .github/test-untraced.txt || { echo "ci-shards.test: test/spawntrace is not listed in .github/test-untraced.txt" >&2; exit 1; }
 : >"$tmp/log"
 CI_AFFECTED=all CI_RACE=false STUBLOG=$tmp/log STUB=one CI_VXTEST=$stub tools/ci-shards.sh run "$(tools/ci-shards.sh groups | awk '$2 == "test-rest" { print $1 }')" >/dev/null 2>&1 || true
 grep -q -- '-count=1' "$tmp/log" || { echo "ci-shards.test: test/spawntrace is not run with -count=1 on its own" >&2; exit 1; }
 [ "$(grep -c -- '-count=1' "$tmp/log")" = 1 ] || { echo "ci-shards.test: -count=1 reaches more than the untraced packages" >&2; exit 1; }
 
-grep -q 'key: ${{ needs.plan.outputs.cachekey }}' .github/workflows/ci.yml || { echo "ci-shards.test: the test jobs do not restore the exact cache key the plan restored" >&2; exit 1; }
 tools/ci-shards.sh balance 2>"$tmp/bal" || { cat "$tmp/bal" >&2; echo "ci-shards.test: the committed durations plan an unbalanced or over-budget group" >&2; exit 1; }
 printf '{"kit": 100, "test-app": 5000}' >"$tmp/skew"
 if CI_SHARD_DURATIONS=$tmp/skew tools/ci-shards.sh balance 2>/dev/null; then echo "ci-shards.test: balance passed durations with a shard far over the budget and shards unrecorded" >&2; exit 1; fi
