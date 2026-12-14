@@ -494,7 +494,7 @@ func listAs[T any](ctx context.Context, dir string, env []string, fields string,
 		head = append(head, "-compiled")
 	}
 	cmd := scopedCommand(ctx, env, "go", slices.Concat(head, args)...)
-	cmd.Dir, cmd.Env = dir, gentleGC(env)
+	cmd.Dir, cmd.Env = dir, env
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

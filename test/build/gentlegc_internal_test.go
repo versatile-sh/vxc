@@ -60,3 +60,27 @@ func TestCompileAndAsmRunWithAGentleGCButTheLinkDoesNot(t *testing.T) {
 		})
 	}
 }
+
+func TestGoListNeverRunsWithAGentleGCBecauseItsCompilesWouldInheritIt(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a shell script stands in for the go command")
+	}
+	for _, c := range []struct {
+		name string
+		user []string
+		want string
+	}{{"no user GOGC", nil, "gc="}, {"user GOGC", []string{"GOGC=100"}, "gc=100"}} {
+		t.Run(c.name, func(t *testing.T) {
+			bin := t.TempDir()
+			log := logsGC(t, bin, "go")
+			env := append([]string{"PATH=" + bin}, c.user...)
+			if _, err := list(t.Context(), t.TempDir(), env, "ImportPath", nil); err != nil {
+				t.Fatal(err)
+			}
+			raw, _ := os.ReadFile(log)
+			if strings.TrimSpace(string(raw)) != c.want {
+				t.Errorf("go list ran with %q, want %s: GOGC=400 on go list reaches every compile it starts and raises the run's peak memory", raw, c.want)
+			}
+		})
+	}
+}
