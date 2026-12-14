@@ -308,6 +308,8 @@ func settingsYAML(m map[string]any) string {
 	return string(b)
 }
 
+const uncappedIssues = "issues:\n  max-issues-per-linter: 0\n  max-same-issues: 0\n"
+
 // Config is the .golangci.yml that enables the linter and the linters extra, with the settings and no cap on the
 // issues printed.
 func Config(l Linter, extra Extra, settings map[string]any) string {
@@ -332,7 +334,7 @@ func Config(l Linter, extra Extra, settings map[string]any) string {
 	if extra.Output != "" {
 		fmt.Fprintf(&b, "output:\n  formats:\n    %s:\n      path: stdout\n", extra.Output)
 	}
-	b.WriteString("issues:\n  max-issues-per-linter: 0\n  max-same-issues: 0\n")
+	b.WriteString(uncappedIssues)
 	return b.String()
 }
 
