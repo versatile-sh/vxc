@@ -1,4 +1,4 @@
-package native_test
+package findings_test
 
 import (
 	"bytes"
@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/txtar"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 )
 
 type edit struct {
@@ -65,7 +66,7 @@ func goldenProblems(pass *analysis.Pass, ds []analysis.Diagnostic, label string,
 			continue
 		}
 		ar, err := txtar.ParseFile(file + ".golden")
-		if *update && label == "the hosted" && (err != nil || len(ar.Files) == 0) {
+		if oracletest.Updating() && label == "the hosted" && (err != nil || len(ar.Files) == 0) {
 			var all []edit
 			for _, es := range fixes {
 				all = append(all, es...)
@@ -129,7 +130,7 @@ func goldenAnalyzer(a *analysis.Analyzer, label string, mu *sync.Mutex, problems
 		Doc:      "applies the fixes of " + label + " " + a.Name + " and compares them with the golden files of upstream",
 		Requires: a.Requires,
 		Run: func(pass *analysis.Pass) (any, error) {
-			ds, err := diagnose(pass, a)
+			ds, err := oracletest.Diagnose(pass, a)
 			if err != nil {
 				return nil, err
 			}
@@ -146,12 +147,12 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 	t.Parallel()
 	checked := map[string]int{}
 	var cmu sync.Mutex
-	for _, f := range fixtures(t) {
-		if f.set != "upstream" || !selected(t, f.check) {
+	for _, f := range oracletest.Fixtures(t) {
+		if f.Set != "upstream" || !oracletest.Selected(t, f.Check) {
 			continue
 		}
 		var goldens []string
-		_ = filepath.WalkDir(f.dir, func(p string, d os.DirEntry, err error) error {
+		_ = filepath.WalkDir(f.Dir, func(p string, d os.DirEntry, err error) error {
 			if err == nil && strings.HasSuffix(p, ".golden") {
 				goldens = append(goldens, p)
 			}
@@ -160,40 +161,37 @@ func TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream(t *testing.T) {
 		if len(goldens) == 0 {
 			continue
 		}
-		t.Run(filepath.Join(f.check, f.version), func(t *testing.T) {
+		t.Run(filepath.Join(f.Check, f.Version), func(t *testing.T) {
 			t.Parallel()
-			pairs := ported()
-			if f.flags != "" {
-				pairs = flagsetRuns(t, f.flags)[0].pairs(t)
+			pairs := oracletest.Ported()
+			if f.Flags != "" {
+				pairs = oracletest.FlagsetRuns(t, f.Flags)[0].Pairs(t)
 			}
 			for _, p := range pairs {
-				if p.want.Name != f.check {
+				if p.Want.Name != f.Check {
 					continue
 				}
-				for label, a := range map[string]*analysis.Analyzer{"the hosted": p.want, "the port of": p.got} {
-					if *update && label == "the port of" {
+				for label, a := range map[string]*analysis.Analyzer{"the hosted": p.Want, "the port of": p.Got} {
+					if oracletest.Updating() && label == "the port of" {
 						continue
 					}
-					dir := f.module(t)
+					dir := f.Module(t)
 					var mu sync.Mutex
 					var problems []string
-					golden := goldenAnalyzer(a, label, &mu, &problems, func(p string) string { return filepath.Join(f.dir, strings.TrimPrefix(p, dir)) })
-					if _, err := analyseAllowing(t, dir, typed.GoList{}, []typed.Analyzer{golden}, f.illTypedSample()); err != nil {
-						t.Fatal(err)
-					}
+					oracletest.RunAllowing(t, dir, typed.GoList{}, []typed.Analyzer{goldenAnalyzer(a, label, &mu, &problems, func(p string) string { return filepath.Join(f.Dir, strings.TrimPrefix(p, dir)) })}, oracletest.IllTypedSample(f.Check))
 					for _, pr := range problems {
-						t.Errorf("%s %s: %s", label, f.check, strings.ReplaceAll(pr, dir+string(filepath.Separator), ""))
+						t.Errorf("%s %s: %s", label, f.Check, strings.ReplaceAll(pr, dir+string(filepath.Separator), ""))
 					}
 				}
 				cmu.Lock()
-				checked[f.check] += len(goldens)
+				checked[f.Check] += len(goldens)
 				cmu.Unlock()
 			}
 		})
 	}
 	t.Cleanup(func() {
 		for _, c := range []string{"tagalign", "QF1001", "QF1002", "QF1003", "QF1004", "QF1005", "QF1006", "QF1008", "QF1009", "QF1010", "QF1011", "QF1012", "S1001", "S1002", "S1003", "S1004", "S1010", "S1016", "S1018", "S1021", "S1024", "S1028", "S1033", "S1034", "S1035", "S1037", "S1039", "SA1004", "SA1008", "SA1012", "SA1013", "SA1016", "SA4013", "SA4026", "SA5004", "SA6005", "SA9004", "ST1013", "ST1017", "ST1023"} {
-			if checked[c] == 0 && !t.Failed() && selected(t, c) {
+			if checked[c] == 0 && !t.Failed() && oracletest.Selected(t, c) {
 				t.Errorf("no golden file of upstream was compared for %s", c)
 			}
 		}

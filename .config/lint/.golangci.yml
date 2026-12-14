@@ -266,8 +266,12 @@ linters:
       # The misspellings are the fixture of the misspell scenario.
       - path: '(^|/)(conformance/gen_hosted_test|typed/native/misspell/misspell_test)\.go$'
         linters: [misspell]
+      # The test oracle writes go.mod in a temporary fixture and updates recordings under testdata on request.
+      - path: '(^|/)typed/internal/oracletest/oracle\.go$'
+        linters: [gosec]
+        text: 'G703'
       # importas is the name of a linter, not a misspelling of imports.
-      - path: '(^|/)(app/linters(_test)?|host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typed/native/(importas/importas|native|oracle_test)|typedapi/(catalog|settings|settings_importas)|output/golangci_linters|conformance/optionparity/tables)\.go$'
+      - path: '(^|/)(app/linters(_test)?|host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typed/internal/oracletest/oracle|typed/native/(importas/importas|native)|typedapi/(catalog|settings|settings_importas)|output/golangci_linters|conformance/optionparity/tables)\.go$'
         linters: [misspell]
         text: '`importas` is a misspelling'
       # ineffassign is ported with the go/ast.Object resolution upstream uses, so the port decides as upstream does; typed objects would change its findings.
@@ -300,6 +304,10 @@ linters:
         text: 'G304'
       # Ruleguard uses log.Printf upstream and changing loggers would change the warnings on stderr.
       - path: '(^|/)typed/native/gocritic/ruleguard\.go$'
+        linters: [depguard]
+        text: "import 'log' is not allowed from list 'one-logger'"
+      # Spancheck must use the standard logger to reproduce golangci-lint warnings. Its tests capture that logger.
+      - path: '(^|/)(typed/native/spancheck/(spancheck|warnings_test)|app/typedhost/spancheck_test)\.go$'
         linters: [depguard]
         text: "import 'log' is not allowed from list 'one-logger'"
       # The gosec port converts between widths the way upstream does, on values it has bounded.

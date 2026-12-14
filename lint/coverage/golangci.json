@@ -1027,7 +1027,7 @@
    "uses": 409,
    "status": "native",
    "vxlint": "typed govet",
-   "note": "All 46 passes run natively with golangci-lint's defaults and x/tools v0.52.0. Per-pass `settings` use `typed-options`. Use `-typed-off native:<pass>` for the hosted pass."
+   "note": "All 46 passes run natively with golangci-lint's defaults and x/tools v0.52.0. Per-pass `settings` use `typed-options`."
   },
   {
    "name": "grouper",

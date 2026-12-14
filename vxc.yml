@@ -45,6 +45,8 @@ lint:
       rules: {fmt-on-hot-path: off}
     - files: ["lint/typed/native/gocritic/ruleguard.go", "lint/app/gocritic_warning_test.go"]
       rules: {deny-import: off}
+    - files: ["lint/typed/native/spancheck/spancheck.go", "lint/typed/native/spancheck/warnings_test.go", "lint/app/typedhost/spancheck_test.go"]
+      rules: {deny-import: off}
   exclude:
     - fmt/internal/gofmt/rewrite.go
     - fmt/internal/goimports/fix.go

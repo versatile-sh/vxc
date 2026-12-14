@@ -144,7 +144,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	fs.StringVar(&tf.names, "typed", "", "comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file")
 	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory)")
 	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
-	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", ")+"; "+typedapi.HostedPrefix+"<check> runs one ported staticcheck check on its hosted analyzer")
+	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", "))
 	golangciAliases(fs)
 	fs.Usage = func() {
 		fmt.Fprintln(fs.Output(), "usage: vxlint [run] [flags] [dir]")

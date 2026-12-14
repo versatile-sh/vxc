@@ -12,6 +12,7 @@ import (
 
 	hostrevive "github.com/versatile-sh/vxc/lint/host/revive"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 	"github.com/versatile-sh/vxc/lint/typed/native/revive"
 	"github.com/versatile-sh/vxc/lint/typed/native/revive/rules"
 )
@@ -62,20 +63,21 @@ func fixtures(t *testing.T) string {
 	return dir
 }
 
-func run(t *testing.T, dir string, settings map[string]any, hosted []string, workers int) typed.Result {
+var nativeRevive = typed.Registry["revive"]
+var hostedRevive = oracletest.Hosted([]typed.Analyzer{nativeRevive})[0]
+
+func run(t *testing.T, dir string, settings map[string]any, analyzer typed.Analyzer, workers int) typed.Result {
 	t.Helper()
-	as, err := typed.Select([]string{"revive"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	as := []typed.Analyzer{analyzer}
 	if settings != nil {
+		var err error
 		if as, err = typed.Configure(as, map[string]map[string]any{"revive": settings}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	res, err := typed.Run(t.Context(), typed.Options{
 		Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{},
-		Levers: typed.AllLevers(), Workers: workers, Hosted: hosted,
+		Levers: typed.AllLevers(), Workers: workers,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -100,7 +102,7 @@ func TestNativeReportsWhatTheHostedReviveReports(t *testing.T) {
 			if v.name == "arguments" {
 				hostedWorkers = 1
 			}
-			native, hosted := render(run(t, dir, v.settings, nil, 0)), render(run(t, dir, v.settings, []string{"revive"}, hostedWorkers))
+			native, hosted := render(run(t, dir, v.settings, nativeRevive, 0)), render(run(t, dir, v.settings, hostedRevive, hostedWorkers))
 			if len(hosted) == 0 {
 				t.Fatal("the hosted revive reported nothing on the fixtures")
 			}

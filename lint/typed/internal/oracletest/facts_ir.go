@@ -1,20 +1,17 @@
-package native_test
+package oracletest
 
 import (
 	"fmt"
 	"go/types"
 	"maps"
-	"path/filepath"
 	"reflect"
 	"slices"
-	"testing"
 	"unsafe"
 
 	upnilness "github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/nilness"
 	uppurity "github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/purity"
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typed/native/facts/nilness"
 	"github.com/versatile-sh/vxc/lint/typed/native/facts/purity"
 	"github.com/versatile-sh/vxc/lint/typed/native/sa5012"
@@ -26,7 +23,7 @@ type hostedRun struct {
 }
 
 var hostedEvenRun, hostedEven = func() (*analysis.Analyzer, *analysis.Analyzer) {
-	up := typed.Registry["SA5012"].Analyzer
+	up := hostedRegistry["SA5012"].Analyzer
 	run := &analysis.Analyzer{
 		Name: up.Name, Doc: up.Doc, Requires: up.Requires, FactTypes: up.FactTypes, ResultType: reflect.TypeFor[*hostedRun](),
 		Run: func(pass *analysis.Pass) (any, error) {
@@ -206,33 +203,4 @@ func evenFacts(pass *analysis.Pass) (hosted, native []string) {
 	slices.Sort(hosted)
 	slices.Sort(native)
 	return hosted, native
-}
-
-func TestTheOracleCatchesAWrongFactOfTheIR(t *testing.T) {
-	t.Parallel()
-	for _, check := range []string{"SA4023", "SA4017", "SA5012"} {
-		t.Run(check, func(t *testing.T) {
-			t.Parallel()
-			if !selected(t, check) {
-				t.Logf("-oracle.rules leaves %s out", check)
-				return
-			}
-			f := fixture{set: "extra", check: check, version: "go1.21", dir: filepath.Join("testdata", "extra", check, "go1.21")}
-			p := slices.IndexFunc(ported(), func(p pair) bool { return p.want.Name == check })
-			right := ported()[p]
-			wrong := right
-			wrong.facts = func(pass *analysis.Pass) (hosted, native []string) {
-				hosted, native = right.facts(pass)
-				return hosted, native[min(1, len(native)):]
-			}
-			if v := f.compare(t, []pair{right})[check]; v.facts == 0 || len(v.diffs) != 0 {
-				t.Fatalf("the right facts: %d compared, %d differences", v.facts, len(v.diffs))
-			}
-			v := f.compare(t, []pair{wrong})[check]
-			if len(v.diffs) == 0 {
-				t.Fatalf("a lost fact was not caught over %d facts", v.facts)
-			}
-			t.Logf("%d facts compared, %d differences, first: %.200s", v.facts, len(v.diffs), v.diffs[0])
-		})
-	}
 }

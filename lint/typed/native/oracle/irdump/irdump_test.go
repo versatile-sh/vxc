@@ -1,4 +1,4 @@
-package native_test
+package irdump_test
 
 import (
 	"bytes"
@@ -21,6 +21,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/ctrlflow"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 	vxir "github.com/versatile-sh/vxc/lint/typed/native/ir"
 	"github.com/versatile-sh/vxc/lint/typed/native/ir/buildir"
 )
@@ -453,7 +454,7 @@ func irCompareWith(t *testing.T, dir string, loader typed.Loader, modes []irMode
 		out[m.name] = &irVerdict{}
 		as = append(as, irOracle(m, out[m.name]))
 	}
-	_, err := analyseAllowing(t, dir, loader, as, brokenAllowed)
+	_, err := oracletest.AnalyseWith(t, dir, loader, as, brokenAllowed)
 	return out, err
 }
 
@@ -490,26 +491,27 @@ func (tot irTotals) report(t *testing.T) {
 	}
 }
 
-func irFixtures(t *testing.T) []fixture {
+func irFixtures(t *testing.T) []oracletest.Fixture {
 	t.Helper()
-	dirs, err := filepath.Glob(filepath.Join("testdata", "irdump", "go*"))
+	dirs, err := filepath.Glob(oracletest.Testdata("irdump", "go*"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := fixtures(t)
+	out := oracletest.Fixtures(t)
 	for _, d := range dirs {
-		out = append(out, fixture{set: "irdump", check: "irdump", version: filepath.Base(d), dir: d})
+		out = append(out, oracletest.Fixture{Set: "irdump", Check: "irdump", Version: filepath.Base(d), Dir: d})
 	}
 	return out
 }
 
 func irFixture(t *testing.T, version string) string {
 	t.Helper()
-	return fixture{set: "irdump", check: "irdump", version: version, dir: filepath.Join("testdata", "irdump", version)}.module(t)
+	return oracletest.Fixture{Set: "irdump", Check: "irdump", Version: version, Dir: oracletest.Testdata("irdump", version)}.Module(t)
 }
 
 var unbuildableUpstream = map[string]string{
 	"upstream/revive/go1.24": "revive's testdata is read by its own harness with per-sample configuration, so samples such as add_constant_default name symbols that no package declares; each package that fails to build is compared by how it fails on both sides",
+	"upstream/wsl/go1.23":    "wsl's testdata is snippets: names with no declaration, unused locals and returns a function does not have, so a package fails to build and both sides are compared on that failure",
 }
 
 func TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData(t *testing.T) {
@@ -519,16 +521,16 @@ func TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData(t *testing.T) {
 	t.Run("fixtures", func(t *testing.T) {
 		t.Parallel()
 		for _, f := range irFixtures(t) {
-			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
+			t.Run(filepath.Join(f.Set, f.Check, f.Version), func(t *testing.T) {
 				t.Parallel()
-				dir := f.module(t)
-				vs, err := irCompareWith(t, dir, loader(t, dir), irModes, f.illTypedSample() || unbuildableUpstream[filepath.Join(f.set, f.check, f.version)] != "")
+				dir := f.Module(t)
+				vs, err := irCompareWith(t, dir, oracletest.Loader(t, dir), irModes, unbuildableUpstream[filepath.Join(f.Set, f.Check, f.Version)] != "")
 				if err != nil {
 					t.Fatal(err)
 				}
 				mu.Lock()
 				defer mu.Unlock()
-				tot.add(t, f.set+"/"+f.check+"/"+f.version, vs)
+				tot.add(t, f.Set+"/"+f.Check+"/"+f.Version, vs)
 			})
 		}
 	})
@@ -573,7 +575,7 @@ func TestTheIRDumpOracleCatchesAWrongIR(t *testing.T) {
 		{name: "swapped phi edges", mutate: swapPhiEdges},
 		{name: "no no-return facts", build: func(pass *analysis.Pass) []*vxir.Function { return eager(pass, false) }},
 	}
-	same, err := irCompare(t, dir, loader(t, dir), irMode{name: "same"})
+	same, err := irCompare(t, dir, oracletest.Loader(t, dir), irMode{name: "same"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -581,7 +583,7 @@ func TestTheIRDumpOracleCatchesAWrongIR(t *testing.T) {
 		t.Fatalf("the unchanged IR gives %d differences on %d functions", len(same.diffs), same.functions)
 	}
 	for _, m := range wrong {
-		v, err := irCompare(t, dir, loader(t, dir), m)
+		v, err := irCompare(t, dir, oracletest.Loader(t, dir), m)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -174,12 +174,8 @@ const (
 	DepsTier    = "typed-deps"
 )
 
-// Levers lists the engine optimisations -typed-off can switch off, for measurement; native:<check> switches one ported
-// check or linter back to its hosted analyzer.
-var Levers = []string{"critical-path", "cutoff", "export-data", "list-cache", "memory-budget", "native", "prefilter", "printf-scan", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
-
-// HostedPrefix starts a -typed-off entry that names one ported check to run hosted.
-const HostedPrefix = "native:"
+// Levers lists the engine optimisations -typed-off can switch off for measurement.
+var Levers = []string{"critical-path", "cutoff", "export-data", "list-cache", "memory-budget", "prefilter", "printf-scan", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
 
 // CacheRoot returns the vxc cache folder, which holds lint/ and typed/: dir when set, else vxc under the user cache folder.
 func CacheRoot(dir string) (string, error) {

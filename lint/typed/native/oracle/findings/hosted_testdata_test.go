@@ -1,6 +1,6 @@
 //go:build parity
 
-package native_test
+package findings_test
 
 import (
 	"fmt"
@@ -17,6 +17,7 @@ import (
 	"golang.org/x/tools/go/expect"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 )
 
 type site struct {
@@ -100,7 +101,7 @@ func expected(t *testing.T, dir, check string, res typed.Result) {
 
 func TestHostedChecksReportWhatTheTestDataOfUpstreamExpects(t *testing.T) {
 	t.Setenv("GOFLAGS", "-mod=vendor")
-	dirs, err := filepath.Glob(filepath.Join(upstreamModule(t), "*", "*", "testdata", "go*"))
+	dirs, err := filepath.Glob(filepath.Join(oracletest.UpstreamModule(t), "*", "*", "testdata", "go*"))
 	if err != nil || len(dirs) == 0 {
 		t.Fatalf("no test data of upstream in the module cache (go mod download honnef.co/go/tools@v0.8.2): %v", err)
 	}
@@ -108,23 +109,23 @@ func TestHostedChecksReportWhatTheTestDataOfUpstreamExpects(t *testing.T) {
 	var unknown []string
 	for _, d := range dirs {
 		check := strings.ToUpper(filepath.Base(filepath.Dir(filepath.Dir(d))))
-		a := hosted[check]
+		a := oracletest.HostedAnalyzer(check)
 		if a == nil {
 			unknown = append(unknown, check)
 			continue
 		}
-		if !selected(t, check) {
+		if !oracletest.Selected(t, check) {
 			continue
 		}
-		f := fixture{set: "module cache", check: check, version: filepath.Base(d), dir: d}
-		t.Run(check+"/"+f.version, func(t *testing.T) {
-			if env, ok := platformBound[check]; ok {
+		f := oracletest.Fixture{Set: "module cache", Check: check, Version: filepath.Base(d), Dir: d}
+		t.Run(check+"/"+f.Version, func(t *testing.T) {
+			if env, ok := oracletest.PlatformBound[check]; ok {
 				t.Setenv(env[0], env[1])
 			} else {
 				t.Parallel()
 			}
-			dir := f.module(t)
-			res, err := analyse(t, dir, typed.GoList{}, []typed.Analyzer{{Linter: "staticcheck", Analyzer: a}})
+			dir := f.Module(t)
+			res, err := oracletest.Analyse(t, dir, typed.GoList{}, []typed.Analyzer{{Linter: "staticcheck", Analyzer: a}})
 			if err != nil {
 				t.Skipf("not analysed: %.300s", err.Error())
 			}

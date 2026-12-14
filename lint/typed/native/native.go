@@ -542,9 +542,6 @@ var Checks = []*analysis.Analyzer{
 	intrange.Analyzer,
 }
 
-// AwaitingFlip names the ported IR checks that run hosted unless Levers.NativeIR is on.
-var AwaitingFlip = []string{}
-
 // Linter is a ported hosted linter: the default analyzer, and Configure, which builds it from its linters.settings entry;
 // ConfigureAt, when set, builds it for a run in workdir, for messages that name files relative to it.
 type Linter struct {

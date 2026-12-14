@@ -48,8 +48,8 @@ func f(){
 				rule["arguments"] = []any{"fmt"}
 			}
 			config := map[string]any{"rules": []any{rule}}
-			native := render(run(t, dir, config, nil, 0))
-			hosted := render(run(t, dir, config, []string{"revive"}, 0))
+			native := render(run(t, dir, config, nativeRevive, 0))
+			hosted := render(run(t, dir, config, hostedRevive, 0))
 			if !slices.Equal(native, hosted) {
 				t.Errorf("native %v, hosted %v", native, hosted)
 			}
@@ -67,8 +67,8 @@ func TestPartialTypes(t *testing.T) {
 		map[string]any{"name": "time-equal"},
 		map[string]any{"name": "var-declaration"},
 	}}
-	hosted := render(run(t, dir, config, []string{"revive"}, 0))
-	native := render(run(t, dir, config, nil, 0))
+	hosted := render(run(t, dir, config, hostedRevive, 0))
+	native := render(run(t, dir, config, nativeRevive, 0))
 	if len(hosted) != 2 || !strings.Contains(hosted[0], "var-declaration: should omit type string from declaration of var localHeader") ||
 		!strings.Contains(hosted[1], "time-equal: use prev.mod.Equal(cur.mod)") {
 		t.Fatalf("unexpected hosted findings: %v", hosted)
@@ -101,8 +101,8 @@ func TestGoVersionRules(t *testing.T) {
 				enabled = append(enabled, map[string]any{"name": name})
 			}
 			config := map[string]any{"rules": enabled}
-			native := render(run(t, dir, config, nil, 0))
-			hosted := render(run(t, dir, config, []string{"revive"}, 0))
+			native := render(run(t, dir, config, nativeRevive, 0))
+			hosted := render(run(t, dir, config, hostedRevive, 0))
 			if !slices.Equal(native, hosted) {
 				t.Errorf("native %v, hosted %v", native, hosted)
 			}

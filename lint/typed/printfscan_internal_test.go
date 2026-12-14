@@ -103,7 +103,6 @@ func scanGraph(t *testing.T, dir string, patterns []string, scan bool) *graph {
 	levers := AllLevers()
 	levers.PrintfScan = scan
 	opts := Options{Dir: dir, Patterns: patterns, Analyzers: as, Loader: GoList{}, Workers: 4, Version: "v1", Levers: levers}
-	opts.Analyzers, opts.Settings = ported(opts)
 	env, pkgs, err := opts.Loader.Load(t.Context(), dir, patterns)
 	if err != nil {
 		t.Fatal(err)

@@ -1,19 +1,14 @@
 package optionparity
 
 import (
-	"slices"
-
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
-// Ported lists the linters whose analyzers run natively by default.
+// Ported names the golangci-lint linters implemented by the native registry.
 func Ported() map[string]bool {
 	out := map[string]bool{}
-	for name, a := range typed.Registry {
-		if a.Native == nil || slices.Contains(native.AwaitingFlip, name) {
-			continue
-		}
+	for _, name := range typed.Ported() {
 		out[linterOf(name)] = true
 	}
 	for _, l := range native.Owned {

@@ -1,6 +1,6 @@
 //go:build exhaustive
 
-package native_test
+package irdump_test
 
 import (
 	upir "github.com/versatile-sh/vxc/tools/staticcheck/go/ir"

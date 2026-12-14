@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/coverage"
-	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
@@ -19,10 +18,12 @@ func TestInventoryHoldsEveryNativeLinter(t *testing.T) {
 		t.Fatal(err)
 	}
 	runs := map[string][]string{}
-	for name, a := range typed.Registry {
-		if a.Native != nil && !slices.Contains(native.AwaitingFlip, name) {
-			runs[linterOf(name)] = append(runs[linterOf(name)], name)
-		}
+	for _, a := range native.Checks {
+		runs[linterOf(a.Name)] = append(runs[linterOf(a.Name)], a.Name)
+	}
+	for _, l := range native.Linters {
+		name := l.Analyzer.Name
+		runs[linterOf(name)] = append(runs[linterOf(name)], name)
 	}
 	for _, l := range native.Owned {
 		runs[linterOf(l.Analyzer.Name)] = append(runs[linterOf(l.Analyzer.Name)], l.Analyzer.Name)

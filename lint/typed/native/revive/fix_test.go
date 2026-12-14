@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
-
-	"github.com/versatile-sh/vxc/lint/typed"
 )
 
 func TestRangeReplacementLine(t *testing.T) {
@@ -21,8 +19,7 @@ func TestRangeReplacementLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	tf := fset.File(file.Pos())
-	a := typed.Registry["revive"]
-	for name, configure := range map[string]func(map[string]any) (*analysis.Analyzer, error){"native": a.NativeConfigure, "hosted": a.Configure} {
+	for name, configure := range map[string]func(map[string]any) (*analysis.Analyzer, error){"native": nativeRevive.Configure, "hosted": hostedRevive.Configure} {
 		t.Run(name, func(t *testing.T) {
 			analyzer, err := configure(map[string]any{"rules": []any{map[string]any{"name": "range"}}})
 			if err != nil {

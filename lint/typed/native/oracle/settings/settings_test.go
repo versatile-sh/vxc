@@ -1,9 +1,8 @@
-package native_test
+package settings_test
 
 import (
 	"maps"
 	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 	"github.com/versatile-sh/vxc/lint/typed/native/config"
 )
@@ -37,8 +37,8 @@ func outsideTheCache(t *testing.T, dir string) {
 
 func TestTheConfigLayoutsAreReadAsUpstreamReadsThem(t *testing.T) {
 	t.Parallel()
-	f := fixture{set: "extra", check: "config", version: "go1.21", dir: filepath.Join("testdata", "extra", "config", "go1.21")}
-	dir := f.module(t)
+	f := oracletest.Fixture{Set: "extra", Check: "config", Version: "go1.21", Dir: oracletest.Testdata("extra", "config", "go1.21")}
+	dir := f.Module(t)
 	outsideTheCache(t, dir)
 	var mu sync.Mutex
 	seen := map[string]*config.Config{}
@@ -58,7 +58,7 @@ func TestTheConfigLayoutsAreReadAsUpstreamReadsThem(t *testing.T) {
 			return nil, nil
 		},
 	}}
-	run(t, dir, loader(t, dir), []typed.Analyzer{probe})
+	oracletest.Run(t, dir, oracletest.Loader(t, dir), []typed.Analyzer{probe})
 	def := config.Default()
 	root := append(slices.Clone(def.Initialisms), "ROOT")
 	want := map[string][]string{
@@ -83,12 +83,12 @@ func TestTheConfigLayoutsAreReadAsUpstreamReadsThem(t *testing.T) {
 	}
 }
 
-var settingsVariants = []variant{
-	{"initialisms", map[string]map[string]any{"staticcheck": {"initialisms": []any{"ID", "ROOT", "inherit"}}}},
-	{"dot-import-whitelist", map[string]map[string]any{"staticcheck": {"dot-import-whitelist": []any{"fmt"}}}},
-	{"http-status-code-whitelist", map[string]map[string]any{"staticcheck": {"http-status-code-whitelist": []any{"418", "201"}}}},
-	{"empty", map[string]map[string]any{"staticcheck": {"initialisms": []any{}, "dot-import-whitelist": []any{}, "http-status-code-whitelist": []any{}}}},
-	{"checks", map[string]map[string]any{"staticcheck": {"checks": []any{"-ST1003"}}}},
+var settingsVariants = []oracletest.Variant{
+	{Name: "initialisms", Settings: map[string]map[string]any{"staticcheck": {"initialisms": []any{"ID", "ROOT", "inherit"}}}},
+	{Name: "dot-import-whitelist", Settings: map[string]map[string]any{"staticcheck": {"dot-import-whitelist": []any{"fmt"}}}},
+	{Name: "http-status-code-whitelist", Settings: map[string]map[string]any{"staticcheck": {"http-status-code-whitelist": []any{"418", "201"}}}},
+	{Name: "empty", Settings: map[string]map[string]any{"staticcheck": {"initialisms": []any{}, "dot-import-whitelist": []any{}, "http-status-code-whitelist": []any{}}}},
+	{Name: "checks", Settings: map[string]map[string]any{"staticcheck": {"checks": []any{"-ST1003"}}}},
 }
 
 func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) {
@@ -96,7 +96,7 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 	if len(names) == 0 {
 		t.Fatal("no native check reads the configuration")
 	}
-	names = slices.DeleteFunc(names, func(n string) bool { return !selected(t, n) })
+	names = slices.DeleteFunc(names, func(n string) bool { return !oracletest.Selected(t, n) })
 	if len(names) == 0 {
 		t.Log("-oracle.rules leaves out every check that reads the configuration")
 		return
@@ -106,7 +106,7 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := typed.Configure(as, nil); err != nil {
+		if _, err := oracletest.Configure(as, nil); err != nil {
 			t.Error(err)
 		}
 	})
@@ -115,34 +115,33 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 		sets[n] = true
 	}
 	for _, v := range settingsVariants {
-		t.Run(v.name, func(t *testing.T) {
-			out, err := typed.Configure(as, v.settings)
+		t.Run(v.Name, func(t *testing.T) {
+			pairs, err := oracletest.Configure(as, v.Settings)
 			if err != nil {
 				t.Fatal(err)
 			}
-			sc, err := typed.StaticcheckFor(v.settings)
+			sc, err := typed.StaticcheckFor(v.Settings)
 			if err != nil {
 				t.Fatal(err)
 			}
-			var pairs []pair
-			for _, a := range out {
-				if slices.Contains(a.Native.Requires, config.Analyzer) {
-					t.Fatalf("%s still reads staticcheck.conf under linters.settings", a.Name)
+			for i, a := range pairs {
+				if slices.Contains(a.Got.Requires, config.Analyzer) {
+					t.Fatalf("%s still reads staticcheck.conf under linters.settings", a.Got.Name)
 				}
-				pairs = append(pairs, pair{want: a.Analyzer, got: a.Native, staticcheck: sc})
+				pairs[i].Staticcheck = sc
 			}
 			compared := 0
-			for _, f := range fixtures(t) {
-				if !sets[f.check] {
+			for _, f := range oracletest.Fixtures(t) {
+				if !sets[f.Check] {
 					continue
 				}
-				verdicts := f.compareAs(t, pairs, false)
-				f.recordedAll(t, "."+v.name, verdicts)
+				verdicts := f.CompareAs(t, pairs, false)
+				f.RecordedAll(t, "."+v.Name, verdicts)
 				for name, vd := range verdicts {
-					for _, d := range vd.diffs {
-						t.Errorf("%s %s: %s", f.dir, name, d)
+					for _, d := range vd.Diffs {
+						t.Errorf("%s %s: %s", f.Dir, name, d)
 					}
-					compared += vd.compared
+					compared += vd.Compared
 				}
 			}
 			if compared == 0 {
@@ -153,21 +152,21 @@ func TestStaticcheckSettingsReachTheHostedAndTheNativeChecksAlike(t *testing.T) 
 	}
 }
 
-var govetSettingsVariants = []variant{
-	{"warn-funcs", map[string]map[string]any{"printf": {"funcs": []any{"Warn", "Warnf"}}}},
-	{"println", map[string]map[string]any{"findcall": {"name": "println"}}},
-	{"whitelist-off", map[string]map[string]any{"composites": {"whitelist": false}}},
-	{"strict", map[string]map[string]any{"shadow": {"strict": true}}},
-	{"funcs", map[string]map[string]any{"unusedresult": {"funcs": []any{"example.com/typeparams/userdefs.MustUse", "errors.New", "fmt.Errorf", "fmt.Sprintf", "fmt.Sprint"}}}},
-	{"stringmethods", map[string]map[string]any{"unusedresult": {"stringmethods": []any{"Error"}}}},
-	{"subtest", map[string]map[string]any{"testinggoroutine": {"subtest": true}}},
+var govetSettingsVariants = []oracletest.Variant{
+	{Name: "whitelist-off", Settings: map[string]map[string]any{"composites": {"whitelist": false}}},
+	{Name: "strict", Settings: map[string]map[string]any{"shadow": {"strict": true}}},
+	{Name: "funcs", Settings: map[string]map[string]any{"unusedresult": {"funcs": []any{"example.com/typeparams/userdefs.MustUse", "errors.New", "fmt.Errorf", "fmt.Sprintf", "fmt.Sprint"}}}},
+	{Name: "stringmethods", Settings: map[string]map[string]any{"unusedresult": {"stringmethods": []any{"Error"}}}},
+	{Name: "subtest", Settings: map[string]map[string]any{"testinggoroutine": {"subtest": true}}},
+	{Name: "warn-funcs", Settings: map[string]map[string]any{"printf": {"funcs": []any{"Warn", "Warnf"}}}},
+	{Name: "println", Settings: map[string]map[string]any{"findcall": {"name": "println"}}},
 }
 
 func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {
 	for _, v := range govetSettingsVariants {
-		t.Run(v.name, func(t *testing.T) {
-			names := slices.Sorted(maps.Keys(v.settings))
-			if !slices.ContainsFunc(names, func(n string) bool { return selected(t, n) }) {
+		t.Run(v.Name, func(t *testing.T) {
+			names := slices.Sorted(maps.Keys(v.Settings))
+			if !slices.ContainsFunc(names, func(n string) bool { return oracletest.Selected(t, n) }) {
 				t.Logf("-oracle.rules leaves out %v", names)
 				return
 			}
@@ -176,34 +175,27 @@ func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() {
-				if _, err := typed.Configure(as, nil); err != nil {
+				if _, err := oracletest.Configure(as, nil); err != nil {
 					t.Error(err)
 				}
 			})
-			out, err := typed.Configure(as, v.settings)
+			pairs, err := oracletest.Configure(as, v.Settings)
 			if err != nil {
 				t.Fatal(err)
 			}
-			var pairs []pair
-			for _, a := range out {
-				if a.Native == nil || a.Native == a.Analyzer {
-					t.Fatalf("%s has no native pass of its own", a.Name)
-				}
-				pairs = append(pairs, pair{want: a.Analyzer, got: a.Native})
-			}
 			compared, changed := 0, false
-			for _, f := range fixtures(t) {
-				if !slices.Contains(names, f.check) || f.flags != "" {
+			for _, f := range oracletest.Fixtures(t) {
+				if !slices.Contains(names, f.Check) || f.Flags != "" {
 					continue
 				}
-				verdicts := f.compareAs(t, pairs, false)
-				f.recordedAll(t, "."+v.name, verdicts)
+				verdicts := f.CompareAs(t, pairs, false)
+				f.RecordedAll(t, "."+v.Name, verdicts)
 				for name, vd := range verdicts {
-					for _, d := range vd.diffs {
-						t.Errorf("%s %s: %s", f.dir, name, d)
+					for _, d := range vd.Diffs {
+						t.Errorf("%s %s: %s", f.Dir, name, d)
 					}
-					compared += vd.compared
-					changed = changed || !slices.Equal(slices.Sorted(slices.Values(vd.hosted)), defaultRecord(t, f, name))
+					compared += vd.Compared
+					changed = changed || !slices.Equal(slices.Sorted(slices.Values(vd.Hosted)), defaultRecord(t, f, name))
 				}
 			}
 			if compared == 0 {
@@ -217,9 +209,9 @@ func TestGovetSettingsReachTheHostedAndTheNativePassesAlike(t *testing.T) {
 	}
 }
 
-func defaultRecord(t *testing.T, f fixture, name string) []string {
+func defaultRecord(t *testing.T, f oracletest.Fixture, name string) []string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", "recorded", f.set, f.check, f.version+".txt"))
+	data, err := os.ReadFile(oracletest.Testdata("recorded", f.Set, f.Check, f.Version+".txt"))
 	if err != nil {
 		t.Fatal(err)
 	}

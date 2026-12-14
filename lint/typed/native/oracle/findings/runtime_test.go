@@ -1,4 +1,4 @@
-package native_test
+package findings_test
 
 import (
 	"os"
@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 )
 
 func TestPortedS1019SkipsTheMapTestsOfTheRuntimeLikeTheHostedOne(t *testing.T) {
@@ -22,17 +23,17 @@ func TestPortedS1019SkipsTheMapTestsOfTheRuntimeLikeTheHostedOne(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	verdicts, _ := compare(t, dir, typed.GoList{}, ported())
+	verdicts, _ := oracletest.Compare(t, dir, typed.GoList{}, oracletest.Ported())
 	v := verdicts["S1019"]
-	for _, d := range v.diffs {
+	for _, d := range v.Diffs {
 		t.Error(d)
 	}
 	var reported, skipped bool
-	for _, h := range v.hosted {
+	for _, h := range v.Hosted {
 		reported = reported || strings.Contains(h, "other_test.go")
 		skipped = skipped || strings.Contains(h, "map_test.go")
 	}
 	if !reported || skipped {
-		t.Errorf("the hosted S1019 should report other_test.go and skip map_test.go, got %q", v.hosted)
+		t.Errorf("the hosted S1019 should report other_test.go and skip map_test.go, got %q", v.Hosted)
 	}
 }
