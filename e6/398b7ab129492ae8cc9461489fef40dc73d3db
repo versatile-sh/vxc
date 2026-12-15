@@ -1,0 +1,18 @@
+docs/benchmarks/acceptance/2026-12-15-paired/bench-report.md
+  h_6abdbb260968d1 1-263
+docs/benchmarks/acceptance/2026-12-15-paired/bench-summary.json
+  h_6abdbb260968d1 1-21800
+docs/benchmarks/acceptance/2026-12-15-paired/paired-golangci.json
+  h_6abdbb260968d1 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e6398b7ab129492ae8cc9461489fef40dc73d3db",
+  "prompts": {},
+  "humans": {
+    "h_6abdbb260968d1": {
+      "author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
