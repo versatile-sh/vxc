@@ -1,0 +1,21 @@
+accept/results/2026-12-15-vxtest-bench/report.md
+  s_49d391ce0e5023::t_00b58136a9cef4 1-223
+accept/results/2026-12-15-vxtest-bench/results.json
+  s_49d391ce0e5023::t_31fd6fa5849e60 1-3307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c26ce4769ef911e1e1297865e6daf45082e16f0",
+  "prompts": {},
+  "sessions": {
+    "s_49d391ce0e5023": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c1356f1e-658c-49cf-99ae-1fc826750100",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
