@@ -1,0 +1,57 @@
+version: 1
+branches:
+  dev: dev
+  staging: staging
+  prod: prod
+  rollback: main
+runners:
+  hosting: self-hosted
+  cache: runner-disk
+  labels:
+    heavy: [self-hosted, ci-heavy]
+    deploy: [self-hosted, ci-deploy]
+  pool_size: 4
+  reserve: 1
+  per_job: {cpus: 4, mem_gb: 5}
+  max_shards: 3
+  cache_root: /var/cache/ci
+  cache_tiers: split
+  fork_prs: never
+stack:
+  go: {lint: vxc, tests: vxtest, shard: vtc}
+  node: {package_manager: npm, unit: vitest, e2e: playwright, shard: none}
+tools:
+  vxc: cbbe2c21d4563c9cb4f989a1a7fe35ff7cfeb856
+  vtc: 131362eb4e9bc6e4dd7319419259bd9bfd9c5c7a
+envs:
+  dev:
+    pr: none
+    push: none
+    pr_mode_variable: CI_DEV_MODE
+  staging:
+    pr: selective
+    push: selective
+    full_on: [dispatch, label]
+    shadow_hook: disabled-job
+  prod:
+    pr: selective
+    push: selective
+    modes:
+      allowed: [full, selective, fast]
+      default: selective
+      select_by: [label, dispatch]
+      labels: {full: "ci:full", fast: "ci:fast"}
+      fast_requires: {permission: maintain, not_author: false}
+      fast_forbidden_paths: [go.mod, go.sum, "**/package-lock.json", "**/migrations/**", ".github/workflows/**", vxc.yml]
+modes:
+  full:      {lint: typed,  fmt: true, build: true, vet: true, tests: all,      race: true,  nocache: true,  e2e: true}
+  selective: {lint: typed,  fmt: true, build: true, vet: true, tests: affected, race: true,  nocache: false, e2e: false}
+  fast:      {lint: syntax, fmt: true, build: true, vet: true, tests: affected, race: false, nocache: false, e2e: false}
+selection:
+  trust: direct
+  base: last-green
+rollback:
+  snapshot_prefix: rollback/
+  merge_backup: when-previous-green
+  deploy_needs_backup: true
+safety_net: {post_deploy_full: true}

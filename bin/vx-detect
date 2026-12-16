@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Read-only inventory of a repository for the vx-setup router.
+
+usage: vx-detect [--json] [DIR]
+
+Prints what is there today: Go version, platform, linter and formatter configs,
+test layout, JS suites (`js`: Jest, Playwright, Vitest per package.json), CI
+workflows with their runners, and which versatile tools are already on PATH. It writes nothing and runs no test.
+"""
+import glob
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+
+def sh(cmd, cwd):
+    try:
+        return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+JS_SKIP = {"node_modules", ".git", "vendor", "dist", "build", ".next", "coverage"}
+
+
+def detect_js(root):
+    suites = []
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [x for x in dn if x not in JS_SKIP]
+        if dp[len(root):].count(os.sep) > 3:
+            dn[:] = []
+        if "package.json" not in fn:
+            continue
+        try:
+            pj = json.load(open(os.path.join(dp, "package.json")))
+        except (OSError, ValueError):
+            continue
+        deps = {}
+        for k in ("dependencies", "devDependencies"):
+            deps.update(pj.get(k) or {})
+        script = (pj.get("scripts") or {}).get("test", "")
+        runners = [n for n, keys in (("jest", ("jest",)), ("playwright", ("@playwright/test", "playwright test")), ("vitest", ("vitest",))) if any(k in deps or k in script for k in keys)]
+        cfgs = [f for f in fn if re.match(r"(jest|playwright|vitest)\.config\.", f)]
+        for f in cfgs:
+            name = f.split(".")[0]
+            if name not in runners:
+                runners.append(name)
+        if not runners:
+            continue
+        counts = {"jest": 0, "playwright": 0, "vitest": 0}
+        for dp2, dn2, fn2 in os.walk(dp):
+            dn2[:] = [x for x in dn2 if x not in JS_SKIP and not os.path.exists(os.path.join(dp2, x, "package.json"))]
+            for f in fn2:
+                m = re.search(r"\.(test|spec)\.(js|jsx|ts|tsx|mjs|cjs)$", f)
+                in_dir = re.search(r"\.(js|jsx|ts|tsx|mjs|cjs)$", f) and os.path.basename(dp2) in ("__tests__", "__node_tests__") and not f.startswith("_")
+                if not m and not in_dir:
+                    continue
+                unit = [r for r in runners if r != "playwright"]
+                if "playwright" in runners and (not unit or (m and m.group(1) == "spec")):
+                    counts["playwright"] += 1
+                else:
+                    counts[unit[0]] += 1
+        lock = next((f for f in ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb") if f in fn), "")
+        suites.append({"dir": os.path.relpath(dp, root), "runners": runners, "configs": cfgs, "test_files": {k: v for k, v in counts.items() if v}, "test_script": (pj.get("scripts") or {}).get("test", ""), "lockfile": lock, "workspaces": bool(pj.get("workspaces"))})
+    return suites
+
+
+LINT_WORDS = {"go vet": "govet", "staticcheck": "staticcheck", "golangci-lint": "golangci-lint", "revive": "revive", "gofmt": "gofmt", "gofumpt": "gofumpt", "goimports": "goimports"}
+
+
+def detect_lint_commands(root):
+    found = {}
+    spots = [os.path.join(root, f) for f in ("Makefile", "Taskfile.yml", "Taskfile.yaml", "mise.toml", ".mise.toml", "lefthook.yml", ".pre-commit-config.yaml", "justfile")]
+    spots += glob.glob(os.path.join(root, ".github", "workflows", "*.y*ml"))
+    for path in spots:
+        try:
+            text = open(path, encoding="utf-8").read()
+        except OSError:
+            continue
+        for word, name in LINT_WORDS.items():
+            if word in text:
+                found.setdefault(name, []).append(os.path.relpath(path, root))
+    return found
+
+
+def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__)
+        return
+    args = [a for a in sys.argv[1:] if a != "--json"]
+    as_json = "--json" in sys.argv[1:]
+    root = os.path.abspath(args[0] if args else ".")
+    if not os.path.isdir(root):
+        print(f"vx-detect: {root} is not a directory", file=sys.stderr)
+        sys.exit(2)
+    d = {"dir": root, "platform": f"{platform.system().lower()}/{platform.machine()}", "cpus": os.cpu_count()}
+
+    gomod = os.path.join(root, "go.mod")
+    d["go_module"] = os.path.exists(gomod) or os.path.exists(os.path.join(root, "go.work"))
+    if os.path.exists(gomod):
+        txt = open(gomod, encoding="utf-8").read()
+        m = re.search(r"^go\s+(\S+)", txt, re.M)
+        d["go_directive"] = m.group(1) if m else ""
+    d["go_installed"] = sh(["go", "version"], root)
+
+    cfg = {}
+    for key, pats in {
+        "golangci": [".golangci.y*ml", ".golangci.toml", ".golangci.json"],
+        "staticcheck": ["staticcheck.conf"],
+        "revive": ["revive.toml", ".revive.toml"],
+        "go_lint": [".go-lint*", "go-lint.yml"],
+        "vxc": ["vxc.yml", ".vxlint.yml", ".vxfmt.yml", ".vxtest.yml"],
+        "vtc": ["shinsoku.yml", "shinsoku.yaml", ".versatile/pipeline.yml"],
+        "gofumpt_or_goimports": [".gofumpt*"],
+    }.items():
+        hits = sorted({os.path.relpath(p, root) for pat in pats for p in glob.glob(os.path.join(root, pat))})
+        if hits:
+            cfg[key] = hits
+    d["configs"] = cfg
+    hooks = [p for p in ("lefthook.yml", ".pre-commit-config.yaml", "Makefile", "Taskfile.yaml", "Taskfile.yml", "mise.toml", "justfile") if os.path.exists(os.path.join(root, p))]
+    d["task_files"] = hooks
+
+    tests = tagged = short = 0
+    pk = set()
+    tags = set()
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [x for x in dn if x not in ("vendor", "testdata", "node_modules", ".git")]
+        for f in fn:
+            if f.endswith("_test.go"):
+                tests += 1
+                pk.add(dp)
+                body = open(os.path.join(dp, f), encoding="utf-8", errors="replace").read()
+                for t in re.findall(r"^//go:build (.+)$", body, re.M):
+                    tagged += 1
+                    tags.add(t.strip())
+                if "testing.Short()" in body:
+                    short += 1
+    d["tests"] = {"test_files": tests, "packages": len(pk), "files_with_build_tag": tagged, "files_using_short": short, "build_tags": sorted(tags)[:10]}
+
+    wf = []
+    for p in sorted(glob.glob(os.path.join(root, ".github/workflows/*.y*ml"))):
+        txt = open(p, encoding="utf-8").read()
+        runs = sorted(set(re.findall(r"^\s*runs-on:\s*(.+)$", txt, re.M)))
+        wf.append({
+            "file": os.path.relpath(p, root),
+            "runs_on": runs,
+            "matrix": bool(re.search(r"^\s*matrix:", txt, re.M)),
+            "max_parallel": re.findall(r"max-parallel:\s*(\S+)", txt),
+            "concurrency": bool(re.search(r"^\s*concurrency:", txt, re.M)),
+            "cache": sorted(set(re.findall(r"(actions/cache|cache:\s*true|setup-go@)", txt))),
+            "runs_lint": bool(re.search(r"golangci|staticcheck|revive|go vet|vxc lint|vxlint", txt)),
+            "runs_tests": bool(re.search(r"go test|gotestsum|make (unit|test)|vxtest|vxc test", txt)),
+        })
+    d["workflows"] = wf
+    d["self_hosted"] = any("self-hosted" in r for w in wf for r in w["runs_on"])
+    d["git_branch"] = sh(["git", "branch", "--show-current"], root)
+    found = {}
+    vcmd = {"vxc": ["version"], "vxlint": ["-version"], "vxfmt": ["version"], "vxtest": ["-version"], "vtc": ["version"], "shinsoku": ["version"], "golangci-lint": ["--version"]}
+    for t in ("vxc", "vxlint", "vxfmt", "vxtest", "vtc", "shinsoku", "golangci-lint", "staticcheck", "revive", "gofumpt", "goimports", "gh", "act"):
+        path = shutil.which(t)
+        if path:
+            out = sh([path] + vcmd[t], root) if t in vcmd else ""
+            ver = out.splitlines()[0][:60] if out else ""
+            found[t] = {"path": path, "version": ver or ("(no version printed: a shim with no version set, or a broken binary)" if t in vcmd else "")}
+    d["tools_on_path"] = found
+    d["git"] = {
+        "shallow": sh(["git", "rev-parse", "--is-shallow-repository"], root),
+        "head": sh(["git", "rev-parse", "--short", "HEAD"], root),
+        "untracked": [l[3:] for l in sh(["git", "status", "--porcelain", "-uall"], root).splitlines() if l.startswith("??")][:10],
+    }
+    uptime = os.getloadavg()[0] if hasattr(os, "getloadavg") else None
+    d["load"] = {"load1": uptime, "cpus": os.cpu_count(), "busy": bool(uptime and uptime > (os.cpu_count() or 1) / 2)}
+    d["docker_hint"] = bool(sh(["grep", "-rIlE", "--exclude-dir=vendor", "--exclude-dir=node_modules", "--exclude-dir=.git", "docker|testcontainers", "--include=*_test.go", "."], root))
+    d["js"] = detect_js(root)
+    d["kind"] = "go+js" if d["go_module"] and d["js"] else "go" if d["go_module"] else "js" if d["js"] else "none"
+    d["legacy_lint"] = detect_lint_commands(root)
+
+    if as_json:
+        print(json.dumps(d, indent=1))
+        return
+    for k, v in d.items():
+        if isinstance(v, (dict, list)):
+            print(f"{k}: {json.dumps(v)}")
+        else:
+            print(f"{k}: {v}")
+
+
+if __name__ == "__main__":
+    main()
