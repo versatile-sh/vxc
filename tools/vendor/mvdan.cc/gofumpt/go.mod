@@ -2,6 +2,8 @@ module mvdan.cc/gofumpt
 
 go 1.26.0
 
+toolchain go1.27.5
+
 require (
 	github.com/go-quicktest/qt v1.102.0
 	github.com/rogpeppe/go-internal v1.16.0

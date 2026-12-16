@@ -2,6 +2,8 @@ module github.com/versatile-sh/vxc/kit
 
 go 1.27.3
 
+toolchain go1.27.5
+
 require (
 	github.com/versatile-sh/vxc/parser v0.5.1
 	github.com/zeebo/xxh3 v1.2.0

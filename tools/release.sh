@@ -3,7 +3,9 @@
 #
 #   mise run release -- prepare 0.3.0   in the release PR, last, after rebasing: pin the modules to the version and write their go.sum lines
 #   mise run release -- publish 0.3.0   on an up-to-date main after the PR merged: check, tag, push, draft GitHub release, resolve,
-#                                       go install, archives (tools/release-archives.sh) uploaded, then the release made public
+#                                       go install, then the release workflow (.github/workflows/release.yml) builds the archives,
+#                                       SBOMs and SHA256SUMS on a GitHub-hosted runner, attests and uploads them; the archives are
+#                                       verified with gh attestation verify, then the release is made public
 #
 # The release PR also moves CHANGELOG.md [Unreleased] to "## [0.3.0] - <date>" (with its compare links).
 # `go install .../lint/cmd/vxlint@v0.3.0` ignores replace directives and go.work, so every module must require the tagged
@@ -89,7 +91,7 @@ publish)
   git push origin $tags
   # a draft until its archives are uploaded: the action downloads them as soon as the release is public
   gh release create "v$v" --verify-tag --draft --title "vxc v$v" --notes-file "$notes"
-  trap 'echo "publish stopped after the tags were pushed: v$v is a draft release. Resume with: d=\$(mktemp -d) && tools/release-archives.sh $v \$d && gh release upload v$v \$d/* --clobber && gh release edit v$v --draft=false" >&2' ERR
+  trap 'echo "publish stopped after the tags were pushed: v$v is a draft release. Resume with: gh workflow run release.yml --ref v$v -f version=$v, wait for it, check the assets with gh attestation verify, then gh release edit v$v --draft=false" >&2' ERR
   export GOPROXY=direct GOPRIVATE=github.com/versatile-sh GOWORK=off
   for m in $mods; do [[ $m == cmd/vxc ]] || go list -m "$(path "$m")@v$v"; done
   out=$(mktemp -d)
@@ -104,9 +106,20 @@ publish)
     echo "$got"
   done
   tools/module-sums.sh served "$v"
-  archives=$(mktemp -d)
-  tools/release-archives.sh "$v" "$archives"
-  gh release upload "v$v" "$archives"/*
+  since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  gh workflow run release.yml --ref "v$v" -f version="$v"
+  run=
+  for _ in $(seq 60); do
+    run=$(gh run list --workflow release.yml --event workflow_dispatch --branch "v$v" --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$since\")][0].databaseId // empty")
+    [[ -z $run ]] || break
+    sleep 5
+  done
+  [[ -n $run ]] || { echo "the release workflow did not start for v$v" >&2; exit 1; }
+  gh run watch "$run" --exit-status
+  check=$(mktemp -d)
+  gh release download "v$v" --dir "$check" --pattern SHA256SUMS --pattern "vxc_${v}_*.tar.gz" --pattern "vxc_${v}.*.json"
+  (cd "$check" && sha256sum -c SHA256SUMS)
+  for f in "$check"/vxc_"${v}"_*.tar.gz "$check"/SHA256SUMS; do gh attestation verify "$f" -R versatile-sh/vxc >/dev/null; echo "attested $(basename "$f")"; done
   gh release edit "v$v" --draft=false
   echo "released v$v: https://github.com/versatile-sh/vxc/releases/tag/v$v"
   ;;

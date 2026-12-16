@@ -2,7 +2,7 @@
 GOPRIVATE = "github.com/versatile-sh/*"
 
 [tools]
-go = "1.27.3"
+go = "1.27.5"
 bun = "1.4.4"
 golangci-lint = "2.15.0"
 "go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.4.1"

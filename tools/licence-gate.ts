@@ -15,6 +15,7 @@ const isLicenceFile = (name: string) => LICENCE_NAME.test(name) && !SOURCE_EXT.t
 const NOTICE_FILE = /^notice([-._].*)?$/i;
 const SKIP_DIRS = new Set([".git", "node_modules", ".bin", "target", "build"]);
 const FRAGMENTS = "changes";
+const MANIFEST = "tools/vendored-code.json";
 
 const norm = (s: string) => s.replace(/^[\s>#*/]+/gm, "").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -186,6 +187,17 @@ export function check(root: string, modulesFile?: string, exceptionsFile?: strin
     }
     const covered = mentioned.has(d) || mentionedList.some((p) => p.split("/").length >= 2 && d.endsWith("/" + p));
     if (!covered) problems.push(`${d}: holds a LICENSE file but NOTICE does not mention this folder`);
+  }
+
+  const manifestPath = join(root, MANIFEST);
+  if (existsSync(manifestPath)) {
+    const listed = new Set<string>();
+    for (const c of (JSON.parse(readFileSync(manifestPath, "utf8")) as { components?: { path?: string }[] }).components ?? []) {
+      if (!c.path) problems.push(`${MANIFEST}: an entry has no path`);
+      else listed.add(c.path);
+    }
+    for (const d of folders) if (!listed.has(d)) problems.push(`${d}: holds a LICENSE file but ${MANIFEST} does not list it`);
+    for (const d of listed) if (!folders.includes(d)) problems.push(`${MANIFEST}: ${d} holds no licence file; remove the entry or restore the folder`);
   }
 
   for (const e of exceptions) {
