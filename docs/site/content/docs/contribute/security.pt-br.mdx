@@ -6,22 +6,65 @@ source: "SECURITY.md"
 
 {/* i18n-meta:89882964e2b1 */}
 
-{/* i18n-section:c121a92650bf */}
+{/* i18n-section:280967e3859a */}
 
-## Reportar uma vulnerabilidade
+## Como reportar uma vulnerabilidade
 
-Reporte uma vulnerabilidade de forma privada pelo GitHub: abra a aba **Security** do repositório e escolha **Report a vulnerability** (o reporte privado de vulnerabilidades do GitHub, em `security/advisories`). Não abra uma issue pública para isso.
+Reporte uma vulnerabilidade de forma privada pelo GitHub: abra a aba **Security** do repositório e escolha **Report a
+vulnerability** (relato privado de vulnerabilidade). Não abra issue, discussão nem pull request públicos para isso. Se
+o formulário não estiver disponível, abra uma issue pública pedindo que um mantenedor entre em contato, sem nenhum detalhe do problema.
 
-Inclua a versão ou o commit afetado, os passos para reproduzir e o impacto observado. Você recebe uma confirmação, e uma correção ou uma decisão é compartilhada com você antes de qualquer divulgação pública.
+Informe a versão ou o commit afetado, a ferramenta (`vxc`, `vxlint`, `vxfmt`), os passos para reproduzir e o
+impacto que você observou.
 
-{/* i18n-section:adb2dfa9753d */}
+{/* i18n-section:634b2a00e434 */}
 
-## Versões suportadas
+## O que acontece depois
 
-As correções entram na `main` e saem na próxima release. Só a release mais recente é suportada.
+| Etapa | Meta |
+| --- | --- |
+| Confirmação do recebimento do relato | 3 dias úteis |
+| Triagem: confirmada ou não, gravidade (CVSS) e versões afetadas | 7 dias |
+| Correção publicada para problema de gravidade crítica ou alta | 30 dias |
+| Correção publicada para problema de gravidade média ou baixa | 90 dias |
 
-{/* i18n-section:466d9a6a798e */}
+A correção é preparada em um fork privado do advisory. Quem reportou é mantido informado, pode revisar a correção e é
+creditado no advisory, a menos que peça para não ser. A divulgação é coordenada: o advisory é publicado quando a versão
+corrigida sai, e no máximo 90 dias após o relato, a menos que quem reportou e os mantenedores combinem outro prazo.
+
+{/* i18n-section:2f2efbc369ea */}
+
+## Advisories e identificadores CVE
+
+Toda vulnerabilidade confirmada recebe um security advisory do GitHub neste repositório e um identificador CVE pedido ao
+GitHub, que é uma CVE Numbering Authority. O advisory informa as versões afetadas e corrigidas. Uma vulnerabilidade em um
+pacote importável também é reportada ao banco de vulnerabilidades do Go (https://go.dev/s/vulndb-report-new), para que o
+`govulncheck` a mostre aos usuários.
+
+{/* i18n-section:5bf5cf4cefdf */}
+
+## Versões com suporte
+
+Só a versão mais recente recebe correções de segurança. Veja [SUPPORT.md](https://github.com/versatile-sh/vxc/blob/main/SUPPORT.md).
+
+{/* i18n-section:b5c817180814 */}
+
+## Verificar uma versão
+
+Cada versão depois da v0.5.1 traz `SHA256SUMS`, um SBOM SPDX 2.3 (`vxc_<version>.spdx.json`), um SBOM CycloneDX 1.6
+(`vxc_<version>.cdx.json`) e atestações de artefato do GitHub feitas em um runner hospedado pelo GitHub. Cada arquivo
+compactado traz `LICENSE`, `NOTICE` e `THIRD_PARTY_LICENSES`.
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS
+gh attestation verify vxc_<version>_linux_amd64.tar.gz -R versatile-sh/vxc
+gh attestation verify vxc_<version>_linux_amd64.tar.gz -R versatile-sh/vxc --predicate-type https://spdx.dev/Document/v2.3
+```
+
+{/* i18n-section:148f9e4c0ff7 */}
 
 ## Escopo
 
-O vxc lê arquivos-fonte e executa os comandos de uma suíte de benchmark que você fornece. Trate um arquivo de suíte como um script: rode só suítes em que você confia.
+O vxc lê os arquivos-fonte do módulo que verifica e executa o comando `go`; o runner de benchmark executa os comandos de uma suíte de benchmark. Trate um módulo, um teste e um arquivo de suíte como um script:
+execute só código em que você confia. O que cada ferramenta lê, escreve, executa e envia pela rede está listado em
+[docs/threat-model.md](https://github.com/versatile-sh/vxc/blob/main/docs/threat-model.md).

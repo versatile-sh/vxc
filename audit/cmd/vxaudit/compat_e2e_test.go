@@ -227,7 +227,7 @@ func TestDryRunListsMutantsWithoutRunningAnyTest(t *testing.T) {
 	dir := copyCompatFixture(t)
 	t.Chdir(dir)
 	marker := filepath.Join(dir, "ran")
-	test := "package mini\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestMarker(t *testing.T) {\n\tif os.Getenv(\"VXAUDIT_MUTANT\") != \"\" {\n\t\t_ = os.WriteFile(\"" + marker + "\", nil, 0o644)\n\t}\n}\n"
+	test := "package mini\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestMarker(t *testing.T) {\n\tif m := os.Getenv(\"VXAUDIT_MUTANT\"); m != \"\" && m != \"0\" {\n\t\t_ = os.WriteFile(\"" + marker + "\", nil, 0o644)\n\t}\n}\n"
 	if err := os.WriteFile(filepath.Join(dir, "marker_test.go"), []byte(test), 0o644); err != nil {
 		t.Fatal(err)
 	}
