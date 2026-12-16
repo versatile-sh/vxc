@@ -1,0 +1,87 @@
+package loader
+
+import (
+	"cmd/internal/goobj"
+	"cmd/link/internal/sym"
+)
+
+// VxObj describes one Go object as the loader numbered it.
+type VxObj struct {
+	R                       *goobj.Reader
+	Unit                    *sym.CompilationUnit
+	NDef, NH64, NH, NND, NR int
+	Syms                    []Sym
+}
+
+// VxClones holds the local index that a symbol had before the linker made a copy of its own.
+var VxClones map[Sym]uint32
+
+func (l *Loader) vxClone(s Sym, li uint32) {
+	if VxClones != nil {
+		VxClones[s] = li
+	}
+}
+
+// VxObjs returns the Go objects in load order.
+func (l *Loader) VxObjs() []VxObj {
+	out := make([]VxObj, 0, len(l.objs))
+	for _, r := range l.objs[goObjStart:] {
+		out = append(out, VxObj{R: r.Reader, Unit: r.unit, NDef: r.ndef, NH64: r.nhashed64def, NH: r.nhasheddef, NND: r.NNonpkgdef(), NR: r.NNonpkgref(), Syms: r.syms})
+	}
+	return out
+}
+
+// VxHome returns the object and local index that define s. An external symbol has ext set and, if it is a copy, the object it came from, else -1.
+func (l *Loader) VxHome(s Sym) (obj int, li uint32, ext bool) {
+	o := l.objSyms[s]
+	if o.objidx >= goObjStart {
+		return int(o.objidx) - goObjStart, o.s, false
+	}
+	if o.objidx == extObj {
+		if p := l.payloads[o.s]; p != nil && p.objidx >= goObjStart {
+			return int(p.objidx) - goObjStart, VxClones[s], true
+		}
+	}
+	return -1, 0, true
+}
+
+// VxExternal returns the symbols that are not part of an object.
+func (l *Loader) VxExternal() []Sym { return l.extReader.syms }
+
+// VxReachable returns a copy of the set of reachable symbols.
+func (l *Loader) VxReachable() Bitmap { return append(Bitmap(nil), l.attrReachable...) }
+
+// VxObjRelocs returns the relocations of a symbol as its object has them.
+func (l *Loader) VxObjRelocs(obj int, li uint32) Relocs { return l.relocs(l.objs[obj+goObjStart], li) }
+
+// VxUsedInIface calls f for every mark "used in an interface" that an object carries.
+func (l *Loader) VxUsedInIface(f func(Sym)) {
+	for _, r := range l.objs[goObjStart:] {
+		for i, n := uint32(0), uint32(r.NAlldef()+r.NNonpkgref()); i < n; i++ {
+			if r.Sym(i).UsedInIface() {
+				f(r.syms[i])
+			}
+		}
+		for i, n := 0, r.NRefFlags(); i < n; i++ {
+			rf := r.RefFlags(i)
+			if rf.Flag2()&goobj.SymFlagUsedInIface != 0 {
+				f(l.resolve(r, rf.Sym()))
+			}
+		}
+	}
+}
+
+// VxNames calls f for every symbol that can be looked up by name and version.
+func (l *Loader) VxNames(f func(name string, version int, s Sym)) {
+	for v := range l.symsByName {
+		for n, s := range l.symsByName[v] {
+			f(n, v, s)
+		}
+	}
+}
+
+// VxObjIndex maps a package path to its object as relocations resolve it.
+func (l *Loader) VxObjIndex(pkg string) int { return int(l.objByPkg[pkg]) - goObjStart }
+
+// VxBuiltins returns the global indices of the builtin symbols.
+func (l *Loader) VxBuiltins() []Sym { return l.builtinSyms }

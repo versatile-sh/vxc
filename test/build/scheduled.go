@@ -36,6 +36,7 @@ type schedBatch struct {
 	finished  chan struct{}
 	nodes     map[string]*schedNode
 	running   atomic.Int32
+	fromGo    atomic.Int32
 	budget    int
 	c         compiler
 	env       map[string]string
@@ -45,6 +46,7 @@ type schedBatch struct {
 	coverDeps []string
 	overlay   Instrument
 	std       *stdMemo
+	starters  map[string]*goStarter
 
 	exportOnce sync.Once
 	exports    map[string]listed
@@ -91,6 +93,14 @@ func (b *Batch) Close() {
 	b.vetOnce.Do(func() { b.vetErr = errClosed })
 	b.sched.saveStdVet(b.vetter)
 	_ = os.RemoveAll(b.sched.work)
+}
+
+// FromGo counts the archives the go command compiled or held for this batch where vxtest would have compiled them itself.
+func (b *Batch) FromGo() int {
+	if b == nil || b.sched == nil {
+		return 0
+	}
+	return int(b.sched.fromGo.Load())
 }
 
 func scheduledBlocker(in Instrument, pkgs []Package, graphLoaded bool) string {
@@ -183,13 +193,14 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 	}
 	run, cancel := context.WithCancel(ctx)
 	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
-	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
+	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, goroot: vals["GOROOT"], flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
 	b.sched = s
 	remember := false
 	if m := s.openStdMemo(ctx, in); m != nil {
 		s.std = m
 		remember = !m.recall(s)
 	}
+	s.findGoStarters(g, pkgs, in)
 	recovery.Go(run, func() { s.start(run, g, remember, in) })
 	if err := b.adoptCompiled(run, s); err != nil {
 		b.Close()
@@ -286,7 +297,10 @@ func markClosure(nodes map[string]*schedNode, id string) {
 
 func (s *schedBatch) start(ctx context.Context, g *Graph, remember bool, in Instrument) {
 	defer close(s.finished)
-	tasks := make([]sched.Task, 0, len(s.nodes))
+	tasks := make([]sched.Task, 0, len(s.nodes)+1)
+	if len(s.starters) > 0 {
+		tasks = append(tasks, s.goTask())
+	}
 	for _, id := range g.Order() {
 		n, ok := s.nodes[id]
 		if !ok || n.recalled {
@@ -301,6 +315,9 @@ func (s *schedBatch) start(ctx context.Context, g *Graph, remember bool, in Inst
 			if imp != "unsafe" && !n.exported && !s.nodes[imp].recalled {
 				deps = append(deps, imp)
 			}
+		}
+		if s.starters[id] != nil {
+			deps = append(deps, goForTests)
 		}
 		if s.covered(n.pkg) {
 			for _, id := range s.coverDeps {
@@ -515,6 +532,11 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	keyArgs, keyFiles = append(keyArgs, embedKey...), slices.Concat(keyFiles, embedFiles)
 	hit, keep := c.cached(ctx, n.ImportPath, cfg, keyArgs, keyFiles, out)
 	if hit {
+		return out, nil
+	}
+	if s.takeStarter(n, out) {
+		s.fromGo.Add(1)
+		keep()
 		return out, nil
 	}
 	if covered {

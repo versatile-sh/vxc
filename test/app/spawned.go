@@ -13,6 +13,7 @@ type tracing struct {
 	keys  map[string]cache.Key
 	tree  map[string]bool
 	roots []string
+	whole *wholeTree
 }
 
 func traceRoots(root string) []string {
@@ -41,12 +42,17 @@ func tracedInputs(store resultcache.Results, ins []resultcache.Input, t spawntra
 			out = append(out, resultcache.Input{Op: resultcache.DescendantOp(r.Op, rel), Name: rel})
 		}
 	}
+	return resultcache.Normalize(append(out, toolInputs(store, environ)...)), wrote
+}
+
+func toolInputs(store resultcache.Results, environ []string) []resultcache.Input {
+	var out []resultcache.Input
 	for _, kv := range environ {
 		if name, _, ok := strings.Cut(kv, "="); ok && toolEnv(name) && !slices.Contains(store.Ignore, name) {
 			out = append(out, resultcache.Input{Op: "getenv", Name: name})
 		}
 	}
-	return resultcache.Normalize(out), wrote
+	return out
 }
 
 func toolEnv(name string) bool {

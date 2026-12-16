@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,7 +20,30 @@ type goVet struct {
 }
 
 func startGoVet(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, missed []*load.Package) *goVet {
-	if o.build != "go" || o.vetEngine != "vxlint" || o.vxlintExe == "" {
+	if o.build != "go" {
+		return nil
+	}
+	return startVxlintVet(ctx, dir, o, rf, ldflags, slices.DeleteFunc(slices.Clone(missed), withoutTestFiles))
+}
+
+func (o options) bareVetEngine() string {
+	if o.build == "scheduled" || o.vxlintExe == "" {
+		return "go"
+	}
+	return o.vetEngine
+}
+
+func startBareVet(ctx context.Context, dir string, o options, rf goFlags, bare []*load.Package) *goVet {
+	if o.bareVetEngine() != "vxlint" || len(bare) == 0 {
+		return nil
+	}
+	return startVxlintVet(ctx, dir, o, rf, nil, bare)
+}
+
+func withoutTestFiles(p *load.Package) bool { return len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 }
+
+func startVxlintVet(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, missed []*load.Package) *goVet {
+	if o.vetEngine != "vxlint" || o.vxlintExe == "" {
 		return nil
 	}
 	cmdline := rf.cmdPkgs
@@ -34,7 +58,7 @@ func startGoVet(ctx context.Context, dir string, o options, rf goFlags, ldflags 
 	byModule := map[string][]build.Package{}
 	for _, p := range missed {
 		bp, ok := nativePackage(p)
-		if !ok || !build.VxlintVets(bp) || len(bp.TestGoFiles)+len(bp.XTestGoFiles) == 0 {
+		if !ok || !build.VxlintVets(bp) {
 			continue
 		}
 		g.pkgs[p] = bp

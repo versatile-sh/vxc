@@ -2,6 +2,7 @@ package app
 
 import (
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
@@ -19,7 +20,7 @@ func TestOnlyTheKeysOfVerdictsNameTheVetEngine(t *testing.T) {
 		{build: "go", vxlintExe: "/a/vxlint", vxlintID: "one"}, {build: "go", vxlintExe: "/a/vxlint", vxlintID: "two"},
 		{build: "scheduled", vxlintExe: "/a/vxlint", vxlintID: "one"},
 	} {
-		ld := loaded{res: &load.Result{Packages: []*load.Package{x, main}}, env: map[string]string{}, hashes: resultcache.NewFileHashes(), dir: x.Dir, vet: o.vetIdentity()}
+		ld := loaded{res: &load.Result{Packages: []*load.Package{x, main}}, env: map[string]string{}, hashes: resultcache.NewFileHashes(time.Now), dir: x.Dir, vet: o.vetIdentity()}
 		results, binaries := resultKeys(goFlags{}, ld, []*load.Package{x})
 		for kind, k := range map[string]string{"result": results[x.ImportPath].String(), "binary": binaries[x.ImportPath].String()} {
 			if at, dup := seen[k]; dup || k == none {

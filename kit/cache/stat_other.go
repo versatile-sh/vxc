@@ -19,3 +19,7 @@ func statFile(f *os.File, _ string) (stat, bool, error) {
 	}
 	return stat{size: fi.Size(), mtime: fi.ModTime().UnixNano()}, false, nil
 }
+
+// ChangeTime is when the file of fi last changed in content or attributes, which no program can set back; zero when the
+// system does not say.
+func ChangeTime(os.FileInfo) int64 { return 0 }

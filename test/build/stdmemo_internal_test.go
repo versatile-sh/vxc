@@ -149,6 +149,7 @@ func TestTheStandardArchiveKeyFollowsTheWholeConfiguration(t *testing.T) {
 		"a setting written by go env -w":    func(f stdTree, _ *Instrument) { f.s.env["GOENV"] = f.put("goenv", "CGO_CFLAGS=-O1\n") },
 		"GOAMD64":                           func(f stdTree, _ *Instrument) { f.s.env["GOAMD64"] = "v3" },
 		"the compile flags":                 func(f stdTree, _ *Instrument) { f.s.c.flags = []string{"-N"} },
+		"the GOROOT the compiler gets":      func(f stdTree, _ *Instrument) { f.s.c.goroot = "/other/root" },
 		"the build tags":                    func(f stdTree, _ *Instrument) { f.s.c.tags = []string{"netgo"} },
 		"which archives go compiles":        func(f stdTree, _ *Instrument) { f.s.nodes["sync"].exported = true },
 	} {

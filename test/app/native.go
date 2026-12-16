@@ -1,11 +1,13 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -27,7 +29,9 @@ func (o options) objects() *build.Objects {
 	if o.cache == "" {
 		return nil
 	}
-	return build.NewObjects(o.sharedCache("VXTEST_OBJECT_CACHE", "obj"), time.Now)
+	objs := build.NewObjects(o.sharedCache("VXTEST_OBJECT_CACHE", "obj"), time.Now)
+	objs.Storing = o.room.add
+	return objs
 }
 
 func (o options) sharedCache(override, name string) string {
@@ -49,24 +53,80 @@ func (o options) sharedCache(override, name string) string {
 type nativeShare struct {
 	ld     loaded
 	groups map[string][]build.Package
+	bare   map[string][]build.Package
 	mu     sync.Mutex
 	runs   map[string]*shareRun
+	sealed chan struct{}
+	sealIt sync.Once
 }
 
 type shareRun struct {
+	byGo  bool
 	once  sync.Once
 	batch *build.Batch
 	err   error
 }
 
-func newNativeShare(pkgs []*load.Package, ld loaded) *nativeShare {
-	s := &nativeShare{ld: ld, groups: map[string][]build.Package{}, runs: map[string]*shareRun{}}
+func newNativeShare(ld loaded) *nativeShare {
+	return &nativeShare{ld: ld, groups: map[string][]build.Package{}, bare: map[string][]build.Package{}, runs: map[string]*shareRun{}, sealed: make(chan struct{})}
+}
+
+func (s *nativeShare) seal() {
+	if s != nil {
+		s.sealIt.Do(func() { close(s.sealed) })
+	}
+}
+
+func (s *nativeShare) add(pkgs []*load.Package) {
 	for _, p := range pkgs {
 		if bp, ok := nativePackage(p); ok {
 			s.groups[p.Module.Dir] = append(s.groups[p.Module.Dir], bp)
 		}
 	}
-	return s
+}
+
+func (s *nativeShare) addBare(p *load.Package) {
+	if bp, ok := nativePackage(p); ok && len(bp.CgoFiles)+len(bp.SysoFiles) == 0 && !fileExists(filepath.Join(p.Dir, "default.pgo")) {
+		s.bare[p.Module.Dir] = append(s.bare[p.Module.Dir], bp)
+	}
+}
+
+func (s *nativeShare) clean(ctx context.Context, dir string, o options, rf goFlags, ldflags []string) map[string]bool {
+	<-s.sealed
+	out := map[string]bool{}
+	in, ok := nativeRequest(ctx, dir, o, rf, ldflags, rf.cmdPkgs)
+	if !ok || in.Vet != nil && in.Vet.Dir == "" {
+		return out
+	}
+	env, objs := environ(ctx), o.objects()
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for module, pkgs := range s.bare {
+		wg.Go(func() {
+			defer recovery.Catch(ctx)
+			b, err := s.resolve(ctx, module, o, objs, env, in)
+			if err != nil {
+				return
+			}
+			for _, p := range pkgs {
+				wg.Go(func() {
+					defer recovery.Catch(ctx)
+					err := build.Check(ctx, build.Request{Package: p, Env: env, Batch: b, Objects: objs, Instrument: in})
+					if err != nil {
+						if debug.Enabled() {
+							debug.Event("test.build", p.ImportPath, err.Error())
+						}
+						return
+					}
+					mu.Lock()
+					out[p.ImportPath] = true
+					mu.Unlock()
+				})
+			}
+		})
+	}
+	wg.Wait()
+	return out
 }
 
 func (s *nativeShare) resolve(ctx context.Context, dir string, o options, objs *build.Objects, env []string, in build.Instrument) (*build.Batch, error) {
@@ -78,10 +138,15 @@ func (s *nativeShare) resolve(ctx context.Context, dir string, o options, objs *
 	}
 	s.mu.Unlock()
 	r.once.Do(func() {
-		if members := s.groups[dir]; len(members) > 0 {
-			r.batch, r.err = resolveBatch(ctx, o.build, objs, env, in, members, s.source(dir, o, in))
+		if members, bare := s.groups[dir], s.bare[dir]; len(members)+len(bare) > 0 {
+			asked := o
+			asked.byGo = func() { r.byGo = true }
+			r.batch, r.err = asked.resolveBatch(ctx, objs, env, in, members, bare, s.source(dir, o, in))
 		}
 	})
+	if r.byGo {
+		o.listedByGo()
+	}
 	return r.batch, r.err
 }
 
@@ -106,6 +171,9 @@ func (s *nativeShare) close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, r := range s.runs {
+		if n := r.batch.FromGo(); n > 0 {
+			phase("-", "archives-from-go "+strconv.Itoa(n))
+		}
 		r.batch.Close()
 	}
 }
@@ -134,7 +202,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 			if o.natShare != nil {
 				b, err = o.natShare.resolve(ctx, dir, o, objs, env, in)
 			} else {
-				b, err = resolveBatch(ctx, o.build, objs, env, in, members, nil)
+				b, err = o.resolveBatch(ctx, objs, env, in, members, nil, nil)
 			}
 			mu.Lock()
 			resolved[dir], failed[dir] = b, err
@@ -153,7 +221,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		gate <- struct{}{}
 		wg.Go(func() {
 			defer recovery.Done(ctx, func() { <-gate })
-			errs[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in)
+			errs[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in, o.patch)
 			built[i] = errs[i] == nil
 		})
 	}
@@ -172,6 +240,11 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 			failures[p.ImportPath] = errs[i]
 		default:
 			left = append(left, p)
+			why := errors.New("it is in no module")
+			if native[i] != nil {
+				why = cmp.Or(errs[i], failed[p.Module.Dir], why)
+			}
+			o.patch.Otherwise(p.ImportPath, "go test -c: "+why.Error())
 		}
 	}
 	return left, failures
@@ -184,17 +257,28 @@ func reportable(err error) bool {
 	return false
 }
 
-func resolveBatch(ctx context.Context, mode string, objs *build.Objects, env []string, in build.Instrument, members []build.Package, src *build.Source) (*build.Batch, error) {
-	if mode == "scheduled" {
-		b, err := build.ResolveScheduledFrom(ctx, members[0].Dir, env, in, members, objs, src)
-		if err == nil || !errors.Is(err, build.ErrUnsupported) {
+func (o options) resolveBatch(ctx context.Context, objs *build.Objects, env []string, in build.Instrument, members, bare []build.Package, src *build.Source) (*build.Batch, error) {
+	if src == nil {
+		o.listedByGo()
+	}
+	if o.build == "scheduled" {
+		all := slices.Concat(members, bare)
+		b, err := build.ResolveScheduledFrom(ctx, all[0].Dir, env, in, all, objs, src)
+		if err == nil || !errors.Is(err, build.ErrUnsupported) || len(members) == 0 {
 			return b, err
 		}
 		if debug.Enabled() {
 			debug.Event("test.build", "scheduled", err.Error())
 		}
 	}
+	o.listedByGo()
 	return build.Resolve(ctx, members[0].Dir, env, in, members)
+}
+
+func (o options) listedByGo() {
+	if o.byGo != nil {
+		o.byGo()
+	}
 }
 
 func nativePackage(p *load.Package) (build.Package, bool) {
@@ -208,14 +292,14 @@ func nativePackage(p *load.Package) (build.Package, bool) {
 	}, true
 }
 
-func buildNative(ctx context.Context, dst string, p build.Package, env []string, b *build.Batch, objs *build.Objects, in build.Instrument) error {
+func buildNative(ctx context.Context, dst string, p build.Package, env []string, b *build.Batch, objs *build.Objects, in build.Instrument, patch *build.PatchLinks) error {
 	work, err := os.MkdirTemp(dst, ".native-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(work)
 	bin := filepath.Join(work, execName(p.ImportPath)+".test")
-	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs, Instrument: in}
+	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs, Instrument: in, Patch: patch}
 	phase(p.ImportPath, "build_start")
 	if err := build.Build(ctx, req); err != nil {
 		return err

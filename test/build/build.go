@@ -26,6 +26,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/test/envx"
+	"github.com/versatile-sh/vxc/test/linktool"
 )
 
 // ErrUnsupported marks a package the native build does not handle yet; the caller builds it another way.
@@ -50,6 +51,8 @@ type Request struct {
 	Instrument Instrument
 	Batch      *Batch
 	Objects    *Objects
+	// Patch, when set, makes the binary from the last full link where it can.
+	Patch *PatchLinks
 }
 
 type listed struct {
@@ -82,6 +85,9 @@ func (b *Batch) takesOverlay(touched bool) bool {
 // Build writes the test binary of r.Package to r.Binary; ErrUnsupported names what it cannot build yet.
 func Build(ctx context.Context, r Request) error {
 	err := buildOne(ctx, r)
+	if err != nil {
+		r.Patch.drop(r.Package.ImportPath)
+	}
 	if err != nil && !errors.Is(err, ErrUnsupported) && r.Batch.lostArchive() {
 		return fmt.Errorf("%w: a remembered standard library archive vanished: %s", ErrUnsupported, err.Error())
 	}
@@ -195,7 +201,7 @@ func buildOne(ctx context.Context, r Request) error {
 			return err
 		}
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, origin: origin}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], goversion: env["GOVERSION"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, origin: origin, patch: in.patchable(r.Patch)}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -334,7 +340,7 @@ func linkGoTestMain(ctx context.Context, r Request, b *Batch, user userFlags, so
 	if err := os.MkdirAll(r.Work, 0o750); err != nil {
 		return err
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], goversion: env["GOVERSION"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, patch: in.patchable(r.Patch)}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -589,13 +595,14 @@ func (in Instrument) readBy(cfg importcfg, file string) (importcfg, error) {
 }
 
 type compiler struct {
-	tools, work, lang, extld, coverTool, test, goroot string
-	env, flags, tags                                  []string
-	keepDebug                                         bool
-	objs                                              *Objects
-	user                                              userFlags
-	trim                                              func(importPath string) string
-	origin                                            map[string]string
+	patch                                                        *PatchLinks
+	tools, work, lang, extld, coverTool, test, goroot, goversion string
+	env, flags, tags                                             []string
+	keepDebug                                                    bool
+	objs                                                         *Objects
+	user                                                         userFlags
+	trim                                                         func(importPath string) string
+	origin                                                       map[string]string
 }
 
 type userFlags struct {
@@ -670,7 +677,15 @@ func (c compiler) run(ctx context.Context, pkg, tool string, args []string) erro
 }
 
 func (c compiler) runIn(ctx context.Context, dir, pkg, tool string, args []string) error {
-	return c.tool(ctx, dir, pkg, filepath.Join(c.tools, tool), args, c.env)
+	return c.tool(ctx, dir, pkg, filepath.Join(c.tools, tool), args, c.withRoot())
+}
+
+func (c compiler) withRoot() []string {
+	if c.goroot == "" {
+		return c.env
+	}
+	env := slices.DeleteFunc(slices.Clone(c.env), func(kv string) bool { return strings.HasPrefix(kv, "GOROOT=") })
+	return append(env, "GOROOT="+c.goroot)
 }
 
 func combinedOutput(ctx context.Context, path, dir string, env, args []string) ([]byte, error) {
@@ -753,10 +768,7 @@ func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files 
 
 func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebug, modinfo string) error {
 	cf := filepath.Join(c.work, "link.importcfg")
-	if err := cfg.write(cf, fmt.Sprintf("modinfo %q\n", modinfo)); err != nil {
-		return err
-	}
-	args := slices.Concat([]string{"-o", binary, "-importcfg", cf, "-buildmode=exe"}, c.flags)
+	args := slices.Concat([]string{"-buildmode=exe"}, c.flags)
 	if !c.keepDebug {
 		args = append(args, "-s", "-w")
 	}
@@ -774,7 +786,29 @@ func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebu
 	case c.goroot != "":
 		env = append(slices.Clone(env), "GOROOT="+c.goroot)
 	}
-	return c.tool(ctx, c.work, "link", filepath.Join(c.tools, "link"), append(args, mainA), env)
+	files := maps.Clone(map[string]string(cfg))
+	files["main"] = mainA
+	full := func(linker string, env []string, files map[string]string) error {
+		others := maps.Clone(importcfg(files))
+		delete(others, "main")
+		if err := others.write(cf, fmt.Sprintf("modinfo %q\n", modinfo)); err != nil {
+			return err
+		}
+		return c.tool(ctx, c.work, "link", linker, slices.Concat([]string{"-o", binary, "-importcfg", cf}, args, []string{files["main"]}), env)
+	}
+	early := func(linker string, env []string, files map[string]string, locks []*os.File) error {
+		others := maps.Clone(importcfg(files))
+		delete(others, "main")
+		if err := others.write(cf, fmt.Sprintf("modinfo %q\n", modinfo)); err != nil {
+			return err
+		}
+		return c.startLinker(ctx, c.work, "link", linker, slices.Concat([]string{"-o", binary, "-importcfg", cf}, args, []string{files["main"]}), env, locks)
+	}
+	linker := filepath.Join(c.tools, "link")
+	if c.patch == nil {
+		return full(linker, env, files)
+	}
+	return c.patch.link(ctx, linkInput{pkg: c.test, linker: linker, modinfo: modinfo, files: files, args: args, env: env, settled: c.settled, early: early, toolchain: linktool.Toolchain{GOROOT: c.goroot, Version: c.goversion, Tools: c.tools}}, binary, full)
 }
 
 func scopedCommand(ctx context.Context, env []string, name string, args ...string) *exec.Cmd {

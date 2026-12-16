@@ -103,6 +103,12 @@ func TracedKey(k cache.Key) cache.Key {
 	return sum("vxtest-traced-v1", k.String())
 }
 
+// WholeKey is the key of a test binary keyed by its sources, k, whose result stays valid while nothing at all changes below
+// the repository root: state is what treestat tells of it.
+func WholeKey(k cache.Key, state string) cache.Key {
+	return sum("vxtest-whole-v1", k.String(), state)
+}
+
 // Normalize sorts inputs by operation and name and drops the duplicates.
 func Normalize(ins []Input) []Input {
 	slices.SortFunc(ins, func(a, b Input) int { return cmp.Or(strings.Compare(a.Op, b.Op), strings.Compare(a.Name, b.Name)) })
@@ -143,12 +149,7 @@ func ContentKey(binary string, args []string) (cache.Key, error) {
 	for {
 		n, rerr := f.ReadAt(buf, at)
 		chunk := buf[:n]
-		for _, r := range skip {
-			lo, hi := max(r[0], at), min(r[0]+r[1], at+int64(n))
-			if lo < hi {
-				clear(chunk[lo-at : hi-at])
-			}
-		}
+		blank(chunk, at, skip)
 		h.Write(chunk)
 		at += int64(n)
 		if rerr == io.EOF {
@@ -159,6 +160,58 @@ func ContentKey(binary string, args []string) (cache.Key, error) {
 		}
 	}
 	return sum(append([]string{"vxtest-content-v1", hex.EncodeToString(h.Sum(nil))}, args...)...), nil
+}
+
+const compareBlock = 128 << 10
+
+// SameContent reports whether two open binaries would have one ContentKey, and where they differ if not. It looks at first
+// before the rest: a binary mostly differs from all its earlier versions in the one place being edited.
+func SameContent(a, b *os.File, first int64) (same bool, at int64, err error) {
+	ia, err := a.Stat()
+	if err != nil {
+		return false, 0, err
+	}
+	ib, err := b.Stat()
+	if err != nil || ia.Size() != ib.Size() {
+		return false, first, err
+	}
+	if os.SameFile(ia, ib) {
+		return true, 0, nil
+	}
+	skipA, skipB := buildIDRanges(a), buildIDRanges(b)
+	x, y := make([]byte, compareBlock), make([]byte, compareBlock)
+	block := func(at int64) (bool, error) {
+		n := int(min(compareBlock, ia.Size()-at))
+		if _, err := a.ReadAt(x[:n], at); err != nil {
+			return false, err
+		}
+		if _, err := b.ReadAt(y[:n], at); err != nil {
+			return false, err
+		}
+		blank(x[:n], at, skipA)
+		blank(y[:n], at, skipB)
+		return bytes.Equal(x[:n], y[:n]), nil
+	}
+	if first = first / compareBlock * compareBlock; first > 0 && first < ia.Size() {
+		if same, err := block(first); err != nil || !same {
+			return false, first, err
+		}
+	}
+	for at := int64(0); at < ia.Size(); at += compareBlock {
+		if same, err := block(at); err != nil || !same {
+			return false, at, err
+		}
+	}
+	return true, 0, nil
+}
+
+func blank(chunk []byte, at int64, skip [][2]int64) {
+	for _, r := range skip {
+		lo, hi := max(r[0], at), min(r[0]+r[1], at+int64(len(chunk)))
+		if lo < hi {
+			clear(chunk[lo-at : hi-at])
+		}
+	}
 }
 
 // ParseLog turns a test log into inputs relative to the repository root, starting in dir, the package directory;
@@ -488,14 +541,24 @@ func (s Results) Put(key cache.Key, ins []Input, r Result) error {
 // PutUnchanged is Put for a run that began at start. It stores nothing and names the input when one of ins changed after
 // that: the run read it before or after the change, and no hash taken now says which.
 func (s Results) PutUnchanged(key cache.Key, ins []Input, r Result, start Start) (changed string, err error) {
+	write, changed, err := s.CheckUnchanged(key, ins, r, start)
+	if err != nil || changed != "" {
+		return changed, err
+	}
+	return "", write()
+}
+
+// CheckUnchanged is PutUnchanged without the writing, which write does: a caller that does not know yet whether the key is
+// right can take the state of the inputs now and store later.
+func (s Results) CheckUnchanged(key cache.Key, ins []Input, r Result, start Start) (write func() error, changed string, err error) {
 	k2, err := s.inputsKey(key, ins)
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
 	if changed := s.changed(ins, start); changed != "" {
-		return changed, nil
+		return nil, changed, nil
 	}
-	return "", s.put(key, k2, ins, r)
+	return func() error { return s.put(key, k2, ins, r) }, "", nil
 }
 
 func (s Results) put(key, k2 cache.Key, ins []Input, r Result) error {

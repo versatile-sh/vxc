@@ -83,6 +83,8 @@ type Package struct {
 type Result struct {
 	Packages []*Package
 	Roots    []*Package
+
+	answers *answers
 }
 
 // FromGoEnv builds a Config for dir from the output of go env -json run in dir: GOROOT, GOMODCACHE, GOOS,
@@ -121,12 +123,14 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 	if cfg.Workers <= 0 {
 		cfg.Workers = runtime.GOMAXPROCS(0)
 	}
-	mods, err := openModules(cfg)
-	if err != nil {
+	ctx := buildContext(cfg)
+	l := &loader{cfg: cfg, ctx: ctx, fast: newMatcher(ctx), pkgs: map[string]*Package{}, roots: map[string]bool{}, sem: make(chan struct{}, cfg.Workers), idx: openIndex(cfg.CacheDir)}
+	if cfg.CacheDir != "" {
+		l.asked = newAsked()
+	}
+	if l.mods, err = openModules(cfg, l.asked); err != nil {
 		return nil, err
 	}
-	ctx := buildContext(cfg)
-	l := &loader{cfg: cfg, ctx: ctx, fast: newMatcher(ctx), mods: mods, pkgs: map[string]*Package{}, roots: map[string]bool{}, sem: make(chan struct{}, cfg.Workers), idx: openIndex(cfg.CacheDir)}
 	roots, err := l.match(patterns)
 	if err != nil {
 		return nil, err
@@ -155,11 +159,12 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 	for _, p := range pkgs {
 		p.DepOnly = !cmdline[p]
 	}
-	return &Result{Packages: pkgs, Roots: all}, nil
+	return &Result{Packages: pkgs, Roots: all, answers: l.given()}, nil
 }
 
 type loader struct {
 	cfg      Config
+	asked    *asked
 	ctx      build.Context
 	fast     *matcher
 	mods     *modules

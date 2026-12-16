@@ -141,5 +141,5 @@ func (s *schedBatch) saveStdVet(v *vetter) {
 	if err != nil {
 		return
 	}
-	_ = publish(s.std.dir, file, raw)
+	_ = publish(v.cfg.Storing, s.std.dir, file, raw)
 }

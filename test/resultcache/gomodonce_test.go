@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 )
@@ -40,7 +41,7 @@ func modulesOf(tb testing.TB, n int) (pkgs []*load.Package, raw map[string][]byt
 
 func TestAGoModReadOnceGivesTheHashOfOneReadForEachPackage(t *testing.T) {
 	pkgs, raw := modulesOf(t, 3)
-	with, without := Sources{GoMod: true, files: NewFileHashes()}, Sources{files: NewFileHashes()}
+	with, without := Sources{GoMod: true, files: NewFileHashes(time.Now)}, Sources{files: NewFileHashes(time.Now)}
 	buf := make([]byte, hashBuffer)
 	for _, p := range pkgs {
 		got, err := with.pkgHash(p, buf)
@@ -49,8 +50,14 @@ func TestAGoModReadOnceGivesTheHashOfOneReadForEachPackage(t *testing.T) {
 		}
 		h := sha256.New()
 		fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
-		if err := hashFiles(h, p, buf); err != nil {
+		names, err := sourceNames(p.Dir)
+		if err != nil {
 			t.Fatal(err)
+		}
+		for _, f := range inputFiles(p, names) {
+			if err := hashFile(h, filepath.Join(p.Dir, f), f, buf); err != nil {
+				t.Fatal(err)
+			}
 		}
 		if plain, err := without.pkgHash(p, buf); err != nil || string(plain) != string(h.Sum(nil)) {
 			t.Fatalf("%s: the hash without go.mod changed: %v", p.ImportPath, err)
@@ -66,7 +73,7 @@ func TestAGoModReadOnceGivesTheHashOfOneReadForEachPackage(t *testing.T) {
 
 func TestAPackageWhoseGoModIsGoneHasNoKeyHoweverOftenAsked(t *testing.T) {
 	p := &load.Package{ImportPath: "ex.com/p", Dir: t.TempDir(), Module: &load.Module{Path: "ex.com", Dir: t.TempDir()}}
-	s := Sources{GoMod: true, files: NewFileHashes()}
+	s := Sources{GoMod: true, files: NewFileHashes(time.Now)}
 	for range 2 {
 		if _, err := s.pkgHash(p, make([]byte, hashBuffer)); err == nil {
 			t.Fatal("no error")
@@ -85,7 +92,7 @@ func TestAGoModIsParsedOnceForAllPackagesOfItsModule(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod.String()), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s := Sources{GoMod: true}
+	s := Sources{Now: time.Now, GoMod: true}
 	if err := s.hashGoMod(io.Discard, dir); err != nil {
 		t.Fatal(err)
 	}

@@ -1,19 +1,23 @@
 package resultcache
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/bits"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
@@ -28,8 +32,10 @@ type Sources struct {
 	LDFlags  string
 	GoMod    bool
 	Files    *FileHashes
-	files    *FileHashes
-	mods     sync.Map
+	// Now reads the time for the files memo when Files is nil.
+	Now   func() time.Time
+	files *FileHashes
+	mods  sync.Map
 }
 
 const (
@@ -42,38 +48,195 @@ var errFileChanged = errors.New("file changed while it was hashed")
 // FileHashes remembers each package directory's hashed files for one run, so every Sources of the run reads them once.
 // It must not outlive the run: it never notices a file changing.
 type FileHashes struct {
-	m sync.Map
+	m     sync.Map
+	mu    sync.Mutex
+	notes []cache.Mark
+	now   func() time.Time
 }
 
 type fileDigest struct {
 	once  sync.Once
 	state []byte
 	err   error
+	files []string
+	was   []cache.Mark
+	own   cache.Mark
+	embed []cache.Mark
 }
 
-// NewFileHashes returns an empty memo for one run.
-func NewFileHashes() *FileHashes { return &FileHashes{} }
+// Note marks another file that goes into the keys of the run, before it is read.
+func (f *FileHashes) Note(path string) {
+	m := cache.MarkOf(path, f.now())
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.notes = append(f.notes, m)
+}
+
+// Moved returns those of pkgs whose files are no longer what the run hashed: a build that ran in between may have read
+// other sources than its key says. When a noted file moved it returns them all. Each file is looked at once.
+func (f *FileHashes) Moved(pkgs []*load.Package) []*load.Package {
+	f.mu.Lock()
+	notes := f.notes
+	f.mu.Unlock()
+	for _, n := range notes {
+		if moved, unsure := n.Moved(); moved || unsure {
+			return pkgs
+		}
+	}
+	l := look{dirs: map[string]dirFiles{}, files: map[string]cache.Mark{}}
+	var out []*load.Package
+	for _, p := range pkgs {
+		if v, ok := f.m.Load(digestKey(p)); ok && l.moved(p, v.(*fileDigest)) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// FoldersMoved reports whether a folder of pkgs that the go command lists (own), or one an embed pattern lists (embed),
+// got or lost an entry since the key was taken.
+func (f *FileHashes) FoldersMoved(pkgs []*load.Package) (own, embed bool) {
+	moved := func(m cache.Mark) bool {
+		changed, _ := m.Moved()
+		return changed
+	}
+	for _, p := range pkgs {
+		if v, ok := f.m.Load(digestKey(p)); ok && v.(*fileDigest).err == nil {
+			d := v.(*fileDigest)
+			own, embed = own || moved(d.own), embed || slices.ContainsFunc(d.embed, moved)
+		}
+	}
+	return own, embed
+}
+
+// ChangedSince returns those of pkgs with a source or a folder that changed at from or later: a build that began then may
+// have read it before its key was taken.
+func (f *FileHashes) ChangedSince(pkgs []*load.Package, from time.Time) []*load.Package {
+	var out []*load.Package
+	for _, p := range pkgs {
+		v, ok := f.m.Load(digestKey(p))
+		if !ok {
+			continue
+		}
+		d := v.(*fileDigest)
+		if slices.ContainsFunc(slices.Concat(d.was, d.embed, []cache.Mark{d.own}), func(m cache.Mark) bool { return cache.ChangedSince(m.Path(), from) }) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func embedFolders(p *load.Package) []string {
+	seen := map[string]bool{}
+	for _, f := range slices.Concat(p.EmbedFiles, p.TestEmbedFiles, p.XTestEmbeds) {
+		seen[p.Dir] = true
+		for dir := path.Dir(f); dir != "." && dir != "/"; dir = path.Dir(dir) {
+			top := filepath.Join(p.Dir, filepath.FromSlash(dir))
+			if seen[top] {
+				continue
+			}
+			_ = filepath.WalkDir(top, func(name string, e os.DirEntry, err error) error {
+				if err == nil && e.IsDir() {
+					seen[name] = true
+				}
+				return nil
+			})
+		}
+	}
+	return slices.Sorted(maps.Keys(seen))
+}
+
+type look struct {
+	dirs  map[string]dirFiles
+	files map[string]cache.Mark
+	buf   []byte
+}
+
+type dirFiles struct {
+	names []string
+	err   error
+}
+
+func (l *look) moved(p *load.Package, d *fileDigest) bool {
+	dir, ok := l.dirs[p.Dir]
+	if !ok {
+		dir.names, dir.err = sourceNames(p.Dir)
+		l.dirs[p.Dir] = dir
+	}
+	if d.err != nil || dir.err != nil || !slices.Equal(inputFiles(p, dir.names), d.files) {
+		return true
+	}
+	doubt := false
+	for _, m := range d.was {
+		now, ok := l.files[m.Path()]
+		if !ok {
+			now = cache.MarkOf(m.Path(), time.Time{})
+			l.files[m.Path()] = now
+		}
+		moved, unsure := m.Since(now)
+		if moved {
+			return true
+		}
+		doubt = doubt || unsure
+	}
+	if !doubt {
+		return false
+	}
+	if l.buf == nil {
+		l.buf = make([]byte, hashBuffer)
+	}
+	state, err := digestState(p, d.files, l.buf)
+	return err != nil || !bytes.Equal(state, d.state)
+}
+
+// NewFileHashes returns an empty memo for one run that reads the time from now.
+func NewFileHashes(now func() time.Time) *FileHashes { return &FileHashes{now: now} }
+
+func digestKey(p *load.Package) string {
+	return strings.Join(slices.Concat([]string{p.ImportPath, p.Name, p.Dir}, p.GoFiles, []string{"|"}, p.CgoFiles, []string{"|"}, p.TestGoFiles, []string{"|"}, p.XTestGoFiles, []string{"|"}, p.EmbedFiles, []string{"|"}, p.TestEmbedFiles, []string{"|"}, p.XTestEmbeds), "\x00")
+}
 
 func (f *FileHashes) digest(p *load.Package, buf []byte) *fileDigest {
-	key := strings.Join(slices.Concat([]string{p.ImportPath, p.Name, p.Dir}, p.GoFiles, []string{"|"}, p.CgoFiles, []string{"|"}, p.TestGoFiles, []string{"|"}, p.XTestGoFiles, []string{"|"}, p.EmbedFiles, []string{"|"}, p.TestEmbedFiles, []string{"|"}, p.XTestEmbeds), "\x00")
-	v, _ := f.m.LoadOrStore(key, &fileDigest{})
+	v, _ := f.m.LoadOrStore(digestKey(p), &fileDigest{})
 	d := v.(*fileDigest)
 	d.once.Do(func() {
-		h := sha256.New()
-		fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
-		if d.err = hashFiles(h, p, buf); d.err != nil {
+		var names []string
+		if names, d.err = sourceNames(p.Dir); d.err != nil {
 			return
 		}
-		d.state, d.err = h.(encoding.BinaryMarshaler).MarshalBinary()
+		d.files = inputFiles(p, names)
+		now := f.now()
+		d.own = cache.MarkOf(p.Dir, now)
+		for _, dir := range embedFolders(p) {
+			d.embed = append(d.embed, cache.MarkOf(dir, now))
+		}
+		for _, name := range d.files {
+			d.was = append(d.was, cache.MarkOf(filepath.Join(p.Dir, name), now))
+		}
+		if p.Module != nil && p.Module.Dir != "" {
+			d.was = append(d.was, cache.MarkOf(filepath.Join(p.Module.Dir, "go.mod"), now))
+		}
+		d.state, d.err = digestState(p, d.files, buf)
 	})
 	return d
+}
+
+func digestState(p *load.Package, files []string, buf []byte) ([]byte, error) {
+	h := sha256.New()
+	fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
+	for _, f := range files {
+		if err := hashFile(h, filepath.Join(p.Dir, f), filepath.ToSlash(f), buf); err != nil {
+			return nil, err
+		}
+	}
+	return h.(encoding.BinaryMarshaler).MarshalBinary()
 }
 
 // Keys returns the key of each test binary in pkgs by the import path it tests; one that links a cgo package a module
 // version does not pin, or whose file cannot be read, gets none and is keyed by its bytes.
 func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 	if s.files = s.Files; s.files == nil {
-		s.files = NewFileHashes()
+		s.files = NewFileHashes(s.Now)
 	}
 	s.mods.Clear()
 	var mains []*load.Package
@@ -316,27 +479,27 @@ var buildInputs = map[string]bool{
 	".s": true, ".S": true, ".sx": true, ".syso": true, ".f": true, ".F": true, ".for": true, ".f90": true, ".swig": true, ".swigcxx": true,
 }
 
-func hashFiles(h io.Writer, p *load.Package, buf []byte) error {
-	entries, err := os.ReadDir(p.Dir)
+func sourceNames(dir string) ([]string, error) {
+	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	files := slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles)
+	var names []string
 	for _, e := range entries {
 		if e.Type().IsRegular() && (buildInputs[filepath.Ext(e.Name())] || filepath.Ext(e.Name()) == ".go") {
-			files = append(files, e.Name())
+			names = append(names, e.Name())
 		}
 	}
+	return names, nil
+}
+
+func inputFiles(p *load.Package, names []string) []string {
+	files := slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles, names)
 	for _, f := range slices.Concat(p.EmbedFiles, p.TestEmbedFiles, p.XTestEmbeds) {
 		files = append(files, filepath.FromSlash(f))
 	}
 	slices.Sort(files)
-	for _, f := range slices.Compact(files) {
-		if err := hashFile(h, filepath.Join(p.Dir, f), filepath.ToSlash(f), buf); err != nil {
-			return err
-		}
-	}
-	return nil
+	return slices.Compact(files)
 }
 
 func hashFile(h io.Writer, path, name string, buf []byte) error {

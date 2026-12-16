@@ -1,0 +1,993 @@
+package ld
+
+import (
+	"cmd/internal/goobj"
+	"cmd/internal/objabi"
+	"cmd/link/internal/loader"
+	"cmd/link/internal/sym"
+	"encoding/binary"
+	"fmt"
+	"hash/crc32"
+	"internal/abi"
+	"io"
+	"maps"
+	"math/bits"
+	"os"
+	"runtime"
+	"runtime/debug"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+const vxMagic = "vxstate2"
+
+const (
+	vxIdleClass = 5
+	vxIdleFor   = 20 * time.Second
+	vxAtMost    = time.Minute
+)
+
+var (
+	vxOut     = os.Getenv("VXSTATE")
+	vxLists   [sym.SFirstUnallocated][]loader.Sym
+	vxSched   = map[string][]loader.Sym{}
+	vxMapInit [][3]uint32
+	vxReach   loader.Bitmap
+	vxEdges   map[loader.Sym][]vxRel
+	vxBad     string
+	vxEnd     sync.Mutex
+)
+
+func init() {
+	if vxOut != "" {
+		loader.VxClones = map[loader.Sym]uint32{}
+	}
+}
+
+type vxRel struct {
+	off  int32
+	sym  uint32
+	add  int32
+	typ  uint16
+	siz  uint8
+	flag uint8
+}
+
+func vxAfterDeadcode(ctxt *Link) {
+	if vxOut == "" {
+		return
+	}
+	ldr := ctxt.loader
+	vxReach = ldr.VxReachable()
+	vxEdges = map[loader.Sym][]vxRel{}
+	for _, s := range ldr.VxExternal() {
+		if s != 0 && ldr.AttrReachable(s) {
+			rs := ldr.Relocs(s)
+			vxEdges[s] = vxRels(ctxt, &rs, nil)
+		}
+	}
+}
+
+func vxRels(ctxt *Link, rs *loader.Relocs, out []vxRel) []vxRel {
+	ldr := ctxt.loader
+	for i := 0; i < rs.Count(); i++ {
+		q := rs.At(i)
+		x := vxRel{off: q.Off(), sym: uint32(q.Sym()), add: int32(q.Add()), typ: uint16(q.Type()), siz: q.Siz()}
+		if int64(x.add) != q.Add() {
+			vxBad = "huge addend"
+		}
+		if q.Weak() {
+			x.flag |= 1
+		}
+		if q.Type() == objabi.R_USEIFACE && ldr.IsItab(q.Sym()) {
+			x.sym = uint32(decodeItabType(ldr, ctxt.Arch, q.Sym()))
+		}
+		out = append(out, x)
+	}
+	return out
+}
+
+func vxFinish(ctxt *Link, pcln *pclntab) {
+	done := os.Getenv("VXDONE")
+	if done == "" && vxOut == "" {
+		return
+	}
+	exitIfErrors()
+	out, oerr := os.Open(*flagOutfile)
+	if oerr == nil {
+		defer out.Close()
+	}
+	if fd, err := strconv.Atoi(done); err == nil && fd > 2 {
+		syscall.CloseOnExec(fd)
+		syscall.Write(fd, []byte{1})
+	}
+	if vxOut == "" {
+		return
+	}
+	runtime.LockOSThread()
+	t := time.Now()
+	writer := syscall.Gettid()
+	schedule := func(class uintptr) bool {
+		_, _, e := syscall.RawSyscall(syscall.SYS_SCHED_SETSCHEDULER, uintptr(writer), class, uintptr(unsafe.Pointer(new(int32))))
+		return e == 0
+	}
+	if !schedule(vxIdleClass) {
+		syscall.Setpriority(syscall.PRIO_PROCESS, writer, 19)
+	}
+	time.AfterFunc(vxIdleFor, func() {
+		schedule(0)
+		syscall.Setpriority(syscall.PRIO_PROCESS, writer, 19)
+	})
+	time.AfterFunc(vxAtMost, func() {
+		vxEnd.Lock()
+		os.Remove(vxOut + ".tmp")
+		os.WriteFile(vxOut+".no", []byte(fmt.Sprintf("no processor time within %v\n", vxAtMost)), 0o666)
+		os.Exit(0)
+	})
+	debug.SetGCPercent(-1)
+	why := ""
+	func() {
+		defer func() {
+			if e := recover(); e != nil {
+				why = fmt.Sprint("internal error: ", e)
+			}
+		}()
+		if oerr != nil {
+			why = oerr.Error()
+			return
+		}
+		why = vxDump(ctxt, pcln, out)
+	}()
+	if why != "" {
+		os.Remove(vxOut + ".tmp")
+		os.WriteFile(vxOut+".no", []byte(why+"\n"), 0o666)
+	}
+	if os.Getenv("VXTIME") != "" {
+		fmt.Fprintf(os.Stderr, "vxstate: %.1f ms %s\n", float64(time.Since(t).Microseconds())/1000, why)
+	}
+}
+
+type vxSection struct {
+	name string
+	b    []byte
+}
+
+type vxW struct{ s []vxSection }
+
+func vxBytes[T any](a []T) []byte {
+	if len(a) == 0 {
+		return nil
+	}
+	return unsafe.Slice((*byte)(unsafe.Pointer(&a[0])), len(a)*int(unsafe.Sizeof(a[0])))
+}
+
+func vxPut[T any](w *vxW, name string, a []T) { w.s = append(w.s, vxSection{name, vxBytes(a)}) }
+
+func (w *vxW) write(name string) error {
+	const head = 4096
+	h := append(make([]byte, 0, head), vxMagic...)
+	h = binary.LittleEndian.AppendUint64(h, uint64(len(w.s)))
+	h = append(h, make([]byte, 16)...)
+	tab := crc32.MakeTable(crc32.Castagnoli)
+	id, _ := strconv.ParseUint(os.Getenv("VXID"), 16, 64)
+	h = binary.LittleEndian.AppendUint64(h, id)
+	off, sum := uint64(head), uint32(0)
+	var pad [64]byte
+	for _, s := range w.s {
+		var nm [16]byte
+		copy(nm[:], s.name)
+		h = append(h, nm[:]...)
+		h = binary.LittleEndian.AppendUint64(h, off)
+		h = binary.LittleEndian.AppendUint64(h, uint64(len(s.b)))
+		p := -len(s.b) & 63
+		off += uint64(len(s.b) + p)
+		sum = crc32.Update(crc32.Update(sum, tab, s.b), tab, pad[:p])
+	}
+	if len(h) > head {
+		return fmt.Errorf("table of contents too long")
+	}
+	binary.LittleEndian.PutUint64(h[16:], off)
+	binary.LittleEndian.PutUint32(h[24:], sum)
+	h = h[:head]
+	binary.LittleEndian.PutUint32(h[28:], crc32.Checksum(h[32:], tab))
+	f, err := os.Create(name + ".tmp")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(h)
+	for _, s := range w.s {
+		if err == nil {
+			_, err = f.Write(s.b)
+		}
+		if err == nil {
+			_, err = f.Write(pad[:-len(s.b)&63])
+		}
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return err
+	}
+	vxEnd.Lock()
+	return os.Rename(name+".tmp", name)
+}
+
+func vxHash(s string, v int) uint64 {
+	h := uint64(14695981039346656037) ^ uint64(v)*0x9e3779b97f4a7c15
+	for i := 0; i < len(s); i++ {
+		h = (h ^ uint64(s[i])) * 1099511628211
+	}
+	return vxMix(h)
+}
+
+func vxMix(h uint64) uint64 {
+	h ^= h >> 29
+	h *= 0xbf58476d1ce4e5b9
+	h ^= h >> 32
+	return h
+}
+
+type vxSet struct {
+	w []uint64
+	r []uint32
+}
+
+func newVxSet(n int) *vxSet { return &vxSet{w: make([]uint64, n/64+1)} }
+
+func (s *vxSet) set(i uint32)      { s.w[i/64] |= 1 << (i % 64) }
+func (s *vxSet) has(i uint32) bool { return s.w[i/64]>>(i%64)&1 != 0 }
+func (s *vxSet) seal() uint32 {
+	s.r = make([]uint32, len(s.w))
+	n := uint32(0)
+	for i, x := range s.w {
+		s.r[i] = n
+		n += uint32(bits.OnesCount64(x))
+	}
+	return n
+}
+func (s *vxSet) rank(i uint32) uint32 {
+	return s.r[i/64] + uint32(bits.OnesCount64(s.w[i/64]&(1<<(i%64)-1)))
+}
+func (s *vxSet) put(w *vxW, name string) {
+	vxPut(w, name+".w", s.w)
+	vxPut(w, name+".r", s.r)
+}
+
+func vxTable(w *vxW, name string, keys []uint64, vals []uint32) {
+	b := min(16, max(1, bits.Len(uint(len(keys)/2))))
+	at := make([]uint32, 1<<b+2)
+	for _, k := range keys {
+		at[k>>(64-b)+2]++
+	}
+	for i := 2; i < len(at); i++ {
+		at[i] += at[i-1]
+	}
+	lo, hi, v := make([]uint32, len(keys)), make([]uint16, len(keys)), make([]uint32, len(keys))
+	for i, k := range keys {
+		p := at[k>>(64-b)+1]
+		at[k>>(64-b)+1]++
+		lo[p], hi[p], v[p] = uint32(k), uint16(k>>32), vals[i]
+	}
+	for i := range at[:1<<b] {
+		for j := at[i] + 1; j < at[i+1]; j++ {
+			for p := j; p > at[i] && v[p] < v[p-1]; p-- {
+				lo[p], lo[p-1], hi[p], hi[p-1], v[p], v[p-1] = lo[p-1], lo[p], hi[p-1], hi[p], v[p-1], v[p]
+			}
+		}
+	}
+	vxPut(w, name+".at", at[:1<<b+1])
+	vxPut(w, name+".lo", lo)
+	vxPut(w, name+".hi", hi)
+	vxPut(w, name+".v", v)
+}
+
+type vxSym struct {
+	val, size, rel uint32
+	li             uint32
+	obj            uint16
+	align          uint8
+	decl           uint8
+	kind           uint8
+	flag, flag2    uint8
+	attr           uint8
+}
+
+const (
+	vxEscape = 63
+	vxMaxSym = 1 << 22
+	vxMaxOff = 1 << 20
+)
+
+type vxRelX struct {
+	vxRel
+	sig uint32
+}
+
+func vxLog(a uint32) uint8 {
+	if a == 0 {
+		return 0
+	}
+	return uint8(bits.TrailingZeros32(a)) + 1
+}
+
+func vxDump(ctxt *Link, pcln *pclntab, out *os.File) string {
+	if !ctxt.IsAMD64() || !ctxt.IsElf() || ctxt.BuildMode != BuildModeExe || ctxt.LinkMode != LinkInternal || !*FlagS || !*FlagW || len(ctxt.tramps) != 0 || *flagRandLayout != 0 || ctxt.DynlinkingGo() {
+		return "mode not covered"
+	}
+	ldr := ctxt.loader
+	N := uint32(ldr.NSym())
+	objs := ldr.VxObjs()
+	if len(objs) >= 1<<16-1 {
+		return "too many objects"
+	}
+	w := &vxW{}
+
+	var strs []byte
+	strID := map[string]uint64{}
+	str := func(s string) uint64 {
+		if r, ok := strID[s]; ok {
+			return r
+		}
+		r := uint64(len(strs))<<24 | uint64(len(s))
+		if len(s) >= 1<<24 {
+			vxBad = "huge string"
+		}
+		strs = append(strs, s...)
+		strID[s] = r
+		return r
+	}
+
+	libIdx := map[*sym.Library]int{}
+	byPkg := map[string]int{}
+	var libs []uint64
+	rank := make([]uint64, len(ctxt.Library))
+	next := uint64(1)
+	for _, inner := range []bool{true, false} {
+		for i, l := range ctxt.Library {
+			if isRuntimeDepPkg(l.Pkg) == inner {
+				rank[i] = next
+				next++
+			}
+		}
+	}
+	for i, l := range ctxt.Library {
+		libIdx[l], byPkg[l.Pkg] = i, i
+		in := uint64(0)
+		if isRuntimeDepPkg(l.Pkg) {
+			in = 1
+		}
+		libs = append(libs, str(objabi.PathToPrefix(l.Pkg)), str(l.File), in, uint64(len(l.Units)))
+	}
+	vxPut(w, "rank", rank)
+	fileID := map[string]uint32{}
+	var files, objTab []uint64
+	var fileIdx, pkgTab, auto, autoAt []uint32
+	unitObj := map[*sym.CompilationUnit]int{}
+	pkgStart, entry := uint64(1), uint64(0)
+	for i := range objs {
+		o := &objs[i]
+		unitObj[o.Unit] = i
+		fs, pk := len(fileIdx), len(pkgTab)
+		for _, n := range o.Unit.FileTable {
+			id, ok := fileID[n]
+			if !ok {
+				id = uint32(len(files) / 2)
+				fileID[n] = id
+				files = append(files, str(n), str(expandFile(n)))
+			}
+			fileIdx = append(fileIdx, id)
+		}
+		for k := 0; k < o.R.NPkg(); k++ {
+			p := ^uint32(0)
+			if k > 0 {
+				p = uint32(ldr.VxObjIndex(o.R.Pkg(k)))
+			}
+			pkgTab = append(pkgTab, p)
+		}
+		al := o.R.Autolib()
+		autoAt = append(autoAt, uint32(len(auto)), uint32(len(al)))
+		for _, a := range al {
+			k, ok := byPkg[a.Pkg]
+			if !ok {
+				k = -1
+			}
+			auto = append(auto, uint32(k))
+		}
+		fp := o.R.Fingerprint()
+		objTab = append(objTab, uint64(libIdx[o.Unit.Lib]), uint64(o.NDef), uint64(o.NH64), uint64(o.NH), uint64(o.NND), uint64(o.NR),
+			entry, pkgStart, 0, uint64(o.R.Flags()), uint64(fs), uint64(len(o.Unit.FileTable)), uint64(pk), uint64(o.R.NPkg()), binary.LittleEndian.Uint64(fp[:]), 0)
+		pkgStart += uint64(o.NDef)
+		entry += uint64(o.NH64 + o.NH + o.NND)
+	}
+	vxPut(w, "pkgtab", pkgTab)
+	vxPut(w, "fileidx", fileIdx)
+	vxPut(w, "autolib", auto)
+	vxPut(w, "autoat", autoAt)
+
+	first := uint32(pkgStart)
+	isNew := newVxSet(int(entry))
+	own := loader.MakeBitmap(int(N))
+	mainObj := func(o *vxObjT) bool { return o.R.Flags()&goobj.ObjFlagStd == 0 }
+	decl := make([]uint8, N)
+	for i := range decl {
+		decl[i] = 255
+	}
+	declare := func(s loader.Sym, a uint8) {
+		if d := decl[s]; d == 255 {
+			decl[s] = a
+		} else if d&127 != a {
+			decl[s] = max(d&127, a) | 128
+		}
+	}
+	var homes []uint64
+	away := newVxSet(int(N))
+	e, want := uint32(0), first
+	for i := range objs {
+		o := &objs[i]
+		objTab[16*i+8] = uint64(want)
+		mine := mainObj(o)
+		for li, s := range o.Syms[:o.NDef+o.NH64+o.NH+o.NND] {
+			declare(s, vxLog(o.R.Sym(uint32(li)).Align()))
+			if li < o.NDef || uint32(s) == want {
+				if h, hl, ext := ldr.VxHome(s); h != i || int(hl) != li || ext {
+					away.set(uint32(s))
+				}
+			}
+			if li < o.NDef {
+				continue
+			}
+			if uint32(s) == want {
+				isNew.set(e)
+				want++
+			} else if uint32(s) > want {
+				return "symbol numbers not understood"
+			}
+			if mine {
+				own.Set(s)
+			}
+			e++
+		}
+	}
+	ends := want
+	isNew.seal()
+	isNew.put(w, "new")
+
+	type lastCopy struct {
+		obj  int32
+		size uint32
+		al   uint8
+	}
+	copied := make([]lastCopy, ends-first)
+	var dups []uint64
+	e = 0
+	for i := range objs {
+		o := &objs[i]
+		for li, s := range o.Syms[o.NDef : o.NDef+o.NH64+o.NH+o.NND] {
+			if li >= o.NH64+o.NH {
+				if !isNew.has(e) {
+					dups = append(dups, uint64(s)<<32|uint64(e))
+				}
+			} else if own.Has(s) {
+				q := o.R.Sym(uint32(o.NDef + li))
+				size, al := q.Siz(), vxLog(q.Align())
+				c := &copied[uint32(s)-first]
+				if c.obj != int32(i)+1 {
+					*c = lastCopy{int32(i) + 1, size, al}
+				} else if size > c.size || al != c.al {
+					c.size, c.al = max(size, c.size), al
+				} else {
+					e++
+					continue
+				}
+				if !isNew.has(e) {
+					dups = append(dups, uint64(s)<<32|uint64(e))
+				}
+			}
+			e++
+		}
+	}
+	slices.Sort(dups)
+	var dupSym, dupAt, dupEntry []uint32
+	for i, d := range dups {
+		if i == 0 || uint32(d>>32) != dupSym[len(dupSym)-1] {
+			dupSym, dupAt = append(dupSym, uint32(d>>32)), append(dupAt, uint32(i))
+		}
+		dupEntry = append(dupEntry, uint32(d))
+	}
+	vxPut(w, "dupsym", dupSym)
+	vxPut(w, "dupat", append(dupAt, uint32(len(dups))))
+	vxPut(w, "dups", dupEntry)
+
+	kept := newVxSet(int(N))
+	for s := uint32(1); s < N; s++ {
+		if x := loader.Sym(s); ldr.AttrReachable(x) || ldr.IsExternal(x) || s < uint32(vxReach.Len()) && vxReach.Has(x) {
+			kept.set(s)
+		}
+	}
+	K := kept.seal()
+	cold := newVxSet(int(N))
+	mention := func(s uint32) uint32 {
+		if s != 0 && !kept.has(s) {
+			cold.set(s)
+		}
+		return s
+	}
+
+	pool := append(make([]uint32, 0, 48*len(ctxt.Textp)), 0)
+	poolSyms := make([]uint32, 0, 24*len(ctxt.Textp))
+	sy := func(s loader.Sym) {
+		poolSyms = append(poolSyms, uint32(len(pool)))
+		pool = append(pool, mention(uint32(s)))
+	}
+	deferReturnSym := ldr.Lookup("runtime.deferreturn", abiInternalVer)
+	containers := ctxt.findContainerSyms()
+	nameAt := make(map[loader.Sym]uint32, 2*len(ctxt.Textp))
+	var nameSym []uint32
+	nameLen := uint32(0)
+	name := func(s loader.Sym) {
+		if _, ok := nameAt[s]; !ok {
+			nameAt[s] = nameLen
+			nameSym = append(nameSym, mention(uint32(s)), nameLen)
+			nameLen += uint32(len(ldr.SymName(s))) + 1
+		}
+	}
+	textp, frec := make([]uint32, 0, len(ctxt.Textp)), make([]uint32, 0, len(ctxt.Textp))
+	var pcdata, fd []loader.Sym
+	for _, s := range ctxt.Textp {
+		textp = append(textp, uint32(s))
+		if containers.Has(s) {
+			frec = append(frec, 0)
+			continue
+		}
+		name(s)
+		frec = append(frec, uint32(len(pool)))
+		fi := ldr.FuncInfo(s)
+		cu := uint32(0)
+		if u := ldr.SymUnit(s); u != nil {
+			cu = uint32(unitObj[u]) + 1
+		}
+		if !fi.Valid() {
+			pool = append(pool, cu, 0, 0, 0, computeDeferReturn(ctxt, deferReturnSym, s), 0, 0, 0, 0)
+			continue
+		}
+		fi.Preload()
+		var pcsp, pcfile, pcline, pcinline loader.Sym
+		pcsp, pcfile, pcline, pcinline, pcdata = ldr.PcdataAuxs(s, pcdata)
+		fd = funcData(ldr, s, fi, 0, fd)
+		pool = append(pool, cu, uint32(fi.Args()), uint32(fi.StartLine()), 1<<16|uint32(fi.FuncID())|uint32(fi.FuncFlag())<<8,
+			computeDeferReturn(ctxt, deferReturnSym, s), uint32(len(pcdata)), uint32(len(fd)), fi.NumFile(), fi.NumInlTree())
+		sy(pcsp)
+		sy(pcfile)
+		sy(pcline)
+		sy(pcinline)
+		for _, p := range pcdata {
+			sy(p)
+		}
+		for j, p := range fd {
+			if ignoreFuncData(ldr, s, j, p) {
+				p = 0
+			}
+			sy(p)
+		}
+		for i := 0; i < int(fi.NumFile()); i++ {
+			pool = append(pool, uint32(fi.File(i)))
+		}
+		for i := 0; i < int(fi.NumInlTree()); i++ {
+			c := fi.InlTree(i)
+			inl := ldr.FuncInfo(c.Func)
+			name(c.Func)
+			sy(c.Func)
+			pool = append(pool, uint32(c.File), uint32(c.ParentPC), uint32(inl.FuncID()), uint32(inl.StartLine()))
+		}
+	}
+
+	early := map[loader.Sym]bool{}
+	for _, m := range vxMapInit {
+		early[loader.Sym(m[0])] = true
+		mention(m[0])
+		mention(m[2])
+	}
+	recs := make([]vxSym, K+2)
+	nrel := 0
+	for s := uint32(1); s < N; s++ {
+		if kept.has(s) && ldr.AttrReachable(loader.Sym(s)) {
+			rs := ldr.Relocs(loader.Sym(s))
+			nrel += rs.Count()
+		}
+	}
+	rels := make([]vxRel, 0, nrel)
+	var orels []vxRel
+	sigAt := make([]uint32, 0, nrel)
+	var orelAt []uint32
+	var cur []vxRel
+	type sigKey struct {
+		name uint64
+		typ  uint32
+	}
+	sigID := map[sigKey]uint32{{str(""), 0}: 0}
+	sigs := []uint64{str(""), 0}
+	sigOf := func(n string, typ loader.Sym) uint32 {
+		k := sigKey{str(n), uint32(typ)}
+		id, ok := sigID[k]
+		if !ok {
+			id = uint32(len(sigs) / 2)
+			sigID[k] = id
+			sigs = append(sigs, k.name, uint64(mention(k.typ)))
+		}
+		return id
+	}
+	dp := &deadcodePass{ctxt: ctxt, ldr: ldr}
+	id := uint32(0)
+	for s := uint32(1); s < N; s++ {
+		x := loader.Sym(s)
+		if !kept.has(s) {
+			if s < ends && (away.has(s) || decl[s]&128 != 0 && decl[s] != 255) {
+				o, li, _ := ldr.VxHome(x)
+				homes = append(homes, uint64(s), uint64(uint16(o))<<32|uint64(li)|uint64(decl[s])<<56)
+			}
+			continue
+		}
+		id++
+		r := &recs[id]
+		o, li, ext := ldr.VxHome(x)
+		if li >= 1<<24 {
+			return "huge object"
+		}
+		r.obj, r.li = uint16(o), li
+		if ext {
+			r.li |= 1 << 31
+		}
+		r.decl = decl[s]
+		r.align = vxLog(uint32(ldr.SymAlign(x)))
+		r.kind = uint8(ldr.SymType(x))
+		wasReach := s < uint32(vxReach.Len()) && vxReach.Has(x)
+		old, wasExt := vxEdges[x]
+		if !ext || wasReach && !wasExt && o >= 0 {
+			q := objs[o].R.Sym(li)
+			r.flag, r.flag2 = q.Flag(), q.Flag2()
+		}
+		set := func(c bool, bit uint8) {
+			if c {
+				r.attr |= bit
+			}
+		}
+		reach := ldr.AttrReachable(x)
+		set(reach, 1)
+		set(ldr.AttrSpecial(x), 2)
+		set(ldr.AttrSubSymbol(x), 4)
+		set(ldr.IsFromAssembly(x), 8)
+		set(ldr.SymSect(x) != nil, 16)
+		set(ldr.OuterSym(x) != 0, 32)
+		set(containers.Has(x), 64)
+		set(wasReach, 128)
+		val, size := ldr.SymValue(x), ldr.SymSize(x)
+		if val != int64(uint32(val)) || size != int64(uint32(size)) {
+			if reach {
+				return "address or size out of range: " + ldr.SymName(x)
+			}
+			val, size = 0, 0
+		}
+		r.val, r.size, r.rel = uint32(val), uint32(size), uint32(len(rels))
+		if !reach {
+			continue
+		}
+		rs := ldr.Relocs(x)
+		cur = vxRels(ctxt, &rs, cur[:0])
+		if wasReach && ext {
+			if !wasExt {
+				ors := ldr.VxObjRelocs(o, li)
+				old = vxRels(ctxt, &ors, nil)
+			}
+			if !slices.Equal(old, cur) {
+				orelAt = append(orelAt, id, uint32(len(orels)), uint32(len(old)))
+				orels = append(orels, old...)
+			}
+		}
+		var ms []methodsig
+		mi := 0
+		for i := range cur {
+			c := &cur[i]
+			sig := uint32(0)
+			switch objabi.RelocType(c.typ) {
+			case objabi.R_METHODOFF:
+				if mi%3 == 0 {
+					if ms == nil {
+						ms = append([]methodsig{}, dp.decodetypeMethods(ldr, ctxt.Arch, x, &rs)...)
+					}
+					sig = sigOf(ms[mi/3].name, ms[mi/3].typ)
+				}
+				mi++
+			case objabi.R_USEIFACEMETHOD:
+				m := dp.decodeIfaceMethod(ldr, ctxt.Arch, loader.Sym(c.sym), int64(c.add))
+				sig = sigOf(m.name, m.typ)
+			case objabi.R_USENAMEDMETHOD:
+				sig = sigOf(dp.decodeGenericIfaceMethod(ldr, loader.Sym(c.sym)), 0)
+			}
+			mention(c.sym)
+			rels = append(rels, *c)
+			sigAt = append(sigAt, sig)
+		}
+	}
+	recs[K+1].rel = uint32(len(rels))
+	for i := range orels {
+		mention(orels[i].sym)
+	}
+	var subs []uint32
+	for s := loader.Sym(1); uint32(s) < N; s++ {
+		if o := ldr.OuterSym(s); o != 0 && ldr.AttrReachable(s) {
+			subs = append(subs, mention(uint32(s)), mention(uint32(o)))
+		}
+	}
+	var lists, listAt, gotypes []uint32
+	for k := range vxLists {
+		listAt = append(listAt, uint32(len(lists)), uint32(len(vxLists[k])))
+		for _, s := range vxLists[k] {
+			lists = append(lists, mention(uint32(s)))
+		}
+	}
+	for _, k := range []sym.SymKind{sym.SDATA, sym.SBSS} {
+		for _, s := range vxLists[k] {
+			gotypes = append(gotypes, mention(uint32(ldr.SymGoType(s))))
+		}
+	}
+	var named []uint64
+	for s := loader.Sym(1); uint32(s) < N; s++ {
+		if ldr.AttrReachable(s) && ldr.IsExternal(s) {
+			named = append(named, uint64(s), str(ldr.SymName(s)))
+		}
+	}
+	for _, n := range []string{"runtime.zerobase", "runtime.text", "runtime.etext", "runtime.rodata", "runtime.mapinitnoop", "runtime.unreachableMethod", "runtime.memProfileInternal", "runtime.deferreturn", "runtime.morestack", *flagEntrySymbol} {
+		for v := 0; v < 2; v++ {
+			if s := ldr.Lookup(n, v); s != 0 {
+				named = append(named, uint64(mention(uint32(s)))|uint64(v+1)<<32, str(n))
+			}
+		}
+	}
+	var dynexp, builtin []uint32
+	for _, s := range ctxt.dynexp {
+		dynexp = append(dynexp, mention(uint32(s)))
+	}
+	for _, s := range ldr.VxBuiltins() {
+		builtin = append(builtin, mention(uint32(s)))
+	}
+	for _, v := range vxSched {
+		for _, s := range v {
+			mention(uint32(s))
+		}
+	}
+	special := []uint32{uint32(ctxt.Moduledata), uint32(pcln.firstFunc), uint32(pcln.lastFunc), uint32(ctxt.mainInittasks)}
+	for _, s := range special {
+		mention(s)
+	}
+
+	C := cold.seal()
+	if K+C+1 >= vxMaxSym {
+		return "too many symbols"
+	}
+	ident := func(s uint32) uint32 {
+		switch {
+		case s == 0:
+			return 0
+		case kept.has(s):
+			return 1 + kept.rank(s)
+		}
+		return 1 + K + cold.rank(s)
+	}
+	all := func(l []uint32) []uint32 {
+		for i, s := range l {
+			l[i] = ident(s)
+		}
+		return l
+	}
+	kept.put(w, "kept")
+	cold.put(w, "cold")
+	vxPut(w, "syms", recs)
+	vxPut(w, "homes", homes)
+	for _, p := range poolSyms {
+		pool[p] = ident(pool[p])
+	}
+	for i := 0; i < len(nameSym); i += 2 {
+		nameSym[i] = ident(nameSym[i])
+	}
+	vxPut(w, "fpool", pool)
+	vxPut(w, "frec", frec)
+	vxPut(w, "fname", nameSym)
+	for i := 3; i < len(sigs); i += 2 {
+		sigs[i] = uint64(ident(uint32(sigs[i])))
+	}
+	vxPut(w, "sigs", sigs)
+	for i := 0; i < len(named); i += 2 {
+		named[i] = named[i]&^0xffffffff | uint64(ident(uint32(named[i])))
+	}
+	for i := range vxMapInit {
+		vxMapInit[i][0], vxMapInit[i][2] = ident(vxMapInit[i][0]), ident(vxMapInit[i][2])
+	}
+	vxPut(w, "mapinit", vxMapInit)
+
+	kinds := map[uint32]uint64{}
+	var kindList []uint32
+	var relx []vxRelX
+	pack := func(r vxRel, sig uint32) uint64 {
+		r.sym = ident(r.sym)
+		kk := uint32(r.typ)<<16 | uint32(r.siz)<<8 | uint32(r.flag)
+		k, ok := kinds[kk]
+		if !ok && len(kindList) < vxEscape {
+			k, ok = uint64(len(kindList)), true
+			kinds[kk] = k
+			kindList = append(kindList, kk)
+		}
+		off, add := r.off, r.add
+		switch t := objabi.RelocType(r.typ); t {
+		case objabi.R_USEIFACEMETHOD, objabi.R_USENAMEDMETHOD:
+			ok = ok && r.siz == 0 && sig < 1<<15
+			off, add = add, int32(sig)
+		case objabi.R_METHODOFF:
+			ok = ok && add == 0 && sig < 1<<15
+			add = int32(sig)
+		}
+		if !ok || off < 0 || off >= vxMaxOff || add != int32(int16(add)) {
+			relx = append(relx, vxRelX{r, sig})
+			return uint64(r.sym) | vxEscape<<22 | uint64(len(relx)-1)<<28
+		}
+		return uint64(r.sym) | k<<22 | uint64(off)<<28 | uint64(uint16(add))<<48
+	}
+	packed := make([]uint64, 0, len(rels)+len(orels))
+	for i := range rels {
+		packed = append(packed, pack(rels[i], sigAt[i]))
+	}
+	for i := 1; i < len(orelAt); i += 3 {
+		orelAt[i] += uint32(len(rels))
+	}
+	for i := range orels {
+		packed = append(packed, pack(orels[i], 0))
+	}
+	vxPut(w, "rels", packed)
+	vxPut(w, "relx", relx)
+	vxPut(w, "relkind", kindList)
+	vxPut(w, "orelat", orelAt)
+
+	key := make([]uint64, K+1)
+	for i := range objs {
+		o := &objs[i]
+		rk := rank[libIdx[o.Unit.Lib]]
+		for li, s := range o.Syms[:o.NDef+o.NH64+o.NH+o.NND] {
+			osym := o.R.Sym(uint32(li))
+			if !sym.AbiSymKindToSymKind[objabi.SymKind(osym.Type())].IsText() || !ldr.AttrReachable(s) {
+				continue
+			}
+			h, hl, _ := ldr.VxHome(s)
+			k := rk<<41 | uint64(i)<<24 | uint64(li)
+			d := ident(uint32(s))
+			if osym.Dupok() || h != i || int(hl) != li || early[s] || recs[d].flag2&goobj.SymFlagWasmExport != 0 {
+				k |= 1 << 40
+			}
+			if old := key[d]; old == 0 || k < old {
+				key[d] = k
+			}
+		}
+	}
+	tkeys := make([]uint64, len(textp))
+	last := uint64(0)
+	for i, s := range textp {
+		tkeys[i] = key[ident(s)] | uint64(ldr.SymType(loader.Sym(s)))<<58
+		if tkeys[i] < last {
+			return "text order not understood at " + ldr.SymName(loader.Sym(s))
+		}
+		last = tkeys[i]
+	}
+	vxPut(w, "tkeys", tkeys)
+	vxPut(w, "textp", all(textp))
+
+	var tl []uint64
+	for _, s := range vxLists[sym.STYPE] {
+		if !ldr.IsItab(s) && ldr.IsTypelink(s) {
+			tl = append(tl, str(decodetypeStr(ldr, ctxt.Arch, s)))
+		} else {
+			tl = append(tl, 0)
+		}
+	}
+	vxPut(w, "typestr", tl)
+	vxPut(w, "lists", all(lists))
+	vxPut(w, "listat", listAt)
+	vxPut(w, "gotypes", all(gotypes))
+	vxPut(w, "subs", all(subs))
+	vxPut(w, "named", named)
+	vxPut(w, "dynexp", all(dynexp))
+	vxPut(w, "builtin", all(builtin))
+	for _, k := range slices.Sorted(maps.Keys(vxSched)) {
+		v := vxSched[k]
+		var l []uint32
+		for _, s := range v {
+			l = append(l, ident(uint32(s)))
+		}
+		k = strings.TrimPrefix(k, "go:")
+		vxPut(w, k[:min(15, len(k))], l)
+	}
+	var iface []uint32
+	ldr.VxUsedInIface(func(s loader.Sym) { iface = append(iface, uint32(s)) })
+	slices.Sort(iface)
+	vxPut(w, "iface", iface)
+
+	var sects []uint64
+	for si, seg := range []*sym.Segment{&Segtext, &Segrodata, &Segrelrodata, &Segdata} {
+		for _, s := range seg.Sections {
+			sects = append(sects, uint64(si), str(s.Name), s.Vaddr, s.Length, uint64(s.Align), seg.Vaddr, seg.Fileoff, seg.Filelen)
+		}
+	}
+	vxPut(w, "sects", sects)
+
+	hk, hv := make([]uint64, 0, ends-first), make([]uint32, 0, ends-first)
+	nk, nv := make([]uint64, 0, ends-first), make([]uint32, 0, ends-first)
+	var h64k []uint64
+	var h64v []uint32
+	e = 0
+	for i := range objs {
+		o := &objs[i]
+		for k := 0; k < o.NH64+o.NH; k++ {
+			if isNew.has(e) {
+				s := uint32(o.Syms[o.NDef+k])
+				if k < o.NH64 {
+					h64k, h64v = append(h64k, vxMix(o.R.Hash64(uint32(k)))), append(h64v, s)
+				} else {
+					hk, hv = append(hk, binary.LittleEndian.Uint64(o.R.Hash(uint32(k - o.NH64))[:])), append(hv, s)
+				}
+			}
+			e++
+		}
+		e += uint32(o.NND)
+	}
+	ldr.VxNames(func(n string, v int, s loader.Sym) {
+		if v < 2 && n != "" {
+			nk, nv = append(nk, vxHash(n, v)), append(nv, uint32(s))
+		}
+	})
+	vxTable(w, "h64", h64k, h64v)
+	vxTable(w, "hash", hk, hv)
+	vxTable(w, "byname", nk, nv)
+
+	vxPut(w, "objs", objTab)
+	vxPut(w, "libs", libs)
+	vxPut(w, "files", files)
+	var xvars []uint64
+	for _, n := range strnames {
+		xvars = append(xvars, str(n))
+	}
+	vxPut(w, "xvars", xvars)
+	vxPut(w, "strs", strs)
+	var km []uint32
+	for _, k := range sym.AbiSymKindToSymKind {
+		km = append(km, uint32(k))
+	}
+	vxPut(w, "kindmap", km)
+	vxPut(w, "consts", []uint32{uint32(sym.STEXT), uint32(sym.STEXTFIPSSTART), uint32(sym.STEXTFIPSEND), uint32(sym.STEXTEND), uint32(sym.SELFRXSECT), uint32(sym.SGOSTRING), uint32(sym.SGCBITS), uint32(sym.SRODATA), uint32(sym.SRODATAFIPSSTART), uint32(sym.SRODATAEND), uint32(sym.SSTRING), uint32(sym.SPCLNTAB), uint32(sym.SELFROSECT), uint32(sym.SRODATARELRO), uint32(sym.STYPE), uint32(sym.SGOFUNC), uint32(sym.SELFRELROSECT), uint32(sym.SBUILDINFO), uint32(sym.SFIPSINFO), uint32(sym.SELFSECT), uint32(sym.SMODULEDATA), uint32(sym.SELFGOT), uint32(sym.SNOPTRDATA), uint32(sym.SNOPTRDATAFIPSSTART), uint32(sym.SNOPTRDATAFIPS), uint32(sym.SNOPTRDATAFIPSEND), uint32(sym.SNOPTRDATAEND), uint32(sym.SDATA), uint32(sym.SDATAFIPSSTART), uint32(sym.SDATAFIPS), uint32(sym.SDATAFIPSEND), uint32(sym.SDATAEND), uint32(sym.SXCOFFTOC), uint32(sym.SBSS), uint32(sym.SNOPTRBSS), uint32(sym.SGCMASK), uint32(sym.SLIBFUZZER_8BIT_COUNTER), uint32(sym.SCOVERAGE_COUNTER), uint32(sym.STLSBSS), uint32(sym.SFirstUnallocated), uint32(sym.SDYNIMPORT), uint32(objabi.R_ADDR), uint32(objabi.R_ADDROFF), uint32(objabi.R_SIZE), uint32(objabi.R_CALL), uint32(objabi.R_CONST), uint32(objabi.R_PCREL), uint32(objabi.R_TLS_LE), uint32(objabi.R_GOTPCREL), uint32(objabi.R_METHODOFF), uint32(objabi.R_USETYPE), uint32(objabi.R_USEIFACE), uint32(objabi.R_USEIFACEMETHOD), uint32(objabi.R_USENAMEDMETHOD), uint32(objabi.R_INITORDER), uint32(objabi.R_KEEP), uint32(objabi.R_GOTOFF), uint32(objabi.ElfRelocOffset), uint32(objabi.R_CALLIND)})
+	sp := all(special)
+	size, sum, err := vxOutput(out)
+	if err != nil {
+		return err.Error()
+	}
+	vxPut(w, "info", []uint64{uint64(N), uint64(len(objs)), uint64(*FlagTextAddr), uint64(*FlagRound), uint64(HEADR), uint64(int64(ctxt.Tlsoffset)), uint64(Funcalign),
+		uint64(sp[0]), uint64(sp[1]), uint64(sp[2]), uint64(pcln.nfunc), uint64(pcln.nfiles), uint64(sp[3]),
+		uint64(ctxt.moduledataTypeDescOffset), uint64(ctxt.moduledataItabOffset), uint64(ctxt.moduledataItabSizeOffset), uint64(abi.MINFUNC), uint64(goobj.HashSize),
+		uint64(K), uint64(C), uint64(first), uint64(ends), uint64(ldr.SymValue(pcln.funcnametab)), uint64(size), uint64(sum)})
+	if vxBad != "" {
+		return vxBad
+	}
+	if err := w.write(vxOut); err != nil {
+		return err.Error()
+	}
+	return ""
+}
+
+type vxObjT = loader.VxObj
+
+func vxOutput(f *os.File) (int64, uint32, error) {
+	h := crc32.New(crc32.MakeTable(crc32.Castagnoli))
+	n, err := io.CopyBuffer(struct{ io.Writer }{h}, struct{ io.Reader }{f}, make([]byte, 1<<18))
+	return n, h.Sum32(), err
+}

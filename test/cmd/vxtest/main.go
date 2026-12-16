@@ -12,11 +12,12 @@ import (
 
 	vxdebug "github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/test/app"
-	"github.com/versatile-sh/vxc/test/spawntrace"
 )
 
 func main() {
-	spawntrace.Serve(os.Args)
+	if handled, code := app.Serve(os.Args, os.Stdout, os.Stderr); handled {
+		os.Exit(code)
+	}
 	stop := vxdebug.Begin(os.Environ(), os.Stderr)
 	code := run()
 	stop()
@@ -30,6 +31,14 @@ func run() int {
 	}
 	if len(os.Args) > 1 && os.Args[1] == "cacheprog" {
 		return app.CacheProg(os.Args[2:], os.Stdin, os.Stdout, os.Stderr)
+	}
+	if len(os.Args) == 2 && os.Args[1] == "linktool" {
+		dir, err := os.Getwd()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "vxtest:", err)
+			return 2
+		}
+		return app.LinkTool(context.Background(), dir, os.Args[2:], os.Stdout, os.Stderr)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	if len(os.Args) > 1 && os.Args[1] == "cache" {

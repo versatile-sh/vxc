@@ -37,3 +37,14 @@ func statFile(f *os.File, path string) (stat, bool, error) {
 	s, exact := fromSys(st)
 	return s, exact && changeTracked(s.dev, path), nil
 }
+
+// ChangeTime is when the file of fi last changed in content or attributes, which no program can set back; zero when the
+// system does not say.
+func ChangeTime(fi os.FileInfo) int64 {
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok {
+		return 0
+	}
+	s, _ := fromSys(st)
+	return s.ctime
+}

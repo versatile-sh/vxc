@@ -24,6 +24,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/proc"
+	"github.com/versatile-sh/vxc/test/build"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/gitdiff"
 	"github.com/versatile-sh/vxc/test/recovery"
@@ -50,6 +51,8 @@ type options struct {
 	vetEngine                                                                                                                 string
 	tr                                                                                                                        *trace.Trace
 	goCache                                                                                                                   string
+	byGo                                                                                                                      func()
+	patch                                                                                                                     *build.PatchLinks
 	natShare                                                                                                                  *nativeShare
 	startAt                                                                                                                   time.Time
 	cpuAt                                                                                                                     float64
@@ -67,6 +70,7 @@ type options struct {
 	std                                                                                                                       *stdBundle
 	book                                                                                                                      func() *cost.Book
 	spec                                                                                                                      *specBuild
+	room                                                                                                                      *room
 }
 
 func (o options) withBookRead(ctx context.Context) options {
@@ -162,6 +166,9 @@ func runTest(ctx context.Context, dir string, args []string, stdout, stderr io.W
 	if err != nil {
 		fmt.Fprintln(stderr, "vxtest:", err)
 		return 2
+	}
+	if o.patch = o.patchLinks(stderr); o.patch != nil {
+		defer o.finishLinks(ctx, stderr)
 	}
 	o.std = startStdBundle(ctx, dir, o)
 	if o.all && o.build == "go" {
@@ -511,6 +518,8 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 
 var errGoEnv = errors.New("go env")
 
+var loadedSeam func()
+
 type loaded struct {
 	res      *load.Result
 	universe []*load.Package
@@ -544,13 +553,16 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	if err != nil {
 		return loaded{}, fmt.Errorf("load: %w", err)
 	}
+	if loadedSeam != nil {
+		loadedSeam()
+	}
 	var universe []*load.Package
 	for _, p := range res.Roots {
 		if p.ForTest == "" && !strings.HasSuffix(p.ImportPath, ".test") {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg, vet: o.vetIdentity(),
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(time.Now), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg, vet: o.vetIdentity(),
 		sound: !slices.ContainsFunc(res.Packages, func(p *load.Package) bool { return p.Err != nil })}, nil
 }
 

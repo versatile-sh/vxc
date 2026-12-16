@@ -69,7 +69,7 @@ func (l *loader) candidates(pattern string) ([]candidate, error) {
 			}
 			return []candidate{{path: pattern, err: errorf("pattern %s: directory prefix %s does not contain %s selected dependencies", pattern, base, where)}}, nil
 		}
-		if !wild && !isDir(dir) {
+		if !wild && l.asked.kind(dir) != kindDir {
 			return []candidate{{path: pattern, err: errorf("stat %s: directory not found", dir)}}, nil
 		}
 		if !wild {
@@ -216,7 +216,7 @@ func (l *loader) walkEntry(path string, d fs.DirEntry, fn fs.WalkDirFunc) error 
 func (l *loader) listedGoMod(dir string) bool {
 	r := l.list(dir)
 	if r.err != nil {
-		return regular(filepath.Join(dir, "go.mod"))
+		return l.asked.kind(filepath.Join(dir, "go.mod")) == kindRegular
 	}
 	i, found := slices.BinarySearchFunc(r.entries, "go.mod", func(e os.DirEntry, name string) int { return strings.Compare(e.Name(), name) })
 	switch {
@@ -225,7 +225,7 @@ func (l *loader) listedGoMod(dir string) bool {
 	case r.entries[i].Type().IsRegular():
 		return true
 	case r.entries[i].Type()&fs.ModeSymlink != 0:
-		return regular(filepath.Join(dir, "go.mod"))
+		return l.asked.kind(filepath.Join(dir, "go.mod")) == kindRegular
 	}
 	return false
 }
@@ -255,9 +255,4 @@ func readErr(err error, path string) error {
 		return &fs.PathError{Op: pe.Op, Path: path, Err: pe.Err}
 	}
 	return err
-}
-
-func isDir(dir string) bool {
-	info, err := os.Stat(dir)
-	return err == nil && info.IsDir()
 }

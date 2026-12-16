@@ -17,7 +17,7 @@ type specBuild struct {
 	mu     sync.Mutex
 	cancel context.CancelFunc
 	done   chan struct{}
-	bins   string
+	rm     func()
 	dst    string
 	args   []string
 	stderr string
@@ -44,13 +44,13 @@ func (s *specBuild) start(ctx context.Context, dir string, o options, env map[st
 	if left, err := os.ReadDir(string(kept)); kept == "" || (err == nil && len(left) > 0) {
 		return
 	}
-	bins, err := kept.scratch(o.env)
+	bins, drop, err := kept.scratch(o.env)
 	if err != nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	s.mu.Lock()
-	s.cancel, s.done, s.bins = cancel, make(chan struct{}), bins
+	s.cancel, s.done, s.rm = cancel, make(chan struct{}), drop
 	s.dst = filepath.Join(bins, "spec")
 	s.args = testBuildArgs(nil, rf, stripped(env["GOFLAGS"]), false)
 	done, dst, args := s.done, s.dst, s.args
@@ -137,9 +137,9 @@ func (s *specBuild) release() {
 	}
 	s.drop()
 	s.mu.Lock()
-	bins := s.bins
+	rm := s.rm
 	s.mu.Unlock()
-	if bins != "" {
-		_ = os.RemoveAll(bins)
+	if rm != nil {
+		rm()
 	}
 }

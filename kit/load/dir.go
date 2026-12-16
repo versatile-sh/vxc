@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"golang.org/x/mod/module"
+
+	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 type sourceInfo struct {
@@ -20,6 +22,11 @@ type sourceInfo struct {
 }
 
 func (l *loader) read(p *Package) *sourceInfo {
+	var answer dirAnswer
+	local := l.asked != nil && !l.immutable(p.Dir)
+	if local {
+		answer.stamp, answer.stamped = stampOf(l.entries(p.Dir))
+	}
 	id, fp, cached := l.cacheKey(p.Dir)
 	scope := ""
 	info, ok := (*sourceInfo)(nil), false
@@ -33,13 +40,26 @@ func (l *loader) read(p *Package) *sourceInfo {
 			writeCache(l.idx, scope, id, fp, p, info)
 		}
 	}
+	if local {
+		if enc, ok := encodeInfo(p, info); ok {
+			answer.info = cache.Sum(enc)
+			l.asked.scanned(p.Dir, answer)
+		}
+	}
+	embed := func(patterns []string) ([]string, error) {
+		files, err := resolveEmbed(p.Dir, patterns)
+		if local && len(patterns) > 0 {
+			l.asked.embedded(embedAnswer{dir: p.Dir, patterns: patterns, files: files})
+		}
+		return files, err
+	}
 	var err error
-	p.EmbedFiles, err = resolveEmbed(p.Dir, info.embeds)
+	p.EmbedFiles, err = embed(info.embeds)
 	p.setErr(err)
 	if p.root && l.cfg.Tests {
 		var testErr, xtestErr error
-		p.TestEmbedFiles, testErr = resolveEmbed(p.Dir, info.testEmbeds)
-		p.XTestEmbeds, xtestErr = resolveEmbed(p.Dir, info.xtestEmbeds)
+		p.TestEmbedFiles, testErr = embed(info.testEmbeds)
+		p.XTestEmbeds, xtestErr = embed(info.xtestEmbeds)
 		p.setErr(errors.Join(testErr, xtestErr))
 	}
 	return info

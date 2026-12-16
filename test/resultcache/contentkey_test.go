@@ -46,6 +46,26 @@ func TestContentKeyIgnoresTheBuildIDAndFollowsTheCode(t *testing.T) {
 			if key(a) == key(other) {
 				t.Fatal("other code must have another content key")
 			}
+			same := func(p, q string) bool {
+				x, err := os.Open(p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer x.Close()
+				y, err := os.Open(q)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer y.Close()
+				ok, _, err := SameContent(x, y, 0)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return ok
+			}
+			if !same(a, b) || same(a, other) {
+				t.Fatal("a comparison must tell binaries apart as the content key does")
+			}
 			whole := func(p string) string {
 				k, err := BinaryKey(p, []string{"-test.v"})
 				if err != nil {

@@ -33,11 +33,11 @@ func TestPackagesWithoutTestsAreBuiltAfterTheTestBinaries(t *testing.T) {
 	calls, _ := os.ReadFile(log)
 	var builds []string
 	for line := range strings.Lines(string(calls)) {
-		if strings.HasPrefix(line, "test -c") || strings.HasPrefix(line, "build -buildmode=archive") {
+		if strings.HasPrefix(line, "test -c") {
 			builds = append(builds, line)
 		}
 	}
-	if len(builds) < 2 || !strings.HasPrefix(builds[0], "test -c") || !strings.HasPrefix(builds[len(builds)-1], "build -buildmode=archive") {
+	if len(builds) < 2 || strings.HasPrefix(builds[0], "test -c -json") || !strings.HasPrefix(builds[len(builds)-1], "test -c -json") {
 		t.Errorf("the build of packages without tests holds the go build lock first and delays every test binary: %q", builds)
 	}
 }

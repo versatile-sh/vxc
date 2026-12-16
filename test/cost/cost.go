@@ -31,6 +31,12 @@ type Entry struct {
 	SplitFailed bool    `json:"split_failed,omitempty"`
 	Privileged  bool    `json:"privileged,omitempty"`
 	Untraced    int     `json:"untraced,omitempty"`
+	Stops       int     `json:"stops,omitempty"`
+	Best        float64 `json:"best,omitempty"`
+	Whole       string  `json:"whole,omitempty"`
+	Lost        int     `json:"lost,omitempty"`
+	Losses      int     `json:"losses,omitempty"`
+	Leaves      bool    `json:"leaves,omitempty"`
 }
 
 // TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.

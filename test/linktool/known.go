@@ -1,0 +1,7 @@
+package linktool
+
+var knownSources = []string{
+	"a0b674c7cf6253dd27fe919f26a2cfca840317782dcc3ca9deaedf5057f96eda",
+	"1a8f3eba65c54e192364105934435bb77431f0350f10372a672a4c9feaf1b117",
+	"d72591eeb574b18311bbaca2e89dc0654b37434f7af33b7ac7ec7410c7847142",
+}
