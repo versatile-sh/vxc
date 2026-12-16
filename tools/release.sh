@@ -117,7 +117,7 @@ publish)
   [[ -n $run ]] || { echo "the release workflow did not start for v$v" >&2; exit 1; }
   gh run watch "$run" --exit-status
   check=$(mktemp -d)
-  gh release download "v$v" --dir "$check" --pattern SHA256SUMS --pattern "vxc_${v}_*.tar.gz" --pattern "vxc_${v}.*.json"
+  gh release download "v$v" --dir "$check" --pattern SHA256SUMS --pattern "vxc_${v}_*.tar.gz" --pattern "vxc_${v}_sbom.*.json"
   (cd "$check" && sha256sum -c SHA256SUMS)
   for f in "$check"/vxc_"${v}"_*.tar.gz "$check"/SHA256SUMS; do gh attestation verify "$f" -R versatile-sh/vxc >/dev/null; echo "attested $(basename "$f")"; done
   gh release edit "v$v" --draft=false

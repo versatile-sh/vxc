@@ -47,18 +47,21 @@ pacote importável também é reportada ao banco de vulnerabilidades do Go (http
 
 Só a versão mais recente recebe correções de segurança. Veja [SUPPORT.md](https://github.com/versatile-sh/vxc/blob/main/SUPPORT.md).
 
-{/* i18n-section:b5c817180814 */}
+{/* i18n-section:a94090c25bdd */}
 
-## Verificar uma versão
+## Como verificar uma versão
 
-Cada versão depois da v0.5.1 traz `SHA256SUMS`, um SBOM SPDX 2.3 (`vxc_<version>.spdx.json`), um SBOM CycloneDX 1.6
-(`vxc_<version>.cdx.json`) e atestações de artefato do GitHub feitas em um runner hospedado pelo GitHub. Cada arquivo
-compactado traz `LICENSE`, `NOTICE` e `THIRD_PARTY_LICENSES`.
+Cada versão depois da v0.5.1 traz `SHA256SUMS`, um SBOM SPDX 2.3 (`vxc_<version>_sbom.spdx.json`), um SBOM CycloneDX 1.6
+(`vxc_<version>_sbom.cdx.json`) e atestações de artefato do GitHub feitas num runner hospedado pelo GitHub. O pacote de
+proveniência também é um asset da versão (`vxc_<version>_provenance.sigstore.json`), então dá para verificá-lo sem a API
+de atestações do GitHub. Cada arquivo traz `LICENSE`, `NOTICE` e `THIRD_PARTY_LICENSES`.
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
 gh attestation verify vxc_<version>_linux_amd64.tar.gz -R versatile-sh/vxc
 gh attestation verify vxc_<version>_linux_amd64.tar.gz -R versatile-sh/vxc --predicate-type https://spdx.dev/Document/v2.3
+gh attestation verify vxc_<version>_linux_amd64.tar.gz -R versatile-sh/vxc --bundle vxc_<version>_provenance.sigstore.json \
+  --signer-workflow versatile-sh/vxc/.github/workflows/release.yml --deny-self-hosted-runners
 ```
 
 {/* i18n-section:148f9e4c0ff7 */}

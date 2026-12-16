@@ -12,6 +12,8 @@
   <a href="https://discord.gg/h92jrzRK2H"><img src="https://img.shields.io/badge/discord-join-5865F2" alt="Discord"></a>
   <a href="https://github.com/versatile-sh"><img src="https://img.shields.io/badge/github-versatile--sh-informational" alt="GitHub: versatile-sh"></a>
   <a href="https://ko-fi.com/versatile_sh"><img src="https://img.shields.io/badge/sponsor-ko--fi-ff5e5b" alt="Sponsor on Ko-fi"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/versatile-sh/vxc"><img src="https://api.scorecard.dev/projects/github.com/versatile-sh/vxc/badge" alt="OpenSSF Scorecard"></a>
+  <a href="docs/trust.md"><img src="https://img.shields.io/badge/trust-verify%20releases-informational" alt="Trust: verify releases"></a>
   <a href="https://github.com/versatile-sh/vxc/stargazers"><img src="https://img.shields.io/github/stars/versatile-sh/vxc?style=flat&label=stars" alt="GitHub stars"></a>
 </p>
 
@@ -158,7 +160,7 @@ vxc lint
 
 With a coding agent, hand it the setup skill instead. `vxc agent install` writes the `vx-setup` skill of this binary into `.agents/skills/` and `.claude/skills/`. Then ask the agent to "set up vxc": it picks the tools with you (`vxc agent pick`), installs them and measures the result.
 
-Supported platforms: Linux and macOS, on amd64 and arm64, from the release archives. Windows builds (`mise run build:cross` compiles every module of `go.work` for it; the benchmark module `bench` does not build there) but is untested and not part of the releases or the Action: no behaviour there is checked, and the typed engine's daemon and process cleanup do nothing special on it. vxc is built and tested with Go 1.27.3; repositories with the go1.27.4 toolchain were also exercised, and older Go versions are not yet compared.
+Supported platforms: Linux and macOS, on amd64 and arm64, from the release archives. Windows builds (`mise run build:cross` compiles every module of `go.work` for it; the benchmark module `bench` does not build there) but is untested and not part of the releases or the Action: no behaviour there is checked, and the typed engine's daemon and process cleanup do nothing special on it. vxc is built and tested with Go 1.27.5; repositories with the go1.27.4 toolchain were also exercised, and older Go versions are not yet compared.
 
 Each tool also installs as its own binary. This `vxlint` links the typed engine. For the fastest start when most runs need only the syntax rules, install the syntax-only `vxlint` and the typed engine it starts next to it, `vxlint-typed`; the findings are the same ([Where the typed engine runs](docs/configuration.md#where-the-typed-engine-runs)):
 

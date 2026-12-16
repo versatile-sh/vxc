@@ -304,6 +304,10 @@ run = "tools/release.sh"
 description = "Licence gate: the modules linked into vxc, vxc-typed, vxlint, vxfmt and vxtest (go list -deps on linux, darwin and windows) are MIT, BSD-2, BSD-3, Apache-2.0, ISC, Unlicense or 0BSD unless tools/licence-exceptions.json reviews them, the NOTICE file of every linked module is reproduced in NOTICE, and every folder holding a LICENSE file is named in NOTICE; its red-first tests run first"
 run = ["bun test tools/licence-gate.test.ts", "bun tools/licence-gate.ts"]
 
+[tasks.network]
+description = "No-network guard: every package linked into vxc, vxc-typed, vxlint, vxfmt and vxtest (go list -deps on linux, darwin and windows) that imports net, net/http, net/http/httputil, net/rpc, net/smtp or crypto/tls is listed with its reason in tools/network-allow.txt, and no listed package is stale; its red-first test runs first"
+run = ["tools/no-network.test.sh", "tools/no-network.sh"]
+
 [tasks."check:gate"]
 description = "What a merge passes before main; mise run check runs it; mise prints the seconds of each task step and tools/timed.sh prints the seconds of each plain step (GATE_STEPS_FILE appends them as JSON lines with secs)"
 run = [
@@ -312,6 +316,7 @@ run = [
   "tools/timed.sh golangci-parallel tools/golangci-parallel.sh",
   "tools/timed.sh no-decision-docs tools/no-decision-docs.sh",
   { task = "licence" },
+  { task = "network" },
   { task = "guards:test" },
   { task = "standalone" },
   { task = "lint" },

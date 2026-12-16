@@ -7,6 +7,8 @@ The documents of vxc:
 | [benchmarks/results.md](benchmarks/results.md) | See every measured result with its corpus, versions and caveats |
 | [Benchmarks page](https://vxc.versatile.sh/docs/guide/linter/benchmarks) (the standalone `benchmarks/index.html` is built, not committed: `mise run report`) | Sort and filter every result in a browser, with the chart and the parity table |
 | [benchmarks/README.md](benchmarks/README.md) | Rebuild the report page and extend its data |
+| [trust.md](trust.md) | Review vxc before approving it: verifiable releases, network behaviour, vulnerabilities, dependencies, performance evidence, licence |
+| [threat-model.md](threat-model.md) | See what each tool reads, writes, runs and sends over the network, and how to trust a shared cache |
 | [configuration.md](configuration.md) | Configure vxlint: `.vxlint.yml`, `//nolint`, output formats and exit codes |
 | [debug.md](debug.md) | Profile and explain a run: `VXC_DEBUG`, the bundle files and schemas, the catalog of span, counter and event names, `vxc debug diff` and `replay` |
 | [merge-check.schema.json](merge-check.schema.json) | Read the report `tools/merge-check.sh` writes: the checks run on the result of merging a pull request into its base |
