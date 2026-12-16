@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Before/after benchmark of a command or a GitHub Actions workflow, cold and hot.
+
+  vx-bench run    --arm NAME --step NAME --n 3 [--repo DIR] [--clean PATH]... [--ok-exit 0,1] [--work LABEL] [--max-load X] [--cpus N] [--out FILE] -- CMD...
+  vx-bench ci     --arm NAME --step NAME --state cold|hot --runs ID[,ID...] [--repo OWNER/NAME] [--out FILE]
+  vx-bench report [--out FILE] --before ARM --after ARM [--rate USD_PER_MIN]
+
+run: for each of n repetitions, one COLD run (empty GOCACHE and empty user cache
+directory, GOMODCACHE kept as it is so downloads are not timed) then one HOT run
+(the caches that cold run just filled, no cleanup). Paths named by --clean are
+removed before every cold run. --work names the work the command does (the package set); the report refuses to compare arms
+whose --work differs, so a selected subset is never reported as a speedup over the full set.
+Before the first run it reads the 1-minute load average and stops when it is above --max-load
+(default: half the cores); the run also stops after 2 failed runs in a row (a broken baseline
+is not benchmarked). A run whose exit code is not in --ok-exit (default 0) is recorded as failed and never counted. Linux only: the user cache directory
+is redirected with XDG_CACHE_HOME, which macOS ignores. CPU is user+sys of the command and its children;
+peak memory is the largest resident set among them.
+ci: records finished workflow runs (wall, runner minutes with each job rounded up
+to the minute as GitHub bills it, per-job minutes) as one state of one arm.
+report: medians per step and state, comparing equal states only (cold with cold,
+hot with hot). Exit 3 when the after arm raises runner minutes, CPU or peak memory
+of any step state: a cost gate input, never an automatic pass. Exit 4 when a step
+state has failed runs, fewer than 3 usable runs, or no usable run on one side, or
+the two arms exited differently: the table is then not a result. A step state whose runs spread by more than 25
+percent of the median in either arm is marked noisy (~): it can never fire the cost
+gate and its gain is not a result.
+"""
+import argparse
+import json
+import math
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def die(msg, code=2):
+    print(f"vx-bench: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def append(out, rec):
+    with open(out, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, sort_keys=True) + "\n")
+
+
+def timed(cmd, cwd, env, cpus):
+    argv = ["nice", "-n", "10"] + cmd
+    if cpus and shutil.which("taskset") and os.cpu_count():
+        argv = ["taskset", "-c", f"0-{min(cpus, os.cpu_count()) - 1}"] + argv
+    t0 = time.monotonic()
+    with open(os.devnull, "w") as dn:
+        p = subprocess.Popen(argv, cwd=cwd, env=env, stdout=dn, stderr=dn)
+        _, status, ru = os.wait4(p.pid, 0)
+    wall = time.monotonic() - t0
+    rss = ru.ru_maxrss / (1024 * 1024 if sys.platform == "darwin" else 1024)
+    code = os.waitstatus_to_exitcode(status)
+    return {"wall_s": round(wall, 3), "cpu_s": round(ru.ru_utime + ru.ru_stime, 3), "peak_mb": round(rss, 1), "exit": code}
+
+
+def cmd_run(a):
+    if a.n < 3:
+        die("n must be at least 3")
+    if not a.cmd:
+        die("no command after --")
+    repo = os.path.abspath(a.repo)
+    cores = os.cpu_count() or 1
+    limit = a.max_load if a.max_load is not None else cores / 2
+    load = os.getloadavg()[0]
+    if load > limit:
+        die(f"load average {load:.1f} is above {limit:.1f} (cores {cores}); wait, or pass --max-load to accept a noisy result", 1)
+    base_env = dict(os.environ)
+    mod = subprocess.run(["go", "env", "GOMODCACHE"], capture_output=True, text=True, cwd=repo).stdout.strip()
+    if mod:
+        base_env["GOMODCACHE"] = mod
+    oks = {int(x) for x in a.ok_exit.split(",")}
+    cpus = a.cpus
+    if cpus:
+        base_env["GOMAXPROCS"] = str(cpus)
+    failed_in_row = 0
+    for i in range(a.n):
+        root = tempfile.mkdtemp(prefix="vx-bench-")
+        try:
+            env = dict(base_env, GOCACHE=os.path.join(root, "gocache"), XDG_CACHE_HOME=os.path.join(root, "cache"),
+                       VXFMT_CACHE=os.path.join(root, "vxfmt"))
+            for sub in ("gocache", "cache", "vxfmt"):
+                os.makedirs(os.path.join(root, sub), exist_ok=True)
+            for c in a.clean:
+                shutil.rmtree(os.path.join(repo, c), ignore_errors=True)
+            for state in ("cold", "hot"):
+                r = timed(a.cmd, repo, env, cpus)
+                rec = {"kind": "run", "arm": a.arm, "step": a.step, "state": state, "i": i + 1, "cmd": " ".join(a.cmd), **r,
+                       "ok": r["exit"] in oks,
+                       "runner_min": round(r["wall_s"] / 60, 4)}
+                rec["work"] = a.work
+                rec["load1"] = round(os.getloadavg()[0], 2)
+                append(a.out, rec)
+                print(f"{a.arm} {a.step} {state} #{i + 1}: wall {r['wall_s']}s cpu {r['cpu_s']}s peak {r['peak_mb']}MB exit {r['exit']} load {rec['load1']}")
+                failed_in_row = failed_in_row + 1 if not rec["ok"] else 0
+                if failed_in_row >= 2:
+                    die(f"{a.arm} {a.step}: 2 failed runs in a row (exit {r['exit']}): the command is broken, not slow; fix it or narrow the scope before benchmarking", 1)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+def gh_json(args):
+    out = subprocess.run(["gh"] + args, capture_output=True, text=True)
+    if out.returncode != 0:
+        die("gh failed: " + out.stderr.strip())
+    return json.loads(out.stdout)
+
+
+def parse_ts(s):
+    return time.mktime(time.strptime(s, "%Y-%m-%dT%H:%M:%SZ"))
+
+
+def cmd_ci(a):
+    for rid in a.runs.split(","):
+        d = gh_json(["run", "view", rid, "-R", a.repo, "--json", "conclusion,createdAt,startedAt,updatedAt,jobs"]) if a.repo else gh_json(["run", "view", rid, "--json", "conclusion,createdAt,startedAt,updatedAt,jobs"])
+        if d["conclusion"] != "success":
+            die(f"run {rid} concluded {d['conclusion']}; only successful runs are compared")
+        jobs = {}
+        for j in d["jobs"]:
+            if not j.get("startedAt") or not j.get("completedAt"):
+                continue
+            jobs[j["name"]] = max(jobs.get(j["name"], 0), 0) + (parse_ts(j["completedAt"]) - parse_ts(j["startedAt"]))
+        billed = sum(math.ceil(max(v, 1) / 60) for v in jobs.values())
+        starts = [j["startedAt"] for j in d["jobs"] if j.get("startedAt")]
+        ends = [j["completedAt"] for j in d["jobs"] if j.get("completedAt")]
+        wall = parse_ts(max(ends)) - parse_ts(min(starts))
+        rec = {"kind": "ci", "arm": a.arm, "step": a.step, "state": a.state, "run": rid, "wall_s": round(wall, 1),
+               "cpu_s": None, "peak_mb": None, "runner_min": billed, "jobs": {k: round(v, 1) for k, v in sorted(jobs.items())}}
+        append(a.out, rec)
+        print(f"{a.arm} {a.step} {a.state} run {rid}: wall {rec['wall_s']}s billed {billed} runner-min over {len(jobs)} jobs")
+
+
+def med(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
+
+
+def fmt(x, p=2):
+    return "-" if x is None else f"{x:.{p}f}"
+
+
+def cmd_report(a):
+    recs = []
+    with open(a.out, encoding="utf-8") as fh:
+        recs = [json.loads(line) for line in fh if line.strip()]
+    keys = sorted({(r["step"], r["state"]) for r in recs})
+    rows, worse, problems, noisy_rows = [], [], [], []
+    for step, state in keys:
+        side = {}
+        for arm in (a.before, a.after):
+            every = [r for r in recs if r["arm"] == arm and r["step"] == step and r["state"] == state]
+            rs = [r for r in every if r.get("ok", r.get("exit", 0) == 0)]
+            if len(rs) < len(every):
+                problems.append(f"{step} {state} {arm}: {len(every) - len(rs)} of {len(every)} runs failed and were dropped")
+            if len(rs) < 3 and every:
+                problems.append(f"{step} {state} {arm}: {len(rs)} usable runs, need at least 3")
+            side[arm] = rs
+            side[arm + "#codes"] = sorted({r.get("exit", 0) for r in every})
+        works = {arm: sorted({r.get("work", "") for r in recs if r["arm"] == arm and r["step"] == step and r["state"] == state}) for arm in (a.before, a.after)}
+        if works[a.before] != works[a.after]:
+            problems.append(f"{step} {state}: the arms ran different work ({works[a.before]} against {works[a.after]}); not equal work, report selection as its own step")
+        if side[a.before + "#codes"] != side[a.after + "#codes"]:
+            problems.append(f"{step} {state}: the arms exited differently ({side[a.before + '#codes']} against {side[a.after + '#codes']}); not comparable")
+        if not side[a.before] or not side[a.after]:
+            continue
+        m = {arm: {k: med([r[k] for r in side[arm]]) for k in ("wall_s", "cpu_s", "peak_mb", "runner_min")} for arm in (a.before, a.after)}
+        n = f"{len(side[a.before])}/{len(side[a.after])}"
+        b, f = m[a.before], m[a.after]
+
+        def spread(rs):
+            w = [r["wall_s"] for r in rs]
+            md = statistics.median(w)
+            return (max(w) - min(w)) / md if md else 0
+
+        noisy = max(spread(side[a.before]), spread(side[a.after])) > 0.25
+        if noisy:
+            noisy_rows.append(f"{step} {state}")
+        ratio = f"{b['wall_s'] / f['wall_s']:.2f}x" if b["wall_s"] and f["wall_s"] else "-"
+        cost = ""
+        if a.rate is not None and b["runner_min"] is not None:
+            cost = f"{b['runner_min'] * a.rate:.4f} -> {f['runner_min'] * a.rate:.4f}"
+        rows.append((step + (" ~" if noisy else ""), state, n, f"{fmt(b['wall_s'])} -> {fmt(f['wall_s'])}", ratio, f"{fmt(b['cpu_s'])} -> {fmt(f['cpu_s'])}",
+                     f"{fmt(b['runner_min'], 3)} -> {fmt(f['runner_min'], 3)}", f"{fmt(b['peak_mb'], 1)} -> {fmt(f['peak_mb'], 1)}", cost))
+        for k, label, floor in (("runner_min", "runner minutes", 0.002), ("cpu_s", "cpu", 0.1), ("peak_mb", "peak memory", 2.0)):
+            if not noisy and b[k] is not None and f[k] is not None and f[k] > b[k] * 1.02 and f[k] - b[k] > floor:
+                worse.append(f"{step} {state}: {label} {fmt(b[k])} -> {fmt(f[k])}")
+    head = ("step", "state", "n", "wall s (median)", "wall gain", "cpu s", "runner min", "peak MB", "cost USD" if a.rate is not None else "")
+    table = [head] + rows
+    widths = [max(len(str(r[i])) for r in table) for i in range(len(head))]
+    for r in table:
+        print("  ".join(str(c).ljust(widths[i]) for i, c in enumerate(r)).rstrip())
+    print("equal states only: cold is compared with cold, hot with hot; median of n (before/after).")
+    if noisy_rows:
+        print("NOISY (~): " + ", ".join(noisy_rows) + ": runs spread by more than 25 percent of the median; the cost gate skipped them; rerun on an idle machine", file=sys.stderr)
+    if problems:
+        print("NOT A RESULT: " + "; ".join(problems), file=sys.stderr)
+        sys.exit(4)
+    if worse:
+        print("COST GATE: the after arm raises " + "; ".join(worse), file=sys.stderr)
+        sys.exit(3)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="c", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--arm", required=True)
+    r.add_argument("--step", required=True)
+    r.add_argument("--n", type=int, default=3)
+    r.add_argument("--repo", default=".")
+    r.add_argument("--clean", action="append", default=[])
+    r.add_argument("--ok-exit", default="0")
+    r.add_argument("--work", default="")
+    r.add_argument("--max-load", type=float, default=None)
+    r.add_argument("--cpus", type=int, default=0)
+    r.add_argument("--out", default="vx-bench.jsonl")
+    r.add_argument("cmd", nargs=argparse.REMAINDER)
+    c = sub.add_parser("ci")
+    c.add_argument("--arm", required=True)
+    c.add_argument("--step", required=True)
+    c.add_argument("--state", choices=("cold", "hot"), required=True)
+    c.add_argument("--runs", required=True)
+    c.add_argument("--repo", default="")
+    c.add_argument("--out", default="vx-bench.jsonl")
+    p = sub.add_parser("report")
+    p.add_argument("--out", default="vx-bench.jsonl")
+    p.add_argument("--before", required=True)
+    p.add_argument("--after", required=True)
+    p.add_argument("--rate", type=float, default=None)
+    a = ap.parse_args()
+    if a.c == "run":
+        if a.cmd and a.cmd[0] == "--":
+            a.cmd = a.cmd[1:]
+        cmd_run(a)
+    elif a.c == "ci":
+        cmd_ci(a)
+    else:
+        cmd_report(a)
+
+
+if __name__ == "__main__":
+    main()

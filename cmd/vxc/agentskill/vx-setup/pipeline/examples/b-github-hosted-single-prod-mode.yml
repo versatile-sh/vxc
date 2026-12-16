@@ -1,0 +1,31 @@
+version: 1
+branches:
+  dev: develop
+  prod: main
+runners:
+  hosting: github-hosted
+  cache: actions-cache
+  max_shards: 4
+stack:
+  go: {lint: vxc, tests: vxtest, shard: none}
+  node: {package_manager: pnpm, unit: jest, e2e: none, shard: vtc}
+tools:
+  vxc: 39281734e62eaa373480d49b61dbb5483a2525f7
+  vtc: 131362eb4e9bc6e4dd7319419259bd9bfd9c5c7a
+envs:
+  dev:
+    pr: selective
+    push: full
+  prod:
+    pr: selective
+    push: full
+    modes:
+      allowed: [full]
+      default: full
+modes:
+  full:      {lint: typed, fmt: true, build: true, vet: true, tests: all,      race: true, nocache: true,  e2e: false}
+  selective: {lint: typed, fmt: true, build: true, vet: true, tests: affected, race: true, nocache: false, e2e: false}
+selection:
+  trust: direct
+  base: merge-base
+safety_net: {post_deploy_full: false}

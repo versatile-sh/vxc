@@ -1,0 +1,28 @@
+version: 1
+branches:
+  dev: develop
+  prod: main
+runners:
+  hosting: github-hosted
+  cache: actions-cache
+stack:
+  node: {package_manager: npm, unit: vitest, e2e: playwright, shard: native}
+tools: {}
+envs:
+  dev:
+    pr: selective
+    push: none
+  prod:
+    pr: selective
+    push: selective
+    modes:
+      allowed: [full, selective]
+      default: selective
+      select_by: [label, dispatch]
+      labels: {full: "ci:full"}
+modes:
+  full:      {lint: none, fmt: false, build: true, vet: false, tests: all,      race: false, nocache: true,  e2e: true}
+  selective: {lint: none, fmt: false, build: true, vet: false, tests: affected, race: false, nocache: false, e2e: false}
+selection:
+  trust: direct
+  base: merge-base
