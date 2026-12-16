@@ -10,7 +10,7 @@ require (
 	github.com/versatile-sh/vxc/parser v0.5.1
 )
 
-require golang.org/x/mod v0.43.0 // indirect
+require golang.org/x/mod v0.44.0 // indirect
 
 replace (
 	github.com/versatile-sh/vxc/kit => ../../kit
