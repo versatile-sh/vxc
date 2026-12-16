@@ -70,6 +70,8 @@ proves it, so you can verify it instead of taking our word. The same facts are i
   - [tools/vendored-code.json](../tools/vendored-code.json) lists each copied folder with its upstream module and version.
   - It shows `null` where NOTICE does not state them.
   - The licence gate fails when that list and the folders differ.
+  - It also fails on a Go file with a Go Authors copyright header when no licence file in its folder or a parent
+    covers it.
 - **Updates.** [Dependabot](../.github/dependabot.yml) proposes updates weekly for every Go module and for GitHub
   Actions. Minor and patch updates are grouped, and an update waits seven days after it is published.
 - **Actions pinning.** Every GitHub Action is pinned to a full commit SHA, and the repository refuses a workflow that is

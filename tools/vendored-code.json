@@ -2,10 +2,52 @@
  "note": "Upstream code copied or ported into this repository, one entry per folder that keeps the upstream licence file, with the upstream module and version NOTICE names for it (also: further upstreams of the same folder). null marks what NOTICE does not state; NOTICE stays the human-readable record. tools/licence-gate.ts checks that this list and the folders match.",
  "components": [
   {
+   "path": "fmt/internal/align",
+   "module": "std",
+   "version": "go1.27.3",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "fmt/internal/diff",
+   "module": "std",
+   "version": "go1.27.3",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "fmt/internal/gofmt",
+   "module": "std",
+   "version": "go1.27.3",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "fmt/internal/goimports",
+   "module": "golang.org/x/tools",
+   "version": "v0.53.0",
+   "licence": "BSD-3-Clause"
+  },
+  {
    "path": "fmt/internal/golines",
    "module": "github.com/golangci/golines",
    "version": "v0.16.0",
    "licence": "MIT"
+  },
+  {
+   "path": "fmt/internal/goprinter",
+   "module": "std",
+   "version": "go1.27.3",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "fmt/internal/printer",
+   "module": "std",
+   "version": "go1.27.3",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "fmt/internal/stdlib",
+   "module": "golang.org/x/tools",
+   "version": "v0.53.0",
+   "licence": "BSD-3-Clause"
   },
   {
    "path": "kit/golangcisettings/internal/upstream/go-viper/mapstructure",
@@ -96,6 +138,12 @@
    "module": "github.com/ccojocar/zxcvbn-go",
    "version": "v1.0.4",
    "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/internal/gcshallow",
+   "module": "golang.org/x/tools",
+   "version": "v0.53.0",
+   "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/appends",
@@ -869,6 +917,15 @@
    "licence": "MIT"
   },
   {
+   "path": "lint/typed/native/testdata/upstream",
+   "module": "golang.org/x/tools",
+   "version": "v0.52.0",
+   "licence": "BSD-3-Clause",
+   "also": [
+    "golang.org/x/tools@v0.53.0"
+   ]
+  },
+  {
    "path": "lint/typed/native/testifylint",
    "module": "github.com/Antonboom/testifylint",
    "version": "v1.6.4",
@@ -1029,6 +1086,12 @@
    "module": "github.com/ykadowak/zerologlint",
    "version": "v0.1.5",
    "licence": "MIT"
+  },
+  {
+   "path": "test/app/test2json",
+   "module": "std",
+   "version": "go1.27.3",
+   "licence": "BSD-3-Clause"
   },
   {
    "path": "tools/staticcheck",

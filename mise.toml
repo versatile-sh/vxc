@@ -301,7 +301,7 @@ description = "Release the modules: `mise run release -- prepare X.Y.Z` in the r
 run = "tools/release.sh"
 
 [tasks.licence]
-description = "Licence gate: the modules linked into vxc, vxc-typed, vxlint, vxfmt and vxtest (go list -deps on linux, darwin and windows) are MIT, BSD-2, BSD-3, Apache-2.0, ISC, Unlicense or 0BSD unless tools/licence-exceptions.json reviews them, the NOTICE file of every linked module is reproduced in NOTICE, and every folder holding a LICENSE file is named in NOTICE; its red-first tests run first"
+description = "Licence gate: the modules linked into vxc, vxc-typed, vxlint, vxfmt and vxtest (go list -deps on linux, darwin and windows) are MIT, BSD-2, BSD-3, Apache-2.0, ISC, Unlicense or 0BSD unless tools/licence-exceptions.json reviews them, the NOTICE file of every linked module is reproduced in NOTICE, every folder holding a LICENSE file is named in NOTICE and tools/vendored-code.json, and every Go file with a Go Authors copyright header sits under such a folder; its red-first tests run first"
 run = ["bun test tools/licence-gate.test.ts", "bun tools/licence-gate.ts"]
 
 [tasks.network]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -16,6 +16,8 @@ const NOTICE_FILE = /^notice([-._].*)?$/i;
 const SKIP_DIRS = new Set([".git", "node_modules", ".bin", "target", "build"]);
 const FRAGMENTS = "changes";
 const MANIFEST = "tools/vendored-code.json";
+const GO_AUTHORS = /^\/\/ Copyright (?:\d{4} )?The Go Authors\b/m;
+const GO_AUTHORS_EXEMPT = ["tools/release/sbom"];
 
 const norm = (s: string) => s.replace(/^[\s>#*/]+/gm, "").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -131,6 +133,32 @@ function copiedFolders(root: string): string[] {
   return [...new Set(dirs)].sort();
 }
 
+function head(file: string): string {
+  const buf = Buffer.alloc(1024);
+  const fd = openSync(file, "r");
+  try {
+    return buf.toString("utf8", 0, readSync(fd, buf, 0, buf.length, 0));
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function goAuthorsDirs(root: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!SKIP_DIRS.has(e.name) && !(dir === root && e.name === FRAGMENTS)) walk(path);
+      } else if (e.isFile() && /\.(go|s)$/.test(e.name) && !out.has(relative(root, dir)) && GO_AUTHORS.test(head(path))) {
+        out.set(relative(root, dir), e.name);
+      }
+    }
+  };
+  walk(root);
+  return out;
+}
+
 export function check(root: string, modulesFile?: string, exceptionsFile?: string, verbose = false): number {
   const problems: string[] = [];
   const mods: Mod[] = modulesFile ? JSON.parse(readFileSync(modulesFile, "utf8")) : goModules(root);
@@ -198,6 +226,13 @@ export function check(root: string, modulesFile?: string, exceptionsFile?: strin
     }
     for (const d of folders) if (!listed.has(d)) problems.push(`${d}: holds a LICENSE file but ${MANIFEST} does not list it`);
     for (const d of listed) if (!folders.includes(d)) problems.push(`${MANIFEST}: ${d} holds no licence file; remove the entry or restore the folder`);
+  }
+
+  for (const [d, file] of goAuthorsDirs(root)) {
+    if (GO_AUTHORS_EXEMPT.some((x) => d === x || d.startsWith(x + "/"))) continue;
+    if (!folders.some((f) => d === f || d.startsWith(f + "/"))) {
+      problems.push(`${d}: ${file} carries a Go Authors copyright but no licence file in this folder or a parent covers it; add the upstream LICENSE, then list the folder in ${MANIFEST} and NOTICE`);
+    }
   }
 
   for (const e of exceptions) {
