@@ -123,3 +123,12 @@ func TestAnExplicitVxlintEngineWithAnOldBinaryIsAnError(t *testing.T) {
 }
 
 const VetProtocolForTests = vetProtocol
+
+func TestTheTestBinaryDoesNotAdoptTheVxlintOfItsHost(t *testing.T) {
+	exe := fakeVxlint(t, fmt.Sprint(vetProtocol, " id"))
+	t.Setenv("PATH", filepath.Dir(exe))
+	o, err := parse(t.Context(), suite(t, map[string]string{}), nil, io.Discard)
+	if err != nil || o.vetEngine != "go" || o.vxlintExe != "" {
+		t.Fatalf("a vxlint on PATH changed the default engine of the tests: %q %q %v", o.vetEngine, o.vxlintExe, err)
+	}
+}
