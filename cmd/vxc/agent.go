@@ -24,13 +24,14 @@ import (
 	"vxc.versatile.sh/cmd/vxc/agentskill"
 )
 
-const agentUsage = `usage: vxc agent install [-dir repo | -user] [-agents agents,claude] [-dry-run] [-force]
+const agentUsage = `usage: vxc agent install [-dir repo | -user] [-agents agents,claude] [-instructions=false] [-create f,...] [-dry-run] [-force]
        vxc agent print [-list] [file]
        vxc agent pick [-repo dir] [-all | -tools a,b] [-mode m] [-driver user|agent] [-yes]
        vxc agent pick -menu-json | -summary -tools a,b | -read
 
 install writes the vx-setup skill of this vxc into .agents/skills (Codex, Copilot, Gemini CLI, Cursor) and
-.claude/skills (Claude Code). print writes a file of the skill to stdout. pick records which tools to set up.
+.claude/skills (Claude Code), and a short pointer to it into the instruction files the repository already
+has (AGENTS.md, CLAUDE.md, GEMINI.md, .github/copilot-instructions.md, .cursor/rules/vxc.mdc). print writes a file of the skill to stdout. pick records which tools to set up.
 `
 
 const installManifest = ".vxc-install.json"
@@ -149,6 +150,8 @@ func agentInstall(args []string, stdout, stderr io.Writer) int {
 	agents := flags.String("agents", "agents,claude", "where to write, comma separated: agents (.agents/skills: Codex, Copilot, Gemini CLI, Cursor), claude (.claude/skills: Claude Code)")
 	dryRun := flags.Bool("dry-run", false, "print what would change and write nothing")
 	force := flags.Bool("force", false, "replace files of the skill that were edited after the last install")
+	pointer := flags.Bool("instructions", true, "write a short pointer to the skill into the instruction files that already exist (not with -user)")
+	create := flags.String("create", "", "comma-separated instruction files to create when missing ("+strings.Join(instructionFiles, ", ")+")")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -189,6 +192,21 @@ func agentInstall(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "vxc agent install:", err)
 		return 2
 	}
+	var createList []string
+	for c := range strings.SplitSeq(*create, ",") {
+		if c = strings.TrimSpace(c); c == "" {
+			continue
+		}
+		if !slices.Contains(instructionFiles, c) {
+			fmt.Fprintf(stderr, "vxc agent install: -create takes %s, not %q\n", strings.Join(instructionFiles, ", "), c)
+			return 2
+		}
+		createList = append(createList, c)
+	}
+	if *user && len(createList) > 0 {
+		fmt.Fprintln(stderr, "vxc agent install: -create needs a repository, not -user")
+		return 2
+	}
 	kept := false
 	for _, target := range targets {
 		res, err := installInto(target, files, version(), *force, *dryRun)
@@ -206,6 +224,19 @@ func agentInstall(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, ", %d kept because they were edited (-force replaces them): %s", len(res.kept), strings.Join(res.kept, ", "))
 		}
 		fmt.Fprintln(stdout)
+	}
+	if *pointer && !*user {
+		results, err := writePointers(root, createList, *dryRun)
+		for _, p := range results {
+			fmt.Fprintf(stdout, "instructions %s: %s\n", p.file, p.action)
+		}
+		if len(results) == 0 {
+			fmt.Fprintln(stdout, "instructions: no instruction file here; -create AGENTS.md adds one")
+		}
+		if err != nil {
+			fmt.Fprintln(stderr, "vxc agent install:", err)
+			kept = true
+		}
 	}
 	if note := typedEngineNote(); note != "" {
 		fmt.Fprintln(stderr, note)

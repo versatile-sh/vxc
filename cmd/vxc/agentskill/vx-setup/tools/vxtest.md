@@ -4,7 +4,7 @@ Paths: `<skill-dir>` is the folder that holds `vx-setup/SKILL.md` (when you were
 
 Ownership: the vxtest binary, `.vxtest.yml` (or the `test:` section of `vxc.yml`), the test command and the vxtest result cache. Never touch lint, format, sharding, matrices or test source.
 
-Facts and sources: `references/tools.md`. The published benchmark table marks vxtest "not proven" against `go test`; the dive edit-run result is a pending pull request (vxc#581). Never promise a speedup; the benchmark decides.
+Facts and sources: `references/tools.md`. The published benchmark table marks vxtest "not proven" against `go test`; the dive edit-run result comes from vxc#581, closed unmerged and not re-measured on main. Never promise a speedup; the benchmark decides.
 
 ## Fast path
 
@@ -27,6 +27,7 @@ Facts and sources: `references/tools.md`. The published benchmark table marks vx
    - never `-shard` in a CI matrix (the cost book is per machine, with no completeness check); a matrix is vtc's job.
    - the old command stays reachable by `workflow_dispatch` as the fallback.
 8. **Caps:** pass `-cpus`, `-memory`, `-procs` explicitly; `-memory auto` reads host memory, not the cgroup.
+9. **A package that holds up the run** (one long package while the rest finished, seen in `-explain` or a run's times): `-split=auto` runs its tests in several processes of its one binary. It splits only a package that holds up the run and that passed whole with the same sources, flags, files and variables, in the fewest processes that help; a package with a `TestMain`, one that writes over a path it reads, or one that failed split and passed whole stays whole. Add `-split-report <file>` and read what was split. This cuts inside one machine; across machines it is vtc's job (`tools/vtc.md` step 8).
 
 ## Mode additions
 
@@ -40,6 +41,8 @@ Facts and sources: `references/tools.md`. The published benchmark table marks vx
 - Selection is safe by over-approximation on its documented model; tests that spawn processes, compute paths at init or read outside the repository can be missed.
 - `-granularity test`, `-ignore` and `-vet auto` trade safety for speed: only when asked.
 - CPU can rise while wall stays equal.
+- The first `-build scheduled` run takes compiled packages and vet results from Go's own build cache when `go test` left them there. A cold benchmark empties `GOCACHE` on both arms (`bench/bench.md`), or the first vxtest run looks warmer than it is.
+- On linux/amd64 with `-build scheduled`, vxtest patches the test binary of an edited package instead of linking it again, by default; the linker it needs is built once per Go version in the background. `VXTEST_PATCH_LINK=off` turns it off when a measurement must exclude that background build.
 
 ## Done when
 
