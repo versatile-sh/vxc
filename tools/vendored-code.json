@@ -1,0 +1,1061 @@
+{
+ "note": "Upstream code copied or ported into this repository, one entry per folder that keeps the upstream licence file. module and version are null where NOTICE does not name a single upstream module or version for the folder; NOTICE stays the human-readable record. tools/licence-gate.ts checks that this list and the folders match.",
+ "components": [
+  {
+   "path": "fmt/internal/golines",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "kit/golangcisettings/internal/upstream/go-viper/mapstructure",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "kit/golangcisettings/internal/upstream/mitchellh/mapstructure",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/ckaznocha/intrange",
+   "module": "github.com/ckaznocha/intrange",
+   "version": "v0.3.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/gostaticanalysis/analysisutil",
+   "module": "github.com/gostaticanalysis/analysisutil",
+   "version": "v0.7.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/gostaticanalysis/comment",
+   "module": "github.com/gostaticanalysis/comment",
+   "version": "v1.5.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/gostaticanalysis/nilerr",
+   "module": "github.com/gostaticanalysis/nilerr",
+   "version": "v0.1.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/kkHAIKE/contextcheck",
+   "module": "github.com/kkHAIKE/contextcheck",
+   "version": "v1.1.6",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/host/internal/upstream/moricho/tparallel",
+   "module": "github.com/moricho/tparallel",
+   "version": "v0.3.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/ryanrolds/sqlclosecheck",
+   "module": "github.com/ryanrolds/sqlclosecheck",
+   "version": "v0.6.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/securego/gosec",
+   "module": "github.com/securego/gosec/v2",
+   "version": "v2.29.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/host/internal/upstream/sivchari/containedctx",
+   "module": "github.com/sivchari/containedctx",
+   "version": "v1.0.3",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/sonatard/noctx",
+   "module": "github.com/sonatard/noctx",
+   "version": "v0.5.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/internal/upstream/timakin/bodyclose",
+   "module": "github.com/timakin/bodyclose",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/host/revive/internal/revive",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/internal/upstream/ccojocar/zxcvbn-go",
+   "module": "github.com/ccojocar/zxcvbn-go",
+   "version": "v1.0.4",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/appends",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/arangolint",
+   "module": "go.augendre.info/arangolint",
+   "version": "v0.4.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/asasalint",
+   "module": "github.com/alingse/asasalint",
+   "version": "v0.0.11",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/asciicheck",
+   "module": "github.com/golangci/asciicheck",
+   "version": "v0.5.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/asmdecl",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/assign",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/atomic",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/atomicalign",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/bidichk",
+   "module": "github.com/breml/bidichk",
+   "version": "v0.3.4",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/bodyclose",
+   "module": "github.com/timakin/bodyclose",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/bools",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/buildtag",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/canonicalheader",
+   "module": "github.com/golangci/canonicalheader",
+   "version": "v0.0.0-20260928145534-e18e5c5a078f",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/cgocall",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/composite",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/containedctx",
+   "module": "github.com/sivchari/containedctx",
+   "version": "v1.0.3",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/contextcheck",
+   "module": "github.com/kkHAIKE/contextcheck",
+   "version": "v1.1.6",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/copylocks",
+   "module": "golang.org/x/tools",
+   "version": "v0.53.0",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/copyloopvar",
+   "module": "github.com/karamaru-alpha/copyloopvar",
+   "version": "v1.2.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/cyclop",
+   "module": "github.com/bkielbasa/cyclop",
+   "version": "v1.2.3",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/decorder",
+   "module": "gitlab.com/bosi/decorder",
+   "version": "v0.4.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/deepequalerrors",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/defers",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/directive",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/dupl",
+   "module": "github.com/golangci/dupl",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/dupword",
+   "module": "github.com/Abirdcfly/dupword",
+   "version": "v0.1.8",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/durationcheck",
+   "module": "github.com/charithe/durationcheck",
+   "version": "v0.0.11",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/embeddedstructfieldcheck",
+   "module": "github.com/manuelarte/embeddedstructfieldcheck",
+   "version": "v0.4.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/err113",
+   "module": "github.com/Djarvur/go-err113",
+   "version": "v0.1.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/errcheck",
+   "module": "github.com/kisielk/errcheck",
+   "version": "v1.30.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/errchkjson",
+   "module": "github.com/breml/errchkjson",
+   "version": "v0.4.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/errname",
+   "module": "github.com/Antonboom/errname",
+   "version": "v1.1.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/errorlint",
+   "module": "codeberg.org/polyfloyd/go-errorlint",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/errorsas",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/exhaustive",
+   "module": "github.com/nishanths/exhaustive",
+   "version": "v0.15.0",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/exhaustruct",
+   "module": "dev.gaijin.team/go/exhaustruct/v4",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/exhaustructv5",
+   "module": "dev.gaijin.team/go/exhaustruct/v5",
+   "version": "v5.2.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/exptostd",
+   "module": "github.com/ldez/exptostd",
+   "version": "v0.4.5",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/facts/nilness",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause AND MIT"
+  },
+  {
+   "path": "lint/typed/native/facts/purity",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/fatcontext",
+   "module": "go.augendre.info/fatcontext",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/fieldalignment",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/findcall",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/forbidigo",
+   "module": "github.com/ashanbrown/forbidigo",
+   "version": "v2.3.1",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/forcetypeassert",
+   "module": "github.com/gostaticanalysis/forcetypeassert",
+   "version": "v0.2.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/framepointer",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/funcorder",
+   "module": "github.com/manuelarte/funcorder",
+   "version": "v0.6.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/funlen",
+   "module": "github.com/ultraware/funlen",
+   "version": "v0.2.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/ginkgolinter",
+   "module": "github.com/nunnatsa/ginkgolinter",
+   "version": "v0.24.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gocheckcompilerdirectives",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gochecknoglobals",
+   "module": "4d63.com/gochecknoglobals",
+   "version": "v0.2.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gochecksumtype",
+   "module": "github.com/alecthomas/go-check-sumtype",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gocognit",
+   "module": "github.com/uudashr/gocognit",
+   "version": "v1.3.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/goconst",
+   "module": "github.com/jgautheron/goconst",
+   "version": "v1.11.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gocritic",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gocyclo",
+   "module": "github.com/fzipp/gocyclo",
+   "version": "v0.6.0",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/godoclint",
+   "module": "github.com/godoc-lint/godoc-lint",
+   "version": "v0.11.4",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/godot",
+   "module": "github.com/tetafro/godot",
+   "version": "v1.5.6",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/godox",
+   "module": "github.com/matoous/godox",
+   "version": "v1.1.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gomoddirectives",
+   "module": "github.com/ldez/gomoddirectives",
+   "version": "v0.10.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/gomodguard",
+   "module": "github.com/ryancurrah/gomodguard",
+   "version": "v1.4.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gomodguardv2",
+   "module": "github.com/ryancurrah/gomodguard/v2",
+   "version": "v2.1.3",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/goprintffuncname",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/gosec",
+   "module": "github.com/securego/gosec/v2",
+   "version": "v2.29.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/hostport",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/httpmux",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/httpresponse",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/iface",
+   "module": "github.com/uudashr/iface",
+   "version": "v1.5.3",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/ifaceassert",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/importas",
+   "module": "github.com/julz/importas",
+   "version": "v0.2.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/inamedparam",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/ineffassign",
+   "module": "github.com/gordonklaus/ineffassign",
+   "version": "v0.2.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/inline",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/interfacebloat",
+   "module": "github.com/sashamelentyev/interfacebloat",
+   "version": "v1.1.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/internal/analysisutil",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/internal/structtag",
+   "module": "github.com/alfatraining/structtag",
+   "version": "v1.0.0",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/internal/xtools",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/intrange",
+   "module": "github.com/ckaznocha/intrange",
+   "version": "v0.3.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/iotamixing",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/ir",
+   "module": "honnef.co/go/tools",
+   "version": "v0.8.2",
+   "licence": "BSD-3-Clause AND MIT"
+  },
+  {
+   "path": "lint/typed/native/ireturn",
+   "module": "github.com/butuzov/ireturn",
+   "version": "v0.4.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/loggercheck",
+   "module": "github.com/timonwong/loggercheck",
+   "version": "v0.13.0",
+   "licence": "BSD-3-Clause AND MIT"
+  },
+  {
+   "path": "lint/typed/native/loopclosure",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/lostcancel",
+   "module": "golang.org/x/tools",
+   "version": "v0.53.0",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/maintidx",
+   "module": "github.com/yagipy/maintidx",
+   "version": "v1.0.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/makezero",
+   "module": "github.com/ashanbrown/makezero/v2",
+   "version": "v2.2.1",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/mirror",
+   "module": "github.com/butuzov/mirror",
+   "version": "v1.3.3",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/misspell",
+   "module": "github.com/golangci/misspell",
+   "version": "v0.8.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/mnd",
+   "module": "github.com/tommy-muehle/go-mnd/v2",
+   "version": "v2.5.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/modernize",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/modernize/internal/xtools",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/nakedret",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/nestif",
+   "module": "github.com/nakabonne/nestif",
+   "version": "v0.3.1",
+   "licence": "BSD-2-Clause"
+  },
+  {
+   "path": "lint/typed/native/nilerr",
+   "module": "github.com/gostaticanalysis/nilerr",
+   "version": "v0.1.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/nilfunc",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/nilness",
+   "module": "golang.org/x/tools",
+   "version": "v0.52.0",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/nilnesserr",
+   "module": "github.com/alingse/nilnesserr",
+   "version": "v0.2.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/nilnil",
+   "module": "github.com/Antonboom/nilnil",
+   "version": "v1.1.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/nlreturn",
+   "module": "github.com/ssgreg/nlreturn",
+   "version": "v2.2.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/noctx",
+   "module": "github.com/sonatard/noctx",
+   "version": "v0.5.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/noinlineerr",
+   "module": "github.com/AlwxSin/noinlineerr",
+   "version": "v1.0.6",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/nosprintfhostport",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/paralleltest",
+   "module": "github.com/kunwardeep/paralleltest",
+   "version": "v1.0.16",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/perfsprint",
+   "module": "github.com/catenacyber/perfsprint",
+   "version": "v0.10.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/prealloc",
+   "module": "github.com/alexkohler/prealloc",
+   "version": "v1.1.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/predeclared",
+   "module": "github.com/nishanths/predeclared",
+   "version": "v0.3.0",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/printf",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/promlinter",
+   "module": "github.com/yeya24/promlinter",
+   "version": "v0.3.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/protogetter",
+   "module": "github.com/ghostiam/protogetter",
+   "version": "v1.0.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/reassign",
+   "module": "github.com/curioswitch/go-reassign",
+   "version": "v0.3.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/recvcheck",
+   "module": "github.com/raeperd/recvcheck",
+   "version": "v0.3.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/reflectvaluecompare",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/revive",
+   "module": null,
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/rowserrcheck",
+   "module": "github.com/golangci/rowserrcheck",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/shadow",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/shift",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/sigchanyzer",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/slog",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/sortslice",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/spancheck",
+   "module": "github.com/jjti/go-spancheck",
+   "version": "v0.6.5",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/sqlclosecheck",
+   "module": "github.com/ryanrolds/sqlclosecheck",
+   "version": "v0.6.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/stdmethods",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/stdversion",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/stringintconv",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/structtag",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/tagalign",
+   "module": "github.com/4meepo/tagalign",
+   "version": "v1.4.4",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/tagliatelle",
+   "module": "github.com/ldez/tagliatelle",
+   "version": "v0.8.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/testableexamples",
+   "module": "github.com/maratori/testableexamples",
+   "version": "v1.0.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/testifylint",
+   "module": "github.com/Antonboom/testifylint",
+   "version": "v1.6.4",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/testifylint/checkers/printf",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/testinggoroutine",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/testpackage",
+   "module": "github.com/maratori/testpackage",
+   "version": "v1.1.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/tests",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/thelper",
+   "module": "github.com/kulti/thelper",
+   "version": "v0.7.1",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/timeformat",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/tparallel",
+   "module": "github.com/moricho/tparallel",
+   "version": "v0.3.2",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/unconvert",
+   "module": "github.com/golangci/unconvert",
+   "version": "v0.0.0-20250410112200-a129a6e6413e",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/unmarshal",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/unparam",
+   "module": "mvdan.cc/unparam",
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/unqueryvet",
+   "module": "github.com/MirrexOne/unqueryvet",
+   "version": "v1.5.4",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/unreachable",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/unsafeptr",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/unused",
+   "module": "honnef.co/go",
+   "version": null,
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/unusedresult",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/unusedwrite",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/usestdlibvars",
+   "module": "github.com/sashamelentyev/usestdlibvars",
+   "version": "v1.29.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/usetesting",
+   "module": "github.com/ldez/usetesting",
+   "version": "v0.5.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "path": "lint/typed/native/varnamelen",
+   "module": "github.com/blizzy78/varnamelen",
+   "version": "v0.8.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/waitgroup",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "lint/typed/native/wastedassign",
+   "module": "github.com/sanposhiho/wastedassign/v2",
+   "version": "v2.1.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/whitespace",
+   "module": "github.com/ultraware/whitespace",
+   "version": "v0.2.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/wrapcheck",
+   "module": "github.com/tomarrell/wrapcheck/v2",
+   "version": "v2.13.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/wsl",
+   "module": "github.com/bombsimon/wsl/v4",
+   "version": "v4.7.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/wslv5",
+   "module": "github.com/bombsimon/wsl/v5",
+   "version": "v5.9.0",
+   "licence": "MIT"
+  },
+  {
+   "path": "lint/typed/native/zerologlint",
+   "module": "github.com/ykadowak/zerologlint",
+   "version": "v0.1.5",
+   "licence": "MIT"
+  },
+  {
+   "path": "tools/staticcheck",
+   "module": "honnef.co/go/tools",
+   "version": "v0.8.2",
+   "licence": "BSD-3-Clause AND MIT"
+  },
+  {
+   "path": "tools/staticcheck/go/gcsizes",
+   "module": "honnef.co/go/tools",
+   "version": "v0.8.2",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "tools/staticcheck/go/ir",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "tools/vendor/mvdan.cc/gofumpt",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "tools/vxparser",
+   "module": null,
+   "version": null,
+   "licence": "BSD-3-Clause"
+  }
+ ]
+}

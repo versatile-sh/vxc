@@ -2,6 +2,8 @@ module github.com/versatile-sh/vxc/test
 
 go 1.27.3
 
+toolchain go1.27.5
+
 require (
 	github.com/versatile-sh/vxc/kit v0.5.1
 	go.yaml.in/yaml/v3 v3.0.6

@@ -2,6 +2,8 @@ module github.com/versatile-sh/vxc/bench
 
 go 1.27.3
 
+toolchain go1.27.5
+
 require (
 	github.com/kisielk/errcheck v1.30.0
 	github.com/versatile-sh/bench-engine v0.0.0-20261122065002-914bc71d0596

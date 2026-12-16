@@ -1063,7 +1063,8 @@ tools/staticcheck/go/gcsizes/ is go/gcsizes of honnef.co/go/tools v0.8.2, the gc
 Copyright (c) 2009 The Go Authors; tools/staticcheck/go/gcsizes/LICENSE).
 
 NOTICE files of the Apache License 2.0 dependencies that vxlint, vxfmt, vxc and vxc-typed link, reproduced as section 4(d) of
-the licence requires. The licence texts of every linked module are in the module cache and in the repositories named; the
+the licence requires. The licence texts of every linked module and of every copied folder that a binary links are in
+THIRD_PARTY_LICENSES, in each release archive (tools/release/sbom builds it from the binaries); the
 tools/licence-gate.ts check lists them and fails on a copyleft or unknown licence.
 
 github.com/prometheus/client_golang v1.14.0 NOTICE:

@@ -20,7 +20,7 @@ let root = "";
 let seq = 0;
 type Fake = { name: string; files: Record<string, string>; version?: string; linked?: string[] };
 
-function setup(opts: { modules: Fake[]; notice?: string; copied?: Record<string, string>; exceptions?: unknown[] }) {
+function setup(opts: { modules: Fake[]; notice?: string; copied?: Record<string, string>; exceptions?: unknown[]; manifest?: string[] }) {
   root = join(scratch, `case-${seq++}`);
   mkdirSync(root, { recursive: true });
   writeFileSync(join(root, "NOTICE"), opts.notice ?? "vxc\n");
@@ -39,6 +39,10 @@ function setup(opts: { modules: Fake[]; notice?: string; copied?: Record<string,
   });
   writeFileSync(join(root, "modules.json"), JSON.stringify(mods));
   if (opts.exceptions) writeFileSync(join(root, "exceptions.json"), JSON.stringify(opts.exceptions));
+  if (opts.manifest) {
+    mkdirSync(join(root, "tools"), { recursive: true });
+    writeFileSync(join(root, "tools", "vendored-code.json"), JSON.stringify({ components: opts.manifest.map((path) => ({ path })) }));
+  }
 }
 
 function run() {
@@ -189,4 +193,25 @@ test("identify tells the allowed licences apart", () => {
   expect(identify(GPL)).toEqual(["GPL-family"]);
   expect(identify("Mozilla Public License Version 2.0")).toEqual(["MPL"]);
   expect(identify("all rights reserved")).toEqual(["UNKNOWN"]);
+});
+
+test("a copied folder the vendored-code manifest lists passes", () => {
+  setup({ modules: [], notice: "vxc\nlint/copied/ is example.com/up, MIT.\n", copied: { "lint/copied": MIT }, manifest: ["lint/copied"] });
+  const r = run();
+  expect(r.err).toBe("");
+  expect(r.code).toBe(0);
+});
+
+test("a copied folder missing from the vendored-code manifest fails", () => {
+  setup({ modules: [], notice: "vxc\nlint/copied/ is example.com/up, MIT.\n", copied: { "lint/copied": MIT }, manifest: [] });
+  const r = run();
+  expect(r.code).toBe(1);
+  expect(r.err).toContain("lint/copied: holds a LICENSE file but tools/vendored-code.json does not list it");
+});
+
+test("a vendored-code manifest entry without a licence folder fails", () => {
+  setup({ modules: [], notice: "vxc\n", manifest: ["lint/gone"] });
+  const r = run();
+  expect(r.code).toBe(1);
+  expect(r.err).toContain("tools/vendored-code.json: lint/gone holds no licence file");
 });

@@ -1,7 +1,28 @@
 version: 2
 updates:
   - package-ecosystem: gomod
-    directories: ["/kit", "/lint", "/bench", "/test"]
+    directories:
+      - "/audit"
+      - "/bench"
+      - "/cmd/vxc"
+      - "/fmt"
+      - "/kit"
+      - "/lint"
+      - "/parser"
+      - "/test"
+      - "/tools/port-linter"
+      - "/tools/staticcheck"
+      - "/tools/vendor/mvdan.cc/gofumpt"
+      - "/tools/vxparser"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/setup", "/test/action"]
     schedule:
       interval: weekly
     cooldown:

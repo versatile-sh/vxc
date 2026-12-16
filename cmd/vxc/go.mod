@@ -2,6 +2,8 @@ module vxc.versatile.sh/cmd/vxc
 
 go 1.27.3
 
+toolchain go1.27.5
+
 require (
 	github.com/versatile-sh/vxc/fmt v0.5.1
 	github.com/versatile-sh/vxc/kit v0.5.1
