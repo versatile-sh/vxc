@@ -27,6 +27,7 @@ type goFlags struct {
 	env           []string
 	cacheable     bool
 	keepEvents    bool
+	brief         bool
 	runs          map[string]string
 	invalid       error
 	envFlags      string

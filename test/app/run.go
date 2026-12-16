@@ -75,6 +75,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	rf.cmdPkgs = importPaths(ld.universe)
 	rf.runs = o.runs
 	rf.keepEvents = o.rep != nil
+	rf.brief = o.briefReplay
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
@@ -569,6 +570,9 @@ func hit(store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, ou
 	}
 	if full {
 		out.output = cachedEvents(r.Output, p.ImportPath)
+		if rf.brief && !rf.verbose && !rf.extra.bench {
+			out.output = briefEvents(out.output)
+		}
 	}
 	return true
 }
@@ -582,6 +586,32 @@ func noRun(output []byte) string {
 		return noTestsNote
 	}
 	return ""
+}
+
+func briefEvents(events []byte) []byte {
+	said, test := []byte(`"Action":"output"`), []byte(`"Test":"`)
+	nameOf := func(line []byte) string {
+		_, rest, ok := bytes.Cut(line, test)
+		if !ok {
+			return ""
+		}
+		name, _, _ := bytes.Cut(rest, []byte(`"`))
+		return string(name)
+	}
+	skipped := map[string]bool{}
+	for line := range bytes.Lines(events) {
+		if bytes.Contains(line, []byte(`"Action":"skip"`)) {
+			skipped[nameOf(line)] = true
+		}
+	}
+	out := make([]byte, 0, len(events)/4)
+	for line := range bytes.Lines(events) {
+		if name := nameOf(line); name != "" && !skipped[name] && bytes.Contains(line, said) {
+			continue
+		}
+		out = append(out, line...)
+	}
+	return out
 }
 
 func cachedEvents(output []byte, pkg string) []byte {

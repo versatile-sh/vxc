@@ -318,6 +318,10 @@
             "package"
           ]
         },
+        "brief-replay": {
+          "description": "With json, print for a package answered from the cache the verdicts of its tests and the output of skipped ones, not what the others printed. Default: false. Configurable; true or false.",
+          "type": "boolean"
+        },
         "build": {
           "description": "How test binaries are built: go test -c, native (vxtest compiles and links them itself; packages it cannot build yet use go test -c), or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native). Default: go. Configurable; one of go, native, scheduled.",
           "enum": [
