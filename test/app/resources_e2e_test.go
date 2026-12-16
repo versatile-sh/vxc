@@ -29,6 +29,30 @@ func TestThreadsReachTheTestBinaries(t *testing.T) {
 	}
 }
 
+var nested = map[string]string{
+	"go.mod":      "module example.com/n\n\ngo 1.22\n",
+	"n/n.go":      "package n\n",
+	"n/n_test.go": "package n\n\nimport (\n\t\"os\"\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestChildSeesTheCallersGOMAXPROCS(t *testing.T) {\n\tout, err := exec.Command(\"sh\", \"-c\", `printf %s \"$GOMAXPROCS\"`).Output()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif got, want := string(out), os.Getenv(\"WANT_GOMAXPROCS\"); got != want {\n\t\tt.Fatalf(\"child GOMAXPROCS %q, want %q\", got, want)\n\t}\n}\n",
+}
+
+func TestCPUsDoNotCapTheGOMAXPROCSOfTheCommandsATestStarts(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, nested)
+	t.Setenv("GOMAXPROCS", "")
+	t.Setenv("WANT_GOMAXPROCS", "")
+	for _, cache := range [][]string{nil, {"-no-cache"}} {
+		args := append(append([]string{"-all"}, cache...), "-cpus", "4", "-procs", "4", "--", "-count=1")
+		if code, out, errOut := run(t, dir, args...); code != 0 {
+			t.Fatalf("%v: code %d out %q err %q", cache, code, out, errOut)
+		}
+	}
+	t.Setenv("WANT_GOMAXPROCS", "2")
+	if code, out, errOut := run(t, dir, "-all", "-cpus", "4", "-procs", "4", "-threads", "2", "--", "-count=1"); code != 0 {
+		t.Fatalf("-threads 2: code %d out %q err %q", code, out, errOut)
+	}
+}
+
 func TestShardsSplitThePackages(t *testing.T) {
 	env(t)
 	dir := t.TempDir()
