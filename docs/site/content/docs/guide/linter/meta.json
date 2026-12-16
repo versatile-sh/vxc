@@ -5,6 +5,7 @@
     "---Get started---",
     "quickstart",
     "---How-to guides---",
+    "vs-golangci-lint",
     "migrate-from-golangci-lint",
     "ci",
     "editors",

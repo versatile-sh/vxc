@@ -10,8 +10,14 @@ import { langOf, prefix } from '@/lib/i18n';
 import { button } from '@/lib/skin';
 import { ui } from '@/lib/ui';
 
-export function meta() {
-  return [{ title: 'Page not found · vxc' }, { name: 'robots', content: 'noindex' }];
+/** Search metadata shared by the SPA fallback and every rendered 404. */
+export function NotFoundMeta() {
+  return (
+    <>
+      <title>Page not found · vxc</title>
+      <meta name="robots" content="noindex" />
+    </>
+  );
 }
 
 export default function NotFound() {
@@ -19,6 +25,7 @@ export default function NotFound() {
   const t = ui[lang].notFound;
   return (
     <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader, container: PageShell }}>
+      <NotFoundMeta />
       <main id="main" className="not-found">
         <Platypus stage={1} className="not-found-platypus" />
         <h1>{t.title}</h1>

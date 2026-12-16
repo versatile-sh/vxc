@@ -40,6 +40,15 @@ test("a page is cut at its headings, never inside code, and its code and compone
   expect(() => restore("⟦1⟧ ⟦2⟧ ⟦3⟧", kept)).toThrow("⟦3⟧");
 });
 
+test("a search title is translated separately from the page heading and invalidates only the metadata", () => {
+  const source = readSource(pt.replace("full: true", "seoTitle: Arquitetura do vxc\nfull: true"));
+  expect(source.meta.text).toContain("seoTitle: Arquitetura do vxc");
+  expect(source.rest).toEqual(["full: true"]);
+  const original = readSource(pt);
+  const done = new Map([original.meta, ...original.sections].map((s) => [s.hash, s.text]));
+  expect(pending(source, done)).toEqual([source.meta]);
+});
+
 test("only what changed is pending: editing one section asks for that section alone", () => {
   const page = readSource(pt);
   expect(pending(page, new Map()).length).toBe(4);

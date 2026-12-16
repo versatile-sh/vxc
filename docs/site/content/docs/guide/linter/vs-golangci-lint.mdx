@@ -1,0 +1,31 @@
+---
+title: "vxlint vs golangci-lint"
+description: "Try vxlint as a golangci-lint alternative. Keep your .golangci.yml, compare findings and run times, then switch the lint job in CI."
+status: available
+---
+
+Run vxlint at the root of a Go module that already uses golangci-lint. Leave `.golangci.yml` and the `//nolint` comments in place.
+
+```sh
+vxlint -explain-config .
+golangci-lint run ./...
+vxlint run ./...
+```
+
+`-explain-config` shows which file vxlint read. Check it first if the repository also has a `.vxlint.yml` or a `lint:` section in `vxc.yml`.
+
+## Do the findings match?
+
+In the [parity run](/docs/guide/parity), vxlint read each repository's config or used the default linters. Findings and exit codes matched golangci-lint on 91 of 100 repositories. On 8, only the diagnostics for a package that failed to load differed. On the last one, both tools failed the same way.
+
+Compare the findings on your own commit before you switch. The [migration guide](/docs/guide/linter/migrate-from-golangci-lint) shows how to sort and diff them and lists the known differences.
+
+## Switch the CI job
+
+Replace `golangci-lint run ./...` with `vxlint -full-parse .` in a parallel [CI job](/docs/guide/linter/ci). Use `vxlint -fix` for [automatic fixes](/docs/guide/linter/automatic-fixes). Keep golangci-lint installed while your `.golangci.yml` needs it: with `-delegate` (on by default) vxlint still runs it for a linter name vxlint does not know, a formatter setting vxfmt does not read, a few `wsl_v5` and `exhaustruct_v5` settings, and a custom plugin. To move the settings into `.vxlint.yml`, preview the [migration report](/docs/guide/linter/migrate) with `vxlint migrate .`.
+
+## How much time does linting take?
+
+Read the wall time with empty caches for a fresh CI runner. For local work, look at the next run after a one-file edit. The table divides golangci-lint's time by vxlint's for the same job. Only repositories with matching findings and timings for both tools get a ratio. A single run has no noise band.
+
+<AcceptanceRun />

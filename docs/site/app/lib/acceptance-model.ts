@@ -30,7 +30,7 @@ export type Acceptance = {
   toolchains: { judged: string[]; unjudged: string[] };
   total: number;
   comparable: number;
-  bands: Record<Phase, Record<Metric, number>>;
+  bands: Record<Phase, Record<Metric, number | null>>;
   spread: Record<Phase, Record<Metric, Spread>>;
   rows: Row[];
   notTimed: NotTimed[];

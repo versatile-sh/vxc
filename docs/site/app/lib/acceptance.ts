@@ -13,7 +13,7 @@ type RepoData = { repo: string; commit: string; goFiles: number; config: string;
 type Summary = {
   meta: { runUrl: string; vxcCommit: string; goVersion: string; golangciVersion: string; runsRequested: number; generatedAt: string };
   hardware: { totalJobs: number; globalModalVcpus: number; cpuBreakdown: { cpuModel: string; jobs: number }[] };
-  aa: { noiseBand: Record<Phase, Record<Metric, number>> };
+  aa: { noiseBand: Acceptance['bands'] };
   overall: { totalRepos: number; comparableRepos: number };
   repos: RepoData[];
   notComparableRepos: { repo: string; kind: string; reason: string }[];

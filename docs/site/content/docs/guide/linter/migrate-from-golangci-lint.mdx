@@ -64,7 +64,7 @@ Replace the `golangci-lint run` hook with `vxlint -full-parse` and `pass_filenam
 
 ## Step 6. Remove golangci-lint
 
-Delete the old job, hook and `.golangci.yml`, unless you still run `golangci-lint run --fix`, which vxlint does not have yet, or a custom plugin: keep golangci-lint and its config for those.
+Replace `golangci-lint run --fix` with `vxlint -fix` ([Automatic fixes](/docs/guide/linter/automatic-fixes)). Delete the old job and hook. If you use a custom plugin, keep golangci-lint and its `.golangci.yml`. Otherwise, remove them once you have migrated the config.
 
 ## Rollback
 

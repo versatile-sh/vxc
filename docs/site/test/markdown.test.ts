@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { markdown } from "../src/pages";
 import { escapeMdx, rewriteLinks, sections, siteLink } from "../src/markdown";
 
 test("a repository link becomes its site page, an unknown file its GitHub address", () => {
@@ -23,4 +24,10 @@ test("historical release notes name no internal linter", async () => {
   const { neutralNames } = await import("../src/markdown");
   expect(neutralNames("ported from go-lint v0.3.1, same as `vlint -doccomment` and vlint")).toBe("ported from the earlier Versatile rule set, same as the previous linter's doc-comment check and the previous linter");
   expect(neutralNames("joins it afterwards (oxlint does the same with tsgolint), so wall time")).toBe("joins it afterwards, so wall time");
+});
+
+test("Markdown omits custom heading IDs and preserves prose and code examples", () => {
+  const body = "## Use `go` [#use-go]\nText [#text]\n```md\n## Example [#example]\n```";
+  const text = markdown({ lang: "en", slug: "test", url: "/test", title: "Test", description: "Example", body });
+  expect(text).toContain(body.replace(" [#use-go]", ""));
 });

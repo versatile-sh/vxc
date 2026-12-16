@@ -1,6 +1,7 @@
 import { Glob } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { outsideFences } from "./markdown";
 import { isHiddenFile } from "./visibility";
 
 export type Page = { lang: "en" | "pt-br"; slug: string; url: string; title: string; description: string; body: string };
@@ -30,5 +31,6 @@ export function readPages(root: string): Page[] {
 
 /** The page as one Markdown document: title, description, body. */
 export function markdown(page: Page): string {
-  return `# ${page.title}\n\n> ${page.description}\n\n${page.body}\n`;
+  const body = outsideFences(page.body, (line) => line.replace(/^(#{1,6} .+?)[ \t]+\[#[\w-]+\][ \t]*$/, "$1"));
+  return `# ${page.title}\n\n> ${page.description}\n\n${body}\n`;
 }

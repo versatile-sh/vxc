@@ -1,10 +1,11 @@
 ---
 title: "CI e outras configurações"
-description: "Rode o vxlint no GitHub Actions com a action do vxc, no GitLab CI e em hooks do git, com anotações ou SARIF."
+seoTitle: "Lint de Go na CI: GitHub Actions e GitLab CI"
+description: "Faça lint de Go no GitHub Actions e no GitLab CI com o vxlint. Confira só as linhas adicionadas no pull request, anote os achados ou envie o arquivo SARIF."
 status: available
 ---
 
-{/* i18n-meta:a1169a6fc5f6 */}
+{/* i18n-meta:1f70677f1b47 */}
 
 {/* i18n-section:2fe9c5c0784e */}
 
@@ -30,9 +31,9 @@ go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0
 
 Ou use um arquivo de versão: [Primeiros passos](/docs/guide/getting-started#from-a-release-archive). O `vxc lint` aceita as flags do vxlint.
 
-{/* i18n-section:53ec47926f6f */}
+{/* i18n-section:a47fdeef7c08 */}
 
-## GitHub Actions
+## Faça lint de Go no GitHub Actions [#github-actions]
 
 `.github/workflows/vxc.yml`:
 
@@ -85,9 +86,9 @@ Só runners Linux e macOS. Exemplos de anotações: [Formatos de saída](/docs/g
 
 Precisa de `security-events: write`. [Formatos de saída](/docs/guide/linter/output-formats#sarif).
 
-{/* i18n-section:a4784ac05d95 */}
+{/* i18n-section:71589483b1cd */}
 
-## GitLab CI
+## Faça lint de Go no GitLab CI [#gitlab-ci]
 
 ```yaml
 vxlint:

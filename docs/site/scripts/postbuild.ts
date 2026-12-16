@@ -23,10 +23,15 @@ for (const file of prerendered) {
   const html = readFileSync(join(out, file), "utf8");
   const head = html.slice(0, html.indexOf("</head>"));
   if (!/<title>\s*[^<\s][^<]*<\/title>/i.test(head)) throw new Error(`${file}: missing or empty title`);
-  if (/noindex/i.test(html)) throw new Error(`${file}: unexpected noindex`);
+  if (/<meta\b(?=[^>]*\sname=["']robots["'])[^>]*\scontent=["'][^"']*\bnoindex\b/i.test(head)) throw new Error(`${file}: unexpected noindex`);
   if (/\sdata-vxc-data=/.test(html) !== expected.delete(file)) throw new Error(`${file}: data-vxc-data disagrees with dataPages`);
 }
 if (expected.size) throw new Error(`Missing prerendered data pages: ${[...expected].join(", ")}`);
+
+const fallback = readFileSync(join(out, "__spa-fallback.html"), "utf8");
+for (const tag of ["<title>Page not found · vxc</title>", '<meta name="robots" content="noindex"/>']) {
+  if (!fallback.includes(tag)) throw new Error(`__spa-fallback.html is missing ${tag}`);
+}
 
 for (const page of pages) {
   const file = join(out, `${page.url}.md`);

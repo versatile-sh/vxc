@@ -82,13 +82,13 @@ const en: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports, swaggo, gci and golines in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports, swaggo, gci and golines in one pass', status: 'available', href: '/docs/guide/formatter' },
     { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
-    title: 'vxc: high-performance Go tools',
+    title: 'vxc: fast Go linter & formatter · golangci-lint alternative',
     description:
-      'A suite of Go tools on one parser and one package loader: vxlint lints and vxfmt formats byte for byte like gofmt, gofumpt and goimports. Every number on the page is a recorded run.',
+      'Lint Go with vxlint using your golangci-lint config. Compare vxfmt with gofmt and goimports on five repositories.',
   },
   hero: {
     lines: ['High-performance Go tools.', 'Lint and format. Same output.'],
@@ -180,7 +180,7 @@ const en: Strings = {
       },
       {
         q: 'Does vxfmt match gofmt and gofumpt byte for byte?',
-        a: 'Yes, at pinned versions. Its conformance run puts 150 scenarios through vxfmt and through gofmt, gofmt -s, gofumpt and goimports: 150 of 150 equal for each, no divergence. On cobra, etcd, prometheus, hugo and kubernetes no file differs.',
+        a: 'In the recorded conformance run, vxfmt matched gofmt, gofmt -s, gofumpt and goimports byte for byte in all 150 scenarios. Import resolution can differ on other inputs.',
       },
       {
         tool: 'vxtest',
@@ -361,13 +361,13 @@ const ptBr: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports, swaggo, gci e golines em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports, swaggo, gci e golines em uma passada', status: 'available', href: '/docs/guide/formatter' },
     { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
-    title: 'vxc: ferramentas Go de alto desempenho',
+    title: 'vxc: linter e formatador Go, alternativa ao golangci-lint',
     description:
-      'Uma suíte de ferramentas Go sobre um parser e um carregador de pacotes: o vxlint faz lint e o vxfmt formata byte a byte como gofmt, gofumpt e goimports. Todo número da página é uma execução registrada.',
+      'O vxlint faz lint rápido em Go com a configuração do golangci-lint. Compare o vxfmt com o gofmt e o goimports em cinco repositórios.',
   },
   hero: {
     lines: ['Ferramentas Go rápidas.', 'Lint e formatação. Mesma saída.'],
@@ -459,7 +459,7 @@ const ptBr: Strings = {
       },
       {
         q: 'O vxfmt bate byte a byte com gofmt e gofumpt?',
-        a: 'Sim, em versões fixas. A rodada de conformidade passa 150 cenários pelo vxfmt e por gofmt, gofmt -s, gofumpt e goimports: 150 de 150 iguais em cada um, sem divergência. Em cobra, etcd, prometheus, hugo e kubernetes nenhum arquivo difere.',
+        a: 'Na rodada de conformidade registrada, a saída do vxfmt coincidiu byte a byte com a do gofmt, gofmt -s, gofumpt e goimports nos 150 cenários. Em outros casos, a resolução de imports pode variar.',
       },
       {
         tool: 'vxtest',

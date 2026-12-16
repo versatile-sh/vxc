@@ -46,6 +46,7 @@ function pageData(params: { '*'?: string; lang?: string }) {
     url: page.url.slice(prefix(lang).length),
     lang,
     title: page.data.title,
+    seoTitle: page.data.seoTitle,
     description: page.data.description ?? '',
     status: (page.data.status ?? null) as Status | null,
     crumbs,
@@ -80,7 +81,7 @@ export async function clientLoader({ params, request, serverLoader }: Route.Clie
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
   if (!data) return [{ title: 'vxc' }];
-  return seo({ lang: data.lang, path: data.url, title: `${data.title} · vxc`, description: data.description, crumbs: data.crumbs });
+  return seo({ lang: data.lang, path: data.url, title: data.seoTitle ?? `${data.title} · vxc`, description: data.description, crumbs: data.crumbs });
 }
 
 function useDocsReady(lang: string) {
