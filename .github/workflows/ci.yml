@@ -3,6 +3,8 @@ name: ci
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
     tags: ["v*"]
@@ -51,14 +53,14 @@ jobs:
           cache-key: plan
       - name: results and run records main saved (a pull request only reads them, main alone writes)
         id: restore
-        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full')
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && !contains(github.event.pull_request.labels.*.name, 'full')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vxtest-cache
           key: vxtest-main-unmatched-${{ github.run_id }}
           restore-keys: vxtest-main-
       - name: vxtest of the base commit, whose selection names the packages a change reaches (never the code under test)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         run: |
           git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
           mise exec -- go build -C "$RUNNER_TEMP/base" -o "$GITHUB_WORKSPACE/.bin/vxtest-base" ./test/cmd/vxtest
@@ -69,8 +71,8 @@ jobs:
           REF: ${{ github.ref }}
           FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full) || contains(github.event.pull_request.labels.*.name, 'full') }}
           RACE_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'race') }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
           VXTEST_CACHE: ${{ runner.temp }}/vxtest-cache
@@ -79,7 +81,7 @@ jobs:
         run: |
           go=true rust=true race=true heavy=false affected=all range='' merged='' cache=fresh cachekey=''
           case "$EVENT" in
-            pull_request) range="$BASE...$HEAD" race=$RACE_LABEL merged=$(git rev-parse --verify HEAD^1) cache=restore cachekey=$RESTORED ;;
+            pull_request|merge_group) range="$BASE...$HEAD" race=$RACE_LABEL merged=$(git rev-parse --verify HEAD^1) cache=restore cachekey=$RESTORED ;;
             push)
               race=true heavy=true
               if [ "$REF" = refs/heads/main ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
@@ -100,7 +102,7 @@ jobs:
               if [ -n "$gofiles" ]; then mods=$(mise exec -- tools/changed-modules.sh <<<"$gofiles") || mods=all; fi
               if [ -z "$mods" ]; then
                 go=false affected=
-              elif [ "$mods" != all ] && [ "$EVENT" = pull_request ]; then
+              elif [ "$mods" != all ] && { [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; }; then
                 affected=$(CI_BASE=$merged CI_RACE=$race mise exec -- tools/ci-shards.sh select) \
                   || affected=$(mise exec -- tools/ci-shards.sh affected <<<"$gofiles") || affected=all
               fi
@@ -228,7 +230,7 @@ jobs:
           name: test-plan
           path: ${{ runner.temp }}/test-plan
       - name: vxtest of the base commit runs the shards on a pull request (never the code under test)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         run: |
           git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
           mise exec -- go build -C "$RUNNER_TEMP/base" -o "$GITHUB_WORKSPACE/.bin/vxtest" ./test/cmd/vxtest
@@ -449,7 +451,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: the base the merge commit was made on
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
           BASE: ${{ needs.plan.outputs.base }}
         run: echo "::notice title=base::$BASE"

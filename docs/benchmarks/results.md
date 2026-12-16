@@ -314,21 +314,21 @@ Stale (recorded on an older binary or peer version; re-measuring):
 | vxlint vs revive | etcd | warm | vxlint 946b41f889: commit 692b88f unknown or without cmd/vxc |
 | vxlint vs revive | prometheus | warm | vxlint a5c67810aa: commit 692b88f unknown or without cmd/vxc |
 | vxlint vs revive | hugo | warm | vxlint af154e27e9: commit 692b88f unknown or without cmd/vxc |
-| vxfmt vs gofmt | cobra | warm | vxfmt d585005c3f: no commit recorded |
-| vxfmt vs gofmt | etcd | warm | vxfmt 33ad5af1cc: no commit recorded |
-| vxfmt vs gofmt | hugo | warm | vxfmt 3cdb3b52ca: no commit recorded |
-| vxfmt vs gofmt | kubernetes | warm | vxfmt 7d7a463e93: no commit recorded |
-| vxfmt vs gofmt | prometheus | warm | vxfmt 26f2e0a018: no commit recorded |
-| vxfmt vs gofmt | cobra | cold | vxfmt 9c054edde8: no commit recorded |
-| vxfmt vs gofmt | etcd | cold | vxfmt e8aa4728b1: no commit recorded |
-| vxfmt vs gofmt | hugo | cold | vxfmt ce44555d71: no commit recorded |
-| vxfmt vs gofmt | kubernetes | cold | vxfmt 537009b35a: no commit recorded |
-| vxfmt vs gofmt | prometheus | cold | vxfmt 2f805af90a: no commit recorded |
-| vxfmt vs gofmt | cobra | rerun | vxfmt dacf2b1547: no commit recorded |
-| vxfmt vs gofmt | etcd | rerun | vxfmt 11d6449014: no commit recorded |
-| vxfmt vs gofmt | hugo | rerun | vxfmt 1015e02975: no commit recorded |
-| vxfmt vs gofmt | kubernetes | rerun | vxfmt 55014fc45c: no commit recorded |
-| vxfmt vs gofmt | prometheus | rerun | vxfmt 6bc66e2f47: no commit recorded |
+| vxfmt vs gofmt | cobra | warm | vxfmt d585005c3f: no commit recorded; gofmt 0060aad834: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | etcd | warm | vxfmt 33ad5af1cc: no commit recorded; gofmt 1ff1c92a74: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | hugo | warm | vxfmt 3cdb3b52ca: no commit recorded; gofmt c077cbe287: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | kubernetes | warm | vxfmt 7d7a463e93: no commit recorded; gofmt 2755f7d4ff: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | prometheus | warm | vxfmt 26f2e0a018: no commit recorded; gofmt 3be6102747: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | cobra | cold | vxfmt 9c054edde8: no commit recorded; gofmt 8338cb69a2: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | etcd | cold | vxfmt e8aa4728b1: no commit recorded; gofmt 8f1a98cba9: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | hugo | cold | vxfmt ce44555d71: no commit recorded; gofmt 4ae4379665: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | kubernetes | cold | vxfmt 537009b35a: no commit recorded; gofmt 1a927e2ac6: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | prometheus | cold | vxfmt 2f805af90a: no commit recorded; gofmt d57bb77b6f: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | cobra | rerun | vxfmt dacf2b1547: no commit recorded; gofmt 374da65a4c: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | etcd | rerun | vxfmt 11d6449014: no commit recorded; gofmt 006c6715e6: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | hugo | rerun | vxfmt 1015e02975: no commit recorded; gofmt 26716cf065: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | kubernetes | rerun | vxfmt 55014fc45c: no commit recorded; gofmt f43dce7fa7: go 1.27.3, pin 1.27.5 |
+| vxfmt vs gofmt | prometheus | rerun | vxfmt 6bc66e2f47: no commit recorded; gofmt 05125461ba: go 1.27.3, pin 1.27.5 |
 | vxfmt vs gofumpt | cobra | warm | vxfmt 4c08921ba9: no commit recorded |
 | vxfmt vs gofumpt | etcd | warm | vxfmt 2b1c1abdb3: no commit recorded |
 | vxfmt vs gofumpt | hugo | warm | vxfmt d1102b7aca: no commit recorded |
@@ -379,21 +379,21 @@ Stale (recorded on an older binary or peer version; re-measuring):
 | vxfmt vs golangci-lint fmt | hugo | rerun | vxfmt e4daca5081: no commit recorded |
 | vxfmt vs golangci-lint fmt | kubernetes | rerun | vxfmt b783989f82: no commit recorded |
 | vxfmt vs golangci-lint fmt | prometheus | rerun | vxfmt 570cc256ed: no commit recorded |
-| kit/load vs go list | cobra | warm | vxbench probe load 1271a92735: commit eac27a1 unknown or without bench |
-| kit/load vs go list | etcd | warm | vxbench probe load a80fed47a1: commit eac27a1 unknown or without bench; go list d5b6a8067b: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list | prometheus | warm | vxbench probe load bb965f0b69: commit eac27a1 unknown or without bench |
-| kit/load vs go list | hugo | warm | vxbench probe load 936e2ebfaf: commit eac27a1 unknown or without bench |
-| kit/load vs go list | kubernetes | warm | vxbench probe load c29b895aea: commit eac27a1 unknown or without bench |
-| kit/load vs go list | cobra | cold | vxbench probe load 8d6692021a: commit eac27a1 unknown or without bench |
-| kit/load vs go list | etcd | cold | vxbench probe load 33fdfd7c63: commit eac27a1 unknown or without bench; go list 2870298ec1: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list | prometheus | cold | vxbench probe load cbea83e691: commit eac27a1 unknown or without bench |
-| kit/load vs go list | hugo | cold | vxbench probe load a40437de5b: commit eac27a1 unknown or without bench |
-| kit/load vs go list | kubernetes | cold | vxbench probe load d98fb1e122: commit eac27a1 unknown or without bench |
-| kit/load vs go list (all fields) | cobra | warm | vxbench probe load e5384d4e5a: commit eac27a1 unknown or without bench |
-| kit/load vs go list (all fields) | etcd | warm | vxbench probe load 140ff70029: commit eac27a1 unknown or without bench; go list 667c796b57: go 1.27.4, pin 1.27.3 |
-| kit/load vs go list (all fields) | prometheus | warm | vxbench probe load b80063972f: commit eac27a1 unknown or without bench |
-| kit/load vs go list (all fields) | hugo | warm | vxbench probe load 2143d87f41: commit eac27a1 unknown or without bench |
-| kit/load vs go list (all fields) | kubernetes | warm | vxbench probe load de63623495: commit eac27a1 unknown or without bench |
+| kit/load vs go list | cobra | warm | vxbench probe load 1271a92735: commit eac27a1 unknown or without bench; go list 44ccfa65ea: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list | etcd | warm | vxbench probe load a80fed47a1: commit eac27a1 unknown or without bench; go list d5b6a8067b: go 1.27.4, pin 1.27.5 |
+| kit/load vs go list | prometheus | warm | vxbench probe load bb965f0b69: commit eac27a1 unknown or without bench; go list 823e328bf6: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list | hugo | warm | vxbench probe load 936e2ebfaf: commit eac27a1 unknown or without bench; go list dc00124664: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list | kubernetes | warm | vxbench probe load c29b895aea: commit eac27a1 unknown or without bench; go list b29a2c32af: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list | cobra | cold | vxbench probe load 8d6692021a: commit eac27a1 unknown or without bench; go list a05a779eb9: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list | etcd | cold | vxbench probe load 33fdfd7c63: commit eac27a1 unknown or without bench; go list 2870298ec1: go 1.27.4, pin 1.27.5 |
+| kit/load vs go list | prometheus | cold | vxbench probe load cbea83e691: commit eac27a1 unknown or without bench; go list a5bba1cd60: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list | hugo | cold | vxbench probe load a40437de5b: commit eac27a1 unknown or without bench; go list cbe02aad64: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list | kubernetes | cold | vxbench probe load d98fb1e122: commit eac27a1 unknown or without bench; go list d72cb3f5ca: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list (all fields) | cobra | warm | vxbench probe load e5384d4e5a: commit eac27a1 unknown or without bench; go list 0725ed1b79: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list (all fields) | etcd | warm | vxbench probe load 140ff70029: commit eac27a1 unknown or without bench; go list 667c796b57: go 1.27.4, pin 1.27.5 |
+| kit/load vs go list (all fields) | prometheus | warm | vxbench probe load b80063972f: commit eac27a1 unknown or without bench; go list 5e9df890cd: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list (all fields) | hugo | warm | vxbench probe load 2143d87f41: commit eac27a1 unknown or without bench; go list ee9b9a07e2: go 1.27.3, pin 1.27.5 |
+| kit/load vs go list (all fields) | kubernetes | warm | vxbench probe load de63623495: commit eac27a1 unknown or without bench; go list c8255341d0: go 1.27.3, pin 1.27.5 |
 
 ## Measurement backlog
 
