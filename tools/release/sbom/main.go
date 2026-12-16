@@ -530,7 +530,7 @@ func writeDocuments(r *release, dist string) error {
 	if err != nil {
 		return err
 	}
-	base := filepath.Join(dist, "vxc_"+strings.TrimPrefix(r.Version, "v"))
+	base := filepath.Join(dist, "vxc_"+strings.TrimPrefix(r.Version, "v")+"_sbom")
 	if err := os.WriteFile(base+".spdx.json", spdx, 0o644); err != nil {
 		return err
 	}

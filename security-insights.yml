@@ -1,0 +1,124 @@
+header:
+  schema-version: 2.2.0
+  last-updated: "2026-12-16"
+  last-reviewed: "2026-12-16"
+  url: https://github.com/versatile-sh/vxc/blob/main/security-insights.yml
+  comment: Self-reported. Each claim links to the file or workflow that proves it; docs/trust.md explains how to check them.
+project:
+  name: vxc
+  homepage: https://vxc.versatile.sh
+  administrators:
+    - name: javabetatester
+      primary: true
+      affiliation: Versatile
+    - name: gtkatakura
+      primary: false
+      affiliation: Versatile
+  repositories:
+    - name: vxc
+      url: https://github.com/versatile-sh/vxc
+      comment: The Go tools vxc, vxlint, vxfmt and vxtest, their documentation site and release tooling.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/versatile-sh/vxc/blob/main/SECURITY.md
+    comment: Report privately through GitHub private vulnerability reporting (Security tab, Report a vulnerability).
+  documentation:
+    code-of-conduct: https://github.com/versatile-sh/vxc/blob/main/CODE_OF_CONDUCT.md
+    detailed-guide: https://vxc.versatile.sh
+    release-process: https://github.com/versatile-sh/vxc/blob/main/GOVERNANCE.md#releases
+    signature-verification: https://github.com/versatile-sh/vxc/blob/main/SECURITY.md#verifying-a-release
+    support-policy: https://github.com/versatile-sh/vxc/blob/main/SUPPORT.md
+repository:
+  url: https://github.com/versatile-sh/vxc
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: true
+  bug-fixes-only: false
+  no-third-party-packages: false
+  core-team:
+    - name: javabetatester
+      primary: true
+      affiliation: Versatile
+    - name: gtkatakura
+      primary: false
+      affiliation: Versatile
+  license:
+    expression: MIT
+    url: https://github.com/versatile-sh/vxc/blob/main/LICENSE
+  documentation:
+    contributing-guide: https://github.com/versatile-sh/vxc/blob/main/CONTRIBUTING.md
+    dependency-management-policy: https://github.com/versatile-sh/vxc/blob/main/docs/trust.md#dependencies
+    governance: https://github.com/versatile-sh/vxc/blob/main/GOVERNANCE.md
+    review-policy: https://github.com/versatile-sh/vxc/blob/main/GOVERNANCE.md#how-changes-reach-main
+    security-policy: https://github.com/versatile-sh/vxc/blob/main/SECURITY.md
+  release:
+    automated-pipeline: true
+    changelog: https://github.com/versatile-sh/vxc/blob/main/CHANGELOG.md
+    license:
+      expression: MIT
+      url: https://github.com/versatile-sh/vxc/blob/main/LICENSE
+    distribution-points:
+      - uri: https://github.com/versatile-sh/vxc/releases
+        comment: Archives for Linux and macOS (amd64, arm64) with SHA256SUMS, SBOMs and the provenance bundle.
+      - uri: https://proxy.golang.org/vxc.versatile.sh/cmd/vxc/@v/list
+        comment: Go module proxy, for go install.
+    attestations:
+      - name: SLSA build provenance
+        location: https://github.com/versatile-sh/vxc/attestations
+        predicate-uri: https://slsa.dev/provenance/v1
+        comment: Made by .github/workflows/release.yml on a GitHub-hosted runner; verify with gh attestation verify.
+      - name: SPDX SBOM
+        location: https://github.com/versatile-sh/vxc/attestations
+        predicate-uri: https://spdx.dev/Document/v2.3
+      - name: CycloneDX SBOM
+        location: https://github.com/versatile-sh/vxc/attestations
+        predicate-uri: https://cyclonedx.org/bom
+  security:
+    assessments:
+      self:
+        comment: docs/threat-model.md lists what each tool reads, writes, runs and sends; tools/no-network.sh checks on every change that only the packages it names can open a connection.
+        date: "2026-12-16"
+        evidence: https://github.com/versatile-sh/vxc/blob/main/docs/threat-model.md
+    tools:
+      - name: CodeQL
+        type: SAST
+        rulesets: [default]
+        integration: {adhoc: false, ci: true, release: false}
+        results:
+          ci:
+            name: codeql workflow
+            location: https://github.com/versatile-sh/vxc/actions/workflows/codeql.yml
+            predicate-uri: https://docs.oasis-open.org/sarif/sarif/v2.1.0
+      - name: govulncheck
+        type: SCA
+        rulesets: [default]
+        integration: {adhoc: false, ci: true, release: true}
+        results:
+          ci:
+            name: govulncheck workflow
+            location: https://github.com/versatile-sh/vxc/actions/workflows/govulncheck.yml
+            predicate-uri: https://go.dev/security/vuln
+          release:
+            name: release workflow, govulncheck -mode=binary
+            location: https://github.com/versatile-sh/vxc/actions/workflows/release.yml
+            predicate-uri: https://go.dev/security/vuln
+      - name: OpenSSF Scorecard
+        type: other
+        rulesets: [default]
+        integration: {adhoc: false, ci: true, release: false}
+        results:
+          ci:
+            name: scorecard workflow
+            location: https://scorecard.dev/viewer/?uri=github.com/versatile-sh/vxc
+            predicate-uri: https://scorecard.dev
+      - name: GitHub secret scanning with push protection
+        type: secret
+        rulesets: [default]
+        integration: {adhoc: false, ci: true, release: false}
+        results: {}
+      - name: Dependabot
+        type: SCA
+        rulesets: [default]
+        integration: {adhoc: false, ci: true, release: false}
+        results: {}

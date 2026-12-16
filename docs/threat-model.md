@@ -21,8 +21,9 @@ the debug server described at the end.
 | `vxlint` | `go list`, `go env` for package loading | `lint/app/typed.go` |
 | `vxlint` | `golangci-lint` from `PATH`, only for linters a golangci-lint config enables and vxlint does not implement; `-delegate=false` turns it off | `lint/app/delegate.go` |
 | `vxlint` | a background type-checking daemon of the same binary, on a Unix socket | `lint/app/engine.go` |
-| `vxtest` | `go` to build test binaries, then the test binaries themselves, and `go vet` | `test/app/` |
-| `vxfmt` | nothing external | `fmt/app/` |
+| `vxlint` | `git`, to find the changed lines for `-new-from-rev` and `-new-from-patch` | `lint/app/newcode.go`, `kit/diff/diff.go` |
+| `vxtest` | `go` to build test binaries, then the test binaries themselves, and `go vet`; `git` to find changed files | `test/app/`, `test/gitdiff/` |
+| `vxfmt` | nothing from its own code (`fmt/`); it links `kit/diff` and `golang.org/x/tools` packages that can start `git` or `go` | `fmt/app/` |
 
 ## Files written
 
@@ -40,7 +41,10 @@ the debug server described at the end.
 ## Network access
 
 There is no telemetry: no tool contacts a Versatile service or any host the user did not name. Network traffic
-happens only in these cases:
+happens only in the cases below. `tools/no-network.sh` checks on every change that only the packages listed in
+`tools/network-allow.txt`, each with its reason, import a network package.
+
+The cases:
 
 - **The `go` command** the tools run, under its own settings (`GOPROXY`, `GOSUMDB`, `GOTOOLCHAIN`).
 - **Remote cache, opt-in.** `vxlint -remote-cache URL` and `vxtest -remote URL` (or `VXTEST_REMOTE`) read and write

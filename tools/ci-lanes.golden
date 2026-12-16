@@ -9,6 +9,7 @@ checks|.|ci-shards.test.sh
 checks|.|golangci-parallel.sh 
 checks|.|mise run changes:check 
 checks|.|mise run licence 
+checks|.|mise run network 
 checks|.|mise run report:check 
 checks|.|mise run semgrep 
 checks|.|mise run site:check 

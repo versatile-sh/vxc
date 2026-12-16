@@ -18,10 +18,10 @@ When maintainers disagree, the code owners decide together.
 ## How changes reach `main`
 
 - Every change reaches `main` through a pull request; `main` refuses force pushes and deletion.
-- The `ci-ok` check must pass before a merge.
-- The ruleset on `main` asks for one approving review from a code owner. **Exception:** organisation administrators can
-  bypass that rule, and the maintainers do: a maintainer merges a pull request, including their own, once `ci-ok` is
-  green, without a second approval. This keeps a two-person team moving. Its cost is that most changes are not reviewed
+- The ruleset on `main` requires the `ci-ok` check and one approving review from a code owner. **Exception:**
+  organisation administrators can bypass the ruleset, and the maintainers do: a maintainer merges a pull request,
+  including their own, without a second approval. The bypass would also skip `ci-ok`; by practice a maintainer merges
+  only after `ci-ok` is green. This keeps a two-person team moving. Its cost is that most changes are not reviewed
   by a second person, which OpenSSF Scorecard reports under Code-Review. The merge commit records who merged.
 - Commits do not have to be signed.
 
@@ -39,7 +39,19 @@ nobody can move or delete them.
 - The repository has more than one administrator, so releases, settings and security advisories do not depend on one
   person.
 - Contributions are accepted under the MIT licence of the project (inbound = outbound). No CLA or DCO sign-off is
-  required today.
+  required today; see the draft below.
+
+## Contribution terms (draft)
+
+**Draft, pending review by a lawyer. Nothing in this section is in force.**
+
+The proposal is that every commit of an outside contribution carries a `Signed-off-by:` trailer (the `-s` flag of
+`git commit`), certifying the [Developer Certificate of Origin 1.1](https://developercertificate.org/). The DCO adds no
+licence grant, so contributions stay under MIT, and it needs no separate agreement. A DCO check would run on pull
+requests from outside contributors only, so the maintainers' own merges are not blocked.
+
+Before it takes effect, a lawyer confirms that a DCO is enough. Relicensing contributions or offering vxc under other
+terms would need each contributor's consent or a contributor licence agreement, which a DCO does not give.
 
 ## Conduct
 

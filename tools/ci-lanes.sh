@@ -36,7 +36,7 @@ checks() {
     'golangci-parallel=tools/golangci-parallel.sh'
     'no-decision-docs=tools/no-decision-docs.sh'
     'ci-shards-test=tools/ci-shards.test.sh && tools/ci-parallel.test.sh && tools/ci-lanes.test.sh'
-    'licence=mise run licence'
+    'licence=mise run licence && mise run network'
     'docs=cd docs/assets/src && npm ci --silent && node readme-lint.mjs && cd ../../.. && node docs/benchmarks/src/verdicts.mjs --check && mise run report:check && node docs/benchmarks/src/verdicts.mjs --floor --report && mise run site:drift && mise run site:check && mise run changes:check'
     'semgrep=mise run semgrep'
   )

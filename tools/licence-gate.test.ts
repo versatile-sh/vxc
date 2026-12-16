@@ -20,10 +20,14 @@ let root = "";
 let seq = 0;
 type Fake = { name: string; files: Record<string, string>; version?: string; linked?: string[] };
 
-function setup(opts: { modules: Fake[]; notice?: string; copied?: Record<string, string>; exceptions?: unknown[]; manifest?: string[] }) {
+function setup(opts: { modules: Fake[]; notice?: string; copied?: Record<string, string>; exceptions?: unknown[]; manifest?: string[]; sources?: Record<string, string> }) {
   root = join(scratch, `case-${seq++}`);
   mkdirSync(root, { recursive: true });
   writeFileSync(join(root, "NOTICE"), opts.notice ?? "vxc\n");
+  for (const [file, text] of Object.entries(opts.sources ?? {})) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
+  }
   for (const [dir, text] of Object.entries(opts.copied ?? {})) {
     mkdirSync(join(root, dir), { recursive: true });
     writeFileSync(join(root, dir, "LICENSE"), text);
@@ -214,4 +218,38 @@ test("a vendored-code manifest entry without a licence folder fails", () => {
   const r = run();
   expect(r.code).toBe(1);
   expect(r.err).toContain("tools/vendored-code.json: lint/gone holds no licence file");
+});
+
+const GO_HEADER = "// Copyright 2009 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage p\n";
+
+test("Go Authors code with no licence file in its folder or a parent fails", () => {
+  setup({ modules: [], notice: "vxc\n", manifest: [], sources: { "fmt/internal/diff/diff.go": GO_HEADER } });
+  const r = run();
+  expect(r.code).toBe(1);
+  expect(r.err).toContain("fmt/internal/diff: diff.go carries a Go Authors copyright but no licence file");
+});
+
+test("Go Authors code under a listed folder with the Go licence passes, nested folders included", () => {
+  setup({
+    modules: [],
+    notice: "vxc\nfmt/internal/align/LICENSE is the Go licence.\n",
+    copied: { "fmt/internal/align": BSD3 },
+    manifest: ["fmt/internal/align"],
+    sources: { "fmt/internal/align/align.go": GO_HEADER, "fmt/internal/align/aligntest/a.go": "// Code generated; DO NOT EDIT.\n" + GO_HEADER },
+  });
+  const r = run();
+  expect(r.err).toBe("");
+  expect(r.code).toBe(0);
+});
+
+test("the exempt folder and a Go Authors mention outside the header pass", () => {
+  setup({
+    modules: [],
+    notice: "vxc\n",
+    manifest: [],
+    sources: { "tools/release/sbom/main.go": GO_HEADER, "kit/x/x.go": 'package x\n\nconst c = "Copyright 2009 The Go Authors"\n' },
+  });
+  const r = run();
+  expect(r.err).toBe("");
+  expect(r.code).toBe(0);
 });

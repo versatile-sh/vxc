@@ -39,14 +39,17 @@ Only the latest release receives security fixes. See [SUPPORT.md](https://github
 
 ## Verifying a release
 
-Each release after v0.5.1 carries `SHA256SUMS`, an SPDX 2.3 SBOM (`vxc_<version>.spdx.json`), a CycloneDX 1.6 SBOM
-(`vxc_<version>.cdx.json`) and GitHub artifact attestations made on a GitHub-hosted runner. Each archive carries
-`LICENSE`, `NOTICE` and `THIRD_PARTY_LICENSES`.
+Each release after v0.5.1 carries `SHA256SUMS`, an SPDX 2.3 SBOM (`vxc_<version>_sbom.spdx.json`), a CycloneDX 1.6
+SBOM (`vxc_<version>_sbom.cdx.json`) and GitHub artifact attestations made on a GitHub-hosted runner. The provenance
+bundle is also a release asset (`vxc_<version>_provenance.sigstore.json`), so it can be checked without GitHub's
+attestation API. Each archive carries `LICENSE`, `NOTICE` and `THIRD_PARTY_LICENSES`.
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
 gh attestation verify vxc_<version>_linux_amd64.tar.gz -R versatile-sh/vxc
 gh attestation verify vxc_<version>_linux_amd64.tar.gz -R versatile-sh/vxc --predicate-type https://spdx.dev/Document/v2.3
+gh attestation verify vxc_<version>_linux_amd64.tar.gz -R versatile-sh/vxc --bundle vxc_<version>_provenance.sigstore.json \
+  --signer-workflow versatile-sh/vxc/.github/workflows/release.yml --deny-self-hosted-runners
 ```
 
 ## Scope

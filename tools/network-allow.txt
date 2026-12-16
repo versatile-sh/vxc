@@ -1,0 +1,17 @@
+# Packages linked into the released binaries that import a network package (net, net/http, net/http/httputil, net/rpc,
+# net/smtp, crypto/tls), one per line with the reason. tools/no-network.sh fails when a package is missing or stale.
+# docs/threat-model.md lists every connection a tool can open; a new entry that opens one updates it in the same change.
+github.com/versatile-sh/vxc/kit/cache                                         remote cache client, only with -remote-cache or -remote (opt-in)
+github.com/versatile-sh/vxc/lint/app                                          vxlint cache-server (opt-in subcommand) and the typed daemon's unix socket
+github.com/versatile-sh/vxc/lint/app/typedhost                                the typed daemon's unix socket
+github.com/versatile-sh/vxc/test/app                                          OTLP export, only with -otlp or OTEL_EXPORTER_OTLP_* set
+github.com/versatile-sh/vxc/test/telemetry                                    OTLP/HTTP client used by test/app
+github.com/versatile-sh/vxc/lint/typed/native/canonicalheader                 analyzer: http.CanonicalHeaderKey on string literals, no connection
+github.com/versatile-sh/vxc/lint/typed/native/sa1008                          analyzer: http.CanonicalHeaderKey on string literals, no connection
+github.com/versatile-sh/vxc/lint/typed/native/sa1020                          analyzer: net.SplitHostPort on string literals, no connection
+github.com/versatile-sh/vxc/lint/typed/native/usestdlibvars/internal/mapping  analyzer: net/http constant tables, no connection
+github.com/versatile-sh/vxc/lint/typed/native/gosec/internal/rules            analyzer: crypto/tls constant tables, no connection
+github.com/mitchellh/mapstructure                                             decode hooks for net.IP and net.IPNet values, no connection
+github.com/prometheus/common/expfmt                                           metric text format of the promlinter analyzer; its http.Header negotiation helpers are not called
+github.com/prometheus/procfs                                                  parses /proc network files into net.IP values, no connection
+golang.org/x/sys/windows                                                      Windows API wrappers; vxc opens no connection through them

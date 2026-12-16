@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the release archives the GitHub Action installs (vxc_<version>_<os>_<arch>.tar.gz, each with THIRD_PARTY_LICENSES),
-# the SPDX and CycloneDX SBOMs (vxc_<version>.spdx.json, vxc_<version>.cdx.json) and SHA256SUMS from the pushed tags, and
+# the SPDX and CycloneDX SBOMs (vxc_<version>_sbom.spdx.json, vxc_<version>_sbom.cdx.json) and SHA256SUMS from the pushed tags, and
 # checks them with action/install.sh:
 #   tools/release-archives.sh X.Y.Z <out dir>
 # Each binary is built with `go install <module>@vX.Y.Z`, as users install it: a binary built from the tree reports "(devel)",
@@ -47,7 +47,7 @@ for os in ${RELEASE_OS:-linux darwin}; do
   done
 done
 "$sbom" documents -version "$v" -src "$work/src" -modcache "$GOMODCACHE" -stage "$work/stage" -dist "$out" -epoch "$stamp"
-(cd "$out" && sha256sum vxc_"${v}"_*.tar.gz vxc_"${v}".spdx.json vxc_"${v}".cdx.json >SHA256SUMS)
+(cd "$out" && sha256sum vxc_"${v}"_*.tar.gz vxc_"${v}"_sbom.spdx.json vxc_"${v}"_sbom.cdx.json >SHA256SUMS)
 # the action's installer, against these files, on this machine; the binaries must report the version
 [[ -f $out/vxc_${v}_$host.tar.gz ]] || { echo "no archive for this machine ($host): action/install.sh not run" >&2; exit 0; }
 gh=$work/gh && mkdir -p "$gh/v$v" && cp "$out"/* "$gh/v$v/"
