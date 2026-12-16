@@ -1,0 +1,44 @@
+fmt/cache/cache.go
+  s_b3a548d4bdddb7::t_577f31f19419dc 199,203,208-209
+lint/typed/native/ir/scc.go
+  s_7685477f0c6235::t_aea8d36f849c29 91,93
+lint/typed/native/ir/block.go
+  s_7685477f0c6235::t_bfdabe724ddf56 26-28
+  s_7685477f0c6235::t_0aa6d91f1f93f5 24,29
+fmt/edit/edit.go
+  s_7685477f0c6235::t_871b0c1df60391 37
+lint/typed/native/err113/comparison.go
+  s_7685477f0c6235::t_0b6ff4953a372b 14,29-30,66-67
+lint/typed/native/err113/err113.go
+  s_7685477f0c6235::t_7d4bd67c102344 22-28,30-35
+lint/typed/native/err113/err113_test.go
+  s_7685477f0c6235::t_38ffc4411bdc47 4-10,13,22-112
+lint/typed/native/ir/reach_test.go
+  s_7685477f0c6235::t_775241bf12e5ff 1-92
+lint/typed/native/ir/ssa.go
+  s_7685477f0c6235::t_cb44fef362c616 180-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "83b590d8b3fb25186325385c1f67d620f32ab6ee",
+  "prompts": {},
+  "sessions": {
+    "s_7685477f0c6235": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df24ff27-cb6c-4fd4-a855-88dd22c9e548",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    },
+    "s_b3a548d4bdddb7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ac1e08f-3b55-4d8e-a979-3da606d5a747",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
