@@ -35,17 +35,17 @@ func TestParseResources(t *testing.T) {
 
 func TestResourceDefaults(t *testing.T) {
 	r := resources{memory: "auto"}
-	if r.gomaxprocs(4) != 0 || len(r.env(4)) != 0 {
+	if r.gomaxprocs() != 0 || len(r.env(4)) != 0 {
 		t.Errorf("no flag must leave the test binaries' GOMAXPROCS and GOMEMLIMIT alone: %v", r.env(4))
 	}
 	r = resources{cpus: 8, memory: "4G"}
 	if w := r.workers(0, false); w != 8 {
 		t.Errorf("workers %d", w)
 	}
-	if w := r.workers(2, true); w != 2 || r.gomaxprocs(2) != 4 {
-		t.Errorf("-p 2 with 8 cpus: workers %d threads %d", w, r.gomaxprocs(2))
+	if w := r.workers(2, true); w != 2 || r.gomaxprocs() != 0 {
+		t.Errorf("-p 2 with 8 cpus: workers %d threads %d, want no cap", w, r.gomaxprocs())
 	}
-	if env := r.env(2); !slices.Equal(env, []string{"GOMAXPROCS=4", "GOMEMLIMIT=2097152KiB"}) {
+	if env := r.env(2); !slices.Equal(env, []string{"GOMEMLIMIT=2097152KiB"}) {
 		t.Errorf("env %v", env)
 	}
 	r = resources{procs: 3, threads: 2, memory: "0"}

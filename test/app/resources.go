@@ -88,15 +88,7 @@ func (r resources) builders(fromGoFlags int, setByGoFlags bool) int {
 	return min(r.workers(fromGoFlags, setByGoFlags), r.cpuCount())
 }
 
-func (r resources) gomaxprocs(workers int) int {
-	switch {
-	case r.threads > 0:
-		return r.threads
-	case r.cpus > 0 || len(r.cpuset) > 0:
-		return max(1, r.cpuCount()/max(1, workers))
-	}
-	return 0
-}
+func (r resources) gomaxprocs() int { return r.threads }
 
 func (r resources) memBudgetKiB() int64 {
 	if r.memory == "auto" {
@@ -108,7 +100,7 @@ func (r resources) memBudgetKiB() int64 {
 
 func (r resources) env(workers int) []string {
 	var out []string
-	if g := r.gomaxprocs(workers); g > 0 {
+	if g := r.gomaxprocs(); g > 0 {
 		out = append(out, "GOMAXPROCS="+strconv.Itoa(g))
 	}
 	if r.memory != "auto" && r.memory != "0" {
