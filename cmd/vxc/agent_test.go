@@ -311,7 +311,7 @@ func TestAgentPickFlags(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &c) != nil {
 		t.Fatalf("read: exit %d\n%s", code, out)
 	}
-	if c.Scope != "everything" || c.Driver != "agent" || c.Mode != "fast" || len(c.Tools) != len(pickTools) {
+	if c.Scope != "everything" || c.Driver != "agent" || c.Mode != "fast" || !slices.Equal(c.Tools, []string{"vxlint", "vxfmt", "vxtest"}) {
 		t.Fatalf("saved %+v", c)
 	}
 	for _, bad := range [][]string{{"-tools", "golangci"}, {"-all", "-tools", "vxlint"}, {"-tools", "vxlint", "-mode", "slow"}, {"-tools", "vxlint", "-driver", "bot"}} {
@@ -341,6 +341,39 @@ func TestAgentPickOffersOnlyWhatFits(t *testing.T) {
 	}
 	if code, _ := pickIn(t, t.TempDir(), "", false, "-all"); code != 2 {
 		t.Fatalf("an empty folder: exit %d, want 2", code)
+	}
+}
+
+func TestAgentPickEverythingInstallsNothingExtra(t *testing.T) {
+	for _, id := range everythingIDs(offeredTools(goRepo(t))) {
+		if id == "shinsoku" || id == "bench" || id == "vxaudit" || id == "vxprof" || id == "vtc" || id == "pipeline" || id == "test-audit" {
+			t.Errorf("everything includes %s, which installs nothing or raises runner minutes", id)
+		}
+	}
+	jest := t.TempDir()
+	if err := os.WriteFile(filepath.Join(jest, "package.json"), []byte(`{"devDependencies":{"jest":"30"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := everythingIDs(offeredTools(jest)); !slices.Equal(got, []string{"vtc"}) {
+		t.Errorf("everything on a Jest-only repository = %v, want [vtc]", got)
+	}
+}
+
+func TestAgentPickReportsBadInputAndEndOfInput(t *testing.T) {
+	repo := goRepo(t)
+	code, out := pickIn(t, repo, "x\n", true)
+	if code != 1 || !strings.Contains(out, "stopped; nothing saved") {
+		t.Errorf("an unknown scope answer: exit %d\n%s", code, out)
+	}
+	code, out = pickIn(t, repo, "e\nzzz\n", true)
+	if code != 1 || !strings.Contains(out, `"zzz" is not an option`) {
+		t.Errorf("a bad mode then end of input: exit %d\n%s", code, out)
+	}
+	if code, _ := pickIn(t, goRepo(t), "", true); code != 1 {
+		t.Errorf("end of input at the first question: exit %d, want 1", code)
+	}
+	if code, out := pickIn(t, goRepo(t), "", false, "-tools", "vxlint", "-yes"); code != 0 || !strings.Contains(out, "next:") {
+		t.Errorf("a saved choice must print the next step: exit %d\n%s", code, out)
 	}
 }
 

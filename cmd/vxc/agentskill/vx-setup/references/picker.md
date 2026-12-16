@@ -4,7 +4,7 @@ The user ticks tools with the host's own structured input, never a wall of chat 
 
 Flow, always in this order: who drives (one), everything or granular (one), tools (many, granular only), mode (one), summary with the cost delta, confirm (yes or no). A "no" saves nothing and changes nothing.
 
-`vxc agent pick -menu-json -repo <repo>` prints the scope, mode and driver options and the tools the repository can use with their one-line gain, so every host shows the same text. `vxc agent pick -summary -tools <t> -mode <m> -driver <d> -repo <repo>` prints the summary to show before the confirm. After the confirm, record the answer: `vxc agent pick -tools <t> -mode <m> -driver <d> -yes -repo <repo>` (`-all` in place of `-tools` for everything).
+`vxc agent pick -menu-json -repo <repo>` prints the scope, mode and driver options and the tools the repository can use with their one-line gain, so every host shows the same text. `vxc agent pick -summary -tools <t> -mode <m> -driver <d> -repo <repo>` prints the summary to show before the confirm. After the confirm, record the answer: `vxc agent pick -tools <t> -mode <m> -driver <d> -yes -repo <repo>` (`-all` in place of `-tools` for the default set, the rows `-menu-json` marks `in_everything`).
 
 ## By host
 
@@ -32,7 +32,7 @@ It asks everything or granular. Granular shows the checkbox list (`[x]` ticked):
 ```sh
 vxc agent pick -tools vxlint,vxtest -mode fast -driver agent -repo <repo>        # saved, confirmed false, exit 5
 vxc agent pick -tools vxlint,vxtest -mode fast -driver agent -yes -repo <repo>   # saved, confirmed true, exit 0
-vxc agent pick -all -mode evaluate -driver user -yes -repo <repo>                # everything that fits
+vxc agent pick -all -mode evaluate -driver user -yes -repo <repo>                # the default set (vxlint, vxfmt, vxtest)
 ```
 
 Without `-yes` the choice is saved as not confirmed and the command exits 5: the caller shows the summary to the user and reruns with `-yes` only on a yes. Tools: `vxlint`, `vxfmt`, `vxtest`, `vtc`, `shinsoku`, `vxaudit`, `vxprof`, `pipeline`, `test-audit`, `bench`; one that does not fit the repository exits 2.

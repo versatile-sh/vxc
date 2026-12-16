@@ -107,11 +107,13 @@ func TestSkillShipsNoCompiledFiles(t *testing.T) {
 	})
 }
 
+var testDirs = []string{".agents/skills", ".claude/skills"}
+
 func TestPointerIsIdempotentAndKeepsTheRest(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "AGENTS.md", "# Project\n\nRules.\n")
 	write(t, dir, ".github/copilot-instructions.md", "a\r\nb\r\n")
-	first, err := writePointers(dir, nil, false)
+	first, err := writePointers(dir, nil, testDirs, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,13 +128,13 @@ func TestPointerIsIdempotentAndKeepsTheRest(t *testing.T) {
 	if strings.Count(crlf, "\n") != strings.Count(crlf, "\r\n") {
 		t.Fatalf("a CRLF file must stay CRLF: %q", crlf)
 	}
-	again, err := writePointers(dir, nil, false)
+	again, err := writePointers(dir, nil, testDirs, false)
 	if err != nil || again[0].action != "unchanged" || again[1].action != "unchanged" || read(t, dir, "AGENTS.md") != body {
 		t.Fatalf("second run = %v, %v; want unchanged", again, err)
 	}
-	stale := strings.Replace(body, pointerText, "old text", 1) + "after\n"
+	stale := strings.Replace(body, pointerText(testDirs), "old text", 1) + "after\n"
 	write(t, dir, "AGENTS.md", stale)
-	if _, err := writePointers(dir, nil, false); err != nil {
+	if _, err := writePointers(dir, nil, testDirs, false); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, dir, "AGENTS.md"); got != body+"after\n" {
@@ -147,14 +149,14 @@ func TestPointerIsIdempotentAndKeepsTheRest(t *testing.T) {
 
 func TestPointerCreatesOnlyWhatIsAsked(t *testing.T) {
 	dir := t.TempDir()
-	res, err := writePointers(dir, []string{".cursor/rules/vxc.mdc"}, true)
+	res, err := writePointers(dir, []string{".cursor/rules/vxc.mdc"}, testDirs, true)
 	if err != nil || len(res) != 1 || res[0].action != "created" {
 		t.Fatalf("dry run = %v, %v", res, err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".cursor")); err == nil {
 		t.Fatal("-dry-run wrote a file")
 	}
-	if _, err := writePointers(dir, []string{".cursor/rules/vxc.mdc"}, false); err != nil {
+	if _, err := writePointers(dir, []string{".cursor/rules/vxc.mdc"}, testDirs, false); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, dir, ".cursor/rules/vxc.mdc"); !strings.HasPrefix(got, cursorHeader+pointerBegin) {
@@ -167,12 +169,25 @@ func TestPointerRefusesABrokenMarker(t *testing.T) {
 	broken := "x\n" + pointerBegin + "\nuser text\n"
 	write(t, dir, "CLAUDE.md", broken)
 	write(t, dir, "AGENTS.md", "# a\n")
-	res, err := writePointers(dir, nil, false)
+	res, err := writePointers(dir, nil, testDirs, false)
 	if err == nil || read(t, dir, "CLAUDE.md") != broken {
 		t.Fatalf("a broken marker must be kept and reported: %v, %v", res, err)
 	}
 	if !strings.Contains(read(t, dir, "AGENTS.md"), pointerBegin) {
 		t.Fatal("a broken file must not stop the others")
+	}
+}
+
+func TestPointerNamesOnlyTheInstalledSkillFolders(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "AGENTS.md", "# a\n")
+	var out, errb bytes.Buffer
+	if code := agent(context.Background(), []string{"install", "-dir", dir, "-agents", "claude"}, strings.NewReader(""), &out, &errb); code != 0 {
+		t.Fatalf("install = %d: %s", code, errb.String())
+	}
+	body := read(t, dir, "AGENTS.md")
+	if !strings.Contains(body, ".claude/skills/vx-setup") || strings.Contains(body, ".agents/skills") {
+		t.Errorf("the pointer must cite only the installed folder:\n%s", body)
 	}
 }
 
@@ -341,6 +356,14 @@ func TestSkillDetectAndCoverageScripts(t *testing.T) {
 	}
 }
 
+func TestSkillBenchReportWithoutAFileIsAMessage(t *testing.T) {
+	py, bin := skillScripts(t)
+	code, _, e := script(t, py, bin, "vx-bench", "report", "--before", "a", "--after", "b", "--out", filepath.Join(t.TempDir(), "none.jsonl"))
+	if code != 2 || strings.Contains(e, "Traceback") || !strings.Contains(e, "does not exist") {
+		t.Errorf("report on a missing file = exit %d, %q; want exit 2 and a message", code, e)
+	}
+}
+
 func TestSkillFetchScriptRefusesBadInput(t *testing.T) {
 	_, bin := skillScripts(t)
 	sh, err := exec.LookPath("sh")
@@ -358,6 +381,33 @@ func TestSkillFetchScriptRefusesBadInput(t *testing.T) {
 		if entries, _ := os.ReadDir(args[1]); len(entries) != 0 {
 			t.Errorf("fetch-vxc-binary %v wrote %d entries", args, len(entries))
 		}
+	}
+}
+
+func TestSkillTestAuditSaysNoLongTestsWhenMeasuredFast(t *testing.T) {
+	goBin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go not on PATH")
+	}
+	dir := t.TempDir()
+	body := "package m\n\nimport \"testing\"\n\nfunc TestBig(t *testing.T) {\n" + strings.Repeat("\t_ = 1\n", 80) + "}\n"
+	write(t, dir, "m_test.go", body)
+	write(t, dir, "events.json", `{"Action":"pass","Package":"example.com/m","Test":"TestBig","Elapsed":0.01}`+"\n"+`{"Action":"pass","Package":"example.com/m","Elapsed":0.5}`+"\n")
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	run := func(args ...string) string {
+		out, err := exec.CommandContext(ctx, goBin, append([]string{"run", "./agentskill/vx-setup/bin/test-audit"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("test-audit %v: %v\n%s", args, err, out)
+		}
+		return string(out)
+	}
+	measured := run("-json", filepath.Join(dir, "events.json"), dir)
+	if strings.Contains(measured, "TestBig") || !strings.Contains(measured, "No long tests") {
+		t.Errorf("a 0.01 s test must not be a cut candidate and the audit must say so:\n%s", measured)
+	}
+	if unmeasured := run(dir); !strings.Contains(unmeasured, "TestBig") || strings.Contains(unmeasured, "No long tests") {
+		t.Errorf("without a measurement the 80-line test stays a candidate:\n%s", unmeasured)
 	}
 }
 

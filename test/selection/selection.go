@@ -239,6 +239,8 @@ func (g *graph) embed(p *load.Package) {
 	add(p.XTestEmbeds, true)
 }
 
+var skillDirs = []string{".agents/skills/vx-setup/**", ".claude/skills/vx-setup/**"}
+
 func within(root, p string) bool {
 	rel, err := filepath.Rel(root, p)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
@@ -254,6 +256,9 @@ func (g *graph) classify(in Input, c Change, embedded bool) Trigger {
 	base := path.Base(rel)
 	dirs := strings.Split(path.Dir(rel), "/")
 	switch {
+	case !embedded && ignored(skillDirs, rel):
+		t.Class = Ignored
+		return t
 	case !embedded && ignored(in.Ignore, rel):
 		t.Class = Ignored
 		return t

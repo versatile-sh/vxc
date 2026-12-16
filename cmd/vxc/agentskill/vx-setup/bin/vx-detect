@@ -170,7 +170,7 @@ def main():
     d["git"] = {
         "shallow": sh(["git", "rev-parse", "--is-shallow-repository"], root),
         "head": sh(["git", "rev-parse", "--short", "HEAD"], root),
-        "untracked": [l[3:] for l in sh(["git", "status", "--porcelain", "-uall"], root).splitlines() if l.startswith("??")][:10],
+        "untracked": [l[3:] for l in sh(["git", "status", "--porcelain", "-uall"], root).splitlines() if l.startswith("??") and not l[3:].startswith((".agents/skills/vx-setup/", ".claude/skills/vx-setup/"))][:10],
     }
     uptime = os.getloadavg()[0] if hasattr(os, "getloadavg") else None
     d["load"] = {"load1": uptime, "cpus": os.cpu_count(), "busy": bool(uptime and uptime > (os.cpu_count() or 1) / 2)}

@@ -10,8 +10,8 @@ directory, GOMODCACHE kept as it is so downloads are not timed) then one HOT run
 (the caches that cold run just filled, no cleanup). Paths named by --clean are
 removed before every cold run. --work names the work the command does (the package set); the report refuses to compare arms
 whose --work differs, so a selected subset is never reported as a speedup over the full set.
-Before the first run it reads the 1-minute load average and stops when it is above --max-load
-(default: half the cores); the run also stops after 2 failed runs in a row (a broken baseline
+Before the first run it waits (up to --wait seconds, default 120) until the cores busy with other work, sampled now
+and not averaged over the last minute, fall to --max-load (default: half the cores), so the load a previous arm produced never blocks the next one; the run also stops after 2 failed runs in a row (a broken baseline
 is not benchmarked). A run whose exit code is not in --ok-exit (default 0) is recorded as failed and never counted. Linux only: the user cache directory
 is redirected with XDG_CACHE_HOME, which macOS ignores. CPU is user+sys of the command and its children;
 peak memory is the largest resident set among them.
@@ -61,6 +61,36 @@ def timed(cmd, cwd, env, cpus):
     return {"wall_s": round(wall, 3), "cpu_s": round(ru.ru_utime + ru.ru_stime, 3), "peak_mb": round(rss, 1), "exit": code}
 
 
+def cpu_busy_cores(window=2.0):
+    """Busy cores right now, from two /proc/stat samples; None where /proc/stat is absent."""
+    def sample():
+        with open("/proc/stat", encoding="utf-8") as fh:
+            f = [int(x) for x in fh.readline().split()[1:]]
+        return sum(f), f[3] + (f[4] if len(f) > 4 else 0)
+    try:
+        t0, i0 = sample()
+        time.sleep(window)
+        t1, i1 = sample()
+    except (OSError, ValueError, IndexError):
+        return None
+    if t1 <= t0:
+        return None
+    return (1 - (i1 - i0) / (t1 - t0)) * (os.cpu_count() or 1)
+
+
+def wait_for_quiet(limit, wait):
+    """Load of other work, not of the previous arm: the instantaneous busy cores, retried for up to wait seconds; the 1-minute average where /proc/stat is absent."""
+    deadline = time.monotonic() + wait
+    while True:
+        busy = cpu_busy_cores()
+        load = busy if busy is not None else os.getloadavg()[0]
+        if load <= limit:
+            return load
+        if time.monotonic() >= deadline:
+            die(f"{load:.1f} cores are busy with other work, above {limit:.1f} (cores {os.cpu_count() or 1}), after waiting {wait:.0f}s; stop the other load, raise --wait, or pass --max-load to accept a noisy result", 1)
+        time.sleep(5)
+
+
 def cmd_run(a):
     if a.n < 3:
         die("n must be at least 3")
@@ -69,9 +99,7 @@ def cmd_run(a):
     repo = os.path.abspath(a.repo)
     cores = os.cpu_count() or 1
     limit = a.max_load if a.max_load is not None else cores / 2
-    load = os.getloadavg()[0]
-    if load > limit:
-        die(f"load average {load:.1f} is above {limit:.1f} (cores {cores}); wait, or pass --max-load to accept a noisy result", 1)
+    wait_for_quiet(limit, a.wait)
     base_env = dict(os.environ)
     mod = subprocess.run(["go", "env", "GOMODCACHE"], capture_output=True, text=True, cwd=repo).stdout.strip()
     if mod:
@@ -147,9 +175,12 @@ def fmt(x, p=2):
 
 
 def cmd_report(a):
-    recs = []
+    if not os.path.exists(a.out):
+        die(f"{a.out} does not exist: no vx-bench run or ci wrote it (check --out)")
     with open(a.out, encoding="utf-8") as fh:
         recs = [json.loads(line) for line in fh if line.strip()]
+    if not recs:
+        die(f"{a.out} has no records: nothing to report")
     keys = sorted({(r["step"], r["state"]) for r in recs})
     rows, worse, problems, noisy_rows = [], [], [], []
     for step, state in keys:
@@ -219,6 +250,7 @@ def main():
     r.add_argument("--ok-exit", default="0")
     r.add_argument("--work", default="")
     r.add_argument("--max-load", type=float, default=None)
+    r.add_argument("--wait", type=float, default=120, help="seconds to wait for other load to fall below the limit")
     r.add_argument("--cpus", type=int, default=0)
     r.add_argument("--out", default="vx-bench.jsonl")
     r.add_argument("cmd", nargs=argparse.REMAINDER)

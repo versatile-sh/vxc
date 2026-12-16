@@ -166,7 +166,7 @@ func throughResult(dir string, res *migrate.Result, native Reproduced, defaults 
 		for _, w := range res.Deprecations {
 			fmt.Fprintln(warn, w)
 		}
-		reportNotApplied(warn, src, res.Items)
+		reportNotApplied(warn, src, res.Items, len(formatters) > 0)
 	}
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
 	if err == nil && !defaults {
@@ -184,9 +184,12 @@ func throughResult(dir string, res *migrate.Result, native Reproduced, defaults 
 	}, err
 }
 
-func reportNotApplied(w io.Writer, src string, items []migrate.Item) {
+func reportNotApplied(w io.Writer, src string, items []migrate.Item, formatting bool) {
 	for _, it := range items {
 		if it.Status == migrate.Migrated || !strings.Contains(it.Linter, ".") {
+			continue
+		}
+		if !formatting && strings.HasPrefix(it.Linter, "formatters.") {
 			continue
 		}
 		fmt.Fprintf(w, "vxlint: %s is not applied, from %s: %s\n", it.Linter, src, it.Note)

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/config"
+	"vxc.versatile.sh/cmd/vxc/agentskill"
 )
 
 const (
@@ -20,9 +21,19 @@ const (
 
 var instructionFiles = []string{"AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", ".cursor/rules/vxc.mdc"}
 
-const pointerText = "Go lint, format and tests in this repository can run through vxc (`vxc lint`, `vxc fmt`, `vxc test`). " +
-	"To set them up, change them or measure them, load the `vx-setup` skill (`.agents/skills/vx-setup`, `.claude/skills/vx-setup`); " +
-	"`vxc agent install` refreshes it to the installed vxc."
+func pointerText(skillDirs []string) string {
+	where := "the `vx-setup` skill"
+	if len(skillDirs) > 0 {
+		quoted := make([]string, len(skillDirs))
+		for i, d := range skillDirs {
+			quoted[i] = "`" + d + "/" + agentskill.Name + "`"
+		}
+		where += " (" + strings.Join(quoted, ", ") + ")"
+	}
+	return "Go lint, format and tests in this repository can run through vxc (`vxc lint`, `vxc fmt`, `vxc test`). " +
+		"To set them up, change them or measure them, load " + where + "; " +
+		"`vxc agent install` refreshes it to the installed vxc."
+}
 
 const cursorHeader = "---\ndescription: How Go lint, format and tests run here (vxc)\nalwaysApply: true\n---\n\n"
 
@@ -32,7 +43,7 @@ type pointerResult struct {
 
 var errBrokenMarker = errors.New("has a vxc-agent begin marker with no end marker after it; fix it by hand")
 
-func writePointers(root string, create []string, dryRun bool) ([]pointerResult, error) {
+func writePointers(root string, create, skillDirs []string, dryRun bool) ([]pointerResult, error) {
 	var out []pointerResult
 	var failed error
 	for _, rel := range instructionFiles {
@@ -49,7 +60,7 @@ func writePointers(root string, create []string, dryRun bool) ([]pointerResult, 
 		case err != nil:
 			return out, err
 		}
-		next, err := withPointer(data)
+		next, err := withPointer(data, pointerText(skillDirs))
 		if err != nil {
 			out = append(out, pointerResult{rel, "kept: " + err.Error()})
 			failed = fmt.Errorf("%s %w", rel, err)
@@ -77,13 +88,14 @@ func writePointers(root string, create []string, dryRun bool) ([]pointerResult, 
 	return out, failed
 }
 
-func withPointer(data []byte) ([]byte, error) {
-	text := string(data)
+func withPointer(data []byte, text string) ([]byte, error) {
+	body := text
+	text = string(data)
 	eol := "\n"
 	if strings.Contains(text, "\r\n") {
 		eol = "\r\n"
 	}
-	block := pointerBegin + eol + pointerText + eol + pointerEnd
+	block := pointerBegin + eol + body + eol + pointerEnd
 	start := strings.Index(text, pointerBegin)
 	if start < 0 {
 		switch {

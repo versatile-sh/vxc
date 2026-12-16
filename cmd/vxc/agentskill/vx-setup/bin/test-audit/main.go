@@ -360,7 +360,7 @@ func report(tests []*testInfo, pkgs map[string]*pkgInfo, big int, measured bool)
 
 	var bigNoSub, serialSubs, tableSerial []*testInfo
 	for _, t := range tests {
-		if t.Subtests == 0 && (t.Lines >= big || measured && t.Seconds >= 5) {
+		if isCutCandidate(t, big, measured) {
 			bigNoSub = append(bigNoSub, t)
 		}
 		if t.Subtests > 1 && !t.SubParallel && !t.Parallel && t.Blocker == "" {
@@ -375,7 +375,10 @@ func report(tests []*testInfo, pkgs map[string]*pkgInfo, big int, measured bool)
 	})
 	sort.Slice(serialSubs, func(i, j int) bool { return serialSubs[i].Subtests > serialSubs[j].Subtests })
 
-	fmt.Printf("## A. Big tests with no subtests (cut candidates, %d)\n\nvtc cuts a dominant test only by its first-level subtests. Rule: a test of at least %d lines, or measured at 5 s or more, with no `t.Run`.\n\n", len(bigNoSub), big)
+	fmt.Printf("## A. Big tests with no subtests (cut candidates, %d)\n\nvtc cuts a dominant test only by its first-level subtests. Rule: with a measurement (`-json`), a measured test of at least %.0f s with no `t.Run`; without one, a test of at least %d lines.\n\n", len(bigNoSub), cutSeconds, big)
+	if verdict := noLongTests(tests, bigNoSub, measured); verdict != "" {
+		fmt.Println(verdict + "\n")
+	}
 	fmt.Println("| test | lines | seconds | class | file |\n|---|---|---|---|---|")
 	for i, t := range bigNoSub {
 		if i == 25 {
@@ -427,6 +430,31 @@ func report(tests []*testInfo, pkgs map[string]*pkgInfo, big int, measured bool)
 		fmt.Printf("| %s | %v | %v | %s | %d |\n", d, p.TestMain, p.Once, strings.Join(p.SharedVars, ", "), p.Tests)
 	}
 	fmt.Println("\nA package with a `TestMain` runs whole; a shared setup shared by many tests is paid once per package process, so cutting the package into more processes repeats it.")
+}
+
+const cutSeconds = 2.0
+
+func isCutCandidate(t *testInfo, big int, measured bool) bool {
+	if t.Subtests != 0 {
+		return false
+	}
+	if measured && t.Measured {
+		return t.Seconds >= cutSeconds
+	}
+	return t.Lines >= big
+}
+
+func noLongTests(tests, candidates []*testInfo, measured bool) string {
+	if !measured || len(candidates) > 0 {
+		return ""
+	}
+	slowest := 0.0
+	for _, t := range tests {
+		if t.Measured && t.Seconds > slowest {
+			slowest = t.Seconds
+		}
+	}
+	return fmt.Sprintf("No long tests: the slowest measured test takes %.1f s, under %.0f s. No test dominates the suite, so cutting tests or sharding them by subtest does not help here.", slowest, cutSeconds)
 }
 
 func sec(t *testInfo) string {

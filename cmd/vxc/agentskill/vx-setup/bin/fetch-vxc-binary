@@ -15,8 +15,9 @@ sha defaults to VXC_SHA (VTC_SHA for vtc) of references/pins.env, the one
 place the pins live; 12 to 40 hex characters.
 
 Order: go install <module>@<sha> through the Go module proxy; when that does
-not build (a sibling module the commit needs is not tagged), a clone of the
-repository checked out at the sha and built inside its go.work. Prints the
+not build (a sibling module the commit needs is not tagged), a shallow,
+blobless fetch of only that commit (never a full clone), built inside its
+go.work. --release <tag> is faster still when a tag has archives. Prints the
 resolved pseudo-version or revision. Needs Go 1.27.3 or later, plus git for
 the clone.
 
@@ -109,11 +110,22 @@ command -v go >/dev/null 2>&1 || { echo "fetch-vxc-binary: Go 1.27.3 or later is
 mkdir -p "$tmp/out"
 via="go install"
 if ! GOBIN=$tmp/out go install "$pkg@$sha" >"$tmp/install.log" 2>&1; then
-  echo "fetch-vxc-binary: go install $pkg@$sha did not build; building from a clone at $sha" >&2
-  tail -n 3 "$tmp/install.log" >&2
+  echo "fetch-vxc-binary: go install did not build ($(tail -n 1 "$tmp/install.log")); fetching only commit $sha and building it (for a faster path pass --release <tag>)" >&2
   command -v git >/dev/null 2>&1 || { echo "fetch-vxc-binary: git is needed for the clone build" >&2; exit 1; }
-  git clone -q "$repo" "$tmp/src"
-  git -C "$tmp/src" checkout -q "$sha"
+  full=$sha
+  if [ ${#sha} -lt 40 ] && command -v curl >/dev/null 2>&1; then
+    api=https://api.github.com/repos/${repo#https://github.com/}/commits/$sha
+    full=$(curl -fsSL -H 'Accept: application/vnd.github.sha' --max-time 20 "$api" 2>/dev/null || true)
+    case $full in *[!0-9a-f]* | "") full=$sha ;; esac
+  fi
+  git init -q "$tmp/src"
+  git -C "$tmp/src" remote add origin "$repo"
+  if [ ${#full} -eq 40 ] && git -C "$tmp/src" fetch -q --depth 1 --filter=blob:none origin "$full" 2>/dev/null; then
+    git -C "$tmp/src" checkout -q FETCH_HEAD
+  else
+    git -C "$tmp/src" fetch -q --filter=blob:none --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
+    git -C "$tmp/src" checkout -q "$sha"
+  fi
   (cd "$tmp/src" && go build -o "$tmp/out/$built" "$subdir")
   via="clone build"
 fi
