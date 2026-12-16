@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -36,7 +37,7 @@ type splitGroup struct {
 
 func newSplitGroup(parts []part, together bool) *splitGroup {
 	g := &splitGroup{parts: parts, together: together, closed: make([]sync.Once, len(parts))}
-	g.left.Store(int32(len(parts)))
+	g.left.Store(int32(min(len(parts), math.MaxInt32)))
 	for range parts {
 		g.starts, g.ends = append(g.starts, make(chan struct{})), append(g.ends, make(chan struct{}))
 	}

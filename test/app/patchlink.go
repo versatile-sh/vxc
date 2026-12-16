@@ -22,8 +22,11 @@ import (
 )
 
 func (o options) patchLinks(stderr io.Writer) *build.PatchLinks {
-	linker := cmp.Or(o.env.get("VXTEST_PATCH_LINK"), "auto")
-	if linker == "off" || o.build != "scheduled" || o.dry || o.remote != "" || o.noCache {
+	linker := o.env.get("VXTEST_PATCH_LINK")
+	if linker == "" && (o.env.get("CI") != "" || o.env.get("GITHUB_ACTIONS") != "") {
+		return nil
+	}
+	if linker = cmp.Or(linker, "auto"); linker == "off" || o.build != "scheduled" || o.dry || o.remote != "" || o.noCache {
 		return nil
 	}
 	var log func(pkg, what string)
