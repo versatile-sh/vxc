@@ -1,0 +1,19 @@
+lint/typed/native/err113/err113_test.go
+  s_7685477f0c6235::t_31434f1147e9a9 4-10,13,22-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "79434a7700ea5becf9ee3d8af10a2f970a914e4e",
+  "prompts": {},
+  "sessions": {
+    "s_7685477f0c6235": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df24ff27-cb6c-4fd4-a855-88dd22c9e548",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
