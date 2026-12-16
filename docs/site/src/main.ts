@@ -41,8 +41,12 @@ export async function handle(req: Request): Promise<Response> {
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (path === "/docs" || path === "/pt-br/docs") return Response.redirect(new URL(`${path}/guide`, req.url).href, 301);
   if (path.length > 1 && path.endsWith("/")) return Response.redirect(new URL(path.replace(/\/+$/, ""), req.url).href, 301);
+  const found = await file(path, 200, /\bbr\b/.test(req.headers.get("accept-encoding") ?? ""));
+  if (found) return found;
+  if (path.startsWith("/assets/")) {
+    return new Response("Not found", { status: 404, headers: { ...security, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  }
   return (
-    (await file(path, 200, /\bbr\b/.test(req.headers.get("accept-encoding") ?? ""))) ??
     (await file(`${path}/index.html`)) ??
     (await file("/__spa-fallback.html", 404)) ??
     new Response("Not found", { status: 404 })

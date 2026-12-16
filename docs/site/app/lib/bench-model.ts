@@ -145,8 +145,16 @@ export type Bench = {
   market: Record<'vxlint' | 'vxfmt' | 'vxtest', Market>;
 };
 
+/** Fields shared by the tool cards and parity table on the home page. */
+export type ParityVerdict = Pick<Verdict, 'tool' | 'peer' | 'peerVersion' | 'status' | 'sameResult'>;
+
+/** Results used by the vxlint benchmark tabs, including views opened after hydration. */
+export type BenchViewData = Pick<Bench, 'cases' | 'corpora' | 'refs' | 'machine' | 'intervals' | 'parity' | 'evolution' | 'tactics'> & {
+  market: { vxlint: Pick<Market, 'completeness' | 'landscape'> };
+};
+
 /** Whether a verdict's same result is proven: a parity proof exists and the pair is measured or partly measured. */
-export const proven = (v: Verdict) => v.sameResult !== null && v.status !== 'pending';
+export const proven = (v: ParityVerdict) => v.sameResult !== null && v.status !== 'pending';
 
 /** Baseline time over our time, when both were measured in the same scenario. */
 export function speedup(group: BenchGroup, scenario: Scenario): number | null {

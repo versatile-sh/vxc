@@ -256,7 +256,7 @@ export function AcceptanceBoard({ data, lang, method, view = 'top' }: { data: Ac
   const names: Record<BoardKey, string> = { repo: t.repo, goFiles: t.goFiles, peerCold: t.peerCold, oursCold: t.oursCold, cold: t.ratio.cold, edit: t.ratio.edit, noop: t.ratio.noop, mem: t.memCold };
   const rows = sortBy(shown, sort, valueOf);
   return (
-    <div className="acc" id={full ? 'acceptance-board' : undefined}>
+    <div className="acc" id={full ? 'acceptance-board' : undefined} data-vxc-data={full ? '' : undefined}>
       <div className="acc-frame bubble">
         <table className="acc-summary">
           <caption>{t.caption}</caption>

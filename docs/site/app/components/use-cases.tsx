@@ -91,7 +91,7 @@ export function UseCases() {
   if (!ctx || !data) return null;
   const rows = [...data.rows].sort((a, b) => (b.wallRatio ?? -1) - (a.wallRatio ?? -1));
   return (
-    <section className="uc-view bubble" aria-label={copy[ctx.lang].title}>
+    <section className="uc-view bubble" data-vxc-data="" aria-label={copy[ctx.lang].title}>
       <p className="ranked-note">{data.scope}</p>
       <ol className="uc-rows">
         {rows.map((r) => (

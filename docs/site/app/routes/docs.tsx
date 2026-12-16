@@ -9,6 +9,8 @@ import { SiteFooter } from '@/components/site-footer';
 import { langOf, prefix } from '@/lib/i18n';
 import { docsTree, markPreview } from '@/lib/sections';
 import { previewTools } from '../../src/visibility';
+import { clearDocsReload, needsData, resolveDocsData } from '../../src/docs-data';
+import dataPages from 'virtual:vxc-data-pages';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { badge } from '@/lib/skin';
@@ -54,16 +56,26 @@ function pageData(params: { '*'?: string; lang?: string }) {
 export function loader({ params }: Route.LoaderArgs) {
   const data = pageData(params);
   const text = readFileSync(join(process.cwd(), 'content/docs', data.path), 'utf8');
-  const grid = text.includes('<BenchGrid');
-  const bench = grid || text.includes('<ToolBenchmarks') || text.includes('<UseCases') ? buildBench(undefined, data.lang) : null;
-  const acceptance = text.includes('<Acceptance') ? readAcceptance() : null;
+  const grid = needsData(text, 'grid');
+  const bench = needsData(text, 'bench') ? buildBench(undefined, data.lang) : null;
+  const acceptance = needsData(text, 'acceptance') ? readAcceptance() : null;
   return { ...data, bench, grid: bench && grid ? loadGrid(bench) : null, acceptance };
 }
 
-export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
+const manifestVersion = () => window.__reactRouterManifest?.version ?? 'unknown';
+
+export async function clientLoader({ params, request, serverLoader }: Route.ClientLoaderArgs) {
   const data = pageData(params);
-  const [full] = await Promise.all([serverLoader(), docs.getPage(data.path)?.preload()]);
-  return full;
+  return resolveDocsData({
+    path: data.path,
+    url: request.url,
+    signal: request.signal,
+    version: manifestVersion(),
+    dataPages,
+    pageData: data,
+    serverLoader,
+    preload: () => docs.getPage(data.path)!.preload(),
+  });
 }
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
@@ -71,12 +83,13 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
   return seo({ lang: data.lang, path: data.url, title: `${data.title} · vxc`, description: data.description, crumbs: data.crumbs });
 }
 
-function usePreloadPages(lang: string) {
+function useDocsReady(lang: string) {
   useEffect(() => {
+    clearDocsReload(manifestVersion());
     const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
     const id = idle(() => {
-      for (const page of source.getPages(lang)) void docs.getPage(page.path)?.preload();
+      for (const page of source.getPages(lang)) void docs.getPage(page.path)?.preload().catch(() => {});
     });
     return () => cancel(id);
   }, [lang]);
@@ -87,6 +100,7 @@ function Content({ path, status, lang, bench, grid, acceptance }: { path: string
   if (!page) throw new Error(`unknown page: ${path}`);
 
   const { toc } = use(page.load());
+  useDocsReady(lang);
   const Mdx = page.body;
   const agentScope = agentScopeOf(path);
 
@@ -122,7 +136,6 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, lang, status, url, bench, grid, acceptance } = loaderData;
   const pageTree = useMemo(() => markPreview(docsTree(source.getPageTree(lang), prefix(lang), ui[lang].sidebar), previewTools, ui[lang].status.preview), [lang]);
   const base = baseOptions(lang);
-  usePreloadPages(lang);
 
   return (
     <>

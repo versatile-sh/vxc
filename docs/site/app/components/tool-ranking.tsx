@@ -111,7 +111,7 @@ export function ToolRanking({ bench, lang, tool }: { bench: Bench; lang: Lang; t
   const max = Math.max(...entries.map((e) => e.value), 0);
   const p = prefix(lang);
   return (
-    <section className="tool-bench" aria-label={rank.ours}>
+    <section className="tool-bench" data-vxc-data="" aria-label={rank.ours}>
       <Verdicts verdicts={bench.verdicts} lang={lang} tool={verdictTool[tool]} compact />
       {rank.proof ? (
         <p className="parity-line">

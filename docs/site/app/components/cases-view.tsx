@@ -71,7 +71,7 @@ const isMeasured = (r: CaseRow): r is Measured => !r.pending && r.ratio != null 
 const topic = (c: Case) => c.name.replace(/^[^·]*·\s*/, '');
 
 /** The same-work cases: Case 1…N in id order, scenario and repository filters, and one bar pair per peer and repository, the biggest gap first, then the rows still pending. */
-export function CasesView({ bench, lang }: { bench: Bench; lang: Lang }) {
+export function CasesView({ bench, lang }: { bench: Pick<Bench, 'cases' | 'refs'>; lang: Lang }) {
   const t = copy[lang];
   const cases = bench.cases;
   const [caseId, setCaseId] = useState(cases[0]?.id ?? '');
