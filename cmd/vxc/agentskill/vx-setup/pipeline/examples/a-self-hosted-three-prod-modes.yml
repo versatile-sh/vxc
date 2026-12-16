@@ -21,7 +21,7 @@ stack:
   go: {lint: vxc, tests: vxtest, shard: vtc}
   node: {package_manager: npm, unit: vitest, e2e: playwright, shard: none}
 tools:
-  vxc: cbbe2c21d4563c9cb4f989a1a7fe35ff7cfeb856
+  vxc: 39281734e62eaa373480d49b61dbb5483a2525f7
   vtc: 131362eb4e9bc6e4dd7319419259bd9bfd9c5c7a
 envs:
   dev:

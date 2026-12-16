@@ -44,7 +44,7 @@ Scope: only the versatile Go tools. The per-tool facts, sources and numbers live
 | go-lint | `go install github.com/versatile-sh/go-lint/cmd/vlint@v0.4.1` | Only when the repository already uses it. vxc ports five of its syntax rules. |
 | semgrep-rules | none | Rules only, no runner; the user supplies `semgrep`. Pin by commit. |
 | bench-engine | `go install github.com/versatile-sh/bench-engine/cmd/bench@<sha>` | Command-level benchmark, not a workflow benchmark. Default `-min-mem 10G` refuses small runners: pass `-min-mem 0` or a real floor. |
-| vxaudit, vxprof | not public | Listed as coming; the fitter never emits them. |
+| vxaudit, vxprof | built from source, on demand | The fitter never emits them on every pull request; a scheduled job only on the user's yes. |
 
 ### 2.1 Behaviour you must write around
 

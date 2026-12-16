@@ -19,7 +19,12 @@ Facts and sources: `references/tools.md`; Jest and Playwright: `references/js-su
    - `fail-fast: false`; `check` runs with `if: !cancelled()`; a red or missing check makes the test gate red;
    - the old unsharded test job stays reachable by `workflow_dispatch`.
 7. **Cost gate (mandatory, before writing the workflow).** Show: legs, median serial minutes, expected per-leg minutes, runner minutes before and after, runner size. Sharding repays compile and link on every leg, so runner minutes usually rise while wall falls. Wait for a yes.
-8. **Prove (Go):** `vtc compare` prints SAME per step against a serial reference run; `vtc check` passes; record the exactly-once result.
+8. **Shard balance (Go), on every plan you write and after the first real run.** One wrong time in the times file fixes the plan for every run that reads it (vxc#704: a seed entry of 48 min for a package that takes 0.5 s kept a 32-min package whole in one shard, so one shard ran 31 min while the others took 1 to 4 min).
+   - **Times are data with an age.** A committed seed is refreshed from a recent successful full run, never hand-edited, and carries the date and run id it came from. The per-run times cache is keyed per gate and per test flags (`race` on and off are separate keys), and pull-request runs restore it too, else they plan from the seed alone. An entry that a newer sample contradicts by more than 10x is replaced, not averaged.
+   - **Read the plan line of every shard** (`shard N  1 unit, estimate ...`). Flag any shard whose estimate is more than 2x the median shard estimate, and any shard that holds one unit alone. Then compare with the real run: a shard whose wall is more than 2x the median wall gets the same flag.
+   - **For each flagged shard, list the slowest tests of its packages** (`go test -json` times, or vtc's `profile` with its `dominant-test` hint), then follow `tests/audit.md`: cut by first-level subtests where the cases are independent, or parallelize what is free of shared state. A unit that cannot be cut is named in the report with its time, and the other shards stay balanced around it.
+   - **After any cut, prove exactly once:** `vtc check` passes, and every test and subtest name of a serial `go test -json` run appears exactly once across the shard records.
+9. **Prove (Go):** `vtc compare` prints SAME per step against a serial reference run; `vtc check` passes; record the exactly-once result.
 
 ## Mode additions
 
@@ -41,6 +46,8 @@ Facts and sources: `references/tools.md`; Jest and Playwright: `references/js-su
 - [ ] The cost gate was answered with numbers.
 - [ ] `compare` printed SAME and `check` passed on one real run.
 - [ ] Without a vxtest tick, `SHINSOKU_ENGINE=go` is set.
+- [ ] No shard estimate or wall is more than 2x the median, or the report names the unit that cannot be cut and its time.
+- [ ] The times seed has a date and a source run; the times cache key names the gate and the flags, and pull-request runs restore it.
 
 ## Anti-patterns
 
@@ -50,3 +57,6 @@ Facts and sources: `references/tools.md`; Jest and Playwright: `references/js-su
 | Trusting `vtc version` after `go install` | it prints `commit unknown`; read the install line or `go version -m` |
 | Bare `vtc run` in CI | it narrows to what changed on this machine; use plan, test, check |
 | Adding shards to a 90 s test step | not worth the minutes; keep it serial |
+| A times seed committed once and never refreshed | refresh it from a recent full run; one stale entry fixes the slowest shard (vxc#704) |
+| One times cache for every gate and flag set | key it per gate and per flags; let pull-request runs restore it |
+| Adding shards while one shard is 10x the others | find the unit that holds it, cut or parallelize its slowest tests |

@@ -1,9 +1,5 @@
-// Command test-audit reads the Go tests of a module and reports how they are classified and distributed,
-// which big tests have no subtests, which serial tests could be parallel and where setup is shared.
-//
-// usage: go run ./test-audit [-json events.json] [-big 60] [DIR]
-//
-// -json is the output of `go test -json ./...` of a run you already made; it adds measured times.
+// Command test-audit reports how the Go tests of a module are classified, which big tests have no subtests,
+// which serial tests could be parallel and where setup is shared; -json adds the times of a go test -json run.
 package main
 
 import (
@@ -74,8 +70,8 @@ func scan(root string, big int) ([]*testInfo, map[string]*pkgInfo) {
 	fset := token.NewFileSet()
 	var tests []*testInfo
 	pkgs := map[string]*pkgInfo{}
-	filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
+	walkErr := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if unreadable(path, err) {
 			return nil
 		}
 		if d.IsDir() {
@@ -88,8 +84,8 @@ func scan(root string, big int) ([]*testInfo, map[string]*pkgInfo) {
 		if !strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		f, err := parser.ParseFile(fset, path, nil, parser.ParseComments)
-		if err != nil {
+		f := parseTest(fset, path)
+		if f == nil {
 			return nil
 		}
 		dir := filepath.Dir(path)
@@ -149,6 +145,9 @@ func scan(root string, big int) ([]*testInfo, map[string]*pkgInfo) {
 		})
 		return nil
 	})
+	if walkErr != nil {
+		fmt.Fprintln(os.Stderr, "test-audit:", walkErr)
+	}
 	return tests, pkgs
 }
 
@@ -290,7 +289,7 @@ func inspect(fset *token.FileSet, path string, d *ast.FuncDecl, tags string, hea
 }
 
 func applyTimes(file, root string, tests []*testInfo) {
-	fh, err := os.Open(file)
+	fh, err := os.Open(filepath.Clean(file))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "test-audit:", err)
 		return
@@ -435,4 +434,21 @@ func sec(t *testInfo) string {
 		return "-"
 	}
 	return fmt.Sprintf("%.1f", t.Seconds)
+}
+
+func unreadable(path string, err error) bool {
+	if err == nil {
+		return false
+	}
+	fmt.Fprintln(os.Stderr, "test-audit: skipped", path+":", err)
+	return true
+}
+
+func parseTest(fset *token.FileSet, path string) *ast.File {
+	f, err := parser.ParseFile(fset, path, nil, parser.ParseComments)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "test-audit: skipped", path+":", err)
+		return nil
+	}
+	return f
 }

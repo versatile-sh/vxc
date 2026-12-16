@@ -10,11 +10,11 @@ Verified 2026-12-14 from fresh builds and `--help` of `versatile-sh/vxc` main (`
 | vxfmt | Go formatter: gofmt, gofumpt, goimports, gci and golines in one pass | released in vxc v0.4.0 (`vxfmt version` prints `0.2.0-dev`) | same |
 | vxtest | runs `go test` on the packages a change can reach, with a result cache | released in vxc v0.4.0; the published benchmark table marks it "not proven" against `go test` | same |
 | vxc | one binary that dispatches `vxc lint`, `vxc fmt`, `vxc test`, `vxc migrate` | v0.4.0 (v0.1.0 has no archives; v0.2.0 and v0.3.0 are retracted tags of an older history) | same |
-| vtc | test orchestrator: time-balanced shards across CI machines, completeness proof, affected-only runs | tag `v1.0.0`, no GitHub release; the binary is still called `shinsoku` (rename, release archives and Homebrew are open in vtc#528) | build from source, section 3 |
-| vxaudit | finds bad Go tests: smells and, with a mutate option, tests that cannot catch a fault | coming: only on private branches, not on any public repository | none |
-| vxprof | profiles Go tests one by one: per-test profiles, call probes, leaks, budgets | coming: same | none |
+| vtc | test orchestrator: time-balanced shards across CI machines, completeness proof, affected-only runs | tag `v1.0.0`, no GitHub release; at the pinned commit the binary is still called `shinsoku` (vtc main builds `./cmd/vtc`; the pin moves in step 7 of vxc#702) | build from source, section 3 |
+| vxaudit | finds bad Go tests: smells (VXA001 to VXA006) and, with `-mutate`, functions no test checks | on vxc main in the `audit` module; not in the release archives | build from source: `go build -o vxaudit ./audit/cmd/vxaudit` in a vxc checkout at the pinned commit |
+| vxprof | profiles Go tests one by one: `tests`, `probe`, `bench`, `leaks`, `pgo`, `trace`, `causal` | same as vxaudit | `go build -o vxprof ./audit/cmd/vxprof`, same checkout |
 
-`versatile-sh/shinsoku` is a different, separate program: a task runner with a result cache and package-level `--affected`. It has no release (backup tags only), no shard planner and no test proof. It is not part of the setup; do not install it for sharding. The shard planner is the vtc repository, which builds today from `./cmd/shinsoku` and prints `shinsoku` in its output.
+`versatile-sh/shinsoku` is a different, separate program: a task runner with a result cache and package-level `--affected`. It has no release (backup tags only), no shard planner and no test proof. It is a row of the menu with no setup module yet (`tools/shinsoku.md`); never install it for sharding. The shard planner is the vtc repository, which builds `./cmd/shinsoku` at the pinned commit.
 
 ## 2. vxc install at a pinned commit
 
@@ -47,7 +47,7 @@ Say each number with its conditions and say when it is a pending pull request. M
 | vxlint | median 6.80x less wall time than golangci-lint 2.15.0 with empty caches (range 1.32x to 41.46x) and 2.57x after a one-file edit | 67 of 100 public repositories where both tools gave the same findings; 4-vCPU GitHub-hosted runners, CI run 48100731112, 2026-12-08 | vxc `docs/benchmarks/results.md` |
 | vxlint | faster on 52 of those 67 beyond the noise band, slower on none; kubernetes 865.2 s against 45.3 s cold, 40.9 s against 10.7 s after an edit | same run | same |
 | vxlint | unchanged rerun and memory are mixed: median rerun wall 1.97x with 27 of 50 judged ties; peak memory 3.55x lower cold, 1.98x after an edit, 1.18x on the rerun where vxlint used more memory on 11 repositories | same run | same |
-| vxlint | covers 115 golangci-lint linters: 57 native, 57 hosted (upstream code, unmodified), 1 partial (`testifylint`); formatter `swaggo` missing; no fixer, no language server for lint | golangci-lint 2.15.0 | vxc `docs/linters-coverage.md` |
+| vxlint | reads `.golangci.yml` and `//nolint` as they are; carries 115 of 115 golangci-lint linters by name (106 same name, 9 renamed with `//nolint` aliases) and the 6 formatters through vxfmt; 0 partial and 0 unsupported on the configs of gin, cobra and zap | golangci-lint 2.15.0; carried is not same findings: parity is in `lint/DIVERGENCES.md` | vxc `lint/coverage/golangci.json`, `vxc migrate -v`, 2026-12-16 |
 | vxfmt | 4.8x less wall time than `golangci-lint fmt` on cobra, all profile (0.362 s against 1.736 s, n=5) | vxfmt 0.1.0 on a loaded machine; a legacy record, not re-measured on 0.4.0 | vxc `docs/benchmarks/results.md`, "vxfmt against its peers" |
 | vxfmt | byte-identical output to each of gofmt, gofumpt, goimports, gci, golines; a cache of files known to be formatted | tested by conformance | vxc README |
 | vxtest | no published speedup over `go test`: the benchmark table lists it "not proven" | n/a | vxc `docs/benchmarks/results.md` |

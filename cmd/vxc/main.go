@@ -1,4 +1,4 @@
-// Command vxc runs every vxc tool from one binary: vxc lint|fix|fmt|test [args]. Each tool also ships as its own binary.
+// Command vxc runs every vxc tool from one binary: vxc lint|fix|fmt|test|agent [args]. Each tool also ships as its own binary.
 package main
 
 import (
@@ -32,6 +32,7 @@ Usage:
   vxc test [flags] [packages]      go test on the packages a change can affect (vxtest)
   vxc test stats [flags]           vxtest's run statistics
   vxc migrate [flags] [dir]        write one vxc.yml from .vxlint.yml, .vxfmt.yml or .golangci.yml
+  vxc agent install|print|pick     hand the vx-setup skill to your coding agent and record the tools to set up
   vxc debug diff <before> <after>  compare two VXC_DEBUG bundles
   vxc debug replay <bundle>        run again what a bundle records and compare
   vxc version                      the version of vxc
@@ -76,6 +77,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		return migrateSuite(ctx, rest, stdout, stderr)
+	case "agent":
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return agent(ctx, rest, stdin, stdout, stderr)
 	case "debug":
 		return debugBundle(rest, stdout, stderr)
 	case "cacheprog":

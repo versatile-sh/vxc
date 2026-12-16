@@ -1,10 +1,10 @@
-# The picker: tools, mode, summary, confirm
+# The picker: scope, tools, mode, driver, summary, confirm
 
-The user ticks tools with the host's own structured input, never a wall of chat text. Whatever path ran, the answer ends in `.versatile/setup.json` and the router reads only that file (`vx-pick --read`: exit 0 confirmed, 5 saved but not confirmed, 3 corrupt, 1 none). The file is a local note: `vx-pick` adds `.versatile/` to `.git/info/exclude`, so it is never committed.
+The user ticks tools with the host's own structured input, never a wall of chat text. Whatever path ran, the answer ends in `.versatile/setup.json` and the router reads only that file (`vxc agent pick -read`: exit 0 confirmed, 5 saved but not confirmed, 3 corrupt, 1 none). The file is a local note: `vxc agent pick` adds `.versatile/` to `.git/info/exclude`, so it is never committed.
 
-Flow, always in this order: tools (many), mode (one), summary with the cost delta, confirm (yes or no). A "no" saves nothing and changes nothing.
+Flow, always in this order: who drives (one), everything or granular (one), tools (many, granular only), mode (one), summary with the cost delta, confirm (yes or no). A "no" saves nothing and changes nothing.
 
-`python3 -I <skill-dir>/bin/vx-pick --menu-json --repo <repo>` prints the options the repository can use with their one-line gain, so every host shows the same text. `python3 -I <skill-dir>/bin/vx-pick --summary --tools <t> --mode <m>` prints the summary to show before the confirm. After the confirm, record the answer: `python3 -I <skill-dir>/bin/vx-pick --tools <t> --mode <m> --yes --repo <repo>`.
+`vxc agent pick -menu-json -repo <repo>` prints the scope, mode and driver options and the tools the repository can use with their one-line gain, so every host shows the same text. `vxc agent pick -summary -tools <t> -mode <m> -driver <d> -repo <repo>` prints the summary to show before the confirm. After the confirm, record the answer: `vxc agent pick -tools <t> -mode <m> -driver <d> -yes -repo <repo>` (`-all` in place of `-tools` for everything).
 
 ## By host
 
@@ -12,7 +12,7 @@ Gemini CLI and OpenCode rows were read from their official docs on 2026-12-14; C
 
 | Host | Structured input | How |
 |---|---|---|
-| Claude Code | `AskUserQuestion` | Question 1: `multiSelect: true`, one option per tool, label the tool name and description its one-line gain. Question 2: mode, single choice. Question 3: the summary text as the question, options Go ahead and Stop |
+| Claude Code | `AskUserQuestion` | Question 1: everything or granular. Question 2 (granular): `multiSelect: true`, one option per tool, label the tool name and description its one-line gain, at most four options per question. Question 3: mode and driver, single choice each. Question 4: the summary text as the question, options Go ahead and Stop |
 | Gemini CLI | `ask_user` ([docs](https://geminicli.com/docs/tools/ask-user/)) | `questions` of 1 to 4; `type: "choice"` with `multiSelect: true` and 2 to 4 options (label 1 to 5 words, description required), `header` at most 16 characters. Four tools fit exactly; vxaudit and vxprof are not offered; with several options Gemini adds an automatic "All the above", which must be read as all four |
 | OpenCode | `question` ([docs](https://opencode.ai/v2/docs/tools/)) | each question has a header, a prompt and choices; `multiple` allows more than one; the user can always type a free answer. dismissing the form cancels the question, and a client that cannot show it gives no answer: then use the fallback |
 | Codex, Cursor and any other | no documented checkbox tool that works in every mode | Codex: `request_user_input` appears only in community sources, not in its official docs. Cursor: `AskQuestion` exists in the IDE agent on some models and not in headless or ACP runs. Use the terminal picker |
@@ -22,19 +22,20 @@ If the host's tool is missing, refused or cancelled, do not fall back to a chat 
 ## Terminal picker (any host with a shell the user can see)
 
 ```sh
-python3 -I <skill-dir>/bin/vx-pick --repo <repo>
+vxc agent pick -repo <repo>
 ```
 
-Up and down move, space ticks, enter accepts, `q` quits; then the mode, the summary and `Go ahead? [y/N]`. Without a terminal it exits 2. Python 3 and its standard library only.
+It asks everything or granular. Granular shows the checkbox list (`[x]` ticked): the user types the numbers to tick or untick, enter accepts, `q` quits. Then the mode, the driver, the summary and `Go ahead? [y/N]`. Without a terminal it exits 2.
 
 ## Non-interactive (scripts, CI, an agent that already knows the answer)
 
 ```sh
-python3 -I <skill-dir>/bin/vx-pick --tools vxlint,vxtest --mode fast --repo <repo>        # saved, confirmed false, exit 5
-python3 -I <skill-dir>/bin/vx-pick --tools vxlint,vxtest --mode fast --yes --repo <repo>  # saved, confirmed true, exit 0
+vxc agent pick -tools vxlint,vxtest -mode fast -driver agent -repo <repo>        # saved, confirmed false, exit 5
+vxc agent pick -tools vxlint,vxtest -mode fast -driver agent -yes -repo <repo>   # saved, confirmed true, exit 0
+vxc agent pick -all -mode evaluate -driver user -yes -repo <repo>                # everything that fits
 ```
 
-Without `--yes` the choice is saved as not confirmed and the command exits 5: the caller shows the summary to the user and reruns with `--yes` only on a yes. Tools: `vxlint`, `vxfmt`, `vxtest`, `vtc`. `vxaudit` and `vxprof` are listed as coming and cannot be picked.
+Without `-yes` the choice is saved as not confirmed and the command exits 5: the caller shows the summary to the user and reruns with `-yes` only on a yes. Tools: `vxlint`, `vxfmt`, `vxtest`, `vtc`, `shinsoku`, `vxaudit`, `vxprof`, `pipeline`, `test-audit`, `bench`; one that does not fit the repository exits 2.
 
 ## The cost delta in the summary
 

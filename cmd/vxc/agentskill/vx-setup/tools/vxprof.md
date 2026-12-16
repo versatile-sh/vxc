@@ -1,18 +1,19 @@
-# vxprof: coming
+# vxprof: built from source, on demand
 
-Paths: `<skill-dir>` is the folder that holds `vx-setup/SKILL.md` (when you were handed only this file, its grandparent folder). Every path below is relative to it; scripts are in `<skill-dir>/bin/`. This module is self-contained: load nothing else unless it names the file.
+Paths: `<skill-dir>` is the folder that holds `vx-setup/SKILL.md` (when you were handed only this file, its grandparent folder). This module is self-contained: load nothing else unless it names the file.
 
-State today (verified 2026-12-14): no public repository, no release, no install path. The source exists only on private branches, not on a public tree and not on the private main. Nothing here can be installed or verified.
+State today: vxprof is on vxc main in the `audit` module. It is not in the release archives nor in `install.sh`, so a user with only the `vxc` binary does not have it.
 
 ## What to do
 
-1. Tell the user: vxprof is coming; there is nothing to install yet and no number to quote.
-2. Describe it only by its own usage text: it profiles Go tests one by one, with per-test profiles, exact call probes, benchmark gating, per-test leak checks, PGO merging and an execution trace.
-3. Never invent a flag, an install command or a gain.
-4. Offer the available alternatives: `go test -json` times through `tests/audit.md` (slow tests and dominant tests), and `vtc profile` when vtc is installed.
-5. Record the interest in the report ("vxprof ticked, not installed: not public") and re-check `gh release list -R versatile-sh/vxc` later; re-verify `--help` before writing install steps.
+1. Tell the user what it does: it profiles Go tests one by one: `vxprof tests`, `probe`, `bench`, `leaks`, `pgo`, `trace`, `causal`. No published gain: quote no number.
+2. On a yes, build it from a vxc checkout at the pinned commit of `references/pins.env`: `go build -o <install dir>/vxprof ./audit/cmd/vxprof`. Ask for the install directory; never overwrite a binary on `PATH`.
+3. Read `vxprof -h` before writing any command; use only flags it prints.
+4. Run it on demand or on a schedule, never on every pull request: it is slower than the test run it audits.
+5. Report the install line and the version of the checkout.
 
 ## Done when
 
-- [ ] The user was told it is not installable today.
-- [ ] No file in the repository changed.
+- [ ] The user agreed before the build.
+- [ ] Every flag used appears in `vxprof -h`.
+- [ ] No CI step runs it on every pull request.
