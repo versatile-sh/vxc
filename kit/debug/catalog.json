@@ -106,12 +106,24 @@
       "site": "test/app/app.go"
     },
     {
+      "name": "test.link",
+      "site": "test/build/patchlink.go"
+    },
+    {
       "name": "test.result",
       "site": "test/app/run.go"
     },
     {
+      "name": "test.result",
+      "site": "test/app/steady.go"
+    },
+    {
       "name": "test.select",
       "site": "test/app/app.go"
+    },
+    {
+      "name": "test.trace",
+      "site": "test/app/wholetree.go"
     }
   ],
   "dynamic": [

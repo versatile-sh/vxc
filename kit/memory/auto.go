@@ -66,7 +66,11 @@ func readBytes(readfile func(string) ([]byte, error), p string) (int64, bool) {
 	if err != nil {
 		return 0, false
 	}
-	n, err := strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64)
+	return parseBytes(string(b))
+}
+
+func parseBytes(s string) (int64, bool) {
+	n, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64)
 	return n, err == nil
 }
 

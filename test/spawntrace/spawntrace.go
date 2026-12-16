@@ -18,12 +18,13 @@ type Read struct {
 	Path string
 }
 
-// Trace is what Run saw under the roots: the distinct reads, sorted, whether none could be missed and whether the
-// command executed a file that gains privileges.
+// Trace is what Run saw under the roots: the distinct reads, sorted, whether none could be missed, whether the command
+// executed a file that gains privileges, and Stops, how often a process was halted for the trace.
 type Trace struct {
 	Reads      []Read
 	Complete   bool
 	Privileged bool
+	Stops      int
 }
 
 // ErrUnsupported is returned by Run when the command did not run because tracing is unavailable here.

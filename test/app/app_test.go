@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/test/app"
 )
@@ -76,9 +77,12 @@ func repo(t *testing.T) string {
 func run(t *testing.T, dir string, args ...string) (int, string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
+	time.Sleep(settle)
 	code := app.Test(t.Context(), dir, args, &out, &errOut)
 	return code, out.String(), errOut.String()
 }
+
+const settle = 30 * time.Millisecond
 
 func lines(s string) []string {
 	return strings.Fields(s)

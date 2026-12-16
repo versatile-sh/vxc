@@ -87,8 +87,10 @@ func TestAPackageWithoutTestFilesThatCannotBeLoadedFailsTheRunAsGoTestDoes(t *te
 	cache := t.TempDir()
 	for range 2 {
 		code, out, errOut := run(t, dir, "-all", "-cache", cache, "./...", "--", "-count=1")
+		if want := "cmd/bad/b.go:5:12: pattern missing.txt: no matching files found"; !strings.Contains(errOut, want) {
+			t.Fatalf("go test prints %q on stderr: code %d out %q err %q", want, code, out, errOut)
+		}
 		for _, want := range []string{
-			"cmd/bad/b.go:5:12: pattern missing.txt: no matching files found",
 			"FAIL\texample.com/p/cmd/bad [setup failed]",
 			"FAIL\texample.com/p/cmd/dep [setup failed]",
 			"ok  \texample.com/p/ok\t",
@@ -137,22 +139,22 @@ func TestAPackageWithoutTestFilesThatDoesNotCompileFailsTheRunAsGoTestDoes(t *te
 	cache := t.TempDir()
 	for range 2 {
 		code, out, errOut := run(t, dir, "-all", "-cache", cache, "./...", "--", "-count=1")
-		want := []string{
-			"c/emb/e.go:5:12: pattern missing.txt: no matching files found",
-			"FAIL\texample.com/p/c/emb [setup failed]",
-			"dep/d.go:3:23: undefined: undefinedThing",
-			"FAIL\texample.com/p/a/dep [build failed]",
-			"ok  \texample.com/p/b/ok\t",
-			"FAIL\texample.com/p/d/gen [build failed]",
-			"?   \texample.com/p/e/none\t[no test files]",
-		}
-		at := -1
-		for _, w := range want {
-			i := strings.Index(out, w)
-			if i < at || i < 0 {
-				t.Fatalf("go test prints %q after the previous line: load failures first, then import path order: code %d out %q err %q", w, code, out, errOut)
+		for _, c := range []struct {
+			stream, text string
+			want         []string
+		}{
+			{"stdout", out, []string{"FAIL\texample.com/p/c/emb [setup failed]", "FAIL\texample.com/p/a/dep [build failed]", "ok  \texample.com/p/b/ok\t",
+				"FAIL\texample.com/p/d/gen [build failed]", "?   \texample.com/p/e/none\t[no test files]"}},
+			{"stderr", errOut, []string{"c/emb/e.go:5:12: pattern missing.txt: no matching files found", "dep/d.go:3:23: undefined: undefinedThing"}},
+		} {
+			at := -1
+			for _, w := range c.want {
+				i := strings.Index(c.text, w)
+				if i < at || i < 0 {
+					t.Fatalf("go test prints %q on %s after the previous line: load failures first, then import path order: code %d out %q err %q", w, c.stream, code, out, errOut)
+				}
+				at = i
 			}
-			at = i
 		}
 		if code != 1 || strings.Count("\n"+out, "\nFAIL\n") != 1 || !strings.HasSuffix(out, "FAIL\n") {
 			t.Fatalf("go test exits 1 and ends with one FAIL line: code %d out %q", code, out)

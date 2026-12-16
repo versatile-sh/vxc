@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 )
@@ -46,7 +47,7 @@ func TestOneRunHashesEachPackageDirOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := &load.Package{ImportPath: "ex.com/a", Name: "a", Dir: dir, GoFiles: []string{"a.go"}}
-	files := NewFileHashes()
+	files := NewFileHashes(time.Now)
 	first, err := (&Sources{files: files}).pkgHash(p, make([]byte, hashBuffer))
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +62,7 @@ func TestOneRunHashesEachPackageDirOnce(t *testing.T) {
 	if string(first) != string(second) {
 		t.Fatal("a second Sources of the same run re-read the package files")
 	}
-	fresh, err := (&Sources{files: NewFileHashes()}).pkgHash(p, make([]byte, hashBuffer))
+	fresh, err := (&Sources{files: NewFileHashes(time.Now)}).pkgHash(p, make([]byte, hashBuffer))
 	if err != nil {
 		t.Fatal(err)
 	}

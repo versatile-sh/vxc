@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/resultcache"
@@ -31,7 +32,7 @@ func TestEveryTestBinaryGetsASourceKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := resultcache.Sources{Salt: []string{"s"}}
+	src := resultcache.Sources{Now: time.Now, Salt: []string{"s"}}
 	keys := src.Keys(res.Packages)
 	if len(keys) != 2 {
 		t.Fatalf("keys for %v, want both test binaries: a source key needs no build", keys)

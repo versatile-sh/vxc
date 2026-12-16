@@ -3,6 +3,7 @@ package build
 import (
 	"cmp"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -17,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/test/recovery"
 )
 
@@ -34,6 +36,9 @@ type Vet struct {
 	Vxlint      string
 	Facts       string
 	Remote      string
+
+	// Storing is told the bytes of the facts before they are stored.
+	Storing Counter
 }
 
 const vetListFields = ",Dir,GoFiles,CompiledGoFiles,CgoFiles,SFiles,SysoFiles,CFiles,IgnoredGoFiles,IgnoredOtherFiles,Imports,ImportMap,Standard,Goroot,Module"
@@ -413,16 +418,21 @@ func (v *vetter) vetOnce(ctx context.Context, path string, over map[string]strin
 	}
 	cfg.VetxOnly = vetxOnly
 	flags := v.flagsFor(l, vetxOnly)
+	var now time.Time
+	if v.cfg.Now != nil {
+		now = v.cfg.Now()
+	}
+	was := marksOf(slices.Concat(cfg.GoFiles, cfg.NonGoFiles, cfg.IgnoredFiles), now)
 	key, err := v.key(l, cfg, flags, vetxOnly, facts)
 	if err != nil {
 		return vetx{}, nil, err
 	}
 	return v.shared(ctx, path+"\x00"+key, func() (vetx, []byte, error) {
-		return v.run(ctx, path, l, cfg, key, flags, facts)
+		return v.run(ctx, path, l, cfg, key, flags, facts, was)
 	})
 }
 
-func (v *vetter) run(ctx context.Context, path string, l listed, cfg vetConfig, key string, flags []string, facts map[string]vetx) (vetx, []byte, error) {
+func (v *vetter) run(ctx context.Context, path string, l listed, cfg vetConfig, key string, flags []string, facts map[string]vetx, was []cache.Mark) (vetx, []byte, error) {
 	cached := filepath.Join(v.cfg.Dir, key+".vetx")
 	if data, err := readFile(cached); err == nil {
 		if v.cfg.Now != nil {
@@ -459,18 +469,26 @@ func (v *vetter) run(ctx context.Context, path string, l listed, cfg vetConfig, 
 	if err != nil {
 		return vetx{}, nil, fmt.Errorf("%w: vet of %s wrote no facts: %w", ErrUnsupported, path, err)
 	}
-	if err := publish(work, cached, data); err != nil {
+	moved := movedSince(was, func() bool {
+		again, err := v.key(l, cfg, flags, cfg.VetxOnly, facts)
+		return err == nil && again == key
+	})
+	if moved {
+		cached = filepath.Join(v.cfg.Dir, "moved-"+rand.Text()+".vetx")
+	}
+	if err := publish(v.cfg.Storing, work, cached, data); err != nil {
 		return vetx{}, nil, err
 	}
-	if !cfg.VetxOnly {
+	if !cfg.VetxOnly && !moved {
 		if again, err := v.key(l, cfg, factFlags, true, facts); err == nil {
-			_ = publish(work, filepath.Join(v.cfg.Dir, again+".vetx"), data)
+			_ = publish(v.cfg.Storing, work, filepath.Join(v.cfg.Dir, again+".vetx"), data)
 		}
 	}
 	return vetx{file: cached, sum: sumOf(data)}, nil, nil
 }
 
-func publish(work, dst string, data []byte) error {
+func publish(c Counter, work, dst string, data []byte) error {
+	c.add(int64(len(data)))
 	tmp, err := os.CreateTemp(work, "put-")
 	if err != nil {
 		return err

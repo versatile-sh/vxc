@@ -1,0 +1,278 @@
+// Package linktool builds a copy of the Go linker that can save its state, from the sources of the user's own toolchain.
+// The copy writes the same binaries as the stock linker; nothing is written below GOROOT.
+package linktool
+
+import (
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+)
+
+// Toolchain is the Go installation whose linker is copied.
+type Toolchain struct {
+	GOROOT, Version, Tools string
+}
+
+var errBusy = errors.New("another process builds the linker")
+
+// ErrNotCovered is returned for a toolchain whose linker the changes were not made and checked for.
+var ErrNotCovered = errors.New("this version of the Go linker is not known to vxtest")
+
+//go:embed overlay
+var overlay embed.FS
+
+const (
+	format    = "vxtest linker 1"
+	toolName  = "link"
+	patchFile = "overlay/link.patch"
+	failed    = ".failed"
+	building  = ".build-"
+
+	keptLinkers = 4
+)
+
+var added = map[string]string{
+	"cmd/link/internal/ld/vxstate.go":     "overlay/ld_vxstate.go.txt",
+	"cmd/link/internal/loader/vxstate.go": "overlay/loader_vxstate.go.txt",
+}
+
+var sourceDirs = []string{"cmd/internal/gcprog", "cmd/internal/goobj", "cmd/internal/objabi", "cmd/link", "internal/abi", "slices", "sort"}
+
+// Path returns where the copy for t belongs below dir. The name changes with the toolchain, its linker and the changes made here.
+func Path(dir string, t Toolchain) (string, error) {
+	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
+		return "", ErrNotCovered
+	}
+	stock, err := os.Stat(filepath.Join(t.Tools, toolName))
+	if err != nil {
+		return "", err
+	}
+	h := sha256.New()
+	fmt.Fprintf(h, "%s\x00%s\x00%s\x00%d\x00%d\x00", format, t.GOROOT, t.Version, stock.Size(), stock.ModTime().UnixNano())
+	if err := overlayFiles(func(name string, content []byte) { fmt.Fprintf(h, "%s\x00%d\x00%s", name, len(content), content) }); err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, hex.EncodeToString(h.Sum(nil)[:12]), toolName), nil
+}
+
+func overlayFiles(f func(name string, content []byte)) error {
+	return fs.WalkDir(overlay, "overlay", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := overlay.ReadFile(name)
+		if err == nil {
+			f(name, b)
+		}
+		return err
+	})
+}
+
+// Ready reports whether the copy at path was built. Wanted is true when it was not and no earlier attempt failed.
+func Ready(path string) (ready, wanted bool) {
+	if fi, err := os.Stat(path); err == nil && fi.Mode().IsRegular() {
+		return true, false
+	}
+	_, err := os.Stat(path + failed)
+	return false, errors.Is(err, fs.ErrNotExist)
+}
+
+// Once reports true the first time it is asked about path and what, in all runs. It is false when it cannot be remembered.
+func Once(path, what string) bool {
+	if os.MkdirAll(filepath.Dir(path), 0o750) != nil {
+		return false
+	}
+	f, err := os.OpenFile(path+"."+what, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return false
+	}
+	return f.Close() == nil
+}
+
+// Failure returns the first line of the reason why the copy at path was not built.
+func Failure(path string) string {
+	b, err := os.ReadFile(path + failed)
+	if err != nil {
+		return err.Error()
+	}
+	line, _, _ := strings.Cut(string(b), "\n")
+	return line
+}
+
+// Forget lets Build try again after a failure.
+func Forget(path string) { _ = os.Remove(path + failed) }
+
+// Build makes the copy at path, unless another process is at it. A failure is written beside it, so that the attempt is not repeated for the same toolchain.
+func Build(ctx context.Context, path string, t Toolchain, env []string) error {
+	if ready, wanted := Ready(path); ready || !wanted {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return err
+	}
+	unlock, err := lock(path + ".lock")
+	if errors.Is(err, errBusy) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if ready, wanted := Ready(path); ready || !wanted {
+		return nil
+	}
+	sweep(path)
+	err = build(ctx, path, t, env)
+	if err != nil && ctx.Err() == nil {
+		if werr := os.WriteFile(path+failed, []byte(err.Error()+"\n"), 0o600); werr != nil {
+			return errors.Join(err, werr)
+		}
+	}
+	return err
+}
+
+func build(ctx context.Context, path string, t Toolchain, env []string) error {
+	sum, err := SourceSum(t.GOROOT)
+	if err != nil {
+		return fmt.Errorf("%s: %w (its sources cannot be read: %w)", t.Version, ErrNotCovered, err)
+	}
+	if !slices.Contains(knownSources, sum) {
+		return fmt.Errorf("%s: %w\nsources %s", t.Version, ErrNotCovered, sum)
+	}
+	work, err := os.MkdirTemp(filepath.Dir(path), building)
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(work)
+	over, err := writeOverlay(work, t.GOROOT)
+	if err != nil {
+		return err
+	}
+	out := filepath.Join(work, toolName)
+	cmd := exec.CommandContext(ctx, filepath.Join(t.GOROOT, "bin", "go"), "build", "-p=2", "-overlay="+over, "-ldflags=-s -w", "-o", out, "cmd/link")
+	cmd.Dir = work
+	cmd.Env = append(buildEnv(env), "GOROOT="+t.GOROOT, "GOTOOLCHAIN=local", "GOFLAGS=", "GOWORK=off", "GOENV=off", "GO111MODULE=on", "CGO_ENABLED=0", "GOMODCACHE="+filepath.Join(work, "mod"), "GOPROXY=off", "GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "GOEXPERIMENT=", "GOFIPS140=off", "GOMAXPROCS=2", "GOMEMLIMIT=512MiB")
+	if b, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("build of the linker: %w: %s", err, strings.TrimSpace(string(b)))
+	}
+	return os.Rename(out, path)
+}
+
+func sweep(path string) {
+	dir := filepath.Dir(path)
+	left, _ := filepath.Glob(filepath.Join(dir, building+"*"))
+	for _, l := range left {
+		_ = os.RemoveAll(l)
+	}
+	type place struct {
+		dir  string
+		time int64
+	}
+	var others []place
+	entries, _ := os.ReadDir(filepath.Dir(dir))
+	for _, e := range entries {
+		if p := filepath.Join(filepath.Dir(dir), e.Name()); p != dir && e.IsDir() {
+			if fi, err := os.Stat(p); err == nil {
+				others = append(others, place{p, fi.ModTime().UnixNano()})
+			}
+		}
+	}
+	slices.SortFunc(others, func(a, b place) int { return cmp.Compare(b.time, a.time) })
+	for i, o := range others {
+		if i >= keptLinkers-1 {
+			_ = os.RemoveAll(o.dir)
+		}
+	}
+}
+
+func buildEnv(env []string) []string {
+	var out []string
+	for _, e := range env {
+		switch name, _, _ := strings.Cut(e, "="); name {
+		case "PATH", "HOME", "TMPDIR", "GOCACHE", "GOTMPDIR", "XDG_CACHE_HOME", "USER", "LANG":
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// SourceSum returns the checksum of the sources that decide what the linker of goroot writes.
+func SourceSum(goroot string) (string, error) {
+	h := sha256.New()
+	for _, dir := range sourceDirs {
+		root := filepath.Join(goroot, "src", filepath.FromSlash(dir))
+		err := filepath.WalkDir(root, func(name string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() && d.Name() == "testdata" {
+				return filepath.SkipDir
+			}
+			if d.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+				return nil
+			}
+			b, err := os.ReadFile(name)
+			if err != nil {
+				return err
+			}
+			rel, err := filepath.Rel(root, name)
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprintf(h, "%s/%s\x00%d\x00%s", dir, filepath.ToSlash(rel), len(b), b)
+			return err
+		})
+		if err != nil {
+			return "", err
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func writeOverlay(dir, goroot string) (string, error) {
+	patch, err := overlay.ReadFile(patchFile)
+	if err != nil {
+		return "", err
+	}
+	src := filepath.Join(goroot, "src")
+	files, err := applyPatch(string(patch), func(name string) (string, error) {
+		b, err := os.ReadFile(filepath.Join(src, filepath.FromSlash(name)))
+		return string(b), err
+	})
+	if err != nil {
+		return "", err
+	}
+	for name, from := range added {
+		b, err := overlay.ReadFile(from)
+		if err != nil {
+			return "", err
+		}
+		files[name] = string(b)
+	}
+	replace := map[string]string{}
+	for name, content := range files {
+		to := filepath.Join(dir, strings.ReplaceAll(name, "/", "_"))
+		if err := os.WriteFile(to, []byte(content), 0o600); err != nil {
+			return "", err
+		}
+		replace[filepath.Join(src, filepath.FromSlash(name))] = to
+	}
+	b, err := json.Marshal(map[string]any{"Replace": replace})
+	if err != nil {
+		return "", err
+	}
+	over := filepath.Join(dir, "overlay.json")
+	return over, os.WriteFile(over, b, 0o600)
+}

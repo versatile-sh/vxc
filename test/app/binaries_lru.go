@@ -3,12 +3,15 @@ package app
 import (
 	"cmp"
 	"errors"
+	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/versatile-sh/vxc/test/build"
@@ -18,15 +21,196 @@ const (
 	keptVersions = 4
 	keptBytes    = 4 << 30
 	recentFor    = time.Hour
+	walkAgain    = 24 * time.Hour
+	walkFull     = 10 * time.Minute
+	walkLines    = 4096
+	firstCredit  = 1 << 20
+	largeCredit  = 64 << 20
+	trimMark     = ".trimmed"
 )
 
-func (b binaries) trim(limit int64) {
+type walkRecord struct {
+	at           time.Time
+	found, since int64
+	lines        int
+	file         os.FileInfo
+}
+
+func readWalk(mark string) (walkRecord, bool) {
+	f, err := os.Open(filepath.Clean(mark))
+	if err != nil {
+		return walkRecord{}, false
+	}
+	defer f.Close()
+	var w walkRecord
+	if w.file, err = f.Stat(); err != nil {
+		return walkRecord{}, false
+	}
+	raw, err := io.ReadAll(f)
+	if err != nil {
+		return w, false
+	}
+	lines := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
+	w.lines = len(lines)
+	var at int64
+	if _, err := fmt.Sscanf(lines[0], "%d %d", &at, &w.found); err != nil {
+		return w, false
+	}
+	w.at = time.Unix(at, 0)
+	for _, line := range lines[1:] {
+		n, err := strconv.ParseInt(line, 10, 64)
+		if err != nil || n < 0 {
+			return w, false
+		}
+		w.since += n
+	}
+	return w, true
+}
+
+func (w walkRecord) passed(limit int64) bool {
+	if w.found > limit {
+		return w.since > limit || time.Since(w.at) >= walkFull
+	}
+	return w.found+w.since > limit
+}
+
+func (w walkRecord) due(limit int64) bool {
+	age := time.Since(w.at)
+	return age < -time.Minute || age >= walkAgain || w.lines >= walkLines || w.passed(limit)
+}
+
+type room struct {
+	b            binaries
+	limit        int64
+	mu           sync.Mutex
+	used         bool
+	credit, next int64
+	noted        os.FileInfo
+	elsewhere    func() int64
+}
+
+func (r *room) left() int64 {
+	if r.elsewhere == nil {
+		return r.limit
+	}
+	return r.limit - r.elsewhere()
+}
+
+func (b binaries) room(limit int64) *room {
+	if b == "" {
+		return nil
+	}
+	return &room{b: b, limit: limit, next: firstCredit}
+}
+
+func (r *room) begin() {
+	if r.used || os.MkdirAll(string(r.b), 0o750) != nil {
+		return
+	}
+	r.used = true
+	left := r.left()
+	if w, ok := readWalk(r.b.mark()); !ok || w.passed(left) {
+		r.b.walk(left, w)
+	}
+}
+
+func (r *room) end() {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.used {
+		r.b.trimNow(r.left())
+	}
+}
+
+func (r *room) add(n int64) {
+	if r == nil || n <= 0 {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.begin()
+	if !r.stands() {
+		r.credit = 0
+	}
+	if n > r.credit {
+		more := max(n-r.credit, r.next)
+		r.b.note(strconv.FormatInt(more, 10))
+		r.credit, r.next = r.credit+more, min(2*r.next, largeCredit)
+		r.noted, _ = os.Stat(r.b.mark())
+	}
+	r.credit -= n
+}
+
+func (r *room) stands() bool {
+	now, err := os.Stat(r.b.mark())
+	return err == nil && r.noted != nil && os.SameFile(now, r.noted) && now.Size() >= r.noted.Size()
+}
+
+func (b binaries) mark() string { return filepath.Join(string(b), trimMark) }
+
+func (b binaries) note(line string) {
+	if b != "" {
+		_ = appendLine(b.mark(), line)
+	}
+}
+
+func (b binaries) trimNow(limit int64) {
 	if b == "" {
 		return
 	}
-	pkgs, err := os.ReadDir(string(b))
+	w, ok := readWalk(b.mark())
+	if !ok || w.due(limit) {
+		b.walk(limit, w)
+		return
+	}
+	phase("-", "walk_spared")
+}
+
+func (b binaries) walk(limit int64, before walkRecord) {
+	if total, err := b.trim(limit, limit/4*3); err == nil {
+		b.walked(b.mark(), before, total)
+	}
+}
+
+func (b binaries) walked(mark string, before walkRecord, total int64) {
+	if now, err := os.Stat(mark); err == nil && (before.file == nil || !os.SameFile(now, before.file) || now.Size() < before.file.Size()) {
+		return
+	}
+	tmp, err := os.CreateTemp(string(b), trimMark+"-")
 	if err != nil {
 		return
+	}
+	head := fmt.Sprintf("%d %d\n", time.Now().Unix(), total)
+	if raw, err := os.ReadFile(filepath.Clean(mark)); err == nil {
+		if lines := strings.SplitAfter(string(raw), "\n"); len(lines) > before.lines {
+			head += strings.Join(lines[before.lines:], "")
+		}
+	}
+	_, werr := tmp.WriteString(head)
+	if cerr := tmp.Close(); werr != nil || cerr != nil || os.Rename(tmp.Name(), mark) != nil {
+		_ = os.Remove(tmp.Name())
+	}
+}
+
+func appendLine(path, line string) error {
+	f, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(line + "\n")
+	return errors.Join(err, f.Close())
+}
+
+func (b binaries) trim(limit, target int64) (int64, error) {
+	if b == "" {
+		return 0, nil
+	}
+	pkgs, err := os.ReadDir(string(b))
+	if err != nil {
+		return 0, err
 	}
 	type old struct {
 		dir string
@@ -34,7 +218,7 @@ func (b binaries) trim(limit int64) {
 	}
 	shared, err := sharedEntries(string(b))
 	if err != nil {
-		return
+		return 0, err
 	}
 	use := diskUse{names: map[fileID]int{}}
 	for _, f := range shared {
@@ -54,7 +238,7 @@ func (b binaries) trim(limit int64) {
 		}
 	}
 	if use.total <= limit {
-		return
+		return use.total, nil
 	}
 	all := make([]evictee, 0, len(evictable)+len(shared))
 	for _, e := range evictable {
@@ -65,12 +249,13 @@ func (b binaries) trim(limit int64) {
 	}
 	slices.SortFunc(all, func(x, y evictee) int { return x.used.Compare(y.used) })
 	for _, e := range all {
-		if use.total <= limit || time.Since(e.used) < recentFor {
+		if use.total <= target || time.Since(e.used) < recentFor {
 			break
 		}
 		e.evict()
 		use.drop(e.files)
 	}
+	return use.total, nil
 }
 
 type evictee struct {

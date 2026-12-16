@@ -20,6 +20,7 @@ import (
 )
 
 type modules struct {
+	asked     *asked
 	cache     string
 	mains     []*Module
 	mainFile  map[string]*modfile.File
@@ -41,21 +42,21 @@ type modules struct {
 	mods map[module.Version]*Module
 }
 
-func openModules(cfg Config) (*modules, error) {
+func openModules(cfg Config, a *asked) (*modules, error) {
 	dir, err := filepath.Abs(cfg.Dir)
 	if err != nil {
 		return nil, err
 	}
-	m := &modules{cache: cfg.GOMODCACHE, mainFile: map[string]*modfile.File{}, replace: map[module.Version]module.Version{},
+	m := &modules{asked: a, cache: cfg.GOMODCACHE, mainFile: map[string]*modfile.File{}, replace: map[module.Version]module.Version{},
 		exclude: map[module.Version]bool{}, mods: map[module.Version]*Module{}}
 	work := cfg.GOWORK
 	if work == "" {
-		work = findUp(dir, "go.work")
+		work = m.findUp(dir, "go.work")
 	}
 	if work != "" && work != "off" {
 		return m, m.openWork(cfg, work)
 	}
-	gomod := findUp(dir, "go.mod")
+	gomod := m.findUp(dir, "go.mod")
 	if gomod == "" {
 		return m, nil
 	}
@@ -72,7 +73,7 @@ func openModules(cfg Config) (*modules, error) {
 			m.roots[r.Mod.Path] = r.Mod.Version
 		}
 	}
-	vendor := useVendor(cfg.Mod, main.GoVersion, 14, main.Dir)
+	vendor := m.useVendor(cfg.Mod, main.GoVersion, 14, main.Dir)
 	if cfg.Mod == "mod" && !vendor {
 		m.raiseGo(main, f)
 	}
@@ -122,7 +123,7 @@ func (m *modules) vendorConsistent(dir string, f *modfile.File) error {
 }
 
 func (m *modules) graphSums(dir string, f *modfile.File) error {
-	sums, err := fs.ReadFile(os.DirFS(dir), "go.sum")
+	sums, err := m.asked.readFile(filepath.Join(dir, "go.sum"))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
@@ -138,7 +139,7 @@ func (m *modules) graphSums(dir string, f *modfile.File) error {
 }
 
 func (m *modules) openWork(cfg Config, work string) error {
-	data, err := os.ReadFile(filepath.Clean(work))
+	data, err := m.asked.readFile(work)
 	if err != nil {
 		return err
 	}
@@ -170,7 +171,7 @@ func (m *modules) openWork(cfg Config, work string) error {
 	if err := needGo(cfg.GoVersion, goVersion, "go.work"); err != nil {
 		return err
 	}
-	if useVendor(cfg.Mod, goVersion, 22, root) {
+	if m.useVendor(cfg.Mod, goVersion, 22, root) {
 		return m.readVendor(root)
 	}
 	return nil
@@ -185,7 +186,7 @@ func needGo(running, want, file string) error {
 
 func (m *modules) addMain(dir string) (*Module, *modfile.File, error) {
 	file := filepath.Join(dir, "go.mod")
-	data, err := fs.ReadFile(os.DirFS(dir), "go.mod")
+	data, err := m.asked.readFile(file)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -219,12 +220,11 @@ func (m *modules) addReplace(dir string, r *modfile.Replace) {
 	m.replace[r.Old] = to
 }
 
-func useVendor(flag, goVersion string, minMinor int, root string) bool {
+func (m *modules) useVendor(flag, goVersion string, minMinor int, root string) bool {
 	if flag != "" {
 		return flag == "vendor"
 	}
-	info, err := os.Stat(filepath.Join(root, "vendor"))
-	return err == nil && info.IsDir() && goAtLeast(goVersion, minMinor)
+	return m.asked.kind(filepath.Join(root, "vendor")) == kindDir && goAtLeast(goVersion, minMinor)
 }
 
 func goAtLeast(v string, minor int) bool {
@@ -236,7 +236,7 @@ func (m *modules) readVendor(root string) error {
 	m.vendorDir = filepath.Join(root, "vendor")
 	m.vendorPkg = map[string]*Module{}
 	m.vendorExplicit = map[string]string{}
-	data, err := os.ReadFile(filepath.Join(m.vendorDir, "modules.txt"))
+	data, err := m.asked.readFile(filepath.Join(m.vendorDir, "modules.txt"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -316,6 +316,7 @@ func (m *modules) version(modPath string, full bool) string {
 
 func (m *modules) summary(v module.Version) ([]module.Version, string, error) {
 	var file string
+	read := m.asked.readFile
 	if v.Version == "" && m.isMain(v.Path) {
 		f := m.mainFile[v.Path]
 		return m.requires(f), fileGo(f), nil
@@ -326,7 +327,7 @@ func (m *modules) summary(v module.Version) ([]module.Version, string, error) {
 	}
 	if actual.Version == "" {
 		file = filepath.Join(actual.Path, "go.mod")
-		if _, err := os.Stat(actual.Path); err != nil {
+		if m.asked.kind(actual.Path) == kindAbsent {
 			return nil, "", fmt.Errorf("replacement directory %s for module %s does not exist", actual.Path, v.Path)
 		}
 	} else {
@@ -335,9 +336,9 @@ func (m *modules) summary(v module.Version) ([]module.Version, string, error) {
 		if err := errors.Join(err1, err2); err != nil {
 			return nil, "", err
 		}
-		file = filepath.Join(m.cache, "cache", "download", ep, "@v", ev+".mod")
+		file, read = filepath.Join(m.cache, "cache", "download", ep, "@v", ev+".mod"), os.ReadFile
 	}
-	data, err := os.ReadFile(filepath.Clean(file))
+	data, err := read(filepath.Clean(file))
 	if errors.Is(err, fs.ErrNotExist) && actual.Version == "" {
 		return nil, "", nil
 	}
@@ -491,7 +492,7 @@ func (m *modules) module(modPath, version string) *Module {
 	} else {
 		mod.Dir = m.cacheDir(v)
 	}
-	mod.GoVersion = goLine(filepath.Join(mod.Dir, "go.mod"))
+	mod.GoVersion = m.goLine(mod.Dir)
 	m.mods[v] = mod
 	return mod
 }
@@ -505,8 +506,13 @@ func (m *modules) cacheDir(v module.Version) string {
 	return filepath.Join(m.cache, ep+"@"+ev)
 }
 
-func goLine(file string) string {
-	data, err := os.ReadFile(filepath.Clean(file))
+func (m *modules) goLine(dir string) string {
+	file := filepath.Join(dir, "go.mod")
+	read := m.asked.readFile
+	if underDir(dir, m.cache) {
+		read = os.ReadFile
+	}
+	data, err := read(file)
 	if err != nil {
 		return ""
 	}
@@ -517,9 +523,9 @@ func goLine(file string) string {
 	return f.Go.Version
 }
 
-func findUp(dir, name string) string {
+func (m *modules) findUp(dir, name string) string {
 	for d := dir; ; d = filepath.Dir(d) {
-		if info, err := os.Stat(filepath.Join(d, name)); err == nil && info.Mode().IsRegular() {
+		if m.asked.kind(filepath.Join(d, name)) == kindRegular {
 			return filepath.Join(d, name)
 		}
 		if filepath.Dir(d) == d {

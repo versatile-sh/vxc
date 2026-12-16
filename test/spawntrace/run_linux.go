@@ -70,6 +70,7 @@ type result struct {
 	reads      []Read
 	complete   bool
 	privileged bool
+	stops      int
 }
 
 var readlink = os.Readlink
@@ -226,7 +227,7 @@ func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), e
 		if res.panicked != nil {
 			return Trace{}, &PanicError{*res.panicked}
 		}
-		return Trace{Reads: res.reads, Complete: waitedFor(res.complete, runErr), Privileged: res.privileged}, runErr
+		return Trace{Reads: res.reads, Complete: waitedFor(res.complete, runErr), Privileged: res.privileged, Stops: res.stops}, runErr
 	case <-time.After(grace):
 		return Trace{}, runErr
 	}
@@ -623,7 +624,7 @@ func (t *tracer) result() result {
 	reads := slices.SortedFunc(maps.Keys(t.reads), func(a, b Read) int {
 		return cmp.Or(strings.Compare(a.Op, b.Op), strings.Compare(a.Path, b.Path))
 	})
-	return result{reads: reads, complete: t.complete, privileged: t.privileged}
+	return result{reads: reads, complete: t.complete, privileged: t.privileged, stops: t.stops}
 }
 
 func (t *tracer) inRoot(pid int) bool {

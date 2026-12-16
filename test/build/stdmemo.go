@@ -120,7 +120,7 @@ func (s *schedBatch) openStdMemo(ctx context.Context, in Instrument) *stdMemo {
 	settings, _ := os.ReadFile(filepath.Clean(s.env["GOENV"]))
 	fmt.Fprintf(h, "goenv %q\x00", settings)
 	var set []string
-	for _, e := range s.c.env {
+	for _, e := range s.c.withRoot() {
 		if name, _, _ := strings.Cut(e, "="); strings.HasPrefix(name, "GO") || strings.HasPrefix(name, "CGO_") || slices.Contains(stdMemoEnv, name) {
 			set = append(set, e)
 		}
@@ -280,7 +280,7 @@ func (m *stdMemo) save(ctx context.Context, s *schedBatch, in Instrument) {
 	defer os.RemoveAll(work)
 	out := make(map[string]stdArchive, len(m.ids))
 	for i, id := range m.ids {
-		a, err := s.nodes[id].remembered(work, m.dir, strconv.Itoa(i)+".a")
+		a, err := s.nodes[id].remembered(s.c.objs.Storing, work, m.dir, strconv.Itoa(i)+".a")
 		if err != nil {
 			return
 		}
@@ -301,13 +301,13 @@ func (m *stdMemo) save(ctx context.Context, s *schedBatch, in Instrument) {
 	}
 }
 
-func (n *schedNode) remembered(work, dir, name string) (stdArchive, error) {
+func (n *schedNode) remembered(c Counter, work, dir, name string) (stdArchive, error) {
 	if n.err != nil || n.out == "" {
 		return stdArchive{}, errNoExport
 	}
 	a := stdArchive{Path: n.out}
 	if !n.exported {
-		if err := place(n.out, filepath.Join(work, name)); err != nil {
+		if err := place(c, n.out, filepath.Join(work, name)); err != nil {
 			return a, err
 		}
 		a.Path = filepath.Join(dir, name)

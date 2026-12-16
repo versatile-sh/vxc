@@ -79,7 +79,7 @@ func (l *loader) fromModules(path string) resolved {
 		for prefix := path; ; {
 			if v := m.version(prefix, full); v != "" && !m.isMain(prefix) {
 				mod := m.module(prefix, v)
-				if _, err := os.Stat(mod.Dir); err != nil {
+				if l.asked.kind(mod.Dir) == kindAbsent {
 					missing = missingModule(path, mod)
 				} else if dir, ok := l.dirInModule(path, prefix, mod.Dir, mod.Replace != nil && mod.Replace.Version == ""); ok {
 					found = append(found, resolved{path: path, dir: dir, mod: mod})
@@ -199,7 +199,7 @@ func (l *loader) hasGoMod(dir string) bool {
 	if v, ok := l.gomods.Load(dir); ok {
 		return v.(bool)
 	}
-	ok := regular(filepath.Join(dir, "go.mod"))
+	ok := l.asked.kind(filepath.Join(dir, "go.mod")) == kindRegular
 	l.gomods.Store(dir, ok)
 	return ok
 }

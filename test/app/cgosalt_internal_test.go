@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
@@ -30,7 +31,7 @@ func cgoCacheKey(t *testing.T, env map[string]string, dir string) cache.Key {
 	}
 	x := &load.Package{ImportPath: "example.com/x", Name: "x", Dir: lib, Cgo: true, CgoFiles: []string{"x.go"}, GoFiles: []string{"x.go"}, Module: &load.Module{Path: "example.com/x", Version: "v1.0.0"}}
 	main := &load.Package{ImportPath: "example.com/x.test", Name: "main", Dir: lib, GoFiles: []string{"_testmain.go"}, Imported: []*load.Package{x}}
-	ld := loaded{res: &load.Result{Packages: []*load.Package{x, main}}, env: env, hashes: resultcache.NewFileHashes(), dir: dir}
+	ld := loaded{res: &load.Result{Packages: []*load.Package{x, main}}, env: env, hashes: resultcache.NewFileHashes(time.Now), dir: dir}
 	env["GOMODCACHE"] = mc
 	keys, _ := sourceKeys(goFlags{}, ld, []*load.Package{x}, false)
 	k, ok := keys["example.com/x"]

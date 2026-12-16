@@ -313,5 +313,14 @@ func cleanSharedCaches(ctx context.Context, stdout, stderr io.Writer) int {
 		return 1
 	}
 	fmt.Fprintln(stdout, "removed", shared)
+	if cache, err := envFrom(ctx).userCacheDir(); err == nil {
+		if _, err := os.Stat(linkersDir(cache)); err == nil {
+			if err := os.RemoveAll(linkersDir(cache)); err != nil {
+				fmt.Fprintln(stderr, "vxtest cache clean:", err)
+				return 1
+			}
+			fmt.Fprintln(stdout, "removed", linkersDir(cache))
+		}
+	}
 	return 0
 }

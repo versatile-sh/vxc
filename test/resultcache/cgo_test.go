@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 )
@@ -23,7 +24,7 @@ func cgoPackage(t *testing.T, modCache, dir, directives string) *load.Package {
 
 func TestCgoSpoilsOnlyWhatTheModuleVersionDoesNotPin(t *testing.T) {
 	mc := t.TempDir()
-	s := &Sources{ModCache: mc}
+	s := &Sources{Now: time.Now, ModCache: mc}
 	for name, tc := range map[string]struct {
 		directives string
 		spoils     bool
@@ -69,7 +70,7 @@ func TestCgoLDFlagsFromTheEnvironmentSpoil(t *testing.T) {
 	mc := t.TempDir()
 	p := cgoPackage(t, mc, "mod/x", "#cgo LDFLAGS: -lm")
 	for flags, spoils := range map[string]bool{"": false, "-lm": false, "-L/opt/lib -lz": true, "-framework Security": true, "-Wl,-lz": true, "/usr/lib/libz.a": true} {
-		s := &Sources{ModCache: mc, LDFlags: flags}
+		s := &Sources{Now: time.Now, ModCache: mc, LDFlags: flags}
 		if got := s.cgoSpoils(p); got != spoils {
 			t.Fatalf("CGO_LDFLAGS=%q: cgoSpoils = %v, want %v", flags, got, spoils)
 		}

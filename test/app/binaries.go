@@ -3,8 +3,11 @@ package app
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 )
@@ -16,14 +19,77 @@ func (b binaries) dir(pkg string) string {
 	return filepath.Join(string(b), hex.EncodeToString(h[:8]))
 }
 
-func (b binaries) scratch(env environment) (string, error) {
+func (b binaries) scratch(env environment) (string, func(), error) {
 	if b == "" {
-		return os.MkdirTemp(env.tempDir(), "vxtest-bin-")
+		dir, err := os.MkdirTemp(env.tempDir(), "vxtest-bin-")
+		return dir, func() { _ = os.RemoveAll(dir) }, err
 	}
 	if err := os.MkdirAll(string(b), 0o750); err != nil {
-		return "", err
+		return "", nil, err
 	}
-	return os.MkdirTemp(string(b), ".tmp-run-")
+	dir, err := os.MkdirTemp(string(b), scratchPrefix)
+	if err != nil {
+		return "", nil, err
+	}
+	f, err := os.OpenFile(filepath.Join(dir, scratchLock), os.O_RDWR|os.O_CREATE, 0o600)
+	if err == nil {
+		_, _ = tryLock(f)
+	}
+	return dir, func() {
+		_ = os.RemoveAll(dir)
+		if f != nil {
+			f.Close()
+		}
+	}, nil
+}
+
+const (
+	scratchPrefix = ".tmp-run-"
+	scratchLock   = ".lock"
+	scratchYoung  = time.Minute
+	scratchOld    = 7 * 24 * time.Hour
+)
+
+func (b binaries) sweep(now time.Time) {
+	left, err := filepath.Glob(filepath.Join(string(b), scratchPrefix+"*"))
+	if b == "" || err != nil {
+		return
+	}
+	for _, dir := range left {
+		info, err := os.Stat(dir)
+		if err != nil || now.Sub(info.ModTime()) < scratchYoung {
+			continue
+		}
+		f, err := os.OpenFile(filepath.Join(dir, scratchLock), os.O_RDWR, 0)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) && now.Sub(lastChange(dir)) > scratchOld {
+				_ = os.RemoveAll(dir)
+			}
+			continue
+		}
+		if free, err := tryLock(f); free && err == nil {
+			_ = os.RemoveAll(dir)
+		}
+		f.Close()
+	}
+}
+
+func lastChange(dir string) time.Time {
+	var last time.Time
+	err := filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		info, err := d.Info()
+		if err == nil && info.ModTime().After(last) {
+			last = info.ModTime()
+		}
+		return err
+	})
+	if err != nil {
+		return time.Now()
+	}
+	return last
 }
 
 func (b binaries) take(pkg string, k cache.Key, dst string) bool {
@@ -48,7 +114,7 @@ func (b binaries) inert(pkg string, k cache.Key) bool {
 	return err == nil
 }
 
-func (b binaries) keep(pkg string, k cache.Key, bin string, inert bool) error {
+func (b binaries) keep(r *room, pkg string, k cache.Key, bin string, inert bool) error {
 	if b == "" {
 		return nil
 	}
@@ -59,6 +125,9 @@ func (b binaries) keep(pkg string, k cache.Key, bin string, inert bool) error {
 	if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
 		touch(filepath.Join(dir, name))
 		return mark(dir, name, inert)
+	}
+	if info, err := os.Stat(bin); err == nil {
+		r.add(info.Size())
 	}
 	tmp := filepath.Join(dir, ".tmp-"+name)
 	_ = os.Remove(tmp)

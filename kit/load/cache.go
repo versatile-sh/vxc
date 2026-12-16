@@ -100,12 +100,41 @@ func fingerprint(h hash.Hash, entries []os.DirEntry, cutoff time.Time) bool {
 	return true
 }
 
+func stampOf(entries []os.DirEntry) (sum cache.Hash, ok bool) {
+	cutoff := wallclock.Now().Add(-racyWindow)
+	buf := make([]byte, 0, 1024)
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		if !e.Type().IsRegular() {
+			return cache.Hash{}, false
+		}
+		info, err := e.Info()
+		if err != nil || info.ModTime().After(cutoff) {
+			return cache.Hash{}, false
+		}
+		buf = append(append(buf, e.Name()...), 0)
+		buf = strconv.AppendInt(append(buf, ' '), info.ModTime().UnixNano(), 10)
+		buf = strconv.AppendInt(append(buf, ' '), info.Size(), 10)
+		buf = strconv.AppendInt(append(buf, ' '), cache.ChangeTime(info), 10)
+		buf = append(buf, 0)
+	}
+	return cache.Sum(buf), true
+}
+
 func cachedLists(p *Package, info *sourceInfo) []*[]string {
 	return []*[]string{&p.GoFiles, &p.CgoFiles, &p.SFiles, &p.SysoFiles, &p.TestGoFiles, &p.XTestGoFiles, &info.imports, &info.testImports, &info.xtestImports,
 		&info.embeds, &info.testEmbeds, &info.xtestEmbeds}
 }
 
 func writeCache(idx *index, scope string, id, fp cache.Key, p *Package, info *sourceInfo) {
+	if enc, ok := encodeInfo(p, info); ok {
+		idx.put(scope, id, fp, enc)
+	}
+}
+
+func encodeInfo(p *Package, info *sourceInfo) ([]byte, bool) {
 	errText := ""
 	if p.Err != nil {
 		errText = p.Err.Error()
@@ -118,12 +147,12 @@ func writeCache(idx *index, scope string, id, fp cache.Key, p *Package, info *so
 	for _, list := range cachedLists(p, info) {
 		for _, s := range *list {
 			if strings.ContainsAny(s, "\n\x00") {
-				return
+				return nil, false
 			}
 		}
 		fields = append(fields, strings.Join(*list, "\x00"))
 	}
-	idx.put(scope, id, fp, []byte(strings.Join(fields, "\n")))
+	return []byte(strings.Join(fields, "\n")), true
 }
 
 func readCache(idx *index, scope string, id, fp cache.Key, p *Package) (*sourceInfo, bool) {

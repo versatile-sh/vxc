@@ -66,7 +66,7 @@ func (r *recorder) outcome(o outcome) {
 	defer r.mu.Unlock()
 	r.captured = true
 	if o.failed {
-		r.failed = append(r.failed, events(o.output)...)
+		r.failed = append(r.failed, events(o.stream())...)
 	}
 }
 

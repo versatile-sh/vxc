@@ -333,6 +333,22 @@ linters:
       - path: '(^|/)format/simplify_native\.go$'
         linters: [gosec]
         text: 'G115'
+      # vxtest keeps test binaries and saved links in the cache folders its user names, reads them back and runs the linker it was pointed at.
+      - path: '(^|/)test/(app/(binaries|binarytier|patchlink)|build/(linkdone|linkwork)|linktool/(linktool|lock_unix))\.go$'
+        linters: [gosec]
+        text: 'G(122|204|304|703)'
+      # The patched link packs the sizes, times and inode numbers the kernel reports in fixed widths.
+      - path: '(^|/)test/(build/(filestat|flock)_linux|treestat/take_linux)\.go$'
+        linters: [gosec]
+        text: 'G115'
+      # The relinker rewrites the object formats of the Go linker, whose fields are fixed-width numbers, and writes the binary it patched with the mode of the original.
+      - path: '(^|/)test/relink/[a-z]+\.go$'
+        linters: [gosec]
+        text: 'G(115|302|304)'
+      # The names of the linker's symbol kinds are kept as the linker spells them.
+      - path: '(^|/)test/relink/consts\.go$'
+        linters: [revive, staticcheck]
+        text: '(var-naming|ST1003)'
 formatters:
   enable: [gofmt, goimports]
 issues:

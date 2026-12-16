@@ -127,7 +127,7 @@ func TestUnreadableDirectoryFailsTheRun(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "locked"), 0o750) })
 	code, out, errOut := run(t, dir, "-all", "--", "-count=1")
-	if code != 1 || !strings.Contains(out, "[setup failed]") || !strings.Contains(out, "permission denied") {
+	if code != 1 || !strings.Contains(out, "[setup failed]") || !strings.Contains(errOut, "permission denied") {
 		t.Fatalf("an unreadable directory must fail the run as go test does: code %d out %q err %q", code, out, errOut)
 	}
 }

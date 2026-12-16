@@ -17,6 +17,9 @@ import (
 
 // Objects is a content-keyed cache of the test-variant archives the native build compiles, shared across runs.
 type Objects struct {
+	// Storing is told the bytes of an entry before it is stored.
+	Storing Counter
+
 	dir  string
 	now  func() time.Time
 	ids  sync.Map
@@ -67,7 +70,7 @@ func (o *Objects) key(ctx context.Context, c compiler, pkg string, cfg importcfg
 	h := sha256.New()
 	fmt.Fprintf(h, "vxtest compile 1\x00format %s\x00%s\x00%s\x00%s\x00", Format, id, pkg, strings.Join(args, "\x00"))
 	fmt.Fprintf(h, "tags %s\x00", strings.Join(c.tags, ","))
-	for _, e := range c.env {
+	for _, e := range c.withRoot() {
 		if name, _, _ := strings.Cut(e, "="); slices.Contains(compileEnv, name) {
 			fmt.Fprintf(h, "env %s\x00", e)
 		}
@@ -112,7 +115,7 @@ func (o *Objects) slot(test, pkg string) string {
 
 func (o *Objects) take(slot, key, out string) bool {
 	entry := filepath.Join(slot, key+".a")
-	if place(entry, out) != nil {
+	if place(nil, entry, out) != nil {
 		return false
 	}
 	t := o.now()
@@ -162,7 +165,19 @@ func (o *Objects) trimOld() {
 	}
 }
 
-func place(src, dst string) error {
+// Counter is told the bytes of everything that goes into a shared cache, before it goes there; a nil Counter counts nothing.
+type Counter func(bytes int64)
+
+func (c Counter) add(bytes int64) {
+	if c != nil {
+		c(bytes)
+	}
+}
+
+func place(c Counter, src, dst string) error {
+	if info, err := os.Stat(src); err == nil {
+		c.add(info.Size())
+	}
 	if os.Link(src, dst) == nil {
 		return nil
 	}
@@ -198,7 +213,7 @@ func (o *Objects) keep(slot, key, out string) {
 	}
 	tmp.Close()
 	_ = os.Remove(tmp.Name())
-	if place(out, tmp.Name()) != nil {
+	if place(o.Storing, out, tmp.Name()) != nil {
 		return
 	}
 	if os.Rename(tmp.Name(), filepath.Join(slot, key+".a")) != nil {
@@ -234,6 +249,7 @@ func (c compiler) cached(ctx context.Context, pkg string, cfg importcfg, args, f
 		return false, func() {}
 	}
 	c.objs.trim.Do(c.objs.trimOld)
+	was := marksOf(slices.DeleteFunc(slices.Clone(files), func(f string) bool { return strings.HasPrefix(f, c.work+string(filepath.Separator)) }), c.objs.now())
 	key, err := c.objs.key(ctx, c, pkg, cfg, args, files)
 	if err != nil {
 		return false, func() {}
@@ -243,7 +259,7 @@ func (c compiler) cached(ctx context.Context, pkg string, cfg importcfg, args, f
 		return true, func() {}
 	}
 	return false, func() {
-		if again, err := c.objs.key(ctx, c, pkg, cfg, args, files); ctx.Err() == nil && err == nil && again == key {
+		if again, err := c.objs.key(ctx, c, pkg, cfg, args, files); ctx.Err() == nil && err == nil && again == key && !movedSince(was, func() bool { return true }) {
 			c.objs.keep(slot, key, out)
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
@@ -33,7 +34,7 @@ func walk(main *load.Package, seen map[*load.Package]bool, visit func(*load.Pack
 }
 
 func keysWalk(s *Sources, pkgs []*load.Package) map[string]cache.Key {
-	s.files = NewFileHashes()
+	s.files = NewFileHashes(time.Now)
 	out := map[string]cache.Key{}
 	for _, p := range pkgs {
 		tested, isMain := strings.CutSuffix(p.ImportPath, ".test")
@@ -105,7 +106,7 @@ func TestKeysMatchWalk(t *testing.T) {
 	pkgs[100].Cgo = true
 	pkgs[100].Standard = false
 	pkgs[100].Dir = "/nonexistent/x"
-	s := &Sources{Salt: []string{"a=b", "c=d"}}
+	s := &Sources{Now: time.Now, Salt: []string{"a=b", "c=d"}}
 	want := keysWalk(s, pkgs)
 	got := s.Keys(pkgs)
 	if len(want) < 20 || len(got) != len(want) {

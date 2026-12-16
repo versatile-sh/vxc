@@ -21,7 +21,6 @@ import (
 	"github.com/versatile-sh/vxc/kit/memory"
 	lintapp "github.com/versatile-sh/vxc/lint/app"
 	testapp "github.com/versatile-sh/vxc/test/app"
-	"github.com/versatile-sh/vxc/test/spawntrace"
 )
 
 const usage = `vxc runs the vxc tools from one binary.
@@ -42,7 +41,9 @@ Each command takes the flags of its tool: vxc lint -h, vxc fix -h, vxc fmt -h, v
 `
 
 func main() {
-	spawntrace.Serve(os.Args)
+	if handled, code := testapp.Serve(os.Args, os.Stdout, os.Stderr); handled {
+		os.Exit(code)
+	}
 	args, trace := os.Args[1:], ""
 	if len(args) > 0 && (args[0] == "lint" || args[0] == "fix" || args[0] == "fmt") {
 		rest, path := vxdebug.TakeTrace(args[1:])
