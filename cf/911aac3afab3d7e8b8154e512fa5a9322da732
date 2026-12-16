@@ -1,0 +1,33 @@
+fmt/cache/cache.go
+  s_b3a548d4bdddb7::t_577f31f19419dc 199,203,208-209
+lint/typed/native/ir/block.go
+  s_7685477f0c6235::t_bfdabe724ddf56 26
+lint/typed/native/ir/scc.go
+  s_7685477f0c6235::t_aea8d36f849c29 91,93
+lint/typed/native/ir/ssa.go
+  s_7685477f0c6235::t_4d93cf82bb5b5c 189-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf911aac3afab3d7e8b8154e512fa5a9322da732",
+  "prompts": {},
+  "sessions": {
+    "s_7685477f0c6235": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df24ff27-cb6c-4fd4-a855-88dd22c9e548",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    },
+    "s_b3a548d4bdddb7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ac1e08f-3b55-4d8e-a979-3da606d5a747",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
