@@ -131,6 +131,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	}
 	defer o.room.end()
 	keys, links := resultKeys(rf, ld, pkgs)
+	ld.plain = maps.Clone(keys)
 	spawners := resultcache.Spawners(ld.res.Packages)
 	spawns, sp := map[string]bool{}, tracing{keys: map[string]cache.Key{}, roots: traceRoots(o.root)}
 	if !rf.fresh {
@@ -498,12 +499,33 @@ func mainKeys(rf goFlags, ld loaded, mains []*load.Package, verdicts bool) (map[
 		salt = append(salt, cgoToolchainSalt(ld.env, ld.dir, ld.environ)...)
 	}
 	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], GoMod: verdicts, Files: ld.hashes}
-	links := src.Keys(mains)
+	shared, placed := src.KeysIn(mains)
 	keys := map[string]cache.Key{}
-	for p, k := range links {
+	for p, k := range shared {
 		keys[p] = resultcache.ArgsKey(k, rf.test)
 	}
-	return keys, links
+	if trimmed(ld.env["GOFLAGS"]) {
+		return keys, shared
+	}
+	if verdicts {
+		for p := range resultcache.TellsPlace(mains) {
+			if k, ok := placed[p]; ok {
+				keys[p] = resultcache.ArgsKey(k, rf.test)
+			}
+		}
+	}
+	return keys, placed
+}
+
+func trimmed(goflags string) bool {
+	on := false
+	for _, f := range strings.Fields(goflags) {
+		if name, val, _ := strings.Cut(strings.TrimLeft(f, "-"), "="); name == "trimpath" {
+			v, ok := boolValue(val)
+			on = v && ok
+		}
+	}
+	return on
 }
 
 func testMains(all, selected []*load.Package) []*load.Package {
@@ -730,7 +752,8 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	}()
 	holds := make([]*hold, len(missed))
 	co := &concurrent{}
-	book.Stream(importPaths(missed), ready, rf.workers, o.res.memBudgetKiB(), func(i int) {
+	ov := newOverlap(o, rf, importPaths(missed), recs, book)
+	cost.Within(ov.jobs, ready, ov.limits, func(i int, turn *cost.Turn) bool {
 		p := missed[i]
 		_, fresh := at[p]
 		h := sources.hold(p, fresh, time.Now())
@@ -748,7 +771,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		var alt cache.Key
 		switch {
 		case inert:
-			ks, psp = map[string]cache.Key{p.ImportPath: resultcache.ArgsKey(k, rf.test)}, tracing{roots: sp.roots}
+			ks, psp = map[string]cache.Key{p.ImportPath: ld.plain[p.ImportPath]}, tracing{roots: sp.roots}
 		case candidate:
 			alt = resultcache.ArgsKey(k, rf.test)
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
@@ -769,6 +792,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		switch {
 		case byKept && kept.replayEqual(store, h, key, k, bin[i], p, prf, &r, stderr):
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
+			nameResult(store, h, key, k, prf, stderr)
 		case byBinary && replayBinary(store, h, key, bk, p, prf, &r, stderr):
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
@@ -776,7 +800,14 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 			if byBinary && r.stored {
 				h.store(func() { aliasResult(store, key, bk, stderr) })
 			}
+			if byKept && r.stored {
+				nameResult(store, h, key, k, prf, stderr)
+			}
 		}
+		if ctx.Err() == nil && ov.again(i, turn, r) {
+			return true
+		}
+		r = ov.settle(i, r, stderr)
 		if linked {
 			h.store(func() {
 				proven, kept, size := kept, kept.forLink(o.patch, p.ImportPath, k, bin[i]), o.room
@@ -798,7 +829,9 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		}
 		phase(p.ImportPath, "test_done")
 		done(p, r)
+		return false
 	})
+	ov.note(stderr)
 	co.flush()
 	for _, h := range holds {
 		h.forgetFailure(book)
@@ -952,7 +985,7 @@ func openCover(rf goFlags, p *load.Package, stderr io.Writer) (coverSession, boo
 
 func recordRun(ctx context.Context, book *cost.Book, tr *trace.Trace, sp tracing, recs map[string]cache.Key, p *load.Package, prior cost.Entry, cmd *exec.Cmd, start time.Time, elapsed float64, splitFell, skipTrace, traced bool, spawned spawntrace.Trace, runErr error) {
 	if cmd != nil && cmd.ProcessState != nil {
-		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil, Privileged: prior.Privileged}
+		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil, CrowdedKey: prior.CrowdedKey, Privileged: prior.Privileged}
 		switch {
 		case traced || spawned.Privileged:
 			entry.Privileged = spawned.Privileged
@@ -964,6 +997,9 @@ func recordRun(ctx context.Context, book *cost.Book, tr *trace.Trace, sp tracing
 			seen = &spawned
 		}
 		sp.whole.record(p.ImportPath, prior, &entry, seen, runErr == nil)
+		if traced && !spawned.Complete {
+			entry.Unread = ""
+		}
 		if k, ok := recs[p.ImportPath]; ok && runErr != nil && ctx.Err() == nil {
 			entry.FailedKey = k.String()
 		}
@@ -1163,7 +1199,7 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
 	switch {
 	case whole && logged:
-		in := resultcache.Normalize(append(slices.Clone(ins), toolInputs(store, environ(ctx))...))
+		in := resultcache.Normalize(append(slices.Clone(ins), toolInputs(environ(ctx))...))
 		co.later(func() { h.store(func() { sp.whole.keep(store, book, p.ImportPath, in, result, began, stderr) }) })
 	case whole:
 	case keyed && logged && !rf.fresh:

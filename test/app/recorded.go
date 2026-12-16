@@ -8,7 +8,7 @@ import (
 )
 
 func (o options) results() resultcache.Results {
-	return resultcache.Results{Store: o.resultStore(), Root: o.root, Ignore: resultcache.DefaultIgnore, Getenv: o.env.lookup}
+	return resultcache.Results{Store: o.resultStore(), Root: o.root, Ignore: o.ignoreEnv, Getenv: o.env.lookup}
 }
 
 func records(store *resultcache.Results, ld loaded, keys map[string]cache.Key, spawns map[string]bool) (map[string][]string, []string) {

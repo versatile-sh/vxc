@@ -43,7 +43,7 @@ type Result struct {
 }
 
 // Results keeps results in a kit/cache Store; Root is the root input paths are relative to, Getenv reads the
-// environment, Ignore names the variables whose value never counts (machine-local ones such as HOME or TMPDIR).
+// environment, Ignore names the variables whose value never counts, which go test counts.
 type Results struct {
 	Store  cache.Store
 	Root   string
@@ -53,8 +53,9 @@ type Results struct {
 	Ignored func() (string, bool)
 }
 
-// DefaultIgnore lists the environment variables that differ between machines and runs but not between results.
-var DefaultIgnore = []string{"HOME", "USER", "LOGNAME", "PATH", "PWD", "OLDPWD", "TMPDIR", "TEMP", "TMP", "SHELL", "TERM",
+// MachineLocal lists the variables that differ between machines and are not keyed for a child process, whose reads of the environment no
+// log shows. What the test itself asks for is keyed whatever its name, as go test does.
+var MachineLocal = []string{"HOME", "USER", "LOGNAME", "PATH", "PWD", "OLDPWD", "TMPDIR", "TEMP", "TMP", "SHELL", "TERM",
 	"GOCACHE", "GOCACHEPROG", "GOMODCACHE", "GOPATH", "GOTMPDIR", "GOENV", "GOTELEMETRY", "GOTELEMETRYDIR", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "HOSTNAME", "RUNNER_TEMP"}
 
 // ErrMiss reports that no stored result matches.
@@ -232,9 +233,7 @@ func (s Results) ParseLog(log []byte, dir string, opened ...string) ([]Input, er
 		}
 		switch op {
 		case "getenv":
-			if !slices.Contains(s.Ignore, name) {
-				ins = append(ins, Input{Op: op, Name: name})
-			}
+			ins = append(ins, Input{Op: op, Name: name})
 		case "chdir", "stat", "open":
 			if !filepath.IsAbs(name) {
 				name = filepath.Join(pwd, name)
@@ -270,7 +269,7 @@ func (s Results) inputsKey(key cache.Key, ins []Input) (cache.Key, error) {
 	if err != nil {
 		return cache.Key{}, err
 	}
-	parts := []string{"vxtest-inputs-v3", key.String()}
+	parts := []string{"vxtest-inputs-v4", key.String()}
 	for i, in := range ins {
 		parts = append(parts, in.Op+" "+in.Name+" "+hashes[i])
 	}
@@ -315,6 +314,9 @@ func (s Results) hashInput(in Input) (string, error) {
 		return "", ErrUnkeyed
 	}
 	if in.Op == "getenv" {
+		if slices.Contains(s.Ignore, in.Name) {
+			return "ignored", nil
+		}
 		v, ok := s.Getenv(in.Name)
 		if !ok {
 			return "unset", nil

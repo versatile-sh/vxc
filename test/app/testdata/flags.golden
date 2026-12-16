@@ -25,6 +25,8 @@ usage: vxtest [flags and go test flags] [packages]
     	what selection keeps: auto (only the tests that reach a changed declaration, for the packages whose recorded run time is worth the analysis), test (always those tests) or package (every test of a selected package, as go test) (default "package")
   -ignore value
     	glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree
+  -ignore-env value
+    	environment variable whose value a cached result does not depend on, though the test read it; repeatable (default: none, as go test). For a result cache shared by machines where PATH, HOME or TMPDIR differ
   -junit string
     	write the run as JUnit XML to this file
   -memory string
@@ -41,6 +43,10 @@ usage: vxtest [flags and go test flags] [packages]
     	export the run as OTLP/HTTP JSON traces and metrics to this endpoint (default: OTEL_EXPORTER_OTLP_ENDPOINT)
   -outside string
     	a changed file outside every package selects: none (only the tests that read it, by a literal path or a recorded run, and the tested packages with no recorded run), or all (default "none")
+  -overlap
+    	let packages whose recorded run mostly waited run beside the -p ones, within the cores, the free memory and a fixed count; a package that fails beside them runs again without them, and one that then passes is reported as flaky. -p, -procs or -memory 0 turn it off
+  -own-folder string
+    	absolute path of a folder below the repository where the program that started vxtest keeps its records; a run without a trace leaves it out of the state of the tree for the tests whose last trace saw nothing of it
   -procs int
     	test binaries running at once, go test's -p (default: -p, else -cpus)
   -remote string

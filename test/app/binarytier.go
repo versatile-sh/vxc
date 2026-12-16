@@ -32,6 +32,12 @@ func aliasResult(store resultcache.Results, from, to cache.Key, stderr io.Writer
 	}
 }
 
+func nameResult(store resultcache.Results, h *hold, key, k cache.Key, rf goFlags, stderr io.Writer) {
+	if named := resultcache.ArgsKey(k, rf.test); named != key {
+		h.store(func() { aliasResult(store, key, named, stderr) })
+	}
+}
+
 func (b binaries) equal(pkg string, k cache.Key, bin string) iter.Seq[cache.Key] {
 	return func(yield func(cache.Key) bool) {
 		f, err := os.Open(filepath.Clean(bin))

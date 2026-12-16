@@ -62,7 +62,10 @@ type options struct {
 	rec                                                                                                                       *recorder
 	ui                                                                                                                        *tui
 	split                                                                                                                     int
+	overlap                                                                                                                   bool
 	all, dry, explain                                                                                                         bool
+	ignoreEnv                                                                                                                 globs
+	ownFolder                                                                                                                 string
 	ignore                                                                                                                    globs
 	patterns, goFlags                                                                                                         []string
 	gran                                                                                                                      *Granular
@@ -367,6 +370,9 @@ func parse(ctx context.Context, dir string, args []string, stderr io.Writer) (op
 	if len(o.patterns) == 0 {
 		o.patterns = []string{"./..."}
 	}
+	if o.ownFolder == "" {
+		o.ownFolder = ownFolderOf(ctx)
+	}
 	if o.noCache {
 		o.cache = ""
 	}
@@ -438,10 +444,13 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.res.threads, "threads", 0, "GOMAXPROCS inside each test binary (default: unchanged, or -cpus divided by -procs)")
 	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
 	fs.Var((*splitFlag)(&o.split), "split", "run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary; a package with a TestMain, or whose split run fails, runs whole; auto picks the packages whose last run waited more than it computed (default 0: off)")
+	fs.BoolVar(&o.overlap, "overlap", false, "let packages whose recorded run mostly waited run beside the -p ones, within the cores, the free memory and a fixed count; a package that fails beside them runs again without them, and one that then passes is reported as flaky. -p, -procs or -memory 0 turn it off")
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
 	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c), native (vxtest compiles and links them itself; packages it cannot build yet use go) or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native)")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
 	fs.StringVar(&o.vetEngine, "vet-engine", cmp.Or(o.env.get("VXTEST_VET_ENGINE"), "auto"), "configurable: which engine runs vet: auto (vxlint when its binary is found, else go), go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file")
+	fs.Var(&o.ignoreEnv, "ignore-env", "environment variable whose value a cached result does not depend on, though the test read it; repeatable (default: none, as go test). For a result cache shared by machines where PATH, HOME or TMPDIR differ")
+	fs.StringVar(&o.ownFolder, "own-folder", o.ownFolder, "absolute path of a folder below the repository where the program that started vxtest keeps its records; a run without a trace leaves it out of the state of the tree for the tests whose last trace saw nothing of it")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)
 	fs.Usage = func() {
@@ -525,6 +534,7 @@ type loaded struct {
 	universe []*load.Package
 	env      map[string]string
 	hashes   *resultcache.FileHashes
+	plain    map[string]cache.Key
 	cacheDir string
 	dir      string
 	environ  []string

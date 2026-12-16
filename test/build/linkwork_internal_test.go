@@ -106,6 +106,19 @@ func TestAWorkerStopsItsLinkForARun(t *testing.T) {
 	}
 }
 
+func TestTheWorkerLinksThoughTheTemporaryFolderOfTheRunIsGone(t *testing.T) {
+	links, gone := t.TempDir(), filepath.Join(t.TempDir(), "gone")
+	j := compareForTest(t, links, "p", fakeLinker(t, "touch \"$TMPDIR/x\" || exit 1\necho binary > $2\n"), 1)
+	w := workerForTest(links, 1<<40)
+	w.Env = append(slices.DeleteFunc(w.Env, func(e string) bool { return strings.HasPrefix(e, "TMPDIR=") }), "TMPDIR="+gone)
+	if err := w.Run(t.Context()); err != nil || !there(j.Keep) {
+		t.Fatalf("%v, kept %v", err, there(j.Keep))
+	}
+	if there(gone) || there(j.Dir) {
+		t.Errorf("left: the folder of the run %v, the job %v", there(gone), there(j.Dir))
+	}
+}
+
 func TestWhatCannotBeComparedStaysDue(t *testing.T) {
 	for name, c := range map[string]struct {
 		free   int64

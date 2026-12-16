@@ -106,7 +106,7 @@ func (o options) finishLinks(ctx context.Context, stderr io.Writer) {
 	if o.patch == nil {
 		return
 	}
-	o.patch.Finish(o.cache, func(links string) error { return startDetached(ctx, linkWorkWord, links) })
+	o.patch.Finish(o.cache, func(links string) error { return startDetached(ctx, o.env.list(), linkWorkWord, links) })
 	for _, n := range o.patch.Linkers.Notes() {
 		fmt.Fprintln(stderr, "vxtest: note:", n)
 	}
@@ -119,10 +119,12 @@ func (o options) finishLinks(ctx context.Context, stderr io.Writer) {
 			}
 			continue
 		}
-		if linktool.Once(w.Path, "told") {
+		if why, again := linktool.Retry(w.Path); again {
+			fmt.Fprintf(stderr, "vxtest: note: the linker that makes edits faster could not be built (%s); trying again in the background\n", why)
+		} else if linktool.Once(w.Path, "told") {
 			fmt.Fprintf(stderr, "vxtest: note: building a linker that makes edits faster, once for %s, in the background\n", w.Version)
 		}
-		_ = startDetached(ctx, linkToolWord, w.Path, w.GOROOT, w.Version, w.Tools)
+		_ = startDetached(ctx, o.env.list(), linkToolWord, w.Path, w.GOROOT, w.Version, w.Tools)
 	}
 }
 
@@ -133,12 +135,13 @@ const (
 	linkWorkMemory = 64 << 20
 )
 
-func startDetached(ctx context.Context, args ...string) error {
+func startDetached(ctx context.Context, env []string, args ...string) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), exe, args...)
+	cmd.Env = env
 	detach(cmd)
 	if err := cmd.Start(); err != nil {
 		return err

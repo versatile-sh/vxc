@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 var tracer = map[string]string{
@@ -42,6 +43,7 @@ func TestTestBinariesAreLinkedAsGoTestLinksThem(t *testing.T) {
 	write(t, dir, tracer)
 	git(t, dir, "init", "-q", "-b", "main")
 	cache := t.TempDir()
+	time.Sleep(100 * time.Millisecond)
 	if code, out, errOut := run(t, dir, "-all", "-cache", cache, "--", "-count=1"); code != 1 {
 		t.Fatalf("code %d out %q err %q", code, out, errOut)
 	}

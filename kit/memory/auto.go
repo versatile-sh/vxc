@@ -101,3 +101,45 @@ func kbField(s, key string) (int64, bool) {
 	}
 	return 0, false
 }
+
+// Free returns the bytes a new process can take: the least of MemAvailable and of what every cgroup v2 above this process leaves of its
+// memory.max, counting its inactive page cache as free; false when /proc/meminfo is unreadable.
+func Free(readfile func(string) ([]byte, error)) (int64, bool) {
+	info, err := readfile("/proc/meminfo")
+	if err != nil {
+		return 0, false
+	}
+	free, ok := kbField(string(info), "MemAvailable:")
+	if !ok {
+		return 0, false
+	}
+	cg, _ := readfile("/proc/self/cgroup")
+	v2, v1 := cgroupPaths(string(cg))
+	for dir := path.Join("/", v2); ; dir = path.Dir(dir) {
+		free = min(free, cgroupLeft(readfile, path.Join("/sys/fs/cgroup", dir), "memory.max", "memory.current", "inactive_file"))
+		if dir == "/" {
+			break
+		}
+	}
+	return max(0, min(free, cgroupLeft(readfile, path.Join("/sys/fs/cgroup/memory", v1), "memory.limit_in_bytes", "memory.usage_in_bytes", "total_inactive_file"))), true
+}
+
+func cgroupLeft(readfile func(string) ([]byte, error), dir, limitFile, usedFile, cacheField string) int64 {
+	limit, ok := readBytes(readfile, path.Join(dir, limitFile))
+	if !ok || limit <= 0 || limit >= noLimit {
+		return noLimit
+	}
+	used, ok := readBytes(readfile, path.Join(dir, usedFile))
+	if !ok {
+		return noLimit
+	}
+	stat, _ := readfile(path.Join(dir, "memory.stat"))
+	for _, line := range strings.Split(string(stat), "\n") {
+		if f := strings.Fields(line); len(f) == 2 && f[0] == cacheField {
+			if n, err := strconv.ParseInt(f[1], 10, 64); err == nil {
+				used -= n
+			}
+		}
+	}
+	return limit - max(0, used)
+}

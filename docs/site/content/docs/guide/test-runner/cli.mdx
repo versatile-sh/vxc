@@ -42,6 +42,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-memory size` | `auto` (default), `0`, or `512M`, `8G` |
 | `-shard i/n` | Run shard `i` of `n` |
 | `-split n` | Run a package of slow tests in up to `n` processes; `auto` picks packages by itself, `0` (default) is off ([Splitting](/docs/guide/test-runner/resources#split-a-slow-package)) |
+| `-overlap` | Let packages whose recorded run mostly waited run beside the `-p` ones; off by default ([Overlap](/docs/guide/test-runner/resources#run-waiting-packages-beside-the-others)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
 | `-vet-engine auto\|go\|vxlint` | Which engine runs vet: `auto` (default) is `vxlint` when its binary is found next to vxtest, on `PATH` or in `VXTEST_VXLINT`, else `go`; `go` is the go toolchain vet, as `go test`; `vxlint` sends the vet to one vxlint worker per run (needs the `vxlint` binary next to vxtest, on `PATH` or in `VXTEST_VXLINT`; a missing binary is a usage error, never a silent `go`). The worker keeps the vet facts of dependencies with a fixed module version in `$GOCACHE/vxtest/vetfacts` (override `VXTEST_VETFACT_CACHE`) and in `-remote`, and asks a running `vxlint daemon` of the same build first. Precedence: flag, then `VXTEST_VET_ENGINE`, then `vet-engine` of the config file |
 | `-trace file` | Write phases per package as JSON |

@@ -2,6 +2,7 @@ package memory
 
 import (
 	"errors"
+	"maps"
 	"testing"
 )
 
@@ -64,5 +65,29 @@ func TestCgroupMemoryMax(t *testing.T) {
 func TestValidateAcceptsAuto(t *testing.T) {
 	if err := (Config{Limit: "auto"}).Validate(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestFreeIsWhatTheTightestCgroupLeaves(t *testing.T) {
+	host := map[string]string{"/proc/meminfo": "MemTotal: 8000 kB\nMemAvailable: 4000 kB\n", "/proc/self/cgroup": "0::/a/b\n"}
+	for name, tc := range map[string]struct {
+		files map[string]string
+		want  int64
+		ok    bool
+	}{
+		"no cgroup limit": {map[string]string{}, 4000 << 10, true},
+		"a limit of max":  {map[string]string{"/sys/fs/cgroup/a/b/memory.max": "max\n"}, 4000 << 10, true},
+		"the own cgroup": {map[string]string{"/sys/fs/cgroup/a/b/memory.max": "1000000\n", "/sys/fs/cgroup/a/b/memory.current": "900000\n",
+			"/sys/fs/cgroup/a/b/memory.stat": "anon 1\ninactive_file 300000\n"}, 400000, true},
+		"a cgroup above":  {map[string]string{"/sys/fs/cgroup/a/memory.max": "1000000\n", "/sys/fs/cgroup/a/memory.current": "700000\n"}, 300000, true},
+		"a full cgroup":   {map[string]string{"/sys/fs/cgroup/memory.max": "1000\n", "/sys/fs/cgroup/memory.current": "2000\n"}, 0, true},
+		"no memory files": {map[string]string{"/proc/meminfo": ""}, 0, false},
+	} {
+		files := maps.Clone(host)
+		maps.Copy(files, tc.files)
+		got, ok := Free(fakeFS(files))
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("%s: %d %v, want %d %v", name, got, ok, tc.want, tc.ok)
+		}
 	}
 }

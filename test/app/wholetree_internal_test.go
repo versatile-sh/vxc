@@ -1,11 +1,52 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/spawntrace"
 )
+
+func TestTheFolderOfTheCallerIsLeftOutOnlyWhereATraceSawNothingOfIt(t *testing.T) {
+	root := resolveLinks(t.TempDir())
+	own := filepath.Join(root, ".vtc")
+	w := &wholeTree{root: root, own: own, apart: &wholeTree{root: root}, keys: map[string]cache.Key{"p": {1}}}
+	saw := func(paths ...string) string {
+		tr := &spawntrace.Trace{Complete: true, Stops: 1}
+		for _, p := range paths {
+			tr.Reads = append(tr.Reads, spawntrace.Read{Op: "stat", Path: p})
+		}
+		var e cost.Entry
+		w.record("p", cost.Entry{Unread: own}, &e, tr, true)
+		return e.Unread
+	}
+	for name, c := range map[string]struct {
+		e     cost.Entry
+		apart bool
+	}{
+		"a trace that saw nothing of it":      {cost.Entry{Unread: saw(root+"/a", root+"/.vtc2/x")}, true},
+		"a trace that read a file below it":   {cost.Entry{Unread: saw(own + "/runs/1.json")}, false},
+		"a trace that asked for it":           {cost.Entry{Unread: saw(own)}, false},
+		"a record that does not say":          {cost.Entry{Stops: 9}, false},
+		"a record made for another folder":    {cost.Entry{Unread: root + "/.other"}, false},
+		"a record made for a folder above it": {cost.Entry{Unread: root}, false},
+	} {
+		if got := w.of(c.e) == w.apart; got != c.apart {
+			t.Errorf("%s: left out %v, want %v", name, got, c.apart)
+		}
+	}
+	if err := os.Symlink(t.TempDir(), filepath.Join(root, "away")); err != nil {
+		t.Fatal(err)
+	}
+	for dir, want := range map[string]string{"": "", ".vtc": "", own: own, root: "", filepath.Dir(root): "", t.TempDir(): "", filepath.Join(root, "away"): "", filepath.Join(root, "..", filepath.Base(root), ".vtc"): own} {
+		if got := ownFolder(root, dir); got != want {
+			t.Errorf("%q: %q, want %q", dir, got, want)
+		}
+	}
+}
 
 func TestWhichRunGoesUntraced(t *testing.T) {
 	source := cache.Key{1}

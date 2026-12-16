@@ -235,6 +235,13 @@ func digestState(p *load.Package, files []string, buf []byte) ([]byte, error) {
 // Keys returns the key of each test binary in pkgs by the import path it tests; one that links a cgo package a module
 // version does not pin, or whose file cannot be read, gets none and is keyed by its bytes.
 func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
+	keys, _ := s.KeysIn(pkgs)
+	return keys
+}
+
+// KeysIn returns Keys, and the same keys with the directories the binary was built from: unless the build trims them, the
+// compiler writes those into the binary, so a binary belongs to one checkout.
+func (s *Sources) KeysIn(pkgs []*load.Package) (keys, placed map[string]cache.Key) {
 	if s.files = s.Files; s.files == nil {
 		s.files = NewFileHashes(s.Now)
 	}
@@ -293,7 +300,15 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 			spoiled[id] = spoiled[id] || spoiled[j]
 		}
 	}
-	out := map[string]cache.Key{}
+	root := make([]int, len(all))
+	var roots []string
+	for id, p := range all {
+		dir := s.root(p)
+		if root[id] = slices.Index(roots, dir); dir != "" && root[id] < 0 {
+			root[id], roots = len(roots), append(roots, dir)
+		}
+	}
+	out, in := map[string]cache.Key{}, map[string]cache.Key{}
 	head := append([]string{"vxtest-src-v1"}, s.Salt...)
 	for _, p := range mains {
 		tested, _ := strings.CutSuffix(p.ImportPath, ".test")
@@ -312,14 +327,39 @@ func (s *Sources) Keys(pkgs []*load.Package) map[string]cache.Key {
 			continue
 		}
 		parts := slices.Clone(head)
+		linked := make([]bool, len(roots))
 		for w, v := range set {
 			for ; v != 0; v &= v - 1 {
-				parts = append(parts, hashes[order[w*64+bits.TrailingZeros64(v)]])
+				id := order[w*64+bits.TrailingZeros64(v)]
+				parts = append(parts, hashes[id])
+				if root[id] >= 0 {
+					linked[root[id]] = true
+				}
 			}
 		}
 		out[tested] = sum(parts...)
+		where := []string{"vxtest-placed-v1", out[tested].String()}
+		for i, dir := range roots {
+			if linked[i] {
+				where = append(where, dir)
+			}
+		}
+		slices.Sort(where[2:])
+		in[tested] = sum(where...)
 	}
-	return out
+	return out, in
+}
+
+func (s *Sources) root(p *load.Package) string {
+	switch {
+	case p.Standard:
+		return ""
+	case s.ModCache != "" && strings.HasPrefix(p.Dir, s.ModCache+string(filepath.Separator)):
+		return s.ModCache
+	case p.Module != nil && p.Module.Dir != "":
+		return p.Module.Dir
+	}
+	return p.Dir
 }
 
 func (s *Sources) cgoSpoils(p *load.Package) bool {

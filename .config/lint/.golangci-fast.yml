@@ -140,10 +140,6 @@ linters:
       # A nil pattern means no pattern, a nil check result means nothing to check, and a nil staticcheck config means the run keeps reading staticcheck.conf files.
       - path: '(^|/)(host/gomoddirectives|typed/staticcheck|app/check)\.go$'
         linters: [nilnil]
-      # The names of the linker's symbol kinds are kept as the linker spells them.
-      - path: '(^|/)test/relink/consts\.go$'
-        linters: [revive, staticcheck]
-        text: '(var-naming|ST1003)'
 formatters:
   enable: [gofmt, goimports]
 issues:

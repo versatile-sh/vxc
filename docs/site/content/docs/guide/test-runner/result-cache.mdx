@@ -6,7 +6,7 @@ status: preview
 
 vxtest keeps passing results in `vxc/test` under the user cache directory (`--cache dir` or `VXTEST_CACHE` moves it; `--no-cache` runs plain `go test`).
 
-A result is reused when the binary's key, the test flags, and the content of every file and variable the last run read are unchanged. The key covers the toolchain, platform, flags, linked module versions, each `go.mod` and `go.work`, and the bytes of every linked package's files. A hit costs no compile, link or run. Unlike Go's own cache, which compares modification times, a fresh checkout hits.
+A result is reused when the binary's key, the test flags, and the content of every file and variable the last run read are unchanged. The key covers the toolchain, platform, flags, linked module versions, each `go.mod` and `go.work`, and the bytes of every linked package's files. A hit costs no compile, link or run. Unlike Go's own cache, which compares modification times, a fresh checkout in the same directory hits. In another directory it hits too, unless the test binary can tell where it was compiled (`runtime.Caller`, a stack trace) and the build does not use `-trimpath`.
 
 - Failures are never stored. `HOME`, `PATH`, `TMPDIR` and the Go cache paths do not count.
 - A package whose test binary can start a process or load a plugin always runs after a run that started a child process.

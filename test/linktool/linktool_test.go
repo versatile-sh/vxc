@@ -76,13 +76,17 @@ func TestUnknownSourcesAreTriedOnce(t *testing.T) {
 	}
 }
 
-func TestTheChangesFitTheKnownSources(t *testing.T) {
-	out, err := exec.Command("go", "env", "GOROOT").Output()
+func stockGoroot(t *testing.T) string {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "go", "env", "GOROOT").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	goroot := strings.TrimSpace(string(out))
-	sum, err := SourceSum(goroot)
+	return strings.TrimSpace(string(out))
+}
+
+func TestTheChangesFitTheKnownSources(t *testing.T) {
+	sum, err := SourceSum(stockGoroot(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +98,7 @@ func TestTheChangesFitTheKnownSources(t *testing.T) {
 		t.Fatalf("the linker of %s is not in the list of checked sources: %s", runtime.Version(), sum)
 	}
 	dir := t.TempDir()
-	if _, err := writeOverlay(dir, goroot); err != nil {
+	if _, err := writeOverlay(dir, stockGoroot(t)); err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(filepath.Join(dir, "cmd_link_internal_ld_main.go"))
@@ -129,5 +133,92 @@ func TestSweepBoundsWhatStays(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "mine", building+"1")); err == nil {
 		t.Error("the remains of a killed build stayed")
+	}
+}
+
+func fakeGo(t *testing.T, script string) Toolchain {
+	t.Helper()
+	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
+		t.Skip("no patched linking here")
+	}
+	goroot := t.TempDir()
+	tc := toolchain(t, goroot)
+	for _, dir := range sourceDirs {
+		if err := os.MkdirAll(filepath.Join(goroot, "src", dir), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stock := stockGoroot(t)
+	sources, err := filepath.Glob(filepath.Join(stock, "src", "cmd", "link", "internal", "*"))
+	if err != nil || len(sources) == 0 {
+		t.Fatalf("no sources of the linker: %v", err)
+	}
+	if err := os.CopyFS(filepath.Join(goroot, "src", "cmd", "link"), os.DirFS(filepath.Join(stock, "src", "cmd", "link"))); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(os.MkdirAll(filepath.Join(goroot, "bin"), 0o750), os.WriteFile(filepath.Join(goroot, "bin", "go"), []byte("#!/bin/sh\n"+script), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := SourceSum(goroot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := knownSources
+	knownSources = append([]string{sum}, known...)
+	t.Cleanup(func() { knownSources = known })
+	return tc
+}
+
+const writesLinker = "set -e\ntouch \"$TMPDIR/x\"\nwhile [ \"$1\" != -o ]; do shift; done\necho linker > \"$2\"\n"
+
+func TestTheLinkerIsBuiltThoughTheTemporaryFolderOfTheRunIsGone(t *testing.T) {
+	tc := fakeGo(t, writesLinker)
+	gone := filepath.Join(t.TempDir(), "gone")
+	path, err := Path(t.TempDir(), tc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Build(t.Context(), path, tc, []string{"PATH=" + os.Getenv("PATH"), "TMPDIR=" + gone, "GOTMPDIR=" + gone}); err != nil {
+		t.Fatal(err)
+	}
+	if ready, _ := Ready(path); !ready {
+		t.Fatal("no linker")
+	}
+	if _, err := os.Stat(gone); err == nil {
+		t.Error("the folder of the run was made again")
+	}
+	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(path), building+"*")); len(left) > 0 {
+		t.Errorf("left %v", left)
+	}
+}
+
+func TestAFailedBuildIsTriedAgainAFewTimes(t *testing.T) {
+	mend := filepath.Join(t.TempDir(), "mend")
+	tc := fakeGo(t, "[ -e "+mend+" ] || { echo no luck; exit 1; }\n"+writesLinker)
+	path, err := Path(t.TempDir(), tc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := []string{"PATH=" + os.Getenv("PATH")}
+	for n := 1; n <= buildTries; n++ {
+		if err := Build(t.Context(), path, tc, env); err == nil {
+			t.Fatalf("try %d: built", n)
+		}
+		if ready, wanted := Ready(path); ready || wanted != (n < buildTries) {
+			t.Fatalf("after try %d: ready %v, wanted %v", n, ready, wanted)
+		}
+		if why, again := Retry(path); again != (n < buildTries) || !strings.Contains(why, "no luck") && again {
+			t.Errorf("after try %d: again %v, because %q", n, again, why)
+		}
+	}
+	Forget(path)
+	if err := os.WriteFile(mend, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Build(t.Context(), path, tc, env); err != nil {
+		t.Fatal(err)
+	}
+	if ready, _ := Ready(path); !ready {
+		t.Error("no linker after the failure was forgotten")
 	}
 }

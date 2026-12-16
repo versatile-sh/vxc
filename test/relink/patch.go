@@ -323,9 +323,9 @@ func (r *relinker) nosplit() {
 			local = max(local, int(val))
 			for ; ri < len(rs) && uint64(rs[ri].off) < pc; ri++ {
 				switch uint32(rs[ri].typ) {
-				case r.R_CALL:
+				case r.RCall:
 					most = max(most, int(val)+call+check(rs[ri].sym))
-				case r.R_CALLIND:
+				case r.RCallind:
 					most = max(most, int(val)+call+call)
 				}
 			}
@@ -396,7 +396,7 @@ func (r *relinker) inittasks() {
 		deps := func(o *obj, li uint32, res func(symRef) uint32) []uint32 {
 			var out []uint32
 			for _, q := range o.relocs(li) {
-				if uint32(q.typ) == r.R_INITORDER {
+				if uint32(q.typ) == r.RInitorder {
 					out = append(out, res(q.sref))
 				}
 			}
@@ -432,7 +432,7 @@ func (r *relinker) inittasks() {
 	s := r.sy(g)
 	f := &fresh{g: g, name: "go:main.inittasks", data: make([]byte, 8*len(l)), key: r.defKey(g), old: *s}
 	for i, t := range l {
-		f.rel = append(f.rel, relRec{off: int32(8 * i), sym: t, typ: uint16(r.R_ADDR), siz: 8})
+		f.rel = append(f.rel, relRec{off: int32(8 * i), sym: t, typ: uint16(r.RAddr), siz: 8})
 		if r.mark[t]&mReach == 0 {
 			fail("initialisation task came into use")
 		}

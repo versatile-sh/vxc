@@ -228,7 +228,7 @@ func (r *relinker) rel(x uint64) (relRec, uint32) {
 	kind := r.relkind[k]
 	e := relRec{sym: uint32(x & (1<<22 - 1)), off: int32(x >> 28 & (1<<20 - 1)), add: int32(int16(x >> 48)), typ: uint16(kind >> 16), siz: uint8(kind >> 8), flag: uint8(kind)}
 	switch uint32(e.typ) {
-	case r.R_METHODOFF, r.R_USEIFACEMETHOD, r.R_USENAMEDMETHOD:
+	case r.RMethodoff, r.RUseifacemethod, r.RUsenamedmethod:
 		sig := uint32(e.add)
 		e.add = 0
 		return e, sig

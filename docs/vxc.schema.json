@@ -346,6 +346,10 @@
           "description": "Print why each package was selected. Default: false. Configurable; true or false.",
           "type": "boolean"
         },
+        "overlap": {
+          "description": "Let packages whose recorded run mostly waited run beside the -p ones; a package that fails there runs again without them. Configurable; off by default.",
+          "type": "boolean"
+        },
         "outside": {
           "description": "What a changed file outside every package selects. Default: none. Configurable; one of none, all.",
           "enum": [
@@ -438,6 +442,20 @@
         },
         "ignore": {
           "description": "Globs of changed files that select nothing, relative to the repository root. Configurable; a glob or a list of globs.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "ignore-env": {
+          "description": "Environment variables whose value a cached result does not depend on, though the test read them; without it every variable a test reads counts, as in go test. Configurable; a name or a list of names.",
           "oneOf": [
             {
               "type": "string"
