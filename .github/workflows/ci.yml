@@ -163,7 +163,7 @@ jobs:
       - name: module cache the tests read
         run: mise exec -- tools/ci-modcache.sh || echo "::warning::tools/ci-modcache.sh could not download every module"
       - name: Tree the plan is made on
-        run: git status --short
+        run: tools/ci-clean-tree.sh
       - name: Every module of go.work is in the plan
         run: tools/vtc-modules.sh
       - name: Plan every test of every module, balanced by the times of earlier runs
@@ -235,7 +235,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
           mise exec -- go build -C "$RUNNER_TEMP/base" -o "$GITHUB_WORKSPACE/.bin/vxtest" ./test/cmd/vxtest
       - name: Tree the shard runs on
-        run: git status --short
+        run: tools/ci-clean-tree.sh
       - name: Sample the CPU of the job
         run: |
           mkdir -p .vtc
