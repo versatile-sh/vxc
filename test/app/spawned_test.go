@@ -9,7 +9,7 @@ import (
 )
 
 func TestTracedInputsKeepReadsUnderTheRootAndTheToolEnvironmentOnly(t *testing.T) {
-	store := resultcache.Results{Root: "/repo", Ignore: resultcache.DefaultIgnore}
+	store := resultcache.Results{Root: "/repo"}
 	got, wrote := tracedInputs(store, []resultcache.Input{{Op: "open", Name: "a.txt"}}, spawntrace.Trace{Reads: []spawntrace.Read{
 		{Op: "open", Path: "/real/repo/s/ok.sh"},
 		{Op: "stat", Path: "/repo/x"},
@@ -28,7 +28,7 @@ func TestTracedInputsKeepReadsUnderTheRootAndTheToolEnvironmentOnly(t *testing.T
 }
 
 func TestTracedInputsKeyDescendantReadsOfModuleFilesByMeaning(t *testing.T) {
-	store := resultcache.Results{Root: "/repo", Ignore: resultcache.DefaultIgnore}
+	store := resultcache.Results{Root: "/repo"}
 	got, _ := tracedInputs(store, []resultcache.Input{{Op: "open", Name: "go.mod"}}, spawntrace.Trace{Reads: []spawntrace.Read{
 		{Op: "open", Path: "/repo/go.mod"}, {Op: "stat", Path: "/repo/go.mod"}, {Op: "open", Path: "/repo/go.sum"}, {Op: "open", Path: "/repo/sub/go.mod"},
 	}}, []string{"/repo"}, nil)

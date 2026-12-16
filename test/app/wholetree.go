@@ -37,6 +37,8 @@ type wholeTree struct {
 	before  func() (string, bool)
 	after   func() (string, bool)
 	cheap   bool
+	own     string
+	apart   *wholeTree
 	refused atomic.Bool
 }
 
@@ -54,6 +56,43 @@ func newWholeTree(mode string, o options, ld loaded, keys map[string]cache.Key, 
 			w.skip = append(w.skip, resolveLinks(dir))
 		}
 	}
+	w.look()
+	if own := ownFolder(root, o.ownFolder); own != "" {
+		w.own = own
+		w.apart = &wholeTree{root: root, skip: append(slices.Clone(w.skip), own)}
+		w.apart.look()
+	}
+	return w
+}
+
+func ownFolder(root, dir string) string {
+	if !filepath.IsAbs(dir) {
+		return ""
+	}
+	dir = filepath.Join(resolveLinks(filepath.Dir(dir)), filepath.Base(dir))
+	if dir == root || !under(dir, root) || resolveLinks(dir) != dir {
+		return ""
+	}
+	return dir
+}
+
+func (w *wholeTree) of(e cost.Entry) *wholeTree {
+	if w.own != "" && e.Unread == w.own {
+		return w.apart
+	}
+	return w
+}
+
+func (w *wholeTree) unread(t *spawntrace.Trace) string {
+	if w == nil || w.own == "" || slices.ContainsFunc(t.Reads, func(r spawntrace.Read) bool {
+		return under(r.Path, w.own) || under(resolveLinks(r.Path), w.own)
+	}) {
+		return ""
+	}
+	return w.own
+}
+
+func (w *wholeTree) look() {
 	w.before = sync.OnceValues(func() (string, bool) {
 		now := time.Now()
 		t, err := treestat.Take(w.root, wholeFiles, w.skip...)
@@ -75,7 +114,6 @@ func newWholeTree(mode string, o options, ld loaded, keys map[string]cache.Key, 
 		t, err := treestat.Take(w.root, wholeFiles, w.skip...)
 		return t.Digest, err == nil
 	})
-	return w
 }
 
 func under(path, dir string) bool {
@@ -83,7 +121,7 @@ func under(path, dir string) bool {
 	return err == nil && filepath.IsLocal(rel)
 }
 
-func (w *wholeTree) key(pkg string) (cache.Key, bool) {
+func (w *wholeTree) key(pkg string, e cost.Entry) (cache.Key, bool) {
 	if w == nil {
 		return cache.Key{}, false
 	}
@@ -91,7 +129,11 @@ func (w *wholeTree) key(pkg string) (cache.Key, bool) {
 	if !keyed {
 		return cache.Key{}, false
 	}
-	state, ok := w.before()
+	at := w.of(e)
+	state, ok := at.before()
+	if at != w {
+		state += " without " + w.own
+	}
 	return resultcache.WholeKey(k, state), ok
 }
 
@@ -99,10 +141,11 @@ func (w *wholeTree) hit(store resultcache.Results, book func() *cost.Book, p *lo
 	if w == nil || w.keys[p.ImportPath] == (cache.Key{}) {
 		return false
 	}
-	if e, ok := book().Get(p.ImportPath); !ok || e.Whole != w.keys[p.ImportPath].String() {
+	e, ok := book().Get(p.ImportPath)
+	if !ok || e.Whole != w.keys[p.ImportPath].String() {
 		return false
 	}
-	k, ok := w.key(p.ImportPath)
+	k, ok := w.key(p.ImportPath, e)
 	return ok && hit(store, k, p, rf, out)
 }
 
@@ -114,21 +157,21 @@ func (w *wholeTree) serves(pkg string, prior cost.Entry) bool {
 	if !w.cheap && (spent < wholeGain || spent.Seconds()*wholeShare < cmp.Or(prior.Best, prior.Seconds)) {
 		return false
 	}
-	_, ok := w.key(pkg)
+	_, ok := w.key(pkg, prior)
 	return ok
 }
 
 func (w *wholeTree) record(pkg string, prior cost.Entry, into *cost.Entry, t *spawntrace.Trace, passed bool) {
-	into.Stops, into.Whole, into.Lost, into.Losses, into.Leaves = prior.Stops, prior.Whole, prior.Lost, prior.Losses, prior.Leaves
+	into.Stops, into.Whole, into.Lost, into.Losses, into.Leaves, into.Unread = prior.Stops, prior.Whole, prior.Lost, prior.Losses, prior.Leaves, prior.Unread
 	into.Best = min(into.Seconds, cmp.Or(prior.Best, into.Seconds))
 	if t == nil {
 		return
 	}
-	into.Stops, into.Lost, into.Leaves = t.Stops, max(prior.Lost-1, 0), leaves(t)
+	into.Stops, into.Lost, into.Leaves, into.Unread = t.Stops, max(prior.Lost-1, 0), leaves(t), w.unread(t)
 	if w != nil && prior.Whole != "" && prior.Whole == w.keys[pkg].String() && prior.Lost == 0 {
 		lose(into)
 	}
-	if w != nil && w.refused.Load() {
+	if w != nil && (w.refused.Load() || w.apart != nil && w.apart.refused.Load()) {
 		into.Lost = lostRuns << maxLosses
 	}
 	if passed {
@@ -152,10 +195,10 @@ func leaves(t *spawntrace.Trace) bool {
 }
 
 func (w *wholeTree) keep(store resultcache.Results, book *cost.Book, pkg string, ins []resultcache.Input, r resultcache.Result, began resultcache.Start, stderr io.Writer) {
-	k, _ := w.key(pkg)
-	was, _ := w.before()
-	is, ok := w.after()
 	e, _ := book.Get(pkg)
+	k, _ := w.key(pkg, e)
+	was, _ := w.of(e).before()
+	is, ok := w.of(e).after()
 	why := "the tree changed while " + pkg + " ran"
 	if ok && is == was {
 		changed, err := store.PutUnchanged(k, ins, r, began)

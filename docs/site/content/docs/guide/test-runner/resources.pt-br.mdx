@@ -55,3 +55,17 @@ vxtest --split 4
 - a última execução não falhou, e nenhuma divisão anterior dele falhou.
 
 O resultado unido é um único fluxo de eventos com um único resultado de pacote. Se qualquer processo falha, o pacote roda inteiro e essa execução é a relatada, então uma falha nunca difere de uma execução sem divisão. Uma execução dividida não passa pelo rastreio de processos filhos. A divisão ainda pode mudar um resultado que a reexecução da falha não vê: testes que só passam na ordem de um processo, ou que dividem uma porta ou arquivo fixo, ficam por sua conta. O pico de memória é registrado só para o processo mais longo.
+
+{/* i18n-section:74040502c024 */}
+
+## Rodar pacotes que esperam ao lado dos outros
+
+O `go test` roda no máximo `-p` pacotes ao mesmo tempo, um por núcleo, mesmo quando todos só esperam. `--overlap` deixa rodar mais, e só nestes casos:
+
+```sh
+vxtest --overlap
+```
+
+Um pacote começa ao lado dos `-p` quando sua última execução ocupou meio núcleo ou menos, os núcleos registrados de tudo que roda cabem nos núcleos da execução, e os picos registrados cabem na metade da memória livre, que conta o limite de um contêiner. Rodam no máximo 4 pacotes por núcleo ao mesmo tempo, e no máximo 16 ao lado dos `-p`. Um pacote sem registro nunca começa assim. `-p`, `--procs`, `--memory 0`, cobertura, benchmarks e fuzzing desligam a opção.
+
+É opcional, porque mais vizinhos podem quebrar um teste que mede tempo, escuta em uma porta fixa ou divide um arquivo. Um pacote que falha ao lado de pacotes extras roda de novo sem eles, e essa segunda execução é a que conta. Quando ela passa, a saída nomeia cada teste que tinha falhado (`vxtest: flaky: TestX failed beside waiting packages and passed without them`), e as mesmas fontes passam a rodar sem pacotes extras. Assim, um teste que falha de vez em quando ganha uma segunda chance, e um teste que deixa algo para trás pode falhar por ter rodado duas vezes.

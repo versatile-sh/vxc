@@ -345,10 +345,6 @@ linters:
       - path: '(^|/)test/relink/[a-z]+\.go$'
         linters: [gosec]
         text: 'G(115|302|304)'
-      # The names of the linker's symbol kinds are kept as the linker spells them.
-      - path: '(^|/)test/relink/consts\.go$'
-        linters: [revive, staticcheck]
-        text: '(var-naming|ST1003)'
 formatters:
   enable: [gofmt, goimports]
 issues:

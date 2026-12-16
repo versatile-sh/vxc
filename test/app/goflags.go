@@ -224,6 +224,13 @@ func hasTimeout(args []string) bool {
 	return false
 }
 
+func (o options) stripped(envGoFlags string) []string {
+	if o.debug {
+		return nil
+	}
+	return stripped(envGoFlags)
+}
+
 func stripped(envGoFlags string) []string {
 	user := ""
 	for _, f := range strings.Fields(envGoFlags) {

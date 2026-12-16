@@ -425,14 +425,14 @@ func (r *relinker) place() {
 	gcmask := va + o
 	o = off(o, r.SGCMASK)
 	cov := va + o
-	o = off(o, r.SCOVERAGE_COUNTER)
+	o = off(o, r.ScoverageCounter)
 	covLen := va + o - cov
 	cov += covLen % 4
 	covLen -= covLen % 4
-	shift(va, r.SNOPTRBSS, r.SGCMASK, r.SCOVERAGE_COUNTER)
+	shift(va, r.SNOPTRBSS, r.SGCMASK, r.ScoverageCounter)
 	nb.nlen = o
 	va += o
-	if len(r.list[r.SLIBFUZZER_8BIT_COUNTER]) > 0 {
+	if len(r.list[r.Slibfuzzer8bitCounter]) > 0 {
 		fail("fuzzer counters")
 	}
 	end := va
@@ -537,15 +537,15 @@ func (r *relinker) apply(g uint32, rs []relRec, at uint64, p []byte) {
 		dead := tgt != 0 && r.mark[tgt]&mReach == 0
 		var o int64
 		switch t {
-		case r.R_ADDR:
+		case r.RAddr:
 			if weak && dead {
 				tgt = r.unreach
 			}
 			o = int64(r.val[tgt]) + int64(e.add)
-		case r.R_CALL, r.R_PCREL, r.R_GOTPCREL:
+		case r.RCall, r.RPcrel, r.RGotpcrel:
 			o = int64(r.val[tgt]) + int64(e.add) - int64(at+uint64(e.off)+uint64(e.siz))
-		case r.R_METHODOFF, r.R_ADDROFF:
-			if t == r.R_METHODOFF && dead {
+		case r.RMethodoff, r.RAddroff:
+			if t == r.RMethodoff && dead {
 				o = -1
 				break
 			}
@@ -559,11 +559,11 @@ func (r *relinker) apply(g uint32, rs []relRec, at uint64, p []byte) {
 				continue
 			}
 			o = int64(v) - int64(s.nvaddr) + int64(e.add)
-		case r.R_TLS_LE:
+		case r.RTlsLe:
 			o = int64(r.info[5]) + int64(e.add)
-		case r.R_CONST:
+		case r.RConst:
 			o = int64(e.add)
-		case r.R_SIZE:
+		case r.RSize:
 			if tgt > r.K && !r.extra(tgt).done {
 				r.bad(g, e)
 				continue

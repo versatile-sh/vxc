@@ -6,11 +6,11 @@ status: preview
 
 {/* i18n-meta:6e0020b7548c */}
 
-{/* i18n-section:90848f738ca3 */}
+{/* i18n-section:2b05da3b7ab1 */}
 
 O vxtest guarda resultados que passaram em `vxc/test` sob o diretório de cache do usuário (`--cache dir` ou `VXTEST_CACHE` o move; `--no-cache` roda o `go test` puro).
 
-Um resultado é reaproveitado quando a chave do binário, as flags de teste e o conteúdo de todo arquivo e variável que a última execução leu não mudaram. A chave cobre o toolchain, a plataforma, as flags, as versões de módulo linkadas, cada `go.mod` e `go.work`, e os bytes dos arquivos de cada pacote linkado. Um acerto não custa compilação, link nem execução. Diferente do cache do próprio Go, que compara datas de modificação, um checkout novo acerta.
+Um resultado é reaproveitado quando a chave do binário, as flags de teste e o conteúdo de todo arquivo e variável que a última execução leu não mudaram. A chave cobre o toolchain, a plataforma, as flags, as versões de módulo linkadas, cada `go.mod` e `go.work`, e os bytes dos arquivos de cada pacote linkado. Um acerto não custa compilação, link nem execução. Diferente do cache do próprio Go, que compara datas de modificação, um checkout novo na mesma pasta acerta. Em outra pasta também, a menos que o binário de teste possa saber onde foi compilado (`runtime.Caller`, um stack trace) e o build não use `-trimpath`.
 
 - Falhas nunca são guardadas. `HOME`, `PATH`, `TMPDIR` e os caminhos de cache do Go não contam.
 - Um pacote cujo binário de teste pode iniciar um processo ou carregar um plugin sempre roda depois de uma execução que iniciou um processo filho.

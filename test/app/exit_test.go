@@ -162,6 +162,25 @@ func TestAPackageWithoutTestFilesThatDoesNotCompileFailsTheRunAsGoTestDoes(t *te
 	}
 }
 
+func TestAnImportCycleFailsItsPackagesAndRunsTheOthers(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/p\n\ngo 1.22\n",
+		"a/a.go":      "package a\n\nimport _ \"example.com/p/b\"\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {}\n",
+		"b/b.go":      "package b\n\nimport _ \"example.com/p/a\"\n",
+		"b/b_test.go": "package b\n\nimport \"testing\"\n\nfunc TestB(t *testing.T) {}\n",
+		"c/c_test.go": "package c\n\nimport \"testing\"\n\nfunc TestC(t *testing.T) {}\n",
+	})
+	code, out, errOut := run(t, dir, "-all", "-cache", t.TempDir(), "./...")
+	for _, want := range []string{"FAIL\texample.com/p/a [setup failed]", "FAIL\texample.com/p/b [setup failed]", "ok  \texample.com/p/c\t"} {
+		if code != 1 || !strings.Contains(out, want) {
+			t.Fatalf("an import cycle: code %d, want 1 and %q: out %q err %q", code, want, out, errOut)
+		}
+	}
+}
+
 func TestBuildFailuresOfPackagesWithoutTestFilesAreInTheJSONEventsAndTheAgentOutput(t *testing.T) {
 	env(t)
 	dir := t.TempDir()

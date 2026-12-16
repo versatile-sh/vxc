@@ -95,7 +95,7 @@ func fingerprint(h hash.Hash, entries []os.DirEntry, cutoff time.Time) bool {
 		if err != nil || info.ModTime().After(cutoff) {
 			return false
 		}
-		fmt.Fprintf(h, "%s\x00%d\x00%d\n", e.Name(), info.ModTime().UnixNano(), info.Size())
+		fmt.Fprintf(h, "%s\x00%d\x00%d\x00%d\n", e.Name(), info.ModTime().UnixNano(), info.Size(), cache.ChangeTime(info))
 	}
 	return true
 }

@@ -42,13 +42,13 @@ func tracedInputs(store resultcache.Results, ins []resultcache.Input, t spawntra
 			out = append(out, resultcache.Input{Op: resultcache.DescendantOp(r.Op, rel), Name: rel})
 		}
 	}
-	return resultcache.Normalize(append(out, toolInputs(store, environ)...)), wrote
+	return resultcache.Normalize(append(out, toolInputs(environ)...)), wrote
 }
 
-func toolInputs(store resultcache.Results, environ []string) []resultcache.Input {
+func toolInputs(environ []string) []resultcache.Input {
 	var out []resultcache.Input
 	for _, kv := range environ {
-		if name, _, ok := strings.Cut(kv, "="); ok && toolEnv(name) && !slices.Contains(store.Ignore, name) {
+		if name, _, ok := strings.Cut(kv, "="); ok && toolEnv(name) && !slices.Contains(resultcache.MachineLocal, name) {
 			out = append(out, resultcache.Input{Op: "getenv", Name: name})
 		}
 	}

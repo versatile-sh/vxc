@@ -21,14 +21,15 @@ import (
 	"github.com/versatile-sh/vxc/test/recovery"
 )
 
-// Entry is the last measured run of one package: wall and CPU seconds, peak resident KiB, the source key of a failed run,
-// whether a split run failed and, for a package that ran a setuid binary under the spawn tracer, Privileged and how many runs since then went untraced (Untraced).
+// Entry is the last measured run of one package: wall and CPU seconds, peak KiB, failure keys (also CrowdedKey), and for a
+// setuid binary under the spawn tracer, Privileged and the runs since then that went untraced (Untraced).
 type Entry struct {
 	Seconds     float64 `json:"seconds"`
 	CPUSeconds  float64 `json:"cpu_seconds,omitempty"`
 	RSSKiB      int64   `json:"rss_kib"`
 	FailedKey   string  `json:"failed_key,omitempty"`
 	SplitFailed bool    `json:"split_failed,omitempty"`
+	CrowdedKey  string  `json:"crowded_key,omitempty"`
 	Privileged  bool    `json:"privileged,omitempty"`
 	Untraced    int     `json:"untraced,omitempty"`
 	Stops       int     `json:"stops,omitempty"`
@@ -37,6 +38,7 @@ type Entry struct {
 	Lost        int     `json:"lost,omitempty"`
 	Losses      int     `json:"losses,omitempty"`
 	Leaves      bool    `json:"leaves,omitempty"`
+	Unread      string  `json:"unread,omitempty"`
 }
 
 // TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.
@@ -377,83 +379,28 @@ func (b *Book) Schedule(jobs []string, workers int, budgetKiB int64, run func(i 
 // Stream is Schedule for jobs that become ready over time: each index received from ready joins the queue, and a
 // free worker takes the queued job Schedule would start first; it returns once ready is closed and every job ran.
 func (b *Book) Stream(jobs []string, ready <-chan int, workers int, budgetKiB int64, run func(i int)) {
-	var queue []int
-	finished := make(chan int64)
-	var guard recovery.Guard
-	running, used := 0, int64(0)
-	for ready != nil || len(queue) > 0 || running > 0 {
-		for drained := false; ready != nil && !drained; {
-			select {
-			case i, ok := <-ready:
-				if !ok {
-					ready = nil
-					break
-				}
-				queue = append(queue, i)
-			default:
-				drained = true
-			}
-		}
-		if ready == nil && len(queue) == 0 && running == 0 {
-			break
-		}
-		if len(queue) > 0 && running < workers {
-			k := b.first(jobs, queue)
-			e, _ := b.Get(jobs[queue[k]])
-			if budgetKiB <= 0 || running == 0 || used+e.RSSKiB <= budgetKiB {
-				i := queue[k]
-				queue = slices.Delete(queue, k, k+1)
-				running++
-				used += e.RSSKiB
-				go func() {
-					defer guard.Done(func() { finished <- e.RSSKiB })
-					run(i)
-				}()
-				continue
-			}
-		}
-		select {
-		case i, ok := <-ready:
-			if !ok {
-				ready = nil
-				continue
-			}
-			queue = append(queue, i)
-		case rss := <-finished:
-			running--
-			used -= rss
-		}
-	}
-	guard.Rethrow()
-}
-
-func (b *Book) first(jobs []string, queue []int) int {
-	best := 0
-	for k := 1; k < len(queue); k++ {
-		if b.before(jobs[queue[k]], jobs[queue[best]]) || !b.before(jobs[queue[best]], jobs[queue[k]]) && queue[k] < queue[best] {
-			best = k
-		}
-	}
-	return best
-}
-
-func (b *Book) before(x, y string) bool {
-	return b.Compare(x, y) < 0
+	Within(b.Jobs(jobs), ready, Limits{Workers: workers, MemoryKiB: budgetKiB}, func(i int, _ *Turn) bool {
+		run(i)
+		return false
+	})
 }
 
 // Compare orders two packages for starting: a package without a record first, as it may be the longest, then the
 // longer recorded run; equal ones compare 0.
 func (b *Book) Compare(x, y string) int {
-	ex, okx := b.Get(x)
-	ey, oky := b.Get(y)
+	jobs := b.Jobs([]string{x, y})
+	return compareJobs(jobs[0], jobs[1])
+}
+
+func compareJobs(x, y Job) int {
 	switch {
-	case okx != oky && !okx:
+	case x.Known != y.Known && !x.Known:
 		return -1
-	case okx != oky:
+	case x.Known != y.Known:
 		return 1
-	case ex.Seconds > ey.Seconds:
+	case x.Seconds > y.Seconds:
 		return -1
-	case ex.Seconds < ey.Seconds:
+	case x.Seconds < y.Seconds:
 		return 1
 	}
 	return 0

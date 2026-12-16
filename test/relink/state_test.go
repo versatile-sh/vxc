@@ -74,7 +74,7 @@ func TestTableComparesTheWholeKey(t *testing.T) {
 
 func TestRelocationsUnpack(t *testing.T) {
 	r := &relinker{state: &state{relkind: []uint32{7<<16 | 4<<8, 26<<16 | 4<<8 | 1}, relx: []wideRel{{relRec{off: 1 << 25, sym: 9, add: -70000, typ: 7, siz: 4}, 3}}}}
-	r.R_METHODOFF = 26
+	r.RMethodoff = 26
 	minus3 := uint64(uint16(65533))
 	for _, c := range []struct {
 		in   uint64

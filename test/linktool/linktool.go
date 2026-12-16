@@ -39,8 +39,10 @@ const (
 	patchFile = "overlay/link.patch"
 	failed    = ".failed"
 	building  = ".build-"
+	tried     = ".tries"
 
 	keptLinkers = 4
+	buildTries  = 3
 )
 
 var added = map[string]string{
@@ -80,13 +82,31 @@ func overlayFiles(f func(name string, content []byte)) error {
 	})
 }
 
-// Ready reports whether the copy at path was built. Wanted is true when it was not and no earlier attempt failed.
+// Ready reports whether the copy at path was built. Wanted is true when it was not and another attempt may help: after a failure a few
+// more, and none for sources that vxtest does not know.
 func Ready(path string) (ready, wanted bool) {
 	if fi, err := os.Stat(path); err == nil && fi.Mode().IsRegular() {
 		return true, false
 	}
 	_, err := os.Stat(path + failed)
-	return false, errors.Is(err, fs.ErrNotExist)
+	return false, errors.Is(err, fs.ErrNotExist) || err == nil && tries(path) < buildTries
+}
+
+func tries(path string) int64 {
+	fi, err := os.Stat(path + tried)
+	if err != nil {
+		return 0
+	}
+	return fi.Size()
+}
+
+// Retry reports whether the copy at path failed to build and will be tried again, and the first line of the reason.
+func Retry(path string) (why string, again bool) {
+	if _, err := os.Stat(path + failed); err != nil {
+		return "", false
+	}
+	ready, wanted := Ready(path)
+	return Failure(path), !ready && wanted
 }
 
 // Once reports true the first time it is asked about path and what, in all runs. It is false when it cannot be remembered.
@@ -112,9 +132,13 @@ func Failure(path string) string {
 }
 
 // Forget lets Build try again after a failure.
-func Forget(path string) { _ = os.Remove(path + failed) }
+func Forget(path string) {
+	_ = os.Remove(path + failed)
+	_ = os.Remove(path + tried)
+}
 
-// Build makes the copy at path, unless another process is at it. A failure is written beside it, so that the attempt is not repeated for the same toolchain.
+// Build makes the copy at path, unless another process is at it. A failure is written beside it, so that a few attempts are the last ones for the
+// same toolchain.
 func Build(ctx context.Context, path string, t Toolchain, env []string) error {
 	if ready, wanted := Ready(path); ready || !wanted {
 		return nil
@@ -134,13 +158,30 @@ func Build(ctx context.Context, path string, t Toolchain, env []string) error {
 		return nil
 	}
 	sweep(path)
-	err = build(ctx, path, t, env)
-	if err != nil && ctx.Err() == nil {
-		if werr := os.WriteFile(path+failed, []byte(err.Error()+"\n"), 0o600); werr != nil {
-			return errors.Join(err, werr)
+	if err := build(ctx, path, t, env); err != nil {
+		if ctx.Err() != nil {
+			return err
 		}
+		return errors.Join(err, count(path+tried, attempts(err)), os.WriteFile(path+failed, []byte(err.Error()+"\n"), 0o600))
 	}
-	return err
+	Forget(path)
+	return nil
+}
+
+func attempts(err error) int {
+	if errors.Is(err, ErrNotCovered) {
+		return buildTries
+	}
+	return 1
+}
+
+func count(name string, n int) error {
+	f, err := os.OpenFile(name, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(strings.Repeat(".", n))
+	return errors.Join(err, f.Close())
 }
 
 func build(ctx context.Context, path string, t Toolchain, env []string) error {
@@ -160,10 +201,14 @@ func build(ctx context.Context, path string, t Toolchain, env []string) error {
 	if err != nil {
 		return err
 	}
+	tmp := filepath.Join(work, "tmp")
+	if err := os.Mkdir(tmp, 0o700); err != nil {
+		return err
+	}
 	out := filepath.Join(work, toolName)
 	cmd := exec.CommandContext(ctx, filepath.Join(t.GOROOT, "bin", "go"), "build", "-p=2", "-overlay="+over, "-ldflags=-s -w", "-o", out, "cmd/link")
 	cmd.Dir = work
-	cmd.Env = append(buildEnv(env), "GOROOT="+t.GOROOT, "GOTOOLCHAIN=local", "GOFLAGS=", "GOWORK=off", "GOENV=off", "GO111MODULE=on", "CGO_ENABLED=0", "GOMODCACHE="+filepath.Join(work, "mod"), "GOPROXY=off", "GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "GOEXPERIMENT=", "GOFIPS140=off", "GOMAXPROCS=2", "GOMEMLIMIT=512MiB")
+	cmd.Env = append(buildEnv(env), "TMPDIR="+tmp, "GOROOT="+t.GOROOT, "GOTOOLCHAIN=local", "GOFLAGS=", "GOWORK=off", "GOENV=off", "GO111MODULE=on", "CGO_ENABLED=0", "GOMODCACHE="+filepath.Join(work, "mod"), "GOPROXY=off", "GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "GOEXPERIMENT=", "GOFIPS140=off", "GOMAXPROCS=2", "GOMEMLIMIT=512MiB")
 	if b, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("build of the linker: %w: %s", err, strings.TrimSpace(string(b)))
 	}
@@ -201,7 +246,7 @@ func buildEnv(env []string) []string {
 	var out []string
 	for _, e := range env {
 		switch name, _, _ := strings.Cut(e, "="); name {
-		case "PATH", "HOME", "TMPDIR", "GOCACHE", "GOTMPDIR", "XDG_CACHE_HOME", "USER", "LANG":
+		case "PATH", "HOME", "GOCACHE", "XDG_CACHE_HOME", "USER", "LANG":
 			out = append(out, e)
 		}
 	}
@@ -210,28 +255,29 @@ func buildEnv(env []string) []string {
 
 // SourceSum returns the checksum of the sources that decide what the linker of goroot writes.
 func SourceSum(goroot string) (string, error) {
+	src, err := os.OpenRoot(filepath.Join(goroot, "src"))
+	if err != nil {
+		return "", err
+	}
+	defer src.Close()
+	fsys := src.FS()
 	h := sha256.New()
 	for _, dir := range sourceDirs {
-		root := filepath.Join(goroot, "src", filepath.FromSlash(dir))
-		err := filepath.WalkDir(root, func(name string, d fs.DirEntry, err error) error {
+		err := fs.WalkDir(fsys, dir, func(name string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
 			if d.IsDir() && d.Name() == "testdata" {
-				return filepath.SkipDir
+				return fs.SkipDir
 			}
 			if d.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 				return nil
 			}
-			b, err := os.ReadFile(name)
+			b, err := fs.ReadFile(fsys, name)
 			if err != nil {
 				return err
 			}
-			rel, err := filepath.Rel(root, name)
-			if err != nil {
-				return err
-			}
-			_, err = fmt.Fprintf(h, "%s/%s\x00%d\x00%s", dir, filepath.ToSlash(rel), len(b), b)
+			_, err = fmt.Fprintf(h, "%s/%s\x00%d\x00%s", dir, strings.TrimPrefix(name, dir+"/"), len(b), b)
 			return err
 		})
 		if err != nil {

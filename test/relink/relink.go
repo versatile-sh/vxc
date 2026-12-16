@@ -276,7 +276,7 @@ func (r *relinker) funcRec(f *fresh, k int, o *obj) {
 	dr := uint32(0)
 	want := r.named["runtime.deferreturn\x02"]
 	for _, q := range f.rel {
-		if uint32(q.typ) == r.R_CALL && q.sym == want {
+		if uint32(q.typ) == r.RCall && q.sym == want {
 			dr = uint32(q.off) - 1
 			break
 		}
@@ -913,15 +913,15 @@ func (r *relinker) signatures(f *fresh) {
 	for i := range f.rel {
 		q := &f.rel[i]
 		switch uint32(q.typ) {
-		case r.R_USEIFACE:
+		case r.RUseiface:
 			if r.sy(q.sym).flag2&f2Itab != 0 {
 				q.sym = r.relAt(q.sym, 8)
 			}
-		case r.R_USEIFACEMETHOD:
+		case r.RUseifacemethod:
 			f.sig[i] = r.sigOf(r.typeName(q.sym, q.add), r.relAt(q.sym, q.add+4))
-		case r.R_USENAMEDMETHOD:
+		case r.RUsenamedmethod:
 			f.sig[i] = r.sigOf(string(r.dataOf(q.sym)), 0)
-		case r.R_METHODOFF:
+		case r.RMethodoff:
 			if mi%3 == 0 {
 				off := methodsOff(f.data) + int32(16*(mi/3))
 				f.sig[i] = r.sigOf(r.typeName(f.g, off), r.relAt(f.g, off+4))
@@ -1042,31 +1042,31 @@ func (r *relinker) reach() {
 					fail("%s has another number in its package, used by %s", r.nameOf(e.sym), r.nameOf(g))
 				}
 				if e.flag&1 != 0 {
-					if uint32(e.typ) == r.R_CALL && !fresh {
+					if uint32(e.typ) == r.RCall && !fresh {
 						weakCalls = append(weakCalls, e.sym)
 					}
 					continue
 				}
 				switch t := uint32(e.typ); t {
-				case r.R_METHODOFF:
+				case r.RMethodoff:
 					if inIface {
 						marks = append(marks, mref{sig[i], [3]uint32{e.sym, rs[i+1].sym, rs[i+2].sym}})
 						iface(e.sym)
 					}
 					i += 2
 					continue
-				case r.R_USETYPE, r.R_INITORDER:
+				case r.RUsetype, r.RInitorder:
 					continue
-				case r.R_USEIFACE:
+				case r.RUseiface:
 					iface(e.sym)
 					continue
-				case r.R_USEIFACEMETHOD:
+				case r.RUseifacemethod:
 					for int(sig[i]) >= len(used) {
 						used = append(used, false)
 					}
 					used[sig[i]] = true
 					continue
-				case r.R_USENAMEDMETHOD:
+				case r.RUsenamedmethod:
 					gen[r.sigName(sig[i])] = true
 					continue
 				}
@@ -1129,7 +1129,7 @@ func (r *relinker) checkMapInit(weakCalls []uint32) {
 			continue
 		}
 		for i := range f.rel {
-			if e := &f.rel[i]; e.flag&1 != 0 && uint32(e.typ) == r.R_CALL && r.mark[e.sym]&mReach == 0 {
+			if e := &f.rel[i]; e.flag&1 != 0 && uint32(e.typ) == r.RCall && r.mark[e.sym]&mReach == 0 {
 				e.sym = noop
 				if _, ok := r.tkey[f.g]; ok {
 					r.tkey[f.g] |= 1 << 40

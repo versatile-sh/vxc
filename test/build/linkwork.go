@@ -427,9 +427,14 @@ func (w BackgroundLinks) run(ctx context.Context, l fullAgain, out string) error
 	if err := cfg.write(cf, fmt.Sprintf("modinfo %q\n", l.modinfo)); err != nil {
 		return err
 	}
+	tmp := filepath.Join(l.dir, "tmp")
+	if err := os.MkdirAll(tmp, 0o700); err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
 	cmd := exec.CommandContext(ctx, l.linker, slices.Concat([]string{"-o", out, "-importcfg", cf}, l.args, []string{mainA})...)
 	var msg bytes.Buffer
-	cmd.Dir, cmd.Env, cmd.Stdout, cmd.Stderr = l.dir, l.env, &msg, &msg
+	cmd.Dir, cmd.Env, cmd.Stdout, cmd.Stderr = l.dir, append(l.env[:len(l.env):len(l.env)], "TMPDIR="+tmp), &msg, &msg
 	if err := cmd.Start(); err != nil {
 		return err
 	}

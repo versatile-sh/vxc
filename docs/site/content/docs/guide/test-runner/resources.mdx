@@ -48,3 +48,14 @@ vxtest --split 4
 
 The merged result is one event stream with one package result. If any process fails, the package runs whole and that run is the one reported, so a failure is never different from an unsplit run. A split run is not spawn-traced. Splitting can still change an outcome that the failure rerun cannot see: tests that pass only in the order of one process, or that share a fixed port or file, are for you to know. Peak memory is recorded for the longest process only.
 
+## Run waiting packages beside the others
+
+`go test` runs at most `-p` packages at once, one per core, also when every one of them only waits. `--overlap` lets more run, and only then:
+
+```sh
+vxtest --overlap
+```
+
+A package starts beside the `-p` ones when its last run kept half a core busy or less, the recorded cores of everything that runs stay within the cores of the run, and the recorded peaks fit in half of the free memory, which counts the limit of a container. At most 4 packages per core run at once, and at most 16 beside the `-p` ones. A package with no record never starts that way. `-p`, `--procs`, `--memory 0`, coverage, benchmarks and fuzzing turn it off.
+
+It is opt-in, because more neighbours can break a test that measures time, listens on a fixed port or shares a file. A package that fails beside extra packages runs again without them, and that second run is the one reported. When it passes, its output names each test that had failed (`vxtest: flaky: TestX failed beside waiting packages and passed without them`), and the same sources run without extra packages from then on. So a test that fails now and then gets a second chance, and a test that leaves something behind can fail because it ran twice.
