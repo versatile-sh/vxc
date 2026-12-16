@@ -278,3 +278,24 @@ func TestALargeBookKeepsItsSaveStamp(t *testing.T) {
 		t.Fatalf("a large book must save the bytes of json.Marshal with its stamp: %.80s", raw)
 	}
 }
+
+func TestTheLastSplitIsKeptWithTheBookAndJudgedByItsPromise(t *testing.T) {
+	dir := t.TempDir()
+	b := cost.Open(dir, "/repo")
+	b.RecordCut(cost.Cut{Plain: 8, Expected: 4, Took: 7})
+	if err := b.Save(); err != nil {
+		t.Fatal(err)
+	}
+	got := cost.Open(dir, "/repo").LastCut()
+	if got != (cost.Cut{Plain: 8, Expected: 4, Took: 7}) {
+		t.Fatalf("read back %+v", got)
+	}
+	for plain, want := range map[float64]bool{8: false, 7: false, 9: false, 6: true, 10: true} {
+		if got.Paid(plain) != want {
+			t.Errorf("a run of %.0f s may split: %v, want %v", plain, !want, want)
+		}
+	}
+	if !(cost.Cut{}).Paid(8) || !(cost.Cut{Plain: 8, Expected: 4, Took: 6}).Paid(8) {
+		t.Error("no split yet, and one that gave half of its promise, must both be free to split")
+	}
+}

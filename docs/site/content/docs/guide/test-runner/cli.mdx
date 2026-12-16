@@ -34,7 +34,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-ignore glob` | Changed files that select nothing; repeatable |
 | `-outside none\|all` | What a file outside every package selects (`none`) |
 | `-granularity auto\|test\|package` | `package` (default) runs every test of a selected package; `auto` narrows a package to the tests that reach a change when its recorded run time repays the analysis, `test` always does ([Selection](/docs/guide/test-runner/selection#test-granularity)) |
-| `-build go\|native\|scheduled` | `native` builds each test binary itself (test main, `go tool compile`, `go tool link`) instead of `go test -c`; a package it cannot build yet (`-race`, `-tags`, `GOFLAGS`, a dependency that imports the tested package) is built by `go test -c`; `scheduled` is `native` with vxtest also compiling the dependencies itself, as soon as their imports exist, with no `go list -export` run in front, and a run it cannot schedule (cgo, embedded files or `-race`, coverage, fuzzing, `-trimpath`, `-gcflags`, a profile in the closure) uses `native` and names why in the debug events (default `go`) |
+| `-build go\|native\|scheduled` | `native` builds each test binary itself (test main, `go tool compile`, `go tool link`) instead of `go test -c`; a package it cannot build yet (`-race`, `-tags`, `GOFLAGS`, a dependency that imports the tested package) is built by `go test -c`; `scheduled` is `native` with vxtest also compiling the dependencies itself, as soon as their imports exist, with no `go list -export` run in front except on the first run with some settings, which takes the packages and vet results that `go test` left in the Go build cache, and a run it cannot schedule (cgo, embedded files or `-race`, coverage, fuzzing, `-trimpath`, `-gcflags`, a profile in the closure) uses `native` and names why in the debug events (default `go`) |
 | `-cache dir`, `-no-cache` | Move the result cache, or run plain `go test` |
 | `-remote url` | Remote cache: `http(s)://host/path` or `s3://bucket/prefix` |
 | `-procs n`, `-threads n`, `-cpus n` | Binaries at once, `GOMAXPROCS` each, cores overall |
@@ -42,6 +42,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-memory size` | `auto` (default), `0`, or `512M`, `8G` |
 | `-shard i/n` | Run shard `i` of `n` |
 | `-split n` | Run a package of slow tests in up to `n` processes; `auto` picks packages by itself, `0` (default) is off ([Splitting](/docs/guide/test-runner/resources#split-a-slow-package)) |
+| `-split-report file` | When packages ran split, write which, and the seconds expected and taken, as JSON |
 | `-overlap` | Let packages whose recorded run mostly waited run beside the `-p` ones; off by default ([Overlap](/docs/guide/test-runner/resources#run-waiting-packages-beside-the-others)) |
 | `-debug` | Link the test binaries with debug information, which they are built without by default (`VXTEST_DEBUG=1` does the same); a run with `-c` is `go test`'s, whose binaries have it |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
@@ -64,7 +65,7 @@ test:
 
 ## Environment
 
-`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache. `VXTEST_DEBUG=1` links the test binaries with debug information. `VXTEST_VET_ENGINE` picks the vet engine (`go` or `vxlint`). `VXTEST_VXLINT` is the path of the `vxlint` binary. `VXTEST_GOENV_CACHE` set to `off` runs `go env` on every run instead of reusing its answer. `VXTEST_ACTIONGRAPH=1` fills the compile, link and vet split of the [phase line](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` set to `off` skips the [standard library bundle](/docs/guide/test-runner/result-cache#standard-library-bundle), and to `verbose` reports what it fetched. The standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` variables turn on and shape the [OTLP export](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
+`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache. `VXTEST_DEBUG=1` links the test binaries with debug information. `VXTEST_VET_ENGINE` picks the vet engine (`go` or `vxlint`). `VXTEST_VXLINT` is the path of the `vxlint` binary. `VXTEST_GOENV_CACHE` set to `off` runs `go env` on every run instead of reusing its answer. `VXTEST_ACTIONGRAPH=1` fills the compile, link and vet split of the [phase line](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` set to `off` skips the [standard library bundle](/docs/guide/test-runner/result-cache#standard-library-bundle), and to `verbose` reports what it fetched. The standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` variables turn on and shape the [OTLP export](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend). `VXTEST_PATCH_LINK=off` turns off the patching of the test binary of an edited package (on by default, linux/amd64, `-build scheduled`), which links it again as Go does.
 
 ## Exit codes
 

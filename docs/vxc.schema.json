@@ -425,7 +425,7 @@
           "type": "string"
         },
         "split": {
-          "description": "Run a package of slow tests, by its recorded costs, in up to this many processes of its one binary; 0 turns it off and auto splits by itself the packages whose last run waited more than it computed. Default: 0. Configurable; a whole number or auto.",
+          "description": "Run a package of slow tests, by its recorded costs, in up to this many processes of its one binary; 0 turns it off and auto splits by itself a package that holds up the run and that passed in one process as it is now. Default: 0. Configurable; a whole number or auto.",
           "type": ["integer", "string"],
           "minimum": 0
         },

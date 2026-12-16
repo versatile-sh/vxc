@@ -41,20 +41,30 @@ O `go test` roda doze analisadores do `go vet` antes dos testes (Go 1.27).
 
 ## Dividir um pacote lento
 
-A maioria dos testes unitários espera: em `time.Sleep`, timers e timeouts, não na CPU. Um pacote cujos testes rodam um após o outro leva então a soma das esperas, por mais núcleos ociosos que haja. `--split N` roda esse pacote como até `N` processos do seu único binário de teste, cada um com uma lista `-run` de testes inteiros balanceados pelos segundos registrados.
+A maioria dos testes unitários espera: em `time.Sleep`, timers e timeouts, não na CPU. Um pacote cujos testes rodam um após o outro leva então a soma das esperas, por mais núcleos ociosos que haja. `--split N` roda esse pacote como até `N` processos do seu único binário de teste, cada um com uma lista de testes inteiros balanceados pelos segundos registrados e cada um em um lugar `-p` próprio. Só quando o pacote espera, de modo que pelo registro todos os seus processos juntos ocupam no máximo um núcleo, eles dividem o lugar que o pacote já teria; `-p` e `--procs` desligam isso.
 
 ```sh
 vxtest --split 4
 ```
 
-`--split auto` escolhe os pacotes sozinho, e é opcional: dividir pode quebrar testes que dependem da ordem em que rodam. Com o padrão `0` nada é dividido. Um pacote cuja última execução usou menos da metade de CPU em relação ao tempo de parede, com testes registrados que somam dois segundos ou mais, é dividido em até 8 processos. Uma execução sem registro de CPU, de um livro de custos antigo, só entra no automático depois de rodar mais uma vez. O vxtest imprime uma linha no stderr para cada pacote que divide assim. Um pacote só é dividido quando tudo isto vale; senão roda inteiro, como antes:
+`--split auto` escolhe os pacotes sozinho, e é opcional. Com o padrão `0` nada é dividido. Ele só divide um pacote quando tudo isto vale:
+
+- o pacote leva dois segundos ou mais e segura a execução: é 25% mais longo que o maior dos outros pacotes, que o seu próprio teste mais longo e que o tempo que os núcleos e os lugares `-p` precisam para tudo junto;
+- pelos segundos registrados, a execução inteira fica pelo menos 15% mais curta; quando a última divisão rendeu menos da metade do que os registros prometiam, o automático espera até os segundos registrados mudarem;
+- o pacote passou em um só processo com as mesmas fontes, as mesmas opções e os mesmos arquivos e variáveis que seus testes leem, ou seja, quando o `go test` responderia do cache. Por isso o automático ajuda execuções com `-count=1`, e a primeira execução depois de uma edição fica inteira: um teste que só falha depois de outro passaria dividido.
+- ele não sobrescreve nenhum caminho que seus testes leem, o que vários processos fariam ao mesmo tempo.
+
+Ele usa o menor número de processos que deixa o pacote tão curto quanto o resto da execução, no máximo 8, e imprime uma linha no stderr para cada pacote que divide. `--split-report ARQUIVO` grava quais pacotes rodaram divididos e os segundos esperados e gastos, só quando algum rodou.
+
+Com um número ou com `auto`, um pacote roda inteiro a não ser que tudo isto valha:
 
 - os testes de nível superior registrados somam pelo menos um segundo (a primeira execução só os registra);
 - os grupos balanceados reduzem o maior grupo a 75% do total ou menos;
 - não tem `TestMain`, e nenhum `-run`, `-skip`, `-shuffle`, `-bench` ou `-fuzz` restringe a execução;
-- a última execução não falhou, e nenhuma divisão anterior dele falhou.
+- nenhum `-parallel` limita seus testes, e os testes registrados cabem na metade do `-timeout`, que cada processo recebe inteiro;
+- a última execução não falhou, e ele nunca falhou dividido para então passar inteiro.
 
-O resultado unido é um único fluxo de eventos com um único resultado de pacote. Se qualquer processo falha, o pacote roda inteiro e essa execução é a relatada, então uma falha nunca difere de uma execução sem divisão. Uma execução dividida não passa pelo rastreio de processos filhos. A divisão ainda pode mudar um resultado que a reexecução da falha não vê: testes que só passam na ordem de um processo, ou que dividem uma porta ou arquivo fixo, ficam por sua conta. O pico de memória é registrado só para o processo mais longo.
+O resultado unido é um único fluxo de eventos com um único resultado de pacote, na ordem de uma execução inteira. Se qualquer processo falha, o pacote roda inteiro uma vez e essa execução é a relatada. Quando ela passa, a saída nomeia os testes que tinham falhado (`vxtest: flaky: TestX failed with its package split and passed with it whole`) e o pacote nunca mais é dividido. Uma execução dividida não passa pelo rastreio de processos filhos, e sua aprovação fica em cache só para execuções divididas. Com um número, a divisão pode esconder uma falha: um teste que só falha depois de outro passa quando os dois rodam separados.
 
 {/* i18n-section:74040502c024 */}
 

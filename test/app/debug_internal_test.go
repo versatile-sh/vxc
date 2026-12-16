@@ -51,3 +51,12 @@ func TestADebugRunLinksWithoutStrippingAndKeepsTheUserLdflags(t *testing.T) {
 		}
 	}
 }
+
+func TestOneDebugSettingDecidesTheCompileAndTheLink(t *testing.T) {
+	for _, debug := range []bool{false, true} {
+		in, ok := nativeInstrument("", nil, t.TempDir(), nil, (options{debug: debug}).stripped("") != nil)
+		if !ok || in.KeepDebug != debug {
+			t.Errorf("debug %v: keep debug %v, ok %v", debug, in.KeepDebug, ok)
+		}
+	}
+}

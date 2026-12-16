@@ -21,7 +21,7 @@ import (
 	"github.com/versatile-sh/vxc/test/recovery"
 )
 
-// Entry is the last measured run of one package: wall and CPU seconds, peak KiB, failure keys (also CrowdedKey), and for a
+// Entry is the last measured run of one package: wall and CPU seconds, peak KiB, failure keys (also CrowdedKey), NoCut once it failed split and passed whole, and for a
 // setuid binary under the spawn tracer, Privileged and the runs since then that went untraced (Untraced).
 type Entry struct {
 	Seconds     float64 `json:"seconds"`
@@ -29,6 +29,7 @@ type Entry struct {
 	RSSKiB      int64   `json:"rss_kib"`
 	FailedKey   string  `json:"failed_key,omitempty"`
 	SplitFailed bool    `json:"split_failed,omitempty"`
+	NoCut       bool    `json:"no_cut,omitempty"`
 	CrowdedKey  string  `json:"crowded_key,omitempty"`
 	Privileged  bool    `json:"privileged,omitempty"`
 	Untraced    int     `json:"untraced,omitempty"`
@@ -39,6 +40,35 @@ type Entry struct {
 	Losses      int     `json:"losses,omitempty"`
 	Leaves      bool    `json:"leaves,omitempty"`
 	Unread      string  `json:"unread,omitempty"`
+	// Rewrites names the paths whose change during a passing run kept its result from being stored.
+	Rewrites []string `json:"rewrites,omitempty"`
+}
+
+// Cut is the last run that split packages: the seconds the tests were expected to take with none and with them split, and took.
+type Cut struct {
+	Plain    float64 `json:"plain"`
+	Expected float64 `json:"expected"`
+	Took     float64 `json:"took"`
+}
+
+// Paid reports whether a run expected to take plain seconds may split again: the last split gave at least half of what it promised, or plain
+// is by now 15 % away from what it was.
+func (c Cut) Paid(plain float64) bool {
+	return c.Plain <= 0 || c.Took <= (c.Plain+c.Expected)/2 || plain < 0.85*c.Plain || plain > 1.15*c.Plain
+}
+
+// LastCut returns the last run that split packages.
+func (b *Book) LastCut() Cut {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.Cut
+}
+
+// RecordCut sets the last run that split packages.
+func (b *Book) RecordCut(c Cut) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.Cut = c
 }
 
 // TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.
@@ -59,6 +89,7 @@ type Book struct {
 	sharded  bool
 	shard    string
 	recorded map[string]bool
+	Cut      Cut                  `json:"cut,omitzero"`
 	Entries  map[string]Entry     `json:"entries"`
 	Tests    map[string]TestEntry `json:"tests"`
 }
@@ -66,6 +97,7 @@ type Book struct {
 type file struct {
 	Saved   int64                `json:"saved,omitempty"`
 	Gen     string               `json:"gen,omitempty"`
+	Cut     Cut                  `json:"cut,omitzero"`
 	Entries map[string]Entry     `json:"entries"`
 	Tests   map[string]TestEntry `json:"tests"`
 }
@@ -98,6 +130,9 @@ func newBook(files []file) *Book {
 	for _, f := range files {
 		maps.Copy(b.Entries, f.Entries)
 		maps.Copy(b.Tests, f.Tests)
+		if f.Cut != (Cut{}) {
+			b.Cut = f.Cut
+		}
 	}
 	return b
 }
@@ -333,6 +368,13 @@ func (b *Book) encode() ([]byte, error) {
 	out := []byte("{")
 	if b.Saved != 0 {
 		out = append(out, `"saved":`+strconv.FormatInt(b.Saved, 10)+","...)
+	}
+	if b.Cut != (Cut{}) {
+		last, err := json.Marshal(b.Cut)
+		if err != nil {
+			return nil, err
+		}
+		out = append(append(append(out, `"cut":`...), last...), ',')
 	}
 	out = append(append(out, `"entries":`...), entries...)
 	out = append(out, `,"tests":{`...)

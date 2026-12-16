@@ -201,7 +201,7 @@ func buildOne(ctx context.Context, r Request) error {
 			return err
 		}
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], goversion: env["GOVERSION"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, origin: origin, patch: in.patchable(r.Patch)}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], goversion: env["GOVERSION"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, origin: origin, patch: in.patchable(r.Patch), held: b.heldTest(p.ImportPath)}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -603,6 +603,7 @@ type compiler struct {
 	user                                                         userFlags
 	trim                                                         func(importPath string) string
 	origin                                                       map[string]string
+	held                                                         func(pkg string) string
 }
 
 type userFlags struct {
@@ -738,9 +739,7 @@ func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files 
 		args = append(args, "-complete")
 	}
 	args = append(args, "-nolocalimports", "-pack")
-	if pkg == "main" && !c.keepDebug {
-		args = append(args, "-dwarf=false")
-	}
+	args = append(args, c.debugFlags()...)
 	if c.lang != "" && pkg != "main" {
 		args = append(args, "-lang="+c.lang)
 	}
@@ -756,6 +755,10 @@ func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files 
 	if hit {
 		return out, nil
 	}
+	if cacheable && c.held != nil && placed(c.held(pkg), out) {
+		keep()
+		return out, nil
+	}
 	if err := c.run(ctx, pkg, "compile", slices.Concat([]string{"-o", out, "-importcfg", cf, "-trimpath", c.trimpath(pkg, c.work)}, args, files)); err != nil {
 		if ce, ok := errors.AsType[*CompileError](err); ok {
 			ce.Dir = sourceDir(files, c.work)
@@ -764,6 +767,13 @@ func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files 
 	}
 	keep()
 	return out, nil
+}
+
+func (c compiler) debugFlags() []string {
+	if c.keepDebug {
+		return nil
+	}
+	return []string{"-dwarf=false"}
 }
 
 func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebug, modinfo string) error {

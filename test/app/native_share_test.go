@@ -96,14 +96,31 @@ func TestScheduledBuildLoadsTheGraphWithoutGoListOrAGoTest(t *testing.T) {
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "two packages")
 	log := goShim(t)
-	code, out, errOut := run(t, dir, "-all", "-build", "scheduled", "-cache", t.TempDir(), "--", "-count=1")
-	if code != 0 {
-		t.Fatalf("code %d\n%s\n%s", code, out, errOut)
-	}
-	b, _ := os.ReadFile(log)
-	for line := range strings.Lines(string(b)) {
-		if strings.HasPrefix(line, "test ") || strings.HasPrefix(line, "list ") {
-			t.Errorf("spawned %q", line)
+	cache := t.TempDir()
+	for _, later := range []bool{false, true} {
+		if later {
+			write(t, dir, map[string]string{"a/a.go": "package a\n\nfunc A() int { return 2 - 1 }\n"})
+		}
+		code, out, errOut := run(t, dir, "-all", "-build", "scheduled", "-cache", cache, "--", "-count=1")
+		if code != 0 {
+			t.Fatalf("code %d\n%s\n%s", code, out, errOut)
+		}
+		b, err := os.ReadFile(log)
+		if err != nil && !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
+		_ = os.Remove(log)
+		asked := 0
+		for line := range strings.Lines(string(b)) {
+			switch {
+			case strings.HasPrefix(line, "list ") && strings.Contains(line, "-toolexec=") && !later:
+				asked++
+			case strings.HasPrefix(line, "test "), strings.HasPrefix(line, "list "):
+				t.Errorf("later run %v: spawned %q", later, line)
+			}
+		}
+		if asked > 1 {
+			t.Errorf("the first run asked go %d times what its cache holds, want once", asked)
 		}
 	}
 }

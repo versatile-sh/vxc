@@ -47,6 +47,8 @@ type schedBatch struct {
 	overlay   Instrument
 	std       *stdMemo
 	starters  map[string]*goStarter
+	graph     *Graph
+	holds     *GoHolds
 
 	exportOnce sync.Once
 	exports    map[string]listed
@@ -58,6 +60,7 @@ type schedNode struct {
 	exported bool
 	root     bool
 	recalled bool
+	held     bool
 	done     chan struct{}
 	once     sync.Once
 	out      string
@@ -89,6 +92,7 @@ func (b *Batch) Close() {
 		return
 	}
 	b.sched.cancel()
+	b.sched.holds.Close()
 	<-b.sched.finished
 	b.vetOnce.Do(func() { b.vetErr = errClosed })
 	b.sched.saveStdVet(b.vetter)
@@ -101,6 +105,14 @@ func (b *Batch) FromGo() int {
 		return 0
 	}
 	return int(b.sched.fromGo.Load())
+}
+
+// VetFromGo counts the packages whose vet facts were taken from GOCACHE, and the tested ones go test had vetted without a finding.
+func (b *Batch) VetFromGo() (facts, clean int) {
+	if b == nil || b.vetter == nil || b.vetter.goVets == nil {
+		return 0, 0
+	}
+	return int(b.vetter.goVets.taken.Load()), int(b.vetter.goVets.clean.Load())
 }
 
 func scheduledBlocker(in Instrument, pkgs []Package, graphLoaded bool) string {
@@ -193,12 +205,14 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 	}
 	run, cancel := context.WithCancel(ctx)
 	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
-	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, goroot: vals["GOROOT"], flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
-	b.sched = s
+	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, goroot: vals["GOROOT"], keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
+	b.sched, s.graph = s, g
 	remember := false
 	if m := s.openStdMemo(ctx, in); m != nil {
 		s.std = m
-		remember = !m.recall(s)
+		if remember = !m.recall(s); remember {
+			s.askGo(run, in, tested, src.holds())
+		}
 	}
 	s.findGoStarters(g, pkgs, in)
 	recovery.Go(run, func() { s.start(run, g, remember, in) })
@@ -392,6 +406,12 @@ func coverClosure(nodes map[string]*schedNode, in Instrument) []string {
 
 func (s *schedBatch) obtain(ctx context.Context, n *schedNode) (string, error) {
 	if !n.exported {
+		if n.pkg.Standard {
+			if out := s.held(n.pkg); out != "" {
+				s.fromGo.Add(1)
+				return out, nil
+			}
+		}
 		return s.compile(ctx, n.pkg)
 	}
 	exports, err := s.exported(ctx)
@@ -410,6 +430,9 @@ func (s *schedBatch) exported(ctx context.Context) (map[string]listed, error) {
 }
 
 func (s *schedBatch) listExports(ctx context.Context) (map[string]listed, error) {
+	if out, ok := s.heldClosure(); ok {
+		return out, nil
+	}
 	var ids []string
 	for id, n := range s.nodes {
 		if n.root {
@@ -502,7 +525,7 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 		args = append(args, "-complete")
 	}
 	args = append(args, "-nolocalimports", "-pack")
-	args = slices.Concat(args, c.flags)
+	args = slices.Concat(args, c.debugFlags(), c.flags)
 	files, origin, err := s.overlay.overlayFiles(n.Dir, n.GoFiles)
 	if err != nil {
 		return "", err
@@ -534,7 +557,7 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	if hit {
 		return out, nil
 	}
-	if s.takeStarter(n, out) {
+	if s.takeStarter(n, out) || s.takeHeld(n, out) {
 		s.fromGo.Add(1)
 		keep()
 		return out, nil

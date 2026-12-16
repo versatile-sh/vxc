@@ -86,6 +86,7 @@ type stream struct {
 	queue   []*Turn
 	again   []*Turn
 	running map[*Turn]bool
+	sorted  bool
 }
 
 // Within runs the jobs as Stream does, with limits that may let waiting ones run beside the Workers. A job whose run returns true runs once
@@ -169,7 +170,7 @@ func (s *stream) next() (t *Turn, refused bool) {
 	if len(s.queue) == 0 {
 		from = &s.again
 	}
-	k := first(*from, func(*Turn) bool { return true })
+	k := s.first(*from, func(*Turn) bool { return true })
 	if k < 0 {
 		return nil, false
 	}
@@ -190,7 +191,7 @@ func (s *stream) beside() (t *Turn, refused bool) {
 	if alone {
 		return nil, false
 	}
-	k := first(s.queue, func(t *Turn) bool {
+	k := s.first(s.queue, func(t *Turn) bool {
 		return t.job.Waits() && !t.job.Alone && cores+t.job.Cores() <= b.Cores && used+t.job.RSSKiB <= b.MemoryKiB
 	})
 	if k < 0 {
@@ -204,12 +205,50 @@ func (s *stream) beside() (t *Turn, refused bool) {
 	return t, false
 }
 
-func first(queue []*Turn, fits func(*Turn) bool) int {
+func (s *stream) first(queue []*Turn, fits func(*Turn) bool) int {
 	best := -1
 	for k, t := range queue {
 		if fits(t) && (best < 0 || t.before(queue[best])) {
 			best = k
+			if s.sorted {
+				break
+			}
 		}
 	}
 	return best
+}
+
+// Expect returns how many seconds Within would take for jobs that are all ready at once, each running as long as its record says and one
+// without a record no time at all; Room is not asked.
+func Expect(jobs []Job, lim Limits) float64 {
+	lim.Workers, lim.Beside.Room = max(1, lim.Workers), nil
+	s := &stream{jobs: jobs, lim: lim, running: map[*Turn]bool{}, sorted: true, queue: make([]*Turn, len(jobs))}
+	for i := range jobs {
+		s.queue[i] = &Turn{i: i, job: jobs[i]}
+	}
+	slices.SortFunc(s.queue, func(a, b *Turn) int {
+		if a.before(b) {
+			return -1
+		}
+		return 1
+	})
+	now, ends := 0.0, map[*Turn]float64{}
+	for {
+		if t, _ := s.next(); t != nil {
+			s.running[t], ends[t] = true, now+t.job.Seconds
+			continue
+		}
+		if len(s.running) == 0 {
+			return now
+		}
+		var soonest *Turn
+		for t := range s.running {
+			if soonest == nil || ends[t] < ends[soonest] || ends[t] == ends[soonest] && t.i < soonest.i {
+				soonest = t
+			}
+		}
+		now = ends[soonest]
+		delete(s.running, soonest)
+		delete(ends, soonest)
+	}
 }

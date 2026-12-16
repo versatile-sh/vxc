@@ -60,7 +60,9 @@ usage: vxtest [flags and go test flags] [packages]
   -since string
     	compare with this revision directly instead of a merge base
   -split value
-    	run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary; a package with a TestMain, or whose split run fails, runs whole; auto picks the packages whose last run waited more than it computed (default 0: off)
+    	run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary, each in a -p place of its own unless all of them together keep at most one core busy; auto does it only for a package that holds up the whole run and that passed in one process with the same sources, flags, files and variables. A split run that fails runs again whole and that result counts; when it passes, the package is never split again. A package with a TestMain runs whole (default 0: off)
+  -split-report string
+    	when packages ran split, write which, and the seconds expected without and with it and taken, as JSON to this file
   -threads int
     	GOMAXPROCS inside each test binary (default: unchanged, or -cpus divided by -procs)
   -trace string

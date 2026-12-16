@@ -31,3 +31,16 @@ func TestAsManyProcessesRunAsGoTestWouldRun(t *testing.T) {
 		}
 	}
 }
+
+func TestNoMoreTestBinariesAreLinkedAtOnceThanThereAreProcessors(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(4))
+	for flag, want := range map[string]int{"-p=1": 1, "-p=4": 4, "-p=24": 4} {
+		g := flagsFrom(map[string]string{}, []string{flag})
+		if got := (resources{}).builders(g.workers, g.pSet); got != want {
+			t.Errorf("%s: %d at once, want %d", flag, got, want)
+		}
+	}
+	if got := (resources{cpus: 2}).builders(24, true); got != 2 {
+		t.Errorf("-cpus 2: %d at once, want 2", got)
+	}
+}

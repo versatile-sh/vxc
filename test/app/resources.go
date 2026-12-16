@@ -84,6 +84,10 @@ func (r resources) workers(fromGoFlags int, setByGoFlags bool) int {
 	return r.cpuCount()
 }
 
+func (r resources) builders(fromGoFlags int, setByGoFlags bool) int {
+	return min(r.workers(fromGoFlags, setByGoFlags), r.cpuCount())
+}
+
 func (r resources) gomaxprocs(workers int) int {
 	switch {
 	case r.threads > 0:

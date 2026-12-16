@@ -22,8 +22,8 @@ import (
 )
 
 func (o options) patchLinks(stderr io.Writer) *build.PatchLinks {
-	linker := o.env.get("VXTEST_PATCH_LINK")
-	if linker == "" || o.build != "scheduled" || o.dry || o.remote != "" || o.noCache {
+	linker := cmp.Or(o.env.get("VXTEST_PATCH_LINK"), "auto")
+	if linker == "off" || o.build != "scheduled" || o.dry || o.remote != "" || o.noCache {
 		return nil
 	}
 	var log func(pkg, what string)

@@ -51,10 +51,11 @@ func compiledByTheTest(t *testing.T, out string) []string {
 func buildStarter(t *testing.T, dir, objects string) (p, q string) {
 	t.Helper()
 	environ, pkg, objs := env(t), fixturePackage(startsGo, dir), build.NewObjects(objects, time.Now)
+	in := build.Instrument{KeepDebug: true}
 	other := pkg
 	other.ImportPath, other.Dir = "example.com/m/q", filepath.Join(dir, "q")
 	other.GoFiles, other.TestGoFiles = []string{"q.go"}, []string{"q_test.go"}
-	b, err := build.ResolveScheduled(t.Context(), pkg.Dir, environ, build.Instrument{}, []build.Package{pkg, other}, objs)
+	b, err := build.ResolveScheduled(t.Context(), pkg.Dir, environ, in, []build.Package{pkg, other}, objs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +63,7 @@ func buildStarter(t *testing.T, dir, objects string) (p, q string) {
 	bins := t.TempDir()
 	for _, r := range []build.Package{pkg, other} {
 		bin := filepath.Join(bins, filepath.Base(r.Dir)+".test")
-		if err := build.Build(t.Context(), build.Request{Package: r, Binary: bin, Work: t.TempDir(), Env: environ, Batch: b, Objects: objs}); err != nil {
+		if err := build.Build(t.Context(), build.Request{Package: r, Binary: bin, Work: t.TempDir(), Env: environ, Instrument: in, Batch: b, Objects: objs}); err != nil {
 			t.Fatal(err)
 		}
 	}
