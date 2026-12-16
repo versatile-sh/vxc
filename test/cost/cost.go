@@ -39,6 +39,8 @@ type Entry struct {
 	Losses      int     `json:"losses,omitempty"`
 	Leaves      bool    `json:"leaves,omitempty"`
 	Unread      string  `json:"unread,omitempty"`
+	// Rewrites names the paths whose change during a passing run kept its result from being stored.
+	Rewrites []string `json:"rewrites,omitempty"`
 }
 
 // TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.

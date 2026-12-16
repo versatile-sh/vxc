@@ -901,7 +901,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 			if in.Vet != nil && in.Vet.Dir == "" {
 				in.Vet.Dir = filepath.Join(dst, ".vet")
 			}
-			left, failures := nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in)
+			left, failures := nativeBuild(ctx, dst, pkgs, o, o.res.builders(rf.workers, rf.pSet), in)
 			if rf.cover.run != nil || failed == nil {
 				for _, p := range pkgs {
 					if _, bad := failures[p.ImportPath]; bad {
@@ -988,7 +988,7 @@ func openCover(rf goFlags, p *load.Package, stderr io.Writer) (coverSession, boo
 
 func recordRun(ctx context.Context, book *cost.Book, tr *trace.Trace, sp tracing, recs map[string]cache.Key, p *load.Package, prior cost.Entry, cmd *exec.Cmd, start time.Time, elapsed float64, splitFell, skipTrace, traced bool, spawned spawntrace.Trace, runErr error) {
 	if cmd != nil && cmd.ProcessState != nil {
-		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil, CrowdedKey: prior.CrowdedKey, Privileged: prior.Privileged}
+		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil, CrowdedKey: prior.CrowdedKey, Privileged: prior.Privileged, Rewrites: prior.Rewrites}
 		switch {
 		case traced || spawned.Privileged:
 			entry.Privileged = spawned.Privileged
@@ -1122,7 +1122,7 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 			untraced()
 		}
 		if keyed && !rf.fresh {
-			began = store.Begin(p.Dir, time.Now())
+			began = store.Holding(store.Begin(p.Dir, time.Now()), prior.Rewrites)
 		}
 		start = time.Now()
 	}
@@ -1214,11 +1214,21 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 			in = append(slices.Clone(ins), resultcache.IgnoredFiles())
 		}
 		stored = put(store, h, co, self, stderr, k, in, result, began)
+		if !stored {
+			noteRewrites(book, p.ImportPath, store.Rewritten(in, began))
+		}
 	}
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
 		put(store, h, co, self, stderr, alt, ins, result, began)
 	}
 	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s%s", p.ImportPath, elapsed, coverageNote(output), note), stored: stored, quiet: quiet}
+}
+
+func noteRewrites(book *cost.Book, pkg string, names []string) {
+	if e, ok := book.Get(pkg); ok && len(names) > 0 {
+		e.Rewrites = names
+		book.Record(pkg, e)
+	}
 }
 
 const ignoredLimit = 5000

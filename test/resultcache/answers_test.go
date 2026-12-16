@@ -3,6 +3,7 @@ package resultcache
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -183,33 +184,61 @@ func TestAnInputThatChangedDuringTheRunIsNamed(t *testing.T) {
 	}
 }
 
-func TestWhatTheRunWroteItselfIsNoChange(t *testing.T) {
+func TestOnlyAPathLeftAsItWasFoundIsNoChange(t *testing.T) {
 	dir := t.TempDir()
-	must(t, os.MkdirAll(filepath.Join(dir, "p", "testdata"), 0o700))
-	for _, f := range []string{"p/testdata/log", "p/testdata/in"} {
-		must(t, os.WriteFile(filepath.Join(dir, filepath.FromSlash(f)), []byte("x"), 0o600))
+	path := func(name string) string { return filepath.Join(dir, filepath.FromSlash(name)) }
+	put := func(name, body string) {
+		t.Helper()
+		must(t, os.MkdirAll(filepath.Dir(path(name)), 0o700))
+		must(t, os.WriteFile(path(name), []byte(body), 0o600))
 	}
-	time.Sleep(50 * time.Millisecond)
+	put("p/testdata/log", "x")
+	put("q/out/1", "x")
 	s := Results{Root: dir}
-	start := s.Begin(filepath.Join(dir, "p"), time.Now())
-	must(t, os.WriteFile(filepath.Join(dir, "p", "testdata", "log"), []byte("xy"), 0o600))
-	must(t, os.MkdirAll(filepath.Join(dir, "p", "data", "wal"), 0o700))
-	must(t, os.WriteFile(filepath.Join(dir, "p", "data", "wal", "1"), nil, 0o600))
-	ins := []Input{{Op: "open", Name: "p"}, {Op: opRead, Name: "p/data/wal/1"}, {Op: opRead, Name: "p/testdata/log"}, {Op: opRead, Name: "p/testdata/in"}}
-	if got := s.changed(ins, start); got != "p" {
-		t.Errorf("nobody said who wrote: %q", got)
-	}
-	start = start.Wrote([]string{"p/testdata/log", "p/data/wal/1"}, time.Now())
-	if got := s.changed(ins, start); got != "" {
-		t.Errorf("the run wrote %q itself", got)
-	}
-	for _, f := range []string{"in", "log"} {
+	ins := []Input{{Op: "open", Name: "p"}, {Op: "open", Name: "q/out"}, {Op: opRead, Name: "p/testdata/log"}, {Op: "stat", Name: "q/gone"}, {Op: "getenv", Name: "HOME"}}
+	all := []string{"p", "q/out", "p/testdata/log", "q/gone"}
+	for _, c := range []struct {
+		name   string
+		during func()
+		want   []string
+	}{
+		{"nothing", func() {}, nil},
+		{"the same bytes", func() { put("p/testdata/log", "x"); put("q/out/1", "x") }, nil},
+		{"made and removed", func() { put("q/gone", "x"); must(t, os.Remove(path("q/gone"))) }, nil},
+		{"other bytes", func() { put("p/testdata/log", "y") }, []string{"p/testdata/log"}},
+		{"one name more in a listed folder", func() { put("q/out/2", "") }, []string{"q/out"}},
+		{"a file made", func() { put("q/gone", "") }, []string{"q/gone"}},
+		{"another mode", func() { must(t, os.Chmod(path("p/testdata/log"), 0o640)) }, []string{"p/testdata/log"}},
+		{"the file is gone", func() { must(t, os.Remove(path("p/testdata/log"))) }, []string{"p/testdata/log"}},
+	} {
 		time.Sleep(50 * time.Millisecond)
-		must(t, os.WriteFile(filepath.Join(dir, "p", "testdata", f), []byte("y"), 0o600))
-		if got := s.changed(ins, start); got == "" {
-			t.Errorf("%s was edited after the run ended", f)
+		start := s.Holding(s.Begin(path("p"), time.Now()), all)
+		c.during()
+		if got := s.Rewritten(ins, start); !slices.Equal(got, c.want) {
+			t.Errorf("%s: changed %q, want %q", c.name, got, c.want)
 		}
-		start = start.Wrote([]string{"p/testdata/log", "p/testdata/in", "p/data/wal/1"}, time.Now())
+		if got := s.changed(ins, start); (got == "") != (c.want == nil) {
+			t.Errorf("%s: changed says %q", c.name, got)
+		}
+	}
+	put("p/testdata/log", "x")
+	time.Sleep(50 * time.Millisecond)
+	start := s.Begin(path("p"), time.Now())
+	put("p/testdata/log", "x")
+	if got := s.Rewritten(ins, start); !slices.Equal(got, []string{"p/testdata/log"}) {
+		t.Errorf("nobody held the file before the run: %q", got)
+	}
+	for op, want := range map[string]string{opRead: "", "open": "p/testdata/log", "stat": "p/testdata/log"} {
+		wrote := start.Wrote([]string{"p/testdata/log"}, time.Now())
+		if got := s.changed([]Input{{Op: op, Name: "p/testdata/log"}}, wrote); got != want {
+			t.Errorf("%s of what the run wrote itself: changed %q, want %q", op, got, want)
+		}
+	}
+	wrote := start.Wrote([]string{"p/testdata/log"}, time.Now())
+	time.Sleep(50 * time.Millisecond)
+	put("p/testdata/log", "z")
+	if got := s.changed([]Input{{Op: opRead, Name: "p/testdata/log"}}, wrote); got == "" {
+		t.Error("the file was edited after the run ended")
 	}
 }
 
