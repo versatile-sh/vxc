@@ -113,7 +113,6 @@ const typeInNameText = "metric name should not include type"
 
 var afterTypeInName = []string{"metric names should not contain ':'", "'snake_case' not 'camelCase'", "abbreviated units", "metric not unique"}
 
-// lintFamily runs promlint and restores the client_golang v1.14 type-in-name rule, which flags every metric type named in the metric name, whatever the version linked in.
 func lintFamily(mf *dto.MetricFamily) ([]promlint.Problem, error) {
 	problems, err := promlint.NewWithMetricFamilies([]*dto.MetricFamily{mf}).Lint()
 	if err != nil {

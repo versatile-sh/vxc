@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
@@ -230,7 +231,7 @@ func (f *splitFlag) Set(s string) error {
 	return nil
 }
 
-var testFuncLine = regexp.MustCompile(`(?m)^func ((?:Test|Fuzz|Example)\w*)\(`)
+var testFuncLine = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?m)^func ((?:Test|Fuzz|Example)\w*)\(`) })
 
 func testNames(p *load.Package) ([]string, bool) {
 	var kinds [3][]string
@@ -239,7 +240,7 @@ func testNames(p *load.Package) ([]string, bool) {
 		if err != nil || bytes.Contains(src, []byte("func TestMain(")) {
 			return nil, false
 		}
-		for _, m := range testFuncLine.FindAllSubmatch(src, -1) {
+		for _, m := range testFuncLine().FindAllSubmatch(src, -1) {
 			name := string(m[1])
 			switch {
 			case strings.HasPrefix(name, "Test"):
