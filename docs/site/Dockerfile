@@ -6,6 +6,7 @@ COPY fmt fmt
 COPY kit kit
 COPY lint lint
 COPY parser parser
+COPY audit audit
 COPY test test
 COPY tools tools
 RUN cd lint && GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o /out/vxc.wasm ./cmd/vxplay && cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" /out/
