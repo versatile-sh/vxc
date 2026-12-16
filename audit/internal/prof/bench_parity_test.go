@@ -115,7 +115,7 @@ func TestBuildBenchBinariesLinksOnlyWhatChanged(t *testing.T) {
 	write("one/one_test.go", test("one", 1))
 	write("a/dup/dup_test.go", test("dup", 1))
 	write("b/dup/dup_test.go", test("dup", 1))
-	o := BenchOptions{Root: root, Patterns: []string{"./..."}, Count: 1, BenchTime: "1x", BuildDir: dir}.withDefaults()
+	o := BenchOptions{Root: root, Patterns: []string{"./..."}, Count: 1, BenchTime: "100x", BuildDir: dir}.withDefaults()
 	run := func() (map[string]os.FileInfo, map[string]float64) {
 		t.Helper()
 		pkgs, err := golist.LoadFiles(t.Context(), root, "", o.Patterns)
