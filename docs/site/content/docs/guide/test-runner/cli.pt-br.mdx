@@ -19,7 +19,7 @@ vxtest -version
 
 As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go test`: toda flag do `go test` e do `go build` e todo padrão de pacote funcionam em qualquer ordem, então `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` roda como rodaria sob o `go test`. O `--` ainda é aceito: tudo depois dele, e tudo depois de `-args`, vai ao `go test` sem alteração.
 
-{/* i18n-section:cfb1c29ebe15 */}
+{/* i18n-section:cc572107b976 */}
 
 ## Mesmo comando do go test
 
@@ -71,11 +71,11 @@ test:
   ignore: [docs/**, '*.md']
 ```
 
-{/* i18n-section:c9507bdc52de */}
+{/* i18n-section:1ebc96de221b */}
 
 ## Ambiente
 
-`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. `VXTEST_DEBUG=1` monta os binários de teste com informação de depuração. `VXTEST_VET_ENGINE` escolhe o motor do vet (`go` ou `vxlint`). `VXTEST_VXLINT` é o caminho do binário `vxlint`. `VXTEST_GOENV_CACHE` com o valor `off` roda o `go env` em toda execução em vez de reaproveitar a resposta. `VXTEST_ACTIONGRAPH=1` preenche a divisão em compilação, link e vet da [linha de fases](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` com o valor `off` pula o [bundle da biblioteca padrão](/docs/guide/test-runner/result-cache), e com `verbose` informa o que baixou. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e moldam a [exportação OTLP](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend). `VXTEST_PATCH_LINK=off` desliga o remendo do binário de teste de um pacote editado (ligado por padrão, linux/amd64, `-build scheduled`), que passa a linkar de novo como o Go.
+`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. `VXTEST_DEBUG=1` monta os binários de teste com informação de depuração. `VXTEST_VET_ENGINE` escolhe o motor do vet (`go` ou `vxlint`). `VXTEST_VXLINT` é o caminho do binário `vxlint`. `VXTEST_GOENV_CACHE` com o valor `off` roda o `go env` em toda execução em vez de reaproveitar a resposta. `VXTEST_ACTIONGRAPH=1` preenche a divisão em compilação, link e vet da [linha de fases](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` com o valor `off` pula o [bundle da biblioteca padrão](/docs/guide/test-runner/result-cache), e com `verbose` informa o que baixou. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e moldam a [exportação OTLP](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend). `VXTEST_PATCH_LINK=off` desliga o remendo do binário de teste de um pacote editado (ligado por padrão, linux/amd64, `-build scheduled`, mas não montado por padrão quando `CI` ou `GITHUB_ACTIONS` está definida, onde a máquina é descartada; um `VXTEST_PATCH_LINK=auto` explícito monta), que passa a linkar de novo como o Go.
 
 {/* i18n-section:3994566c7f1c */}
 

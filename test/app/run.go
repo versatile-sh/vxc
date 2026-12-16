@@ -765,14 +765,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	holds := make([]*hold, len(missed))
 	co := &concurrent{}
 	ov := newOverlap(o, rf, importPaths(missed), recs, book)
-	cut := planCut(ov, missed, rf, o.res.cpuCount(), !rf.pSet && o.res.procs == 0, func(p *load.Package) bool {
-		k, ok := rf.wholeKeys[p.ImportPath]
-		if !ok {
-			return false
-		}
-		_, err := store.Get(k, false)
-		return err == nil
-	})
+	cut := planCut(ov, missed, rf, o.res.cpuCount(), !rf.pSet && o.res.procs == 0, passedWhole(store, rf))
 	units, jobs, of, groups := splitUnits(ov.jobs, cut.splits, cut.share)
 	readyUnits := make(chan int, len(units))
 	go func() {
@@ -1023,6 +1016,36 @@ func openCover(rf goFlags, p *load.Package, stderr io.Writer) (coverSession, boo
 	return sess, true
 }
 
+func keepBuilt(rf goFlags, bin string, p *load.Package, stderr io.Writer) {
+	if rf.extra.outdir == "" || !rf.extra.keep {
+		return
+	}
+	if err := keepTestBinary(bin, rf.extra.cwd, p.ImportPath); err != nil {
+		fmt.Fprintln(stderr, "vxtest:", err)
+	}
+}
+
+func passedWhole(store resultcache.Results, rf goFlags) func(p *load.Package) bool {
+	return func(p *load.Package) bool {
+		k, ok := rf.wholeKeys[p.ImportPath]
+		if !ok {
+			return false
+		}
+		_, err := store.Get(k, false)
+		return err == nil
+	}
+}
+
+func cutFailures(split *splitResult, cut bool, runErr error) []string {
+	if split == nil || cut || runErr != nil || split.slow {
+		return nil
+	}
+	if len(split.failed) == 0 {
+		return []string{"the package"}
+	}
+	return split.failed
+}
+
 func recordRun(ctx context.Context, book *cost.Book, tr *trace.Trace, sp tracing, recs map[string]cache.Key, p *load.Package, prior cost.Entry, cmd *exec.Cmd, start time.Time, elapsed float64, split *splitResult, group *splitGroup, cut bool, cutFailed []string, skipTrace, traced bool, spawned spawntrace.Trace, runErr error) {
 	if cut || cmd != nil && cmd.ProcessState != nil {
 		var entry cost.Entry
@@ -1199,17 +1222,8 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 	} else if split != nil && ctx.Err() == nil {
 		fmt.Fprintln(stderr, splitNote(p.ImportPath, split, runErr))
 	}
-	var cutFailed []string
-	if split != nil && !cut && runErr == nil && !split.slow {
-		if cutFailed = split.failed; len(cutFailed) == 0 {
-			cutFailed = []string{"the package"}
-		}
-	}
-	if rf.extra.outdir != "" && rf.extra.keep {
-		if err := keepTestBinary(bin, rf.extra.cwd, p.ImportPath); err != nil {
-			fmt.Fprintln(stderr, "vxtest:", err)
-		}
-	}
+	cutFailed := cutFailures(split, cut, runErr)
+	keepBuilt(rf, bin, p, stderr)
 	if covering {
 		if err := rf.cover.run.merge(sess); err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
@@ -1252,11 +1266,8 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 	stored := false
 	note := noRun(output)
 	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
-	if k, ok := rf.wholeKeys[p.ImportPath]; ok && !cut && logged && elapsed >= autoSplitMinSeconds {
-		put(store, h, co, self, stderr, k, ins, resultcache.Result{Package: p.ImportPath, Elapsed: elapsed}, began)
-		if rf.fresh {
-			setRewrites(book, p.ImportPath, writtenPaths(store, ins, prior.Rewrites, began))
-		}
+	if !cut && logged && elapsed >= autoSplitMinSeconds {
+		storeWhole(store, h, co, self, stderr, book, rf, p, ins, elapsed, prior, began)
 	}
 	switch {
 	case whole && logged:
@@ -1291,6 +1302,17 @@ func writtenPaths(store resultcache.Results, ins []resultcache.Input, known []st
 		all = append(all, resultcache.Input{Op: "stat", Name: name})
 	}
 	return store.Rewritten(all, store.Holding(began, nil))
+}
+
+func storeWhole(store resultcache.Results, h *hold, co *concurrent, self *running, stderr io.Writer, book *cost.Book, rf goFlags, p *load.Package, ins []resultcache.Input, elapsed float64, prior cost.Entry, began resultcache.Start) {
+	k, ok := rf.wholeKeys[p.ImportPath]
+	if !ok {
+		return
+	}
+	put(store, h, co, self, stderr, k, ins, resultcache.Result{Package: p.ImportPath, Elapsed: elapsed}, began)
+	if rf.fresh {
+		setRewrites(book, p.ImportPath, writtenPaths(store, ins, prior.Rewrites, began))
+	}
 }
 
 func noteRewrites(book *cost.Book, pkg string, names []string) {

@@ -1,7 +1,7 @@
 # The peers vxc is measured against, one pin each. Conformance, the parity tests and the
 # benchmarks read this file and fail when an installed peer differs; mise.toml installs the same versions.
 [peers]
-go = "1.27.3"
+go = "1.27.5"
 golangci-lint = "2.15.0"
 gofumpt = "v0.12.0"
 goimports = "v0.53.0"

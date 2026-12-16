@@ -28,6 +28,10 @@ const proseRewrites: Record<string, Array<[string, string]>> = {
     ["up to the module root, vxfmt from the current directory up to the filesystem root, vxtest from the run directory up to the repository root.", "up to the module root and vxfmt from the current directory up to the filesystem root."],
     ["test:\n  granularity: test\n  vet: auto\n  ignore: [docs/**, '*.md']\n", ""],
   ],  "contribute/index": [],
+  "contribute/security": [
+    ["the tool (`vxc`, `vxlint`, `vxfmt`, `vxtest`)", "the tool (`vxc`, `vxlint`, `vxfmt`)"],
+    ["runs the `go` command, and `vxtest` builds and runs the module's\ntest binaries; `vxbench` runs", "and runs the `go` command; `vxbench` runs"],
+  ],
   "guide/usecases": [
     ["The same edits through the formatter and test incumbents,", "The same edits through the formatter incumbents,"],
     ["This pass measured the lint pair only; vxfmt and vxtest are measured in their own sections.", "This pass measured the lint pair only; vxfmt is measured in its own section."],

@@ -70,3 +70,21 @@ func TestPatchedLinksAreOnUnlessTurnedOff(t *testing.T) {
 		}
 	}
 }
+
+func TestPatchedLinksAreNotBuiltByDefaultOnCI(t *testing.T) {
+	served.Store(true)
+	for _, c := range []struct {
+		vars []string
+		on   bool
+	}{
+		{[]string{"CI=true"}, false},
+		{[]string{"GITHUB_ACTIONS=true"}, false},
+		{[]string{"CI=true", "VXTEST_PATCH_LINK=auto"}, true},
+		{nil, true},
+	} {
+		o := options{build: "scheduled", env: environment{vars: append(c.vars, "XDG_CACHE_HOME="+t.TempDir()), scoped: true}}
+		if got := o.patchLinks(io.Discard) != nil; got != c.on {
+			t.Errorf("%q: patched links on %v, want %v", c.vars, got, c.on)
+		}
+	}
+}
