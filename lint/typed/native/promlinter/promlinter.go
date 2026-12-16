@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -81,7 +82,7 @@ func runLint(fs *token.FileSet, files []*ast.File, s setting) []issue {
 	}
 
 	for _, mfp := range v.metrics {
-		problems, err := promlint.NewWithMetricFamilies([]*dto.MetricFamily{mfp.MetricFamily}).Lint()
+		problems, err := lintFamily(mfp.MetricFamily)
 		if err != nil {
 			panic(err)
 		}
@@ -106,6 +107,47 @@ func runLint(fs *token.FileSet, files []*ast.File, s setting) []issue {
 	}
 
 	return v.issues
+}
+
+const typeInNameText = "metric name should not include type"
+
+var afterTypeInName = []string{"metric names should not contain ':'", "'snake_case' not 'camelCase'", "abbreviated units", "metric not unique"}
+
+// lintFamily runs promlint and restores the client_golang v1.14 type-in-name rule, which flags every metric type named in the metric name, whatever the version linked in.
+func lintFamily(mf *dto.MetricFamily) ([]promlint.Problem, error) {
+	problems, err := promlint.NewWithMetricFamilies([]*dto.MetricFamily{mf}).Lint()
+	if err != nil {
+		return nil, err
+	}
+	legacy := legacyTypeInName(mf)
+	out := make([]promlint.Problem, 0, len(problems)+len(legacy))
+	placed := false
+	for _, p := range problems {
+		switch {
+		case strings.Contains(p.Text, typeInNameText):
+			continue
+		case !placed && slices.ContainsFunc(afterTypeInName, func(t string) bool { return strings.Contains(p.Text, t) }):
+			out = append(out, legacy...)
+			placed = true
+		}
+		out = append(out, p)
+	}
+	if !placed {
+		out = append(out, legacy...)
+	}
+	return out, nil
+}
+
+func legacyTypeInName(mf *dto.MetricFamily) []promlint.Problem {
+	var problems []promlint.Problem
+	n := strings.ToLower(mf.GetName())
+	for _, t := range []dto.MetricType{dto.MetricType_COUNTER, dto.MetricType_GAUGE, dto.MetricType_SUMMARY, dto.MetricType_HISTOGRAM, dto.MetricType_GAUGE_HISTOGRAM} {
+		name := strings.ToLower(t.String())
+		if strings.Contains(n, "_"+name+"_") || strings.HasSuffix(n, "_"+name) {
+			problems = append(problems, promlint.Problem{Metric: mf.GetName(), Text: fmt.Sprintf("%s '%s'", typeInNameText, name)})
+		}
+	}
+	return problems
 }
 
 func (v *visitor) Visit(n ast.Node) ast.Visitor {
