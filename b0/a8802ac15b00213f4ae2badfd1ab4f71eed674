@@ -1,0 +1,19 @@
+fmt/edit/edit.go
+  s_85dc27db9f51c1::t_598900ff98c505 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0a8802ac15b00213f4ae2badfd1ab4f71eed674",
+  "prompts": {},
+  "sessions": {
+    "s_85dc27db9f51c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e2bbb549-bfc1-42f4-8093-a0a589acf0b2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
