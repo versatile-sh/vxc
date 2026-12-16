@@ -36,7 +36,7 @@ Facts and sources: `references/tools.md`; Jest and Playwright: `references/js-su
 ## Known limits to say
 
 - Pinned by commit; history was rewritten once (2026-12-08).
-- The 0.94x cold and 0.97x warm engine figures are one corpus, n=5; the subtest cut (vtc#571) is a pending pull request; a test without subtests stays whole in a shard.
+- The 0.94x cold and 0.97x warm engine figures are one corpus, n=5; the subtest cut (vtc#575) is merged and its one figure is n=1; a test without subtests stays whole in a shard.
 - `go test` coverage shards stay on `go test`; Windows has no TUI.
 
 ## Done when

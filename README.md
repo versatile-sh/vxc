@@ -156,7 +156,7 @@ vxc migrate          # from a .golangci.yml: the vxc.yml it would write, and wha
 vxc lint
 ```
 
-With a coding agent, hand it the setup skill instead. `vxc agent install` writes the `vx-setup` skill of this binary into `.agents/skills/` and `.claude/skills/`. Then ask the agent to "set up vxc": it picks the tools with you (`vxc agent pick`), installs them and measures the result.
+With a coding agent, hand it the setup skill instead. `vxc agent install` writes the `vx-setup` skill of this binary into `.agents/skills/` and `.claude/skills/`, and a short pointer to it into the instruction files the repository already has (AGENTS.md, CLAUDE.md, GEMINI.md, Copilot, Cursor). Then ask the agent to "set up vxc": it picks the tools with you (`vxc agent pick`), installs them and measures the result.
 
 Supported platforms: Linux and macOS, on amd64 and arm64, from the release archives. Windows builds (`mise run build:cross` compiles every module of `go.work` for it; the benchmark module `bench` does not build there) but is untested and not part of the releases or the Action: no behaviour there is checked, and the typed engine's daemon and process cleanup do nothing special on it. vxc is built and tested with Go 1.27.3; repositories with the go1.27.4 toolchain were also exercised, and older Go versions are not yet compared.
 
