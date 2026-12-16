@@ -1,6 +1,6 @@
 import type { MetaDescriptor } from 'react-router';
 import { hreflang, i18n, prefix, type Lang } from './i18n';
-import { org, siteUrl } from './shared';
+import { docsRoute, org, siteUrl } from './shared';
 
 type Crumb = { name: string; path: string };
 
@@ -26,6 +26,16 @@ export function seo({ lang, path, title, description, crumbs, extra = [] }: Page
   const url = `${siteUrl}${prefix(lang)}${path}`;
   const image = `${siteUrl}/og/${lang}.png`;
   const graph: Record<string, unknown>[] = [organization, ...extra];
+  if (path.startsWith(`${docsRoute}/`)) {
+    graph.push({
+      '@type': 'TechArticle',
+      headline: title,
+      description,
+      url,
+      inLanguage: hreflang[lang],
+      publisher: { '@id': organization['@id'] },
+    });
+  }
   if (crumbs?.length) {
     graph.push({
       '@type': 'BreadcrumbList',
@@ -43,7 +53,7 @@ export function seo({ lang, path, title, description, crumbs, extra = [] }: Page
     { property: 'og:title', content: title },
     { property: 'og:description', content: description },
     { property: 'og:url', content: url },
-    { property: 'og:locale', content: hreflang[lang].replace('-', '_') },
+    { property: 'og:locale', content: lang === 'en' ? 'en_US' : 'pt_BR' },
     { property: 'og:image', content: image },
     { property: 'og:image:width', content: '1200' },
     { property: 'og:image:height', content: '630' },
@@ -59,13 +69,13 @@ export function seo({ lang, path, title, description, crumbs, extra = [] }: Page
 export function softwareApplication(lang: Lang) {
   return {
     '@type': 'SoftwareApplication',
-    name: 'vxlint',
-    alternateName: 'vxc',
+    name: 'vxc',
+    alternateName: ['vxlint', 'vxfmt'],
     applicationCategory: 'DeveloperApplication',
     url: `${siteUrl}${prefix(lang)}`,
     license: 'https://opensource.org/licenses/MIT',
     programmingLanguage: 'Go',
-    author: { '@id': `${org.url}/#organization` },
+    author: { '@id': organization['@id'] },
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   };
 }

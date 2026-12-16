@@ -37,7 +37,7 @@ function setupOf(row: BenchRow): string {
 }
 
 /** Every Go tool measured on one repository, fastest first, vxlint in the accent, with a log-scale bar and the factor against vxlint. */
-export function RankedChart({ bench, lang, limit = 15 }: { bench: Bench; lang: Lang; limit?: number }) {
+export function RankedChart({ bench, lang, limit = 15 }: { bench: Pick<Bench, 'corpora' | 'machine' | 'refs'>; lang: Lang; limit?: number }) {
   const t = copy[lang];
   const usable = bench.corpora.filter((c) => c.groups.some((g) => g.kind === 'other'));
   const [corpusId, setCorpusId] = useState(usable.find((c) => c.id === 'prometheus')?.id ?? usable[0]?.id ?? '');

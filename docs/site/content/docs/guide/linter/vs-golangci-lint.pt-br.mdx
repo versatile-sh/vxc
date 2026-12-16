@@ -1,0 +1,41 @@
+---
+title: "vxlint vs golangci-lint"
+description: "Teste o vxlint como alternativa ao golangci-lint. Mantenha o .golangci.yml, compare os achados e os tempos de execução e troque o linter na CI."
+status: available
+---
+
+{/* i18n-meta:0bda3bbe4efe */}
+
+{/* i18n-section:75ea44e6d0dd */}
+
+Rode o vxlint na raiz de um módulo Go que já usa o golangci-lint. Mantenha o `.golangci.yml` e os comentários `//nolint` como estão.
+
+```sh
+vxlint -explain-config .
+golangci-lint run ./...
+vxlint run ./...
+```
+
+A flag `-explain-config` mostra qual arquivo o vxlint leu. Confira esse arquivo primeiro se o repositório também tiver um `.vxlint.yml` ou uma seção `lint:` no `vxc.yml`.
+
+{/* i18n-section:844fd583eda5 */}
+
+## Os achados são os mesmos?
+
+Na [verificação de paridade](/docs/guide/parity), o vxlint leu a configuração de cada repositório ou usou os linters padrão. Os achados e os códigos de saída coincidiram com os do golangci-lint em 91 de 100 repositórios. Em 8, só os diagnósticos de um pacote que não carregou foram diferentes. No último, as duas ferramentas falharam do mesmo jeito.
+
+Compare os achados no mesmo commit do seu projeto antes de trocar de linter. O [guia de migração](/docs/guide/linter/migrate-from-golangci-lint) mostra como ordenar os achados e comparar as listas, além de apontar as diferenças conhecidas.
+
+{/* i18n-section:3bd9a8af8667 */}
+
+## Troque o linter na CI
+
+Em um [job paralelo na CI](/docs/guide/linter/ci), troque `golangci-lint run ./...` por `vxlint -full-parse .`. Use `vxlint -fix` para aplicar [correções automáticas](/docs/guide/linter/automatic-fixes). Mantenha o golangci-lint instalado enquanto o seu `.golangci.yml` precisar dele: com `-delegate` (ligado por padrão), o vxlint ainda o executa para um nome de linter que o vxlint não conhece, uma configuração de formatador que o vxfmt não lê, algumas configurações de `wsl_v5` e `exhaustruct_v5` e um plugin próprio. Antes de passar a configuração para o `.vxlint.yml`, veja o [relatório de migração](/docs/guide/linter/migrate) com `vxlint migrate .`.
+
+{/* i18n-section:0bb140b30038 */}
+
+## Quanto tempo leva o lint?
+
+Para um runner novo na CI, confira o tempo total com os caches vazios. Para o trabalho local, veja a execução seguinte à edição de um arquivo. A tabela divide o tempo do golangci-lint pelo do vxlint no mesmo job. Só entram no cálculo os repositórios com achados idênticos e tempos medidos nas duas ferramentas. Uma execução não tem faixa de ruído.
+
+<AcceptanceRun />

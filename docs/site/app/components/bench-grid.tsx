@@ -427,7 +427,7 @@ export function BenchGrid() {
   if (!ctx) return null;
   const { grid, bench, lang } = ctx;
   const t = gridCopy[lang];
-  if (!grid.rows.length) return grid.remeasuring ? <p className="grid-empty not-prose">{t.remeasuring(grid.remeasuring)}</p> : null;
+  if (!grid.rows.length) return grid.remeasuring ? <p className="grid-empty not-prose" data-vxc-data="">{t.remeasuring(grid.remeasuring)}</p> : null;
   const distinct = (pick: (r: GridRow) => string) => ['all', ...new Set(grid.rows.map(pick))];
   const names = (values: string[], f: (v: string) => string) => ({ ...Object.fromEntries(values.map((v) => [v, f(v)])), all: t.filters.all });
   const tools = distinct((r) => r.tool);
@@ -453,7 +453,7 @@ export function BenchGrid() {
   const filtered = !isDefaultQuery({ filters, sort: defaultSort });
   const current = grid.rows.find((r) => r.id === selected);
   return (
-    <section className="bench-grid not-prose" aria-label={t.label} data-ready={ready || undefined} onKeyDown={(e) => e.key === 'Escape' && setSelected(null)}>
+    <section className="bench-grid not-prose" data-vxc-data="" aria-label={t.label} data-ready={ready || undefined} onKeyDown={(e) => e.key === 'Escape' && setSelected(null)}>
       {grid.summary ? <Strip s={grid.summary} t={t} lang={lang} price={grid.prices} /> : null}
       <div className="grid-filters">
         <Filter name="tool" label={t.filters.tool} value={filters.tool} options={tools} names={names(tools, (v) => v)} onChange={set('tool')} mono />

@@ -1,0 +1,68 @@
+/** Tests MDX tag prefixes for the data the page's components consume. */
+export function needsData(text: string, kind?: 'bench' | 'grid' | 'acceptance'): boolean {
+  if (!kind) return needsData(text, 'bench') || needsData(text, 'acceptance');
+  if (kind === 'acceptance') return text.includes('<Acceptance');
+  if (kind === 'grid') return text.includes('<BenchGrid');
+  return needsData(text, 'grid') || text.includes('<ToolBenchmarks') || text.includes('<UseCases');
+}
+
+const reloadKey = (version: string) => `vxc:docs-reload:${version}`;
+
+/** Allow another recovery after a successful navigation or document load. */
+export function clearDocsReload(version: string) {
+  try {
+    window.sessionStorage.removeItem(reloadKey(version));
+  } catch {}
+}
+
+function recoveryUrl(url: string) {
+  const pending = window.__reactRouterDataRouter?.state.navigation.location;
+  if (!pending?.hash) return url;
+  const request = new URL(url);
+  if (request.pathname !== pending.pathname || request.search !== pending.search) return url;
+  request.hash = pending.hash;
+  return request.href;
+}
+
+/** Retry one failed import per manifest version until a docs page loads. */
+export function reloadOnce(url: string, version: string): boolean {
+  const key = reloadKey(version);
+  try {
+    if (window.sessionStorage.getItem(key) !== null) return false;
+    window.sessionStorage.setItem(key, '1');
+  } catch {
+    return false;
+  }
+  window.location.assign(url);
+  return true;
+}
+
+type Navigation<Page, Data> = {
+  path: string;
+  url: string;
+  version: string;
+  signal: AbortSignal;
+  dataPages: readonly string[];
+  pageData: Page;
+  serverLoader: () => Promise<Data>;
+  preload: () => Promise<void>;
+};
+
+/** Load the page module alongside any results the server must supply. */
+export async function resolveDocsData<Page, Data>({ path, url, version, signal, dataPages, pageData, serverLoader, preload }: Navigation<Page, Data>) {
+  signal.throwIfAborted();
+  const ready = preload().catch((error) => {
+    signal.throwIfAborted();
+    if (reloadOnce(recoveryUrl(url), version)) return new Promise<never>(() => {});
+    throw error;
+  });
+  const result = dataPages.includes(path)
+    ? serverLoader()
+    : Promise.resolve({ ...pageData, bench: null, grid: null, acceptance: null });
+  const [page, data] = await Promise.allSettled([ready, result]);
+  signal.throwIfAborted();
+  if (page.status === 'rejected') throw page.reason;
+  if (data.status === 'rejected') throw data.reason;
+  clearDocsReload(version);
+  return data.value;
+}

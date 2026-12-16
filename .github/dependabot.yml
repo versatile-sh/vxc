@@ -40,5 +40,9 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      react-router-stack:
+        patterns: ["react-router", "@react-router/*"]
+      fumadocs-mdx:
+        patterns: ["fumadocs-mdx"]
       minor-and-patch:
         update-types: ["minor", "patch"]

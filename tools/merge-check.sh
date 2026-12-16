@@ -57,6 +57,10 @@ if [ $ok = true ] && printf '%s\n' "$paths" | grep -Eq '\.go$|^(mise\.toml|\.con
   if mise_in mise run lint:gate >&2; then record "lint: ok"; else record "lint: FAIL on the merge result"; fi
 fi
 
+if [ $ok = true ] && printf '%s\n' "$paths" | grep -Eq '^docs/site/(package\.json|bun\.lock|patches/)'; then
+  if mise_in sh -c 'cd docs/site && mise exec -- bun scripts/check-patches.ts --static' >"$log" 2>&1; then record "site-patches: ok"; else cat "$log" >&2; record "site-patches: FAIL $(first "$log")"; fi
+fi
+
 if [ $ok = true ] && [ $full = true ]; then
   if mise_in mise run check:gate >&2; then record "check: ok (full)"; else record "check: FAIL mise run check:gate on the merge result"; fi
 elif [ $ok = true ]; then

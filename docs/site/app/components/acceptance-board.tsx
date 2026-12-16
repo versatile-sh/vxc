@@ -18,7 +18,7 @@ type Copy = {
   repos: string;
   top: (shown: string, total: string) => string;
   seeAll: (total: string, without: string) => string;
-  tip: Record<BoardKey, (waves: string, band: string) => string>;
+  tip: Record<BoardKey, (waves: string, band: string | null) => string>;
   repo: string;
   goFiles: string;
   peerCold: string;
@@ -28,6 +28,7 @@ type Copy = {
   sorted: (column: string, dir: Direction) => string;
   unjudged: (newer: string, band: string) => string;
   bands: string;
+  noJudgments: string;
   legend: string;
   notTimed: (n: string, total: string) => string;
   reason: Record<NotTimed['reason'], string>;
@@ -60,10 +61,10 @@ const copy: Record<Lang, Copy> = {
       goFiles: () => 'Go files in the repository at that commit.',
       peerCold: (waves) => `golangci-lint on a fresh runner with empty caches: wall time in seconds, median of ${waves} runs of the same job.`,
       oursCold: (waves) => `vxlint in the same job, on the same runner, with empty caches: wall time in seconds, median of ${waves} runs.`,
-      cold: (_, band) => `How many times faster vxlint was than golangci-lint with empty caches (wall time). In the accent: ahead beyond the ${band} noise band. Gray: inside the band.`,
-      edit: (_, band) => `The same ratio after a one-file edit, with caches warm. In the accent: ahead beyond the ${band} noise band. Gray: inside it.`,
-      noop: (_, band) => `The same ratio on an unchanged rerun, everything from cache. In the accent: ahead beyond the ${band} noise band. Gray: inside it.`,
-      mem: (_, band) => `Peak memory of golangci-lint over vxlint with empty caches. In the accent: vxlint used less beyond the ${band} noise band. Amber: it used more. Gray: inside the band.`,
+      cold: (_, band) => band === null ? `How many times faster vxlint was than golangci-lint with empty caches (wall time). No noise band was available for this comparison.` : `How many times faster vxlint was than golangci-lint with empty caches (wall time). In the accent: ahead beyond the ${band} noise band. Gray: inside the band.`,
+      edit: (_, band) => band === null ? `The same ratio after a one-file edit, with caches warm. No noise band was available for this comparison.` : `The same ratio after a one-file edit, with caches warm. In the accent: ahead beyond the ${band} noise band. Gray: inside it.`,
+      noop: (_, band) => band === null ? `The same ratio on an unchanged rerun, everything from cache. No noise band was available for this comparison.` : `The same ratio on an unchanged rerun, everything from cache. In the accent: ahead beyond the ${band} noise band. Gray: inside it.`,
+      mem: (_, band) => band === null ? `Peak memory of golangci-lint over vxlint with empty caches. No noise band was available for this comparison.` : `Peak memory of golangci-lint over vxlint with empty caches. In the accent: vxlint used less beyond the ${band} noise band. Amber: it used more. Gray: inside the band.`,
     },
     repo: 'Repository',
     goFiles: 'Go files',
@@ -73,6 +74,7 @@ const copy: Record<Lang, Copy> = {
     memCold: '× memory',
     sorted: (column, dir) => `Sorted by ${column}, ${dir === 'asc' ? 'ascending' : 'descending'}`,
     unjudged: (newer, band) => `Not judged: the repositories that ran on Go ${newer}, because the run measured its noise band (the same tool twice in one job) only on Go ${band}. Their ratios are in the table as measured.`,
+    noJudgments: 'No Go version was assessed against a noise band. The table shows the measured ratios.',
     bands: 'Noise band, wall / CPU / memory',
     legend: 'In the table, a ratio in the accent has vxlint ahead beyond the noise band, an amber one has it behind beyond the band, a gray one is inside the band, and an uncoloured one was not judged.',
     notTimed: (n, total) => `${n} of ${total} repositories carry no ratio, because the two tools did not do the same work there or were not timed:`,
@@ -131,10 +133,10 @@ const copy: Record<Lang, Copy> = {
       goFiles: () => 'Arquivos Go do repositório nesse commit.',
       peerCold: (waves) => `golangci-lint num runner novo com caches vazios: tempo de parede em segundos, mediana de ${waves} execuções do mesmo job.`,
       oursCold: (waves) => `vxlint no mesmo job, no mesmo runner, com caches vazios: tempo de parede em segundos, mediana de ${waves} execuções.`,
-      cold: (_, band) => `Quantas vezes o vxlint foi mais rápido que o golangci-lint com caches vazios (tempo de parede). Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro da faixa.`,
-      edit: (_, band) => `A mesma razão depois de editar um arquivo, com caches quentes. Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro dela.`,
-      noop: (_, band) => `A mesma razão numa nova execução sem mudança, tudo do cache. Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro dela.`,
-      mem: (_, band) => `Pico de memória do golangci-lint sobre o do vxlint com caches vazios. Na cor de destaque: o vxlint usou menos além da faixa de ruído de ${band}. Âmbar: usou mais. Cinza: dentro da faixa.`,
+      cold: (_, band) => band === null ? `Quantas vezes o vxlint foi mais rápido que o golangci-lint com caches vazios (tempo de parede). Não havia faixa de ruído disponível para esta comparação.` : `Quantas vezes o vxlint foi mais rápido que o golangci-lint com caches vazios (tempo de parede). Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro da faixa.`,
+      edit: (_, band) => band === null ? `A mesma razão depois de editar um arquivo, com caches quentes. Não havia faixa de ruído disponível para esta comparação.` : `A mesma razão depois de editar um arquivo, com caches quentes. Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro dela.`,
+      noop: (_, band) => band === null ? `A mesma razão numa nova execução sem mudança, tudo do cache. Não havia faixa de ruído disponível para esta comparação.` : `A mesma razão numa nova execução sem mudança, tudo do cache. Na cor de destaque: à frente além da faixa de ruído de ${band}. Cinza: dentro dela.`,
+      mem: (_, band) => band === null ? `Pico de memória do golangci-lint sobre o do vxlint com caches vazios. Não havia faixa de ruído disponível para esta comparação.` : `Pico de memória do golangci-lint sobre o do vxlint com caches vazios. Na cor de destaque: o vxlint usou menos além da faixa de ruído de ${band}. Âmbar: usou mais. Cinza: dentro da faixa.`,
     },
     repo: 'Repositório',
     goFiles: 'Arquivos Go',
@@ -144,6 +146,7 @@ const copy: Record<Lang, Copy> = {
     memCold: '× memória',
     sorted: (column, dir) => `Ordenado por ${column}, ${dir === 'asc' ? 'crescente' : 'decrescente'}`,
     unjudged: (newer, band) => `Não avaliado: os repositórios que rodaram no Go ${newer}, porque a execução mediu a faixa de ruído (a mesma ferramenta duas vezes no mesmo job) só no Go ${band}. As razões deles estão na tabela como foram medidas.`,
+    noJudgments: 'Nenhuma versão do Go foi avaliada com base em uma faixa de ruído. A tabela mostra as razões medidas.',
     bands: 'Faixa de ruído, parede / CPU / memória',
     legend: 'Na tabela, uma razão na cor de destaque tem o vxlint à frente além da faixa de ruído, uma âmbar o tem atrás além da faixa, uma cinza fica dentro da faixa, e uma sem cor não foi avaliada.',
     notTimed: (n, total) => `${n} de ${total} repositórios não têm razão, porque as duas ferramentas não fizeram o mesmo trabalho ali ou não foram cronometradas:`,
@@ -217,7 +220,7 @@ function valueOf(r: Row, key: BoardKey): SortValue {
 function SpreadCell({ s, metric, lang }: { s: Spread; metric: Metric; lang: Lang }) {
   const t = copy[lang];
   const total = order.reduce((n, v) => n + s.count[v], 0);
-  const words = aheadOnAll(s)
+  const words = aheadOnAll(s) && s.count.unassessed === 0
     ? [`${total} ${t.verdict[metric].faster}`, `${s.count.faster} ${t.beyond}`]
     : order.filter((v) => s.count[v] > 0).map((v) => `${s.count[v]} ${t.verdict[metric][v]}`);
   return (
@@ -245,18 +248,22 @@ function Ratio({ cell, lang }: { cell: { ratio: number; verdict: Verdict }; lang
 /** The 100-repository run of vxlint against golangci-lint: the median ratio of each phase and metric over every comparable repository, then the table. In the `top` view the table lists the 33 fastest with a link to the full page; in the `all` view it lists every comparable repository, and the noise bands, what was not judged, the repositories with no ratio and why follow it. */
 export function AcceptanceBoard({ data, lang, method, view = 'top' }: { data: Acceptance; lang: Lang; method: string; view?: BoardView }) {
   const t = copy[lang];
-  const band = (p: Phase, m: Metric) => `±${nf(lang, 0).format(data.bands[p][m] * 100)}%`;
+  const judged = data.toolchains.judged.length > 0 && phases.some((p) => metrics.some((m) => data.bands[p][m] != null));
+  const band = (p: Phase, m: Metric) => {
+    const value = data.bands[p][m];
+    return judged && value != null ? `±${nf(lang, 0).format(value * 100)}%` : null;
+  };
   const cpus = data.run.cpus.length;
   const { sort, touched, onSort } = useSort(defaultSort[view], firstDirection);
   const waves = String(data.run.waves);
-  const bandOf: Record<BoardKey, string> = { repo: '', goFiles: '', peerCold: '', oursCold: '', cold: band('cold', 'wall'), edit: band('edit', 'wall'), noop: band('noop', 'wall'), mem: band('cold', 'mem') };
+  const bandOf: Record<BoardKey, string | null> = { repo: '', goFiles: '', peerCold: '', oursCold: '', cold: band('cold', 'wall'), edit: band('edit', 'wall'), noop: band('noop', 'wall'), mem: band('cold', 'mem') };
   const full = view === 'all';
   const shown = full ? data.rows : fastest(data.rows, TOP);
   const caption = full ? t.repos : t.top(String(shown.length), String(data.comparable));
   const names: Record<BoardKey, string> = { repo: t.repo, goFiles: t.goFiles, peerCold: t.peerCold, oursCold: t.oursCold, cold: t.ratio.cold, edit: t.ratio.edit, noop: t.ratio.noop, mem: t.memCold };
   const rows = sortBy(shown, sort, valueOf);
   return (
-    <div className="acc" id={full ? 'acceptance-board' : undefined}>
+    <div className="acc" id={full ? 'acceptance-board' : undefined} data-vxc-data={full ? '' : undefined}>
       <div className="acc-frame bubble">
         <table className="acc-summary">
           <caption>{t.caption}</caption>
@@ -287,8 +294,12 @@ export function AcceptanceBoard({ data, lang, method, view = 'top' }: { data: Ac
       </div>
       {full ? (
         <p className="acc-note">
-          {data.toolchains.unjudged.length ? `${t.unjudged(data.toolchains.unjudged.join(', '), data.toolchains.judged.join(', '))} ` : null}
-          {t.bands}: {phases.map((p) => `${t.phase[p].name} ${metrics.map((m) => band(p, m)).join(' / ')}`).join(' · ')}. {t.legend}
+          {judged ? (
+            <>
+              {data.toolchains.unjudged.length ? `${t.unjudged(data.toolchains.unjudged.join(', '), data.toolchains.judged.join(', '))} ` : null}
+              {t.bands}: {phases.map((p) => `${t.phase[p].name} ${metrics.map((m) => band(p, m) ?? '—').join(' / ')}`).join(' · ')}. {t.legend}
+            </>
+          ) : t.noJudgments}
         </p>
       ) : (
         <p className="acc-top">

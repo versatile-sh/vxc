@@ -363,10 +363,11 @@ run = [
 ]
 
 [tasks."site:check:fast"]
-description = "Cheap half of site:check: generated pages match their sources and pt-BR translations are current"
+description = "Cheap half of site:check: patches apply, generated pages match their sources and pt-BR translations are current"
 dir = "docs/site"
 run = [
   "bun install --frozen-lockfile",
+  "bun scripts/check-patches.ts",
   "bun run generate && git diff --exit-code -- content && test -z \"$(git status --porcelain -- content)\"",
   "bun run i18n:check",
 ]

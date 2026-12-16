@@ -1,6 +1,7 @@
 ---
 title: "CI and other setup"
-description: "Run vxlint in GitHub Actions with the vxc action, in GitLab CI and in git hooks, with annotations or SARIF."
+seoTitle: "Lint Go in CI: GitHub Actions and GitLab CI"
+description: "Lint Go in GitHub Actions and GitLab CI with vxlint. Check only added lines on pull requests, annotate findings or upload SARIF for code scanning."
 status: available
 ---
 
@@ -22,7 +23,7 @@ go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0
 
 Or use a release archive: [Getting started](/docs/guide/getting-started#from-a-release-archive). `vxc lint` takes the flags of vxlint.
 
-## GitHub Actions
+## Lint Go in GitHub Actions [#github-actions]
 
 `.github/workflows/vxc.yml`:
 
@@ -73,7 +74,7 @@ Linux and macOS runners only. Annotation samples: [Output formats](/docs/guide/l
 
 Needs `security-events: write`. [Output formats](/docs/guide/linter/output-formats#sarif).
 
-## GitLab CI
+## Lint Go in GitLab CI [#gitlab-ci]
 
 ```yaml
 vxlint:

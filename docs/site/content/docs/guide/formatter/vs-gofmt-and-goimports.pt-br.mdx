@@ -1,0 +1,49 @@
+---
+title: "vxfmt vs gofmt e goimports"
+description: "Compare o vxfmt com o gofmt e o goimports nos mesmos arquivos Go. Ajuste as flags, confira a saída byte a byte e veja quanto tempo o cache economiza."
+status: available
+---
+
+{/* i18n-meta:a5d211484933 */}
+
+{/* i18n-section:0a586bd44ae3 */}
+
+Use o perfil do gofmt para formatar código Go e ordenar os imports existentes. Escolha o goimports para incluir os imports que faltam, remover os que sobraram e agrupar pacotes locais. O vxfmt roda qualquer um dos perfis em paralelo e guarda em cache o resultado da verificação de formatação.
+
+{/* i18n-section:d79ee9a3bcd1 */}
+
+## Comandos equivalentes
+
+Passe `-no-config` para comparar um arquivo sem usar a configuração do repositório.
+
+| Comando original | vxfmt |
+|---|---|
+| `gofmt main.go` | `vxfmt -no-config -s=false main.go` |
+| `gofmt -s main.go` | `vxfmt -no-config -s main.go` |
+| `goimports -local example.com main.go` | `vxfmt -no-config -enable goimports -local example.com main.go` |
+
+{/* i18n-section:739c3e98ebef */}
+
+## Compare os bytes
+
+Confira as [versões dos formatadores](/docs/guide/formatter/formatters) com `vxfmt version`. A versão do Go usada para compilar o vxfmt determina a saída do gofmt. Para o goimports, compare o mesmo arquivo no mesmo módulo.
+
+```sh
+goimports main.go > upstream.txt
+vxfmt -no-config -enable goimports main.go > formatted.txt
+diff -u upstream.txt formatted.txt
+```
+
+Um diff vazio indica que os bytes são idênticos. Se faltar um import, confira a lista de módulos da compilação. O goimports por conta própria pode procurar no cache de módulos inteiro. O [vxfmt](/docs/guide/formatter/sorting) não resolve um import de um módulo fora da lista.
+
+Quando as saídas coincidirem, [salve a configuração](/docs/guide/formatter/migrate) no `.vxfmt.yml`. Rode `vxfmt -d .` para revisar as mudanças ou `vxfmt -check .` na [CI](/docs/guide/formatter/ci).
+
+{/* i18n-section:ef2792bdfcec */}
+
+## Tempo para conferir um repositório
+
+Ao rodar de novo sem mudanças, `vxfmt -l` e `vxfmt -check` podem reaproveitar os dois resultados do cache. Eles sabem quais arquivos já estão formatados e quais precisam de ajustes. Com `-d` ou `-w`, o vxfmt verifica de novo os arquivos que precisam de ajustes para gerar o diff ou gravar o novo conteúdo.
+
+Os tempos abaixo vêm do [benchmark de 22 de novembro de 2026](/docs/guide/benchmarks#vxfmt-contra-seus-pares). Cada perfil rodou em modo de listagem nos mesmos arquivos. Naquelas versões, o vxfmt só guardava em cache o resultado dos arquivos já formatados.
+
+<ToolBenchmarks tool="vxfmt" />

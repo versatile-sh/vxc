@@ -65,6 +65,11 @@ export function sections(text: string, level: number): Map<string, string> {
 }
 
 function outsideCode(text: string, edit: (chunk: string) => string): string {
+  return outsideFences(text, (line) => line.split(/(`+[^`]*`+)/).map((part, i) => (i % 2 ? part : edit(part))).join(""));
+}
+
+/** Edit Markdown one line at a time, preserving fenced code examples. */
+export function outsideFences(text: string, edit: (line: string) => string): string {
   const out: string[] = [];
   let fence = false;
   for (const line of text.split("\n")) {
@@ -73,7 +78,7 @@ function outsideCode(text: string, edit: (chunk: string) => string): string {
       out.push(line);
       continue;
     }
-    out.push(fence ? line : line.split(/(`+[^`]*`+)/).map((part, i) => (i % 2 ? part : edit(part))).join(""));
+    out.push(fence ? line : edit(line));
   }
   return out.join("\n");
 }

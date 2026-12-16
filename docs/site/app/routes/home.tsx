@@ -50,10 +50,20 @@ import { ToolStack } from '@/components/tool-stack';
 import { toolStack, stackCopy } from '@/lib/tool-stack';
 import { isToolListed, isToolShown } from '../../src/visibility';
 
-export function loader({ params }: Route.LoaderArgs) {
+export function loader({ params }: Pick<Route.LoaderArgs, 'params'>) {
   if (params.lang && params.lang !== 'pt-br') throw new Response('Not found', { status: 404 });
   const lang = langOf(params.lang);
-  return { lang, bench: buildBench(undefined, lang), race: buildRace(undefined, lang), savings: buildSavings(undefined, lang), acceptance: readAcceptance() };
+  const { cases, corpora, refs, machine, intervals, parity, evolution, tactics, market, verdicts } = buildBench(undefined, lang);
+  const { completeness, landscape } = market.vxlint;
+  const bench = {
+    cases, corpora, refs, machine, intervals, parity, evolution, tactics,
+    market: { vxlint: { completeness, landscape } },
+    verdicts: verdicts.map(({ tool, peer, peerVersion, status, sameResult }) => ({
+      tool, peer, status, ...(peerVersion === undefined ? {} : { peerVersion }),
+      sameResult: sameResult && { corpora: sameResult.corpora, proof: sameResult.proof },
+    })),
+  };
+  return { lang, bench, race: buildRace(undefined, lang), savings: buildSavings(undefined, lang), acceptance: readAcceptance() };
 }
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
@@ -170,7 +180,7 @@ function HeroTitle({ lang }: { lang: Lang }) {
 }
 
 
-export default function Home({ loaderData }: Route.ComponentProps) {
+export default function Home({ loaderData }: Pick<Route.ComponentProps, 'loaderData'>) {
   const { lang, bench, race, savings, acceptance } = loaderData;
   const t = ui[lang];
   const p = prefix(lang);

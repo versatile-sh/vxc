@@ -7,7 +7,7 @@ export interface Section {
 }
 
 export interface Page {
-  /** Frontmatter lines other than title and description, copied as they are. */
+  /** Frontmatter lines other than the titles and description, copied as they are. */
   rest: string[];
   meta: Section;
   sections: Section[];
@@ -22,7 +22,7 @@ function frontmatter(source: string): { lines: string[]; body: string } {
   return m ? { lines: m[1]!.split("\n"), body: source.slice(m[0].length) } : { lines: [], body: source };
 }
 
-const TRANSLATED_KEYS = /^(title|description):/;
+const TRANSLATED_KEYS = /^(title|seoTitle|description):/;
 
 /** Cut a body at its headings (`#` to `###`), never inside a code fence. */
 function cut(body: string): string[] {

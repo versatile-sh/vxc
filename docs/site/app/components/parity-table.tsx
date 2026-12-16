@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { proven, type Verdict } from '@/lib/bench-model';
+import { proven, type ParityVerdict } from '@/lib/bench-model';
 import type { Refs } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
 import { CorpusLink } from './corpus-link';
@@ -8,7 +8,7 @@ import { badge } from '@/lib/skin';
 type Copy = { tool: string; peer: string; on: string; proof: string; partial: string };
 
 /** Each tool against the peers whose output it matches, from the verdicts of the benchmark data: only pairs whose same result is proven, with the repositories and the command that proves it. */
-export function ParityTable({ verdicts, refs, lang, t }: { verdicts: Verdict[]; refs: Refs; lang: Lang; t: Copy }) {
+export function ParityTable({ verdicts, refs, lang, t }: { verdicts: ParityVerdict[]; refs: Refs; lang: Lang; t: Copy }) {
   const rows = verdicts.filter(proven);
   if (!rows.length) return null;
   return (

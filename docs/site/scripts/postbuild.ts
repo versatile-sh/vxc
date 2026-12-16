@@ -1,5 +1,7 @@
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { createGetUrl, getSlugs } from "fumadocs-core/source";
+import { dataPages } from "../src/data-pages";
 import { installScript } from "../src/install";
 import { markdown, readPages } from "../src/pages";
 import { thirdPartyLicences } from "../src/third-party";
@@ -8,6 +10,28 @@ const site = "https://vxc.versatile.sh";
 const out = join(import.meta.dir, "../build/client");
 const pages = readPages(join(import.meta.dir, "../content/docs"));
 const en = pages.filter((p) => p.lang === "en");
+
+const getUrl = createGetUrl("/docs");
+const expected = new Set(dataPages(join(import.meta.dir, "..")).map((path) => {
+  const english = path.replace(/\.pt-br(\.mdx?)$/, "$1");
+  const url = getUrl(getSlugs(english));
+  return `${path === english ? "" : "pt-br/"}${url.slice(1)}/index.html`;
+}));
+const prerendered = globSync("**/*.html", { cwd: out }).filter((file) => file !== "__spa-fallback.html");
+if (!prerendered.includes("index.html")) throw new Error("Missing prerendered home page");
+for (const file of prerendered) {
+  const html = readFileSync(join(out, file), "utf8");
+  const head = html.slice(0, html.indexOf("</head>"));
+  if (!/<title>\s*[^<\s][^<]*<\/title>/i.test(head)) throw new Error(`${file}: missing or empty title`);
+  if (/<meta\b(?=[^>]*\sname=["']robots["'])[^>]*\scontent=["'][^"']*\bnoindex\b/i.test(head)) throw new Error(`${file}: unexpected noindex`);
+  if (/\sdata-vxc-data=/.test(html) !== expected.delete(file)) throw new Error(`${file}: data-vxc-data disagrees with dataPages`);
+}
+if (expected.size) throw new Error(`Missing prerendered data pages: ${[...expected].join(", ")}`);
+
+const fallback = readFileSync(join(out, "__spa-fallback.html"), "utf8");
+for (const tag of ["<title>Page not found · vxc</title>", '<meta name="robots" content="noindex"/>']) {
+  if (!fallback.includes(tag)) throw new Error(`__spa-fallback.html is missing ${tag}`);
+}
 
 for (const page of pages) {
   const file = join(out, `${page.url}.md`);

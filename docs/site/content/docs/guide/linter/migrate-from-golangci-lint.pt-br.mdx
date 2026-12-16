@@ -76,11 +76,11 @@ Rode os dois jobs por uma semana e remova o antigo:
 
 Troque o hook `golangci-lint run` por `vxlint -full-parse` com `pass_filenames: false`: [CI](/docs/guide/linter/ci#git-hooks), [Editores](/docs/guide/linter/editors).
 
-{/* i18n-section:5259af634d39 */}
+{/* i18n-section:d558cf88ba6c */}
 
 ## Passo 6. Remova o golangci-lint
 
-Apague o job, o hook e o `.golangci.yml` antigos, a menos que você ainda rode `golangci-lint run --fix`, que o vxlint ainda não tem, ou um plugin próprio: para isso, mantenha o golangci-lint e a config dele.
+Troque `golangci-lint run --fix` por `vxlint -fix` ([Correções automáticas](/docs/guide/linter/automatic-fixes)). Apague o job e o hook antigos. Se usar um plugin próprio, mantenha o golangci-lint e o `.golangci.yml`. Caso contrário, remova os dois depois de migrar a configuração.
 
 {/* i18n-section:846d8ee1188d */}
 

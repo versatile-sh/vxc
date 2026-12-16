@@ -134,7 +134,7 @@ export function Verdicts({ verdicts, lang, tool, compact = false }: { verdicts: 
       </section>
     );
   return (
-    <section className="verdicts-full" aria-label={t.title}>
+    <section className="verdicts-full" data-vxc-data="" aria-label={t.title}>
       <h3 className="ranked-title">{t.title}</h3>
       <div className="table-scroll bubble">
         <table className="rank-table text-table verdict-table">

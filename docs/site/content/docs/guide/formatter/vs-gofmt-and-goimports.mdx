@@ -1,0 +1,39 @@
+---
+title: "vxfmt vs gofmt and goimports"
+description: "Compare vxfmt with gofmt and goimports on the same Go files. Match the flags, check the output byte for byte and see what a warm cache saves."
+status: available
+---
+
+Use the gofmt profile to format Go code and sort existing imports. Choose goimports to add missing imports, remove unused ones and group local packages. vxfmt runs either profile in parallel and caches the results of formatting checks.
+
+## Match the command
+
+Pass `-no-config` to compare a file without picking up the repository's settings.
+
+| Standalone command | vxfmt |
+|---|---|
+| `gofmt main.go` | `vxfmt -no-config -s=false main.go` |
+| `gofmt -s main.go` | `vxfmt -no-config -s main.go` |
+| `goimports -local example.com main.go` | `vxfmt -no-config -enable goimports -local example.com main.go` |
+
+## Compare the bytes
+
+Check the [formatter versions](/docs/guide/formatter/formatters) with `vxfmt version`. The Go release used to build vxfmt determines the gofmt output. For goimports, compare the same file in the same module.
+
+```sh
+goimports main.go > upstream.txt
+vxfmt -no-config -enable goimports main.go > formatted.txt
+diff -u upstream.txt formatted.txt
+```
+
+An empty diff means the bytes match. If an import is missing, check the module's build list. Standalone goimports can search the whole module cache. [vxfmt](/docs/guide/formatter/sorting) leaves an import from a module outside the build list unresolved.
+
+Once the output matches, [save the settings](/docs/guide/formatter/migrate) in `.vxfmt.yml`. Run `vxfmt -d .` to review changes or `vxfmt -check .` in [CI](/docs/guide/formatter/ci).
+
+## Time to check a repository
+
+On an unchanged rerun, `vxfmt -l` and `vxfmt -check` can reuse both results from the cache. They know which files are already formatted and which need changes. With `-d` or `-w`, vxfmt rechecks files that need changes to produce the diff or write the new contents.
+
+The times below come from the [November 22, 2026 benchmark](/docs/guide/benchmarks#vxfmt-against-its-peers). It ran each profile in list mode on the same files. Those versions of vxfmt cached only files that were already formatted.
+
+<ToolBenchmarks tool="vxfmt" />

@@ -11,7 +11,7 @@ import { PrefetchLink } from '@/components/prefetch-link';
 import { SkipLink } from '@/components/skip-link';
 import SearchDialog from '@/components/search';
 import { searchHotKey } from '@/components/hotkey';
-import NotFound from './routes/not-found';
+import NotFound, { NotFoundMeta } from './routes/not-found';
 import { hreflang, langOf } from '@/lib/i18n';
 import { translations } from '@/lib/layout.shared';
 
@@ -55,6 +55,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </body>
     </html>
   );
+}
+
+/** Keeps the SPA fallback out of search results while the router loads. */
+export function HydrateFallback() {
+  return <NotFoundMeta />;
 }
 
 export default function App() {

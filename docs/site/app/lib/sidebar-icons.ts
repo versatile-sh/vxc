@@ -73,6 +73,8 @@ const pages: Record<string, LucideIcon> = {
   'new-code': Sparkles,
   'custom-rules': Hammer,
   migrate: ArrowRightLeft,
+  'vs-golangci-lint': ArrowDownUp,
+  'vs-gofmt-and-goimports': ArrowDownUp,
   'migrate-from-golangci-lint': ArrowRightLeft,
   cli: Terminal,
   'config-file-reference': Settings2,

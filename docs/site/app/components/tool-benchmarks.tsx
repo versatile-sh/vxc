@@ -33,7 +33,7 @@ export function ToolBenchmarks({ tool, compact = false }: { tool: 'vxlint' | Ran
     );
   const identical = bench.parity.filter((p) => p.ours === p.theirs);
   return (
-    <section className="tool-bench" aria-label={t.views.overview}>
+    <section className="tool-bench" data-vxc-data="" aria-label={t.views.overview}>
       <Verdicts verdicts={bench.verdicts} lang={lang} tool={tool} compact />
       <RankedChart bench={bench} lang={lang} />
       <OverviewCards bench={bench} lang={lang} t={t} />

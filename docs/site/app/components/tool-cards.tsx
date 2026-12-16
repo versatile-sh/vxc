@@ -1,6 +1,6 @@
 import { Link } from '@/components/site-link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { proven, type Verdict } from '@/lib/bench-model';
+import { proven, type ParityVerdict } from '@/lib/bench-model';
 import { opensInNewTab } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
 import { badge } from '@/lib/skin';
@@ -17,7 +17,7 @@ const commands: Record<string, { lines: string[]; bench: string }> = {
 };
 
 /** The shipped tools as large cells in the page grid, then the other tools of versatile.sh as linked cards that lift on hover. */
-export function ToolCards({ tools, family, verdicts, lang, p, t }: { tools: Tool[]; family: Family[]; verdicts: Verdict[]; lang: Lang; p: string; t: Copy }) {
+export function ToolCards({ tools, family, verdicts, lang, p, t }: { tools: Tool[]; family: Family[]; verdicts: ParityVerdict[]; lang: Lang; p: string; t: Copy }) {
   const big = tools.filter((tool) => commands[tool.id]);
   return (
     <>

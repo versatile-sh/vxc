@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { speedup, type Bench, type BenchGroup, type BenchRow, type Corpus, type Measure } from '@/lib/bench-model';
+import { speedup, type BenchViewData, type BenchGroup, type BenchRow, type Corpus, type Measure } from '@/lib/bench-model';
 import type { Metric, View, ViewsCopy } from '@/lib/bench-copy';
 import type { Lang } from '@/lib/i18n';
 import { RankedChart } from './ranked-chart';
@@ -113,7 +113,7 @@ export function Ranked({ group, metric, lang, t, setup }: { group: BenchGroup; m
 type Metric3 = 'warm' | 'cold' | 'rss';
 
 /** Three cards, warm, cold and peak memory: golangci-lint against vxlint on the same work, drawn to scale, with the per-repository table behind Details. */
-export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+export function OverviewCards({ bench, lang, t }: { bench: BenchViewData; lang: Lang; t: ViewsCopy }) {
   const [open, setOpen] = useState<Metric3 | null>(null);
   const [shown, setShown] = useState<Metric3>('warm');
   const rows = bench.corpora.flatMap((corpus) => {
@@ -220,7 +220,7 @@ export function OverviewCards({ bench, lang, t }: { bench: Bench; lang: Lang; t:
   );
 }
 
-function Overview({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+function Overview({ bench, lang, t }: { bench: BenchViewData; lang: Lang; t: ViewsCopy }) {
   return (
     <div className="views-body">
       <OverviewCards bench={bench} lang={lang} t={t} />
@@ -228,7 +228,7 @@ function Overview({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }
   );
 }
 
-function Results({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+function Results({ bench, lang, t }: { bench: BenchViewData; lang: Lang; t: ViewsCopy }) {
   const [corpusId, setCorpusId] = useState('prometheus');
   const [metric, setMetric] = useState<Metric>('s');
   const corpus: Corpus = bench.corpora.find((c) => c.id === corpusId) ?? bench.corpora[0]!;
@@ -268,7 +268,7 @@ function Results({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy })
   );
 }
 
-function Evolution({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+function Evolution({ bench, lang, t }: { bench: BenchViewData; lang: Lang; t: ViewsCopy }) {
   const width = 640;
   const height = 220;
   const pad = 40;
@@ -318,7 +318,7 @@ function Evolution({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy 
   );
 }
 
-function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+function Proofs({ bench, lang, t }: { bench: BenchViewData; lang: Lang; t: ViewsCopy }) {
   const nf = new Intl.NumberFormat(locale(lang));
   const intervals = bench.intervals.filter((i) => i.session === 'golangci-equal-2026-11-22');
   return (
@@ -400,7 +400,7 @@ function Proofs({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) 
   );
 }
 
-function Hood({ bench, t }: { bench: Bench; t: ViewsCopy }) {
+function Hood({ bench, t }: { bench: BenchViewData; t: ViewsCopy }) {
   return (
     <div className="views-body">
       <p className="view-lead">{t.hood.lead}</p>
@@ -434,7 +434,7 @@ function Hood({ bench, t }: { bench: Bench; t: ViewsCopy }) {
   );
 }
 
-function MarketView({ bench, t }: { bench: Bench; t: ViewsCopy }) {
+function MarketView({ bench, t }: { bench: BenchViewData; t: ViewsCopy }) {
   const m = bench.market.vxlint;
   return (
     <div className="views-body">
@@ -491,7 +491,7 @@ function MarketView({ bench, t }: { bench: Bench; t: ViewsCopy }) {
 }
 
 /** The benchmark views of vxlint: overview cards, ranked results, evolution, proofs, tactics and the market. */
-export function BenchViews({ bench, lang, t }: { bench: Bench; lang: Lang; t: ViewsCopy }) {
+export function BenchViews({ bench, lang, t }: { bench: BenchViewData; lang: Lang; t: ViewsCopy }) {
   const [view, setView] = useState<View>('overview');
   return (
     <div className="bench-views">

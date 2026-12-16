@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { installScript } from "../src/install";
 import { handle } from "../src/main";
@@ -32,6 +32,30 @@ test("?go-get=1 answers the go-import and go-source tags on any path, before the
     expect(body).toContain('<meta name="go-source" content="vxc.versatile.sh https://github.com/versatile-sh/vxc https://github.com/versatile-sh/vxc/tree/main{/dir} https://github.com/versatile-sh/vxc/blob/main{/dir}/{file}#L{line}">');
   }
   expect((await get("/cmd/vxc?go-get=0")).status).not.toBe(200);
+});
+
+test("route data is served as text/x-script and revalidated", async () => {
+  const path = "/server-test.data";
+  const file = join(import.meta.dir, "../build/client", path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, "route data", { flag: "wx" });
+  try {
+    const res = await get(path);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/x-script");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
+    expect(await res.text()).toBe("route data");
+  } finally {
+    rmSync(file);
+  }
+});
+
+test("a missing asset returns an uncached plain 404", async () => {
+  const res = await get("/assets/x.js");
+  expect(res.status).toBe(404);
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  expect(res.headers.get("content-type")).toStartWith("text/plain");
+  expect(await res.text()).toBe("Not found");
 });
 
 test("/install serves the repository's install.sh as text/plain", async () => {

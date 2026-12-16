@@ -19,7 +19,7 @@ export const docs = defineDocs({
   docs: {
     async: true,
     mdxOptions: applyMdxPreset({ remarkPlugins: (defaults) => [...defaults, remarkCorpusLinks(corpusRefs())] }),
-    schema: pageSchema.extend({ status: z.enum(statuses).optional(), source: z.string().optional(), draft: z.boolean().optional() }),
+    schema: pageSchema.extend({ seoTitle: z.string().optional(), status: z.enum(statuses).optional(), source: z.string().optional(), draft: z.boolean().optional() }),
   },
 });
 
