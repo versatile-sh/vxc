@@ -21,6 +21,8 @@ const (
 	keptVersions = 4
 	keptBytes    = 4 << 30
 	recentFor    = time.Hour
+	idleFor      = 24 * time.Hour
+	markFor      = 30 * 24 * time.Hour
 	walkAgain    = 24 * time.Hour
 	walkFull     = 10 * time.Minute
 	walkLines    = 4096
@@ -86,6 +88,7 @@ type room struct {
 	used         bool
 	credit, next int64
 	noted        os.FileInfo
+	stored       int64
 	elsewhere    func() int64
 }
 
@@ -120,9 +123,23 @@ func (r *room) end() {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.used {
-		r.b.trimNow(r.left())
+	if !r.used {
+		return
 	}
+	r.b.trimNow(r.left())
+}
+
+func (r *room) reserve(n int64) bool {
+	if r == nil {
+		return true
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.stored+n > r.left() {
+		return false
+	}
+	r.stored += n
+	return true
 }
 
 func (r *room) add(n int64) {
@@ -131,6 +148,20 @@ func (r *room) add(n int64) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	r.stored += n
+	r.announce(n)
+}
+
+func (r *room) addReserved(n int64) {
+	if r == nil || n <= 0 {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.announce(n)
+}
+
+func (r *room) announce(n int64) {
 	r.begin()
 	if !r.stands() {
 		r.credit = 0
@@ -224,36 +255,52 @@ func (b binaries) trim(limit, target int64) (int64, error) {
 	for _, f := range shared {
 		use.add(f.files)
 	}
-	var evictable []old
+	var evictable, newest []old
 	for _, p := range pkgs {
 		if !p.IsDir() || strings.HasPrefix(p.Name(), ".") {
 			continue
 		}
 		dir := filepath.Join(string(b), p.Name())
+		dropLoneMarks(dir)
 		for i, v := range versions(dir, "") {
 			use.add(v.files)
 			if i > 0 {
 				evictable = append(evictable, old{dir, v})
+			} else {
+				newest = append(newest, old{dir, v})
 			}
 		}
 	}
 	if use.total <= limit {
 		return use.total, nil
 	}
-	all := make([]evictee, 0, len(evictable)+len(shared))
+	var idle, linked, compiled []evictee
+	sorted := func(e evictee, then *[]evictee) {
+		switch age := time.Since(e.used); {
+		case age >= idleFor:
+			idle = append(idle, e)
+		case age >= recentFor:
+			*then = append(*then, e)
+		}
+	}
 	for _, e := range evictable {
-		all = append(all, evictee{e.used, e.files, func() { drop(e.dir, e.name) }})
+		sorted(evictee{e.used, e.files, func() { drop(e.dir, e.name) }}, &idle)
+	}
+	for _, e := range newest {
+		sorted(evictee{e.used, e.files, func() { drop(e.dir, e.name) }}, &linked)
 	}
 	for _, f := range shared {
-		all = append(all, evictee{f.used, f.files, func() { evictFile(f.path) }})
+		sorted(evictee{f.used, f.files, func() { evictFile(f.path) }}, &compiled)
 	}
-	slices.SortFunc(all, func(x, y evictee) int { return x.used.Compare(y.used) })
-	for _, e := range all {
-		if use.total <= target || time.Since(e.used) < recentFor {
-			break
+	for _, some := range [][]evictee{idle, linked, compiled} {
+		slices.SortFunc(some, func(x, y evictee) int { return x.used.Compare(y.used) })
+		for _, e := range some {
+			if use.total <= target {
+				return use.total, nil
+			}
+			e.evict()
+			use.drop(e.files)
 		}
-		e.evict()
-		use.drop(e.files)
 	}
 	return use.total, nil
 }
@@ -367,6 +414,18 @@ func (d *diskUse) drop(files []os.FileInfo) {
 		}
 		if !ok || d.names[id] == 0 {
 			d.total -= f.Size()
+		}
+	}
+}
+
+func dropLoneMarks(dir string) {
+	marks, err := filepath.Glob(filepath.Join(dir, "*"+inertSuffix))
+	if err != nil {
+		return
+	}
+	for _, m := range marks {
+		if info, err := os.Stat(m); err == nil && time.Since(info.ModTime()) >= markFor && !fileExists(strings.TrimSuffix(m, inertSuffix)) {
+			_ = os.Remove(m)
 		}
 	}
 }

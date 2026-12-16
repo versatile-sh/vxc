@@ -63,6 +63,8 @@ type options struct {
 	ui                                                                                                                                     *tui
 	split                                                                                                                                  int
 	overlap                                                                                                                                bool
+	briefReplay                                                                                                                            bool
+	linkGate                                                                                                                               chan struct{}
 	all, dry, explain                                                                                                                      bool
 	debug                                                                                                                                  bool
 	ignoreEnv                                                                                                                              globs
