@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Coverage table of a repository's linter config against vxlint.
+
+usage: lint-coverage [--vxlint PATH] [--tsv FILE] [--json] [--with-formatters] [--linters govet,staticcheck] [DIR]
+
+Runs `vxlint migrate -format json DIR` (it prints, it never writes), joins
+every enabled linter with the coverage list of golangci-lint 2.15.0 and prints
+one row per linter: native, hosted, partial or missing. Formatters (gofmt, goimports,
+gofumpt, gci, golines, swaggo and every formatters.* setting) belong to vxfmt: they are
+hidden, and never counted as a lint loss, unless --with-formatters (vxfmt is picked). Exit 0: nothing is
+lost. Exit 3: at least one row is partial or missing, so the loss list needs the
+user's acceptance before the old config is removed. Exit 2: usage or tool error.
+
+A repository with no golangci-lint config has nothing to migrate: pass the linters its CI runs
+with --linters (vx-detect prints them as legacy_lint) and the table is built from the coverage
+list alone, with the default set of golangci-lint as the reading of `go vet` (govet) and staticcheck.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+
+def load_tsv(path):
+    table = {}
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if line.startswith("#") or not line.strip():
+                continue
+            name, status, rule, note = (line.rstrip("\n").split("\t") + ["", "", "", ""])[:4]
+            table[name.replace(" (formatter)", "")] = (status, rule, note)
+    return table
+
+
+def main():
+    here = os.path.dirname(os.path.abspath(__file__))
+    default_tsv = os.path.join(here, "..", "references", "linter-coverage.tsv")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("dir", nargs="?", default=".")
+    ap.add_argument("--vxlint", default="vxlint")
+    ap.add_argument("--tsv", default=default_tsv)
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--with-formatters", action="store_true")
+    ap.add_argument("--linters", default="")
+    a = ap.parse_args()
+
+    if a.linters:
+        names = [n.strip() for n in a.linters.split(",") if n.strip()]
+        if "staticcheck" in names and "unused" not in names:
+            names.append("unused")
+        report = {"items": [{"linter": n, "status": "from CI", "rule": "", "note": ("the staticcheck binary also reports U1000 (unused code): vxlint needs `unused` as its own typed analyzer" if n == "unused" and "unused" not in [x.strip() for x in a.linters.split(",")] else "")} for n in names], "counts": {"from": "--linters"}}
+    else:
+        try:
+            out = subprocess.run([a.vxlint, "migrate", "-format", "json", a.dir], capture_output=True, text=True)
+        except OSError as e:
+            print(f"lint-coverage: cannot run {a.vxlint}: {e}", file=sys.stderr)
+            return 2
+        if out.returncode not in (0, 3) or not out.stdout.strip().startswith("{"):
+            print("lint-coverage: vxlint migrate failed or found no linter config. With no golangci-lint config, pass the linters the CI runs: --linters govet,staticcheck (vx-detect prints them as legacy_lint).\n" + out.stderr + out.stdout, file=sys.stderr)
+            return 2
+        report = json.loads(out.stdout)
+    try:
+        cov = load_tsv(a.tsv)
+    except OSError as e:
+        print(f"lint-coverage: {e}", file=sys.stderr)
+        return 2
+
+    fmt_names = {"gofmt", "gofumpt", "goimports", "gci", "golines", "swaggo"}
+    rows, hidden = [], 0
+    for it in report.get("items", []):
+        name = it["linter"]
+        if name in fmt_names or name.startswith("formatters."):
+            if not a.with_formatters:
+                hidden += 1
+                continue
+        known = cov.get(name) or (cov.get("govet") if name == "go vet" else None)
+        mig = it["status"]
+        if not known and a.linters:
+            mig = "unsupported"
+        if known:
+            cat, rule, note = known
+            if cat == "vxfmt":
+                cat = "native (vxfmt)"
+        else:
+            cat, rule, note = "setting", it.get("rule", ""), ""
+        note = (it.get("note") or note)[:170]
+        lost = cat in ("partial", "missing") or mig in ("partial", "unsupported")
+        if name.startswith("formatters.") and a.with_formatters:
+            lost = False
+            cat = "vxfmt"
+        if cat == "setting" and mig == "migrated":
+            lost = False
+        rows.append({"linter": name, "coverage": cat, "migrate": mig, "vxlint": rule, "note": note, "lost": lost})
+
+    if a.json:
+        print(json.dumps({"rows": rows, "counts": report.get("counts")}, indent=1))
+    else:
+        w = max([len(r["linter"]) for r in rows] + [6])
+        print(f"{'linter'.ljust(w)}  {'coverage':<15} {'migrate':<12} vxlint / note")
+        for r in rows:
+            mark = "LOSS " if r["lost"] else ""
+            print(f"{r['linter'].ljust(w)}  {r['coverage']:<15} {r['migrate']:<12} {mark}{r['vxlint']} {r['note']}".rstrip())
+        print(f"counts: {report.get('counts')}")
+        if a.linters:
+            typed = [r["vxlint"].split()[1] for r in rows if r["vxlint"].startswith("typed ")]
+            if typed:
+                print("suggested command: vxlint -rules none -typed " + ",".join(typed) + " -uniq-by-line=false .   (-rules none switches the house rules off: without it vxlint adds its own rules to a vet-and-staticcheck setup)")
+        if hidden:
+            print(f"{hidden} formatter item(s) hidden: they belong to vxfmt (use --with-formatters when vxfmt is picked)")
+    lost = [r for r in rows if r["lost"]]
+    if lost:
+        print("LOSS LIST (needs the user's acceptance): " + ", ".join(r["linter"] for r in lost), file=sys.stderr)
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

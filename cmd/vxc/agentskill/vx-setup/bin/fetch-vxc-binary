@@ -1,0 +1,124 @@
+#!/bin/sh
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+pins=$here/../references/pins.env
+
+usage() {
+  cat <<'EOF'
+usage: fetch-vxc-binary [-f] <binary> <dir> [sha]
+       fetch-vxc-binary [-f] --release <tag> <binary> <dir>
+
+Installs exactly one binary at a pinned commit into <dir>.
+<binary> is one of vxc, vxc-typed, vxlint, vxfmt, vxtest, vtc.
+sha defaults to VXC_SHA (VTC_SHA for vtc) of references/pins.env, the one
+place the pins live; 12 to 40 hex characters.
+
+Order: go install <module>@<sha> through the Go module proxy; when that does
+not build (a sibling module the commit needs is not tagged), a clone of the
+repository checked out at the sha and built inside its go.work. Prints the
+resolved pseudo-version or revision. Needs Go 1.27.3 or later, plus git for
+the clone.
+
+--release <tag> is the fallback for a release that has archives: it downloads
+the archive and SHA256SUMS, checks the archive and copies only <binary>
+(vxc family only; needs curl, tar and sha256sum or shasum).
+
+<dir> has no default: the caller asks the user. When <dir>/<binary> already
+exists the script prints its version and stops with exit 3; -f replaces it.
+Never needs sudo.
+EOF
+}
+
+force=0 release=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -f) force=1; shift ;;
+    --release) [ $# -ge 2 ] || { usage >&2; exit 2; }; release=$2; shift 2 ;;
+    -h | --help) usage; exit 0 ;;
+    *) break ;;
+  esac
+done
+[ $# -ge 2 ] || { usage >&2; exit 2; }
+bin=$1 dir=$2 sha=${3:-}
+
+case $bin in vxc | vxc-typed | vxlint | vxfmt | vxtest | vtc) ;; *) echo "fetch-vxc-binary: unknown binary $bin" >&2; exit 2 ;; esac
+
+pin() {
+  [ -f "$pins" ] || return 0
+  sed -n "s/^$1=//p" "$pins" | head -n 1
+}
+
+if [ -e "$dir/$bin" ] && [ "$force" -eq 0 ]; then
+  ver=$("$dir/$bin" -version 2>/dev/null | head -n 1 || true)
+  [ -n "$ver" ] || ver=$("$dir/$bin" version 2>/dev/null | head -n 1 || true)
+  echo "fetch-vxc-binary: $dir/$bin already exists ($ver); choose another directory or pass -f" >&2
+  exit 3
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if [ -n "$release" ]; then
+  [ "$bin" != vtc ] || { echo "fetch-vxc-binary: vtc has no release archive" >&2; exit 2; }
+  case $release in v[0-9]*) ;; *) echo "fetch-vxc-binary: --release needs a tag like v0.4.0" >&2; exit 2 ;; esac
+  os=$(uname -s | tr '[:upper:]' '[:lower:]')
+  case $os in linux | darwin) ;; *) echo "fetch-vxc-binary: no release for $os" >&2; exit 1 ;; esac
+  case $(uname -m) in x86_64 | amd64) arch=amd64 ;; aarch64 | arm64) arch=arm64 ;; *) echo "fetch-vxc-binary: no release for $(uname -m)" >&2; exit 1 ;; esac
+  name=vxc_${release#v}_${os}_${arch}.tar.gz
+  base=https://github.com/versatile-sh/vxc/releases/download/$release
+  curl -fsSL "$base/$name" -o "$tmp/$name"
+  curl -fsSL "$base/SHA256SUMS" -o "$tmp/SHA256SUMS"
+  want=$(grep " $name\$" "$tmp/SHA256SUMS" | cut -d' ' -f1)
+  [ -n "$want" ] || { echo "fetch-vxc-binary: $name is not in SHA256SUMS" >&2; exit 1; }
+  if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum "$tmp/$name" | cut -d' ' -f1); else got=$(shasum -a 256 "$tmp/$name" | cut -d' ' -f1); fi
+  [ "$want" = "$got" ] || { echo "fetch-vxc-binary: checksum mismatch for $name" >&2; exit 1; }
+  tar -xzf "$tmp/$name" -C "$tmp"
+  src=$(find "$tmp" -type f -name "$bin" | head -n 1)
+  [ -n "$src" ] || { echo "fetch-vxc-binary: $bin is not in $name" >&2; exit 1; }
+  mkdir -p "$dir"
+  install -m 755 "$src" "$dir/$bin"
+  echo "installed $bin $release to $dir from the release archive (checksum ok)"
+  exit 0
+fi
+
+if [ "$bin" = vtc ]; then
+  [ -n "$sha" ] || sha=$(pin VTC_SHA)
+  repo=https://github.com/versatile-sh/vtc
+  pkg=github.com/versatile-sh/vtc/cmd/shinsoku
+  built=shinsoku
+  subdir=./cmd/shinsoku
+else
+  [ -n "$sha" ] || sha=$(pin VXC_SHA)
+  repo=https://github.com/versatile-sh/vxc
+  case $bin in
+    vxc) pkg=vxc.versatile.sh/cmd/vxc subdir=./cmd/vxc ;;
+    vxc-typed) pkg=vxc.versatile.sh/cmd/vxc/vxc-typed subdir=./cmd/vxc/vxc-typed ;;
+    vxlint) pkg=github.com/versatile-sh/vxc/lint/cmd/vxlint subdir=./lint/cmd/vxlint ;;
+    vxfmt) pkg=github.com/versatile-sh/vxc/fmt/cmd/vxfmt subdir=./fmt/cmd/vxfmt ;;
+    vxtest) pkg=github.com/versatile-sh/vxc/test/cmd/vxtest subdir=./test/cmd/vxtest ;;
+  esac
+  built=$bin
+fi
+case $sha in
+  *[!0-9a-f]* | "") echo "fetch-vxc-binary: sha must be 12 to 40 hex characters (references/pins.env or the third argument)" >&2; exit 2 ;;
+esac
+[ ${#sha} -ge 12 ] && [ ${#sha} -le 40 ] || { echo "fetch-vxc-binary: sha must be 12 to 40 hex characters" >&2; exit 2; }
+command -v go >/dev/null 2>&1 || { echo "fetch-vxc-binary: Go 1.27.3 or later is needed (or pass --release <tag> for a tag with archives)" >&2; exit 1; }
+
+mkdir -p "$tmp/out"
+via="go install"
+if ! GOBIN=$tmp/out go install "$pkg@$sha" >"$tmp/install.log" 2>&1; then
+  echo "fetch-vxc-binary: go install $pkg@$sha did not build; building from a clone at $sha" >&2
+  tail -n 3 "$tmp/install.log" >&2
+  command -v git >/dev/null 2>&1 || { echo "fetch-vxc-binary: git is needed for the clone build" >&2; exit 1; }
+  git clone -q "$repo" "$tmp/src"
+  git -C "$tmp/src" checkout -q "$sha"
+  (cd "$tmp/src" && go build -o "$tmp/out/$built" "$subdir")
+  via="clone build"
+fi
+
+mkdir -p "$dir"
+install -m 755 "$tmp/out/$built" "$dir/$bin"
+id=$(go version -m "$dir/$bin" | awk '$1 == "mod" { m = $3 } $2 ~ /^vcs.revision=/ { r = $2; sub("vcs.revision=", "", r) } END { if (m != "" && m != "(devel)") print "pseudo-version " m; else if (r != "") print "revision " r }')
+echo "installed $bin at pinned commit ${sha%"${sha#????????????}"} to $dir via $via (${id:-no module identity in the build})"

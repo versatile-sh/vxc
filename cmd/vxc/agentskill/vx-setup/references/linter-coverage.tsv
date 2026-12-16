@@ -1,0 +1,123 @@
+# source: versatile-sh/vxc docs/linters-coverage.md at main 5af083d9 (golangci-lint 2.15.0); statuses: native hosted partial vxfmt missing
+# linter	status	vxlint	note
+govet	hosted	typed govet	all 46 passes, at x/tools v0.53.0 (golangci-lint pins v0.52.0); the default set is golangci-lint's; per-analyzer settings are read through typed-options; append
+ineffassign	hosted	typed ineffassign	check-escaping-errors read through typed-options
+staticcheck	hosted	typed staticcheck	SA, S, ST and QF checks; checks mapped; settings come from staticcheck.conf, or from linters.settings (also through vxlint migrate) when a .golangci.yml is read
+unused	native	typed unused	golangci-lint settings read through typed-options
+errcheck	native	typed errcheck	golangci-lint settings read through typed-options
+misspell	native	typed misspell	mode, locale (an unknown value is ignored), extra-words and ignore-rules read through typed-options
+unconvert	native	typed unconvert	fast-math and safe read through typed-options
+goimports (formatter)	vxfmt	vxfmt	vxc lint reports it itself
+gofmt (formatter)	vxfmt	vxfmt	with -s and -r; vxc lint reports it itself
+revive	hosted	typed revive	every rule with rules (name, arguments, disabled, exclude, severity), enable-all-rules, enable-default-rules, confidence, directives, error-code, max-open-files
+bodyclose	native	typed bodyclose	check-consumption read through typed-options
+gocritic	hosted	typed gocritic	the 34 default checks and enabled-checks, disabled-checks, enable-all, disable-all, enabled-tags, disabled-tags and per-checker settings read through typed-opti
+gosec	hosted	typed gosec	includes, excludes, severity, confidence (an invalid level warns and falls back to low, as golangci-lint does), concurrency (accepted, no effect in-process) and
+nolintlint	native	nolint-unused	
+unparam	native	typed unparam	check-exported read through typed-options
+whitespace	native	typed whitespace	multi-if and multi-func read through typed-options by the native port, which has the same two settings and no others
+gofumpt (formatter)	vxfmt	vxfmt	vxc lint reports it itself as golangci-lint's go/format prints it, and runs extra-rules and the extra options too, and delegates every formatter when a setting 
+copyloopvar	hosted	typed copyloopvar	check-alias read through typed-options
+errorlint	hosted	typed errorlint	all six keys read through typed-options; the allowed-errors lists are kept per configuration
+nakedret	hosted	typed nakedret	max-func-lines read through typed-options
+asciicheck	hosted	typed asciicheck	
+durationcheck	native	typed durationcheck	
+modernize	native	typed modernize	disable read through typed-options; the 26 analyzers of the suite at x/tools v0.52.0, the version golangci-lint pins, messages prefixed with the analyzer name a
+goprintffuncname	hosted	typed goprintffuncname	
+gci (formatter)	vxfmt	vxfmt	gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, localmodule from the nearest go.mod as golangci-lint passes it; vxc li
+nilerr	native	typed nilerr	
+depguard	native	import-policy	the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box spec
+usestdlibvars	hosted	typed usestdlibvars	every golangci-lint key read through typed-options
+bidichk	hosted	typed bidichk	the nine rune keys read through typed-options; as in golangci-lint, the runes set to true are checked and with none true every rune is
+wastedassign	native	typed wastedassign	
+testifylint	partial	typed testifylint	all ten keys read through typed-options, each checker group with its own keys; bool-compare runs on vxc's own port, the other checkers on the upstream code
+makezero	native	typed makezero	always read through typed-options
+prealloc	hosted	typed prealloc	simple, range-loops and for-loops read through typed-options; run through its pkg.Check entry point, the module root being a main package
+usetesting	native	typed usetesting	all seven keys read through typed-options, with golangci-lint's defaults (os-setenv on)
+forbidigo	hosted	typed forbidigo, forbid-call	forbid (pattern, pkg, msg), exclude-godoc-examples and analyze-types read through typed-options; a .golangci.yml always runs the hosted forbidigo, the native fo
+dogsled	native	blank-assign	max-blank-identifiers (a negative value reports every assignment, as golangci-lint's run does); generated files follow exclusions.generated (lax, strict or disa
+predeclared	hosted	typed predeclared	ignore, qualified-name and mode read through typed-options; its package-level flags are set under a lock, so two configurations never mix
+rowserrcheck	native	typed rowserrcheck	packages read through typed-options; database/sql is always checked
+asasalint	hosted	typed asasalint	exclude and use-builtin-exclusions read through typed-options
+goconst	native	typed goconst	all fifteen keys read through typed-options (ignore-strings deprecated, as in golangci-lint); exclude-types, when set, replaces the Call exclusion of ignore-cal
+sqlclosecheck	native	typed sqlclosecheck	
+reassign	hosted	typed reassign	patterns read through typed-options, joined as golangci-lint does into one anchored pattern
+tparallel	native	typed tparallel	
+exhaustive	native	typed exhaustive	all eight keys, and the four old names 2.15.0 still reads (explicit-exhaustive-switch, explicit-exhaustive-map, ignore-enum-members, ignore-enum-types) read thr
+gocheckcompilerdirectives	hosted	typed gocheckcompilerdirectives	
+noctx	native	typed noctx	
+importas	hosted	typed importas	no-unaliased, no-extra-aliases and alias (pkg, alias) read through typed-options; its check runs with the configuration per analyzer, as upstream keeps it in pa
+mirror	hosted	typed mirror	reports in test files too, as golangci-lint does (with-tests on)
+perfsprint	hosted	typed perfsprint	all twelve keys read through typed-options; the fiximports diagnostic is off, as golangci-lint 2.15.0 reports none
+dupl	hosted	typed dupl	threshold read through typed-options; the other copy is named relative to the working directory, as in golangci-lint
+errname	native	typed errname	
+gocyclo	hosted	typed gocyclo	min-complexity read through typed-options; run through gocyclo.AnalyzeASTFile with golangci-lint's message
+nosprintfhostport	hosted	typed nosprintfhostport	
+godot	hosted	typed godot	scope, exclude, period and capital read through typed-options; run through godot.Run
+decorder	hosted	typed decorder	dec-order, ignore-underscore-vars and the six disable-* checks read through typed-options; the order, init-first and declaration-count checks stay off as in gol
+fatcontext	hosted	typed fatcontext	all three keys read through typed-options
+sloglint	native	typed sloglint	clean-room from the black-box spec lint/rules/slogstyle/SPEC.md; upstream is MPL-2.0, so reimplemented, not hosted
+goheader	native	file-header	template, template-path (read when the configuration is read, written into the generated config as the template), values.const and values.regexp, decoded as gol
+loggercheck	native	typed loggercheck	kitlog, klog, logr, slog, zap, require-string-key, no-printf-like and rules read through typed-options
+nilnesserr	native	typed nilnesserr	
+exptostd	hosted	typed exptostd	no settings
+thelper	native	typed thelper	the first, name and begin checks of test, benchmark, tb and fuzz read through typed-options; every check off is an error, as in golangci-lint
+errchkjson	hosted	typed errchkjson	check-error-free-encoding and report-no-exported read through typed-options
+intrange	hosted	typed intrange	
+promlinter	native	typed promlinter	strict and disabled-linters read through typed-options; promlinter reads go/ast objects, so a run that includes it resolves them
+contextcheck	hosted	typed contextcheck	run with its facts, so a call to another package that drops the context is reported, as golangci-lint does
+gochecksumtype	hosted	typed gochecksumtype	default-signifies-exhaustive and include-shared-interfaces read through typed-options; a message names the sum type position relative to the working directory, 
+gomoddirectives	hosted	typed gomoddirectives	every golangci-lint setting read through typed-options (replace-local, replace-allow-list, replace-allow-all, retract-allow-no-explanation, exclude-forbidden, i
+spancheck	native	typed spancheck	checks, ignore-check-signatures and extra-start-span-signatures read through typed-options; spancheck reads go/ast objects, so a run that includes it resolves t
+dupword	hosted	typed dupword	keywords, ignore, comments-only and skip-raw-strings read through typed-options
+testableexamples	hosted	typed testableexamples	no settings
+ginkgolinter	hosted	typed ginkgolinter	all 14 settings keys read through typed-options
+grouper	native	decl-groups	the eight *-require-* settings, read as golangci-lint reads a bool; generated files follow exclusions.generated (lax, strict or disable), as for every native ru
+gomodguard_v2	hosted	typed gomodguard_v2	every golangci-lint setting read through typed-options (allowed, blocked, local-replace-directives; module, version, match-type, reason, recommendations)
+protogetter	native	typed protogetter	skip-generated-by, skip-files, skip-any-generated (golangci-lint 2.15.0 reports the same with it on or off) and replace-first-arg-in-append read through typed-o
+gochecknoinits	native	no-init	
+iface	hosted	typed iface	enable and settings.unused.exclude / settings.unusedmethod.exclude read through typed-options; every finding is prefixed with the analyzer name; the nerd flag o
+lll	native	max-line-length	line-length and tab-width; generated files follow exclusions.generated (lax, strict or disable), as for every native rule
+containedctx	native	typed containedctx	
+golines (formatter)	vxfmt	vxfmt	
+recvcheck	hosted	typed recvcheck	disable-builtin and exclusions read through typed-options
+zerologlint	native	typed zerologlint	no settings; ported from github.com/ykadowak/zerologlint v0.1.5 (MIT) without its module graph, which reaches github.com/hashicorp/go-version (MPL-2.0); SSA is 
+canonicalheader	native	typed canonicalheader	use-default-exclusions (decoded as golangci-lint decodes booleans) and exclusions (a string is one entry; entries are comma-split and trimmed, as the upstream f
+musttag	native	typed musttag	functions (name, tag, arg-pos) read through typed-options, registered under the musttag name; the built-in encoding/json, encoding/xml, yaml, toml, mapstructure
+nilnil	hosted	typed nilnil	only-two, detect-opposite and checked-types read through typed-options
+iotamixing	hosted	typed iotamixing	report-individual read through typed-options
+forcetypeassert	native	typed forcetypeassert	
+godoclint	hosted	typed godoclint	default, enable, disable, options.max-len.length, options.require-doc.ignore-exported, options.require-doc.ignore-unexported and options.start-with-name.include
+tagalign	hosted	typed tagalign	align and sort (default true), order and strict read through typed-options; a non-empty order turns sorting on and strict needs sort set, as in golangci-lint 2.
+funlen	native	typed funlen	lines, statements and ignore-comments read through typed-options; the ignore-comments path has no upstream positive case (its upstream fixture expects nothing),
+gosmopolitan	native	typed gosmopolitan	written from the black-box specification (lint/rules/nonlatinliteral/SPEC.md), no upstream code; allow-time-local, escape-hatches and watch-for-scripts read thr
+nestif	hosted	typed nestif	min-complexity read through typed-options
+interfacebloat	native	typed interfacebloat	max read through typed-options
+swaggo (formatter)	missing		
+inamedparam	hosted	typed inamedparam	skip-single-param read through typed-options
+arangolint	native	typed arangolint	
+clickhouselint	native	typed clickhouselint	two analyzers (chbatchclosecheck, chrowserrcheck) under one name, each finding prefixed with the analyzer name as golangci-lint prints it
+gocognit	native	typed gocognit	min-complexity read through typed-options
+unqueryvet	native	typed unqueryvet	check-aliased-wildcard, check-string-concat, check-format-strings, check-subqueries, check-n1, check-sql-injection, check-tx-leaks, check-sql-builders, sql-buil
+embeddedstructfieldcheck	hosted	typed embeddedstructfieldcheck	empty-line (default true) and forbid-mutex read through typed-options
+gomodguard (deprecated)	hosted	typed gomodguard	every golangci-lint setting read through typed-options (allowed.modules, allowed.domains, blocked.modules, blocked.versions, blocked.local-replace-directives)
+cyclop	native	typed cyclop	max-complexity (0 keeps 10) and package-average read through typed-options
+paralleltest	hosted	typed paralleltest	ignore-missing, ignore-missing-subtests and check-cleanup read through typed-options; the loop variable check follows the module Go version, not run.go
+mnd	hosted	typed mnd	checks, ignored-numbers, ignored-files and ignored-functions read through typed-options
+godox	hosted	typed godox	keywords read through typed-options; an empty list or string keeps TODO, BUG and FIXME
+maintidx	native	typed maintidx	under read through typed-options
+wrapcheck	native	typed wrapcheck	
+wsl_v5	native	typed wsl_v5	default, enable, disable, allow-first-in-block, allow-whole-block, branch-max-lines, case-max-lines and cuddle-max-statements read through typed-options, with g
+nonamedreturns	native	named-result	report-error-in-defer and allow-unused-named-returns, read as golangci-lint reads a bool; the type in the message is the type expression as written in the sourc
+err113	hosted	typed err113	
+tagliatelle	native	typed tagliatelle	rules, extended-rules, use-field-name, ignored-fields and overrides (pkg, ignore and the same keys) read through typed-options; the json and yaml camel and head
+gochecknoglobals	hosted	typed gochecknoglobals	
+testpackage	native	typed testpackage	skip-regexp and allow-packages read through typed-options; allow-packages is not exercised by the oracle: its upstream fixture needs a package set of its own
+exhaustruct_v5	native	typed exhaustruct_v5	the nine keys (explicit-mode, enforce-patterns, ignore-patterns, optional-patterns, allow-empty, allow-empty-patterns, allow-empty-returns, allow-empty-declarat
+funcorder	hosted	typed funcorder	constructor (default true), struct-method (default true), alphabetical and function read through typed-options
+nlreturn	native	typed nlreturn	block-size read through typed-options with golangci-lint's loose int decoding; port with block-size unset = 0 as golangci-lint 2.15 (no default of 1); fixtures 
+noinlineerr	native	typed noinlineerr	
+exhaustruct (deprecated)	hosted	typed exhaustruct	include, exclude, allow-empty, allow-empty-rx, allow-empty-returns and allow-empty-declarations read through typed-options; an invalid pattern or a value of the
+varnamelen	native	typed varnamelen	max-distance, min-name-length, check-receiver, check-return, check-type-param, ignore-type-assert-ok, ignore-map-index-ok, ignore-chan-recv-ok, ignore-names and
+ireturn	hosted	typed ireturn	allow and reject read through typed-options; setting both is an error
+wsl (deprecated)	hosted	typed wsl	all 14 keys read through typed-options; a list overrides the defaults of allow-cuddle-with-calls, allow-cuddle-with-rhs and error-variable-names item by item, a

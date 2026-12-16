@@ -1,0 +1,570 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vx-setup/pipeline/profile.schema.json",
+  "title": "pipeline profile (.versatile/pipeline.yml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "branches",
+    "runners",
+    "stack",
+    "tools",
+    "envs",
+    "modes"
+  ],
+  "$defs": {
+    "mode": {
+      "enum": [
+        "none",
+        "fast",
+        "selective",
+        "full"
+      ]
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/-]+$"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pr",
+        "push"
+      ],
+      "properties": {
+        "pr": {
+          "$ref": "#/$defs/mode"
+        },
+        "push": {
+          "$ref": "#/$defs/mode"
+        },
+        "pr_mode_variable": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "Repository variable that overrides `pr` at run time; `pr` is the default when it is unset."
+        },
+        "full_on": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "dispatch",
+              "label"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "How a full run is requested on demand."
+        },
+        "shadow_hook": {
+          "enum": [
+            "dispatch",
+            "disabled-job",
+            "off"
+          ]
+        },
+        "modes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "allowed",
+            "default"
+          ],
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "full",
+                  "selective",
+                  "fast"
+                ]
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "default": {
+              "enum": [
+                "full",
+                "selective",
+                "fast"
+              ]
+            },
+            "select_by": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "label",
+                  "dispatch"
+                ]
+              },
+              "uniqueItems": true
+            },
+            "labels": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "full": {
+                  "type": "string"
+                },
+                "fast": {
+                  "type": "string"
+                }
+              }
+            },
+            "fast_requires": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "permission": {
+                  "enum": [
+                    "write",
+                    "maintain",
+                    "admin"
+                  ]
+                },
+                "not_author": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "fast_forbidden_paths": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lint",
+        "fmt",
+        "build",
+        "vet",
+        "tests",
+        "race",
+        "nocache",
+        "e2e"
+      ],
+      "properties": {
+        "lint": {
+          "enum": [
+            "typed",
+            "syntax",
+            "none"
+          ]
+        },
+        "fmt": {
+          "type": "boolean"
+        },
+        "build": {
+          "type": "boolean"
+        },
+        "vet": {
+          "type": "boolean"
+        },
+        "tests": {
+          "enum": [
+            "all",
+            "affected",
+            "none"
+          ]
+        },
+        "race": {
+          "type": "boolean"
+        },
+        "nocache": {
+          "type": "boolean"
+        },
+        "e2e": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "branches": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dev",
+        "prod"
+      ],
+      "properties": {
+        "dev": {
+          "$ref": "#/$defs/ref"
+        },
+        "staging": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prod": {
+          "$ref": "#/$defs/ref"
+        },
+        "rollback": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "runners": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hosting",
+        "cache"
+      ],
+      "properties": {
+        "hosting": {
+          "enum": [
+            "self-hosted",
+            "github-hosted"
+          ]
+        },
+        "cache": {
+          "enum": [
+            "runner-disk",
+            "actions-cache"
+          ]
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "heavy": {
+              "$ref": "#/$defs/labels"
+            },
+            "deploy": {
+              "$ref": "#/$defs/labels"
+            }
+          }
+        },
+        "pool_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reserve": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "per_job": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cpus",
+            "mem_gb"
+          ],
+          "properties": {
+            "cpus": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "mem_gb": {
+              "type": "number",
+              "minimum": 2
+            }
+          }
+        },
+        "max_shards": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cache_root": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "cache_tiers": {
+          "enum": [
+            "split",
+            "single"
+          ]
+        },
+        "checkout_path": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "fork_prs": {
+          "enum": [
+            "never",
+            "allowed"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "hosting": {
+                "const": "self-hosted"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "labels",
+              "pool_size",
+              "per_job",
+              "cache_root",
+              "cache_tiers"
+            ],
+            "properties": {
+              "cache": {
+                "const": "runner-disk"
+              },
+              "fork_prs": {
+                "const": "never"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "hosting": {
+                "const": "github-hosted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "cache": {
+                "const": "actions-cache"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "go": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lint",
+            "tests",
+            "shard"
+          ],
+          "properties": {
+            "lint": {
+              "enum": [
+                "vxc",
+                "golangci",
+                "existing"
+              ]
+            },
+            "tests": {
+              "enum": [
+                "vxtest",
+                "vtc",
+                "gotest"
+              ]
+            },
+            "shard": {
+              "enum": [
+                "none",
+                "vtc"
+              ]
+            }
+          }
+        },
+        "node": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unit",
+            "e2e",
+            "shard"
+          ],
+          "properties": {
+            "package_manager": {
+              "enum": [
+                "npm",
+                "pnpm",
+                "yarn",
+                "bun"
+              ]
+            },
+            "unit": {
+              "enum": [
+                "vitest",
+                "jest",
+                "none"
+              ]
+            },
+            "e2e": {
+              "enum": [
+                "playwright",
+                "none"
+              ]
+            },
+            "shard": {
+              "enum": [
+                "none",
+                "native",
+                "vtc"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vxc": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|v[0-9]+\\.[0-9]+\\.[0-9]+)$"
+        },
+        "vtc": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "shinsoku": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "bench_engine": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "envs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dev",
+        "prod"
+      ],
+      "properties": {
+        "dev": {
+          "$ref": "#/$defs/env"
+        },
+        "staging": {
+          "$ref": "#/$defs/env"
+        },
+        "prod": {
+          "$ref": "#/$defs/env"
+        }
+      }
+    },
+    "modes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "full",
+        "selective"
+      ],
+      "properties": {
+        "full": {
+          "$ref": "#/$defs/stage"
+        },
+        "selective": {
+          "$ref": "#/$defs/stage"
+        },
+        "fast": {
+          "$ref": "#/$defs/stage"
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "trust": {
+          "enum": [
+            "direct",
+            "shadow"
+          ]
+        },
+        "base": {
+          "enum": [
+            "last-green",
+            "merge-base"
+          ]
+        },
+        "always_full_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rollback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshot_prefix",
+        "merge_backup",
+        "deploy_needs_backup"
+      ],
+      "properties": {
+        "snapshot_prefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+/$"
+        },
+        "merge_backup": {
+          "enum": [
+            "when-previous-green",
+            "always",
+            "never"
+          ]
+        },
+        "deploy_needs_backup": {
+          "type": "boolean"
+        }
+      }
+    },
+    "safety_net": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "post_deploy_full": {
+          "type": "boolean"
+        },
+        "schedule": {
+          "type": "string"
+        }
+      }
+    },
+    "detected": {
+      "type": "object",
+      "description": "Written by pipeline-init; informational."
+    }
+  }
+}

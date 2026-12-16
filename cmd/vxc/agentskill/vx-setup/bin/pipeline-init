@@ -1,0 +1,377 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2154
+set -eu
+
+usage() {
+  cat <<'EOF'
+usage: pipeline-init [--non-interactive] [--print] [--force] [--output FILE] [--repo DIR] [options]
+
+Detects languages, test runners, workflows and branches, asks the minimal
+questions with detected defaults and writes .versatile/pipeline.yml.
+Every option has an environment twin named PIPELINE_<OPTION> in upper case
+with dashes as underscores (--pool-size is PIPELINE_POOL_SIZE).
+Flags beat environment, environment beats detection.
+
+options (value in brackets is the default when nothing is detected):
+  --hosting self-hosted|github-hosted     [github-hosted]
+  --heavy-labels a,b      runs-on labels of test jobs (self-hosted)
+  --deploy-labels a,b     runs-on labels of deploy jobs (self-hosted, optional)
+  --pool-size N           heavy runners shared by all repositories (self-hosted)
+  --reserve N             runners left free for others [1]
+  --cpus N                cores per job (self-hosted) [4]
+  --mem-gb N              memory per job in GB, below the cgroup cap (self-hosted) [5]
+  --cache-root DIR        runner cache root (self-hosted) [/var/cache/ci]
+  --cache-tiers split|single                                        [split]
+  --branch-dev NAME  --branch-staging NAME|none  --branch-prod NAME  --branch-rollback NAME|none
+  --dev-pr MODE  --dev-push MODE  --dev-mode-variable NAME|none
+  --staging-pr MODE  --staging-push MODE
+  --prod-pr MODE  --prod-push MODE
+  --prod-modes full,selective,fast   --prod-default MODE   --prod-select-by label,dispatch
+  --fast-permission write|maintain|admin
+  --go-lint vxc|golangci|existing   --go-tests vxtest|vtc|gotest   --go-shard none|vtc
+  --node-unit vitest|jest|none   --node-e2e playwright|none   --node-shard none|native|vtc
+  --trust direct|shadow    --safety-net true|false
+MODE is one of none, fast, selective, full.
+EOF
+}
+
+NONINT=0 PRINT=0 FORCE=0 OUTPUT="" REPO="."
+KNOWN="hosting heavy_labels deploy_labels pool_size reserve cpus mem_gb cache_root cache_tiers
+branch_dev branch_staging branch_prod branch_rollback dev_pr dev_push dev_mode_variable
+staging_pr staging_push prod_pr prod_push prod_modes prod_default prod_select_by fast_permission
+go_lint go_tests go_shard node_unit node_e2e node_shard trust safety_net"
+
+for k in $KNOWN; do
+  up=$(printf 'PIPELINE_%s' "$k" | tr '[:lower:]' '[:upper:]')
+  eval "v=\${$up:-}"
+  eval "O_$k=\$v"
+done
+
+die() { printf 'pipeline-init: %s\n' "$*" >&2; exit 2; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --non-interactive) NONINT=1 ;;
+    --print) PRINT=1 ;;
+    --force) FORCE=1 ;;
+    --output) [ $# -ge 2 ] || die "--output needs a value"; OUTPUT=$2; shift ;;
+    --repo) [ $# -ge 2 ] || die "--repo needs a value"; REPO=$2; shift ;;
+    --*)
+      name=${1#--}
+      key=$(printf '%s' "$name" | tr '-' '_')
+      case " $(printf '%s' "$KNOWN" | tr '\n' ' ') " in
+        *" $key "*) ;;
+        *) die "unknown option $1 (see --help)" ;;
+      esac
+      [ $# -ge 2 ] || die "$1 needs a value"
+      eval "O_$key=\$2"
+      shift ;;
+    *) die "unexpected argument $1" ;;
+  esac
+  shift
+done
+
+PINS_FILE=$(cd "$(dirname "$0")/.." && pwd)/references/pins.env
+cd "$REPO" || die "cannot enter $REPO"
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+cd "$ROOT"
+[ -n "$OUTPUT" ] || OUTPUT=".versatile/pipeline.yml"
+
+if [ ! -t 0 ] && [ "$NONINT" -eq 0 ]; then NONINT=1; fi
+
+has_dep() { [ -f package.json ] && grep -Eq "\"$1\"[[:space:]]*:" package.json; }
+
+D_GO=0
+[ -f go.mod ] || [ -f go.work ] && D_GO=1
+D_NODE=0
+[ -f package.json ] && D_NODE=1
+
+D_PM=npm
+if [ -f pnpm-lock.yaml ]; then D_PM=pnpm
+elif [ -f yarn.lock ]; then D_PM=yarn
+elif [ -f bun.lock ] || [ -f bun.lockb ]; then D_PM=bun; fi
+
+D_UNIT=none
+if has_dep vitest; then D_UNIT=vitest; elif has_dep jest; then D_UNIT=jest; fi
+D_E2E=none
+if has_dep '@playwright/test' || has_dep playwright; then D_E2E=playwright; fi
+
+D_LINT=vxc
+if ls .golangci.y*ml .golangci.toml .golangci.json >/dev/null 2>&1; then D_LINT=existing; fi
+
+WORKFLOWS=""
+if [ -d .github/workflows ]; then
+  for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+    [ -f "$f" ] && WORKFLOWS="$WORKFLOWS$(basename "$f")
+"
+  done
+  WORKFLOWS=$(printf '%s' "$WORKFLOWS" | sed '/^$/d' | sort)
+fi
+D_HOSTING=github-hosted
+D_LABELS=""
+if [ -n "$WORKFLOWS" ]; then
+  runs=$(grep -hE '^[[:space:]]*runs-on:' .github/workflows/*.y*ml 2>/dev/null || true)
+  if printf '%s' "$runs" | grep -q 'self-hosted'; then
+    D_HOSTING=self-hosted
+    D_LABELS=$(printf '%s\n' "$runs" | grep 'self-hosted' | head -n 1 \
+      | sed -E 's/.*\[//; s/\].*//; s/[[:space:]]//g')
+  fi
+fi
+
+BRANCHES=$( { git for-each-ref --format='%(refname:short)' refs/remotes/origin refs/heads 2>/dev/null || true; } \
+  | sed 's#^origin/##' | sort -u)
+has_branch() { printf '%s\n' "$BRANCHES" | grep -qx "$1"; }
+first_branch() { for b in "$@"; do if has_branch "$b"; then printf '%s' "$b"; return; fi; done; }
+
+D_DEV=$(first_branch dev develop development)
+D_STAGING=$(first_branch staging stage preprod)
+D_PROD=$(first_branch prod production release)
+
+pick() {
+  local k=$1 def=$2 cur
+  eval "cur=\${O_$k:-}"
+  if [ -n "$cur" ]; then printf '%s' "$cur"; else printf '%s' "$def"; fi
+}
+
+ask() {
+  local k=$1 question=$2 def=$3 cur ans
+  eval "cur=\${O_$k:-}"
+  if [ -n "$cur" ]; then return 0; fi
+  if [ "$NONINT" -eq 1 ]; then eval "O_$k=\$def"; return 0; fi
+  printf '%s [%s]: ' "$question" "$def" >&2
+  IFS= read -r ans || ans=""
+  [ -n "$ans" ] || ans=$def
+  eval "O_$k=\$ans"
+}
+
+check_enum() {
+  local k=$1 val
+  shift
+  eval "val=\${O_$k:-}"
+  for ok in "$@"; do [ "$val" = "$ok" ] && return 0; done
+  die "invalid value '$val' for $k (allowed: $*)"
+}
+
+check_int() {
+  local k=$1 val
+  eval "val=\${O_$k:-}"
+  case "$val" in ''|*[!0-9]*) die "$k must be a positive integer, got '$val'" ;; esac
+  [ "$val" -ge 1 ] || die "$k must be at least 1"
+}
+
+check_csv() {
+  local k=$1 val item bad
+  shift
+  eval "val=\${O_$k:-}"
+  [ -n "$val" ] || return 0
+  for item in $(printf '%s' "$val" | tr ',' ' '); do
+    bad=1
+    for ok in "$@"; do [ "$item" = "$ok" ] && bad=0; done
+    [ "$bad" -eq 0 ] || die "invalid item '$item' in $k (allowed: $*)"
+  done
+}
+
+list() {
+  local out="" item
+  for item in $(printf '%s' "$1" | tr ',' ' '); do
+    if [ -z "$out" ]; then out=$item; else out="$out, $item"; fi
+  done
+  printf '[%s]' "$out"
+}
+
+ask hosting "Where do jobs run (self-hosted|github-hosted)" "$D_HOSTING"
+check_enum hosting self-hosted github-hosted
+
+if [ "$O_hosting" = self-hosted ]; then
+  ask heavy_labels "runs-on labels of test jobs (comma separated)" "${D_LABELS:-self-hosted}"
+  ask deploy_labels "runs-on labels of deploy jobs (comma separated, empty for none)" "none"
+  [ "$O_deploy_labels" = none ] && O_deploy_labels=""
+  ask pool_size "Heavy runners in the pool shared by all repositories" "4"
+  ask reserve "Runners to leave free for others" "1"
+  ask cpus "Cores per job" "4"
+  ask mem_gb "Memory per job in GB (below the runner cgroup cap)" "5"
+  ask cache_root "Runner cache root" "/var/cache/ci"
+  ask cache_tiers "Cache tiers (split|single)" "split"
+  check_int pool_size; check_int cpus; check_int mem_gb
+  [ "$O_reserve" -ge 0 ] 2>/dev/null || die "reserve must be a non-negative integer"
+  [ "$O_reserve" -lt "$O_pool_size" ] || die "reserve must be below pool-size"
+  check_enum cache_tiers split single
+  case "$O_cache_root" in /*) ;; *) die "cache-root must be an absolute path" ;; esac
+fi
+
+ask branch_dev "Integration branch" "${D_DEV:-dev}"
+ask branch_staging "Staging branch (none to skip)" "${D_STAGING:-none}"
+ask branch_prod "Production branch" "${D_PROD:-prod}"
+ask branch_rollback "Rollback copy branch (none to skip)" "none"
+
+ask dev_pr "Mode for pull requests into the integration branch (none|fast|selective|full)" "selective"
+ask dev_push "Mode for pushes to the integration branch" "none"
+ask dev_mode_variable "Repository variable that overrides the dev pull request mode (none to skip)" "none"
+if [ "$O_branch_staging" != none ]; then
+  ask staging_pr "Mode for pull requests into staging" "selective"
+  ask staging_push "Mode for pushes to staging" "selective"
+fi
+ask prod_pr "Mode for pull requests into production" "selective"
+ask prod_push "Mode for pushes to production" "selective"
+ask prod_modes "Production modes allowed (comma separated: full,selective,fast)" "selective"
+ask prod_default "Default production mode" "selective"
+ask prod_select_by "How a non-default mode is chosen (label,dispatch)" "label,dispatch"
+ask fast_permission "Permission needed to lower the gate with the fast label" "maintain"
+
+check_enum dev_pr none fast selective full
+check_enum dev_push none fast selective full
+check_enum prod_pr none fast selective full
+check_enum prod_push none fast selective full
+if [ "$O_branch_staging" != none ]; then
+  check_enum staging_pr none fast selective full
+  check_enum staging_push none fast selective full
+fi
+check_csv prod_modes full selective fast
+check_csv prod_select_by label dispatch
+check_enum prod_default full selective fast
+check_enum fast_permission write maintain admin
+case ",$O_prod_modes," in *",$O_prod_default,"*) ;; *) die "prod-default must be in prod-modes" ;; esac
+
+if [ "$D_GO" -eq 1 ]; then
+  ask go_lint "Go lint gate (vxc|golangci|existing)" "$D_LINT"
+  ask go_tests "Go test runner (vxtest|vtc|gotest)" "vxtest"
+  ask go_shard "Go matrix sharding (none|vtc)" "none"
+  check_enum go_lint vxc golangci existing
+  check_enum go_tests vxtest vtc gotest
+  check_enum go_shard none vtc
+fi
+if [ "$D_NODE" -eq 1 ]; then
+  ask node_unit "Node unit test runner (vitest|jest|none)" "$D_UNIT"
+  ask node_e2e "Node e2e runner (playwright|none)" "$D_E2E"
+  ask node_shard "Node sharding (none|native|vtc)" "none"
+  check_enum node_unit vitest jest none
+  check_enum node_e2e playwright none
+  check_enum node_shard none native vtc
+fi
+if [ "$D_GO" -eq 0 ] && [ "$D_NODE" -eq 0 ]; then
+  die "no go.mod, go.work or package.json found in $ROOT"
+fi
+ask trust "Selection trust (direct|shadow)" "direct"
+check_enum trust direct shadow
+ask safety_net "Post-deploy full safety net (true|false)" "true"
+check_enum safety_net true false
+
+resolve_sha() {
+  git ls-remote "https://github.com/versatile-sh/$1.git" HEAD 2>/dev/null | cut -c1-40
+}
+
+VTC_SHA=""
+NEED_VTC=0
+[ "$D_GO" -eq 1 ] && { [ "${O_go_tests:-}" = vtc ] || [ "${O_go_shard:-}" = vtc ]; } && NEED_VTC=1
+[ "$D_NODE" -eq 1 ] && [ "${O_node_shard:-}" = vtc ] && NEED_VTC=1
+if [ "$NEED_VTC" -eq 1 ]; then
+  VTC_SHA=${PIPELINE_VTC_SHA:-$(resolve_sha vtc)}
+  printf '%s' "$VTC_SHA" | grep -Eq '^[0-9a-f]{40}$' \
+    || die "cannot resolve a 40-character vtc commit; set PIPELINE_VTC_SHA"
+fi
+VXC_PIN=${PIPELINE_VXC_SHA:-$(sed -n "s/^VXC_SHA=//p" "$PINS_FILE" 2>/dev/null | head -n 1)}
+if [ "$D_GO" -eq 1 ]; then
+  printf '%s' "$VXC_PIN" | grep -Eq '^[0-9a-f]{40}$' || die "cannot read a 40-character vxc commit from $PINS_FILE; set PIPELINE_VXC_SHA"
+fi
+
+emit() {
+  printf 'version: 1\n'
+  printf 'branches:\n'
+  printf '  dev: %s\n' "$O_branch_dev"
+  if [ "$O_branch_staging" != none ]; then printf '  staging: %s\n' "$O_branch_staging"; fi
+  printf '  prod: %s\n' "$O_branch_prod"
+  if [ "$O_branch_rollback" != none ]; then printf '  rollback: %s\n' "$O_branch_rollback"; fi
+  printf 'runners:\n'
+  printf '  hosting: %s\n' "$O_hosting"
+  if [ "$O_hosting" = self-hosted ]; then
+    printf '  cache: runner-disk\n'
+    printf '  labels:\n'
+    printf '    heavy: %s\n' "$(list "$O_heavy_labels")"
+    if [ -n "$O_deploy_labels" ]; then printf '    deploy: %s\n' "$(list "$O_deploy_labels")"; fi
+    printf '  pool_size: %s\n' "$O_pool_size"
+    printf '  reserve: %s\n' "$O_reserve"
+    printf '  per_job: {cpus: %s, mem_gb: %s}\n' "$O_cpus" "$O_mem_gb"
+    printf '  cache_root: %s\n' "$O_cache_root"
+    printf '  cache_tiers: %s\n' "$O_cache_tiers"
+    printf '  fork_prs: never\n'
+  else
+    printf '  cache: actions-cache\n'
+  fi
+  printf 'stack:\n'
+  if [ "$D_GO" -eq 1 ]; then
+    printf '  go: {lint: %s, tests: %s, shard: %s}\n' "$O_go_lint" "$O_go_tests" "$O_go_shard"
+  fi
+  if [ "$D_NODE" -eq 1 ]; then
+    printf '  node: {package_manager: %s, unit: %s, e2e: %s, shard: %s}\n' \
+      "$D_PM" "$O_node_unit" "$O_node_e2e" "$O_node_shard"
+  fi
+  printf 'tools:\n'
+  if [ "$D_GO" -eq 1 ]; then printf '  vxc: %s\n' "$VXC_PIN"; fi
+  if [ -n "$VTC_SHA" ]; then printf '  vtc: %s\n' "$VTC_SHA"; fi
+  if [ "$D_GO" -eq 0 ] && [ -z "$VTC_SHA" ]; then printf '  {}\n'; fi
+  printf 'envs:\n'
+  printf '  dev:\n'
+  printf '    pr: %s\n' "$O_dev_pr"
+  printf '    push: %s\n' "$O_dev_push"
+  if [ "$O_dev_mode_variable" != none ]; then
+    printf '    pr_mode_variable: %s\n' "$O_dev_mode_variable"
+  fi
+  if [ "$O_branch_staging" != none ]; then
+    printf '  staging:\n'
+    printf '    pr: %s\n' "$O_staging_pr"
+    printf '    push: %s\n' "$O_staging_push"
+    printf '    full_on: [dispatch, label]\n'
+  fi
+  printf '  prod:\n'
+  printf '    pr: %s\n' "$O_prod_pr"
+  printf '    push: %s\n' "$O_prod_push"
+  printf '    modes:\n'
+  printf '      allowed: %s\n' "$(list "$O_prod_modes")"
+  printf '      default: %s\n' "$O_prod_default"
+  if [ -n "$O_prod_select_by" ]; then printf '      select_by: %s\n' "$(list "$O_prod_select_by")"; fi
+  printf '      labels: {full: "ci:full", fast: "ci:fast"}\n'
+  printf '      fast_requires: {permission: %s, not_author: false}\n' "$O_fast_permission"
+  printf '      fast_forbidden_paths: [go.mod, go.sum, "**/package-lock.json", "**/migrations/**", ".github/workflows/**"]\n'
+  cat <<'EOF'
+modes:
+  full:      {lint: typed,  fmt: true, build: true, vet: true, tests: all,      race: true,  nocache: true,  e2e: true}
+  selective: {lint: typed,  fmt: true, build: true, vet: true, tests: affected, race: true,  nocache: false, e2e: false}
+  fast:      {lint: syntax, fmt: true, build: true, vet: true, tests: affected, race: false, nocache: false, e2e: false}
+EOF
+  printf 'selection:\n'
+  printf '  trust: %s\n' "$O_trust"
+  printf '  base: last-green\n'
+  if [ "$O_branch_rollback" != none ]; then
+    printf 'rollback:\n'
+    printf '  snapshot_prefix: rollback/\n'
+    printf '  merge_backup: when-previous-green\n'
+    printf '  deploy_needs_backup: true\n'
+  fi
+  printf 'safety_net: {post_deploy_full: %s}\n' "$O_safety_net"
+  printf 'detected:\n'
+  printf '  go: %s\n' "$([ "$D_GO" -eq 1 ] && echo true || echo false)"
+  printf '  node: %s\n' "$([ "$D_NODE" -eq 1 ] && echo true || echo false)"
+  if [ -n "$WORKFLOWS" ]; then
+    printf '  workflows: %s\n' "$(list "$(printf '%s' "$WORKFLOWS" | tr '\n' ',' | sed 's/,$//')")"
+  else
+    printf '  workflows: []\n'
+  fi
+}
+
+TMP=$(mktemp)
+trap 'rm -f "$TMP"' EXIT
+emit >"$TMP"
+
+if [ "$PRINT" -eq 1 ]; then cat "$TMP"; exit 0; fi
+
+if [ -f "$OUTPUT" ]; then
+  if cmp -s "$TMP" "$OUTPUT"; then
+    printf 'pipeline-init: %s is already up to date\n' "$OUTPUT" >&2
+    exit 0
+  fi
+  [ "$FORCE" -eq 1 ] || die "$OUTPUT exists and differs; rerun with --force or --print"
+fi
+mkdir -p "$(dirname "$OUTPUT")"
+cp "$TMP" "$OUTPUT"
+printf 'pipeline-init: wrote %s\n' "$OUTPUT" >&2

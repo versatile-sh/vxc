@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""vx-agent-docs: write the vx-setup section into the instruction files of the user's AI tools.
+
+usage: vx-agent-docs --tools vxlint,vxtest,vtc,vxfmt [--repo DIR] [--create NAME]
+                     [--lint-cmd C] [--test-cmd C] [--fmt-cmd C] [--check-cmd C] [--shard-cmd C]
+                     [--keep-old "golangci-lint --fix"]
+                     [--dry-run] [--remove]
+
+Targets, only when they exist: AGENTS.md, CLAUDE.md, .github/copilot-instructions.md, and
+.cursor/rules (a legacy file is appended to; a folder gets its own vx-setup.mdc). Nothing is
+created unless --create NAME names a file the user agreed to (AGENTS.md, CLAUDE.md,
+.github/copilot-instructions.md or .cursor/rules/vx-setup.mdc).
+
+The section sits between the markers below; a rerun replaces it, so the result is the same
+however often it runs. Only the picked tools are written: dropping a tool from --tools drops
+its lines, --remove deletes the section. The unified diff of every file is printed.
+A file with a begin marker and no end marker (or the reverse, or several blocks) is refused and left
+untouched. CRLF files keep CRLF. --remove deletes only a vx-setup.mdc this tool made, never another file.
+Exit 0 done; 2 usage; 3 a file has broken markers; 4 no instruction file exists (ask the user, rerun with --create).
+"""
+import argparse
+import difflib
+import os
+import sys
+
+BEGIN = "<!-- vx-setup:begin (managed by vx-setup; rerun it to change, do not edit) -->"
+END = "<!-- vx-setup:end -->"
+FILES = ["AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md"]
+CURSOR_DIR_FILE = "vx-setup.mdc"
+CURSOR_FM = "---\ndescription: Versatile tools of this repository\nalwaysApply: true\n---\n\n"
+
+
+def section(tools, a):
+    lines = ["## Versatile tools", ""]
+    if "vxlint" in tools:
+        keep = f" Exception: {a.keep_old}, which this repository still needs." if a.keep_old else ""
+        lines.append(f"- Lint with `{a.lint_cmd}`. Never run `golangci-lint`, `staticcheck` or `go vet` directly for a lint check: vxlint replaces them here.{keep}")
+    if "vxtest" in tools:
+        if "-all" in a.test_cmd:
+            lines.append(f"- Run Go tests with `{a.test_cmd}` instead of `go test`: it runs every package with the result cache. Packages go before `--`.")
+        else:
+            lines.append(f"- Run Go tests with `{a.test_cmd}` instead of `go test`. It runs the packages a change can affect; `vxtest -all <packages> -- <go test flags>` runs every package. Packages go before `--`.")
+    if "vtc" in tools:
+        lines.append(f"- Run the sharded suite locally with `{a.shard_cmd}`. Never hand-split a test list.")
+    if "vxfmt" in tools:
+        lines.append(f"- Format with `{a.fmt_cmd}` and check with `{a.check_cmd}`. Never run `gofmt`, `gofumpt` or `goimports` directly.")
+    return BEGIN + "\n" + "\n".join(lines) + "\n" + END + "\n"
+
+
+def broken(text):
+    nb, ne = text.count("<!-- vx-setup:begin"), text.count(END)
+    if nb != ne or nb > 1:
+        return True
+    return nb == 1 and text.find("<!-- vx-setup:begin") > text.find(END)
+
+
+def apply(text, block, remove):
+    b = text.find(BEGIN)
+    e = text.find(END)
+    if b != -1 and e > b:
+        tail = text[e + len(END):].lstrip("\n")
+        head = text[:b].rstrip("\n")
+        if remove:
+            return head + ("\n" + ("\n" + tail if tail else "") if head else tail)
+        return (head + "\n\n" if head else "") + block + ("\n" + tail if tail else "")
+    if remove:
+        return text
+    return (text.rstrip("\n") + "\n\n" if text.strip() else "") + block
+
+
+def main():
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--tools", default="")
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--create", default="")
+    ap.add_argument("--lint-cmd", default="vxlint")
+    ap.add_argument("--test-cmd", default="vxtest -base origin/main <packages> -- <go test flags>")
+    ap.add_argument("--fmt-cmd", default="vxfmt -w <paths>")
+    ap.add_argument("--shard-cmd", default="vtc run --all")
+    ap.add_argument("--check-cmd", default="vxfmt -l .")
+    ap.add_argument("--keep-old", default="")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--remove", action="store_true")
+    ap.add_argument("-h", "--help", action="store_true")
+    a = ap.parse_args()
+    if a.help:
+        print(__doc__)
+        return 0
+    tools = [t.strip() for t in a.tools.split(",") if t.strip()]
+    if any(c in x for x in (a.lint_cmd, a.test_cmd, a.fmt_cmd, a.shard_cmd) for c in "\r\n") or any(c in a.keep_old + a.check_cmd for c in "\r\n"):
+        print("vx-agent-docs: a command must be one line", file=sys.stderr)
+        return 2
+    bad = [t for t in tools if t not in ("vxlint", "vxtest", "vtc", "vxfmt")]
+    if bad or (not tools and not a.remove):
+        print(f"vx-agent-docs: --tools takes vxlint, vxtest, vtc, vxfmt (got {a.tools!r})", file=sys.stderr)
+        return 2
+    root = os.path.abspath(a.repo)
+    targets = [f for f in FILES if os.path.isfile(os.path.join(root, f))]
+    cur = os.path.join(root, ".cursor", "rules")
+    if os.path.isdir(cur):
+        targets.append(".cursor/rules/" + CURSOR_DIR_FILE)
+    elif os.path.isfile(cur):
+        targets.append(".cursor/rules")
+    if a.create:
+        if a.create not in FILES + [".cursor/rules/" + CURSOR_DIR_FILE]:
+            print(f"vx-agent-docs: --create must be one of {', '.join(FILES + ['.cursor/rules/vx-setup.mdc'])}", file=sys.stderr)
+            return 2
+        if a.create.startswith(".cursor/rules/") and os.path.isfile(cur):
+            print("vx-agent-docs: .cursor/rules is a file here; it is already a target, drop --create", file=sys.stderr)
+            return 2
+        if a.create not in targets:
+            targets.append(a.create)
+    if not targets:
+        print("vx-agent-docs: no instruction file (AGENTS.md, CLAUDE.md, .cursor/rules, .github/copilot-instructions.md) exists; ask the user which to create, then rerun with --create <name>", file=sys.stderr)
+        return 4
+    block = section(tools, a)
+    plan = []
+    for rel in targets:
+        path = os.path.join(root, rel)
+        old = open(path, newline="").read() if os.path.isfile(path) else ""
+        crlf = "\r\n" in old
+        mdc = rel.endswith(CURSOR_DIR_FILE)
+        if mdc:
+            new = "" if a.remove else CURSOR_FM + block
+        else:
+            if broken(old.replace("\r\n", "\n")):
+                print(f"vx-agent-docs: {rel} has an unmatched or repeated vx-setup marker; fix or delete the marker lines by hand, nothing was written", file=sys.stderr)
+                return 3
+            new = apply(old.replace("\r\n", "\n"), block, a.remove)
+            if crlf:
+                new = new.replace("\n", "\r\n")
+        plan.append((rel, path, old, new, mdc))
+    for rel, path, old, new, mdc in plan:
+        diff = "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{rel}", f"b/{rel}"))
+        print(diff if diff else f"{rel}: unchanged")
+        if new != old and not a.dry_run:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            if mdc and new == "" and os.path.isfile(path):
+                os.remove(path)
+            else:
+                open(path, "w", newline="").write(new)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
