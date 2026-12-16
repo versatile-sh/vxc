@@ -1,0 +1,27 @@
+test/app/inputs_test.go
+  s_e12ae777ee8cce::t_106a3834edf576 4-5,8-11,14-46
+  s_e12ae777ee8cce::t_cdaf2ed949e31c 47
+test/app/app.go
+  s_e12ae777ee8cce::t_636fa83c5c0d69 477
+test/app/inputs.go
+  s_e12ae777ee8cce::t_4cddbc5c0eb358 32,38,47,50
+  s_e12ae777ee8cce::t_2c1006d9bc1bf0 34-36
+test/app/run.go
+  s_e12ae777ee8cce::t_fb82a98a6a1f16 1168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eb33bce00eb18dd5341be36f13647e3c1f75debc",
+  "prompts": {},
+  "sessions": {
+    "s_e12ae777ee8cce": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c74-849c-7f23-a120-142cbab02ff9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
