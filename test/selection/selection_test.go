@@ -134,6 +134,7 @@ func TestSelectByTriggerClass(t *testing.T) {
 		{name: "a non-module file still selects the unrecorded packages", changed: []string{"docs/guide.md"}, unrecorded: []string{"example.com/m/h"}, want: []string{"h"}, class: selection.Outside},
 		{name: "go.mod change that is not a pure bump selects all", changed: []string{"go.mod"}, want: all, class: selection.Module},
 		{name: "ignored file selects nothing", changed: []string{"docs/guide.md"}, ignore: []string{"*.md"}, want: []string{}, class: selection.Ignored},
+		{name: "the installed vx-setup skill is never a change", changed: []string{".claude/skills/vx-setup/SKILL.md", ".agents/skills/vx-setup/bin/vx-detect"}, outsideAll: true, want: []string{}, class: selection.Ignored},
 		{name: "ignored tree", changed: []string{"docs/guide.md"}, ignore: []string{"docs/**"}, want: []string{}, class: selection.Ignored},
 		{name: "file embedded by a parent and by its own package selects both", changed: []string{"p/q/data.txt"}, want: []string{"p", "p/q"}, class: selection.Embed},
 		{name: "ignore never drops an embedded file", changed: []string{"r/README.md"}, ignore: []string{"*.md"}, want: []string{"r"}, class: selection.Embed},

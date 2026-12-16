@@ -26,19 +26,20 @@ type pickTool struct {
 	State string `json:"state"`
 	Go    bool   `json:"-"`
 	JS    bool   `json:"-"`
+	Safe  bool   `json:"in_everything"`
 }
 
 var pickTools = []pickTool{
-	{"vxlint", "Linter and vet engine. Reads .golangci.yml and //nolint as they are. 6.80x less wall than golangci-lint 2.15.0 cold, median of 67 repositories on 4-vCPU runners (vxc CI run 48100731112).", "runner minutes: lower", "in this binary (vxc lint)", true, false},
-	{"vxfmt", "Formatter. Byte-identical to gofmt, gofumpt, goimports, gci and golines, with a cache of formatted files.", "runner minutes: about the same or lower", "in this binary (vxc fmt)", true, false},
-	{"vxtest", "Test runner: runs the packages a change can affect, with a result cache. No published speedup over go test yet.", "runner minutes: a cold run may cost more, a repeat run less; the benchmark decides", "in this binary (vxc test)", true, false},
-	{"vtc", "Test orchestrator: time-balanced shards for Go, Jest and Playwright, with an exactly-once check.", "runner minutes: higher (each shard repeats build and install), wall lower; the cost gate asks first", "separate binary, release v1.0.0", true, true},
-	{"shinsoku", "Task runner with a result cache: runs the project's tasks in parallel and skips a Go task whose packages did not change.", "runner minutes: lower on a repeat run; measured on your repository only", "separate binary, built from a pinned commit (no release)", true, true},
-	{"vxaudit", "Test audit: test smells (VXA001 to VXA006) and, with -mutate, functions no test checks.", "runner minutes: higher while it runs; run it on demand, not on every pull request", "built from source (not in the release archives)", true, false},
-	{"vxprof", "Test profiler: cost of each test, one by one.", "runner minutes: higher while it runs; on demand", "built from source (not in the release archives)", true, false},
-	{"pipeline", "Pipeline fitter: GitHub Actions workflows with selected and sharded tests, ci:full and ci:fast modes, cache tiers.", "runner minutes: depends on the plan; the cost gate asks first", "skill module (pipeline/fitter.md)", true, true},
-	{"test-audit", "Long and serial tests: finds tests that break sharding, proposes case splits and parallel candidates (test code changes go to their own pull request).", "runner minutes: none to read; the splits lower the wall", "skill module (tests/audit.md)", true, false},
-	{"bench", "Before and after: your full suite measured cold and hot, n of at least 3, medians, per tool, on GitHub Actions.", "runner minutes: the measurement runs bill minutes; asked before dispatch", "skill module (bench/bench.md)", true, true},
+	{"vxlint", "Linter and vet engine. Reads .golangci.yml and //nolint as they are. 6.80x less wall than golangci-lint 2.15.0 cold, median of 67 repositories on 4-vCPU runners (vxc CI run 48100731112).", "runner minutes: lower", "in this binary (vxc lint)", true, false, true},
+	{"vxfmt", "Formatter. Byte-identical to gofmt, gofumpt, goimports, gci and golines, with a cache of formatted files.", "runner minutes: about the same or lower", "in this binary (vxc fmt)", true, false, true},
+	{"vxtest", "Test runner: runs the packages a change can affect, with a result cache. No published speedup over go test yet.", "runner minutes: a cold run may cost more, a repeat run less; the benchmark decides", "in this binary (vxc test)", true, false, true},
+	{"vtc", "Test orchestrator: time-balanced shards for Go, Jest and Playwright, with an exactly-once check.", "runner minutes: higher (each shard repeats build and install), wall lower; the cost gate asks first", "separate binary, release v1.0.0", true, true, false},
+	{"shinsoku", "Task runner with a result cache: runs the project's tasks in parallel and skips a Go task whose packages did not change.", "runner minutes: lower on a repeat run; measured on your repository only", "separate binary, built from a pinned commit (no release)", true, true, false},
+	{"vxaudit", "Test audit: test smells (VXA001 to VXA006) and, with -mutate, functions no test checks.", "runner minutes: higher while it runs; run it on demand, not on every pull request", "built from source (not in the release archives)", true, false, false},
+	{"vxprof", "Test profiler: cost of each test, one by one.", "runner minutes: higher while it runs; on demand", "built from source (not in the release archives)", true, false, false},
+	{"pipeline", "Pipeline fitter: GitHub Actions workflows with selected and sharded tests, ci:full and ci:fast modes, cache tiers.", "runner minutes: depends on the plan; the cost gate asks first", "skill module (pipeline/fitter.md)", true, true, false},
+	{"test-audit", "Long and serial tests: finds tests that break sharding, proposes case splits and parallel candidates (test code changes go to their own pull request).", "runner minutes: none to read; the splits lower the wall", "skill module (tests/audit.md)", true, false, false},
+	{"bench", "Before and after: your full suite measured cold and hot, n of at least 3, medians, per tool, on GitHub Actions.", "runner minutes: the measurement runs bill minutes; asked before dispatch", "skill module (bench/bench.md)", true, true, false},
 }
 
 type pickOption struct {
@@ -74,7 +75,7 @@ func agentPick(ctx context.Context, args []string, stdin io.Reader, stdout, stde
 	flags := flag.NewFlagSet("vxc agent pick", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	repo := flags.String("repo", ".", "repository to set up")
-	all := flags.Bool("all", false, "everything that fits this repository")
+	all := flags.Bool("all", false, "the default set that fits this repository: vxlint, vxfmt and vxtest (the other tools are named with -tools)")
 	tools := flags.String("tools", "", "granular: comma-separated tools ("+strings.Join(pickIDs(), ", ")+")")
 	mode := flags.String("mode", "", "fast, explained or evaluate (default fast)")
 	driver := flags.String("driver", "", "who drives the onboarding: user (step by step) or agent (stops only at the gates); default user")
@@ -157,6 +158,7 @@ func agentPick(ctx context.Context, args []string, stdin io.Reader, stdout, stde
 		fmt.Fprintln(stdout, "show the summary (-summary) to the user, then rerun with -yes on a yes")
 		return 5
 	}
+	fmt.Fprintln(stdout, "next: ask your coding agent to \"set up vxc\"; it loads the vx-setup skill and reads this choice")
 	return 0
 }
 
@@ -212,7 +214,7 @@ func printMenu(offered []pickTool, stdout io.Writer) int {
 		Modes  []pickOption `json:"modes"`
 		Driver []pickOption `json:"driver"`
 	}{
-		Scope:  []pickOption{{"everything", "Set up everything that fits this repository."}, {"granular", "Pick the tools from a checkbox list."}},
+		Scope:  []pickOption{{"everything", "Set up the default set that fits this repository (vxlint, vxfmt, vxtest; vtc for a Jest-only one). The tools that raise runner minutes, install nothing or run on demand are picked by name."}, {"granular", "Pick the tools from a checkbox list."}},
 		Tools:  offered,
 		Modes:  pickModes,
 		Driver: pickDrivers,
@@ -231,9 +233,7 @@ func printMenu(offered []pickTool, stdout io.Writer) int {
 func flagChoice(offered []pickTool, c setupChoice, all bool, tools string) (setupChoice, error) {
 	if all {
 		c.Scope = "everything"
-		for _, t := range offered {
-			c.Tools = append(c.Tools, t.ID)
-		}
+		c.Tools = everythingIDs(offered)
 	} else {
 		c.Scope = "granular"
 		for name := range strings.SplitSeq(tools, ",") {
@@ -257,6 +257,23 @@ func flagChoice(offered []pickTool, c setupChoice, all bool, tools string) (setu
 		c.Tools = inMenuOrder(c.Tools)
 	}
 	return withDefaults(c)
+}
+
+func everythingIDs(offered []pickTool) []string {
+	var ids []string
+	for _, t := range offered {
+		if t.Safe {
+			ids = append(ids, t.ID)
+		}
+	}
+	if len(ids) == 0 {
+		for _, t := range offered {
+			if t.ID == "vtc" {
+				ids = append(ids, t.ID)
+			}
+		}
+	}
+	return ids
 }
 
 func inMenuOrder(tools []string) []string {
@@ -286,16 +303,14 @@ func withDefaults(c setupChoice) (setupChoice, error) {
 }
 
 func askChoice(in *bufio.Scanner, out io.Writer, offered []pickTool, c setupChoice) (setupChoice, bool) {
-	fmt.Fprint(out, "Set up everything that fits this repository, or pick tools? [e]verything / [g]ranular / [q]uit: ")
+	fmt.Fprint(out, "Set up the default set (vxlint, vxfmt, vxtest), or pick tools? [e]verything / [g]ranular / [q]uit: ")
 	if !in.Scan() {
 		return c, false
 	}
 	switch strings.ToLower(strings.TrimSpace(in.Text())) {
 	case "e", "everything":
 		c.Scope = "everything"
-		for _, t := range offered {
-			c.Tools = append(c.Tools, t.ID)
-		}
+		c.Tools = everythingIDs(offered)
 	case "g", "granular":
 		c.Scope = "granular"
 		on := make([]bool, len(offered))
@@ -379,6 +394,7 @@ func askOne(in *bufio.Scanner, out io.Writer, title string, options []pickOption
 				return o.ID, true
 			}
 		}
+		fmt.Fprintf(out, "%q is not an option; type a number from the list or q\n", line)
 	}
 }
 

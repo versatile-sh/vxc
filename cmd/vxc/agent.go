@@ -174,7 +174,7 @@ func agentInstall(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "vxc agent install: %s is not a directory\n", root)
 		return 2
 	}
-	var targets []string
+	var targets, skillDirs []string
 	for a := range strings.SplitSeq(*agents, ",") {
 		a = strings.TrimSpace(a)
 		rel, ok := agentDirs[a]
@@ -185,6 +185,7 @@ func agentInstall(args []string, stdout, stderr io.Writer) int {
 		target := filepath.Join(root, filepath.FromSlash(rel), agentskill.Name)
 		if !slices.Contains(targets, target) {
 			targets = append(targets, target)
+			skillDirs = append(skillDirs, rel)
 		}
 	}
 	files, err := renderSkill(agentskill.FS(), version())
@@ -226,7 +227,7 @@ func agentInstall(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout)
 	}
 	if *pointer && !*user {
-		results, err := writePointers(root, createList, *dryRun)
+		results, err := writePointers(root, createList, skillDirs, *dryRun)
 		for _, p := range results {
 			fmt.Fprintf(stdout, "instructions %s: %s\n", p.file, p.action)
 		}

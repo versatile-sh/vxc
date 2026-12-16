@@ -9,6 +9,7 @@ Facts, numbers and sources: `references/tools.md` (rows vxlint). Quote nothing e
 ## Fast path
 
 1. **Install the one binary.** First run `command -v vxlint` and `vxlint -version`: an existing binary is the user's, so report its path and version and ask whether to keep it or install the pinned one beside it. Ask for the install directory (there is no default). Then `<skill-dir>/bin/fetch-vxc-binary vxlint <dir>`; it installs the commit pinned in `references/pins.env` by `go install` through the Go module proxy (a clone build at that commit when a sibling module is not tagged) and prints the resolved pseudo-version or revision, which goes into the report; it refuses to overwrite an existing file unless `-f`. Run `<dir>/vxlint -version` and `-h`. Call it by that path, or put `<dir>` first on `PATH` for the session: an older vxlint elsewhere on `PATH` would otherwise run instead.
+   The `go vet ./...` equivalent is `vxlint -rules none -typed govet -j <cpus> .` (`-rules none` drops the house rules, `-typed govet` is the vet engine); the `golangci-lint run` equivalent is `vxlint -j <cpus> .` over the same `.golangci.yml`. For a before and after, use the pair as the two arms of `bench/bench.md` step `lint` (or a `vet` step).
 2. **Inventory** every linter that runs today: `.golangci.*`, `staticcheck.conf`, `revive.toml`, `go vet` calls, and the lint lines of the Makefile, task files, hooks and workflows. None found: say "no lint step to migrate" and stop.
 3. **Coverage table:** `python3 -I <skill-dir>/bin/lint-coverage --vxlint <vxlint> <repo>` (add `--with-formatters` only when vxfmt is picked: formatter settings belong to vxfmt and are hidden otherwise, never shown as a lint loss). No golangci-lint config (only `go vet` or staticcheck in CI): add `--linters govet,staticcheck` from the `legacy_lint` of `vx-detect`. It runs `vxlint migrate -format json` (prints, writes nothing) and joins each enabled linter with the coverage list. Exit 3 means a loss list exists. With `--linters` it also prints a suggested command (`-rules none -typed ...`) and adds `unused` when staticcheck is listed: the staticcheck binary reports U1000 and vxlint needs `unused` for it.
 4. **Loss list.** Show every row marked LOSS plus every `partial` and `missing` row, with its note. Ask: accept, or keep that linter running? Delegation (`-delegate`, on by default while a `.golangci.*` exists) runs golangci-lint for linters vxlint lacks, so CI then still needs golangci-lint installed. Options:
@@ -34,7 +35,7 @@ Facts, numbers and sources: `references/tools.md` (rows vxlint). Quote nothing e
 
 ## Done when
 
-- [ ] The install line names the pinned commit, and `vxlint -version` ran (the command is `-version`; `vxlint version` fails; a clone build prints `(devel)`).
+- [ ] The install line names the pinned commit, and `vxlint -version` ran (`vxlint -version` and `vxlint version` both work; a clone build prints `(devel)`).
 - [ ] The coverage table and the loss list were shown and answered.
 - [ ] The parity diff was shown.
 - [ ] Only lint files changed (`git diff --stat`).
