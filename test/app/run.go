@@ -204,7 +204,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			bareSeam(nil)
 		}
 		if o.natShare != nil {
-			checked = o.natShare.clean(ctx, dir, o, bareFlags, stripped(ld.env["GOFLAGS"]))
+			checked = o.natShare.clean(ctx, dir, o, bareFlags, o.stripped(ld.env["GOFLAGS"]))
 		}
 		for _, i := range bare {
 			if checked[pkgs[i].ImportPath] {
@@ -244,7 +244,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	if len(missed) > 0 {
 		rf.conv = pickConverter(ctx, o.cacheRoot(), ld.env)
 		done := func(p *load.Package, r outcome) { pr.done(at[p], r) }
-		buildFailed, err := runMissed(ctx, dir, o, ld, store, book(), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, stripped(ld.env["GOFLAGS"]), done, buildsDone, pr, stderr)
+		buildFailed, err := runMissed(ctx, dir, o, ld, store, book(), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, o.stripped(ld.env["GOFLAGS"]), done, buildsDone, pr, stderr)
 		o.natShare.seal()
 		if err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
@@ -473,6 +473,9 @@ func (o options) bareKeys(rf goFlags, ld loaded, pkgs []*load.Package, bare []in
 func mainKeys(rf goFlags, ld loaded, mains []*load.Package, verdicts bool) (map[string]cache.Key, map[string]cache.Key) {
 	salt := append(rf.build(), rf.coverSalt()...)
 	salt = append(salt, "build-format="+buildFormat)
+	if ld.debug {
+		salt = append(salt, "debug=1")
+	}
 	if verdicts {
 		salt = append(salt, "vet="+ld.vet)
 	}

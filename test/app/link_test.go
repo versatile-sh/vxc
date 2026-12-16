@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"debug/elf"
+	"debug/pe"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -56,6 +57,58 @@ func TestTestBinariesAreLinkedAsGoTestLinksThem(t *testing.T) {
 		if strings.HasPrefix(s, ".debug_") || strings.HasPrefix(s, ".zdebug_") || s == ".symtab" {
 			t.Fatalf("go test links the binaries it runs with -s -w; vxtest's has %s: %q", s, got)
 		}
+	}
+}
+
+func hasDebugInfo(t *testing.T, bin string) bool {
+	t.Helper()
+	switch runtime.GOOS {
+	case "linux":
+		f, err := elf.Open(bin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		return f.Section(".debug_info") != nil
+	case "windows":
+		f, err := pe.Open(bin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		return f.Section(".debug_info") != nil
+	}
+	t.Fatalf("no reader of binary sections for %s", runtime.GOOS)
+	return false
+}
+
+func TestDebugRunsKeepTheDebugInformationAndDefaultRunsDoNot(t *testing.T) {
+	if runtime.GOOS != "linux" && runtime.GOOS != "windows" {
+		t.Skip("reads the sections of ELF and PE binaries")
+	}
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, tracer)
+	git(t, dir, "init", "-q", "-b", "main")
+	cache := t.TempDir()
+	time.Sleep(100 * time.Millisecond)
+	for _, extra := range [][]string{nil, {"-debug"}} {
+		if code, out, errOut := run(t, dir, append(append([]string{"-all", "-cache", cache}, extra...), "--", "-count=1")...); code != 1 {
+			t.Fatalf("%q: code %d out %q err %q", extra, code, out, errOut)
+		}
+	}
+	kept, _ := filepath.Glob(filepath.Join(os.Getenv("VXTEST_BINARY_CACHE"), "*", "*"))
+	if len(kept) != 2 {
+		t.Fatalf("a default and a debug binary expected, kept apart: %q", kept)
+	}
+	with := 0
+	for _, bin := range kept {
+		if hasDebugInfo(t, bin) {
+			with++
+		}
+	}
+	if with != 1 {
+		t.Fatalf("exactly the binary of the -debug run has debug information: %d of %q", with, kept)
 	}
 }
 

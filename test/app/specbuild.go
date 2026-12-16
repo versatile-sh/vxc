@@ -52,7 +52,7 @@ func (s *specBuild) start(ctx context.Context, dir string, o options, env map[st
 	s.mu.Lock()
 	s.cancel, s.done, s.rm = cancel, make(chan struct{}), drop
 	s.dst = filepath.Join(bins, "spec")
-	s.args = testBuildArgs(nil, rf, stripped(env["GOFLAGS"]), false)
+	s.args = testBuildArgs(nil, rf, o.stripped(env["GOFLAGS"]), false)
 	done, dst, args := s.done, s.dst, s.args
 	s.mu.Unlock()
 	if os.MkdirAll(dst, 0o750) != nil {

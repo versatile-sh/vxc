@@ -64,6 +64,7 @@ type options struct {
 	split                                                                                                                     int
 	overlap                                                                                                                   bool
 	all, dry, explain                                                                                                         bool
+	debug                                                                                                                     bool
 	ignoreEnv                                                                                                                 globs
 	ownFolder                                                                                                                 string
 	ignore                                                                                                                    globs
@@ -449,6 +450,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c), native (vxtest compiles and links them itself; packages it cannot build yet use go) or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native)")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
 	fs.StringVar(&o.vetEngine, "vet-engine", cmp.Or(o.env.get("VXTEST_VET_ENGINE"), "auto"), "configurable: which engine runs vet: auto (vxlint when its binary is found, else go), go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file")
+	fs.BoolVar(&o.debug, "debug", o.env.get("VXTEST_DEBUG") == "1", "link the test binaries with debug information, which they are built without by default (VXTEST_DEBUG=1 does the same); a run with -c leaves it to go test, whose binaries have it")
 	fs.Var(&o.ignoreEnv, "ignore-env", "environment variable whose value a cached result does not depend on, though the test read it; repeatable (default: none, as go test). For a result cache shared by machines where PATH, HOME or TMPDIR differ")
 	fs.StringVar(&o.ownFolder, "own-folder", o.ownFolder, "absolute path of a folder below the repository where the program that started vxtest keeps its records; a run without a trace leaves it out of the state of the tree for the tests whose last trace saw nothing of it")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
@@ -534,6 +536,7 @@ type loaded struct {
 	universe []*load.Package
 	env      map[string]string
 	hashes   *resultcache.FileHashes
+	debug    bool
 	plain    map[string]cache.Key
 	cacheDir string
 	dir      string
@@ -572,7 +575,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(time.Now), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg, vet: o.vetIdentity(),
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(time.Now), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg, vet: o.vetIdentity(), debug: o.debug,
 		sound: !slices.ContainsFunc(res.Packages, func(p *load.Package) bool { return p.Err != nil })}, nil
 }
 

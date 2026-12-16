@@ -330,6 +330,10 @@
           "description": "Run every package, no selection. Default: false. Configurable; true or false.",
           "type": "boolean"
         },
+        "debug": {
+          "description": "Link the test binaries with debug information, which they are built without by default; VXTEST_DEBUG=1 does the same. Default: false. Configurable; true or false.",
+          "type": "boolean"
+        },
         "dry-run": {
           "description": "Print the selection and do not run go test. Default: false. Configurable; true or false.",
           "type": "boolean"

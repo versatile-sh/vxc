@@ -56,6 +56,8 @@ vxtest --split 4
 
 O resultado unido é um único fluxo de eventos com um único resultado de pacote. Se qualquer processo falha, o pacote roda inteiro e essa execução é a relatada, então uma falha nunca difere de uma execução sem divisão. Uma execução dividida não passa pelo rastreio de processos filhos. A divisão ainda pode mudar um resultado que a reexecução da falha não vê: testes que só passam na ordem de um processo, ou que dividem uma porta ou arquivo fixo, ficam por sua conta. O pico de memória é registrado só para o processo mais longo.
 
+{/* i18n-section:74040502c024 */}
+
 ## Rodar pacotes que esperam ao lado dos outros
 
 O `go test` roda no máximo `-p` pacotes ao mesmo tempo, um por núcleo, mesmo quando todos só esperam. `--overlap` deixa rodar mais, e só nestes casos:

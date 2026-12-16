@@ -13,6 +13,8 @@ usage: vxtest [flags and go test flags] [packages]
     	cores for the whole run: caps -procs times -threads (default: GOMAXPROCS, which follows a CPU limit of the container, or the -cpuset count)
   -cpuset string
     	CPUs vxtest, go and the test binaries may run on, such as 0-3,8 (Linux)
+  -debug
+    	link the test binaries with debug information, which they are built without by default (VXTEST_DEBUG=1 does the same); a run with -c leaves it to go test, whose binaries have it
   -dry-run
     	print the selection and do not run go test
   -explain
