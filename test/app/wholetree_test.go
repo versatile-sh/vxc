@@ -33,7 +33,7 @@ func newHeavy(t *testing.T) *heavy {
 	h := &heavy{t: t, dir: t.TempDir(), seen: filepath.Join(t.TempDir(), "seen"), args: []string{"-all", "-cache", t.TempDir()}}
 	write(t, h.dir, map[string]string{
 		"go.mod": "module example.com/h\n\ngo 1.22\n", "h/h.go": "package h\n", "h/h_test.go": heavyTest, "docs/note.txt": "note\n", "scripts/data": "good\n", ".gitignore": "*.ign\n",
-		"scripts/ok.sh": "grep TracerPid /proc/self/status >>" + h.seen + "\ni=0\nwhile [ $i -lt 4000 ]; do [ -e ../docs ]; i=$((i+1)); done\n[ -e " + h.seen + ".slow ] && sleep 4\n[ -e ../scripts/wait ] && while [ ! -e " + h.seen + ".go ]; do sleep 0.01; done\ngrep -q good ../scripts/data || exit 1\n[ $(ls ../list | wc -l) = 1 ] || exit 1\n[ \"$GOFLAGS\" != -tags=bad ] || exit 1\n[ ! -e ../bad.ign ]\n", "list/one": "",
+		"scripts/ok.sh": "grep TracerPid /proc/self/status >>" + h.seen + " || exit 9\ni=0\nwhile [ $i -lt 4000 ]; do [ -e ../docs ]; i=$((i+1)); done\n[ -e " + h.seen + ".slow ] && sleep 4\n[ -e ../scripts/wait ] && while [ ! -e " + h.seen + ".go ]; do sleep 0.01; done\ngrep -q good ../scripts/data || exit 1\n[ $(ls ../list | wc -l) = 1 ] || exit 1\n[ \"$GOFLAGS\" != -tags=bad ] || exit 1\n[ ! -e ../bad.ign ]\n", "list/one": "",
 	})
 	git(t, h.dir, "init", "-q", "-b", "main")
 	git(t, h.dir, "add", ".")
