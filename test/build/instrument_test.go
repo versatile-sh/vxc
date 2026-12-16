@@ -1,6 +1,7 @@
 package build_test
 
 import (
+	"debug/dwarf"
 	"debug/elf"
 	"os"
 	"os/exec"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/test/build"
 )
@@ -119,6 +121,47 @@ func TestKeepDebugLeavesTheSymbolsAProfileNeeds(t *testing.T) {
 		f.Close()
 		if hasDebug != keep {
 			t.Errorf("keep debug %v: debug sections %v", keep, hasDebug)
+		}
+	}
+}
+
+func TestAScheduledBuildKeepsTheDebugInformationOfADependencyOnlyWhenItIsAskedFor(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("reads ELF sections")
+	}
+	env(t)
+	f := fixture{goVersion: "1.27", files: map[string]string{
+		"d/d.go":      "package d\n\n//go:noinline\nfunc Twice(n int) int { return n * 2 }\n",
+		"p/p.go":      "package p\n\nimport \"example.com/m/d\"\n\nvar Four = d.Twice(2)\n",
+		"p/p_test.go": "package p\n\nimport \"testing\"\n\nfunc TestFour(t *testing.T) {\n\tif Four != 4 {\n\t\tt.Fatal(Four)\n\t}\n}\n",
+	}, goFiles: []string{"p.go"}, testGoFiles: []string{"p_test.go"}}
+	dir, objs := setup(t, f), build.NewObjects(t.TempDir(), time.Now)
+	for _, keep := range []bool{false, true, false} {
+		bin, err := scheduledBuild(t, f, dir, objs, build.Instrument{KeepDebug: keep})
+		if err != nil {
+			t.Fatal(err)
+		}
+		e, err := elf.Open(bin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		units := map[string]bool{}
+		if d, err := e.DWARF(); err == nil {
+			for r := d.Reader(); ; {
+				entry, err := r.Next()
+				if err != nil || entry == nil {
+					break
+				}
+				if entry.Tag == dwarf.TagCompileUnit {
+					name, _ := entry.Val(dwarf.AttrName).(string)
+					units[name] = true
+				}
+				r.SkipChildren()
+			}
+		}
+		e.Close()
+		if units["example.com/m/d"] != keep || units["example.com/m/p"] != keep {
+			t.Errorf("keep debug %v: debug information of the dependency %v, of the package under test %v", keep, units["example.com/m/d"], units["example.com/m/p"])
 		}
 	}
 }

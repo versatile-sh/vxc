@@ -1,6 +1,7 @@
 package cost_test
 
 import (
+	"math"
 	"slices"
 	"sync"
 	"testing"
@@ -162,5 +163,40 @@ func TestNoJobStartsOverTheWorkersBesideOneThatRunsAlone(t *testing.T) {
 	})
 	if g.most > 2 {
 		t.Fatalf("%d at once beside a job that runs alone, want at most the 2 workers", g.most)
+	}
+}
+
+func TestExpectFollowsTheOrderAndTheBoundsOfTheRun(t *testing.T) {
+	computing := func(s float64) cost.Job {
+		return cost.Job{Entry: cost.Entry{Seconds: s, CPUSeconds: s, RSSKiB: 10}, Known: true}
+	}
+	waits := func(s float64) cost.Job { return cost.Job{Entry: waiting(s), Known: true} }
+	beside := cost.Beside{Extra: 8, Cores: 2, MemoryKiB: 1000}
+	for name, tc := range map[string]struct {
+		jobs []cost.Job
+		lim  cost.Limits
+		want float64
+	}{
+		"nothing":                        {nil, cost.Limits{Workers: 2}, 0},
+		"longest first":                  {[]cost.Job{waits(1), waits(2), waits(3)}, cost.Limits{Workers: 2}, 3},
+		"one worker":                     {[]cost.Job{waits(1), waits(2), waits(3)}, cost.Limits{Workers: 1}, 6},
+		"waiting ones beside the worker": {[]cost.Job{waits(1), waits(2), waits(3)}, cost.Limits{Workers: 1, Beside: beside}, 3},
+		"computing ones do not":          {[]cost.Job{computing(1), computing(2), computing(3)}, cost.Limits{Workers: 1, Beside: beside}, 6},
+		"an unknown one takes no time":   {[]cost.Job{{}, waits(2)}, cost.Limits{Workers: 1}, 2},
+		"the memory":                     {[]cost.Job{waits(2), waits(2)}, cost.Limits{Workers: 2, MemoryKiB: 15}, 4},
+	} {
+		if got := cost.Expect(tc.jobs, tc.lim); math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("%s: %v s, want %v", name, got, tc.want)
+		}
+	}
+}
+
+func BenchmarkExpect1000(b *testing.B) {
+	jobs := make([]cost.Job, 1000)
+	for i := range jobs {
+		jobs[i] = cost.Job{Entry: cost.Entry{Seconds: float64(i%97) / 10, CPUSeconds: float64(i%13) / 40, RSSKiB: 20 << 10}, Known: true}
+	}
+	for b.Loop() {
+		cost.Expect(jobs, cost.Limits{Workers: 8, MemoryKiB: 16 << 20, Beside: cost.Beside{Extra: 16, Cores: 8, MemoryKiB: 16 << 20}})
 	}
 }

@@ -15,11 +15,30 @@ func WithProcessGroups(ctx context.Context, report func(pgid int)) context.Conte
 	return context.WithValue(ctx, groupsKey{}, report)
 }
 
+type startKey struct{}
+
+// WithTestStarted returns a context that makes Test call report each time a test binary has started, from several goroutines at once: from the first call on, a package is built.
+func WithTestStarted(ctx context.Context, report func()) context.Context {
+	return context.WithValue(ctx, startKey{}, report)
+}
+
 func grouped(ctx context.Context, cmd *exec.Cmd) {
-	report, _ := ctx.Value(groupsKey{}).(func(int))
-	if report != nil && ownGroup(cmd) {
-		groupReports.Store(cmd, report)
+	group, _ := ctx.Value(groupsKey{}).(func(int))
+	if group != nil && !ownGroup(cmd) {
+		group = nil
 	}
+	start, _ := ctx.Value(startKey{}).(func())
+	if group == nil && start == nil {
+		return
+	}
+	groupReports.Store(cmd, func(pgid int) {
+		if group != nil {
+			group(pgid)
+		}
+		if start != nil {
+			start()
+		}
+	})
 }
 
 func forget(cmd *exec.Cmd) { groupReports.Delete(cmd) }

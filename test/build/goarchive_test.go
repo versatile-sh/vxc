@@ -66,7 +66,7 @@ func TestAnArchiveOfOursEqualsTheOneGoCompiles(t *testing.T) {
 				}
 			}
 			dir, cache := setup(t, likeGo), t.TempDir()
-			if _, err := scheduledBuild(t, likeGo, dir, build.NewObjects(cache, time.Now), build.Instrument{}); err != nil {
+			if _, err := scheduledBuild(t, likeGo, dir, build.NewObjects(cache, time.Now), build.Instrument{KeepDebug: true}); err != nil {
 				t.Fatal(err)
 			}
 			var ours [][]byte

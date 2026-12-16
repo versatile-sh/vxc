@@ -111,6 +111,8 @@ type vetter struct {
 	facts     map[string]func() factResult
 	runs      map[string]*vetRun
 	computed  map[string]vetx
+	toolLine  string
+	goVets    *goVets
 }
 
 func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []string, deps map[string]listed) (*vetter, error) {
@@ -129,7 +131,7 @@ func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []stri
 		trimVet(cfg.Dir, cfg.Now())
 	}
 	return &vetter{
-		cfg: cfg, tool: tool, id: strings.TrimSpace(string(out)) + " " + goEnv["GOOS"] + "/" + goEnv["GOARCH"], env: env, goVersion: goEnv["GOVERSION"], deps: deps,
+		cfg: cfg, tool: tool, toolLine: strings.TrimSpace(string(out)), id: strings.TrimSpace(string(out)) + " " + goEnv["GOOS"] + "/" + goEnv["GOARCH"], env: env, goVersion: goEnv["GOVERSION"], deps: deps,
 		sem: make(chan struct{}, max(1, runtime.GOMAXPROCS(0))), facts: map[string]func() factResult{},
 	}, nil
 }
@@ -441,6 +443,15 @@ func (v *vetter) run(ctx context.Context, path string, l listed, cfg vetConfig, 
 		}
 		return vetx{file: cached, sum: sumOf(data)}, nil, nil
 	}
+	moved := func() bool {
+		return movedSince(was, func() bool {
+			again, err := v.key(l, cfg, flags, cfg.VetxOnly, facts)
+			return err == nil && again == key
+		})
+	}
+	if data, ok := v.goVets.result(path, facts, cfg.IgnoredFiles, !cfg.VetxOnly); ok && !moved() && publish(v.cfg.Storing, v.cfg.Dir, cached, data) == nil {
+		return vetx{file: cached, sum: sumOf(data)}, nil, nil
+	}
 	work, err := os.MkdirTemp(v.cfg.Dir, "tmp-")
 	if err != nil {
 		return vetx{}, nil, err
@@ -469,17 +480,14 @@ func (v *vetter) run(ctx context.Context, path string, l listed, cfg vetConfig, 
 	if err != nil {
 		return vetx{}, nil, fmt.Errorf("%w: vet of %s wrote no facts: %w", ErrUnsupported, path, err)
 	}
-	moved := movedSince(was, func() bool {
-		again, err := v.key(l, cfg, flags, cfg.VetxOnly, facts)
-		return err == nil && again == key
-	})
-	if moved {
+	lost := moved()
+	if lost {
 		cached = filepath.Join(v.cfg.Dir, "moved-"+rand.Text()+".vetx")
 	}
 	if err := publish(v.cfg.Storing, work, cached, data); err != nil {
 		return vetx{}, nil, err
 	}
-	if !cfg.VetxOnly && !moved {
+	if !cfg.VetxOnly && !lost {
 		if again, err := v.key(l, cfg, factFlags, true, facts); err == nil {
 			_ = publish(v.cfg.Storing, work, filepath.Join(v.cfg.Dir, again+".vetx"), data)
 		}
@@ -624,6 +632,7 @@ func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, 
 		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, deps)
 		if b.vetter != nil {
 			b.vetter.export = b.export
+			b.vetter.goVets = b.sched.goVetsFor(b.vetter, b.vetter.toolLine)
 			b.sched.recallStdVet(b.vetter)
 		}
 	})

@@ -24,13 +24,14 @@ import (
 )
 
 const (
-	stdMemoDir    = "std"
-	stdMemoFormat = "vxtest std archives 2"
-	stdHeadBytes  = 1 << 10
-	stdMemoFile   = "archives.json"
-	stdMemoKept   = 8
-	stdRenewAfter = 30 * time.Minute
-	racyFor       = 2 * time.Second
+	stdMemoDir      = "std"
+	stdMemoFormat   = "vxtest std archives 2"
+	stdHeadBytes    = 1 << 10
+	stdMemoFile     = "archives.json"
+	stdMemoKept     = 8
+	stdSettingChars = 16
+	stdRenewAfter   = 30 * time.Minute
+	racyFor         = 2 * time.Second
 )
 
 var stdMemoEnv = []string{"CC", "CXX", "AR", "FC", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "COMPILER_PATH", "GCC_EXEC_PREFIX", "PKG_CONFIG", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET"}
@@ -47,6 +48,7 @@ type stdMemo struct {
 	dir      string
 	ids      []string
 	exported bool
+	first    bool
 	found    map[string]stdArchive
 	vetKey   string
 }
@@ -134,6 +136,7 @@ func (s *schedBatch) openStdMemo(ctx context.Context, in Instrument) *stdMemo {
 			}
 		}
 	}
+	settled := hex.EncodeToString(h.Sum(nil))[:stdSettingChars] + "-"
 	shared, err := filepath.Glob(filepath.Join(s.env["GOROOT"], "pkg", "include", "*"))
 	if err != nil {
 		return nil
@@ -158,7 +161,10 @@ func (s *schedBatch) openStdMemo(ctx context.Context, in Instrument) *stdMemo {
 		}
 		fmt.Fprintf(h, "%s %v %q %s %s\x00", m.ids[i], s.nodes[m.ids[i]].exported, n.Imports, mapped, sums[i])
 	}
-	m.dir = filepath.Join(s.c.objs.Dir(), stdMemoDir, hex.EncodeToString(h.Sum(nil)))
+	parent := filepath.Join(s.c.objs.Dir(), stdMemoDir)
+	m.dir = filepath.Join(parent, settled+hex.EncodeToString(h.Sum(nil)))
+	earlier, err := filepath.Glob(filepath.Join(parent, settled+"*"))
+	m.first = err == nil && len(earlier) == 0
 	return m
 }
 

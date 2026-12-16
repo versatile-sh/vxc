@@ -1,6 +1,7 @@
 package app
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -54,5 +55,18 @@ func TestTheLastChangeOfAPackageCountsItsModulesPackages(t *testing.T) {
 	}
 	if !last("missing").IsZero() {
 		t.Error("an unknown package has a time")
+	}
+}
+
+func TestPatchedLinksAreOnUnlessTurnedOff(t *testing.T) {
+	served.Store(true)
+	for _, c := range []struct {
+		value string
+		on    bool
+	}{{"", true}, {"auto", true}, {"off", false}} {
+		o := options{build: "scheduled", env: environment{vars: []string{"VXTEST_PATCH_LINK=" + c.value, "XDG_CACHE_HOME=" + t.TempDir()}, scoped: true}}
+		if got := o.patchLinks(io.Discard) != nil; got != c.on {
+			t.Errorf("VXTEST_PATCH_LINK=%q: patched links on %v, want %v", c.value, got, c.on)
+		}
 	}
 }

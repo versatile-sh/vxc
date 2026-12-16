@@ -23,7 +23,8 @@ const (
 	rampStep        = 20 * time.Millisecond
 )
 
-// FlakyPrefix starts the output line of a package that names one test which failed beside extra packages and passed without them.
+// FlakyPrefix starts the output line of a package that names one test which failed beside extra packages and passed without them, or failed
+// with its package split and passed with it whole.
 const FlakyPrefix = "vxtest: flaky: "
 
 type overlap struct {
@@ -101,10 +102,10 @@ func idle(stat string) bool {
 	return running >= 0 && running <= runnablePerCore*cores
 }
 
-func (ov *overlap) again(i int, turn *cost.Turn, r outcome) bool {
+func (ov *overlap) again(i int, crowded func() bool, r outcome) bool {
 	ov.mu.Lock()
 	defer ov.mu.Unlock()
-	if _, second := ov.failed[i]; second || !r.failed || !turn.Crowded() {
+	if _, second := ov.failed[i]; second || !r.failed || !crowded() {
 		return false
 	}
 	names := []string{}
@@ -122,6 +123,9 @@ func (ov *overlap) settle(i int, r outcome, stderr io.Writer) outcome {
 	ov.mu.Lock()
 	names, second := ov.failed[i]
 	ov.mu.Unlock()
+	if !r.failed && len(r.cutFailed) > 0 {
+		r = ov.flaky(ov.pkgs[i], r, r.cutFailed, "with its package split and passed with it whole")
+	}
 	if !second {
 		return r
 	}
@@ -139,9 +143,13 @@ func (ov *overlap) settle(i int, r outcome, stderr io.Writer) outcome {
 	if len(names) == 0 {
 		names = []string{"the package"}
 	}
+	return ov.flaky(pkg, r, names, "beside waiting packages and passed without them")
+}
+
+func (ov *overlap) flaky(pkg string, r outcome, names []string, how string) outcome {
 	var lines, text []byte
 	for _, n := range names {
-		line := FlakyPrefix + n + " failed beside waiting packages and passed without them\n"
+		line := FlakyPrefix + n + " failed " + how + "\n"
 		lines, text = append(lines, outputEvent(pkg, line)...), append(text, line...)
 	}
 	if at := bytes.IndexByte(r.output, '\n'); at >= 0 {

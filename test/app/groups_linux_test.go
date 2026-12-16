@@ -138,3 +138,29 @@ func TestNoProcessGroupIsSetUnlessAskedFor(t *testing.T) {
 		t.Errorf("the background process is in group %d, not the caller's %d", got, syscall.Getpgrp())
 	}
 }
+
+func TestTheStartOfEachTestBinaryIsReportedWithoutAGroupOfItsOwn(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/s\n\ngo 1.22\n",
+		"a/a.go":      "package a\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {}\n",
+		"b/b.go":      "package b\n\nfunc broken() { return 1 }\n",
+		"b/b_test.go": "package b\n\nimport \"testing\"\n\nfunc TestB(t *testing.T) {}\n",
+	})
+	for pkg, want := range map[string]int{"./a": 1, "./b": 0} {
+		var mu sync.Mutex
+		n := 0
+		ctx := app.WithTestStarted(t.Context(), func() {
+			mu.Lock()
+			n++
+			mu.Unlock()
+		})
+		var out, errs strings.Builder
+		code := app.Test(ctx, dir, []string{"-all", "-cache", t.TempDir(), pkg}, &out, &errs)
+		if n != want || (code == 0) != (want == 1) {
+			t.Errorf("%s: %d starts reported, want %d; code %d\n%s%s", pkg, n, want, code, out.String(), errs.String())
+		}
+	}
+}

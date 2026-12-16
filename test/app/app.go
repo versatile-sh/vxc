@@ -44,37 +44,38 @@ func (g *globs) Set(v string) error {
 }
 
 type options struct {
-	env                                                                                                                       environment
-	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report, build string
-	vxlintExe                                                                                                                 string
-	vxlintID                                                                                                                  string
-	vetEngine                                                                                                                 string
-	tr                                                                                                                        *trace.Trace
-	goCache                                                                                                                   string
-	byGo                                                                                                                      func()
-	patch                                                                                                                     *build.PatchLinks
-	natShare                                                                                                                  *nativeShare
-	startAt                                                                                                                   time.Time
-	cpuAt                                                                                                                     float64
-	res                                                                                                                       resources
-	noCache, noTUI                                                                                                            bool
-	rep                                                                                                                       *telemetry.Collector
-	rec                                                                                                                       *recorder
-	ui                                                                                                                        *tui
-	split                                                                                                                     int
-	overlap                                                                                                                   bool
-	all, dry, explain                                                                                                         bool
-	debug                                                                                                                     bool
-	ignoreEnv                                                                                                                 globs
-	ownFolder                                                                                                                 string
-	ignore                                                                                                                    globs
-	patterns, goFlags                                                                                                         []string
-	gran                                                                                                                      *Granular
-	runs                                                                                                                      map[string]string
-	std                                                                                                                       *stdBundle
-	book                                                                                                                      func() *cost.Book
-	spec                                                                                                                      *specBuild
-	room                                                                                                                      *room
+	env                                                                                                                                    environment
+	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, splitReport, granularity, root, otlp, junit, report, build string
+	vxlintExe                                                                                                                              string
+	vxlintID                                                                                                                               string
+	vetEngine                                                                                                                              string
+	tr                                                                                                                                     *trace.Trace
+	goCache                                                                                                                                string
+	byGo                                                                                                                                   func()
+	patch                                                                                                                                  *build.PatchLinks
+	natShare                                                                                                                               *nativeShare
+	startAt                                                                                                                                time.Time
+	cpuAt                                                                                                                                  float64
+	res                                                                                                                                    resources
+	noCache, noTUI                                                                                                                         bool
+	rep                                                                                                                                    *telemetry.Collector
+	rec                                                                                                                                    *recorder
+	ui                                                                                                                                     *tui
+	split                                                                                                                                  int
+	overlap                                                                                                                                bool
+	all, dry, explain                                                                                                                      bool
+	debug                                                                                                                                  bool
+	ignoreEnv                                                                                                                              globs
+	ownFolder                                                                                                                              string
+	ignore                                                                                                                                 globs
+	patterns, goFlags                                                                                                                      []string
+	gran                                                                                                                                   *Granular
+	runs                                                                                                                                   map[string]string
+	std                                                                                                                                    *stdBundle
+	book                                                                                                                                   func() *cost.Book
+	spec                                                                                                                                   *specBuild
+	holds                                                                                                                                  *earlyHolds
+	room                                                                                                                                   *room
 }
 
 func (o options) withBookRead(ctx context.Context) options {
@@ -178,6 +179,10 @@ func runTest(ctx context.Context, dir string, args []string, stdout, stderr io.W
 	if o.all && o.build == "go" {
 		o.spec = new(specBuild)
 		defer o.spec.release()
+	}
+	if o.all && o.build == "scheduled" {
+		o.holds = new(earlyHolds)
+		defer func() { o.holds.get().Close() }()
 	}
 	defer o.std.stop(stderr)
 	o.goFlags = vetFlag(ctx, o.vet, o.root, o.goFlags)
@@ -434,6 +439,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.cache, "cache", defaultCache(o.env), "directory of the content-addressed result cache, shareable across machines")
 	fs.StringVar(&o.remote, "remote", o.env.get("VXTEST_REMOTE"), "remote cache shared by machines, for go's build outputs (GOCACHEPROG) and the test results: http(s)://host/path or s3://bucket/prefix")
 	fs.StringVar(&o.traceFile, "trace", "", "write the run's phases (select, compile, link, vet, test) per package as JSON to this file")
+	fs.StringVar(&o.splitReport, "split-report", "", "when packages ran split, write which, and the seconds expected without and with it and taken, as JSON to this file")
 	fs.StringVar(&o.otlp, "otlp", "", "export the run as OTLP/HTTP JSON traces and metrics to this endpoint (default: OTEL_EXPORTER_OTLP_ENDPOINT)")
 	fs.StringVar(&o.junit, "junit", "", "write the run as JUnit XML to this file")
 	fs.StringVar(&o.report, "report", "", "write the run as one JSON document (vxtest.report/v1) to this file")
@@ -444,7 +450,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.res.procs, "procs", 0, "test binaries running at once, go test's -p (default: -p, else -cpus)")
 	fs.IntVar(&o.res.threads, "threads", 0, "GOMAXPROCS inside each test binary (default: unchanged, or -cpus divided by -procs)")
 	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
-	fs.Var((*splitFlag)(&o.split), "split", "run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary; a package with a TestMain, or whose split run fails, runs whole; auto picks the packages whose last run waited more than it computed (default 0: off)")
+	fs.Var((*splitFlag)(&o.split), "split", "run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary, each in a -p place of its own unless all of them together keep at most one core busy; auto does it only for a package that holds up the whole run and that passed in one process with the same sources, flags, files and variables. A split run that fails runs again whole and that result counts; when it passes, the package is never split again. A package with a TestMain runs whole (default 0: off)")
 	fs.BoolVar(&o.overlap, "overlap", false, "let packages whose recorded run mostly waited run beside the -p ones, within the cores, the free memory and a fixed count; a package that fails beside them runs again without them, and one that then passes is reported as flaky. -p, -procs or -memory 0 turn it off")
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
 	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c), native (vxtest compiles and links them itself; packages it cannot build yet use go) or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native)")
@@ -552,6 +558,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 		return loaded{}, fmt.Errorf("%w: %w", errGoEnv, err)
 	}
 	o.spec.start(ctx, dir, o, env)
+	o.holds.start(ctx, dir, o, env)
 	cfg.Tests = true
 	cfg.CacheDir = loadCacheDir(env, o.cacheRoot())
 	if g := parseGoFlags(append(strings.Fields(env["GOFLAGS"]), o.goFlags...)); g.hasTags || g.race {

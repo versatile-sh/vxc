@@ -33,20 +33,30 @@ Runs start longest recorded first, and so do the links of the test binaries; a p
 
 ## Split a slow package
 
-Most unit tests wait: on `time.Sleep`, timers and timeouts, not on the CPU. A package whose tests run one after another then takes the sum of their sleeps, however many cores are idle. `--split N` runs such a package as up to `N` processes of its one test binary, each with a `-run` list of whole tests balanced by their recorded seconds.
+Most unit tests wait: on `time.Sleep`, timers and timeouts, not on the CPU. A package whose tests run one after another then takes the sum of their sleeps, however many cores are idle. `--split N` runs such a package as up to `N` processes of its one test binary, each with a list of whole tests balanced by their recorded seconds and each in a `-p` place of its own. Only when the package waits, so that by its record all its processes together keep at most one core busy, do they share the one place it has anyway; `-p` and `--procs` turn that off.
 
 ```sh
 vxtest --split 4
 ```
 
-`--split auto` picks the packages by itself, and it is opt-in: splitting can break tests that depend on the order they run in. With the default `0` nothing is split. A package whose last run used under half as much CPU as wall time, with recorded tests adding up to two seconds or more, is split into up to 8 processes. A run with no CPU record, from an older cost book, is not automatic until the package runs once more. vxtest prints one line to stderr for each package it splits that way. A package is split only when all of these hold; otherwise it runs whole, as before:
+`--split auto` picks the packages by itself, and it is opt-in. With the default `0` nothing is split. It splits a package only when all of these hold:
+
+- the package takes two seconds or more and holds up the run: it is 25% longer than the longest other package, than its own longest test, and than what the cores and the `-p` places need for everything together;
+- by the recorded seconds the whole run gets at least 15% shorter; when the last split gave less than half of what the records had promised, auto waits until the recorded seconds change;
+- the package passed in one process with the same sources, the same flags, and the same files and variables its tests read, which is when `go test` would answer from its cache. So auto helps runs with `-count=1`, and the first run after an edit stays whole: a test that fails only after another one would pass when split.
+- it writes over no path that its tests read, which several processes would do at the same time.
+
+It takes the fewest processes that make the package as short as the rest of the run, at most 8, and prints one line to stderr for each package it splits. `--split-report FILE` writes which packages ran split and the seconds expected and taken, only when one did.
+
+With a number or `auto`, a package runs whole unless all of these hold:
 
 - its recorded top-level tests add up to at least one second (the first run only records them);
 - the balanced groups cut the longest group to 75% of the total or less;
 - it has no `TestMain`, and no `-run`, `-skip`, `-shuffle`, `-bench` or `-fuzz` narrows the run;
-- its last run did not fail, and no earlier split of it failed.
+- no `-parallel` limits its tests, and its recorded tests fit in half of `-timeout`, which each process gets whole;
+- its last run did not fail, and it never failed split and then passed whole.
 
-The merged result is one event stream with one package result. If any process fails, the package runs whole and that run is the one reported, so a failure is never different from an unsplit run. A split run is not spawn-traced. Splitting can still change an outcome that the failure rerun cannot see: tests that pass only in the order of one process, or that share a fixed port or file, are for you to know. Peak memory is recorded for the longest process only.
+The merged result is one event stream with one package result, in the order of a whole run. If any process fails, the package runs whole once and that run is the one reported. When it passes, its output names the tests that had failed (`vxtest: flaky: TestX failed with its package split and passed with it whole`) and the package is never split again. A split run is not spawn-traced, and its pass is cached for split runs only. With a number, a split can hide a failure: a test that fails only after another one passes when the two run apart.
 
 ## Run waiting packages beside the others
 

@@ -2,21 +2,19 @@ package app
 
 import (
 	"bytes"
-	"context"
-	"encoding/json"
+	"cmp"
 	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
-	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -25,73 +23,186 @@ const (
 	splitMaxMakespan = 0.75
 
 	autoSplitMinSeconds = 2.0
-	autoSplitMaxCPU     = 0.5
+	autoSplitMinGain    = 1.25
 	autoSplitMax        = 8
+	autoSplitSlack      = 1.05
+	splitAuto           = -1
 )
 
-var splitBlockers = []string{"-test.run=", "-test.skip=", "-test.shuffle=", "-test.bench=", "-test.fuzz="}
+var splitBlockers = []string{"-test.run=", "-test.skip=", "-test.shuffle=", "-test.bench=", "-test.fuzz=", "-test.count=", "-test.cpu=", "-test.parallel="}
 
-func splitParts(ctx context.Context, book *cost.Book, p *load.Package, bin string, rf goFlags) [][]string {
-	if rf.split == 0 || rf.split == 1 || len(rf.runs) > 0 || rf.cover.on {
-		return nil
+type part struct {
+	names   []string
+	rest    bool
+	seconds float64
+}
+
+func (p part) args(all []part) []string {
+	if !p.rest {
+		return []string{"-test.run=" + runPattern(p.names)}
+	}
+	var others []string
+	for _, o := range all {
+		if !o.rest {
+			others = append(others, o.names...)
+		}
+	}
+	return []string{"-test.skip=" + runPattern(others)}
+}
+
+type splitCandidate struct {
+	names   []string
+	costs   map[string]float64
+	total   float64
+	seconds float64
+	longest float64
+}
+
+func planSplits(book *cost.Book, pkgs []*load.Package, rf goFlags, procs, cores int, share bool, passedWhole func(*load.Package) bool) [][]part {
+	out := make([][]part, len(pkgs))
+	if rf.split == 0 || rf.split == 1 || procs < 2 || len(rf.runs) > 0 || rf.cover.on {
+		return out
 	}
 	for _, a := range rf.test {
 		if slices.ContainsFunc(splitBlockers, func(b string) bool { return strings.HasPrefix(a, b) }) {
-			return nil
+			return out
 		}
 	}
-	if prior, ok := book.Get(p.ImportPath); ok && (prior.SplitFailed || prior.FailedKey != "") {
-		return nil
+	auto := rf.split < 0
+	bound := splitFloor(book, pkgs, procs, cores, func(_ int, e cost.Entry) float64 {
+		if n := waitingParts(e); share && n > 1 {
+			return e.Seconds / float64(n)
+		}
+		return e.Seconds
+	})
+	found := make([]*splitCandidate, len(pkgs))
+	for i, p := range pkgs {
+		e, ok := book.Get(p.ImportPath)
+		if !ok || e.NoCut || e.SplitFailed || e.FailedKey != "" || auto && (len(e.Rewrites) > 0 || e.Seconds < autoSplitMinSeconds || e.Seconds < autoSplitMinGain*bound) {
+			continue
+		}
+		if c := splitCandidateOf(book, p, e); c != nil && !tooLongWhole(c.total, rf.timeout()) && (!auto || passedWhole(p)) {
+			found[i] = c
+		}
 	}
+	bound = splitFloor(book, pkgs, procs, cores, func(i int, e cost.Entry) float64 {
+		if n := waitingParts(e); share && n > 1 && found[i] != nil {
+			return max(found[i].longest, e.Seconds/float64(n))
+		}
+		return e.Seconds
+	})
+	for i, p := range pkgs {
+		if found[i] != nil {
+			bound = max(bound, found[i].longest)
+		} else if e, ok := book.Get(p.ImportPath); ok {
+			bound = max(bound, e.Seconds)
+		}
+	}
+	for i, c := range found {
+		switch {
+		case c == nil:
+		case !auto:
+			out[i] = c.split(min(rf.split, procs))
+		case c.seconds >= autoSplitMinGain*bound:
+			out[i] = c.within(bound, min(autoSplitMax, procs))
+		}
+	}
+	return out
+}
+
+func tooLongWhole(seconds float64, timeout time.Duration) bool {
+	return timeout > 0 && seconds > timeout.Seconds()/2
+}
+
+func waitingParts(e cost.Entry) int {
+	n := autoSplitMax
+	for n > 1 && !sharesPlace(cost.Job{Entry: e}, n) {
+		n--
+	}
+	return n
+}
+
+func splitFloor(book *cost.Book, pkgs []*load.Package, workers, cores int, holds func(int, cost.Entry) float64) float64 {
+	var wall, cpu float64
+	for i, p := range pkgs {
+		e, _ := book.Get(p.ImportPath)
+		wall, cpu = wall+holds(i, e), cpu+e.CPUSeconds
+	}
+	return max(wall/float64(workers), cpu/float64(max(1, cores)), splitPerProcess)
+}
+
+func splitCandidateOf(book *cost.Book, p *load.Package, prior cost.Entry) *splitCandidate {
 	costs := book.TopLevelSeconds(p.ImportPath)
 	total := 0.0
 	for _, s := range costs {
 		total += s
 	}
-	limit := rf.split
-	if limit < 0 {
-		prior, _ := book.Get(p.ImportPath)
-		if limit = autoSplitLimit(prior, total); limit == 0 {
-			return nil
-		}
-	}
-	if total < splitMinSeconds || hasTestMain(p) {
+	if total < splitMinSeconds || prior.Seconds < splitMinSeconds {
 		return nil
 	}
-	cmd := command(ctx, p.Dir, bin, "-test.list=.*")
-	cmd.Env = append(cmd.Environ(), rf.env...)
-	listed, err := cmd.Output()
-	if err != nil {
+	names, ok := testNames(p)
+	if !ok || len(names) < 2 {
 		return nil
 	}
-	var names []string
-	for _, n := range strings.Fields(string(listed)) {
-		if strings.HasPrefix(n, "Test") || strings.HasPrefix(n, "Example") || strings.HasPrefix(n, "Fuzz") {
-			names = append(names, n)
+	c := &splitCandidate{names: names, costs: costs, total: total, seconds: prior.Seconds}
+	for _, n := range names {
+		c.longest = max(c.longest, costs[n])
+	}
+	return c
+}
+
+func (c *splitCandidate) within(bound float64, most int) []part {
+	var parts []part
+	for k := min(most, int(math.Ceil(c.seconds/bound))); k <= most; k++ {
+		if more := c.split(k); len(parts) == 0 || len(more) > 0 && longestPart(more) < longestPart(parts) {
+			parts = more
+		}
+		if len(parts) > 0 && longestPart(parts) <= autoSplitSlack*bound {
+			break
 		}
 	}
-	k := min(limit, int(math.Ceil(total/splitPerProcess)), len(names))
+	return parts
+}
+
+func longestPart(parts []part) float64 {
+	worst := 0.0
+	for _, p := range parts {
+		worst = max(worst, p.seconds)
+	}
+	return worst
+}
+
+func (c *splitCandidate) split(limit int) []part {
+	k := min(limit, int(math.Ceil(c.total/splitPerProcess)), len(c.names))
 	if k < 2 {
 		return nil
 	}
-	slices.SortStableFunc(names, func(a, b string) int {
-		switch {
-		case costs[a] > costs[b]:
-			return -1
-		case costs[a] < costs[b]:
-			return 1
+	order := slices.Clone(c.names)
+	slices.SortStableFunc(order, func(a, b string) int { return cmp.Compare(c.costs[b], c.costs[a]) })
+	parts := make([]part, k)
+	longest := make([]float64, k)
+	for _, n := range order {
+		i := 0
+		for j := range parts {
+			if parts[j].seconds < parts[i].seconds {
+				i = j
+			}
 		}
-		return 0
-	})
-	parts, sums := make([][]string, k), make([]float64, k)
-	for _, n := range names {
-		i := slices.Index(sums, slices.Min(sums))
-		parts[i], sums[i] = append(parts[i], n), sums[i]+costs[n]
+		parts[i].names, parts[i].seconds = append(parts[i].names, n), parts[i].seconds+c.costs[n]
+		longest[i] = max(longest[i], c.costs[n])
 	}
-	if slices.Max(sums) > splitMaxMakespan*total {
+	overlap := min(1, c.seconds/c.total)
+	worst := 0.0
+	for i := range parts {
+		parts[i].seconds = max(longest[i], parts[i].seconds*overlap)
+		worst = max(worst, parts[i].seconds)
+	}
+	if worst > splitMaxMakespan*c.seconds {
 		return nil
 	}
-	return slices.DeleteFunc(parts, func(g []string) bool { return len(g) == 0 })
+	parts = slices.DeleteFunc(parts, func(p part) bool { return len(p.names) == 0 })
+	parts[len(parts)-1].rest = true
+	return parts
 }
 
 type splitFlag int
@@ -108,7 +219,7 @@ func (f *splitFlag) String() string {
 
 func (f *splitFlag) Set(s string) error {
 	if s == "auto" {
-		*f = -1
+		*f = splitAuto
 		return nil
 	}
 	n, err := strconv.Atoi(s)
@@ -119,20 +230,28 @@ func (f *splitFlag) Set(s string) error {
 	return nil
 }
 
-func autoSplitLimit(e cost.Entry, total float64) int {
-	if e.CPUSeconds <= 0 || e.Seconds <= 0 || total < autoSplitMinSeconds || e.CPUSeconds > autoSplitMaxCPU*e.Seconds {
-		return 0
-	}
-	return autoSplitMax
-}
+var testFuncLine = regexp.MustCompile(`(?m)^func ((?:Test|Fuzz|Example)\w*)\(`)
 
-func hasTestMain(p *load.Package) bool {
+func testNames(p *load.Package) ([]string, bool) {
+	var kinds [3][]string
 	for _, f := range slices.Concat(p.TestGoFiles, p.XTestGoFiles) {
-		if b, err := os.ReadFile(filepath.Clean(filepath.Join(p.Dir, f))); err != nil || bytes.Contains(b, []byte("func TestMain(")) {
-			return true
+		src, err := os.ReadFile(filepath.Clean(filepath.Join(p.Dir, f)))
+		if err != nil || bytes.Contains(src, []byte("func TestMain(")) {
+			return nil, false
+		}
+		for _, m := range testFuncLine.FindAllSubmatch(src, -1) {
+			name := string(m[1])
+			switch {
+			case strings.HasPrefix(name, "Test"):
+				kinds[0] = append(kinds[0], name)
+			case strings.HasPrefix(name, "Fuzz"):
+				kinds[1] = append(kinds[1], name)
+			default:
+				kinds[2] = append(kinds[2], name)
+			}
 		}
 	}
-	return false
+	return slices.Concat(kinds[0], kinds[1], kinds[2]), true
 }
 
 func runPattern(names []string) string {
@@ -141,62 +260,4 @@ func runPattern(names []string) string {
 		q[i] = regexp.QuoteMeta(n)
 	}
 	return "^(" + strings.Join(q, "|") + ")$"
-}
-
-func splitConverted(conv converter, pkg, logf string, parts [][]string, newCmd func(log, run string) *exec.Cmd, quiet *bool, killNote func(error) string, out *bytes.Buffer) (*exec.Cmd, error) {
-	outs, cmds, errs, quiets := make([]bytes.Buffer, len(parts)), make([]*exec.Cmd, len(parts)), make([]error, len(parts)), make([]bool, len(parts))
-	var wg recovery.Group
-	for i := range parts {
-		wg.Spawn(func() {
-			mk := func() *exec.Cmd { return newCmd(logf+"."+strconv.Itoa(i), runPattern(parts[i])) }
-			plain := observe(&quiets[i])
-			cmds[i], errs[i] = converted(conv, mk, pkg, &outs[i], plain, plain, killNote)
-		})
-	}
-	wg.Wait()
-	*quiet = !slices.Contains(quiets, false)
-	var logs []byte
-	for i := range parts {
-		part, _ := os.ReadFile(filepath.Clean(logf + "." + strconv.Itoa(i)))
-		logs = append(logs, part...)
-		_ = os.Remove(filepath.Clean(logf + "." + strconv.Itoa(i)))
-	}
-	for i, err := range errs {
-		if err != nil {
-			return cmds[i], err
-		}
-	}
-	_ = os.WriteFile(filepath.Clean(logf), logs, 0o600)
-	started, longest := false, cmds[0]
-	for i := range parts {
-		for line := range bytes.SplitSeq(outs[i].Bytes(), []byte("\n")) {
-			if len(line) == 0 || packageFrame(line, &started) {
-				continue
-			}
-			out.Write(line)
-			out.WriteByte('\n')
-		}
-		if cmds[i].ProcessState != nil && (longest.ProcessState == nil || cmds[i].ProcessState.UserTime() > longest.ProcessState.UserTime()) {
-			longest = cmds[i]
-		}
-	}
-	return longest, nil
-}
-
-func packageFrame(line []byte, started *bool) bool {
-	var e event
-	if json.Unmarshal(line, &e) != nil || e.Test != "" {
-		return false
-	}
-	switch e.Action {
-	case "start":
-		first := !*started
-		*started = true
-		return !first
-	case "pass", "fail", "skip":
-		return true
-	case "output":
-		return e.Output == "PASS\n" || strings.HasPrefix(e.Output, "ok  \t")
-	}
-	return false
 }

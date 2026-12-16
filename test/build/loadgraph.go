@@ -27,6 +27,15 @@ import (
 type Source struct {
 	Graph *Graph
 	Env   map[string]string
+	// Holds is what GOCACHE holds, when the caller has asked.
+	Holds *GoHolds
+}
+
+func (s *Source) holds() *GoHolds {
+	if s == nil {
+		return nil
+	}
+	return s.Holds
 }
 
 // ToolEnv lists the go env keys a scheduled build reads from its Source.

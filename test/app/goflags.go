@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 type goFlags struct {
@@ -20,6 +22,7 @@ type goFlags struct {
 	fresh         bool
 	workers       int
 	split         int
+	wholeKeys     map[string]cache.Key
 	pSet          bool
 	env           []string
 	cacheable     bool

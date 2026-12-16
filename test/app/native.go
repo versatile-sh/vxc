@@ -161,6 +161,7 @@ func (s *nativeShare) source(dir string, o options, in build.Instrument) *build.
 		}
 		return nil
 	}
+	src.Holds = o.holds.get()
 	return src
 }
 
@@ -175,6 +176,9 @@ func (s *nativeShare) close() {
 			phase("-", "archives-from-go "+strconv.Itoa(n))
 		}
 		r.batch.Close()
+		if facts, clean := r.batch.VetFromGo(); facts+clean > 0 {
+			phase("-", "vets-from-go "+strconv.Itoa(facts)+" "+strconv.Itoa(clean))
+		}
 	}
 }
 

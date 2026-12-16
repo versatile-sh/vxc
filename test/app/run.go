@@ -55,8 +55,11 @@ type outcome struct {
 	stored  bool
 	quiet   bool
 	cached  bool
+	split   bool
 	events  []byte
 	exit    string
+
+	cutFailed []string
 }
 
 var buildFormat = build.Format
@@ -132,6 +135,12 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	defer o.room.end()
 	keys, links := resultKeys(rf, ld, pkgs)
 	ld.plain = maps.Clone(keys)
+	if rf.split != 0 {
+		rf.wholeKeys = make(map[string]cache.Key, len(keys))
+		for p, k := range keys {
+			rf.wholeKeys[p] = wholeKey(k)
+		}
+	}
 	spawners := resultcache.Spawners(ld.res.Packages)
 	spawns, sp := map[string]bool{}, tracing{keys: map[string]cache.Key{}, roots: traceRoots(o.root)}
 	if !rf.fresh {
@@ -156,7 +165,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			wg.Go(func() {
 				defer recovery.Done(ctx, func() { <-slots })
 				tk, traced := sp.keys[p.ImportPath]
-				found[i] = traced && hit(store, tk, p, rf, &hits[i]) || sp.whole.hit(store, book, p, rf, &hits[i]) || hit(store, k, p, rf, &hits[i])
+				found[i] = traced && hit(store, tk, p, rf, &hits[i]) || sp.whole.hit(store, book, p, rf, &hits[i]) || hit(store, k, p, rf, &hits[i]) || rf.split != 0 && hit(store, splitKey(k), p, rf, &hits[i])
 			})
 		}
 	}
@@ -756,7 +765,25 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	holds := make([]*hold, len(missed))
 	co := &concurrent{}
 	ov := newOverlap(o, rf, importPaths(missed), recs, book)
-	cost.Within(ov.jobs, ready, ov.limits, func(i int, turn *cost.Turn) bool {
+	cut := planCut(ov, missed, rf, o.res.cpuCount(), !rf.pSet && o.res.procs == 0, func(p *load.Package) bool {
+		k, ok := rf.wholeKeys[p.ImportPath]
+		if !ok {
+			return false
+		}
+		_, err := store.Get(k, false)
+		return err == nil
+	})
+	units, jobs, of, groups := splitUnits(ov.jobs, cut.splits, cut.share)
+	readyUnits := make(chan int, len(units))
+	go func() {
+		defer recovery.Done(ctx, func() { close(readyUnits) })
+		for i := range ready {
+			for _, u := range of[i] {
+				readyUnits <- u
+			}
+		}
+	}()
+	one := func(i int, group *splitGroup, crowded func() bool) bool {
 		p := missed[i]
 		_, fresh := at[p]
 		h := sources.hold(p, fresh, time.Now())
@@ -799,15 +826,15 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		case byBinary && replayBinary(store, h, key, bk, p, prf, &r, stderr):
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 		default:
-			r = runOne(ctx, store, h, book, o.tr, co, ks, recs, psp, alt, p, bin[i], prf, stderr)
-			if byBinary && r.stored {
+			r = runOne(ctx, store, h, book, o.tr, co, ks, recs, psp, alt, p, bin[i], prf, group, stderr)
+			if byBinary && r.stored && !r.split {
 				h.store(func() { aliasResult(store, key, bk, stderr) })
 			}
-			if byKept && r.stored {
+			if byKept && r.stored && !r.split {
 				nameResult(store, h, key, k, prf, stderr)
 			}
 		}
-		if ctx.Err() == nil && ov.again(i, turn, r) {
+		if ctx.Err() == nil && ov.again(i, crowded, r) {
 			return true
 		}
 		r = ov.settle(i, r, stderr)
@@ -833,8 +860,18 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		phase(p.ImportPath, "test_done")
 		done(p, r)
 		return false
+	}
+	began := time.Now()
+	cost.Within(jobs, readyUnits, ov.limits, func(u int, turn *cost.Turn) bool {
+		i := units[u].pkg
+		g := groups[i]
+		if g == nil || g.whole.Load() {
+			return one(i, nil, turn.Crowded)
+		}
+		return g.occupy(units[u].part, turn, func() bool { return one(i, g, g.crowded) })
 	})
 	ov.note(stderr)
+	cut.finish(time.Since(began), len(link) == 0 && ov.reruns == 0 && ctx.Err() == nil, book, o.splitReport, stderr)
 	co.flush()
 	for _, h := range holds {
 		h.forgetFailure(book)
@@ -967,9 +1004,9 @@ func killNoteOf(quit *atomic.Bool, rf goFlags, err error) string {
 	return fmt.Sprintf("*** Test killed with quit: ran too long (%v).\n", rf.timeout()+quitGrace)
 }
 
-func noteSplit(stderr io.Writer, rf goFlags, p *load.Package, parts [][]string, prior cost.Entry) {
-	if parts != nil && rf.split < 0 {
-		fmt.Fprintf(stderr, "vxtest: %s: split across %d processes, recorded %.1fs wall and %.1fs CPU (-split=0 turns it off)\n", p.ImportPath, len(parts), prior.Seconds, prior.CPUSeconds)
+func noteSplit(stderr io.Writer, p *load.Package, group *splitGroup, prior cost.Entry) {
+	if group != nil {
+		fmt.Fprintf(stderr, "vxtest: %s: split across %d processes, recorded %.1fs wall and %.1fs CPU (-split=0 turns it off)\n", p.ImportPath, len(group.parts), prior.Seconds, prior.CPUSeconds)
 	}
 }
 
@@ -986,9 +1023,17 @@ func openCover(rf goFlags, p *load.Package, stderr io.Writer) (coverSession, boo
 	return sess, true
 }
 
-func recordRun(ctx context.Context, book *cost.Book, tr *trace.Trace, sp tracing, recs map[string]cache.Key, p *load.Package, prior cost.Entry, cmd *exec.Cmd, start time.Time, elapsed float64, splitFell, skipTrace, traced bool, spawned spawntrace.Trace, runErr error) {
-	if cmd != nil && cmd.ProcessState != nil {
-		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil, CrowdedKey: prior.CrowdedKey, Privileged: prior.Privileged, Rewrites: prior.Rewrites}
+func recordRun(ctx context.Context, book *cost.Book, tr *trace.Trace, sp tracing, recs map[string]cache.Key, p *load.Package, prior cost.Entry, cmd *exec.Cmd, start time.Time, elapsed float64, split *splitResult, group *splitGroup, cut bool, cutFailed []string, skipTrace, traced bool, spawned spawntrace.Trace, runErr error) {
+	if cut || cmd != nil && cmd.ProcessState != nil {
+		var entry cost.Entry
+		if cut {
+			entry = split.entry(prior.Seconds, group.parts)
+		} else {
+			entry = cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState)}
+		}
+		entry.SplitFailed = !cut && runErr != nil && (split != nil || prior.SplitFailed)
+		entry.NoCut = prior.NoCut || len(cutFailed) > 0
+		entry.CrowdedKey, entry.Privileged, entry.Rewrites = prior.CrowdedKey, prior.Privileged, prior.Rewrites
 		switch {
 		case traced || spawned.Privileged:
 			entry.Privileged = spawned.Privileged
@@ -1006,13 +1051,15 @@ func recordRun(ctx context.Context, book *cost.Book, tr *trace.Trace, sp tracing
 		if k, ok := recs[p.ImportPath]; ok && runErr != nil && ctx.Err() == nil {
 			entry.FailedKey = k.String()
 		}
-		book.Record(p.ImportPath, entry)
-		tr.Add(trace.Test, p.ImportPath, elapsed, cpuSeconds(cmd.ProcessState), false)
+		if ctx.Err() == nil {
+			book.Record(p.ImportPath, entry)
+		}
+		tr.Add(trace.Test, p.ImportPath, elapsed, entry.CPUSeconds, false)
 		tr.Span(trace.Test, p.ImportPath, start, start.Add(time.Duration(elapsed*float64(time.Second))))
 	}
 }
 
-func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.Book, tr *trace.Trace, co *concurrent, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
+func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.Book, tr *trace.Trace, co *concurrent, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, group *splitGroup, stderr io.Writer) outcome {
 	self, finish := co.begin()
 	defer finish()
 	key, keyed := keys[p.ImportPath]
@@ -1040,22 +1087,18 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 			stop()
 		}
 	}()
-	parts := splitParts(ctx, book, p, bin, rf)
 	prior, _ := book.Get(p.ImportPath)
-	noteSplit(stderr, rf, p, parts, prior)
-	splitFell := false
+	noteSplit(stderr, p, group, prior)
 	sess, covering := openCover(rf, p, stderr)
 	defer func() { sess.remove() }()
-	newCmdWith := func(log, only string) *exec.Cmd {
+	newCmdWith := func(log string, only []string) *exec.Cmd {
 		args := append(slices.Clone(rf.test), "-test.testlogfile="+log)
 		extra := rf.env
 		if covering {
 			args = append(args, sess.args()...)
 			extra = append(slices.Clone(rf.env), "GOCOVERDIR="+sess.dir)
 		}
-		if only != "" {
-			args = append(args, "-test.run="+only)
-		}
+		args = append(args, only...)
 		cmd, stop := guarded(ctx, rf.timeout(), &quit, bin, args)
 		grouped(ctx, cmd)
 		stopsMu.Lock()
@@ -1067,10 +1110,10 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 		}
 		return cmd
 	}
-	newCmd := func() *exec.Cmd { return newCmdWith(logf, "") }
+	newCmd := func() *exec.Cmd { return newCmdWith(logf, nil) }
 	tk, canTrace := sp.keys[p.ImportPath]
 	skipTrace := prior.Privileged && prior.Untraced < privilegedUntraced
-	canTrace = canTrace && keyed && !rf.fresh && parts == nil && !skipTrace
+	canTrace = canTrace && keyed && !rf.fresh && group == nil && !skipTrace
 	whole := canTrace && sp.whole.serves(p.ImportPath, prior)
 	canTrace = canTrace && !whole
 	if whole {
@@ -1121,28 +1164,26 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 		if !canTrace && !whole {
 			untraced()
 		}
-		if keyed && !rf.fresh {
+		if keyed && !rf.fresh || rf.split != 0 {
 			began = store.Holding(store.Begin(p.Dir, time.Now()), prior.Rewrites)
 		}
 		start = time.Now()
 	}
 	var cmd *exec.Cmd
 	var runErr error
-	for {
+	logs := []string{logf}
+	var split *splitResult
+	if group != nil {
+		names, _ := testNames(p)
+		begin()
+		split = group.execute(rf.conv, p.ImportPath, logf, names, rf.timeout(), newCmdWith, killNote, &out)
+		start = split.begun
+	}
+	cut := split != nil && split.err == nil
+	for !cut {
 		out.Reset()
 		begin()
-		cmd, runErr = nil, errors.New("split")
-		if parts != nil {
-			cmd, runErr = splitConverted(rf.conv, p.ImportPath, logf, parts, newCmdWith, &quiet, killNote, &out)
-			if runErr != nil {
-				parts, splitFell = nil, true
-				out.Reset()
-				begin()
-			}
-		}
-		if parts == nil {
-			cmd, runErr = converted(rf.conv, newCmd, p.ImportPath, &out, run, plain, killNote)
-		}
+		cmd, runErr = converted(rf.conv, newCmd, p.ImportPath, &out, run, plain, killNote)
 		if runErr == nil || !traced || spawned.Complete || exactTrace && spawned.Privileged {
 			break
 		}
@@ -1153,6 +1194,17 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 		traced, canTrace, run = false, false, plain
 	}
 	elapsed := time.Since(start).Seconds()
+	if cut {
+		elapsed, logs = split.elapsed, split.logs()
+	} else if split != nil && ctx.Err() == nil {
+		fmt.Fprintln(stderr, splitNote(p.ImportPath, split, runErr))
+	}
+	var cutFailed []string
+	if split != nil && !cut && runErr == nil && !split.slow {
+		if cutFailed = split.failed; len(cutFailed) == 0 {
+			cutFailed = []string{"the package"}
+		}
+	}
 	if rf.extra.outdir != "" && rf.extra.keep {
 		if err := keepTestBinary(bin, rf.extra.cwd, p.ImportPath); err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
@@ -1163,12 +1215,12 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 			fmt.Fprintln(stderr, "vxtest:", err)
 		}
 	}
-	recordRun(ctx, book, tr, sp, recs, p, prior, cmd, start, elapsed, splitFell, skipTrace, traced, spawned, runErr)
+	recordRun(ctx, book, tr, sp, recs, p, prior, cmd, start, elapsed, split, group, cut, cutFailed, skipTrace, traced, spawned, runErr)
 	logRead := make(chan logResult, 1)
 	var readOut logResult
 	go func() {
 		defer recovery.Done(ctx, func() { logRead <- readOut })
-		ins, logged := readLog(store, logf, p)
+		ins, logged := readLogs(store, logs, p)
 		readOut = logResult{ins, logged}
 	}()
 	recordTests(book, tr, p.ImportPath, testOutcomes(out.Bytes()))
@@ -1200,6 +1252,12 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 	stored := false
 	note := noRun(output)
 	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
+	if k, ok := rf.wholeKeys[p.ImportPath]; ok && !cut && logged && elapsed >= autoSplitMinSeconds {
+		put(store, h, co, self, stderr, k, ins, resultcache.Result{Package: p.ImportPath, Elapsed: elapsed}, began)
+		if rf.fresh {
+			setRewrites(book, p.ImportPath, writtenPaths(store, ins, prior.Rewrites, began))
+		}
+	}
 	switch {
 	case whole && logged:
 		in := resultcache.Normalize(append(slices.Clone(ins), toolInputs(environ(ctx))...))
@@ -1213,6 +1271,9 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 		} else if sp.tree[p.ImportPath] {
 			in = append(slices.Clone(ins), resultcache.IgnoredFiles())
 		}
+		if cut {
+			k = splitKey(k)
+		}
 		stored = put(store, h, co, self, stderr, k, in, result, began)
 		if !stored {
 			noteRewrites(book, p.ImportPath, store.Rewritten(in, began))
@@ -1221,11 +1282,25 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
 		put(store, h, co, self, stderr, alt, ins, result, began)
 	}
-	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s%s", p.ImportPath, elapsed, coverageNote(output), note), stored: stored, quiet: quiet}
+	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s%s", p.ImportPath, elapsed, coverageNote(output), note), stored: stored, quiet: quiet, split: cut, cutFailed: cutFailed}
+}
+
+func writtenPaths(store resultcache.Results, ins []resultcache.Input, known []string, began resultcache.Start) []string {
+	all := slices.Clone(ins)
+	for _, name := range known {
+		all = append(all, resultcache.Input{Op: "stat", Name: name})
+	}
+	return store.Rewritten(all, store.Holding(began, nil))
 }
 
 func noteRewrites(book *cost.Book, pkg string, names []string) {
-	if e, ok := book.Get(pkg); ok && len(names) > 0 {
+	if len(names) > 0 {
+		setRewrites(book, pkg, names)
+	}
+}
+
+func setRewrites(book *cost.Book, pkg string, names []string) {
+	if e, ok := book.Get(pkg); ok {
 		e.Rewrites = names
 		book.Record(pkg, e)
 	}
@@ -1413,13 +1488,23 @@ type logResult struct {
 	ok     bool
 }
 
-func readLog(store resultcache.Results, logf string, p *load.Package) ([]resultcache.Input, bool) {
-	log, err := os.ReadFile(logf)
-	if err != nil {
-		return nil, false
+func readLogs(store resultcache.Results, logs []string, p *load.Package) ([]resultcache.Input, bool) {
+	var all []resultcache.Input
+	for _, f := range logs {
+		log, err := os.ReadFile(filepath.Clean(f))
+		if err != nil {
+			return nil, false
+		}
+		ins, err := store.ParseLog(log, p.Dir, literalFiles(p)...)
+		if err != nil {
+			return nil, false
+		}
+		all = append(all, ins...)
 	}
-	ins, err := store.ParseLog(log, p.Dir, literalFiles(p)...)
-	return ins, err == nil
+	if len(logs) == 1 {
+		return all, true
+	}
+	return resultcache.Normalize(all), true
 }
 
 func report(w io.Writer, r outcome, rf goFlags) {
