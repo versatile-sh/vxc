@@ -20,6 +20,14 @@ on:
       split:
         description: Value of vxtest -split for the vxtest side (empty leaves the default)
         default: ""
+      build:
+        description: Value of vxtest -build for the vxtest side
+        type: choice
+        options:
+          - go
+          - native
+          - scheduled
+        default: scheduled
       tools_ref:
         description: vxc ref whose tools/ drive the run (default the dispatched ref)
         default: ""
@@ -59,9 +67,10 @@ jobs:
           RUNS: ${{ inputs.runs }}
           WARM_COSTS: ${{ inputs.warm_costs }}
           SPLIT: ${{ inputs.split }}
+          BUILD: ${{ inputs.build }}
           TOOLS_DIR: ${{ inputs.tools_ref != '' && 'tools-src/tools' || 'tools' }}
         run: |
-          export VXTEST="$RUNNER_TEMP/bin/vxtest" OUT="$RUNNER_TEMP/out" WARM_COSTS SPLIT
+          export VXTEST="$RUNNER_TEMP/bin/vxtest" OUT="$RUNNER_TEMP/out" WARM_COSTS SPLIT BUILD
           read -r -a specs <<<"$REPOS"
           for spec in "${specs[@]}"; do
             if ! [[ $spec =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(@[0-9a-f]{7,40})?$ ]]; then
@@ -73,6 +82,7 @@ jobs:
             [[ $spec == *@* ]] && sha=${spec#*@}
             mise exec -- "$TOOLS_DIR/vxtest-cold.sh" "$repo" "$sha" "$RUNS"
           done
+          echo "vxtest -build mode: ${BUILD:-go}" >>"$GITHUB_STEP_SUMMARY"
           python3 "$TOOLS_DIR/vxtest-cold-summary.py" "$OUT" >>"$GITHUB_STEP_SUMMARY"
           if grep -qE ' (EMPTY|DIFF|EXITDIFF|FAILED)' "$OUT/parity.txt"; then
             echo "parity problems recorded in parity.txt (see the summary)" >&2
