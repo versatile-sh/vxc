@@ -124,7 +124,7 @@ func (d *delegation) severities(base string) func(port.Finding) string {
 			}
 			return string(bytes.Trim(lines[n-1], "\r")), true
 		}
-		own := d.linterSeverity[k]
+		own := stdcmp.Or(d.linterSeverity[k], f.Own)
 		if own == "" && f.Rule == "revive" && d.reviveSeverity != nil {
 			own = d.reviveSeverity(f.Message)
 		}

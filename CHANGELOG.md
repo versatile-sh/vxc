@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- `vxlint` keeps the severity gosec gives each finding (`low`, `medium`, `high`) when no `severity.rules` entry or `severity.default` sets one, or when it is `@linter`, in JSON and every printer, as golangci-lint 2.15.0 does (#655).
+
 ## [0.5.1] - 2026-12-15
 
 ### Fixed

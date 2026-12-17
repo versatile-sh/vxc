@@ -141,7 +141,7 @@ func (e entry) encodeTo(b *encoder) ([]byte, error) {
 	b.b = append(b.b, e.Out[:]...)
 	b.num(flags).num(len(e.Findings))
 	for _, f := range e.Findings {
-		b.str(f.File).num(f.Line).num(f.Col).num(f.Offset).str(f.Rule).str(f.Message).str(f.Pkg).str(f.MainFile).num(f.MainLine).num(f.MainCol).num(f.Nth).num(f.Seq).num(f.From).num(f.To)
+		b.str(f.File).num(f.Line).num(f.Col).num(f.Offset).str(f.Rule).str(f.Message).str(f.Pkg).str(f.MainFile).num(f.MainLine).num(f.MainCol).num(f.Nth).num(f.Seq).num(f.From).num(f.To).str(f.Own)
 	}
 	if len(e.Export) > 0 {
 		b.num(len(e.Export))
@@ -168,7 +168,7 @@ func decodeEntry(raw []byte) (entry, bool) {
 		f.File, f.Line, f.Col, f.Offset = d.str(), d.num(), d.num(), d.num()
 		f.Rule, f.Message, f.Pkg = d.str(), d.str(), d.str()
 		f.MainFile, f.MainLine, f.MainCol, f.Nth, f.Seq = d.str(), d.num(), d.num(), d.num(), d.num()
-		f.From, f.To = d.num(), d.num()
+		f.From, f.To, f.Own = d.num(), d.num(), d.str()
 	}
 	if flags&flagInlineExport != 0 {
 		e.Export = d.bytes(d.num())
