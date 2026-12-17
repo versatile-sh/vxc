@@ -181,8 +181,8 @@ func Open(dir, root string) *Book {
 	return b
 }
 
-// OpenShard reads the book for shard i of n of generation gen, such as a revision, without what shards of gen saved,
-// so all of them split the packages alike; Save writes this shard's own records to a file of its own.
+// OpenShard reads the book for shard i of n of generation gen, such as a revision, without what shards of gen saved;
+// Save writes this shard's own records to a file of its own, so shards that run at once never overwrite each other.
 func OpenShard(dir, root, gen string, i, n int) *Book {
 	if dir == "" {
 		return newBook(nil)
@@ -448,50 +448,29 @@ func compareJobs(x, y Job) int {
 	return 0
 }
 
-// Shard returns the packages of shard i of n (1-based): longest recorded run first, each to the least loaded shard,
-// ties to the lower shard; a package without a record weighs the mean of the recorded ones, or 1 s.
-func (b *Book) Shard(pkgs []string, i, n int) []string {
-	weight := map[string]float64{}
-	var sum float64
-	var known int
-	for _, p := range pkgs {
-		if e, ok := b.Get(p); ok {
-			weight[p] = e.Seconds
-			sum += e.Seconds
-			known++
-		}
-	}
-	mean := 1.0
-	if known > 0 && sum > 0 {
-		mean = sum / float64(known)
-	}
-	order := slices.Clone(pkgs)
-	w := func(p string) float64 {
-		if v, ok := weight[p]; ok {
-			return v
-		}
-		return mean
-	}
-	slices.SortStableFunc(order, func(x, y string) int {
-		switch wx, wy := w(x), w(y); {
-		case wx > wy:
-			return -1
-		case wx < wy:
-			return 1
-		}
-		return strings.Compare(x, y)
+// Split gives every package a shard from 1 to n by the sizes alone, so that machines that see the same packages agree: largest first,
+// ties by name, each to the least loaded shard, ties to the lower one.
+func Split(sizes map[string]int64, n int) map[string]int {
+	order := slices.SortedFunc(maps.Keys(sizes), func(x, y string) int {
+		return cmp.Or(cmp.Compare(sizes[y], sizes[x]), strings.Compare(x, y))
 	})
-	load := make([]float64, n)
-	var out []string
+	load, out := make([]int64, n), make(map[string]int, len(sizes))
 	for _, p := range order {
 		k := slices.Index(load, slices.Min(load))
-		load[k] += w(p)
-		if k == i-1 {
-			out = append(out, p)
-		}
+		load[k] += sizes[p]
+		out[p] = k + 1
 	}
-	slices.Sort(out)
 	return out
+}
+
+// SplitSum is a short checksum of a split into n shards; two shards that print the same one divided the same packages alike.
+func SplitSum(split map[string]int, n int) string {
+	h := sha256.New()
+	fmt.Fprintf(h, "%d\n", n)
+	for _, p := range slices.Sorted(maps.Keys(split)) {
+		fmt.Fprintf(h, "%s %d\n", p, split[p])
+	}
+	return hex.EncodeToString(h.Sum(nil)[:6])
 }
 
 // TopLevelSeconds returns the last wall seconds of every top-level test recorded for pkg.

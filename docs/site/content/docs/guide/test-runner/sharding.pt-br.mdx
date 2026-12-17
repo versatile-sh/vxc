@@ -1,18 +1,24 @@
 ---
 title: "Sharding"
-description: "Divida uma execução do vxtest entre máquinas de CI, balanceada pelo tempo de execução registrado."
+description: "Divida uma execução do vxtest entre máquinas de CI, do mesmo jeito em cada uma, balanceada pelo tamanho dos arquivos de teste."
 status: preview
 ---
 
-{/* i18n-meta:a12513e97215 */}
+{/* i18n-meta:af76f38c6e69 */}
 
-{/* i18n-section:e2d9b820f00f */}
+{/* i18n-section:0e0d2b8d55e6 */}
 
 ```sh
 vxtest --shard 2/4
 ```
 
-`--shard i/n` roda o shard `i` de `n`. Os pacotes vão, do maior tempo registrado para o menor, para o shard menos carregado, pelo seu tempo no [livro de custos](/docs/guide/test-runner/result-cache#livro-de-custos). Um pacote sem registro pesa a média, ou um segundo. Todo pacote cai em um shard. Todos os shards precisam ler o mesmo livro de custos: restaure a pasta de cache, ou use um [cache remoto](/docs/guide/test-runner/result-cache#cache-remoto). Uma execução com shard salva o que mediu em um arquivo de custos próprio, nunca no livro compartilhado, e os shards de uma mesma revisão nunca leem os arquivos uns dos outros, então shards que dividem a pasta de cache, ou rodam ao mesmo tempo, continuam repartindo os pacotes do mesmo jeito. A revisão seguinte lê o arquivo de todos os shards, do registro mais novo para o mais antigo, e um CI que só roda shards se equilibra melhor com o tempo. Cada shard guarda suas quatro revisões mais recentes. O relatório, o arquivo JUnit e os dados OTLP de cada shard trazem `shard i/n`.
+`--shard i/n` roda o shard `i` de `n`. Todo pacote que os padrões encontram cai em um shard: do maior para o menor, para o shard menos carregado, pelo tamanho dos seus arquivos de teste. Nada do que uma máquina registrou entra na conta, então máquinas com o mesmo commit, os mesmos padrões, a mesma plataforma e as mesmas tags de build dividem os pacotes do mesmo jeito, com ou sem cache, em qualquer ordem dos padrões. Tamanho não é tempo: um pacote pequeno com testes lentos pode deixar um shard mais demorado que os outros. Dentro de um shard os pacotes continuam começando pelo de maior tempo registrado, segundo o [livro de custos](/docs/guide/test-runner/result-cache#livro-de-custos).
+
+Sem `--all`, um shard roda, dos seus pacotes, os que a mudança seleciona. A divisão é de todos os pacotes, não dos selecionados, porque duas máquinas podem selecionar pacotes diferentes: uma seleção pequena pode deixar um shard sem nada para rodar.
+
+Cada shard imprime a sua divisão, como `vxtest: shard 2/4: 31 packages, split 5f0c9a1e77b2 of 124`. O checksum cobre o número de shards, os pacotes e o shard de cada um: quando dois shards de uma execução imprimem valores diferentes, eles não dividiram os mesmos pacotes, e alguns podem não ter rodado em lugar nenhum. Um shard que não consegue ler a lista de pacotes avisa e roda tudo.
+
+Uma execução com shard salva o que mediu em um arquivo de custos próprio, nunca no livro compartilhado, então shards podem dividir uma pasta de cache ou rodar ao mesmo tempo. A revisão seguinte lê o arquivo de todos os shards, do registro mais novo para o mais antigo. Cada shard guarda suas quatro revisões mais recentes. O relatório, o arquivo JUnit e os dados OTLP de cada shard trazem `shard i/n`.
 
 ```yaml title=".github/workflows/test.yml"
 jobs:

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -366,14 +367,7 @@ func TestShardsRunningAtOnceOnOneCacheFolderKeepEveryEntryAndOutcome(t *testing.
 	}
 }
 
-func commitChange(t *testing.T, dir, name string) {
-	t.Helper()
-	write(t, dir, map[string]string{name: "package bare\n\nconst Revision = 2\n"})
-	git(t, dir, "add", ".")
-	git(t, dir, "commit", "-q", "-m", "next revision")
-}
-
-func TestShardedRunsRecordTheCostBookSafelyAndTheNextRevisionBalancesByIt(t *testing.T) {
+func TestShardedRunsRecordTheCostBookSafely(t *testing.T) {
 	env(t)
 	dir := t.TempDir()
 	write(t, dir, shardFixture())
@@ -405,30 +399,124 @@ func TestShardedRunsRecordTheCostBookSafelyAndTheNextRevisionBalancesByIt(t *tes
 			}
 		}
 	}
+}
 
-	slow := cost.OpenShard(shared, root, "older", 1, 2).Clock(time.Now)
-	slow.Record("example.com/sh/p3", cost.Entry{Seconds: 100})
+func machineThatLearned(t *testing.T, root string, seconds func(i int) float64) string {
+	t.Helper()
+	cache := filepath.Join(t.TempDir(), "machine")
+	book := cost.Open(cache, root).Clock(time.Now)
 	for i := 1; i <= 7; i++ {
-		if i != 3 {
-			slow.Record(fmt.Sprintf("example.com/sh/p%d", i), cost.Entry{Seconds: 1})
-		}
+		book.Record(fmt.Sprintf("example.com/sh/p%d", i), cost.Entry{Seconds: seconds(i)})
 	}
-	slow.Record("example.com/sh/bare", cost.Entry{Seconds: 1})
-	if err := slow.Save(); err != nil {
+	if err := book.Save(); err != nil {
 		t.Fatal(err)
 	}
-	commitChange(t, dir, "bare/bare.go")
-	var parts []shardResult
-	for i := 1; i <= 2; i++ {
-		parts = append(parts, runShard(t, dir, shared, fmt.Sprintf("%d/2", i), "-all"))
+	return cache
+}
+
+func TestShardsOnMachinesThatLearnedOtherTimesRunEveryPackageOnce(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, shardFixture())
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, p := range parts {
-		if _, heavy := p.pkgs["example.com/sh/p3"]; heavy && len(p.pkgs) != 1 {
-			t.Fatalf("the package the book records as slowest must run alone, shard %s ran %v", p.shard, slices.Sorted(maps.Keys(p.pkgs)))
+	want := []string{"example.com/sh/bare"}
+	patterns := []string{"./bare"}
+	for i := 1; i <= 7; i++ {
+		want = append(want, fmt.Sprintf("example.com/sh/p%d", i))
+		patterns = append(patterns, fmt.Sprintf("./p%d", i))
+	}
+	reversed := slices.Clone(patterns)
+	slices.Reverse(reversed)
+	split := regexp.MustCompile(`shard \d/\d: \d+ packages, split (\S+) of 8\n`)
+	sums := map[string]bool{}
+	for n := 1; n <= 5; n++ {
+		var ran []string
+		failed, shown := false, map[string]bool{}
+		for i := 1; i <= n; i++ {
+			seconds, order := func(i int) float64 { return float64(i * i) }, patterns
+			if i%2 == 0 {
+				seconds, order = func(i int) float64 { return float64((8 - i) * (8 - i)) }, reversed
+			}
+			report := filepath.Join(t.TempDir(), "report.json")
+			args := append([]string{"-all", "-cache", machineThatLearned(t, root, seconds), "-report", report, "-shard", fmt.Sprintf("%d/%d", i, n), "-count=1"}, order...)
+			code, _, errOut := run(t, dir, args...)
+			if m := split.FindStringSubmatch(errOut); m != nil {
+				shown[m[1]] = true
+			}
+			ran = append(ran, slices.Collect(maps.Keys(outcomes(readReport(t, report))))...)
+			failed = failed || code != 0
+		}
+		if slices.Sort(ran); !slices.Equal(ran, want) || !failed {
+			t.Errorf("n=%d: the shards ran %v, want every package once; the failing one was seen: %v", n, ran, failed)
+		}
+		if len(shown) != 1 {
+			t.Errorf("n=%d: the shards print the splits %v, want one", n, slices.Collect(maps.Keys(shown)))
+		}
+		maps.Copy(sums, shown)
+	}
+	if len(sums) != 5 {
+		t.Errorf("five numbers of shards print %d checksums", len(sums))
+	}
+}
+
+func TestShardsOnMachinesThatSelectOtherPackagesLoseNone(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, shardFixture())
+	write(t, dir, map[string]string{"notes.txt": "one\n"})
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	records := filepath.Join(t.TempDir(), "records")
+	if code, _, errOut := run(t, dir, "-all", "-cache", records); code != 1 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	write(t, dir, map[string]string{"notes.txt": "two\n", "p2/p.go": "package p2\n\nimport \"example.com/sh/p1\"\n\nfunc V() int { return p1.V() + 1 }\n\nconst Changed = 1\n"})
+	full := map[bool]shardResult{}
+	for _, known := range []bool{false, true} {
+		cache := filepath.Join(t.TempDir(), "empty")
+		if known {
+			cache = cloneCache(t, records, true)
+		}
+		full[known] = runShard(t, dir, cache, "", "-since", "HEAD")
+	}
+	if len(full[true].pkgs) >= len(full[false].pkgs) {
+		t.Fatalf("both machines select the same, so the case proves nothing: %v and %v", slices.Sorted(maps.Keys(full[true].pkgs)), slices.Sorted(maps.Keys(full[false].pkgs)))
+	}
+	for _, first := range []bool{false, true} {
+		ran := map[string]int{}
+		for i, known := range []bool{first, !first} {
+			cache := filepath.Join(t.TempDir(), "empty")
+			if known {
+				cache = cloneCache(t, records, true)
+			}
+			for p := range runShard(t, dir, cache, fmt.Sprintf("%d/2", i+1), "-since", "HEAD").pkgs {
+				ran[p]++
+			}
+		}
+		for p := range full[true].pkgs {
+			if ran[p] != 1 {
+				t.Errorf("shard 1 has records: %v: %s, which both machines select, ran %d times", first, p, ran[p])
+			}
 		}
 	}
-	code, merged := mergeShards(t, parts)
-	if code != 1 || len(merged) < 8 {
-		t.Fatalf("code %d merged %v", code, slices.Sorted(maps.Keys(merged)))
+}
+
+func TestAShardThatCannotReadThePackageListDoesNotPassUnseen(t *testing.T) {
+	env(t)
+	dir := t.TempDir()
+	write(t, dir, shardFixture())
+	write(t, dir, map[string]string{"go.mod": "module example.com/sh\n\ngo 1.22\n\nrequire example.com/nowhere\n"})
+	for _, shard := range []string{"1/2", "2/2"} {
+		code, _, errOut := run(t, dir, "-all", "-cache", filepath.Join(t.TempDir(), "c"), "-shard", shard)
+		if code == 0 || !strings.Contains(errOut, "no package list to shard") {
+			t.Errorf("shard %s: exit %d, want a failure as from go test: %s", shard, code, errOut)
+		}
 	}
 }
