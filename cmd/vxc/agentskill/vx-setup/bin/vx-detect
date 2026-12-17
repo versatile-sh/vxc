@@ -114,7 +114,7 @@ def main():
         "revive": ["revive.toml", ".revive.toml"],
         "go_lint": [".go-lint*", "go-lint.yml"],
         "vxc": ["vxc.yml", ".vxlint.yml", ".vxfmt.yml", ".vxtest.yml"],
-        "vtc": ["shinsoku.yml", "shinsoku.yaml", ".versatile/pipeline.yml"],
+        "vtc": ["vtc.yml", ".versatile/pipeline.yml"],
         "gofumpt_or_goimports": [".gofumpt*"],
     }.items():
         hits = sorted({os.path.relpath(p, root) for pat in pats for p in glob.glob(os.path.join(root, pat))})

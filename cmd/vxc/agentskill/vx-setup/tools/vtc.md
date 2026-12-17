@@ -2,20 +2,20 @@
 
 Paths: `<skill-dir>` is the folder that holds `vx-setup/SKILL.md` (when you were handed only this file, its grandparent folder). Every path below is relative to it; scripts are in `<skill-dir>/bin/`. This module is self-contained: load nothing else unless it names the file.
 
-Ownership: the vtc binary, `shinsoku.yml`, and the plan, shard and check jobs of the test workflow. Never touch lint, format, test source or the vxtest setup.
+Ownership: the vtc binary, `vtc.yml`, and the plan, shard and check jobs of the test workflow. Never touch lint, format, test source or the vxtest setup.
 
-Facts and sources: `references/tools.md`; Jest and Playwright: `references/js-suites.md`. Suites: Go is this file; a Jest or Playwright suite is step 2 below, which sends you to `references/js-suites.md` (read it right after step 1). `$TOOLS` below is the install directory the user chose. vtc is new: it has no GitHub release and is installed at a pinned commit, the command is `shinsoku` until vtc#528, "no large real project has run it in parallel yet". Say so. `versatile-sh/shinsoku` is a different program: never install it here.
+Facts and sources: `references/tools.md`; Jest and Playwright: `references/js-suites.md`. Suites: Go is this file; a Jest or Playwright suite is step 2 below, which sends you to `references/js-suites.md` (read it right after step 1). `$TOOLS` below is the install directory the user chose. vtc is new: it has no GitHub release and is installed at a pinned commit, "no large real project has run it in parallel yet". Say so. `versatile-sh/shinsoku` is a different program: never install it here.
 
 ## Fast path
 
-1. **Install the pinned commit:** `<skill-dir>/bin/fetch-vxc-binary vtc "$TOOLS/vtc-<sha12>"` installs `VTC_SHA` of `references/pins.env` with `go install` through the module proxy (a clone build when that fails; Go 1.27.3 or later) and prints the resolved pseudo-version. `vtc version` prints `commit unknown` after `go install`: the install line, or `go version -m <binary>`, is the proof. A clone build at that sha prints the commit itself (`git clone`, `git checkout <sha>`, `go build -o "$TOOLS/vtc-<sha12>/vtc" ./cmd/shinsoku`). Keep it off the front of `PATH`: the subcommands print `shinsoku`.
+1. **Install the pinned commit:** `<skill-dir>/bin/fetch-vxc-binary vtc "$TOOLS/vtc-<sha12>"` installs `VTC_SHA` of `references/pins.env` with `go install` through the module proxy (a clone build when that fails; Go 1.27.3 or later) and prints the resolved pseudo-version. `vtc version` prints `commit unknown` after `go install`: the install line, or `go version -m <binary>`, is the proof. A clone build at that sha prints the commit itself (`git clone`, `git checkout <sha>`, `go build -o "$TOOLS/vtc-<sha12>/vtc" ./cmd/vtc`). Keep it off the front of `PATH`: the subcommands print `vtc`.
 2. **Pick the suite.** Run `vx-detect`: Go tests go on with this file; a `js` entry with Jest or Playwright goes to `references/js-suites.md` (its own plan, check and times commands; same cost gate and proof). Several suites are set up one at a time.
 3. **Decide whether sharding can pay.** Needs a test step of at least about 2 minutes serial and a runner count above 1. Run `tests/audit.md` first when there are dominant tests (`dominant-test` in vtc's `profile` output). Below about 60 s per shard, report "not worth it" and stop.
-4. **Engine isolation (Go only).** vtc runs the vxtest engine by default: shards use a `vxtest` binary found on `PATH`, and an unsplit warm `go test` step runs the engine inside vtc. When the user did not tick vxtest, set `SHINSOKU_ENGINE=go` in the job so only sharding changes. When vxtest is ticked, vtc's engine call is `vxtest ... -build go`: check that `vxtest -h` of the installed binary lists `-build` (the pinned commit does; the v0.4.0 release does not and its shards fall back to `go test`).
-5. **Config (Go):** `vtc init`, or write a `shinsoku.yml` whose test step has `split: {by: gotest, shards: <n>, tests: true, flags: "<the go test flags of today>"}`. Run `vtc config check` to validate. Check the flags of every command with `vtc help <command>`.
-6. **Workflow (Go):** start from the model `examples/workflows/go-matrix.yml` of the pinned vtc commit: `plan` job (`vtc plan <task> --shards n`), a `shard` matrix (`vtc test --shard <i>`), a `check` job (`vtc check <plan> <record dir>...`, with every shard's `.shinsoku/shards/<i>` downloaded, then `times merge`); the `run` of the test step must be `go test <flags> ./...` or the config is refused. Hard requirements:
+4. **Engine isolation (Go only).** vtc runs the vxtest engine by default: shards use a `vxtest` binary found on `PATH`, and an unsplit warm `go test` step runs the engine inside vtc. When the user did not tick vxtest, set `VTC_ENGINE=go` in the job so only sharding changes. When vxtest is ticked, vtc's engine call is `vxtest ... -build go`: check that `vxtest -h` of the installed binary lists `-build` (the pinned commit does; the v0.4.0 release does not and its shards fall back to `go test`).
+5. **Config (Go):** `vtc init`, or write a `vtc.yml` whose test step has `split: {by: gotest, shards: <n>, tests: true, flags: "<the go test flags of today>"}`. Run `vtc config check` to validate. Check the flags of every command with `vtc help <command>`.
+6. **Workflow (Go):** start from the model `examples/workflows/go-matrix.yml` of the pinned vtc commit: `plan` job (`vtc plan <task> --shards n`), a `shard` matrix (`vtc test --shard <i>`), a `check` job (`vtc check <plan> <record dir>...`, with every shard's `.vtc/shards/<i>` downloaded, then `times merge`); the `run` of the test step must be `go test <flags> ./...` or the config is refused. Hard requirements:
    - `GOFLAGS`, Go version, `CGO_ENABLED` and the vtc build identical in plan and every shard; shard index is 0-based;
-   - times file outside the workspace (checkout cleans `.shinsoku`);
+   - times file outside the workspace (checkout cleans `.vtc`);
    - `fail-fast: false`; `check` runs with `if: !cancelled()`; a red or missing check makes the test gate red;
    - the old unsharded test job stays reachable by `workflow_dispatch`.
 7. **Cost gate (mandatory, before writing the workflow).** Show: legs, median serial minutes, expected per-leg minutes, runner minutes before and after, runner size. Sharding repays compile and link on every leg, so runner minutes usually rise while wall falls. Wait for a yes.
@@ -45,7 +45,7 @@ Facts and sources: `references/tools.md`; Jest and Playwright: `references/js-su
 - [ ] `vtc config check` passes and every emitted flag came from `vtc help`.
 - [ ] The cost gate was answered with numbers.
 - [ ] `compare` printed SAME and `check` passed on one real run.
-- [ ] Without a vxtest tick, `SHINSOKU_ENGINE=go` is set.
+- [ ] Without a vxtest tick, `VTC_ENGINE=go` is set.
 - [ ] No shard estimate or wall is more than 2x the median, or the report names the unit that cannot be cut and its time.
 - [ ] The times seed has a date and a source run; the times cache key names the gate and the flags, and pull-request runs restore it.
 

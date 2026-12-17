@@ -10,7 +10,7 @@ Tool: `python3 -I <skill-dir>/bin/vx-bench` (subcommands `run`, `ci`, `report`; 
 |---|---|
 | arm | `before` (today's commands) or `after` (the versatile tools) |
 | step | one named command: `lint`, `fmt`, `build`, `test`, `test-sharded`, or `workflow` |
-| cold | empty `GOCACHE`, for Jest an isolated `--cacheDirectory=<dir>` on both arms listed in `--clean` (the default `/tmp/jest_*` is shared with other jobs), empty user cache directory (vxc and vxtest caches), empty `VXFMT_CACHE`, extra paths removed (`--clean .shinsoku`); `GOMODCACHE` kept so downloads are not timed |
+| cold | empty `GOCACHE`, for Jest an isolated `--cacheDirectory=<dir>` on both arms listed in `--clean` (the default `/tmp/jest_*` is shared with other jobs), empty user cache directory (vxc and vxtest caches), empty `VXFMT_CACHE`, extra paths removed (`--clean .vtc`); `GOMODCACHE` kept so downloads are not timed |
 | hot | the next run, with the caches the cold run just filled and nothing cleared |
 | n | at least 3 repetitions of cold then hot; the table shows the median |
 

@@ -51,6 +51,6 @@ Propose in this order and measure each step with `bench/bench.md` before keeping
 | `GOMODCACHE` | same key, a separate entry |
 | vxtest result cache (`-cache`) | a directory outside the workspace; save from protected branches only; the key carries the vxc tag |
 | vxlint and vxfmt caches (`-cache-dir`, `VXFMT_CACHE`) | same rule; the typed tier of vxlint is cached per package |
-| vtc times (`times merge --out`) | a path outside the workspace: `actions/checkout` runs `git clean` and deletes `.shinsoku/times.json` |
+| vtc times (`times merge --out`) | a path outside the workspace: `actions/checkout` runs `git clean` and deletes `.vtc/times.json` |
 
 Never compare a run with a restored cache to a run with an empty one. `bench/bench.md` defines cold and hot so both arms are equal.
