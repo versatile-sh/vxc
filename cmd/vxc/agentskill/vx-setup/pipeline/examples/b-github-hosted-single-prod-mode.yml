@@ -10,7 +10,7 @@ stack:
   go: {lint: vxc, tests: vxtest, shard: none}
   node: {package_manager: pnpm, unit: jest, e2e: none, shard: vtc}
 tools:
-  vxc: 39281734e62eaa373480d49b61dbb5483a2525f7
+  vxc: 2d70983897c3271fd4381d97ef64ac99f764d809
   vtc: 131362eb4e9bc6e4dd7319419259bd9bfd9c5c7a
 envs:
   dev:
