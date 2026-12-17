@@ -198,6 +198,9 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	failed := map[string]error{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
+	if in.Slots == nil {
+		in.Slots = build.NewSlots(workers)
+	}
 	phase("-", "resolve_start")
 	for dir, members := range groups {
 		wg.Go(func() {
@@ -216,20 +219,17 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	}
 	wg.Wait()
 	phase("-", "resolve_end")
-	gate := o.linkGate
-	if gate == nil {
-		gate = make(chan struct{}, max(1, workers))
-	}
 	errs := make([]error, len(pkgs))
 	built := make([]bool, len(pkgs))
 	for i, p := range pkgs {
 		if native[i] == nil || failed[p.Module.Dir] != nil {
 			continue
 		}
-		gate <- struct{}{}
 		wg.Go(func() {
-			defer recovery.Done(ctx, func() { <-gate })
-			errs[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in, o.patch)
+			resolved[p.Module.Dir].Await(ctx, p.ImportPath)
+			leave := in.Slots.Link(p.ImportPath)
+			defer recovery.Done(ctx, leave)
+			errs[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in, o.patch, leave)
 			built[i] = errs[i] == nil
 		})
 	}
@@ -300,14 +300,14 @@ func nativePackage(p *load.Package) (build.Package, bool) {
 	}, true
 }
 
-func buildNative(ctx context.Context, dst string, p build.Package, env []string, b *build.Batch, objs *build.Objects, in build.Instrument, patch *build.PatchLinks) error {
+func buildNative(ctx context.Context, dst string, p build.Package, env []string, b *build.Batch, objs *build.Objects, in build.Instrument, patch *build.PatchLinks, linked func()) error {
 	work, err := os.MkdirTemp(dst, ".native-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(work)
 	bin := filepath.Join(work, execName(p.ImportPath)+".test")
-	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs, Instrument: in, Patch: patch}
+	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs, Instrument: in, Patch: patch, Linked: linked}
 	phase(p.ImportPath, "build_start")
 	if err := build.Build(ctx, req); err != nil {
 		return err

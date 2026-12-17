@@ -28,7 +28,7 @@ func vetterWithFailingTool(t *testing.T) (*vetter, listed) {
 	l.Dir, l.GoFiles, l.Export = dir, []string{"a.go"}, filepath.Join(dir, "a.a")
 	v := &vetter{
 		cfg: Vet{Dir: t.TempDir()}, tool: tool, id: "test", goVersion: "go1.27",
-		deps: map[string]listed{l.ImportPath: l}, sem: make(chan struct{}, 1), facts: map[string]func() factResult{},
+		deps: map[string]listed{l.ImportPath: l}, slots: NewSlots(1), facts: map[string]func() factResult{},
 	}
 	return v, l
 }

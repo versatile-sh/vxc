@@ -64,7 +64,7 @@ type options struct {
 	split                                                                                                                                  int
 	overlap                                                                                                                                bool
 	briefReplay                                                                                                                            bool
-	linkGate                                                                                                                               chan struct{}
+	slots                                                                                                                                  *build.Slots
 	all, dry, explain                                                                                                                      bool
 	debug                                                                                                                                  bool
 	ignoreEnv                                                                                                                              globs

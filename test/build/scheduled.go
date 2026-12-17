@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -39,6 +40,7 @@ type schedBatch struct {
 	running   atomic.Int32
 	fromGo    atomic.Int32
 	budget    int
+	slots     *Slots
 	c         compiler
 	env       map[string]string
 	dir       string
@@ -62,6 +64,7 @@ type schedNode struct {
 	exported bool
 	root     bool
 	recalled bool
+	first    bool
 	held     bool
 	cgo      *cgoWork
 	done     chan struct{}
@@ -169,7 +172,7 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 	if asked == nil {
 		asked = HoldsNothing(vals, env)
 	}
-	b := &Batch{env: vals, deps: map[string]listed{}}
+	b := &Batch{slots: in.Slots, env: vals, deps: map[string]listed{}}
 	b.tests = func() (map[string]listed, error) { return b.deps, nil }
 	tested := make([]string, len(pkgs))
 	for i, p := range pkgs {
@@ -212,7 +215,7 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 		return nil, err
 	}
 	run, cancel := context.WithCancel(ctx)
-	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
+	s := &schedBatch{slots: in.Slots, work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
 	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, goroot: vals["GOROOT"], keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
 	b.sched, s.graph = s, g
 	remember := false
@@ -267,7 +270,29 @@ func schedulable(g *Graph, tested []string, in Instrument) (map[string]*schedNod
 			markClosure(nodes, id)
 		}
 	}
+	for _, id := range inEveryTest(g, tested, in) {
+		if n, ok := nodes[id]; ok {
+			n.first = true
+		}
+	}
 	return nodes, nil
+}
+
+func inEveryTest(g *Graph, tested []string, in Instrument) []string {
+	var all []string
+	mains := 0
+	for _, t := range tested {
+		n, ok := g.nodes[t+".test"]
+		if !ok {
+			continue
+		}
+		if mains++; mains == 1 {
+			all = slices.Clone(n.Imports)
+			continue
+		}
+		all = slices.DeleteFunc(all, func(id string) bool { return !slices.Contains(n.Imports, id) })
+	}
+	return append(all, in.roots()...)
 }
 
 func testedImports(g *Graph, tested string) []string {
@@ -352,7 +377,11 @@ func (s *schedBatch) start(ctx context.Context, g *Graph, remember bool, in Inst
 				}
 			}
 		}
-		tasks = append(tasks, sched.Task{ID: id, Deps: deps, Cost: sourceBytes(n.pkg), Weight: 1, Run: func(ctx context.Context) error {
+		cost := sourceBytes(n.pkg)
+		if n.first {
+			cost += math.MaxInt32
+		}
+		tasks = append(tasks, sched.Task{ID: id, Deps: deps, Cost: cost, Weight: 1, Run: func(ctx context.Context) error {
 			out, err := s.obtain(ctx, n)
 			n.settle(out, err)
 			return err
@@ -630,6 +659,7 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	args = slices.Concat(args, extra, embedFlags)
 	s.running.Add(1)
 	defer s.running.Add(-1)
+	defer s.slots.compile()()
 	if k := s.concurrency(); k > 1 {
 		args = append(args, "-c="+strconv.Itoa(k))
 	}

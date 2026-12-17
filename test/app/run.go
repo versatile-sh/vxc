@@ -193,6 +193,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		pr.done(i, noTestFiles(pkgs[i].ImportPath, rf.json))
 		return true
 	})
+	o.slots = build.NewSlots(o.res.builders(rf.workers, rf.pSet))
 	if o.build == "scheduled" && len(bare) > 0 {
 		o.natShare = newNativeShare(ld)
 		defer o.natShare.close()
@@ -722,10 +723,8 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		o.natShare.seal()
 	}
 	spec := o.spec.claim(ld.universe, missed, link, rf, ldflags, vg.covers(link))
-	reach := closureSizes(link)
-	slices.SortStableFunc(link, func(a, b *load.Package) int {
-		return cmp.Or(book.Compare(a.ImportPath, b.ImportPath), reach[b]-reach[a])
-	})
+	sortLinks(link, book, o.res.builders(rf.workers, rf.pSet), o.build == "scheduled", stderr)
+	o.slots.Rank(importPaths(link))
 	sources := newSteady(ld.hashes, []func([]*load.Package) []*load.Package{ld.hashes.Moved, ld.res.Moved}, ld.res.Packages, link, time.Now())
 	o.byGo = func() { sources.byGo.Store(true) }
 	if spec != nil {
@@ -734,12 +733,15 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	}
 	var failed atomic.Bool
 	var failedBuilds, shownOwners sync.Map
-	o.linkGate = make(chan struct{}, max(1, o.res.builders(rf.workers, rf.pSet)))
 	go func() {
 		defer recovery.Done(ctx, func() { close(ready) })
 		var wg sync.WaitGroup
-		gate := make(chan struct{}, maxLinkBatches)
-		for n, batch := range batches(link) {
+		parts, atOnce := batches(link), maxLinkBatches
+		if o.build == "scheduled" {
+			atOnce = max(1, len(parts))
+		}
+		gate := make(chan struct{}, atOnce)
+		for n, batch := range parts {
 			gate <- struct{}{}
 			wg.Go(func() {
 				defer recovery.Done(ctx, func() { <-gate })
@@ -999,7 +1001,7 @@ func nativeRequest(ctx context.Context, dir string, o options, rf goFlags, ldfla
 	if rf.cover.run != nil {
 		in.Cover = rf.cover.run.instrument(rf.cover.patterns)
 	}
-	in.Fuzz = rf.extra.fuzz != ""
+	in.Fuzz, in.Slots = rf.extra.fuzz != "", o.slots
 	if in.Vet != nil {
 		in.Vet.Engine, in.Vet.Vxlint = o.vetEngine, o.vxlintExe
 		in.Vet.Facts, in.Vet.Remote = o.vetFactCache(), o.remote

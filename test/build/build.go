@@ -53,6 +53,8 @@ type Request struct {
 	Objects    *Objects
 	// Patch, when set, makes the binary from the last full link where it can.
 	Patch *PatchLinks
+	// Linked, when set, is called once the binary is linked or has failed to; Build may still wait for vet then.
+	Linked func()
 }
 
 type listed struct {
@@ -62,6 +64,12 @@ type listed struct {
 	DefaultGODEBUG string
 	Error          *struct{ Err string }
 	listedVet
+}
+
+func (r Request) linked() {
+	if r.Linked != nil {
+		r.Linked()
+	}
 }
 
 func (in Instrument) unsupported(p Package, touched bool) error {
@@ -214,6 +222,7 @@ func buildOne(ctx context.Context, r Request) error {
 	if pre, ok := b.prebuilt(p.ImportPath, compiled && !own, len(xtest) > 0, in); ok && syntax == nil && b.takesOverlay(touched) {
 		maps.Copy(cfg, pre)
 		return b.vetWhile(ctx, p, in, cfg, r.Env, func() error {
+			defer r.linked()
 			return c.testMain(ctx, b, p, funcs, in, cfg, r.Binary)
 		})
 	}
@@ -302,6 +311,7 @@ func buildOne(ctx context.Context, r Request) error {
 		return syntax
 	}
 	return b.vetWhile(ctx, p, in, cfg, r.Env, func() error {
+		defer r.linked()
 		return c.testMain(ctx, b, p, funcs, in, cfg, r.Binary)
 	})
 }
@@ -351,6 +361,7 @@ func linkGoTestMain(ctx context.Context, r Request, b *Batch, user userFlags, so
 		c.extld = env["CC"]
 	}
 	return b.vetWhile(ctx, p, in, cfg, r.Env, func() error {
+		defer r.linked()
 		src, err := readFile(source)
 		if err != nil {
 			return err

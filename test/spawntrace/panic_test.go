@@ -35,6 +35,7 @@ func liveWith(marker string) []string {
 
 func TestATracerPanicKillsTheTreeAndReturnsAPanicErrorAtOnce(t *testing.T) {
 	dir := fixture(t)
+	defer disabled.Store(false)
 	marker := "600." + strconv.FormatInt(time.Now().UnixNano(), 10)
 	afterAttach = func() { panic("injected tracer panic") }
 	defer func() { afterAttach = nil }()

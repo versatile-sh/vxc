@@ -1,6 +1,7 @@
 package build_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -373,5 +374,37 @@ func TestAScheduledBuildLeavesAnOverlaidRecompiledPackageToGo(t *testing.T) {
 	_, err := scheduledBuild(t, f, dir, build.NewObjects(t.TempDir(), time.Now), in)
 	if !errors.Is(err, build.ErrUnsupported) || !strings.Contains(err.Error(), "-overlay") {
 		t.Fatalf("got %v, want ErrUnsupported naming -overlay", err)
+	}
+}
+
+func TestALinkedPackageGivesItsSlotBackBeforeItWaitsForVet(t *testing.T) {
+	f := fixtures[0]
+	environ := env(t)
+	pkg := fixturePackage(f, setup(t, f))
+	slots := build.NewSlots(1)
+	in := build.Instrument{Vet: &build.Vet{Dir: t.TempDir(), Now: time.Now}, Slots: slots}
+	objs := build.NewObjects(t.TempDir(), time.Now)
+	b, err := build.ResolveScheduled(t.Context(), pkg.Dir, environ, in, []build.Package{pkg}, objs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	b.Await(t.Context(), pkg.ImportPath)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	leave := slots.Link(pkg.ImportPath)
+	built := make(chan error, 1)
+	go func() {
+		built <- build.Build(ctx, build.Request{Package: pkg, Binary: filepath.Join(t.TempDir(), "p.test"), Work: t.TempDir(), Env: environ, Instrument: in, Batch: b, Objects: objs, Linked: leave})
+	}()
+	select {
+	case err := <-built:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-ctx.Done():
+		leave()
+		<-built
+		t.Fatal("the package holds the only slot while it waits for its vet")
 	}
 }
