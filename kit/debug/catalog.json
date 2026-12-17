@@ -102,6 +102,10 @@
       "site": "test/app/native.go"
     },
     {
+      "name": "test.build",
+      "site": "test/build/scheduled.go"
+    },
+    {
       "name": "test.granular",
       "site": "test/app/app.go"
     },
