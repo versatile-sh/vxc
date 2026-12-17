@@ -277,9 +277,6 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	for _, b := range resolved {
 		o.share.Prepare(b, o.links)
 	}
-	for _, b := range resolved {
-		o.share.Prepare(b, o.links)
-	}
 	errs := make([]error, len(pkgs))
 	built := make([]bool, len(pkgs))
 	for i, p := range pkgs {

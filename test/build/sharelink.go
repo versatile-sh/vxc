@@ -71,6 +71,7 @@ func (s *SharedLinks) Otherwise(pkg, why string) {
 		s.note(pkg, "stock linker, by "+why)
 	}
 }
+
 func (s *SharedLinks) note(pkg, what string) {
 	if s.Log != nil {
 		s.Log(pkg, what)

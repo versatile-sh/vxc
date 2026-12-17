@@ -52,6 +52,27 @@ func TestTheLogOfSharedLinksGoesToAFileAndNotToStderr(t *testing.T) {
 	}
 }
 
+func TestARunAsksForTheSharingLinkerOnce(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "a/a.go": "package a\n", "a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {}\n"} {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("GOWORK", "off")
+	p := &load.Package{ImportPath: "example.com/m/a", Dir: filepath.Join(dir, "a"), GoFiles: []string{"a.go"}, TestGoFiles: []string{"a_test.go"}, Module: &load.Module{Path: "example.com/m", Dir: dir, GoVersion: "1.22"}}
+	asked := 0
+	o := options{build: "native", links: 40, share: &build.SharedLinks{Linker: func(linktool.Toolchain) string { return "" }, Build: func(linktool.Toolchain) { asked++ }}}
+	left, failures := nativeBuild(t.Context(), t.TempDir(), []*load.Package{p}, o, 1, build.Instrument{}, func() {})
+	if asked != 1 || len(left) != 0 || len(failures) != 0 {
+		t.Errorf("asked %d times, left %v, failures %v", asked, left, failures)
+	}
+}
+
 func TestTheLogOfSharedLinksNamesThePackagesLeftToGoBeforeTheBuild(t *testing.T) {
 	var told []string
 	o := options{share: &build.SharedLinks{Log: func(pkg, what string) { told = append(told, pkg+": "+what) }}}
