@@ -91,11 +91,11 @@ func normalize(s string) string {
 	for line := range strings.Lines(s) {
 		var ev map[string]any
 		if json.Unmarshal([]byte(line), &ev) != nil {
-			rows = append(rows, eventRow{line: goElapsed.ReplaceAllString(line, "\tT\n")})
+			rows = append(rows, eventRow{line: withoutTestTimes(goElapsed.ReplaceAllString(line, "\tT\n"))})
 			continue
 		}
 		if out, ok := ev["Output"].(string); ok {
-			ev["Output"] = goElapsed.ReplaceAllString(out, "\tT\n")
+			ev["Output"] = withoutTestTimes(goElapsed.ReplaceAllString(out, "\tT\n"))
 		}
 		row := eventRow{rank: 2}
 		if pkg, ok := ev["Package"].(string); ok {

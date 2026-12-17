@@ -129,10 +129,12 @@ var durationColumn = regexp.MustCompile(`(?m)^((?:ok|FAIL)\s+\S+)\s+(?:\(cached\
 
 var testLine = regexp.MustCompile(`(?m)^(\s*--- (?:PASS|FAIL|SKIP): \S+) \(\d+\.\d+s\)$`)
 
+func withoutTestTimes(s string) string { return testLine.ReplaceAllString(s, "$1 (DURATION)") }
+
 func outcome(out string) []string {
 	var lines []string
 	for line := range strings.SplitSeq(out, "\n") {
-		line = testLine.ReplaceAllString(line, "$1 (DURATION)")
+		line = withoutTestTimes(line)
 		lines = append(lines, durationColumn.ReplaceAllString(line, "$1\tDURATION$2"))
 	}
 	slices.Sort(lines)

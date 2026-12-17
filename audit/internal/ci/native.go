@@ -57,13 +57,20 @@ func (n *Native) Run(ctx context.Context, opts Options, plan Plan) (BuildStats, 
 			return
 		}
 		began := opts.Now()
-		defer func() { vetMS = opts.Now().Sub(began).Milliseconds() }()
-		vetted <- Vet(ctx, opts, targetPaths(plan.Targets), n.dirs())
+		found := Vet(ctx, opts, targetPaths(plan.Targets), n.dirs())
+		vetMS = opts.Now().Sub(began).Milliseconds()
+		vetted <- found
 	}()
 	prep := newPrepared(opts, plan.Targets)
 	if err := prep.fill(ctx, opts, plan.Targets, n.lst); err != nil {
 		<-vetted
 		return prep.stats, RunStats{}, fmt.Errorf("build: %w", err)
+	}
+	var cached, late []Binary
+	for _, b := range prep.bins {
+		if b.Cached {
+			cached = append(cached, b)
+		}
 	}
 	built := make(chan struct{})
 	go func() {
@@ -73,12 +80,6 @@ func (n *Native) Run(ctx context.Context, opts Options, plan Plan) (BuildStats, 
 		}
 	}()
 	known := loadWalls(opts.CacheDir)
-	var cached, late []Binary
-	for _, b := range prep.bins {
-		if b.Cached {
-			cached = append(cached, b)
-		}
-	}
 	early := RunTests(ctx, opts, plan, cached, known)
 	<-built
 	for _, b := range prep.bins {
