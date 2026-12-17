@@ -14,7 +14,7 @@ import (
 )
 
 func binaryKey(bin string, rf goFlags) (cache.Key, bool) {
-	k, err := resultcache.ContentKey(bin, rf.test)
+	k, err := resultcache.ContentKey(bin, rf.keyArgs())
 	return k, err == nil
 }
 
@@ -33,7 +33,7 @@ func aliasResult(store resultcache.Results, from, to cache.Key, stderr io.Writer
 }
 
 func nameResult(store resultcache.Results, h *hold, key, k cache.Key, rf goFlags, stderr io.Writer) {
-	if named := resultcache.ArgsKey(k, rf.test); named != key {
+	if named := resultcache.ArgsKey(k, rf.keyArgs()); named != key {
 		h.store(func() { aliasResult(store, key, named, stderr) })
 	}
 }
@@ -72,7 +72,7 @@ func (b binaries) equal(pkg string, k cache.Key, bin string) iter.Seq[cache.Key]
 
 func (b binaries) replayEqual(store resultcache.Results, h *hold, key, k cache.Key, bin string, p *load.Package, rf goFlags, out *outcome, stderr io.Writer) bool {
 	for old := range b.equal(p.ImportPath, k, bin) {
-		if replayBinary(store, h, key, resultcache.ArgsKey(old, rf.test), p, rf, out, stderr) {
+		if replayBinary(store, h, key, resultcache.ArgsKey(old, rf.keyArgs()), p, rf, out, stderr) {
 			return true
 		}
 	}

@@ -143,7 +143,7 @@ func (b binaries) replace(ctx context.Context, dir string, o options, rf goFlags
 		return "", false
 	}
 	o.build = "go"
-	if _, err := compileTests(ctx, dir, o, rf, ldflags, dst, []*load.Package{p}, nil, true); err != nil {
+	if _, err := compileTests(ctx, dir, o, rf, ldflags, dst, []*load.Package{p}, nil, nil, true); err != nil {
 		return "", false
 	}
 	made := filepath.Join(dst, execName(p.ImportPath)+".test")

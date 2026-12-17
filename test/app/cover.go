@@ -1,6 +1,8 @@
 package app
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
@@ -9,13 +11,17 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
+	"github.com/versatile-sh/vxc/test/resultcache"
 )
+
+const storedProfile = 8 << 20
 
 type coverRun struct {
 	mu       sync.Mutex
@@ -23,8 +29,11 @@ type coverRun struct {
 	mode     string
 	selected []string
 	meta     string
+	metaSum  string
 	work     string
 	failed   atomic.Bool
+	place    map[string]int
+	parts    []string
 }
 
 func profilePath(dir string, c coverFlags) string {
@@ -45,24 +54,27 @@ func profilePath(dir string, c coverFlags) string {
 }
 
 func startCover(ctx context.Context, dir string, rf *goFlags, ld loaded, tested []*load.Package) (*coverRun, error) {
-	c := &coverRun{mode: rf.cover.mode}
+	c := &coverRun{mode: rf.cover.mode, place: map[string]int{}, parts: make([]string, len(tested))}
+	for i, p := range tested {
+		c.place[p.ImportPath] = i
+	}
 	var err error
 	if c.work, err = os.MkdirTemp(envFrom(ctx).tempDir(), "vxtest-cover-"); err != nil {
 		return nil, err
 	}
 	if len(rf.cover.patterns) > 0 {
 		if err := c.resolve(ctx, dir, rf.cover.patterns, linkedPaths(ld, tested)); err != nil {
-			c.close()
+			_ = c.close()
 			return nil, err
 		}
 	}
 	if path := profilePath(dir, rf.cover); path != "" {
 		if c.profile, err = createIn(path); err != nil {
-			c.close()
+			_ = c.close()
 			return nil, err
 		}
 		if _, err := fmt.Fprintf(c.profile, "mode: %s\n", c.mode); err != nil {
-			c.close()
+			_ = c.close()
 			return nil, err
 		}
 	}
@@ -95,7 +107,10 @@ func (c *coverRun) resolve(ctx context.Context, dir string, patterns []string, l
 		return fmt.Errorf("%w: no package matches %s", errCoverUnsupported, strings.Join(patterns, ","))
 	}
 	tools := filepath.Join(env["GOROOT"], "pkg", "tool", env["GOOS"]+"_"+env["GOARCH"])
-	c.meta, err = build.WriteCoverMeta(ctx, tools, environ(ctx), c.mode, filepath.Join(c.work, "meta"), pkgs)
+	if c.meta, err = build.WriteCoverMeta(ctx, tools, environ(ctx), c.mode, filepath.Join(c.work, "meta"), pkgs); err != nil {
+		return err
+	}
+	c.metaSum, err = build.CoverMetaSum(c.meta)
 	return err
 }
 
@@ -154,45 +169,139 @@ func (s coverSession) remove() {
 	}
 }
 
-func (c *coverRun) merge(s coverSession) (err error) {
+func (c *coverRun) merge(p *load.Package, s coverSession) (stored []byte, err error) {
 	defer func() {
 		if err != nil {
 			c.failed.Store(true)
 		}
 	}()
 	if c.profile == nil || s.profile == "" {
-		return nil
+		return nil, nil
 	}
 	f, err := os.Open(s.profile)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return fmt.Errorf("reading coverage profile %s: %w", s.profile, err)
+		return nil, fmt.Errorf("reading coverage profile %s: %w", s.profile, err)
 	}
 	defer f.Close()
-	head := "mode: " + c.mode + "\n"
-	buf := make([]byte, len(head))
+	buf := make([]byte, len(c.head()))
 	n, err := io.ReadFull(f, buf)
 	if n == 0 {
-		return nil
+		return nil, nil
 	}
-	if err != nil || string(buf) != head {
-		return fmt.Errorf("test wrote malformed coverage profile %s: header %q, expected %q", s.profile, buf[:n], head)
+	if err != nil || string(buf) != c.head() {
+		return nil, fmt.Errorf("test wrote malformed coverage profile %s: header %q, expected %q", s.profile, buf[:n], c.head())
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if _, err = io.Copy(c.profile, f); err != nil {
-		return fmt.Errorf("saving coverage profile: %w", err)
+	part := c.part(p)
+	if err := os.Rename(s.profile, part); err != nil {
+		return nil, fmt.Errorf("saving coverage profile: %w", err)
 	}
-	return nil
+	c.hold(p, part)
+	info, err := f.Stat()
+	if err != nil || info.Size() > storedProfile {
+		return nil, nil
+	}
+	var b bytes.Buffer
+	z := gzip.NewWriter(&b)
+	if _, err := z.Write(buf); err != nil {
+		return nil, nil
+	}
+	if _, err := io.Copy(z, f); err != nil || z.Close() != nil {
+		return nil, nil
+	}
+	return b.Bytes(), nil
 }
 
-func (c *coverRun) close() {
-	if c.profile != nil {
-		c.profile.Close()
+func (c *coverRun) head() string { return "mode: " + c.mode + "\n" }
+
+func (c *coverRun) part(p *load.Package) string {
+	return filepath.Join(c.work, "part-"+strconv.Itoa(c.place[p.ImportPath]))
+}
+
+func (c *coverRun) hold(p *load.Package, part string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.parts[c.place[p.ImportPath]] = part
+}
+
+func (c *coverRun) replay(store resultcache.Results, p *load.Package, r resultcache.Result) bool {
+	if c.profile == nil {
+		return true
 	}
-	os.RemoveAll(c.work)
+	packed, ok := store.Profile(r)
+	if !ok {
+		return false
+	}
+	z, err := gzip.NewReader(bytes.NewReader(packed))
+	if err != nil {
+		return false
+	}
+	text, err := io.ReadAll(z)
+	if err != nil || !bytes.HasPrefix(text, []byte(c.head())) || os.WriteFile(c.part(p), text, 0o600) != nil {
+		return false
+	}
+	c.hold(p, c.part(p))
+	return true
+}
+
+func (c *coverRun) write() error {
+	if c.profile == nil {
+		return nil
+	}
+	head := int64(len(c.head()))
+	info, err := c.profile.Stat()
+	if err != nil {
+		return err
+	}
+	var byGo []byte
+	if info.Mode().IsRegular() {
+		if _, err := c.profile.Seek(head, io.SeekStart); err != nil {
+			return err
+		}
+		if byGo, err = io.ReadAll(c.profile); err != nil {
+			return err
+		}
+		if _, err := c.profile.Seek(head, io.SeekStart); err != nil {
+			return err
+		}
+	}
+	for _, part := range c.parts {
+		if part == "" {
+			continue
+		}
+		if err := c.add(part, head); err != nil {
+			return err
+		}
+	}
+	_, err = c.profile.Write(byGo)
+	return err
+}
+
+func (c *coverRun) add(part string, from int64) error {
+	f, err := os.Open(part)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if _, err := f.Seek(from, io.SeekStart); err != nil {
+		return err
+	}
+	_, err = io.Copy(c.profile, f)
+	return err
+}
+
+func (c *coverRun) close() error {
+	err := c.write()
+	if c.profile != nil {
+		err = errors.Join(err, c.profile.Close())
+	}
+	if err != nil {
+		c.failed.Store(true)
+		err = fmt.Errorf("saving coverage profile: %w", err)
+	}
+	return errors.Join(err, os.RemoveAll(c.work))
 }
 
 func hasBare(pkgs []*load.Package) bool {

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -58,5 +59,56 @@ func TestEveryTestBinaryGetsASourceKey(t *testing.T) {
 	again := src.Keys(res.Packages)
 	if again["example.com/k/a"] == keys["example.com/k/a"] || again["example.com/k/b"] == keys["example.com/k/b"] {
 		t.Fatal("a changed source of a must change the keys of a and of b, which imports it")
+	}
+}
+
+func TestOnlyThePackageUnderTestIsKeyedByTestFiles(t *testing.T) {
+	dir := t.TempDir()
+	put := func(name, body string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("go.mod", "module example.com/k\n\ngo 1.22\n")
+	put("outer/o.go", "package outer\n")
+	put("outer/o_test.go", "package outer_test\n\nimport (\n\t\"testing\"\n\n\t_ \"example.com/k/outer\"\n)\n\nfunc TestO(t *testing.T) {}\n")
+	put("outer/off_test.go", "//go:build never\n\npackage outer\n")
+	put("both/b.go", "package both\n\nimport _ \"example.com/k/outer\"\n")
+	put("both/b_test.go", "package both\n\nimport \"testing\"\n\nfunc TestB(t *testing.T) {}\n")
+	put("top/t_test.go", "package top\n\nimport (\n\t\"testing\"\n\n\t_ \"example.com/k/both\"\n)\n\nfunc TestT(t *testing.T) {}\n")
+	keys := func() map[string]string {
+		t.Helper()
+		res, err := load.Load(load.Config{Dir: dir, GOROOT: build.Default.GOROOT, GOMODCACHE: t.TempDir(), GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, GOWORK: "off", Tests: true, Workers: 2}, "./...")
+		if err != nil {
+			t.Fatal(err)
+		}
+		src, out := resultcache.Sources{Now: time.Now}, map[string]string{}
+		for p, k := range src.Keys(res.Packages) {
+			out[strings.TrimPrefix(p, "example.com/k/")] = k.String()
+		}
+		return out
+	}
+	was := keys()
+	if len(was) != 3 {
+		t.Fatalf("keys of %v, want three packages", was)
+	}
+	for _, c := range []struct{ file, body, moves string }{
+		{"outer/o_test.go", "package outer_test\n\nimport (\n\t\"testing\"\n\n\t_ \"example.com/k/outer\"\n)\n\nfunc TestP(t *testing.T) {}\n", "outer"},
+		{"outer/off_test.go", "//go:build never\n\npackage other\n", "outer"},
+		{"outer/new_test.go", "package outer\n", "outer"},
+		{"both/b_test.go", "package both\n\nimport \"testing\"\n\nfunc TestC(t *testing.T) {}\n", "both"},
+	} {
+		put(c.file, c.body)
+		is := keys()
+		for p := range was {
+			if (was[p] != is[p]) != (p == c.moves) {
+				t.Errorf("%s edited: the key of %s moved: %v", c.file, p, was[p] != is[p])
+			}
+		}
+		was = is
 	}
 }

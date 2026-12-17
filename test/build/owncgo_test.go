@@ -132,3 +132,33 @@ func TestFlagsOutsideOurListLeaveTheCgoPackagesToGo(t *testing.T) {
 		t.Errorf("we compiled with flags we do not know:\n%s", got)
 	}
 }
+
+func TestGoCompilesTheCgoPackagesWhereATestMayStartIt(t *testing.T) {
+	for name, tc := range map[string]struct {
+		test string
+		byGo bool
+	}{
+		"no go command": {"import \"testing\"\n\nfunc TestP(t *testing.T) {\n\tP()\n}\n", false},
+		"go by a name":  {"import (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestP(t *testing.T) {\n\ttool := \"go\"\n\tif err := exec.Command(tool, \"version\").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n", true},
+		"another tool":  {"import (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestP(t *testing.T) {\n\tif err := exec.Command(\"true\").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n", false},
+		"go/importer":   {"import (\n\t\"go/importer\"\n\t\"testing\"\n)\n\nfunc TestP(t *testing.T) {\n\timporter.Default()\n}\n", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			needOwnCgo(t)
+			f := stdCgo
+			f.files = map[string]string{"p/p.go": stdCgo.files["p/p.go"], "p/p_test.go": "package p\n\n" + tc.test}
+			dir := setup(t, f)
+			log := loggedGo(t)
+			bin, err := scheduledBuild(t, f, dir, build.NewObjects(t.TempDir(), time.Now), build.Instrument{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if code, out := runBinary(t, bin, filepath.Join(dir, "p")); code != 0 {
+				t.Fatalf("exit %d\n%s", code, out)
+			}
+			if got := log(); strings.Contains(got, "-export") != tc.byGo {
+				t.Errorf("go compiled the closure: %v, want %v\n%s", !tc.byGo, tc.byGo, got)
+			}
+		})
+	}
+}

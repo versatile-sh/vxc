@@ -102,7 +102,7 @@ func TestCompileOnlyReadsItsBooleanLikeTheFlagPackage(t *testing.T) {
 	}
 }
 
-func TestParseGoFlagsCoverResolvesTheModeAndRunsUncached(t *testing.T) {
+func TestParseGoFlagsCoverResolvesTheModeAndMayBeReplayed(t *testing.T) {
 	cases := []struct {
 		flags    []string
 		on       bool
@@ -120,7 +120,7 @@ func TestParseGoFlagsCoverResolvesTheModeAndRunsUncached(t *testing.T) {
 	}
 	for _, tc := range cases {
 		g := parseGoFlags(tc.flags)
-		if g.cover.on != tc.on || g.cover.mode != tc.mode || !slices.Equal(g.cover.patterns, tc.patterns) || g.cover.profile != tc.profile || g.fresh != tc.on || !g.cacheable {
+		if g.cover.on != tc.on || g.cover.mode != tc.mode || !slices.Equal(g.cover.patterns, tc.patterns) || g.cover.profile != tc.profile || g.fresh || !g.cacheable {
 			t.Errorf("%q: %+v fresh %v cacheable %v", tc.flags, g.cover, g.fresh, g.cacheable)
 		}
 	}

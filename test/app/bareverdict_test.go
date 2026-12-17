@@ -32,6 +32,16 @@ func goCalls(t *testing.T) func() string {
 	}
 }
 
+func timesBuilt(calls, pkg string) int {
+	n := 0
+	for line := range strings.Lines(calls) {
+		if strings.HasPrefix(line, "test -c ") && slices.Contains(strings.Fields(line), pkg) {
+			n++
+		}
+	}
+	return n
+}
+
 func TestTheVerdictOfAPackageWithoutTestFilesIsRememberedUntilSomethingItDependsOnChanges(t *testing.T) {
 	files := map[string]string{
 		"go.mod":      "module example.com/p\n\ngo 1.22\n",
@@ -40,7 +50,7 @@ func TestTheVerdictOfAPackageWithoutTestFilesIsRememberedUntilSomethingItDepends
 		"log/l.go":    "package log\n\nimport \"fmt\"\n\nfunc Print(f string, a ...any) { fmt.Println(f, a) }\n",
 		"bare/b.go":   "package bare\n\nimport \"example.com/p/log\"\n\nfunc B() { log.Print(\"%d\", \"x\") }\n",
 	}
-	const check = "test -c -json"
+	const bare = "example.com/p/bare"
 	cases := []struct {
 		name, file, body string
 		flags            []string
@@ -60,10 +70,10 @@ func TestTheVerdictOfAPackageWithoutTestFilesIsRememberedUntilSomethingItDepends
 				calls := goCalls(t)
 				asksGo := mode != "scheduled"
 				args := []string{"-all", "-no-tui", "-vet-engine", "go", "-build", mode, "-cache", t.TempDir(), "./...", "--"}
-				if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(calls(), check) != asksGo {
+				if code, out, errOut := run(t, dir, args...); code != 0 || (timesBuilt(calls(), bare) > 0) != asksGo {
 					t.Fatalf("the first run must pass and ask go only outside the scheduled build: code %d\n%s%s", code, out, errOut)
 				}
-				if code, out, errOut := run(t, dir, args...); code != 0 || strings.Contains(calls(), check) || !strings.Contains(out, "?   \texample.com/p/bare\t[no test files]") {
+				if code, out, errOut := run(t, dir, args...); code != 0 || timesBuilt(calls(), bare) > 0 || !strings.Contains(out, "?   \texample.com/p/bare\t[no test files]") {
 					t.Fatalf("the repeated run must answer from the cache: code %d\n%s%s", code, out, errOut)
 				}
 				if c.file != "" {
@@ -80,11 +90,11 @@ func TestTheVerdictOfAPackageWithoutTestFilesIsRememberedUntilSomethingItDepends
 						t.Errorf("%s run after the change: exit %d, go test exits %d\nvxtest:\n%s\ngo test:\n%s", round, code, wantCode, strings.Join(got, "\n"), want)
 					}
 				}
-				if asked := strings.Count(calls(), check); c.code != 0 && asked != 2 {
+				if asked := timesBuilt(calls(), bare); c.code != 0 && asked != 2 {
 					t.Errorf("go was asked %d times, a failure must never be remembered", asked)
 				}
 				if c.file == "" && c.flags == nil {
-					if code, _, _ := run(t, dir, append(slices.Clone(args), "-count=1")...); code != 0 || strings.Contains(calls(), check) {
+					if code, _, _ := run(t, dir, append(slices.Clone(args), "-count=1")...); code != 0 || timesBuilt(calls(), bare) > 0 {
 						t.Errorf("-count=1 runs the tests again, go test does not vet again either: exit %d", code)
 					}
 				}
@@ -105,7 +115,7 @@ func TestTheVerdictOfAPackageWithoutTestFilesStaysWithTheBuildAndTheAnalyzersTha
 	calls, cache := goCalls(t), t.TempDir()
 	try := func(mode string, flags ...string) (int, bool) {
 		code, _, _ := run(t, dir, append([]string{"-all", "-no-tui", "-vet-engine", "go", "-build", mode, "-cache", cache, "./...", "--"}, flags...)...)
-		return code, strings.Contains(calls(), "test -c -json")
+		return code, timesBuilt(calls(), "example.com/p/bare") > 0
 	}
 	if code, asked := try("go", "-vet=off"); code != 0 || !asked {
 		t.Fatalf("without vet the package passes: exit %d, go asked %v", code, asked)

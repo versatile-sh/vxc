@@ -223,7 +223,9 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 		s.std = m
 		if remember = !m.recall(s); remember {
 			s.askGo(run, in, tested, asked)
-			s.planCgoWork(ctx)
+			if !g.mayStartGo(tested) {
+				s.planCgoWork(ctx)
+			}
 		}
 	}
 	s.findGoStarters(g, pkgs, in)

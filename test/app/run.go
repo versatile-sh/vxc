@@ -96,7 +96,9 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 		}
 		defer func() {
-			cov.close()
+			if err := cov.close(); err != nil {
+				fmt.Fprintln(stderr, "vxtest:", err)
+			}
 			if cov.failed.Load() && code == 0 {
 				code = 1
 			}
@@ -206,6 +208,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 			o.natShare.addBare(pkgs[i])
 		}
 	}
+	o.bare = o.bareBeside(pkgs, bare)
 	bareFailed := make(chan bool, 1)
 	bareFlags := rf
 	bareStart := make(chan struct{})
@@ -233,6 +236,15 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		keep(clean)
 		<-bareStart
 		var byGo []int
+		left = slices.DeleteFunc(left, func(i int) bool {
+			if !o.bare.holds(pkgs[i].ImportPath) {
+				return false
+			}
+			byGo = append(byGo, i)
+			pr.done(i, noTestFiles(pkgs[i].ImportPath, rf.json))
+			return true
+		})
+		keep(byGo)
 		bareResult, byGo = runBare(ctx, dir, o, bareFlags, pkgs, left, pr, stderr)
 		keep(byGo)
 	}()
@@ -438,7 +450,7 @@ var cgoToolchainEnv = []string{"CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", 
 func cgoToolchainSalt(env map[string]string, dir string, environ []string) []string {
 	salt := []string{"cc=" + compilerIdentity(env["CC"], dir, environ), "cxx=" + compilerIdentity(env["CXX"], dir, environ)}
 	for _, kv := range environ {
-		if name, _, _ := strings.Cut(kv, "="); slices.Contains(cgoToolchainEnv, name) {
+		if name, _, _ := strings.Cut(kv, "="); slices.Contains(cgoToolchainEnv, name) || strings.HasPrefix(name, "CGO_") || strings.HasPrefix(name, "PKG_CONFIG") {
 			salt = append(salt, "env:"+kv)
 		}
 	}
@@ -525,11 +537,16 @@ func mainKeys(rf goFlags, ld loaded, mains []*load.Package, verdicts bool) (map[
 	if slices.ContainsFunc(ld.res.Packages, func(p *load.Package) bool { return p.Cgo && !p.Standard }) {
 		salt = append(salt, cgoToolchainSalt(ld.env, ld.dir, ld.environ)...)
 	}
-	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], GoMod: verdicts, Files: ld.hashes}
+	var cc []string
+	if slices.ContainsFunc(ld.res.Packages, ld.ownC) {
+		cc = ld.compilers.versions(ld)
+		salt = append(salt, cc...)
+	}
+	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], CFlags: cgoWords(ld, cc), GoMod: verdicts, Files: ld.hashes}
 	shared, placed := src.KeysIn(mains)
 	keys := map[string]cache.Key{}
 	for p, k := range shared {
-		keys[p] = resultcache.ArgsKey(k, rf.test)
+		keys[p] = resultcache.ArgsKey(k, rf.keyArgs())
 	}
 	if trimmed(ld.env["GOFLAGS"]) {
 		return keys, shared
@@ -537,7 +554,7 @@ func mainKeys(rf goFlags, ld loaded, mains []*load.Package, verdicts bool) (map[
 	if verdicts {
 		for p := range resultcache.TellsPlace(mains) {
 			if k, ok := placed[p]; ok {
-				keys[p] = resultcache.ArgsKey(k, rf.test)
+				keys[p] = resultcache.ArgsKey(k, rf.keyArgs())
 			}
 		}
 	}
@@ -571,11 +588,15 @@ func testMains(all, selected []*load.Package) []*load.Package {
 
 func hit(store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, out *outcome) bool {
 	full := rf.json || rf.verbose
-	r, err := store.Get(k, full || rf.keepEvents)
-	if err != nil {
+	covered := rf.cover.run != nil
+	r, err := store.Get(k, full || rf.keepEvents || covered)
+	if err != nil || covered && !rf.cover.run.replay(store, p, r) {
 		return false
 	}
 	*out = outcome{summary: "ok  \t" + p.ImportPath + "\t(cached)", stored: true, cached: true}
+	if covered {
+		out.summary += coverageNote(r.Output)
+	}
 	if rf.keepEvents {
 		out.events = r.Output
 	}
@@ -671,7 +692,7 @@ func settleBatch(ctx context.Context, dir string, o options, rf goFlags, ldflags
 		}
 		one := filepath.Join(dst, "r"+strconv.Itoa(at[p]))
 		if os.MkdirAll(one, 0o750) == nil {
-			_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p}, nil, false)
+			_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p}, nil, nil, false)
 			if fileExists(filepath.Join(one, execName(p.ImportPath)+".test")) {
 				send(p, one)
 				recovered = true
@@ -794,7 +815,12 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					})
 				}
 				batchErr, runErr := spec.build(func() (string, error) {
-					return compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, vetOn.Load())
+					beside := o.bare.take(batch, vetOn.Load())
+					text, err := compileTests(ctx, dir, o, rf, ldflags, dst, batch, beside, &failedBuilds, vetOn.Load())
+					if err == nil {
+						o.bare.clean(beside)
+					}
+					return text, err
 				})
 				stop()
 				if vetOn.Load() {
@@ -802,7 +828,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						vetOn.Store(false)
 						_ = os.RemoveAll(dst)
 						_ = os.MkdirAll(dst, 0o750)
-						batchErr, runErr = compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, false)
+						batchErr, runErr = compileTests(ctx, dir, o, rf, ldflags, dst, batch, nil, &failedBuilds, false)
 					} else {
 						vg.report(batch, names, rf.json, stderr, done)
 					}
@@ -848,7 +874,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		case inert:
 			ks, psp = map[string]cache.Key{p.ImportPath: ld.plain[p.ImportPath]}, tracing{roots: sp.roots}
 		case candidate:
-			alt = resultcache.ArgsKey(k, rf.test)
+			alt = resultcache.ArgsKey(k, rf.keyArgs())
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
 		default:
 			prf.fresh = rf.fresh || spawns[p.ImportPath]
@@ -973,7 +999,7 @@ func resultFor(line, pkg string) bool {
 	return false
 }
 
-func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package, failed *sync.Map, vetOff bool) (string, error) {
+func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package, beside []string, failed *sync.Map, vetOff bool) (string, error) {
 	if o.build != "go" {
 		cmdline := rf.cmdPkgs
 		if cmdline == nil {
@@ -983,9 +1009,24 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 			if in.Vet != nil && in.Vet.Dir == "" {
 				in.Vet.Dir = filepath.Join(dst, ".vet")
 			}
-			left, failures := nativeBuild(ctx, dst, pkgs, o, o.res.builders(rf.workers, rf.pSet), in)
+			whole := rf.cover.run != nil && len(rf.cover.patterns) > 0
+			native, byGo := pkgs, []*load.Package(nil)
+			if !whole {
+				native, byGo = leftToGo(pkgs, o, in)
+			}
+			var wg recovery.Group
+			var text string
+			var goErr error
+			left, failures := nativeBuild(ctx, dst, native, o, o.res.builders(rf.workers, rf.pSet), in, func() {
+				if len(byGo) > 0 {
+					wg.Spawn(func() {
+						text, goErr = goCompile(ctx, dir, o, rf, ldflags, dst, byGo, nil, vetOff)
+					})
+				}
+			})
+			wg.Wait()
 			if rf.cover.run != nil || failed == nil {
-				for _, p := range pkgs {
+				for _, p := range native {
 					if _, bad := failures[p.ImportPath]; bad {
 						left = append(left, p)
 					}
@@ -996,20 +1037,26 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 				}
 			}
 			if len(left) == 0 {
-				return "", nil
-			} else if rf.cover.run == nil || len(rf.cover.patterns) == 0 {
+				return text, goErr
+			}
+			if !whole {
 				pkgs = left
 			}
-		} else {
-			for _, p := range pkgs {
-				o.patch.Otherwise(p.ImportPath, "go test -c: flags or settings that the native build does not cover")
-				o.share.Otherwise(p.ImportPath, "go test -c: flags or settings that the native build does not cover")
-			}
+			more, err := goCompile(ctx, dir, o, rf, ldflags, dst, pkgs, nil, vetOff)
+			return strings.TrimSpace(text + "\n" + more), errors.Join(goErr, err)
+		}
+		for _, p := range pkgs {
+			o.patch.Otherwise(p.ImportPath, "go test -c: flags or settings that the native build does not cover")
+			o.share.Otherwise(p.ImportPath, "go test -c: flags or settings that the native build does not cover")
 		}
 	}
+	return goCompile(ctx, dir, o, rf, ldflags, dst, pkgs, beside, vetOff)
+}
+
+func goCompile(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package, beside []string, vetOff bool) (string, error) {
 	o.listedByGo()
 	graph := o.actionGraph()
-	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, testBuildArgs(graph.flag, rf, ldflags, vetOff), importPaths(pkgs))
+	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, testBuildArgs(graph.flag, rf, ldflags, vetOff), importPaths(pkgs), beside)
 	var stderr bytes.Buffer
 	cmd := command(ctx, dir, "go", args...)
 	cmd.Stderr, cmd.Env = &stderr, append(cmd.Environ(), o.cacheProgEnv()...)
@@ -1148,7 +1195,7 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 	rec, sourced := recs[p.ImportPath]
 	sourced = sourced && keyed
 	if !keyed && !rf.fresh {
-		k, err := resultcache.BinaryKey(bin, rf.test)
+		k, err := resultcache.BinaryKey(bin, rf.keyArgs())
 		key, keyed = k, err == nil
 		var cached outcome
 		if keyed && hit(store, key, p, rf, &cached) {
@@ -1277,8 +1324,10 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 	}
 	cutFailed := cutFailures(split, cut, runErr)
 	keepBuilt(rf, bin, p, stderr)
+	var profile []byte
 	if covering {
-		if err := rf.cover.run.merge(sess); err != nil {
+		var err error
+		if profile, err = rf.cover.run.merge(p, sess); err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
 		}
 	}
@@ -1319,7 +1368,7 @@ func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.
 	}
 	stored := false
 	note := noRun(output)
-	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != ""}
+	result := resultcache.Result{Package: p.ImportPath, Output: output, Elapsed: elapsed, NoTests: note != "", Profile: profile}
 	if !cut && logged && elapsed >= autoSplitMinSeconds {
 		storeWhole(store, h, co, self, stderr, book, rf, p, ins, elapsed, prior, began)
 	}

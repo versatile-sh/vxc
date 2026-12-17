@@ -88,6 +88,17 @@ func (in Instrument) unsupported(p Package, touched bool) error {
 	return nil
 }
 
+// Refuses says why a native build cannot take p whatever its dependencies are, or is nil: go is asked at once then.
+func (in Instrument) Refuses(p Package) error {
+	if err := in.unsupported(p, false); err != nil {
+		return err
+	}
+	if len(p.CgoFiles) > 0 && in.Vet != nil && (in.Vet.Engine != vxlintEngine || in.Vet.Vxlint == "") {
+		return errVetOfCgo
+	}
+	return nil
+}
+
 func (b *Batch) takesOverlay(touched bool) bool {
 	return !touched || (b != nil && b.sched != nil)
 }

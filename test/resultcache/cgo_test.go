@@ -47,13 +47,23 @@ func TestCgoSpoilsOnlyWhatTheModuleVersionDoesNotPin(t *testing.T) {
 		}
 	}
 	outside := cgoPackage(t, t.TempDir(), "x", "#cgo LDFLAGS: -lm")
-	if !s.cgoSpoils(outside) {
-		t.Fatal("a cgo package outside the module cache must spoil the key")
+	outside.Module.Dir = outside.Dir
+	if s.files = NewFileHashes(time.Now); s.cgoSpoils(outside) {
+		t.Fatal("a cgo package of the project is keyed by its files")
 	}
-	unversioned := cgoPackage(t, mc, "unversioned", "#cgo LDFLAGS: -lm")
-	unversioned.Module = &load.Module{Path: "example.com/x"}
-	if !s.cgoSpoils(unversioned) {
-		t.Fatal("a cgo package without a module version must spoil the key")
+	outside.Module.Dir = ""
+	if s.files = NewFileHashes(time.Now); !s.cgoSpoils(outside) {
+		t.Fatal("a cgo package of no known module must spoil the key")
+	}
+	reaching := cgoPackage(t, t.TempDir(), "x", "#cgo LDFLAGS: -lm")
+	reaching.Module.Dir = reaching.Dir
+	for _, flags := range [][]string{{"-Iinclude"}, {"-I", "include"}, {"-I" + reaching.Dir + "/sub"}, {"-include", "x.h"}, {"@flags"}} {
+		if got := (&Sources{Now: time.Now, ModCache: mc, CFlags: flags, files: NewFileHashes(time.Now)}).cgoSpoils(reaching); !got {
+			t.Fatalf("the compiler reads the module through %q and no key shows it", flags)
+		}
+	}
+	if got := (&Sources{Now: time.Now, ModCache: mc, CFlags: []string{"-O2", "-g", "-I/usr/include/x"}, files: NewFileHashes(time.Now)}).cgoSpoils(reaching); got {
+		t.Fatal("flags that do not lead into the module spoil the key")
 	}
 	missing := cgoPackage(t, mc, "missing", "#cgo LDFLAGS: -lm")
 	missing.CgoFiles = []string{"gone.go"}

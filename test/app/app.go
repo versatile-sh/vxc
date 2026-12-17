@@ -80,6 +80,7 @@ type options struct {
 	spec                                                                                                                                   *specBuild
 	holds                                                                                                                                  *earlyHolds
 	room                                                                                                                                   *room
+	bare                                                                                                                                   *bareBeside
 }
 
 func (o options) withBookRead(ctx context.Context) options {
@@ -559,6 +560,8 @@ type loaded struct {
 	cfg      load.Config
 	vet      string
 	sound    bool
+
+	compilers *compilers
 }
 
 func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
@@ -597,7 +600,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(time.Now), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg, vet: o.vetIdentity(), debug: o.debug,
+	return loaded{res: res, compilers: new(compilers), universe: universe, env: env, hashes: resultcache.NewFileHashes(time.Now), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg, vet: o.vetIdentity(), debug: o.debug,
 		sound: !slices.ContainsFunc(res.Packages, func(p *load.Package) bool { return p.Err != nil })}, nil
 }
 

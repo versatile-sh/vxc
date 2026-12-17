@@ -53,6 +53,27 @@ func WriteCoverMeta(ctx context.Context, toolDir string, env []string, mode, wor
 	return work, os.WriteFile(filepath.Join(work, MetaFilesName), append(data, '\n'), 0o600)
 }
 
+// CoverMetaSum is one hash over what WriteCoverMeta wrote into dir: the covered packages and the blocks of each.
+func CoverMetaSum(dir string) (string, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, MetaFilesName))
+	if err != nil {
+		return "", err
+	}
+	var all metaCollection
+	if err := json.Unmarshal(raw, &all); err != nil {
+		return "", err
+	}
+	h := sha256.New()
+	for i, path := range all.ImportPaths {
+		frag, err := os.ReadFile(all.MetaFileFragments[i])
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintf(h, "%s %d\x00%s", path, len(frag), frag)
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
+}
+
 func emitMeta(ctx context.Context, tool string, env []string, mode, work string, p CoverPackage) (string, error) {
 	sum := sha256.Sum256([]byte(p.ImportPath))
 	tag := fmt.Sprintf("%x", sum[:8])
