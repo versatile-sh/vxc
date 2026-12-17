@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -96,11 +97,33 @@ func toolchainThatLoses(t *testing.T, lose string) (arm func(), lost func() bool
 }
 
 func TestArchivesLostWhileARunCompilesLeaveTheResultOfTheEdit(t *testing.T) {
+	for _, way := range []struct {
+		name, lose string
+		fromGo     bool
+	}{
+		{"go compiled the cgo packages, the archives go", "rm -f %q/std/*/*.a", true},
+		{"we compiled them, the set goes", "rm -rf %q/std/*", false},
+	} {
+		t.Run(way.name, func(t *testing.T) {
+			if !way.fromGo && (runtime.GOOS != "linux" || runtime.GOARCH != "amd64") {
+				t.Skip("go compiles the cgo packages here")
+			}
+			losesArchives(t, way.lose, way.fromGo)
+		})
+	}
+}
+
+func losesArchives(t *testing.T, lose string, fromGo bool) {
+	t.Helper()
 	env(t)
-	objects, dir := t.TempDir(), t.TempDir()
+	objects, dir, goCache := t.TempDir(), t.TempDir(), settlingDir(t)
 	t.Setenv("VXTEST_OBJECT_CACHE", objects)
-	t.Setenv("GOCACHE", settlingDir(t))
-	arm, lost := toolchainThatLoses(t, fmt.Sprintf("rm -f %q/std/*/*.a", objects))
+	t.Setenv("GOCACHE", goCache)
+	t.Setenv("VXTEST_PATCH_LINK", "off")
+	if fromGo {
+		write(t, goCache, map[string]string{"00/00" + strings.Repeat("0", 62) + "-d": "an entry\n"})
+	}
+	arm, lost := toolchainThatLoses(t, fmt.Sprintf(lose, objects))
 	started := logged(t, "go")
 	args := []string{"-build", "scheduled", "-cache", filepath.Join(t.TempDir(), "vx"), "-all", "-vet-engine", "go", "./..."}
 	write(t, dir, map[string]string{
@@ -114,7 +137,7 @@ func TestArchivesLostWhileARunCompilesLeaveTheResultOfTheEdit(t *testing.T) {
 		lose, standard   bool
 		shown, forbidden string
 	}{
-		{"first run", 1, 0, false, false, "ok  \texample.com/lost/a", "(cached)"},
+		{"first run", 1, 0, false, fromGo, "ok  \texample.com/lost/a", "(cached)"},
 		{"after an edit the archives are recalled", 2, 0, false, false, "ok  \texample.com/lost/a", "(cached)"},
 		{"a breaking edit, the archives vanish", 77, 1, true, false, "n is 77", "could not import"},
 		{"repaired", 3, 0, false, false, "ok  \texample.com/lost/a", "(cached)"},
