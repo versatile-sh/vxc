@@ -58,6 +58,8 @@ type nativeShare struct {
 	runs   map[string]*shareRun
 	sealed chan struct{}
 	sealIt sync.Once
+	plain  sync.Map
+	broken map[string]bool
 }
 
 type shareRun struct {
@@ -68,7 +70,20 @@ type shareRun struct {
 }
 
 func newNativeShare(ld loaded) *nativeShare {
-	return &nativeShare{ld: ld, groups: map[string][]build.Package{}, bare: map[string][]build.Package{}, runs: map[string]*shareRun{}, sealed: make(chan struct{})}
+	return &nativeShare{ld: ld, groups: map[string][]build.Package{}, bare: map[string][]build.Package{}, runs: map[string]*shareRun{}, sealed: make(chan struct{}), broken: brokenTests(ld)}
+}
+
+func brokenTests(ld loaded) map[string]bool {
+	out := map[string]bool{}
+	if ld.res == nil {
+		return out
+	}
+	for _, p := range ld.res.Packages {
+		if p.ForTest != "" && p.Err != nil {
+			out[p.ForTest] = true
+		}
+	}
+	return out
 }
 
 func (s *nativeShare) seal() {
@@ -109,6 +124,9 @@ func (s *nativeShare) clean(ctx context.Context, dir string, o options, rf goFla
 				return
 			}
 			for _, p := range pkgs {
+				if s.leavesToGo(module, p) {
+					continue
+				}
 				wg.Go(func() {
 					defer recovery.Catch(ctx)
 					err := build.Check(ctx, build.Request{Package: p, Env: env, Batch: b, Objects: objs, Instrument: in})
@@ -162,8 +180,24 @@ func (s *nativeShare) source(dir string, o options, in build.Instrument) *build.
 		}
 		return listed
 	}
+	s.plain.Store(dir, true)
 	src.Holds = listed.Holds
 	return src
+}
+
+func (s *nativeShare) leavesToGo(module string, p build.Package) bool {
+	if s != nil {
+		if s.broken[p.ImportPath] {
+			return true
+		}
+		if _, ok := s.plain.Load(module); ok {
+			return false
+		}
+	}
+	return slices.ContainsFunc(slices.Concat(p.GoFiles, p.TestGoFiles, p.XTestGoFiles), func(f string) bool {
+		src, err := os.ReadFile(filepath.Join(p.Dir, f))
+		return err == nil && build.HasGoDebug(src)
+	})
 }
 
 func (s *nativeShare) close() {
@@ -182,6 +216,8 @@ func (s *nativeShare) close() {
 		}
 	}
 }
+
+var errGoChecks = errors.New("its tests have a go:debug line or an import that only go checks")
 
 func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) ([]*load.Package, map[string]error) {
 	native := make([]*build.Package, len(pkgs))
@@ -226,6 +262,10 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	built := make([]bool, len(pkgs))
 	for i, p := range pkgs {
 		if native[i] == nil || failed[p.Module.Dir] != nil {
+			continue
+		}
+		if o.natShare.leavesToGo(p.Module.Dir, *native[i]) {
+			errs[i] = errGoChecks
 			continue
 		}
 		leave := func() {}
@@ -299,7 +339,7 @@ func nativePackage(p *load.Package) (build.Package, bool) {
 		return build.Package{}, false
 	}
 	return build.Package{
-		ImportPath: p.ImportPath, Dir: p.Dir, ModulePath: p.Module.Path, GoVersion: p.Module.GoVersion, ModuleVersion: p.Module.Version,
+		ImportPath: p.ImportPath, Dir: p.Dir, ModulePath: p.Module.Path, GoVersion: cmp.Or(p.Module.GoVersion, "1.16"), ModuleVersion: p.Module.Version,
 		GoFiles: p.GoFiles, TestGoFiles: p.TestGoFiles, XTestGoFiles: p.XTestGoFiles,
 		SFiles: p.SFiles, SysoFiles: p.SysoFiles, CgoFiles: p.CgoFiles,
 	}, true

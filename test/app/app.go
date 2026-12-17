@@ -213,7 +213,7 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 			return dryRun(stdout, Plan{Result: selection.Result{All: true, Why: []selection.Trigger{}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}}, o)
 		}
 		ld, err := loadPackages(ctx, dir, o)
-		if err != nil {
+		if err != nil || len(ld.universe) == 0 {
 			return execute(ctx, dir, o, loaded{}, nil, stdout, stderr)
 		}
 		o.rep.SetSelection(allSelected(len(ld.universe)))
@@ -241,6 +241,8 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 		return dryRun(stdout, plan, o)
 	case compileOnly(o.goFlags):
 		return goTest(ctx, dir, o, o.patterns, stdout, stderr)
+	case plan.loaded.res != nil && len(plan.loaded.universe) == 0:
+		return execute(ctx, dir, o, loaded{}, nil, stdout, stderr)
 	case plan.Result.All:
 		return execute(ctx, dir, o, plan.loaded, plan.loaded.universe, stdout, stderr)
 	}
@@ -508,7 +510,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	in.TestInputs = testInputs(in.Universe)
 	var store *resultcache.Results
 	if o.cache != "" && len(diff.Changes) > 0 {
-		s := o.results()
+		s := o.results(ld)
 		store = &s
 	}
 	var recs map[string]cache.Key
@@ -564,6 +566,9 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	if err != nil {
 		return loaded{}, fmt.Errorf("%w: %w", errGoEnv, err)
 	}
+	if f := flagForGo(env["GOFLAGS"]); f != "" {
+		return loaded{}, fmt.Errorf("GOFLAGS has -%s, whose files or tools only go follows", f)
+	}
 	o.spec.start(ctx, dir, o, env)
 	o.holds.start(ctx, dir, o, env)
 	cfg.Tests = true
@@ -579,6 +584,9 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	res, err := load.Load(cfg, o.patterns...)
 	if err != nil {
 		return loaded{}, fmt.Errorf("load: %w", err)
+	}
+	if err := o.goAccepts(ctx, dir, res, cfg, env); err != nil {
+		return loaded{}, err
 	}
 	if loadedSeam != nil {
 		loadedSeam()
@@ -642,7 +650,7 @@ func resolveLinks(p string) string {
 }
 
 func envKeys() []string {
-	return append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOCACHEPROG", "GOTOOLDIR", "GOENV"}, saltEnv...)
+	return append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOCACHEPROG", "GOTOOLDIR", "GOENV"}, slices.Concat(moduleEnv, saltEnv)...)
 }
 
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {

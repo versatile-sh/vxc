@@ -321,7 +321,7 @@ func (s *Sources) KeysIn(pkgs []*load.Package) (keys, placed map[string]cache.Ke
 		}
 	}
 	out, in := map[string]cache.Key{}, map[string]cache.Key{}
-	head := append([]string{"vxtest-src-v1"}, s.Salt...)
+	head := append([]string{"vxtest-src-v2"}, s.Salt...)
 	for _, p := range mains {
 		tested, _ := strings.CutSuffix(p.ImportPath, ".test")
 		set := make([]uint64, words)
@@ -531,6 +531,14 @@ var buildInputs = map[string]bool{
 	".s": true, ".S": true, ".sx": true, ".syso": true, ".f": true, ".F": true, ".for": true, ".f90": true, ".swig": true, ".swigcxx": true,
 }
 
+func regular(dir string, e os.DirEntry) bool {
+	if e.Type()&os.ModeSymlink == 0 {
+		return e.Type().IsRegular()
+	}
+	info, err := os.Stat(filepath.Join(dir, e.Name()))
+	return err == nil && info.Mode().IsRegular()
+}
+
 func sourceNames(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -538,7 +546,7 @@ func sourceNames(dir string) ([]string, error) {
 	}
 	var names []string
 	for _, e := range entries {
-		if e.Type().IsRegular() && (buildInputs[filepath.Ext(e.Name())] || filepath.Ext(e.Name()) == ".go") {
+		if ext := filepath.Ext(e.Name()); (buildInputs[ext] || ext == ".go") && regular(dir, e) {
 			names = append(names, e.Name())
 		}
 	}

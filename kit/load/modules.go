@@ -24,6 +24,8 @@ type modules struct {
 	cache     string
 	mains     []*Module
 	mainFile  map[string]*modfile.File
+	replaced  []string
+	workFile  string
 	workspace bool
 	pruned    bool
 	roots     map[string]string
@@ -147,7 +149,7 @@ func (m *modules) openWork(cfg Config, work string) error {
 	if err != nil {
 		return err
 	}
-	m.workspace = true
+	m.workspace, m.workFile = true, work
 	root := filepath.Dir(work)
 	for _, u := range wf.Use {
 		main, _, err := m.addMain(absUnder(root, u.Path))
@@ -216,6 +218,7 @@ func (m *modules) addReplace(dir string, r *modfile.Replace) {
 	to := r.New
 	if to.Version == "" {
 		to.Path = absUnder(dir, to.Path)
+		m.replaced = append(m.replaced, to.Path)
 	}
 	m.replace[r.Old] = to
 }

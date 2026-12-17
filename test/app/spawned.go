@@ -24,8 +24,8 @@ func traceRoots(root string) []string {
 	return roots
 }
 
-func tracedInputs(store resultcache.Results, ins []resultcache.Input, t spawntrace.Trace, roots, environ []string) (all []resultcache.Input, wrote []string) {
-	out := slices.Clone(ins)
+func tracedInputs(store resultcache.Results, ins []resultcache.Input, t spawntrace.Trace, environ []string) (all []resultcache.Input, wrote []string) {
+	out, roots := slices.Clone(ins), traceRoots(store.Root)
 	for _, r := range t.Reads {
 		name := r.Path
 		for _, root := range roots {

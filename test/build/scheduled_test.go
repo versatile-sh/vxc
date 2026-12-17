@@ -87,28 +87,39 @@ func TestAWarmScheduledBuildCompilesNothing(t *testing.T) {
 	if _, err := scheduledBuild(t, f, dir, build.NewObjects(cache, time.Now), build.Instrument{}); err != nil {
 		t.Fatal(err)
 	}
-	later := time.Now().Add(time.Hour).Truncate(time.Second)
-	if _, err := scheduledBuild(t, f, dir, build.NewObjects(cache, func() time.Time { return later }), build.Instrument{}); err != nil {
+	before := cachedFiles(t, cache)
+	later := func() time.Time { return time.Now().Add(time.Minute) }
+	if _, err := scheduledBuild(t, f, dir, build.NewObjects(cache, later), build.Instrument{}); err != nil {
 		t.Fatal(err)
 	}
-	kept := 0
-	err := filepath.WalkDir(cache, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".a") {
-			return err
-		}
-		kept++
-		info, err := d.Info()
-		if err == nil && !info.ModTime().Equal(later) {
+	after, kept := cachedFiles(t, cache), 0
+	for p, info := range after {
+		if !os.SameFile(before[p], info) {
 			t.Errorf("%s was written again, not taken from the cache", p)
 		}
+		if strings.HasSuffix(p, ".a") {
+			kept++
+		}
+	}
+	if kept < 20 {
+		t.Errorf("the cache holds %d archives, want the standard library closure of testing", kept)
+	}
+}
+
+func cachedFiles(t *testing.T, cache string) map[string]fs.FileInfo {
+	t.Helper()
+	out := map[string]fs.FileInfo{}
+	err := filepath.WalkDir(cache, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		out[p], err = d.Info()
 		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if kept < 20 {
-		t.Errorf("the cache holds %d archives, want the standard library closure of testing", kept)
-	}
+	return out
 }
 
 func TestAScheduledBuildLeavesNoWorkDirectoryInTheCache(t *testing.T) {

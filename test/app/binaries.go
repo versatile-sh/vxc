@@ -1,15 +1,20 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
+	"debug/elf"
 	"encoding/hex"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/test/resultcache"
 )
 
 type binaries string
@@ -100,8 +105,70 @@ func (b binaries) take(pkg string, k cache.Key, dst string) bool {
 	if os.Link(src, dst) != nil {
 		return false
 	}
+	if cutShort(src) {
+		_ = os.Remove(dst)
+		drop(b.dir(pkg), k.String())
+		return false
+	}
 	touch(src)
 	return true
+}
+
+func cutShort(bin string) bool {
+	f, err := os.Open(filepath.Clean(bin))
+	if err != nil {
+		return true
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || info.Size() == 0 {
+		return true
+	}
+	var magic [len(elf.ELFMAG)]byte
+	if _, err := f.ReadAt(magic[:], 0); err != nil || string(magic[:]) != elf.ELFMAG {
+		return false
+	}
+	e, err := elf.NewFile(f)
+	if err != nil {
+		return true
+	}
+	return slices.ContainsFunc(e.Progs, func(p *elf.Prog) bool {
+		return p.Filesz > 0 && p.Off+p.Filesz > uint64(max(info.Size(), 0))
+	})
+}
+
+func (b binaries) replace(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, p *load.Package, k cache.Key, bin string) (string, bool) {
+	dst := filepath.Join(filepath.Dir(bin), "again")
+	if os.MkdirAll(dst, 0o750) != nil {
+		return "", false
+	}
+	o.build = "go"
+	if _, err := compileTests(ctx, dir, o, rf, ldflags, dst, []*load.Package{p}, nil, true); err != nil {
+		return "", false
+	}
+	made := filepath.Join(dst, execName(p.ImportPath)+".test")
+	if sameBinary(bin, made) {
+		return "", false
+	}
+	for _, dir := range append(o.patch.BinaryDirs(), string(b)) {
+		drop(binaries(dir).dir(p.ImportPath), k.String())
+	}
+	return made, true
+}
+
+func sameBinary(a, b string) bool {
+	x, err := os.Open(filepath.Clean(a))
+	if err != nil {
+		return false
+	}
+	defer x.Close()
+	y, err := os.Open(filepath.Clean(b))
+	if err != nil {
+		return true
+	}
+	defer y.Close()
+	same, _, err := resultcache.SameContent(x, y, 0)
+	return err == nil && same
 }
 
 const inertSuffix = ".inert"

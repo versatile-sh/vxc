@@ -25,6 +25,7 @@ type goFlags struct {
 	wholeKeys     map[string]cache.Key
 	pSet          bool
 	env           []string
+	goroot        string
 	cacheable     bool
 	keepEvents    bool
 	brief         bool
@@ -110,7 +111,10 @@ var goTestFlags = sync.OnceValue(func() map[string]flagRule {
 		"skip":             testArg("skip"),
 		"parallel":         testArg("parallel"),
 		"cpu":              testArg("cpu"),
-		"shuffle":          testArg("shuffle"),
+		"shuffle": {value: true, apply: func(g *goFlags, v string) bool {
+			g.fresh = true
+			return testArg("shuffle").apply(g, v)
+		}},
 	}
 })
 
@@ -177,6 +181,13 @@ func (g goFlags) timeout() time.Duration {
 		}
 	}
 	return d
+}
+
+func (g goFlags) deadline() time.Duration {
+	if g.extra.bench || g.extra.fuzz != "" {
+		return 0
+	}
+	return g.timeout()
 }
 
 func compileOnly(flags []string) bool {

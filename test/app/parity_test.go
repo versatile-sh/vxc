@@ -76,9 +76,9 @@ func TestATestFlagInGOFLAGSReachesTheResultCachePath(t *testing.T) {
 func TestATestBinaryThatClearsItsOwnTimeoutIsQuitAfterTheGrace(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, map[string]string{"w/w.go": "package w\n", "w/w_test.go": "package w\n\nimport (\n\t\"flag\"\n\t\"os\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestMain(m *testing.M) {\n\tflag.Parse()\n\t_ = flag.Set(\"test.timeout\", \"0s\")\n\tos.Exit(m.Run())\n}\n\nfunc TestW(t *testing.T) {\n\tgo func() {\n\t\tfor {\n\t\t\ttime.Sleep(time.Hour)\n\t\t}\n\t}()\n\tselect {}\n}\n"})
-	t.Cleanup(app.ShortenKill(0, 5*time.Second))
+	t.Cleanup(app.ShortenKill(0, time.Second))
 	code, out, errOut := run(t, dir, "-all", "./w", "--", "-timeout=1s")
-	if code != 1 || !strings.Contains(out, "SIGQUIT: quit") || !strings.Contains(out, "*** Test killed with quit: ran too long (1s).\n") || !strings.Contains(out, "FAIL\texample.com/m/w\t") {
+	if code != 1 || !strings.Contains(out, "SIGQUIT: quit") || !strings.Contains(out, "*** Test killed with quit: ran too long (2s).\n") || !strings.Contains(out, "FAIL\texample.com/m/w\t") {
 		t.Fatalf("code %d out %q err %q", code, out, errOut)
 	}
 }
