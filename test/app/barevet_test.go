@@ -39,7 +39,7 @@ func verdictLines(t *testing.T, out string, asJSON bool) []string {
 	t.Helper()
 	var got []string
 	for line := range strings.Lines(out) {
-		line = strings.TrimSpace(testTimes.ReplaceAllString(line, "\tT"))
+		line = strings.TrimSpace(withoutTestTimes(testTimes.ReplaceAllString(line, "\tT")))
 		if line == "" || strings.HasPrefix(line, "vxtest: ") {
 			continue
 		}

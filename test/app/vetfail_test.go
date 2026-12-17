@@ -41,11 +41,11 @@ func vetNormalize(s string) string {
 	for line := range strings.Lines(s) {
 		var ev map[string]any
 		if json.Unmarshal([]byte(line), &ev) != nil {
-			lines = append(lines, vetLine{text: vetElapsed.ReplaceAllString(line, "\tT\n")})
+			lines = append(lines, vetLine{text: withoutTestTimes(vetElapsed.ReplaceAllString(line, "\tT\n"))})
 			continue
 		}
 		if out, ok := ev["Output"].(string); ok {
-			ev["Output"] = vetElapsed.ReplaceAllString(out, "\tT\n")
+			ev["Output"] = withoutTestTimes(vetElapsed.ReplaceAllString(out, "\tT\n"))
 		}
 		delete(ev, "Time")
 		delete(ev, "Elapsed")
