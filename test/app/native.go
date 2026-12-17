@@ -195,7 +195,7 @@ func (s *nativeShare) leavesToGo(module string, p build.Package) bool {
 		}
 	}
 	return slices.ContainsFunc(slices.Concat(p.GoFiles, p.TestGoFiles, p.XTestGoFiles), func(f string) bool {
-		src, err := os.ReadFile(filepath.Join(p.Dir, f))
+		src, err := os.ReadFile(filepath.Clean(filepath.Join(p.Dir, f)))
 		return err == nil && build.HasGoDebug(src)
 	})
 }
@@ -231,6 +231,7 @@ func leftToGo(pkgs []*load.Package, o options, in build.Instrument) (native, byG
 			continue
 		}
 		o.patch.Otherwise(p.ImportPath, "go test -c: "+why.Error())
+		o.share.Otherwise(p.ImportPath, "go test -c: "+why.Error())
 		byGo = append(byGo, p)
 	}
 	return native, byGo
@@ -273,6 +274,9 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	wg.Wait()
 	phase("-", "resolve_end")
 	resolvedAll()
+	for _, b := range resolved {
+		o.share.Prepare(b, o.links)
+	}
 	for _, b := range resolved {
 		o.share.Prepare(b, o.links)
 	}

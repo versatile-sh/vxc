@@ -141,7 +141,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		o.room.elsewhere = func() int64 { return build.SavedLinkBytes(links) }
 	}
 	defer o.room.end()
-	keys, links := resultKeys(rf, ld, pkgs)
+	keys, links := resultKeys(ctx, rf, ld, pkgs)
 	ld.plain = maps.Clone(keys)
 	if rf.split != 0 {
 		rf.wholeKeys = make(map[string]cache.Key, len(keys))
@@ -187,7 +187,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}
 	}
 	o.goCache = ld.env["GOCACHE"]
-	verdicts, mains := o.bareKeys(rf, ld, pkgs, bare)
+	verdicts, mains := o.bareKeys(ctx, rf, ld, pkgs, bare)
 	keep := func(clean []int) { keepBare(ctx, store, ld, pkgs, clean, verdicts, mains, stderr) }
 	bare = slices.DeleteFunc(bare, func(i int) bool {
 		k, ok := verdicts[pkgs[i].ImportPath]
@@ -272,7 +272,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	if len(missed) > 0 {
 		rf.conv = pickConverter(ctx, o.cacheRoot(), ld.env)
 		done := func(p *load.Package, r outcome) { pr.done(at[p], r) }
-		buildFailed, err := runMissed(ctx, dir, o, ld, store, book(), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, o.stripped(ld.env["GOFLAGS"]), done, buildsDone, pr, stderr)
+		buildFailed, err := runMissed(ctx, dir, o, ld, store, book(), keys, recordKeys(ctx, rf, ld, missed), links, spawners, spawns, sp, missed, rf, o.stripped(ld.env["GOFLAGS"]), done, buildsDone, pr, stderr)
 		o.natShare.seal()
 		if err != nil {
 			fmt.Fprintln(stderr, "vxtest:", err)
@@ -407,12 +407,12 @@ func tracedOnly(keys map[string]cache.Key, o options, spawns map[string]bool, sp
 	return left, sp
 }
 
-func resultKeys(rf goFlags, ld loaded, pkgs []*load.Package) (map[string]cache.Key, map[string]cache.Key) {
-	return sourceKeys(rf, ld, pkgs, true)
+func resultKeys(ctx context.Context, rf goFlags, ld loaded, pkgs []*load.Package) (map[string]cache.Key, map[string]cache.Key) {
+	return sourceKeys(ctx, rf, ld, pkgs, true)
 }
 
-func recordKeys(rf goFlags, ld loaded, pkgs []*load.Package) map[string]cache.Key {
-	keys, _ := sourceKeys(rf, ld, pkgs, false)
+func recordKeys(ctx context.Context, rf goFlags, ld loaded, pkgs []*load.Package) map[string]cache.Key {
+	keys, _ := sourceKeys(ctx, rf, ld, pkgs, false)
 	return keys
 }
 
@@ -458,8 +458,8 @@ func cgoToolchainSalt(env map[string]string, dir string, environ []string) []str
 	return salt
 }
 
-func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, verdicts bool) (map[string]cache.Key, map[string]cache.Key) {
-	return mainKeys(rf, ld, testMains(ld.res.Packages, pkgs), verdicts)
+func sourceKeys(ctx context.Context, rf goFlags, ld loaded, pkgs []*load.Package, verdicts bool) (map[string]cache.Key, map[string]cache.Key) {
+	return mainKeys(ctx, rf, ld, testMains(ld.res.Packages, pkgs), verdicts)
 }
 
 var bareSeam func(clean []*load.Package)
@@ -491,7 +491,7 @@ func keepBare(ctx context.Context, store resultcache.Results, ld loaded, pkgs []
 	}
 }
 
-func (o options) bareKeys(rf goFlags, ld loaded, pkgs []*load.Package, bare []int) (map[string]cache.Key, []*load.Package) {
+func (o options) bareKeys(ctx context.Context, rf goFlags, ld loaded, pkgs []*load.Package, bare []int) (map[string]cache.Key, []*load.Package) {
 	if len(bare) == 0 {
 		return nil, nil
 	}
@@ -499,14 +499,14 @@ func (o options) bareKeys(rf goFlags, ld loaded, pkgs []*load.Package, bare []in
 	for n, i := range bare {
 		mains[n] = &load.Package{ImportPath: pkgs[i].ImportPath + ".test", GoFiles: []string{"_testmain.go"}, Imported: []*load.Package{pkgs[i]}}
 	}
-	_, built := mainKeys(rf, ld, mains, true)
+	_, built := mainKeys(ctx, rf, ld, mains, true)
 	for p, k := range built {
 		built[p] = resultcache.ArgsKey(k, []string{"built and vetted, no test files", "engine=" + o.bareVetEngine(), "build=" + o.build})
 	}
 	return built, mains
 }
 
-func mainKeys(rf goFlags, ld loaded, mains []*load.Package, verdicts bool) (map[string]cache.Key, map[string]cache.Key) {
+func mainKeys(ctx context.Context, rf goFlags, ld loaded, mains []*load.Package, verdicts bool) (map[string]cache.Key, map[string]cache.Key) {
 	salt := append(rf.build(), rf.coverSalt()...)
 	salt = append(salt, "build-format="+buildFormat)
 	if ld.debug {
@@ -539,7 +539,7 @@ func mainKeys(rf goFlags, ld loaded, mains []*load.Package, verdicts bool) (map[
 	}
 	var cc []string
 	if slices.ContainsFunc(ld.res.Packages, ld.ownC) {
-		cc = ld.compilers.versions(ld)
+		cc = ld.compilers.versions(ctx, ld)
 		salt = append(salt, cc...)
 	}
 	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], CFlags: cgoWords(ld, cc), GoMod: verdicts, Files: ld.hashes}
@@ -711,15 +711,43 @@ func settleBatch(ctx context.Context, dir string, o options, rf goFlags, ldflags
 	}
 }
 
-func runMissed(ctx context.Context, dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), buildsDone func(), out io.Writer, stderr io.Writer) (bool, error) {
-	defer buildsDone()
+func linksUnlessFuzzing(rf goFlags, links map[string]cache.Key) map[string]cache.Key {
 	if rf.extra.fuzz != "" {
-		links = nil
+		return nil
 	}
-	kept := o.binaries(ld.env["GOCACHE"])
+	return links
+}
+
+func phaseAll(pkgs []*load.Package, what string) {
+	for _, p := range pkgs {
+		phase(p.ImportPath, what)
+	}
+}
+
+func (o options) watchBuilt(kept binaries) {
 	if o.patch != nil && kept != "" {
 		o.patch.Built = func(pkg string) bool { return len(versions(kept.dir(pkg), "")) > 0 }
 	}
+}
+
+func (o options) takeKept(kept binaries, p *load.Package, links map[string]cache.Key, b string) bool {
+	k, ok := links[p.ImportPath]
+	if !ok {
+		return false
+	}
+	if !kept.take(p.ImportPath, k, b) && !o.takeUnproved(p.ImportPath, k, b) {
+		return false
+	}
+	o.tr.Add(trace.Link, p.ImportPath, 0, 0, true)
+	o.patch.Otherwise(p.ImportPath, "no link: the kept test binary is the right one")
+	return true
+}
+
+func runMissed(ctx context.Context, dir string, o options, ld loaded, store resultcache.Results, book *cost.Book, keys, recs, links map[string]cache.Key, spawners, spawns map[string]bool, sp tracing, missed []*load.Package, rf goFlags, ldflags []string, done func(*load.Package, outcome), buildsDone func(), out io.Writer, stderr io.Writer) (bool, error) {
+	defer buildsDone()
+	links = linksUnlessFuzzing(rf, links)
+	kept := o.binaries(ld.env["GOCACHE"])
+	o.watchBuilt(kept)
 	anchored := sync.OnceValue(func() anchors {
 		return newAnchors(reachable(testMains(ld.res.Packages, missed)), openAnchorStore(ld.cacheDir, buildID()))
 	})
@@ -729,18 +757,14 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	}
 	defer drop()
 	bin := make([]string, len(missed))
-	for _, p := range missed {
-		phase(p.ImportPath, "planned")
-	}
+	phaseAll(missed, "planned")
 	ready := make(chan int, len(missed))
 	at := map[*load.Package]int{}
 	var link []*load.Package
 	for i, p := range missed {
 		b := filepath.Join(bins, "kept", strconv.Itoa(i), execName(p.ImportPath)+".test")
-		if k, ok := links[p.ImportPath]; ok && (kept.take(p.ImportPath, k, b) || o.takeUnproved(p.ImportPath, k, b)) {
+		if o.takeKept(kept, p, links, b) {
 			bin[i] = b
-			o.tr.Add(trace.Link, p.ImportPath, 0, 0, true)
-			o.patch.Otherwise(p.ImportPath, "no link: the kept test binary is the right one")
 			ready <- i
 			continue
 		}
@@ -1184,21 +1208,31 @@ func recordRun(ctx context.Context, book *cost.Book, tr *trace.Trace, sp tracing
 	}
 }
 
+func narrowRuns(rf goFlags, p *load.Package, keyed bool) (goFlags, bool) {
+	if run, narrowed := rf.runs[p.ImportPath]; narrowed {
+		rf.test = append(slices.Clone(rf.test), "-test.run="+run)
+		return rf, false
+	}
+	return rf, keyed
+}
+
+func keyByBinary(store resultcache.Results, p *load.Package, rf goFlags, bin string) (cache.Key, bool, outcome, bool) {
+	key, err := resultcache.BinaryKey(bin, rf.keyArgs())
+	var cached outcome
+	return key, err == nil, cached, err == nil && hit(store, key, p, rf, &cached)
+}
+
 func runOne(ctx context.Context, store resultcache.Results, h *hold, book *cost.Book, tr *trace.Trace, co *concurrent, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, group *splitGroup, stderr io.Writer) outcome {
 	self, finish := co.begin()
 	defer finish()
 	key, keyed := keys[p.ImportPath]
-	if run, narrowed := rf.runs[p.ImportPath]; narrowed {
-		rf.test = append(slices.Clone(rf.test), "-test.run="+run)
-		keyed = false
-	}
+	rf, keyed = narrowRuns(rf, p, keyed)
 	rec, sourced := recs[p.ImportPath]
 	sourced = sourced && keyed
 	if !keyed && !rf.fresh {
-		k, err := resultcache.BinaryKey(bin, rf.keyArgs())
-		key, keyed = k, err == nil
 		var cached outcome
-		if keyed && hit(store, key, p, rf, &cached) {
+		var served bool
+		if key, keyed, cached, served = keyByBinary(store, p, rf, bin); served {
 			return cached
 		}
 	}

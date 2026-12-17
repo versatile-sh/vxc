@@ -26,7 +26,7 @@ func TestTheDebugSettingIsPartOfTheKeyOfAKeptBinary(t *testing.T) {
 	main := &load.Package{ImportPath: "example.com/x.test", Name: "main", Dir: lib, GoFiles: []string{"_testmain.go"}, Imported: []*load.Package{x}}
 	key := func(debug bool) string {
 		ld := loaded{res: &load.Result{Packages: []*load.Package{x, main}}, env: map[string]string{}, hashes: resultcache.NewFileHashes(time.Now), dir: dir, debug: debug}
-		keys, links := mainKeys(goFlags{}, ld, []*load.Package{main}, false)
+		keys, links := mainKeys(t.Context(), goFlags{}, ld, []*load.Package{main}, false)
 		return keys["example.com/x"].String() + links["example.com/x"].String()
 	}
 	if plain, debug := key(false), key(true); plain == debug || plain != key(false) {

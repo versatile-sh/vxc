@@ -280,7 +280,7 @@ func (c *coverRun) write() error {
 }
 
 func (c *coverRun) add(part string, from int64) error {
-	f, err := os.Open(part)
+	f, err := os.Open(filepath.Clean(part))
 	if err != nil {
 		return err
 	}

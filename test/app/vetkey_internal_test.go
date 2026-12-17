@@ -21,14 +21,14 @@ func TestOnlyTheKeysOfVerdictsNameTheVetEngine(t *testing.T) {
 		{build: "scheduled", vxlintExe: "/a/vxlint", vxlintID: "one"},
 	} {
 		ld := loaded{res: &load.Result{Packages: []*load.Package{x, main}}, env: map[string]string{}, hashes: resultcache.NewFileHashes(time.Now), dir: x.Dir, vet: o.vetIdentity()}
-		results, binaries := resultKeys(goFlags{}, ld, []*load.Package{x})
+		results, binaries := resultKeys(t.Context(), goFlags{}, ld, []*load.Package{x})
 		for kind, k := range map[string]string{"result": results[x.ImportPath].String(), "binary": binaries[x.ImportPath].String()} {
 			if at, dup := seen[k]; dup || k == none {
 				t.Errorf("%s key under %q is the one of %s", kind, ld.vet, at)
 			}
 			seen[k] = kind + " under " + ld.vet
 		}
-		r := recordKeys(goFlags{}, ld, []*load.Package{x})[x.ImportPath].String()
+		r := recordKeys(t.Context(), goFlags{}, ld, []*load.Package{x})[x.ImportPath].String()
 		if record != "" && r != record {
 			t.Errorf("the key of what a test reads changed with the vet engine %q: the selection would forget it", ld.vet)
 		}
