@@ -76,6 +76,8 @@ Large-repo flags; keep the defaults elsewhere:
 
 With `-build scheduled` on linux/amd64, vxtest patches the test binary of an edited package instead of linking it again; the linker it needs is built once per Go version in the background. `VXTEST_PATCH_LINK=off` turns that off, for example when a measurement must exclude that background build.
 
+Large repositories only: `VXTEST_SHARE_LINK=auto` (off by default) makes a `-build scheduled` run with 40 or more test binaries link them with one shared process, on linux/amd64 with Go 1.27.3 or 1.27.5 and without `-race` or `-cover`. It does nothing with `-remote`, and any link it does not cover is done by Go's own linker. `VXTEST_SHARE_LINK_CHECK=1` links everything twice and compares; `VXTEST_SHARE_LINK_LOG=1` says who made each link. Offer it as one option with its setting, never as a default.
+
 ## 5. vtc (`vtc help`, `vtc help <command>`)
 
 | Command | Does |
@@ -118,7 +120,7 @@ vxfmt (`vxfmt -h`): `-check` (list files that differ, exit 1), `-l`, `-d`, `-w`,
 | Tool | Trade-off |
 |---|---|
 | vxlint | Not a full replacement while a `.golangci.*` has a linter vxlint lacks; the loss list says which. Memory is not always lower. |
-| vxfmt | One pass for five formatters; check the formatter list of the old command first. |
+| vxfmt | One pass for the formatters it lists (gofmt, gofumpt, goimports, swaggo, gci, golines); check the formatter list of the old command first. |
 | vxtest | Selection is safe by over-approximation on its model; subprocess tests, computed paths at init and files outside the repository are known gaps. CPU can rise while wall stays equal. |
 | vtc | More CI legs raise runner minutes while wall falls; built from a pinned commit, no release; no large real project has run it in parallel yet. |
 
