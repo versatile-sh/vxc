@@ -249,3 +249,33 @@ func TestABuildThatBeganBeforeTheKeysTrustsNoYoungSource(t *testing.T) {
 		}
 	}
 }
+
+func TestAFileMadeAndRemovedInASourceFolderIsHeldOnlyForTheBinariesBuiltBeforeItWentAway(t *testing.T) {
+	for _, name := range []string{"gen.go", "x_test.go", "scratch.tmp"} {
+		t.Run(name, func(t *testing.T) {
+			m := newSteadyModule(t, 2)
+			s := newSteady(m.hashes, []func([]*load.Package) []*load.Package{m.hashes.Moved}, m.all, m.tested, time.Now())
+			s.byGo.Store(true)
+			early := s.hold(m.tested[0], true, time.Now())
+			churn := filepath.Join(m.dir, "base", name)
+			time.Sleep(30 * time.Millisecond)
+			if err := os.WriteFile(churn, []byte("package base\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Remove(churn); err != nil {
+				t.Fatal(err)
+			}
+			late := s.hold(m.tested[1], true, time.Now())
+			var storedEarly, storedLate bool
+			early.store(func() { storedEarly = true })
+			late.store(func() { storedLate = true })
+			s.finish(t.Context())
+			if !storedEarly {
+				t.Error("a binary built before the folder was written to must be stored")
+			}
+			if storedLate {
+				t.Error("a binary built after a file was made and removed beside its sources must not be stored")
+			}
+		})
+	}
+}

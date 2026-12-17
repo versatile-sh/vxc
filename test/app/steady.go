@@ -53,6 +53,7 @@ type hold struct {
 	judged       bool
 	failedBefore string
 	moved        bool
+	early        bool
 }
 
 func newSteady(folders *resultcache.FileHashes, changed []func([]*load.Package) []*load.Package, all, built []*load.Package, now time.Time) *steady {
@@ -97,7 +98,32 @@ func (s *steady) testBegins(p *load.Package) {
 }
 
 func (s *steady) hold(p *load.Package, built bool, now time.Time) *hold {
-	return &hold{s: s, p: p, built: now, judged: !built}
+	h := &hold{s: s, p: p, built: now, judged: !built}
+	if built {
+		h.early = s.folders.OwnFoldersMoved(s.closure(p))
+	}
+	return h
+}
+
+func (s *steady) closure(p *load.Package) []*load.Package {
+	m, ok := s.mains[p]
+	if !ok {
+		return nil
+	}
+	var out []*load.Package
+	seen := map[*load.Package]bool{}
+	var walk func(q *load.Package)
+	walk = func(q *load.Package) {
+		for _, i := range q.Imported {
+			if !i.Standard && !seen[i] {
+				seen[i] = true
+				out = append(out, i)
+				walk(i)
+			}
+		}
+	}
+	walk(m)
+	return out
 }
 
 func (h *hold) store(f func()) {
@@ -147,7 +173,7 @@ func (s *steady) judge(h *hold) {
 		s.next = now.Add(now.Sub(s.from))
 	}
 	if s.done || s.at.After(h.built) {
-		h.judged, h.moved = true, s.touches(h.p, h.built)
+		h.judged, h.moved = true, h.early && s.byGo.Load() || s.touches(h.p, h.built)
 		return
 	}
 	if !h.listed {
@@ -160,13 +186,12 @@ func (s *steady) look(now time.Time) {
 	s.at, s.looks = now, s.looks+1
 	s.moved = map[*load.Package]time.Time{}
 	for dir, pkgs := range s.byDir {
-		own, embed := s.folders.FoldersMoved(pkgs)
-		own = own && s.byGo.Load()
-		if !own && !embed {
+		_, embed := s.folders.FoldersMoved(pkgs)
+		if !embed {
 			continue
 		}
 		start, tested := s.began[dir]
-		if tested && (!own || !start.own) && (!embed || !start.embed) {
+		if tested && !start.embed {
 			s.mark(pkgs, start.at)
 		} else {
 			s.mark(pkgs, time.Time{})

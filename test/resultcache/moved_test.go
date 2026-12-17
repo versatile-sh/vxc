@@ -91,30 +91,29 @@ func TestPackagesOfOneDirectoryKeepTheirOwnMarks(t *testing.T) {
 	}
 }
 
-func TestAFolderWrittenToAndLeftWithTheSameSourcesHasNotMoved(t *testing.T) {
+func TestOwnFoldersMovedSeesAFileMadeAndRemovedSinceTheKey(t *testing.T) {
 	for name, tc := range map[string]struct {
 		change func(t *testing.T, dir string)
 		want   bool
 	}{
-		"a temporary file made and removed": {func(t *testing.T, dir string) {
+		"nothing": {func(t *testing.T, _ string) { t.Helper() }, false},
+		"a source made and removed": {func(t *testing.T, dir string) {
+			t.Helper()
+			tmp := filepath.Join(dir, "gen.go")
+			if err := os.WriteFile(tmp, []byte("package p\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Remove(tmp); err != nil {
+				t.Fatal(err)
+			}
+		}, true},
+		"a file that is no source made and removed": {func(t *testing.T, dir string) {
 			t.Helper()
 			tmp := filepath.Join(dir, "tmp.txt")
 			if err := os.WriteFile(tmp, []byte("x"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			if err := os.Remove(tmp); err != nil {
-				t.Fatal(err)
-			}
-		}, false},
-		"a file that is no source": {func(t *testing.T, dir string) {
-			t.Helper()
-			if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("x"), 0o600); err != nil {
-				t.Fatal(err)
-			}
-		}, false},
-		"a new source": {func(t *testing.T, dir string) {
-			t.Helper()
-			if err := os.WriteFile(filepath.Join(dir, "n.go"), []byte("package p\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 		}, true},
@@ -139,8 +138,8 @@ func TestAFolderWrittenToAndLeftWithTheSameSourcesHasNotMoved(t *testing.T) {
 			}
 			time.Sleep(30 * time.Millisecond)
 			tc.change(t, dir)
-			if own, _ := hashes.FoldersMoved([]*load.Package{p}); own != tc.want {
-				t.Errorf("own folder moved %t, want %t", own, tc.want)
+			if got := hashes.OwnFoldersMoved([]*load.Package{p}); got != tc.want {
+				t.Errorf("own folder moved %t, want %t", got, tc.want)
 			}
 		})
 	}
