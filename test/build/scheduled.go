@@ -115,7 +115,7 @@ func (b *Batch) FromGo() int {
 
 // VetFromGo counts the packages whose vet facts were taken from GOCACHE, and the tested ones go test had vetted without a finding.
 func (b *Batch) VetFromGo() (facts, clean int) {
-	if b == nil || b.vetter == nil || b.vetter.goVets == nil {
+	if b == nil || b.sched == nil || b.vetter == nil || b.vetter.goVets == nil {
 		return 0, 0
 	}
 	return int(b.vetter.goVets.taken.Load()), int(b.vetter.goVets.clean.Load())
