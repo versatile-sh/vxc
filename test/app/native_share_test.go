@@ -129,10 +129,7 @@ func TestScheduledBuildLoadsTheGraphWithoutGoListOrAGoTest(t *testing.T) {
 
 func settlingDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("", "gocache")
-	if err != nil {
-		t.Fatal(err)
-	}
+	dir := t.TempDir()
 	t.Cleanup(func() {
 		for range 50 {
 			if os.RemoveAll(dir) == nil {
