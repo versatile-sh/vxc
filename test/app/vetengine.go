@@ -30,7 +30,7 @@ func (o *options) resolveVetEngine(ctx context.Context, stderr io.Writer) error 
 			return nil
 		}
 		if exe, err := locateVxlint(o.env); err == nil {
-			if id, err := o.checkVxlintProtocol(ctx, exe); err != nil {
+			if id, err := o.checkAutoVxlint(ctx, exe); err != nil {
 				fmt.Fprintf(stderr, "vxtest: %v; the go vet engine runs instead\n", err)
 			} else {
 				o.vetEngine, o.vxlintExe, o.vxlintID = "vxlint", exe, id
@@ -51,6 +51,20 @@ func (o *options) resolveVetEngine(ctx context.Context, stderr io.Writer) error 
 	}
 	o.vxlintExe, o.vxlintID = exe, id
 	return nil
+}
+
+func (o options) checkAutoVxlint(ctx context.Context, exe string) (string, error) {
+	id, err := o.checkVxlintProtocol(ctx, exe)
+	if err != nil {
+		return "", err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	out, _ := exec.CommandContext(ctx, exe, "--version").Output()
+	if _, version, _ := strings.Cut(strings.TrimSpace(string(out)), " "); version != buildVersion() {
+		return "", fmt.Errorf("%s is %s, not the version of this vxtest (%s): reinstall it with `%s`", exe, vxlintIdentity(ctx, exe, ""), vxtestVersion(), vxlintInstall)
+	}
+	return id, nil
 }
 
 func (o options) vetIdentity() string {

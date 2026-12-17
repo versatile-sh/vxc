@@ -17,7 +17,7 @@ const cleanReply = `read -r request; echo '{"Outcome":{}}'`
 func vxlintOf(t *testing.T, id, worker string) string {
 	t.Helper()
 	exe := filepath.Join(t.TempDir(), "vxlint")
-	script := fmt.Sprintf("#!/bin/sh\ncase \"$1\" in\n-vet-protocol) echo '%s' ;;\ntyped-worker) %s ;;\nesac\n", vetReply(id), worker)
+	script := fmt.Sprintf("#!/bin/sh\ncase \"$1\" in\n-vet-protocol) echo '%s' ;;\n--version) echo 'vxlint (devel)' ;;\ntyped-worker) %s ;;\nesac\n", vetReply(id), worker)
 	if err := os.WriteFile(exe, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}

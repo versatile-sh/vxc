@@ -73,8 +73,13 @@ func TestVetOffNeedsNoVxlintWorker(t *testing.T) {
 
 func fakeVxlint(t *testing.T, protocol string) string {
 	t.Helper()
+	return fakeVxlintVersion(t, protocol, buildVersion())
+}
+
+func fakeVxlintVersion(t *testing.T, protocol, version string) string {
+	t.Helper()
 	exe := filepath.Join(t.TempDir(), "vxlint")
-	script := "#!/bin/sh\ncase \"$1\" in\n-vet-protocol) " + protocol + " ;;\n--version) echo 'vxlint v0.0.1' ;;\nesac\n"
+	script := "#!/bin/sh\ncase \"$1\" in\n-vet-protocol) " + protocol + " ;;\n--version) echo 'vxlint " + version + "' ;;\nesac\n"
 	if protocol != "" {
 		script = strings.Replace(script, ") "+protocol+" ;;", ") echo "+protocol+" ;;", 1)
 	}
@@ -95,9 +100,34 @@ func TestAutoFallsBackToGoWithOneWarningWhenTheVxlintOnPathIsOld(t *testing.T) {
 		if err != nil || o.vetEngine != "go" || o.vxlintExe != "" {
 			t.Fatalf("protocol %q: %q %q %v", protocol, o.vetEngine, o.vxlintExe, err)
 		}
-		if got := warn.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "vxlint v0.0.1") || !strings.Contains(got, "vxtest ") || !strings.Contains(got, "go vet engine runs instead") {
+		if got := warn.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "vxlint "+buildVersion()) || !strings.Contains(got, "vxtest ") || !strings.Contains(got, "go vet engine runs instead") {
 			t.Fatalf("protocol %q: want one warning naming both versions, got %q", protocol, got)
 		}
+	}
+}
+
+func TestAutoFallsBackToGoWhenTheVxlintOnPathIsAnotherVersion(t *testing.T) {
+	exe := fakeVxlintVersion(t, fmt.Sprint(vetProtocol, " id"), "v9.9.9")
+	t.Setenv("VXTEST_VET_ENGINE", "")
+	t.Setenv("VXTEST_VXLINT", "")
+	t.Setenv("PATH", filepath.Dir(exe))
+	var warn bytes.Buffer
+	o, err := parse(t.Context(), suite(t, map[string]string{}), nil, &warn)
+	if err != nil || o.vetEngine != "go" || o.vxlintExe != "" {
+		t.Fatalf("%q %q %v", o.vetEngine, o.vxlintExe, err)
+	}
+	if got := warn.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "vxlint v9.9.9") || !strings.Contains(got, vxtestVersion()) || !strings.Contains(got, "go vet engine runs instead") {
+		t.Fatalf("want one warning naming both versions, got %q", got)
+	}
+}
+
+func TestAnExplicitVxlintEngineKeepsTheBinaryOfAnotherVersion(t *testing.T) {
+	exe := fakeVxlintVersion(t, fmt.Sprint(vetProtocol, " id"), "v9.9.9")
+	t.Setenv("VXTEST_VET_ENGINE", "vxlint")
+	t.Setenv("VXTEST_VXLINT", exe)
+	o, err := parse(t.Context(), suite(t, map[string]string{}), nil, io.Discard)
+	if err != nil || o.vetEngine != "vxlint" || o.vxlintExe != exe {
+		t.Fatalf("%q %q %v", o.vetEngine, o.vxlintExe, err)
 	}
 }
 
