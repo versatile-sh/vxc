@@ -466,6 +466,11 @@ func cgoToolchainSalt(env map[string]string, dir string, environ []string) []str
 			salt = append(salt, "env:"+kv)
 		}
 	}
+	for _, name := range build.CgoSettings() {
+		if v := env[name]; v != "" {
+			salt = append(salt, name+"="+v)
+		}
+	}
 	slices.Sort(salt[2:])
 	return salt
 }
@@ -520,7 +525,7 @@ func (o options) bareKeys(ctx context.Context, rf goFlags, ld loaded, pkgs []*lo
 
 func mainKeys(ctx context.Context, rf goFlags, ld loaded, mains []*load.Package, verdicts bool) (map[string]cache.Key, map[string]cache.Key) {
 	salt := append(rf.build(), rf.coverSalt()...)
-	salt = append(salt, "build-format="+buildFormat)
+	salt = append(salt, "build-format="+buildFormat, "tool-tags="+ld.env[load.ToolTags])
 	if ld.debug {
 		salt = append(salt, "debug=1")
 	}

@@ -109,7 +109,7 @@ func (c *coverRun) resolve(ctx context.Context, dir string, patterns []string, l
 		return fmt.Errorf("%w: no package matches %s", errCoverUnsupported, strings.Join(patterns, ","))
 	}
 	tools := filepath.Join(env["GOROOT"], "pkg", "tool", env["GOOS"]+"_"+env["GOARCH"])
-	if c.meta, err = build.WriteCoverMeta(ctx, tools, environ(ctx), c.mode, filepath.Join(c.work, "meta"), pkgs); err != nil {
+	if c.meta, err = build.WriteCoverMeta(ctx, tools, build.ToolEnviron(environ(ctx), env), c.mode, filepath.Join(c.work, "meta"), pkgs); err != nil {
 		return err
 	}
 	c.metaSum, err = build.CoverMetaSum(c.meta)

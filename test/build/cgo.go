@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/versatile-sh/vxc/kit/load"
 )
 
 type cgoUnit struct {
@@ -35,7 +37,7 @@ var (
 		return regexp.MustCompile(`^-(L[A-Za-z0-9_./][^@,]*|l[A-Za-z0-9_][A-Za-z0-9_.+-]*|pthread|O[0-3sz]?|g[0-3]?)$`)
 	})
 	cgoSplitFlag = map[string]bool{"-I": true, "-D": true, "-U": true, "-L": true, "-l": true}
-	cgoEnvKeys   = []string{"GOGCCFLAGS", "CGO_CPPFLAGS", "CGO_CFLAGS", "CGO_LDFLAGS"}
+	cgoEnvKeys   = append([]string{"GOGCCFLAGS", "CGO_CPPFLAGS", "CGO_CFLAGS", "CGO_LDFLAGS"}, CgoSettings()...)
 )
 
 func cgoFlagsOK(flags []string, re *regexp.Regexp) bool {
@@ -52,10 +54,9 @@ func cgoFlagsOK(flags []string, re *regexp.Regexp) bool {
 	return true
 }
 
-func cgoPolicySet(environ []string) bool {
-	return slices.ContainsFunc(environ, func(kv string) bool {
-		name, _, _ := strings.Cut(kv, "=")
-		return strings.HasPrefix(name, "CGO_") && (strings.HasSuffix(name, "_ALLOW") || strings.HasSuffix(name, "_DISALLOW"))
+func cgoPolicySet(env map[string]string) bool {
+	return slices.ContainsFunc(CgoSettings(), func(name string) bool {
+		return env[name] != "" && strings.HasPrefix(name, "CGO_")
 	})
 }
 
@@ -69,6 +70,9 @@ func envFlags(s string) ([]string, error) {
 func buildContext(env map[string]string, tags []string) gobuild.Context {
 	ctxt := gobuild.Default
 	ctxt.GOOS, ctxt.GOARCH, ctxt.CgoEnabled, ctxt.BuildTags = env["GOOS"], env["GOARCH"], env["CGO_ENABLED"] == "1", tags
+	if t := env[load.ToolTags]; t != "" {
+		ctxt.ToolTags = strings.Split(t, ",")
+	}
 	return ctxt
 }
 
@@ -81,8 +85,8 @@ func scanDir(p Package, env map[string]string, tags []string) (*gobuild.Package,
 	return bp, nil
 }
 
-func planCgo(p Package, bp *gobuild.Package, env map[string]string, environ []string, obj string, std bool) (cgoUnit, error) {
-	if cgoPolicySet(environ) {
+func planCgo(p Package, bp *gobuild.Package, env map[string]string, obj string, std bool) (cgoUnit, error) {
+	if cgoPolicySet(env) {
 		return cgoUnit{}, fmt.Errorf("%w: CGO_*_ALLOW or CGO_*_DISALLOW is set", ErrUnsupported)
 	}
 	var err error

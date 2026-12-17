@@ -167,6 +167,9 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 		if vals, err = goEnv(ctx, dir, env, slices.Concat(toolEnv, []string{"GOCACHE", "GOCACHEPROG"})...); err != nil {
 			return nil, err
 		}
+		if err := AskToolTags(ctx, dir, env, vals); err != nil {
+			return nil, err
+		}
 	}
 	asked := src.holds()
 	if asked == nil {
@@ -216,7 +219,7 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 	}
 	run, cancel := context.WithCancel(ctx)
 	s := &schedBatch{slots: in.Slots, work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
-	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, goroot: vals["GOROOT"], keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
+	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: ToolEnviron(env, vals), asked: env, goroot: vals["GOROOT"], keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
 	b.sched, s.graph = s, g
 	remember := false
 	if m := s.openStdMemo(ctx, in); m != nil {
@@ -512,7 +515,7 @@ func (s *schedBatch) listExports(ctx context.Context) (map[string]listed, error)
 		}
 	}
 	slices.Sort(ids)
-	all, err := list(ctx, s.dir, s.c.env, "ImportPath,Export,Error,CompiledGoFiles", slices.Concat([]string{"-export", "-deps", s.tagFlag}, ids))
+	all, err := list(ctx, s.dir, s.c.asked, "ImportPath,Export,Error,CompiledGoFiles", slices.Concat([]string{"-export", "-deps", s.tagFlag}, ids))
 	if err != nil {
 		return nil, err
 	}

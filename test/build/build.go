@@ -222,7 +222,7 @@ func buildOne(ctx context.Context, r Request) error {
 			return err
 		}
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], goversion: env["GOVERSION"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, origin: origin, patch: in.patchable(r.Patch), share: r.Share, plain: in.plain(), held: b.heldTest(p.ImportPath)}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: ToolEnviron(r.Env, env), asked: r.Env, goroot: env["GOROOT"], goversion: env["GOVERSION"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, origin: origin, patch: in.patchable(r.Patch), share: r.Share, plain: in.plain(), held: b.heldTest(p.ImportPath)}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -262,7 +262,7 @@ func buildOne(ctx context.Context, r Request) error {
 				return err
 			}
 			maps.Copy(cenv, env)
-			cu, err := planCgo(p, scan, cenv, r.Env, filepath.Join(r.Work, "cgo.obj"), false)
+			cu, err := planCgo(p, scan, cenv, filepath.Join(r.Work, "cgo.obj"), false)
 			if err != nil {
 				return err
 			}
@@ -363,7 +363,7 @@ func linkGoTestMain(ctx context.Context, r Request, b *Batch, user userFlags, so
 	if err := os.MkdirAll(r.Work, 0o750); err != nil {
 		return err
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], goversion: env["GOVERSION"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, patch: in.patchable(r.Patch), share: r.Share, plain: in.plain()}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: ToolEnviron(r.Env, env), asked: r.Env, goroot: env["GOROOT"], goversion: env["GOVERSION"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, patch: in.patchable(r.Patch), share: r.Share, plain: in.plain()}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -622,7 +622,7 @@ type compiler struct {
 	patch                                                        *PatchLinks
 	share                                                        *SharedLinks
 	tools, work, lang, extld, coverTool, test, goroot, goversion string
-	env, flags, tags                                             []string
+	env, asked, flags, tags                                      []string
 	keepDebug, plain                                             bool
 	objs                                                         *Objects
 	user                                                         userFlags

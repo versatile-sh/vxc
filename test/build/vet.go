@@ -652,7 +652,7 @@ func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, 
 				}
 			}
 		}
-		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, deps)
+		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, ToolEnviron(env, b.env), deps)
 		if b.vetter != nil {
 			b.vetter.export = b.export
 			b.vetter.slots = cmp.Or(b.slots, b.vetter.slots)

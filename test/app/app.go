@@ -650,7 +650,7 @@ func resolveLinks(p string) string {
 }
 
 func envKeys() []string {
-	return append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOCACHEPROG", "GOTOOLDIR", "GOENV"}, slices.Concat(moduleEnv, saltEnv)...)
+	return append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOCACHEPROG", "GOTOOLDIR", "GOENV"}, slices.Concat(moduleEnv, saltEnv, build.CgoSettings())...)
 }
 
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {
@@ -671,6 +671,12 @@ func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, err
 		}
 		env = map[string]string{}
 		if err := json.Unmarshal(out, &env); err != nil {
+			return load.Config{}, nil, fmt.Errorf("go env: %w", err)
+		}
+		if err := build.AskToolTags(ctx, dir, environ(ctx), env); err != nil {
+			return load.Config{}, nil, err
+		}
+		if out, err = json.Marshal(env); err != nil {
 			return load.Config{}, nil, fmt.Errorf("go env: %w", err)
 		}
 		if cacheable {

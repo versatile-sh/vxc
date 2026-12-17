@@ -21,16 +21,16 @@ func TestTheArchivesOfGoAreNotHandedOutForAClosureWeCompile(t *testing.T) {
 func TestOnlyKnownCFlagsOfTheEnvironmentAreCompiledWithForTheStandardLibrary(t *testing.T) {
 	for name, tc := range map[string]struct {
 		cflags  string
-		env     []string
+		allow   string
 		refused bool
 	}{
 		"the default":  {cflags: "-O2 -g"},
 		"another flag": {cflags: "-O2 -fno-inline", refused: true},
 		"quoted":       {cflags: `"-DA=(1 + 2)"`, refused: true},
-		"a policy":     {cflags: "-O2 -g", env: []string{"CGO_CFLAGS_ALLOW=-fno-.*"}, refused: true},
+		"a policy":     {cflags: "-O2 -g", allow: "-fno-.*", refused: true},
 	} {
 		scan := &gobuild.Package{Name: "cgo", CgoCFLAGS: []string{"-fno-stack-protector"}, SFiles: []string{"asm_amd64.s", "gcc_amd64.S"}}
-		unit, err := planCgo(Package{ImportPath: runtimeCgo}, scan, map[string]string{"CGO_CFLAGS": tc.cflags}, tc.env, "obj", true)
+		unit, err := planCgo(Package{ImportPath: runtimeCgo}, scan, map[string]string{"CGO_CFLAGS": tc.cflags, "CGO_CFLAGS_ALLOW": tc.allow}, "obj", true)
 		if errors.Is(err, ErrUnsupported) != tc.refused {
 			t.Errorf("%s: %v, want a refusal %v", name, err, tc.refused)
 		}

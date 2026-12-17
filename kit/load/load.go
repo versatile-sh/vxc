@@ -32,7 +32,11 @@ type Config struct {
 	Tests      bool
 	Workers    int
 	CacheDir   string
+	ToolTags   []string
 }
+
+// ToolTags names, in a map of go env values, the tool tags of the build context of go, joined by commas. go env does not know them.
+const ToolTags = "go/build.Context.ToolTags"
 
 // Module is the module that provides a package: a main module, a module cache entry or a vendored module.
 type Module struct {
@@ -97,6 +101,9 @@ func FromGoEnv(env map[string]string, dir string) Config {
 	}
 	if c.GOWORK == "" {
 		c.GOWORK = "off"
+	}
+	if t := env[ToolTags]; t != "" {
+		c.ToolTags = strings.Split(t, ",")
 	}
 	for _, f := range splitQuoted(env["GOFLAGS"]) {
 		f = "-" + strings.TrimLeft(f, "-")
@@ -196,7 +203,10 @@ func buildContext(cfg Config) build.Context {
 			ctx.ReleaseTags = append(ctx.ReleaseTags, "go1."+strconv.Itoa(i))
 		}
 	}
-	if cfg.GOARCH != runtime.GOARCH {
+	switch {
+	case cfg.ToolTags != nil:
+		ctx.ToolTags = cfg.ToolTags
+	case cfg.GOARCH != runtime.GOARCH:
 		ctx.ToolTags = slices.DeleteFunc(slices.Clone(ctx.ToolTags), func(t string) bool { return !strings.HasPrefix(t, "goexperiment.") })
 		ctx.ToolTags = append(ctx.ToolTags, archLevel[cfg.GOARCH]...)
 	}

@@ -47,7 +47,7 @@ func TestTheGoCommandForTestsTakesItsProcessesFromTheBudget(t *testing.T) {
 	}
 	for budget, want := range map[int]int{1: 1, 2: 1, 3: 1, 4: 2, 16: 8} {
 		s := &schedBatch{c: compiler{objs: NewObjects(t.TempDir(), time.Now)}, budget: budget, dir: dir, starters: map[string]*goStarter{"example.com/m/p": {}}}
-		s.c.env = []string{"PATH=" + dir + string(filepath.ListSeparator) + os.Getenv("PATH")}
+		s.c.asked = []string{"PATH=" + dir + string(filepath.ListSeparator) + os.Getenv("PATH")}
 		task := s.goTask()
 		if task.Weight != want {
 			t.Errorf("budget %d: go holds %d slots, want %d", budget, task.Weight, want)

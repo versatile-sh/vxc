@@ -50,6 +50,9 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 	go func() {
 		defer recovery.Done(ctx, func() { envc <- result })
 		v, err := goEnv(ctx, dir, env, toolEnv...)
+		if err == nil {
+			err = AskToolTags(ctx, dir, env, v)
+		}
 		result = envResult{v, err}
 	}()
 	e := sync.OnceValue(func() envResult { return <-envc })
