@@ -26,6 +26,7 @@ type GoHolds struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 	all    map[string]heldPackage
+	empty  bool
 }
 
 type heldPackage struct {
@@ -75,6 +76,17 @@ func AskGoHolds(ctx context.Context, dir string, env []string, in Instrument, pa
 			h.all[l.ImportPath] = l
 		}
 	})
+	return h
+}
+
+// HoldsNothing is the answer of an empty GOCACHE, which needs no command, and nil for any other; goEnv holds go env values, env the environment.
+func HoldsNothing(goEnv map[string]string, env []string) *GoHolds {
+	served := func(kv string) bool { return strings.HasPrefix(kv, "GOCACHEPROG=") && kv != "GOCACHEPROG=" }
+	if goEnv["GOCACHEPROG"] != "" || slices.ContainsFunc(env, served) || !emptyGoCache(goEnv["GOCACHE"]) {
+		return nil
+	}
+	h := &GoHolds{cancel: func() {}, done: make(chan struct{}), all: map[string]heldPackage{}, empty: true}
+	close(h.done)
 	return h
 }
 
@@ -128,6 +140,8 @@ func (o *Objects) Remembers() bool {
 
 func (s *schedBatch) askGo(ctx context.Context, in Instrument, tested []string, asked *GoHolds) {
 	switch {
+	case asked.answers(in, s.dir):
+		s.holds = asked
 	case !s.std.first:
 		var ids []string
 		for _, id := range s.std.ids {
@@ -136,23 +150,17 @@ func (s *schedBatch) askGo(ctx context.Context, in Instrument, tested []string, 
 			}
 		}
 		s.holds = AskGoHolds(ctx, s.dir, s.c.env, in, ids, false, s.c.objs.now())
-	case asked.knows(in, s.dir, tested):
-		s.holds = asked
 	default:
 		s.holds = AskGoHolds(ctx, s.dir, s.c.env, in, tested, true, s.c.objs.now())
 	}
 }
 
-func (h *GoHolds) knows(in Instrument, dir string, ids []string) bool {
-	if h == nil {
-		return false
+func (h *GoHolds) answers(in Instrument, dir string) bool {
+	if h == nil || h.empty {
+		return h != nil
 	}
 	flags, err := in.listFlags("", "", dir)
-	if err != nil || !slices.Equal(flags, h.flags) {
-		return false
-	}
-	<-h.done
-	return !slices.ContainsFunc(ids, func(id string) bool { _, ok := h.all[id]; return !ok })
+	return err == nil && slices.Equal(flags, h.flags)
 }
 
 func (s *schedBatch) held(n *Node) string {
@@ -173,18 +181,7 @@ func (s *schedBatch) sameAsHeld(path string) bool {
 		return s.graph.nodes[path] != nil && s.held(s.graph.nodes[path]) != ""
 	}
 	out := s.export(path)
-	if out == "" || theirs == "" {
-		return false
-	}
-	if n.held || out == theirs {
-		return true
-	}
-	ours, err := s.c.objs.exportSum(out, s.c.work)
-	if err != nil {
-		return false
-	}
-	sum, err := sharedExportSum(theirs)
-	return err == nil && sum == ours
+	return out != "" && theirs != "" && n.held || s.sameExport(out, theirs)
 }
 
 func (s *schedBatch) takeHeld(n *Node, out string) bool {

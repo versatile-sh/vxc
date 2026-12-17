@@ -15,10 +15,14 @@ import (
 
 type cgoUnit struct {
 	pkg, name, dir, obj string
+	std                 bool
 	cgoFiles, cFiles    []string
+	gasFiles            []string
 	cppflags, cflags    []string
 	ldflags, syso       []string
 }
+
+const gccAsm = "gcc_"
 
 var (
 	cgoCompileFlag = sync.OnceValue(func() *regexp.Regexp {
@@ -77,7 +81,7 @@ func scanDir(p Package, env map[string]string, tags []string) (*gobuild.Package,
 	return bp, nil
 }
 
-func planCgo(p Package, bp *gobuild.Package, env map[string]string, environ []string, obj string) (cgoUnit, error) {
+func planCgo(p Package, bp *gobuild.Package, env map[string]string, environ []string, obj string, std bool) (cgoUnit, error) {
 	if cgoPolicySet(environ) {
 		return cgoUnit{}, fmt.Errorf("%w: CGO_*_ALLOW or CGO_*_DISALLOW is set", ErrUnsupported)
 	}
@@ -85,14 +89,19 @@ func planCgo(p Package, bp *gobuild.Package, env map[string]string, environ []st
 	switch {
 	case len(bp.CXXFiles)+len(bp.MFiles)+len(bp.FFiles)+len(bp.SwigFiles)+len(bp.SwigCXXFiles) > 0:
 		return cgoUnit{}, fmt.Errorf("%w: cgo with C++, Objective-C, Fortran or SWIG", ErrUnsupported)
-	case len(bp.SFiles) > 0:
+	case len(bp.SFiles) > 0 && (!std || p.ImportPath != runtimeCgo):
 		return cgoUnit{}, fmt.Errorf("%w: cgo with assembly", ErrUnsupported)
 	case len(bp.CgoPkgConfig) > 0:
 		return cgoUnit{}, fmt.Errorf("%w: cgo pkg-config", ErrUnsupported)
 	case !slices.Equal(bp.CgoFiles, p.CgoFiles):
 		return cgoUnit{}, fmt.Errorf("%w: cgo files differ from go list", ErrUnsupported)
 	}
-	u := cgoUnit{pkg: p.ImportPath, name: bp.Name, dir: p.Dir, obj: obj + string(filepath.Separator), cgoFiles: bp.CgoFiles, cFiles: bp.CFiles, syso: p.SysoFiles}
+	u := cgoUnit{pkg: p.ImportPath, name: bp.Name, dir: p.Dir, obj: obj + string(filepath.Separator), std: std, cgoFiles: bp.CgoFiles, cFiles: bp.CFiles, syso: p.SysoFiles}
+	for _, f := range bp.SFiles {
+		if strings.HasPrefix(f, gccAsm) {
+			u.gasFiles = append(u.gasFiles, f)
+		}
+	}
 	var envCPP, envC, envLD []string
 	if envCPP, err = envFlags(env["CGO_CPPFLAGS"]); err != nil {
 		return cgoUnit{}, err
@@ -106,7 +115,11 @@ func planCgo(p Package, bp *gobuild.Package, env map[string]string, environ []st
 	u.cppflags = slices.Concat(envCPP, bp.CgoCPPFLAGS, []string{"-I", u.obj})
 	u.cflags = slices.Concat(envC, bp.CgoCFLAGS)
 	u.ldflags = slices.Concat(envLD, bp.CgoLDFLAGS)
-	if !cgoFlagsOK(slices.Concat(envCPP, bp.CgoCPPFLAGS, u.cflags), cgoCompileFlag()) || !cgoFlagsOK(envLD, cgoEnvLinkFlag()) || !cgoFlagsOK(bp.CgoLDFLAGS, cgoLinkFlag()) {
+	compile, link := slices.Concat(envCPP, bp.CgoCPPFLAGS, u.cflags), bp.CgoLDFLAGS
+	if std {
+		compile, link = slices.Concat(envCPP, envC), nil
+	}
+	if !cgoFlagsOK(compile, cgoCompileFlag()) || !cgoFlagsOK(envLD, cgoEnvLinkFlag()) || !cgoFlagsOK(link, cgoLinkFlag()) {
 		return cgoUnit{}, fmt.Errorf("%w: cgo flags outside the native allow-list", ErrUnsupported)
 	}
 	return u, nil
@@ -149,6 +162,9 @@ func (c compiler) runCgo(ctx context.Context, u cgoUnit, env map[string]string) 
 		return nil, nil, err
 	}
 	args := []string{"-objdir", u.obj, "-importpath", u.pkg}
+	if u.std && u.pkg == runtimeCgo {
+		args = append(args, "-import_runtime_cgo=false", "-import_syscall=false")
+	}
 	var extra []string
 	if len(u.ldflags) > 0 {
 		quoted := make([]string, len(u.ldflags))
@@ -169,11 +185,14 @@ func (c compiler) runCgo(ctx context.Context, u cgoUnit, env map[string]string) 
 		base = append(base, prefixMap+"="+strings.TrimSuffix(u.obj, string(filepath.Separator))+"=/tmp/go-build")
 	}
 	flags := slices.Concat(u.cppflags, u.cflags)
+	if u.std && prefixMap != "" {
+		flags = append(flags, prefixMap+"="+env["GOROOT"]+"=/_/GOROOT")
+	}
 	sources := []string{u.obj + "_cgo_export.c"}
 	for _, f := range u.cgoFiles {
 		sources = append(sources, u.obj+strings.TrimSuffix(f, ".go")+".cgo2.c")
 	}
-	sources = append(sources, abs(u.dir, u.cFiles)...)
+	sources = slices.Concat(sources, abs(u.dir, u.gasFiles), abs(u.dir, u.cFiles))
 	objects = make([]string, len(sources))
 	for i, src := range sources {
 		objects[i] = fmt.Sprintf("%s_x%03d.o", u.obj, i+1)
@@ -215,5 +234,8 @@ func (c compiler) dynimport(ctx context.Context, u cgoUnit, env map[string]strin
 	}
 	out := u.obj + "_cgo_import.go"
 	args := []string{"-dynpackage", u.name, "-dynimport", dyn, "-dynout", out}
+	if u.std && u.pkg == runtimeCgo {
+		args = append(args, "-dynlinker")
+	}
 	return []string{out}, nil, c.tool(ctx, u.dir, u.pkg, filepath.Join(c.tools, "cgo"), args, c.cgoEnv(env))
 }

@@ -87,31 +87,35 @@ func TestLoadedGraphAnswersWhatGoListAnswers(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := goListNodes(t, dir, environ, patterns)
-			for _, id := range slices.Sorted(maps.Keys(want)) {
-				w := want[id]
-				n, ok := src.Graph.Node(id)
-				if !ok {
-					t.Errorf("%s is missing from the loaded graph", id)
-					continue
-				}
-				if !slices.Equal(n.Imports, w.Imports) {
-					t.Errorf("%s: imports\n got %v\nwant %v", id, n.Imports, w.Imports)
-				}
-				if got := src.Graph.Deps(id); !slices.Equal(got, slices.Sorted(slices.Values(w.Deps))) {
-					t.Errorf("%s: deps\n got %v\nwant %v", id, got, w.Deps)
-				}
-				if !maps.Equal(n.ImportMap, w.ImportMap) && len(n.ImportMap)+len(w.ImportMap) > 0 {
-					t.Errorf("%s: import map\n got %v\nwant %v", id, n.ImportMap, w.ImportMap)
-				}
-				if n.DefaultGODEBUG != w.DefaultGODEBUG {
-					t.Errorf("%s: default godebug %q, want %q", id, n.DefaultGODEBUG, w.DefaultGODEBUG)
-				}
-			}
-			if len(src.Graph.Order()) != len(want) {
-				t.Errorf("loaded graph has %d packages, go list has %d", len(src.Graph.Order()), len(want))
-			}
+			sameGraph(t, src.Graph, goListNodes(t, dir, environ, patterns))
 		})
+	}
+}
+
+func sameGraph(t *testing.T, g *build.Graph, want map[string]listedNode) {
+	t.Helper()
+	for _, id := range slices.Sorted(maps.Keys(want)) {
+		w := want[id]
+		n, ok := g.Node(id)
+		if !ok {
+			t.Errorf("%s is missing from the loaded graph", id)
+			continue
+		}
+		if !slices.Equal(n.Imports, w.Imports) {
+			t.Errorf("%s: imports\n got %v\nwant %v", id, n.Imports, w.Imports)
+		}
+		if got := g.Deps(id); !slices.Equal(got, slices.Sorted(slices.Values(w.Deps))) {
+			t.Errorf("%s: deps\n got %v\nwant %v", id, got, w.Deps)
+		}
+		if !maps.Equal(n.ImportMap, w.ImportMap) && len(n.ImportMap)+len(w.ImportMap) > 0 {
+			t.Errorf("%s: import map\n got %v\nwant %v", id, n.ImportMap, w.ImportMap)
+		}
+		if n.DefaultGODEBUG != w.DefaultGODEBUG {
+			t.Errorf("%s: default godebug %q, want %q", id, n.DefaultGODEBUG, w.DefaultGODEBUG)
+		}
+	}
+	if len(g.Order()) != len(want) {
+		t.Errorf("loaded graph has %d packages, go list has %d", len(g.Order()), len(want))
 	}
 }
 
@@ -168,6 +172,50 @@ func TestLoadedGraphRefusesOnlyARealGodebugDirective(t *testing.T) {
 			if n, ok := src.Graph.Node("example.com/m/p.test"); !ok || n.DefaultGODEBUG != want || want == "" {
 				t.Fatalf("default godebug %+v, want %q", n, want)
 			}
+		})
+	}
+}
+
+func TestLoadedGraphOfAWorkspaceAnswersWhatGoListAnswers(t *testing.T) {
+	for name, tc := range map[string]struct{ work, refused string }{
+		"the go version of go.work":       {work: "go 1.27\n\nuse (\n\t.\n\t./two\n)\n"},
+		"the godebug default of go.work":  {work: "go 1.27\n\ngodebug default=go1.23\n\nuse (\n\t.\n\t./two\n)\n"},
+		"a replaced directory of go.work": {work: "go 1.27\n\nuse .\n\nreplace example.com/two => ./two\n", refused: "no replace directive"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env(t)
+			dir := setup(t, fixture{goVersion: "1.21", files: map[string]string{
+				"go.mod":          "module example.com/m\n\ngo 1.21\n\ngodebug http2client=0\n\nrequire example.com/two v0.0.0\n",
+				"go.work":         tc.work,
+				"p/p.go":          "package p\n\nimport _ \"example.com/two/t\"\n",
+				"p/p_test.go":     "package p\n\nimport \"testing\"\n\nfunc TestP(t *testing.T) {}\n",
+				"two/go.mod":      "module example.com/two\n\ngo 1.24\n",
+				"two/t/t.go":      "package t\n\nimport _ \"net/http\"\n",
+				"two/t/t_test.go": "package t_test\n\nimport \"testing\"\n\nfunc TestT(t *testing.T) {}\n",
+			}})
+			t.Setenv("GOWORK", filepath.Join(dir, "go.work"))
+			environ, patterns := os.Environ(), []string{"example.com/m/p", "example.com/two/t"}
+			if tc.refused != "" {
+				patterns = patterns[:1]
+			}
+			vals := goEnvMap(t, dir, environ)
+			cfg := load.FromGoEnv(vals, dir)
+			cfg.Tests = true
+			res, err := load.Load(cfg, patterns...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src, err := build.SourceFromLoad(res, vals, cfg.Tags, dir)
+			if tc.refused != "" {
+				if !errors.Is(err, build.ErrUnsupported) || !strings.Contains(err.Error(), tc.refused) {
+					t.Fatalf("got %v, want ErrUnsupported naming %q", err, tc.refused)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			sameGraph(t, src.Graph, goListNodes(t, dir, environ, patterns))
 		})
 	}
 }

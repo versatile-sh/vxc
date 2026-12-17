@@ -2,7 +2,6 @@ package build_test
 
 import (
 	"archive/zip"
-	"errors"
 	"maps"
 	"os"
 	"os/exec"
@@ -248,7 +247,7 @@ func TestAScheduledTestBinaryCarriesTheModulesGoRecords(t *testing.T) {
 				t.Fatal(err)
 			}
 			src, err := build.SourceFromLoad(res, vals, cfg.Tags, root)
-			if c.work != errors.Is(err, build.ErrUnsupported) || !c.work && err != nil {
+			if err != nil {
 				t.Fatalf("loaded graph: %v, workspace %v", err, c.work)
 			}
 			in, objs := build.Instrument{KeepDebug: true}, build.NewObjects(t.TempDir(), time.Now)

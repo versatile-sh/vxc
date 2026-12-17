@@ -240,7 +240,7 @@ func buildOne(ctx context.Context, r Request) error {
 				return err
 			}
 			maps.Copy(cenv, env)
-			cu, err := planCgo(p, scan, cenv, r.Env, filepath.Join(r.Work, "cgo.obj"))
+			cu, err := planCgo(p, scan, cenv, r.Env, filepath.Join(r.Work, "cgo.obj"), false)
 			if err != nil {
 				return err
 			}

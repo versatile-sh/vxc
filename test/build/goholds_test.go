@@ -125,3 +125,20 @@ func fillGoCache(t *testing.T, dir string) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 }
+
+func TestAnEmptyGoCacheIsNotAskedWhatItHolds(t *testing.T) {
+	env(t)
+	t.Setenv("GOCACHE", t.TempDir())
+	dir := setup(t, layered)
+	log := loggedGo(t)
+	binaryOf(t, dir, build.NewObjects(t.TempDir(), time.Now))
+	if got := log(); strings.Contains(got, "-toolexec") {
+		t.Errorf("go was asked what an empty cache holds:\n%s", got)
+	}
+	fillGoCache(t, dir)
+	log()
+	binaryOf(t, dir, build.NewObjects(t.TempDir(), time.Now))
+	if got := log(); strings.Count(got, "-toolexec") != 1 {
+		t.Errorf("go was not asked once what its cache holds:\n%s", got)
+	}
+}

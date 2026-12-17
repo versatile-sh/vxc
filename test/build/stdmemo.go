@@ -286,12 +286,15 @@ func (m *stdMemo) save(ctx context.Context, s *schedBatch, in Instrument) {
 	defer os.RemoveAll(work)
 	out := make(map[string]stdArchive, len(m.ids))
 	for i, id := range m.ids {
-		a, err := s.nodes[id].remembered(s.c.objs.Storing, work, m.dir, strconv.Itoa(i)+".a")
+		n := s.nodes[id]
+		a, err := n.remembered(s.c.objs.Storing, work, m.dir, strconv.Itoa(i)+".a", !s.listedByGo(n))
 		if err != nil {
 			return
 		}
-		if s.nodes[id].exported {
-			a.Compiled = s.exports[id].CompiledGoFiles
+		if n.exported {
+			if a.Compiled, err = s.rememberedFiles(n, work, m.dir, i); err != nil {
+				return
+			}
 		}
 		out[id] = a
 	}
@@ -307,12 +310,12 @@ func (m *stdMemo) save(ctx context.Context, s *schedBatch, in Instrument) {
 	}
 }
 
-func (n *schedNode) remembered(c Counter, work, dir, name string) (stdArchive, error) {
+func (n *schedNode) remembered(c Counter, work, dir, name string, own bool) (stdArchive, error) {
 	if n.err != nil || n.out == "" {
 		return stdArchive{}, errNoExport
 	}
 	a := stdArchive{Path: n.out}
-	if !n.exported {
+	if own {
 		if err := place(c, n.out, filepath.Join(work, name)); err != nil {
 			return a, err
 		}
