@@ -37,7 +37,7 @@ measure() {
     /usr/bin/time -f '%U %S %M' -o "$cache/time" "$@" >"$cache/out.json" 2>"$cache/err.txt") || code=$?
   t1=$(date +%s.%N)
   local user=0 sys=0 rss=0
-  read -r user sys rss <"$cache/time" || true
+  read -r user sys rss <<<"$(tail -n 1 "$cache/time")" || true
   jq -r 'select(.Action=="pass" or .Action=="fail" or .Action=="skip") | "\(.Package) \(.Test // "-") \(.Action)"' "$cache/out.json" 2>/dev/null | LC_ALL=C sort -u >"$out/$name-$tag-$i.results" || true
   printf '%s %s %s %s %s %s %s\n' "$repo" "$tag" "$i" "$(echo "$t1 - $t0" | bc -l)" "$(echo "$user + $sys" | bc -l)" "$rss" "$code" >>"$out/times.txt"
   tail -n 20 "$cache/err.txt" >"$out/$name-$tag-$i.stderr" || true
