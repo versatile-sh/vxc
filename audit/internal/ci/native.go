@@ -57,8 +57,9 @@ func (n *Native) Run(ctx context.Context, opts Options, plan Plan) (BuildStats, 
 			return
 		}
 		began := opts.Now()
-		defer func() { vetMS = opts.Now().Sub(began).Milliseconds() }()
-		vetted <- Vet(ctx, opts, targetPaths(plan.Targets), n.dirs())
+		found := Vet(ctx, opts, targetPaths(plan.Targets), n.dirs())
+		vetMS = opts.Now().Sub(began).Milliseconds()
+		vetted <- found
 	}()
 	prep := newPrepared(opts, plan.Targets)
 	if err := prep.fill(ctx, opts, plan.Targets, n.lst); err != nil {
