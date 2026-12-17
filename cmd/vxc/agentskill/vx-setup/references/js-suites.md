@@ -1,6 +1,6 @@
 # Jest and Playwright suites with vtc
 
-Every flag here was read from `vtc help <command>` of a build of vtc main (6907a31, 2026-12-14; paths and file names updated for 1c53b67) and the commands were run on the two example projects of that tree (`examples/jest`, `examples/playwright`). Build vtc as in the SKILL, then run `vtc help jest` and `vtc help playwright` again on your pinned commit: a flag missing there is not emitted.
+Every vtc flag here is in `vtc help <command>` of vtc main. Build vtc as in the SKILL, then run `vtc help jest` and `vtc help playwright` again on your pinned commit: a flag missing there is not emitted.
 
 ## Detect
 
@@ -61,7 +61,7 @@ gates:
           shards: 3
 ```
 
-With no timings yet, the plan hands the split to Playwright's own `--shard i/n` and says so. Run once, merge the timings, plan again: the shards are then balanced by time (seen: 5, 101 and 13 tests per shard with estimates of 12.0, 11.4 and 11.1 s). A record made for one plan is refused by another (`ran another plan`), so a CI job downloads one plan and every shard uses it. Model workflow: `examples/workflows/playwright-matrix.yml`.
+With no timings yet, the plan hands the split to Playwright's own `--shard i/n` and says so. Run once, merge the timings, plan again: the shards are then balanced by time. A record made for one plan is refused by another (`ran another plan`), so a CI job downloads one plan and every shard uses it. Model workflow: `examples/workflows/playwright-matrix.yml`.
 
 ## Runner count, parallelism, caches
 
