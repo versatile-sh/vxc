@@ -30,15 +30,15 @@ type pickTool struct {
 }
 
 var pickTools = []pickTool{
-	{"vxlint", "Linter and vet engine. Reads .golangci.yml and //nolint as they are. 6.80x less wall than golangci-lint 2.15.0 cold, median of 67 repositories on 4-vCPU runners (vxc CI run 48100731112).", "runner minutes: lower", "in this binary (vxc lint)", true, false, true},
-	{"vxfmt", "Formatter. Byte-identical to gofmt, gofumpt, goimports, gci and golines, with a cache of formatted files.", "runner minutes: about the same or lower", "in this binary (vxc fmt)", true, false, true},
-	{"vxtest", "Test runner: runs the packages a change can affect, with a result cache. No published speedup over go test yet.", "runner minutes: a cold run may cost more, a repeat run less; the benchmark decides", "in this binary (vxc test)", true, false, true},
+	{"vxlint", "Linter and vet engine. Reads .golangci.yml and //nolint as they are.", "runner minutes: not expected to rise", "in this binary (vxc lint)", true, false, true},
+	{"vxfmt", "Formatter. Byte-identical to gofmt, gofumpt, goimports, gci and golines, with a cache of formatted files.", "runner minutes: not expected to rise", "in this binary (vxc fmt)", true, false, true},
+	{"vxtest", "Test runner: runs the packages a change can affect, with a result cache.", "runner minutes: a cold run may cost more; measure to know", "in this binary (vxc test)", true, false, true},
 	{"vtc", "Test orchestrator: time-balanced shards for Go, Jest and Playwright, with an exactly-once check.", "runner minutes: higher (each shard repeats build and install), wall lower; the cost gate asks first", "separate binary, release v1.0.0", true, true, false},
-	{"shinsoku", "Task runner with a result cache: runs the project's tasks in parallel and skips a Go task whose packages did not change.", "runner minutes: lower on a repeat run; measured on your repository only", "separate binary, built from a pinned commit (no release)", true, true, false},
+	{"shinsoku", "Task runner with a result cache: runs the project's tasks in parallel and skips a Go task whose packages did not change.", "runner minutes: depends on the repository; measure to know", "separate binary, built from a pinned commit (no release)", true, true, false},
 	{"vxaudit", "Test audit: test smells (VXA001 to VXA006) and, with -mutate, functions no test checks.", "runner minutes: higher while it runs; run it on demand, not on every pull request", "built from source (not in the release archives)", true, false, false},
 	{"vxprof", "Test profiler: cost of each test, one by one.", "runner minutes: higher while it runs; on demand", "built from source (not in the release archives)", true, false, false},
 	{"pipeline", "Pipeline fitter: GitHub Actions workflows with selected and sharded tests, ci:full and ci:fast modes, cache tiers.", "runner minutes: depends on the plan; the cost gate asks first", "skill module (pipeline/fitter.md)", true, true, false},
-	{"test-audit", "Long and serial tests: finds tests that break sharding, proposes case splits and parallel candidates (test code changes go to their own pull request).", "runner minutes: none to read; the splits lower the wall", "skill module (tests/audit.md)", true, false, false},
+	{"test-audit", "Long and serial tests: finds tests that break sharding, proposes case splits and parallel candidates (test code changes go to their own pull request).", "runner minutes: none to read; the splits shorten the longest unit", "skill module (tests/audit.md)", true, false, false},
 	{"bench", "Before and after: your full suite measured cold and hot, n of at least 3, medians, per tool, on GitHub Actions.", "runner minutes: the measurement runs bill minutes; asked before dispatch", "skill module (bench/bench.md)", true, true, false},
 }
 

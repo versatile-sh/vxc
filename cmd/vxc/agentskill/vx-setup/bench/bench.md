@@ -2,6 +2,8 @@
 
 Paths: `<skill-dir>` is the folder that holds `vx-setup/SKILL.md` (when you were handed only this file, its grandparent folder). Every path below is relative to it; scripts are in `<skill-dir>/bin/`. This module is self-contained: load nothing else unless it names the file.
 
+Run this only when the person asked for numbers, after the quick evaluation of easy wins (`SKILL.md` step 7) and only if they want to go deeper. Never offer it as a way to show gains.
+
 Tool: `python3 -I <skill-dir>/bin/vx-bench` (subcommands `run`, `ci`, `report`; `vx-bench -h`). Results go to one JSON-lines file; keep it outside the repository.
 
 ## Definitions (identical on both arms)

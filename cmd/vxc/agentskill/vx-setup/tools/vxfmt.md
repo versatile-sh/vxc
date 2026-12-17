@@ -4,7 +4,7 @@ Paths: `<skill-dir>` is the folder that holds `vx-setup/SKILL.md` (when you were
 
 Ownership: the vxfmt binary, `.vxfmt.yml` (or the `fmt:` section of `vxc.yml`) and the format step of CI and task files. Never touch lint, tests or other tools.
 
-Facts and sources: `references/tools.md` (rows vxfmt). The only published speed number is a 0.1.0 record on cobra; say it is not re-measured on the pinned commit. `vxfmt version` prints `0.2.0-dev` for a clone build and for the v0.4.0 release.
+Flags: `references/tools.md` section 6. `vxfmt version` prints a development version for a clone build.
 
 ## Fast path
 
@@ -30,7 +30,7 @@ Facts and sources: `references/tools.md` (rows vxfmt). The only published speed 
 
 ## Done when
 
-- [ ] The install line names the pinned commit, and `vxfmt version` ran (it reads `0.2.0-dev`).
+- [ ] The install line names the pinned commit, and `vxfmt version` ran.
 - [ ] The parity list was shown and answered.
 - [ ] Only the format step and format config changed.
 - [ ] The first formatting application, if any, is its own commit.

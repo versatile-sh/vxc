@@ -4,7 +4,7 @@ Paths: `<skill-dir>` is the folder that holds `vx-setup/SKILL.md` (when you were
 
 Ownership: the vxtest binary, `.vxtest.yml` (or the `test:` section of `vxc.yml`), the test command and the vxtest result cache. Never touch lint, format, sharding, matrices or test source.
 
-Facts and sources: `references/tools.md`. The published benchmark table marks vxtest "not proven" against `go test`; the dive edit-run result comes from vxc#581, closed unmerged and not re-measured on main. Never promise a speedup; the benchmark decides.
+Flags and behaviour: `references/tools.md` section 4. vxtest is the person's choice: install it only because they ticked it. Promise no speedup.
 
 ## Fast path
 
@@ -19,30 +19,31 @@ Facts and sources: `references/tools.md`. The published benchmark table marks vx
    go test -p 4 -count=1 ./dive/... ./internal/...
    ```
 
-   Packages after `--` are read as go test flags: vxtest then warns "a go test flag the result cache does not support" and runs plain `go test`. In v0.4.0 `-no-cache` also means plain `go test`; read `vxtest -h` of the pinned binary for the flag it has now. State the sample size (one range proves little).
-6. **Equal work, always.** `go test <packages>` against `vxtest -all <packages>` runs the same package set. The selection (`-base`, `-since`) runs fewer: report it as its own step, "selected N of M packages", never as a speedup over the full set. Pass `vx-bench run --work "<package list>"`; the report refuses arms whose sets differ.
+   Packages after `--` are read as go test flags: vxtest then warns "a go test flag the result cache does not support" and runs plain `go test`. `-no-cache` means plain `go test`, so give vxtest an empty `-cache` dir for a parity run. State the sample size (one range proves little).
+6. **Equal work, always.** `go test <packages>` against `vxtest -all <packages>` runs the same package set. The selection (`-base`, `-since`) runs fewer: report it as its own step, "selected N of M packages". When a benchmark was asked for, pass `vx-bench run --work "<package list>"`; the report refuses arms whose sets differ.
 7. **Wire it** on a branch:
    - pull requests: `vxtest -base origin/<base> -outside all -cpus <n> -memory <G> -procs <p> -cache "$CACHE/vxtest" <packages> -- <go test flags>`
    - full runs (protected branches, nightly): `go test -count=1 <flags> <packages>`
    - never `-shard` in a CI matrix (the cost book is per machine, with no completeness check); a matrix is vtc's job.
    - the old command stays reachable by `workflow_dispatch` as the fallback.
 8. **Caps:** pass `-cpus`, `-memory`, `-procs` explicitly; `-memory auto` reads host memory, not the cgroup.
-9. **A package that holds up the run** (one long package while the rest finished, seen in `-explain` or a run's times): `-split=auto` runs its tests in several processes of its one binary. It splits only a package that holds up the run and that passed whole with the same sources, flags, files and variables, in the fewest processes that help; a package with a `TestMain`, one that writes over a path it reads, or one that failed split and passed whole stays whole. Add `-split-report <file>` and read what was split. This cuts inside one machine; across machines it is vtc's job (`tools/vtc.md` step 8).
+9. **Large repositories only, and only when the person wants CI or test time cut.** On a small or medium repository stop at step 8 and keep every default; do not mention the flags below. On a large one the levers are `-split=auto` for a package that holds up the run (it splits only a package that passed whole with the same sources, flags, files and variables; a package with a `TestMain`, one that writes over a path it reads, or one that failed split and passed whole stays whole; add `-split-report <file>` and read what was split), `-build scheduled`, `-overlap`, and a `-remote` cache; each is described in `references/tools.md` section 4 and offered one at a time with its risk. Across machines the job is vtc's (`tools/vtc.md`).
 
 ## Mode additions
 
 | Mode | Add |
 |---|---|
 | explained | show the `-explain` table: why each package was selected; say what over-approximation means |
-| evaluate | `bench/bench.md` step `test`: the old command against vxtest on pull-request-shaped edits (the dive edit-run is the model), cold and hot, n of at least 3 |
+| evaluate | `bench/bench.md` step `test`: the old command against vxtest on pull-request-shaped edits, cold and hot, n of at least 3 |
 
 ## Known gaps to tell the user
+
+- vxtest keeps the test binaries it builds in a store under `GOCACHE`, limited to 4 GiB; over the limit it trims the store to three quarters. The limit does not apply to Go's own build cache.
 
 - Selection is safe by over-approximation on its documented model; tests that spawn processes, compute paths at init or read outside the repository can be missed.
 - `-granularity test`, `-ignore` and `-vet auto` trade safety for speed: only when asked.
 - CPU can rise while wall stays equal.
-- The first `-build scheduled` run takes compiled packages and vet results from Go's own build cache when `go test` left them there. A cold benchmark empties `GOCACHE` on both arms (`bench/bench.md`), or the first vxtest run looks warmer than it is.
-- On linux/amd64 with `-build scheduled`, vxtest patches the test binary of an edited package instead of linking it again, by default; the linker it needs is built once per Go version in the background. `VXTEST_PATCH_LINK=off` turns it off when a measurement must exclude that background build.
+- Large repositories only: the first `-build scheduled` run takes compiled packages and vet results from Go's own build cache when `go test` left them there (a cold benchmark empties `GOCACHE` on both arms, `bench/bench.md`); on linux/amd64 it patches the test binary of an edited package instead of linking it again, and `VXTEST_PATCH_LINK=off` turns that off.
 
 ## Done when
 
@@ -55,7 +56,8 @@ Facts and sources: `references/tools.md`. The published benchmark table marks vx
 
 | Anti-pattern | Fix |
 |---|---|
-| `vxtest -all -no-cache` as a parity run | it was plain `go test` in v0.4.0; give vxtest an empty `-cache` dir |
+| `vxtest -all -no-cache` as a parity run | it is plain `go test`; give vxtest an empty `-cache` dir |
 | Default base `origin/main` on a repo whose trunk is `dev` | pass `-base origin/<trunk>` |
 | Treating a silent full run as a selection | parse the selected line, report the fallback |
 | `-shard i/n` in a matrix | use vtc plan, test and check |
+| `-build scheduled`, `-overlap`, `-split` on a small or medium repository | keep the defaults |

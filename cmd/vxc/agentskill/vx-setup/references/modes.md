@@ -1,6 +1,6 @@
 # Modes: fast, explained, evaluate
 
-All modes install only the ticked tools. They differ in how much is asked, said and measured.
+All modes install only the ticked tools. They differ in how much is asked, said and measured. Fast is the default; evaluate runs only when the person asks for numbers.
 
 | | fast | explained | evaluate |
 |---|---|---|---|
@@ -8,7 +8,7 @@ All modes install only the ticked tools. They differ in how much is asked, said 
 | Defaults | safe defaults of each skill (the pinned commit of `references/pins.env`, `-delegate` kept, selection base explicit, no matrix change) | same defaults | same defaults |
 | Explanation | one line per tool before it installs | a paragraph per step: what runs, why, what could go wrong, what is verified | a decision memo at the end |
 | Measurement | `--version`, one smoke run of the new command | smoke run plus a single before and after wall time, labelled "n=1, not a benchmark" | the full benchmark, cold and hot, n of at least 3, before and after |
-| Ends with | the install report | the install report with the explanations | a verdict per tool: keep, keep with changes, or revert, from the table |
+| Ends with | the install report | the install report with the explanations | a verdict per tool: keep, keep with changes, or revert, from the measured table |
 
 ## fast
 
