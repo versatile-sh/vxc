@@ -86,9 +86,9 @@ fi
 if [ "$bin" = vtc ]; then
   [ -n "$sha" ] || sha=$(pin VTC_SHA)
   repo=https://github.com/versatile-sh/vtc
-  pkg=github.com/versatile-sh/vtc/cmd/shinsoku
-  built=shinsoku
-  subdir=./cmd/shinsoku
+  pkg=github.com/versatile-sh/vtc/cmd/vtc
+  built=vtc
+  subdir=./cmd/vtc
 else
   [ -n "$sha" ] || sha=$(pin VXC_SHA)
   repo=https://github.com/versatile-sh/vxc

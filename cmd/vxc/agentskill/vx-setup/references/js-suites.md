@@ -1,6 +1,6 @@
 # Jest and Playwright suites with vtc
 
-Every flag here was read from `vtc help <command>` of a build of vtc main (6907a31, 2026-12-14) and the commands were run on the two example projects of that tree (`examples/jest`, `examples/playwright`). Build vtc as in the SKILL, then run `vtc help jest` and `vtc help playwright` again on your pinned commit: a flag missing there is not emitted. The command is still `shinsoku`.
+Every flag here was read from `vtc help <command>` of a build of vtc main (6907a31, 2026-12-14; paths and file names updated for 1c53b67) and the commands were run on the two example projects of that tree (`examples/jest`, `examples/playwright`). Build vtc as in the SKILL, then run `vtc help jest` and `vtc help playwright` again on your pinned commit: a flag missing there is not emitted.
 
 ## Detect
 
@@ -16,7 +16,7 @@ Every flag here was read from `vtc help <command>` of a build of vtc main (6907a
 
 ## Is sharding worth it
 
-Same rule as Go: the serial test step is at least about 2 minutes and the user has more than one runner. A shard repays the install (`npm ci`) and, for Playwright, the browser start, so measure the serial step first with `bench/bench.md`. Below about 60 s per shard say "not worth it" and stop: one measured serial run (cold and hot) is the whole evidence, and no "after" arm is needed unless the user insists (seen: Jest, 29 files, 8.5 s serial; the sharded arm was slower, 0.47x). Add `.shinsoku/` to `.gitignore` (ask first) once vtc has run in the repository. Ask the user why any runner or concurrency limit exists before proposing more runners.
+Same rule as Go: the serial test step is at least about 2 minutes and the user has more than one runner. A shard repays the install (`npm ci`) and, for Playwright, the browser start, so measure the serial step first with `bench/bench.md`. Below about 60 s per shard say "not worth it" and stop: one measured serial run (cold and hot) is the whole evidence, and no "after" arm is needed unless the user insists (seen: Jest, 29 files, 8.5 s serial; the sharded arm was slower, 0.47x). Add `.vtc/` to `.gitignore` (ask first) once vtc has run in the repository. Ask the user why any runner or concurrency limit exists before proposing more runners.
 
 ## Jest
 
@@ -32,8 +32,8 @@ Across CI jobs, every job plans from the same listing and the same times file, s
 
 ```sh
 vtc jest run --shard 1/3 --level test --times jest-times.json -- --ci   # jobs 2 and 3 run 2/3 and 3/3
-vtc jest check .shinsoku/jest/*                                         # one job after all shards
-vtc jest times merge .shinsoku/jest/* --out jest-times.json             # for the next plan
+vtc jest check .vtc/jest/*                                         # one job after all shards
+vtc jest times merge .vtc/jest/* --out jest-times.json             # for the next plan
 ```
 
 Shard indexes are 1-based here. `check` fails with `shard 3 has no record` when a record is missing. Model workflow: `examples/workflows/jest-matrix.yml` of the pinned commit.
@@ -41,13 +41,13 @@ Shard indexes are 1-based here. `check` fails with `shard 3 has no record` when 
 ## Playwright
 
 ```sh
-vtc playwright plan e2e --shards 3                      # .shinsoku/playwright-plan.json, <task> is the step id of shinsoku.yml
+vtc playwright plan e2e --shards 3                      # .vtc/playwright-plan.json, <task> is the step id of vtc.yml
 vtc playwright test --shard 0                           # jobs 1 and 2 run --shard 1 and --shard 2 (0-based here)
-vtc playwright check .shinsoku/playwright-plan.json .shinsoku/playwright/*
-vtc playwright times merge .shinsoku/playwright/* --out .shinsoku/playwright-times.json
+vtc playwright check .vtc/playwright-plan.json .vtc/playwright/*
+vtc playwright times merge .vtc/playwright/* --out .vtc/playwright-times.json
 ```
 
-`shinsoku.yml` (checked with `vtc config check`):
+`vtc.yml` (checked with `vtc config check`):
 
 ```yaml
 version: 1

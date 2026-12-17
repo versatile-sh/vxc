@@ -1,6 +1,6 @@
 # The versatile Go tools: verified state and the claims you may make
 
-Verified 2026-12-14 from fresh builds and `--help` of `versatile-sh/vxc` main (`5af083d9`), the v0.4.0 release archive, `versatile-sh/vtc` main (`92e5b01`) and `versatile-sh/shinsoku` main (`6337711`). Re-verify with `--help` of the binary you install before you emit a flag.
+Verified 2026-12-14 from fresh builds and `--help` of `versatile-sh/vxc` main (`5af083d9`), the v0.4.0 release archive, `versatile-sh/vtc` main (`92e5b01`, pin moved to `1c53b67`) and `versatile-sh/shinsoku` main (`6337711`). Re-verify with `--help` of the binary you install before you emit a flag.
 
 ## 1. State table
 
@@ -10,11 +10,11 @@ Verified 2026-12-14 from fresh builds and `--help` of `versatile-sh/vxc` main (`
 | vxfmt | Go formatter: gofmt, gofumpt, goimports, gci and golines in one pass | released in vxc v0.4.0 (`vxfmt version` prints `0.2.0-dev`) | same |
 | vxtest | runs `go test` on the packages a change can reach, with a result cache | released in vxc v0.4.0; the published benchmark table marks it "not proven" against `go test` | same |
 | vxc | one binary that dispatches `vxc lint`, `vxc fmt`, `vxc test`, `vxc migrate` | v0.4.0 (v0.1.0 has no archives; v0.2.0 and v0.3.0 are retracted tags of an older history) | same |
-| vtc | test orchestrator: time-balanced shards across CI machines, completeness proof, affected-only runs | tag `v1.0.0`, no GitHub release; at the pinned commit the binary is still called `shinsoku` (vtc main builds `./cmd/vtc`; the pin moves in step 7 of vxc#702) | build from source, section 3 |
+| vtc | test orchestrator: time-balanced shards across CI machines, completeness proof, affected-only runs | tag `v1.0.0`, no GitHub release; built from `./cmd/vtc` at the pinned commit (1c53b67); it reads only `vtc.yml` | build from source, section 3 |
 | vxaudit | finds bad Go tests: smells (VXA001 to VXA006) and, with `-mutate`, functions no test checks | on vxc main in the `audit` module; not in the release archives | build from source: `go build -o vxaudit ./audit/cmd/vxaudit` in a vxc checkout at the pinned commit |
 | vxprof | profiles Go tests one by one: `tests`, `probe`, `bench`, `leaks`, `pgo`, `trace`, `causal` | same as vxaudit | `go build -o vxprof ./audit/cmd/vxprof`, same checkout |
 
-`versatile-sh/shinsoku` is a different, separate program: a task runner with a result cache and package-level `--affected`. It has no release (backup tags only), no shard planner and no test proof. It is a row of the menu with no setup module yet (`tools/shinsoku.md`); never install it for sharding. The shard planner is the vtc repository, which builds `./cmd/shinsoku` at the pinned commit.
+`versatile-sh/shinsoku` is a different, separate program: a task runner with a result cache and package-level `--affected`. It has no release (backup tags only), no shard planner and no test proof. It is a row of the menu with no setup module yet (`tools/shinsoku.md`); never install it for sharding. The shard planner is the vtc repository, which builds `./cmd/vtc` at the pinned commit.
 
 ## 2. vxc install at a pinned commit
 
@@ -31,8 +31,8 @@ The sections below that quote a speedup measured it on the v0.4.0 release, not o
 ## 3. vtc install (source only)
 
 1. Resolve the commit to pin: `git ls-remote https://github.com/versatile-sh/vtc.git HEAD`. The numbers in section 5 come from main after #562, which tag `v1.0.0` does not contain.
-2. `git clone https://github.com/versatile-sh/vtc.git <dir>`, `git -C <dir> checkout <sha>`, `go -C <dir> build -o "$TOOLS/vtc-<sha12>/vtc" ./cmd/shinsoku`. Needs Go 1.27.3 or later.
-3. Assert `"$TOOLS/vtc-<sha12>/vtc" version` prints that commit. `go install github.com/versatile-sh/vtc/cmd/shinsoku@<sha>` also builds, but `version` then prints `commit unknown`, and a shard refuses a plan made by another build.
+2. `git clone https://github.com/versatile-sh/vtc.git <dir>`, `git -C <dir> checkout <sha>`, `go -C <dir> build -o "$TOOLS/vtc-<sha12>/vtc" ./cmd/vtc`. Needs Go 1.27.3 or later.
+3. Assert `"$TOOLS/vtc-<sha12>/vtc" version` prints that commit. `go install github.com/versatile-sh/vtc/cmd/vtc@<sha>` also builds, but `version` then prints `commit unknown`, and a shard refuses a plan made by another build.
 
 ## 4. Flags the v0.4.0 release lacks
 
@@ -68,7 +68,7 @@ Say each number with its conditions and say when it is a pending pull request. M
 | vxlint | Not a full replacement: a `.golangci.*` with a linter vxlint lacks keeps golangci-lint running (delegation is on by default) or loses that linter. No fixer. Memory is not always lower. |
 | vxfmt | Replaces gofmt, goimports, gofumpt, gci and golines in one pass; `swaggo` is not covered. |
 | vxtest | Selection is safe by over-approximation on its model; subprocess tests, computed paths at init and files outside the repository are known gaps. CPU can rise while wall stays equal; on dive v0.4.0 lost the cold run (0.81x) and only the hot, fully cached run won. |
-| vtc | More CI legs raise runner minutes while wall falls; unproven on a large real project; built from source; no release yet. vtc runs the vxtest engine by default: shards use a `vxtest` binary found on `PATH`, and an unsplit warm `go test` step runs the engine inside vtc itself (not on Windows). To install vtc without touching the test runner, set `SHINSOKU_ENGINE=go`. With vxtest v0.4.0 on `PATH` the engine call `-build go` is rejected (the flag exists on vxc main only) and the shards fall back to `go test`: the 0.94x and 0.97x figures need a vxtest built from main. |
+| vtc | More CI legs raise runner minutes while wall falls; unproven on a large real project; built from source; no release yet. vtc runs the vxtest engine by default: shards use a `vxtest` binary found on `PATH`, and an unsplit warm `go test` step runs the engine inside vtc itself (not on Windows). To install vtc without touching the test runner, set `VTC_ENGINE=go`. With vxtest v0.4.0 on `PATH` the engine call `-build go` is rejected (the flag exists on vxc main only) and the shards fall back to `go test`: the 0.94x and 0.97x figures need a vxtest built from main. |
 
 ## 7. Plain words
 
