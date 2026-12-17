@@ -19,27 +19,27 @@ type compilers struct {
 	told []string
 }
 
-func (c *compilers) versions(ld loaded) []string {
+func (c *compilers) versions(ctx context.Context, ld loaded) []string {
 	if c == nil {
-		return askCompilers(ld)
+		return askCompilers(ctx, ld)
 	}
-	c.once.Do(func() { c.told = askCompilers(ld) })
+	c.once.Do(func() { c.told = askCompilers(ctx, ld) })
 	return c.told
 }
 
-func askCompilers(ld loaded) []string {
+func askCompilers(ctx context.Context, ld loaded) []string {
 	told := make([]string, 2)
 	var wg recovery.Group
 	for i, q := range []struct{ name, language string }{{"CC", "c"}, {"CXX", "c++"}} {
 		wg.Spawn(func() {
-			told[i] = q.name + " version " + compilerVersion(ld, ld.env[q.name], q.language)
+			told[i] = q.name + " version " + compilerVersion(ctx, ld, ld.env[q.name], q.language)
 		})
 	}
 	wg.Wait()
 	return told
 }
 
-func compilerVersion(ld loaded, command, language string) string {
+func compilerVersion(ctx context.Context, ld loaded, command, language string) string {
 	words := strings.Fields(command)
 	if len(words) == 0 {
 		return "none"
@@ -48,7 +48,7 @@ func compilerVersion(ld loaded, command, language string) string {
 	if _, err := e.lookPath(words[0]); err != nil {
 		return "missing"
 	}
-	cmd := e.command(context.Background(), ld.dir, words[0], slices.Concat(words[1:], []string{"-###", "-x", language, "-c", "-"})...)
+	cmd := e.command(ctx, ld.dir, words[0], slices.Concat(words[1:], []string{"-###", "-x", language, "-c", "-"})...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return unknownCompiler

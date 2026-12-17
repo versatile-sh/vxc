@@ -33,7 +33,7 @@ func cgoCacheKey(t *testing.T, env map[string]string, dir string) cache.Key {
 	main := &load.Package{ImportPath: "example.com/x.test", Name: "main", Dir: lib, GoFiles: []string{"_testmain.go"}, Imported: []*load.Package{x}}
 	ld := loaded{res: &load.Result{Packages: []*load.Package{x, main}}, env: env, hashes: resultcache.NewFileHashes(time.Now), dir: dir}
 	env["GOMODCACHE"] = mc
-	keys, _ := sourceKeys(goFlags{}, ld, []*load.Package{x}, false)
+	keys, _ := sourceKeys(t.Context(), goFlags{}, ld, []*load.Package{x}, false)
 	k, ok := keys["example.com/x"]
 	if !ok {
 		t.Fatal("a module-cache cgo package linking only libc must be keyed")

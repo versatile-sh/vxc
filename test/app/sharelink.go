@@ -52,7 +52,12 @@ func (o options) sharedLinks(ctx context.Context, stderr io.Writer) *build.Share
 }
 
 func noteSharedLink(name, line string) {
-	f, err := os.OpenFile(name, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	root, err := os.OpenRoot(filepath.Dir(name))
+	if err != nil {
+		return
+	}
+	defer root.Close()
+	f, err := root.OpenFile(filepath.Base(name), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return
 	}

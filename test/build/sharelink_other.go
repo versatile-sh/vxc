@@ -9,7 +9,7 @@ import (
 
 type linkProcess struct{}
 
-func startLinkProcess(string, []string) (*linkProcess, error) {
+func startLinkProcess(context.Context, string, []string) (*linkProcess, error) {
 	return nil, errors.ErrUnsupported
 }
 

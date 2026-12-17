@@ -34,7 +34,7 @@ func goCountsAll(p *load.Package, names []string) bool {
 	s := &cScan{dir: p.Dir, module: p.Module.Dir, names: names, exact: true}
 	sources := make([][]byte, len(p.CgoFiles))
 	for i, name := range p.CgoFiles {
-		src, err := os.ReadFile(filepath.Join(p.Dir, name))
+		src, err := os.ReadFile(filepath.Clean(filepath.Join(p.Dir, name)))
 		if err != nil {
 			return false
 		}
@@ -49,7 +49,7 @@ func goCountsAll(p *load.Package, names []string) bool {
 		case unscannedC[ext]:
 			return false
 		case scannedC[ext]:
-			src, err := os.ReadFile(filepath.Join(p.Dir, name))
+			src, err := os.ReadFile(filepath.Clean(filepath.Join(p.Dir, name)))
 			if err != nil {
 				return false
 			}
@@ -161,7 +161,7 @@ func (s *cScan) counted(path string) bool {
 	if filepath.Clean(dir) != s.dir || !slices.Contains(s.names, name) {
 		return false
 	}
-	src, err := os.ReadFile(path)
+	src, err := os.ReadFile(filepath.Clean(path))
 	if err != nil || bytes.Contains(src, []byte("go:build")) || bytes.Contains(src, []byte("+build")) {
 		return false
 	}

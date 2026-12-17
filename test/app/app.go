@@ -258,7 +258,7 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 		o.gran = plan.Granular
 		code = execute(ctx, dir, o, plan.loaded, chosen, stdout, stderr)
 	}
-	if code == 0 && o.failingOutside(plan.loaded, chosen, stderr) {
+	if code == 0 && o.failingOutside(ctx, plan.loaded, chosen, stderr) {
 		return 1
 	}
 	return code
@@ -268,7 +268,7 @@ func (o options) machineOutput() bool {
 	return flagsFrom(map[string]string{"GOFLAGS": o.env.get("GOFLAGS")}, o.goFlags).json
 }
 
-func (o options) failingOutside(ld loaded, selected []*load.Package, stderr io.Writer) bool {
+func (o options) failingOutside(ctx context.Context, ld loaded, selected []*load.Package, stderr io.Writer) bool {
 	if o.cache == "" || ld.res == nil {
 		return false
 	}
@@ -282,7 +282,7 @@ func (o options) failingOutside(ld loaded, selected []*load.Package, stderr io.W
 	if len(out) == 0 {
 		return false
 	}
-	keys := recordKeys(flagsFrom(ld.env, o.goFlags), ld, out)
+	keys := recordKeys(ctx, flagsFrom(ld.env, o.goFlags), ld, out)
 	found := false
 	for _, p := range out {
 		if k, ok := keys[p.ImportPath]; ok && k.String() == failing[p.ImportPath] {
@@ -518,8 +518,8 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	spawns := resultcache.Spawners(ld.res.Packages)
 	if store != nil {
 		rf := flagsFrom(ld.env, o.goFlags)
-		recs = recordKeys(rf, ld, ld.universe)
-		_, links := resultKeys(rf, ld, slices.DeleteFunc(slices.Clone(ld.universe), func(p *load.Package) bool { return !spawns[p.ImportPath] }))
+		recs = recordKeys(ctx, rf, ld, ld.universe)
+		_, links := resultKeys(ctx, rf, ld, slices.DeleteFunc(slices.Clone(ld.universe), func(p *load.Package) bool { return !spawns[p.ImportPath] }))
 		in.Inert = inertPackages(o, ld.env["GOCACHE"], spawns, links)
 		spawns = without(spawns, in.Inert)
 	}

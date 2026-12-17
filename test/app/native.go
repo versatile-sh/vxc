@@ -195,7 +195,7 @@ func (s *nativeShare) leavesToGo(module string, p build.Package) bool {
 		}
 	}
 	return slices.ContainsFunc(slices.Concat(p.GoFiles, p.TestGoFiles, p.XTestGoFiles), func(f string) bool {
-		src, err := os.ReadFile(filepath.Join(p.Dir, f))
+		src, err := os.ReadFile(filepath.Clean(filepath.Join(p.Dir, f)))
 		return err == nil && build.HasGoDebug(src)
 	})
 }

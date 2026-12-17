@@ -28,7 +28,7 @@ func TestAnAssemblyFileOrHeaderBehindALinkIsASource(t *testing.T) {
 				})
 				write(t, dir, c.files)
 				if err := os.Symlink(filepath.Join("..", filepath.FromSlash(c.target)), filepath.Join(dir, filepath.FromSlash(c.link))); err != nil {
-					t.Skip(err)
+					t.Fatal(err)
 				}
 				if first, again, out := answers(t, dir, "-build", build); first != 0 || again != 0 || !strings.Contains(out, "(cached)") {
 					t.Fatalf("codes %d and %d, want a pass and its replay\n%s", first, again, out)

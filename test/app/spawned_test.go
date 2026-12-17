@@ -14,7 +14,7 @@ func TestTracedInputsKeepReadsUnderTheRootAndTheToolEnvironmentOnly(t *testing.T
 	real := resolveLinks(t.TempDir())
 	link := filepath.Join(t.TempDir(), "repo")
 	if err := os.Symlink(real, link); err != nil {
-		t.Skip(err)
+		t.Fatal(err)
 	}
 	store := resultcache.Results{Root: link}
 	got, wrote := tracedInputs(store, []resultcache.Input{{Op: "open", Name: "a.txt"}}, spawntrace.Trace{Reads: []spawntrace.Read{

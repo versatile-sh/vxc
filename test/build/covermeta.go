@@ -55,7 +55,7 @@ func WriteCoverMeta(ctx context.Context, toolDir string, env []string, mode, wor
 
 // CoverMetaSum is one hash over what WriteCoverMeta wrote into dir: the covered packages and the blocks of each.
 func CoverMetaSum(dir string) (string, error) {
-	raw, err := os.ReadFile(filepath.Join(dir, MetaFilesName))
+	raw, err := os.ReadFile(filepath.Clean(filepath.Join(dir, MetaFilesName)))
 	if err != nil {
 		return "", err
 	}

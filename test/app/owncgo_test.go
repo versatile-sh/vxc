@@ -129,7 +129,7 @@ func TestTheCCompilerAndItsFlagsAreInTheKeyOfAModuleWithItsOwnC(t *testing.T) {
 	}
 	real, err := exec.LookPath("gcc")
 	if err != nil {
-		t.Skip("the wrapper needs gcc")
+		t.Fatal("the wrapper needs gcc")
 	}
 	wrapper, version := filepath.Join(t.TempDir(), "cc"), filepath.Join(t.TempDir(), "version")
 	script := "#!/bin/sh\ncase \" $* \" in *' -### '*) cat " + version + " >&2; exit 0 ;; esac\nexec " + real + " \"$@\"\n"
@@ -155,7 +155,7 @@ func TestAPackageWithCIsLeftToGoBeforeWeCompileIt(t *testing.T) {
 	needCC(t)
 	real, err := exec.LookPath("gcc")
 	if err != nil {
-		t.Skip("the wrapper needs gcc")
+		t.Fatal("the wrapper needs gcc")
 	}
 	log, wrapper := filepath.Join(t.TempDir(), "cc.log"), filepath.Join(t.TempDir(), "cc")
 	if err := os.WriteFile(wrapper, []byte("#!/bin/sh\necho \"$PWD $*\" >> "+log+"\nexec "+real+" \"$@\"\n"), 0o700); err != nil {

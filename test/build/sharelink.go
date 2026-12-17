@@ -126,7 +126,7 @@ func (s *SharedLinks) link(ctx context.Context, in linkInput, dir, cfg, mainA, b
 		s.note(in.pkg, "stock linker: the sharing one has failed or ended")
 		return stock()
 	}
-	v.once.Do(func() { v.proc, _ = startLinkProcess(linker, in.env) })
+	v.once.Do(func() { v.proc, _ = startLinkProcess(ctx, linker, in.env) })
 	made := binary + ".shared"
 	defer os.Remove(made)
 	why := v.proc.link(ctx, dir, slices.Concat([]string{"-o", made, "-importcfg", cfg}, in.args, []string{mainA}))
