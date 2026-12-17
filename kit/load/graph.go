@@ -90,6 +90,10 @@ func (l *loader) testPackages(p *Package, importers map[*Package][]*Package) (pm
 	if cycle {
 		ptest.setErr(errorf("import cycle not allowed in test"))
 	}
+	ptest.setErr(programAmong(p, p.testDirect))
+	if pxtest != nil {
+		pxtest.setErr(programAmong(p, p.xtestDirect))
+	}
 	return pmain, ptest, pxtest
 }
 
@@ -251,10 +255,15 @@ func collisions(pkgs map[string]*Package) {
 
 func programs(pkgs map[string]*Package) {
 	for _, p := range pkgs {
-		for _, q := range p.Imported {
-			if q.Name == "main" && q.Dir != p.Dir {
-				p.setErr(errorf("import %q is a program, not an importable package", q.ImportPath))
-			}
+		p.setErr(programAmong(p, p.Imported))
+	}
+}
+
+func programAmong(p *Package, imported []*Package) error {
+	for _, q := range imported {
+		if q.Name == "main" && q.Dir != p.Dir {
+			return errorf("import %q is a program, not an importable package", q.ImportPath)
 		}
 	}
+	return nil
 }

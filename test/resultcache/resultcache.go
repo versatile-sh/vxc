@@ -26,7 +26,7 @@ import (
 const LogMagic = "# test log\n"
 
 // Input is one thing a test run read: an environment variable, a file it opened, a path it stat'ed or a chdir.
-// Path is relative to the repository root; inputs outside the root are not recorded, as go test does.
+// Name is a slash path relative to the repository root. A path outside the root and outside Results.Modules is not recorded.
 type Input struct {
 	Op   string `json:"op"`
 	Name string `json:"name"`
@@ -45,10 +45,12 @@ type Result struct {
 // Results keeps results in a kit/cache Store; Root is the root input paths are relative to, Getenv reads the
 // environment, Ignore names the variables whose value never counts, which go test counts.
 type Results struct {
-	Store  cache.Store
-	Root   string
-	Ignore []string
-	Getenv func(string) (string, bool)
+	Store cache.Store
+	Root  string
+	// Modules are the module directories of tested packages that are not below Root: go test looks at their files too.
+	Modules []string
+	Ignore  []string
+	Getenv  func(string) (string, bool)
 	// Ignored digests the git-ignored files, or reports false when they are too many.
 	Ignored func() (string, bool)
 }
@@ -89,7 +91,7 @@ func sumKindBody(kind string, body []byte) cache.Key {
 
 // ArgsKey is the first-level key of a test binary keyed by its sources, k, run with args.
 func ArgsKey(k cache.Key, args []string) cache.Key {
-	return sum(append([]string{"vxtest-args-v1", k.String()}, args...)...)
+	return sum(append([]string{"vxtest-args-v2", k.String()}, args...)...)
 }
 
 // TreeKey is the key of a test binary keyed by its sources, k, with the digest cover of the files its subprocesses can
@@ -258,10 +260,17 @@ func (s Results) ParseLog(log []byte, dir string, opened ...string) ([]Input, er
 
 func (s Results) rel(name string) (string, bool) {
 	rel, err := filepath.Rel(s.Root, name)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	if err != nil || !within(rel) && !slices.ContainsFunc(s.Modules, func(dir string) bool {
+		below, err := filepath.Rel(dir, name)
+		return err == nil && within(below)
+	}) {
 		return "", false
 	}
 	return filepath.ToSlash(rel), true
+}
+
+func within(rel string) bool {
+	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func (s Results) inputsKey(key cache.Key, ins []Input) (cache.Key, error) {
@@ -269,7 +278,7 @@ func (s Results) inputsKey(key cache.Key, ins []Input) (cache.Key, error) {
 	if err != nil {
 		return cache.Key{}, err
 	}
-	parts := []string{"vxtest-inputs-v4", key.String()}
+	parts := []string{"vxtest-inputs-v6", key.String()}
 	for i, in := range ins {
 		parts = append(parts, in.Op+" "+in.Name+" "+hashes[i])
 	}
@@ -316,6 +325,9 @@ func (s Results) hashInput(in Input) (string, error) {
 	if in.Op == "getenv" {
 		if slices.Contains(s.Ignore, in.Name) {
 			return "ignored", nil
+		}
+		if in.Name == "PWD" {
+			return sum("set", s.Root).String(), nil
 		}
 		v, ok := s.Getenv(in.Name)
 		if !ok {

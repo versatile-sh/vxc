@@ -457,7 +457,7 @@ func (d *godebugs) forTestMain(p *load.Package, res *load.Result, workGo string)
 		for _, files := range [][]string{q.GoFiles, q.TestGoFiles, q.XTestGoFiles} {
 			for _, f := range files {
 				raw, err := os.ReadFile(filepath.Clean(filepath.Join(q.Dir, f)))
-				if err != nil || bytes.Contains(raw, []byte("//go:debug")) {
+				if err != nil || HasGoDebug(raw) {
 					return "", fmt.Errorf("%w: //go:debug directive", ErrUnsupported)
 				}
 			}
@@ -466,6 +466,9 @@ func (d *godebugs) forTestMain(p *load.Package, res *load.Result, workGo string)
 	}
 	return "", fmt.Errorf("%w: no package for %s", ErrUnsupported, p.ImportPath)
 }
+
+// HasGoDebug reports whether a source file may hold a //go:debug line.
+func HasGoDebug(src []byte) bool { return bytes.Contains(src, []byte("//go:debug")) }
 
 func moduleGoVersionOr16(v string) string {
 	if v == "" {

@@ -21,7 +21,7 @@ func guarded(ctx context.Context, timeout time.Duration, quit *atomic.Bool, bin 
 	if timeout <= 0 {
 		return command(ctx, "", bin, args...), func() {}
 	}
-	kctx, stop := context.WithTimeout(ctx, timeout+quitGrace)
+	kctx, stop := context.WithTimeout(ctx, quitAfter(timeout))
 	cmd := command(kctx, "", bin, args...)
 	cmd.Cancel = func() error {
 		if ctx.Err() != nil {
@@ -30,8 +30,14 @@ func guarded(ctx context.Context, timeout time.Duration, quit *atomic.Bool, bin 
 		quit.Store(true)
 		return cmd.Process.Signal(syscall.SIGQUIT)
 	}
-	cmd.WaitDelay = killGrace
+	cmd.WaitDelay = waitDelay(timeout)
 	return cmd, stop
+}
+
+func waitDelay(timeout time.Duration) time.Duration { return max(killGrace, timeout/10) }
+
+func quitAfter(timeout time.Duration) time.Duration {
+	return timeout + max(quitGrace, waitDelay(timeout))
 }
 
 func isKilled(err error) bool {

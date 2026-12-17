@@ -15,7 +15,9 @@ func logGoCalls(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	shim := t.TempDir()
+	home := t.TempDir()
+	shim := filepath.Join(home, "bin")
+	write(t, home, map[string]string{"VERSION": "a toolchain, not a wrapper\n", "bin/readme": ""})
 	logPath := filepath.Join(shim, "go.log")
 	script := "#!/bin/sh\necho \"$1 gc=$GOGC lim=$GOMEMLIMIT\" >> '" + logPath + "'\nexec '" + real + "' \"$@\"\n"
 	if err := os.WriteFile(filepath.Join(shim, "go"), []byte(script), 0o755); err != nil {
@@ -62,7 +64,13 @@ func TestWarmGoBuildRunStartsOnlyOneGoCommand(t *testing.T) {
 	if code, out, errOut := run(t, dir, args...); code != 0 {
 		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
 	}
-	onlyTestBuild(t, withoutEnvCalls(readGoCalls(t, logPath)))
+	first := withoutEnvCalls(readGoCalls(t, logPath))
+	if i := slices.Index(first, "list gc= lim="); i >= 0 {
+		first = slices.Delete(first, i, i+1)
+	} else {
+		t.Errorf("go ran as %q, want it asked once about the new module files", first)
+	}
+	onlyTestBuild(t, first)
 	t.Setenv("VXTEST_BINARY_CACHE", t.TempDir())
 	if code, out, errOut := run(t, dir, args...); code != 0 {
 		t.Fatalf("second run: code %d out %q err %q", code, out, errOut)

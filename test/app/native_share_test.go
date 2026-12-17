@@ -85,6 +85,8 @@ func TestExportGraphIsResolvedOnceInEveryOfSeveralBackToBackRuns(t *testing.T) {
 	}
 }
 
+const asksAboutModuleFiles = "list -e -deps -test -buildvcs=false "
+
 func TestScheduledBuildLoadsTheGraphWithoutGoListOrAGoTest(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, map[string]string{
@@ -112,17 +114,22 @@ func TestScheduledBuildLoadsTheGraphWithoutGoListOrAGoTest(t *testing.T) {
 			t.Fatal(err)
 		}
 		_ = os.Remove(log)
-		asked := 0
+		asked, judged := 0, 0
 		for line := range strings.Lines(string(b)) {
 			switch {
 			case strings.HasPrefix(line, "list ") && strings.Contains(line, "-toolexec=") && !later:
 				asked++
+			case strings.HasPrefix(line, asksAboutModuleFiles) && !later:
+				judged++
 			case strings.HasPrefix(line, "test "), strings.HasPrefix(line, "list "):
 				t.Errorf("later run %v: spawned %q", later, line)
 			}
 		}
 		if asked > 1 {
 			t.Errorf("the first run asked go %d times what its cache holds, want once", asked)
+		}
+		if !later && judged != 1 {
+			t.Errorf("the first run asked go %d times about the module files, want once", judged)
 		}
 	}
 }
@@ -209,7 +216,11 @@ func TestScheduledBuildLoadsTheGraphOfAWorkspaceWithoutGoList(t *testing.T) {
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
-	if got := "\n" + string(raw); strings.Contains(got, "\nlist ") || strings.Contains(got, "\ntest ") {
+	got := "\n" + string(raw)
+	if strings.Count(got, "\n"+asksAboutModuleFiles) != 1 {
+		t.Errorf("go was not asked once about the module files:\n%s", raw)
+	}
+	if got = strings.ReplaceAll(got, "\n"+asksAboutModuleFiles, "\njudged "); strings.Contains(got, "\nlist ") || strings.Contains(got, "\ntest ") {
 		t.Errorf("go was asked for the graph of the workspace:\n%s", raw)
 	}
 }

@@ -44,11 +44,15 @@ func goEnvKey(env environment, dir string) (string, bool) {
 			h.Write([]byte(p))
 		}
 	}
-	put("vxtest-goenv-v3", dir, bin)
+	put("vxtest-goenv-v5", dir, bin)
 	real := resolveLinks(bin)
 	info, err := os.Stat(real)
-	if err != nil {
+	if err != nil || !ownBinary(real) {
 		return "", false
+	}
+	put(fileOrAbsent(filepath.Join(filepath.Dir(filepath.Dir(real)), "go.env")))
+	for _, cc := range []string{env.get("CC"), "gcc", "clang", "cc"} {
+		put(cc, foundAt(env, cc))
 	}
 	put(real, strconv.FormatInt(info.Size(), 10), strconv.FormatInt(info.ModTime().UnixNano(), 10))
 	var vars []string
@@ -65,6 +69,24 @@ func goEnvKey(env environment, dir string) (string, bool) {
 		put(nearest(dir, name))
 	}
 	return hex.EncodeToString(h.Sum(nil)), true
+}
+
+func ownBinary(goBin string) bool {
+	bin := filepath.Dir(goBin)
+	name := strings.TrimSuffix(filepath.Base(goBin), ".exe")
+	return name == "go" && filepath.Base(bin) == "bin" && fileExists(filepath.Join(filepath.Dir(bin), "VERSION"))
+}
+
+func foundAt(env environment, command string) string {
+	words := strings.Fields(command)
+	if len(words) == 0 {
+		return "none"
+	}
+	path, err := env.lookPath(words[0])
+	if err != nil {
+		return "none"
+	}
+	return path
 }
 
 func goEnvFile(env environment) string {

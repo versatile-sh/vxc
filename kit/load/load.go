@@ -85,6 +85,7 @@ type Result struct {
 	Roots    []*Package
 
 	answers *answers
+	loader  *loader
 }
 
 // FromGoEnv builds a Config for dir from the output of go env -json run in dir: GOROOT, GOMODCACHE, GOOS,
@@ -159,7 +160,7 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 	for _, p := range pkgs {
 		p.DepOnly = !cmdline[p]
 	}
-	return &Result{Packages: pkgs, Roots: all, answers: l.given()}, nil
+	return &Result{Packages: pkgs, Roots: all, answers: l.given(), loader: l}, nil
 }
 
 type loader struct {

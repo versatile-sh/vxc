@@ -1,6 +1,8 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -9,15 +11,20 @@ import (
 )
 
 func TestTracedInputsKeepReadsUnderTheRootAndTheToolEnvironmentOnly(t *testing.T) {
-	store := resultcache.Results{Root: "/repo"}
+	real := resolveLinks(t.TempDir())
+	link := filepath.Join(t.TempDir(), "repo")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip(err)
+	}
+	store := resultcache.Results{Root: link}
 	got, wrote := tracedInputs(store, []resultcache.Input{{Op: "open", Name: "a.txt"}}, spawntrace.Trace{Reads: []spawntrace.Read{
-		{Op: "open", Path: "/real/repo/s/ok.sh"},
-		{Op: "stat", Path: "/repo/x"},
-		{Op: "open", Path: "/repo/a.txt"},
-		{Op: "open", Path: "/repository/other"},
+		{Op: "open", Path: real + "/s/ok.sh"},
+		{Op: "stat", Path: link + "/x"},
+		{Op: "open", Path: link + "/a.txt"},
+		{Op: "open", Path: link + "sitory/other"},
 		{Op: "open", Path: "/usr/bin/sh"},
-		{Op: spawntrace.OpWrite, Path: "/real/repo/out.txt"},
-	}}, []string{"/repo", "/real/repo"}, []string{"GOFLAGS=-v", "GOCACHE=/c", "HOME=/h", "LC_ALL=C", "EDITOR=vi"})
+		{Op: spawntrace.OpWrite, Path: real + "/out.txt"},
+	}}, []string{"GOFLAGS=-v", "GOCACHE=/c", "HOME=/h", "LC_ALL=C", "EDITOR=vi"})
 	want := []resultcache.Input{
 		{Op: "getenv", Name: "GOFLAGS"}, {Op: "getenv", Name: "LC_ALL"},
 		{Op: "open", Name: "a.txt"}, {Op: "read", Name: "a.txt"}, {Op: "read", Name: "s/ok.sh"}, {Op: "statbody", Name: "x"},
@@ -31,7 +38,7 @@ func TestTracedInputsKeyDescendantReadsOfModuleFilesByMeaning(t *testing.T) {
 	store := resultcache.Results{Root: "/repo"}
 	got, _ := tracedInputs(store, []resultcache.Input{{Op: "open", Name: "go.mod"}}, spawntrace.Trace{Reads: []spawntrace.Read{
 		{Op: "open", Path: "/repo/go.mod"}, {Op: "stat", Path: "/repo/go.mod"}, {Op: "open", Path: "/repo/go.sum"}, {Op: "open", Path: "/repo/sub/go.mod"},
-	}}, []string{"/repo"}, nil)
+	}}, nil)
 	want := []resultcache.Input{
 		{Op: "open", Name: "go.mod"}, {Op: "openmod", Name: "go.mod"}, {Op: "openmod", Name: "sub/go.mod"},
 		{Op: "opensum", Name: "go.sum"}, {Op: "statkind", Name: "go.mod"},

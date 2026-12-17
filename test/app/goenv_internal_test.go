@@ -12,7 +12,14 @@ import (
 
 func fakeGo(t *testing.T, root string) (bin, count string) {
 	t.Helper()
-	bin, count = t.TempDir(), filepath.Join(t.TempDir(), "count")
+	home := t.TempDir()
+	bin, count = filepath.Join(home, "bin"), filepath.Join(t.TempDir(), "count")
+	if err := os.Mkdir(bin, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, "VERSION"), []byte("go1.99\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	script := "#!/bin/sh\necho x >> " + count + "\necho '{\"GOROOT\":\"" + root + "\",\"GOOS\":\"linux\",\"GOARCH\":\"amd64\",\"GOVERSION\":\"go1.99\",\"GOFLAGS\":\"" + os.Getenv("GOFLAGS") + "\"}'\n"
 	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
@@ -85,6 +92,13 @@ func TestGoEnvIsAskedAgainWhenAnythingItReadsChanges(t *testing.T) {
 	step("HOME", func() { t.Setenv("HOME", t.TempDir()) })
 	step(".tool-versions", func() { write(filepath.Join(dir, ".tool-versions"), "golang 1.99.0\n") })
 	step(".tool-versions content", func() { write(filepath.Join(dir, ".tool-versions"), "golang 1.100.0\n") })
+	step("a C compiler appears on PATH", func() {
+		tools := t.TempDir()
+		if err := os.WriteFile(filepath.Join(tools, "gcc"), []byte("#!/bin/sh\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", bin+string(os.PathListSeparator)+tools+string(os.PathListSeparator)+os.Getenv("PATH"))
+	})
 	step("go binary", func() {
 		write(filepath.Join(bin, "go"), "#!/bin/sh\necho x >> "+count+"\necho y >> "+count+"\necho '{\"GOROOT\":\"/other\",\"GOOS\":\"linux\",\"GOARCH\":\"amd64\",\"GOVERSION\":\"go1.100\"}'\n")
 		if err := os.Chmod(filepath.Join(bin, "go"), 0o700); err != nil {
@@ -93,6 +107,27 @@ func TestGoEnvIsAskedAgainWhenAnythingItReadsChanges(t *testing.T) {
 		later := time.Now().Add(time.Hour)
 		_ = os.Chtimes(filepath.Join(bin, "go"), later, later)
 	})
+}
+
+func TestGoEnvIsAskedEveryTimeWhenGoIsAWrapper(t *testing.T) {
+	bin, count := fakeGo(t, t.TempDir())
+	shims := filepath.Join(t.TempDir(), "shims")
+	if err := os.Mkdir(shims, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(shims, "go"), []byte("#!/bin/sh\nexec "+filepath.Join(bin, "go")+" \"$@\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shims+string(os.PathListSeparator)+os.Getenv("PATH"))
+	dir := t.TempDir()
+	for range 2 {
+		if _, _, err := goEnv(context.Background(), dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := runs(t, count); n != 2 {
+		t.Fatalf("go env ran %d times behind a wrapper that may start another toolchain, want 2", n)
+	}
 }
 
 func TestGoEnvCacheCanBeSwitchedOff(t *testing.T) {

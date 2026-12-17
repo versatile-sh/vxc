@@ -1,14 +1,27 @@
 package app
 
 import (
+	"maps"
 	"path/filepath"
+	"slices"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/resultcache"
 )
 
-func (o options) results() resultcache.Results {
-	return resultcache.Results{Store: o.resultStore(), Root: o.root, Ignore: o.ignoreEnv, Getenv: o.env.lookup}
+func (o options) results(ld loaded) resultcache.Results {
+	return resultcache.Results{Store: o.resultStore(), Root: o.root, Modules: modulesOutside(o.root, ld.universe), Ignore: o.ignoreEnv, Getenv: o.env.lookup}
+}
+
+func modulesOutside(root string, pkgs []*load.Package) []string {
+	seen := map[string]bool{}
+	for _, p := range pkgs {
+		if p.Module != nil && p.Module.Dir != "" && p.Module.Dir != root && !under(p.Module.Dir, root) {
+			seen[p.Module.Dir] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(seen))
 }
 
 func records(store *resultcache.Results, ld loaded, keys map[string]cache.Key, spawns map[string]bool) (map[string][]string, []string) {
