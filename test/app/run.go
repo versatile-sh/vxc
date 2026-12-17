@@ -734,10 +734,10 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	}
 	var failed atomic.Bool
 	var failedBuilds, shownOwners sync.Map
+	o.linkGate = make(chan struct{}, max(1, o.res.builders(rf.workers, rf.pSet)))
 	go func() {
 		defer recovery.Done(ctx, func() { close(ready) })
 		var wg sync.WaitGroup
-		o.linkGate = make(chan struct{}, max(1, o.res.builders(rf.workers, rf.pSet)))
 		gate := make(chan struct{}, maxLinkBatches)
 		for n, batch := range batches(link) {
 			gate <- struct{}{}
