@@ -76,13 +76,18 @@ for (const p of pages) {
   pairs.set(key, (pairs.get(key) ?? new Set()).add(p.lang));
 }
 const both = new Set(["en", "pt-br"]);
-const entries = [["", both] as const, ["/resources", both] as const, ["/sponsor", both] as const, ...pairs].flatMap(([path, langs]) =>
+const entries = [["", both] as const, ["/resources", both] as const, ["/sponsor", both] as const, ["/playground", both] as const, ...pairs].flatMap(([path, langs]) =>
   [...langs].map((lang) => {
     const loc = `${site}${lang === "en" ? "" : "/pt-br"}${path}` || site;
     const alt = ["en", "pt-br"].map((l) => `<xhtml:link rel="alternate" hreflang="${l === "en" ? "en" : "pt-BR"}" href="${site}${l === "en" ? "" : "/pt-br"}${path}"/>`).join("");
     return `<url><loc>${loc}</loc>${alt}</url>`;
   }),
 );
+const listed = new Set(entries.map((entry) => /<loc>([^<]*)</.exec(entry)![1]!));
+const built = new Set(prerendered.map((file) => `${site}/${file.replace(/\/?index\.html$/, "")}`.replace(/\/$/, "")));
+const unlisted = [...built].filter((loc) => !listed.has(loc));
+const unbuilt = [...listed].filter((loc) => !built.has(loc));
+if (unlisted.length || unbuilt.length) throw new Error(`sitemap.xml disagrees with the prerendered pages; not listed: ${unlisted.join(", ")}; not built: ${unbuilt.join(", ")}`);
 writeFileSync(
   join(out, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join("\n")}\n</urlset>\n`,

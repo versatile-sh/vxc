@@ -86,9 +86,9 @@ const en: Strings = {
     { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
-    title: 'vxc: fast Go linter & formatter · golangci-lint alternative',
+    title: 'vxc by Versatile: fast Go linter, golangci-lint alternative',
     description:
-      'Lint Go with vxlint using your golangci-lint config. Compare vxfmt with gofmt and goimports on five repositories.',
+      'Fast, open-source Go tools by versatile.sh. vxlint lints with your golangci-lint config; vxfmt formats like gofmt, gofumpt and goimports.',
   },
   hero: {
     lines: ['High-performance Go tools.', 'Lint and format. Same output.'],
@@ -365,9 +365,9 @@ const ptBr: Strings = {
     { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
-    title: 'vxc: linter e formatador Go, alternativa ao golangci-lint',
+    title: 'vxc da Versatile: linter Go, alternativa ao golangci-lint',
     description:
-      'O vxlint faz lint rápido em Go com a configuração do golangci-lint. Compare o vxfmt com o gofmt e o goimports em cinco repositórios.',
+      'Ferramentas Go rápidas e abertas da versatile.sh. O vxlint usa a sua configuração do golangci-lint; o vxfmt formata como gofmt e goimports.',
   },
   hero: {
     lines: ['Ferramentas Go rápidas.', 'Lint e formatação. Mesma saída.'],

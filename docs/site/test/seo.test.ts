@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { organization, seo, softwareApplication } from "../app/lib/seo";
+import { organization, seo, softwareApplication, website } from "../app/lib/seo";
 import { siteUrl } from "../app/lib/shared";
 import { ui } from "../app/lib/ui";
 
@@ -12,13 +12,16 @@ function graphOf(tags: ReturnType<typeof seo>) {
 
 for (const [lang, locale, language, prefix] of [["en", "en_US", "en", ""], ["pt-br", "pt_BR", "pt-BR", "/pt-br"]] as const) {
   test(`the ${lang} home names the suite and its tools`, () => {
-    const tags = seo({ lang, path: "", ...ui[lang].meta, extra: [softwareApplication(lang)] });
+    const tags = seo({ lang, path: "", ...ui[lang].meta, extra: [website, softwareApplication(lang)] });
     expect(tags).toContainEqual({ property: "og:locale", content: locale });
     expect(tags).toContainEqual({ title: expect.stringContaining("golangci-lint") });
+    expect(ui[lang].meta.title).toMatch(/^vxc .*Versatile/);
+    expect(ui[lang].meta.description).toContain("versatile.sh");
     expect(ui[lang].meta.title.length).toBeLessThan(60);
     expect(ui[lang].meta.description.length).toBeLessThan(160);
     const graph = graphOf(tags);
     expect(graph).toContainEqual(expect.objectContaining({ "@type": "SoftwareApplication", name: "vxc", alternateName: ["vxlint", "vxfmt"] }));
+    expect(graph).toContainEqual(expect.objectContaining({ "@type": "WebSite", name: "vxc", url: siteUrl }));
     expect(graph).not.toContainEqual(expect.objectContaining({ "@type": "TechArticle" }));
   });
 

@@ -19,7 +19,27 @@ test("only GET and HEAD are served, and /docs opens the guide", async () => {
   expect((await get("/", "POST")).status).toBe(405);
   const res = await get("/docs");
   expect(res.status).toBe(301);
-  expect(res.headers.get("location")).toBe("http://site/docs/guide");
+  expect(res.headers.get("location")).toBe("/docs/guide");
+});
+
+test("a redirect keeps the query and never names a scheme or another host", async () => {
+  for (const [from, to] of [["/resources/", "/resources"], ["/docs/guide/?a=1", "/docs/guide?a=1"], ["//example.com/", "/example.com"], ["///", "/"]] as const) {
+    const res = await get(from);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe(to);
+  }
+});
+
+test("a Markdown copy names its HTML page as canonical", async () => {
+  const path = "/docs/server-test-copy.md";
+  const file = join(import.meta.dir, "../build/client", path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, "# Copy", { flag: "wx" });
+  try {
+    expect((await get(path)).headers.get("link")).toBe('<https://vxc.versatile.sh/docs/server-test-copy>; rel="canonical"');
+  } finally {
+    rmSync(file);
+  }
 });
 
 test("?go-get=1 answers the go-import and go-source tags on any path, before the static files", async () => {
