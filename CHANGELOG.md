@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- `vxtest -coverpkg=./...` now covers the packages go test covers that the pattern's directory walk skips, such as a package under `testdata/` that a test imports; their blocks were missing from the profile in the native and scheduled builds.
 - `vxlint` keeps the severity gosec gives each finding (`low`, `medium`, `high`) when no `severity.rules` entry or `severity.default` sets one, or when it is `@linter`, in JSON and every printer, as golangci-lint 2.15.0 does (#655).
 
 ## [0.5.1] - 2026-12-15
