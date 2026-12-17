@@ -18,7 +18,15 @@ async function file(path: string, status = 200, brotli = false): Promise<Respons
   const cache = path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate";
   const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : path === "/install" ? "text/plain; charset=utf-8" : f.type);
   const body = path === "/platform.js" ? platformScript(await f.text(), process.env.VXC_CHRISTMAS) : f;
-  return new Response(body, { status, headers: { ...security, "cache-control": cache, "content-type": type, ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
+  return new Response(body, { status, headers: { ...security, "cache-control": cache, "content-type": type, ...canonical(path), ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
+}
+
+function moved(pathname: string, search: string): Response {
+  return new Response(null, { status: 301, headers: { ...security, location: `${pathname.replace(/^\/+/, "/")}${search}` } });
+}
+
+function canonical(pathname: string): Record<string, string> {
+  return /^\/(pt-br\/)?docs\/.+\.md$/.test(pathname) ? { link: `<https://vxc.versatile.sh${pathname.slice(0, -3)}>; rel="canonical"` } : {};
 }
 
 const repo = "https://github.com/versatile-sh/vxc";
@@ -39,8 +47,8 @@ export async function handle(req: Request): Promise<Response> {
     return new Response(goGet, { headers: { ...security, "cache-control": "public, max-age=3600", "content-type": "text/html; charset=utf-8" } });
   }
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
-  if (path === "/docs" || path === "/pt-br/docs") return Response.redirect(new URL(`${path}/guide`, req.url).href, 301);
-  if (path.length > 1 && path.endsWith("/")) return Response.redirect(new URL(path.replace(/\/+$/, ""), req.url).href, 301);
+  if (path === "/docs" || path === "/pt-br/docs") return moved(`${path}/guide`, url.search);
+  if (url.pathname.length > 1 && url.pathname.endsWith("/")) return moved(url.pathname.replace(/\/+$/, "") || "/", url.search);
   const found = await file(path, 200, /\bbr\b/.test(req.headers.get("accept-encoding") ?? ""));
   if (found) return found;
   if (path.startsWith("/assets/")) {

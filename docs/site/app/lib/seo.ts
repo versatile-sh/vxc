@@ -1,6 +1,7 @@
 import type { MetaDescriptor } from 'react-router';
 import { hreflang, i18n, prefix, type Lang } from './i18n';
-import { docsRoute, org, siteUrl } from './shared';
+import { docsRoute, org, repoUrl, siteUrl } from './shared';
+import { ui } from './ui';
 
 type Crumb = { name: string; path: string };
 
@@ -19,7 +20,17 @@ export const organization = {
   name: org.name,
   url: org.url,
   email: org.email,
-  sameAs: [org.github, org.discord],
+  sameAs: [org.github, org.discord, org.x, org.bluesky],
+};
+
+/** The site name search engines show for this subdomain; it belongs on the home page only. */
+export const website = {
+  '@type': 'WebSite',
+  '@id': `${siteUrl}/#website`,
+  name: 'vxc',
+  alternateName: ['vxc by Versatile', 'Versatile vxc', 'vxc.versatile.sh'],
+  url: siteUrl,
+  publisher: { '@id': organization['@id'] },
 };
 
 export function seo({ lang, path, title, description, crumbs, extra = [] }: PageSeo): MetaDescriptor[] {
@@ -69,10 +80,14 @@ export function seo({ lang, path, title, description, crumbs, extra = [] }: Page
 export function softwareApplication(lang: Lang) {
   return {
     '@type': 'SoftwareApplication',
+    '@id': `${siteUrl}/#software`,
     name: 'vxc',
     alternateName: ['vxlint', 'vxfmt'],
+    description: ui[lang].meta.description,
     applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Linux, macOS',
     url: `${siteUrl}${prefix(lang)}`,
+    sameAs: [repoUrl, 'https://pkg.go.dev/vxc.versatile.sh/cmd/vxc'],
     license: 'https://opensource.org/licenses/MIT',
     programmingLanguage: 'Go',
     author: { '@id': organization['@id'] },
