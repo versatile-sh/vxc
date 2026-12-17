@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -63,7 +65,7 @@ func startCover(ctx context.Context, dir string, rf *goFlags, ld loaded, tested 
 		return nil, err
 	}
 	if len(rf.cover.patterns) > 0 {
-		if err := c.resolve(ctx, dir, rf.cover.patterns, linkedPaths(ld, tested)); err != nil {
+		if err := c.resolve(ctx, dir, rf.cover.patterns, linkedPackages(ld, tested)); err != nil {
 			_ = c.close()
 			return nil, err
 		}
@@ -83,7 +85,7 @@ func startCover(ctx context.Context, dir string, rf *goFlags, ld loaded, tested 
 
 var errCoverUnsupported = errors.New("coverage selection vxtest cannot instrument")
 
-func (c *coverRun) resolve(ctx context.Context, dir string, patterns []string, linked map[string]bool) error {
+func (c *coverRun) resolve(ctx context.Context, dir string, patterns []string, linked map[string]*load.Package) error {
 	cfg, env, err := goEnv(ctx, dir)
 	if err != nil {
 		return err
@@ -93,11 +95,11 @@ func (c *coverRun) resolve(ctx context.Context, dir string, patterns []string, l
 		return fmt.Errorf("%w: %w", errCoverUnsupported, err)
 	}
 	var pkgs []build.CoverPackage
-	for _, p := range res.Roots {
+	for _, p := range withLinkedMatches(res.Roots, linked, dir, patterns) {
 		if p.Err != nil || p.Module == nil || len(p.CgoFiles) > 0 || p.ForTest != "" || strings.HasSuffix(p.ImportPath, ".test") {
 			return fmt.Errorf("%w: %s", errCoverUnsupported, p.ImportPath)
 		}
-		if !linked[p.ImportPath] {
+		if linked[p.ImportPath] == nil {
 			continue
 		}
 		c.selected = append(c.selected, p.ImportPath)
@@ -114,13 +116,69 @@ func (c *coverRun) resolve(ctx context.Context, dir string, patterns []string, l
 	return err
 }
 
-func linkedPaths(ld loaded, tested []*load.Package) map[string]bool {
-	out := map[string]bool{}
+func linkedPackages(ld loaded, tested []*load.Package) map[string]*load.Package {
+	out := map[string]*load.Package{}
 	for _, p := range reachable(testMains(ld.res.Packages, tested)) {
-		path, _, _ := strings.Cut(p.ImportPath, " [")
-		out[path] = true
+		path, variant, _ := strings.Cut(p.ImportPath, " [")
+		if out[path] == nil || variant == "" {
+			out[path] = p
+		}
 	}
 	return out
+}
+
+func withLinkedMatches(roots []*load.Package, linked map[string]*load.Package, dir string, patterns []string) []*load.Package {
+	have := map[string]bool{}
+	for _, p := range roots {
+		have[p.ImportPath] = true
+	}
+	match := make([]func(*load.Package) bool, len(patterns))
+	for i, pattern := range patterns {
+		match[i] = packageMatcher(pattern, dir)
+	}
+	out := slices.Clone(roots)
+	for _, path := range slices.Sorted(maps.Keys(linked)) {
+		p := linked[path]
+		if have[path] || p.ImportPath != path || strings.HasSuffix(path, ".test") || p.Standard || p.ForTest != "" || len(p.GoFiles)+len(p.CgoFiles) == 0 || !slices.ContainsFunc(match, func(m func(*load.Package) bool) bool { return m != nil && m(p) }) {
+			continue
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+func packageMatcher(pattern, dir string) func(*load.Package) bool {
+	switch pattern {
+	case "all", "std", "cmd", "tool", "work":
+		return nil
+	}
+	if pattern == "." || pattern == ".." || strings.HasPrefix(pattern, "./") || strings.HasPrefix(pattern, "../") {
+		base, rest := pattern, ""
+		if i := strings.Index(pattern, "..."); i >= 0 {
+			j := strings.LastIndex(pattern[:i], "/")
+			base, rest = pattern[:j], pattern[j+1:]
+		}
+		base = filepath.Join(dir, base)
+		if rest == "" {
+			return func(p *load.Package) bool { return p.Dir == base }
+		}
+		re := wildcard(rest)
+		return func(p *load.Package) bool {
+			rel, err := filepath.Rel(base, p.Dir)
+			rel = filepath.ToSlash(rel)
+			return err == nil && rel != ".." && !strings.HasPrefix(rel, "../") && re.MatchString(rel)
+		}
+	}
+	re := wildcard(pattern)
+	return func(p *load.Package) bool { return re.MatchString(p.ImportPath) }
+}
+
+func wildcard(pattern string) *regexp.Regexp {
+	expr := regexp.QuoteMeta(pattern)
+	if strings.HasSuffix(expr, `/\.\.\.`) {
+		expr = strings.TrimSuffix(expr, `/\.\.\.`) + `(/\.\.\.)?`
+	}
+	return regexp.MustCompile("^" + strings.ReplaceAll(expr, `\.\.\.`, ".*") + "$")
 }
 
 func (c *coverRun) instrument(patterns []string) *build.Cover {

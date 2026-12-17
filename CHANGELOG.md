@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- `vxtest -coverpkg=./...` now covers the packages go test covers that the pattern's directory walk skips, such as a package under `testdata/` that a test imports; their blocks were missing from the profile in the native and scheduled builds.
+
 ## [0.5.1] - 2026-12-15
 
 ### Fixed
