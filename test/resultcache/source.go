@@ -61,7 +61,16 @@ type fileDigest struct {
 	files []string
 	was   []cache.Mark
 	own   cache.Mark
+	names []string
 	embed []cache.Mark
+}
+
+func (d *fileDigest) ownMoved() bool {
+	if changed, _ := d.own.Moved(); !changed {
+		return false
+	}
+	now, err := sourceNames(d.own.Path())
+	return err != nil || !slices.Equal(now, d.names)
 }
 
 // Note marks another file that goes into the keys of the run, before it is read.
@@ -103,7 +112,7 @@ func (f *FileHashes) FoldersMoved(pkgs []*load.Package) (own, embed bool) {
 	for _, p := range pkgs {
 		if v, ok := f.m.Load(digestKey(p)); ok && v.(*fileDigest).err == nil {
 			d := v.(*fileDigest)
-			own, embed = own || moved(d.own), embed || slices.ContainsFunc(d.embed, moved)
+			own, embed = own || d.ownMoved(), embed || slices.ContainsFunc(d.embed, moved)
 		}
 	}
 	return own, embed
@@ -204,7 +213,7 @@ func (f *FileHashes) digest(p *load.Package, buf []byte) *fileDigest {
 		if names, d.err = sourceNames(p.Dir); d.err != nil {
 			return
 		}
-		d.files = inputFiles(p, names)
+		d.files, d.names = inputFiles(p, names), names
 		now := f.now()
 		d.own = cache.MarkOf(p.Dir, now)
 		for _, dir := range embedFolders(p) {
