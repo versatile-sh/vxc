@@ -3,6 +3,7 @@ package cost_test
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -60,22 +61,24 @@ func TestScheduleOrderWorkersAndBudget(t *testing.T) {
 	}
 }
 
-func TestShardIsBalancedDisjointAndComplete(t *testing.T) {
-	b := cost.Open("", "/repo")
-	for p, s := range map[string]float64{"a": 10, "b": 6, "c": 5, "d": 4, "e": 1} {
-		b.Record(p, cost.Entry{Seconds: s})
+func TestASplitIsBalancedBySizeAndNamesItself(t *testing.T) {
+	sizes := map[string]int64{"a": 10, "b": 6, "c": 5, "d": 4, "e": 1}
+	split := cost.Split(sizes, 2)
+	if want := map[string]int{"a": 1, "b": 2, "c": 2, "d": 1, "e": 2}; !maps.Equal(split, want) {
+		t.Fatalf("split %v, want %v: largest first, each to the least loaded shard", split, want)
 	}
-	pkgs := []string{"a", "b", "c", "d", "e", "new"}
-	var all []string
-	for i := 1; i <= 2; i++ {
-		all = append(all, b.Shard(pkgs, i, 2)...)
+	sum := cost.SplitSum(split, 2)
+	if again := cost.SplitSum(cost.Split(maps.Clone(sizes), 2), 2); again != sum {
+		t.Errorf("the same packages have the checksums %s and %s", sum, again)
 	}
-	slices.Sort(all)
-	if !slices.Equal(all, pkgs) {
-		t.Fatalf("shards cover %v", all)
-	}
-	if got := b.Shard(pkgs, 1, 2); !slices.Equal(got, []string{"a", "c", "e"}) {
-		t.Fatalf("shard 1 %v (longest first: a, then c and e; b, d and the unknown new at the mean 5.2 go to shard 2)", got)
+	for name, other := range map[string]string{
+		"another number of shards": cost.SplitSum(split, 3),
+		"a package more":           cost.SplitSum(cost.Split(map[string]int64{"a": 10, "b": 6, "c": 5, "d": 4, "e": 1, "f": 1}, 2), 2),
+		"another division":         cost.SplitSum(cost.Split(map[string]int64{"a": 1, "b": 6, "c": 5, "d": 4, "e": 10}, 2), 2),
+	} {
+		if other == sum {
+			t.Errorf("%s has the same checksum %s", name, sum)
+		}
 	}
 }
 

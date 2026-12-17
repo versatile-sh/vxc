@@ -58,7 +58,7 @@ usage: vxtest [flags and go test flags] [packages]
   -report string
     	write the run as one JSON document (vxtest.report/v1) to this file
   -shard string
-    	run only shard i of n, such as 2/4, balanced by recorded run time
+    	run only shard i of n, such as 2/4, balanced by the size of the test files; the same packages split alike on every machine
   -since string
     	compare with this revision directly instead of a merge base
   -split value

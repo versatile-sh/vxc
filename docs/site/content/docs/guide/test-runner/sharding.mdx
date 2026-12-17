@@ -1,6 +1,6 @@
 ---
 title: "Sharding"
-description: "Split one vxtest run across CI machines, balanced by recorded run time."
+description: "Split one vxtest run across CI machines, the same way on each, balanced by the size of the test files."
 status: preview
 ---
 
@@ -8,7 +8,13 @@ status: preview
 vxtest --shard 2/4
 ```
 
-`--shard i/n` runs shard `i` of `n`. Packages go longest recorded first to the least loaded shard, by their time in the [cost book](/docs/guide/test-runner/result-cache#cost-book). A package with no record weighs the mean, or one second. Every package lands in one shard. All shards must read the same cost book: restore the cache folder, or use a [remote cache](/docs/guide/test-runner/result-cache#remote-cache). A sharded run saves what it measured to a cost file of its own, never to the shared book, and the shards of one revision never read each other's files, so shards that share a cache folder, or run at once, still split the packages the same way. The next revision reads every shard's file, newest record first, so a CI that only runs shards balances better over time. Each shard keeps its four newest revisions. Each shard's report, JUnit file and OTLP data carry `shard i/n`.
+`--shard i/n` runs shard `i` of `n`. Every package that the patterns match lands in one shard: largest first to the least loaded shard, by the size of its test files. Nothing that a machine has recorded takes part, so machines with the same commit, patterns, platform and build tags split the packages alike, with or without a cache, in any order of the patterns. Sizes are not times: a small package with slow tests can make one shard longer than the others. Within a shard the packages still start longest recorded first, by the [cost book](/docs/guide/test-runner/result-cache#cost-book).
+
+Without `--all`, a shard runs those of its packages that the change selects. The split is of all the packages, not of the selected ones, because two machines can select different ones: a small selection may leave a shard with nothing to run.
+
+Each shard prints its split, such as `vxtest: shard 2/4: 31 packages, split 5f0c9a1e77b2 of 124`. The checksum covers the number of shards, the packages and the shard of each: when two shards of one run print different ones, they did not divide the same packages, and some may have run nowhere. A shard that cannot read the package list says so and runs everything.
+
+A sharded run saves what it measured to a cost file of its own, never to the shared book, so shards can share a cache folder or run at once. The next revision reads every shard's file, newest record first. Each shard keeps its four newest revisions. Each shard's report, JUnit file and OTLP data carry `shard i/n`.
 
 ```yaml title=".github/workflows/test.yml"
 jobs:
