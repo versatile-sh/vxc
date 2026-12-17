@@ -175,11 +175,15 @@ func LinkTool(ctx context.Context, dir string, args []string, stdout, stderr io.
 	if len(args) == 0 {
 		return buildLinkTool(ctx, dir, stdout, stderr)
 	}
-	if len(args) != 4 {
+	t := linktool.Toolchain{Sharing: len(args) == 5 && args[4] == sharingWord}
+	if len(args) != 4 && !t.Sharing {
 		return 2
 	}
-	idlePriority()
-	if err := linktool.Build(ctx, args[0], linktool.Toolchain{GOROOT: args[1], Version: args[2], Tools: args[3]}, os.Environ()); err != nil {
+	if !t.Sharing {
+		idlePriority()
+	}
+	t.GOROOT, t.Version, t.Tools = args[1], args[2], args[3]
+	if err := linktool.Build(ctx, args[0], t, os.Environ()); err != nil {
 		fmt.Fprintln(stderr, "vxtest:", err)
 		return 1
 	}

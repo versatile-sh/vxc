@@ -53,6 +53,7 @@ type options struct {
 	goCache                                                                                                                                string
 	byGo                                                                                                                                   func()
 	patch                                                                                                                                  *build.PatchLinks
+	share                                                                                                                                  *build.SharedLinks
 	natShare                                                                                                                               *nativeShare
 	startAt                                                                                                                                time.Time
 	cpuAt                                                                                                                                  float64
@@ -64,7 +65,8 @@ type options struct {
 	split                                                                                                                                  int
 	overlap                                                                                                                                bool
 	briefReplay                                                                                                                            bool
-	linkGate                                                                                                                               chan struct{}
+	slots                                                                                                                                  *build.Slots
+	links                                                                                                                                  int
 	all, dry, explain                                                                                                                      bool
 	debug                                                                                                                                  bool
 	ignoreEnv                                                                                                                              globs
@@ -177,6 +179,8 @@ func runTest(ctx context.Context, dir string, args []string, stdout, stderr io.W
 	if o.patch = o.patchLinks(stderr); o.patch != nil {
 		defer o.finishLinks(ctx, stderr)
 	}
+	o.share = o.sharedLinks(ctx, stderr)
+	defer o.share.Close()
 	o.std = startStdBundle(ctx, dir, o)
 	if o.all && o.build == "go" {
 		o.spec = new(specBuild)

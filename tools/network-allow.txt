@@ -5,6 +5,7 @@ github.com/versatile-sh/vxc/kit/cache                                         re
 github.com/versatile-sh/vxc/lint/app                                          vxlint cache-server (opt-in subcommand) and the typed daemon's unix socket
 github.com/versatile-sh/vxc/lint/app/typedhost                                the typed daemon's unix socket
 github.com/versatile-sh/vxc/test/app                                          OTLP export, only with -otlp or OTEL_EXPORTER_OTLP_* set
+github.com/versatile-sh/vxc/test/build                                        unix socket pair to the sharing linker process, no connection
 github.com/versatile-sh/vxc/test/telemetry                                    OTLP/HTTP client used by test/app
 github.com/versatile-sh/vxc/lint/typed/native/canonicalheader                 analyzer: http.CanonicalHeaderKey on string literals, no connection
 github.com/versatile-sh/vxc/lint/typed/native/sa1008                          analyzer: http.CanonicalHeaderKey on string literals, no connection

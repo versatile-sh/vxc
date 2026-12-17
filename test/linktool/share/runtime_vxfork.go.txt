@@ -1,0 +1,58 @@
+package runtime
+
+import (
+	"internal/runtime/syscall/linux"
+	_ "unsafe"
+)
+
+// vxFork starts a copy of the process that goes on with all goroutines; the threads of the copy are new. It returns 0 in the copy.
+// The program must not use cgo, locked threads, files in the network poller or open system calls in other goroutines.
+//
+//go:linkname vxFork
+func vxFork() (pid, errno uintptr) {
+	stw := stopTheWorldGC(stwAllThreadsSyscall)
+	allocmLock.lock()
+	systemstack(func() {
+		lock(&sched.sysmonlock)
+		lock(&sched.lock)
+		const clone, sigchld = 56, 17
+		pid, _, errno = linux.Syscall6(clone, sigchld, 0, 0, 0, 0, 0)
+		if pid == 0 && errno == 0 {
+			for mget() != nil {
+			}
+			sched.nmidlelocked = 0
+			sched.nmsys = 0
+			sched.nmfreed = sched.mnext - 1
+			sched.nmspinning.Store(0)
+			sched.needspinning.Store(0)
+			sched.sysmonwait.Store(false)
+			noteclear(&sched.sysmonnote)
+			// A thread that waited in the poller is gone; zero would mean that it is still there.
+			sched.lastpoll.Store(nanotime())
+			sched.pollUntil.Store(0)
+			sched.pollingNet.Store(0)
+			getg().m.procid = uint64(gettid())
+		}
+		unlock(&sched.lock)
+		unlock(&sched.sysmonlock)
+		if pid == 0 && errno == 0 {
+			sched.lock.key = 0
+			sched.sysmonlock.key = 0
+		}
+	})
+	allocmLock.unlock()
+	if pid == 0 && errno == 0 && netpollInited.Load() != 0 {
+		// The poller is shared with the other process: events of one would wake the other.
+		closefd(int32(epfd))
+		closefd(int32(netpollEventFd))
+		netpollWakeSig.Store(0)
+		netpollWaiters.Store(0)
+		netpollInited.Store(0)
+		netpollGenericInit()
+	}
+	startTheWorldGC(stw)
+	if pid == 0 && errno == 0 {
+		systemstack(func() { newm(sysmon, nil, -1) })
+	}
+	return pid, errno
+}

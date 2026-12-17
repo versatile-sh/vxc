@@ -1,6 +1,48 @@
 package app
 
-import "github.com/versatile-sh/vxc/kit/load"
+import (
+	"cmp"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/test/cost"
+)
+
+func sortLinks(link []*load.Package, book *cost.Book, slots int, scheduled bool, stderr io.Writer) {
+	later := closureSizes
+	if scheduled {
+		later = testBytes
+		unknown := 0
+		for _, p := range link {
+			if _, ok := book.Get(p.ImportPath); !ok {
+				unknown++
+			}
+		}
+		if unknown > slots {
+			fmt.Fprintf(stderr, "vxtest: %d packages have no recorded time, those with the largest test files are built first\n", unknown)
+		}
+	}
+	size := later(link)
+	slices.SortStableFunc(link, func(a, b *load.Package) int {
+		return cmp.Or(book.Compare(a.ImportPath, b.ImportPath), size[b]-size[a])
+	})
+}
+
+func testBytes(pkgs []*load.Package) map[*load.Package]int {
+	out := make(map[*load.Package]int, len(pkgs))
+	for _, p := range pkgs {
+		for _, name := range slices.Concat(p.TestGoFiles, p.XTestGoFiles) {
+			if info, err := os.Stat(filepath.Join(p.Dir, name)); err == nil {
+				out[p] += int(info.Size())
+			}
+		}
+	}
+	return out
+}
 
 func closureSizes(pkgs []*load.Package) map[*load.Package]int {
 	out := map[*load.Package]int{}

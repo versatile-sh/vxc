@@ -34,6 +34,8 @@ type Batch struct {
 	vetOnce sync.Once
 	vetter  *vetter
 	vetErr  error
+	vetted  []Package
+	slots   *Slots
 }
 
 // Resolve runs go env and, from dir, one go list -test -export -deps over pkgs, or, under coverage or fuzzing, go list
@@ -51,7 +53,7 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		result = envResult{v, err}
 	}()
 	e := sync.OnceValue(func() envResult { return <-envc })
-	b := &Batch{dir: dir, cwd: in.Cwd, deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
+	b := &Batch{slots: in.Slots, dir: dir, cwd: in.Cwd, deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
 	if in.Vet != nil && in.Vet.Engine == vxlintEngine && in.Vet.Vxlint != "" {
 		paths := make([]string, len(pkgs))
 		for i, p := range pkgs {

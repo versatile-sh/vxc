@@ -1,0 +1,531 @@
+--- a/cmd/link/internal/ld/lib.go
++++ b/cmd/link/internal/ld/lib.go
+@@ -1081,8 +1081,11 @@
+ 
+ 	if ctxt.Debugvlog > 1 {
+ 		ctxt.Logf("ldobj: %s (%s)\n", lib.File, pkg)
+ 	}
++	if vxLoad(ctxt, lib) {
++		return
++	}
+ 	f, err := bio.Open(lib.File)
+ 	if err != nil {
+ 		Exitf("cannot open file %s: %v", lib.File, err)
+ 	}
+@@ -2561,9 +2564,9 @@
+ 	f.MustSeek(import0, 0)
+ 	ldpkg(ctxt, f, lib, import1-import0-2, pn) // -2 for !\n
+ 	f.MustSeek(import1, 0)
+ 
+-	fingerprint := ctxt.loader.Preload(ctxt.IncVersion(), f, lib, unit, eof-f.Offset())
++	fingerprint := vxPreload(ctxt, ctxt.IncVersion(), f, lib, unit, eof-f.Offset())
+ 	if !fingerprint.IsZero() { // Assembly objects don't have fingerprints. Ignore them.
+ 		// Check fingerprint, to ensure the importing and imported packages
+ 		// have consistent view of symbol indices.
+ 		// Normally the go command should ensure this. But in case something
+--- a/cmd/link/internal/ld/outbuf.go
++++ b/cmd/link/internal/ld/outbuf.go
+@@ -111,8 +111,11 @@
+ 	}
+ 	if out.isMmapped() {
+ 		out.copyHeap()
+ 		out.purgeSignatureCache()
++		if err := out.vxFlush(); err != nil {
++			return err
++		}
+ 		out.munmap()
+ 	}
+ 	if out.f == nil {
+ 		return nil
+--- a/cmd/link/internal/ld/outbuf_mmap.go
++++ b/cmd/link/internal/ld/outbuf_mmap.go
+@@ -13,8 +13,11 @@
+ // Mmap maps the output file with the given size. It unmaps the old mapping
+ // if it is already mapped. It also flushes any in-heap data to the new
+ // mapping.
+ func (out *OutBuf) Mmap(filesize uint64) (err error) {
++	if vxChild {
++		return out.vxMmap(filesize)
++	}
+ 	oldlen := len(out.buf)
+ 	if oldlen != 0 {
+ 		out.munmap()
+ 	}
+--- a/cmd/link/internal/ld/util.go
++++ b/cmd/link/internal/ld/util.go
+@@ -27,8 +27,9 @@
+ 
+ // Exit exits with code after executing all atExitFuncs.
+ func Exit(code int) {
+ 	runAtExitFuncs()
++	vxFinished(code)
+ 	os.Exit(code)
+ }
+ 
+ // Exitf logs an error message then calls Exit(2).
+--- a/cmd/link/internal/loader/loader.go
++++ b/cmd/link/internal/loader/loader.go
+@@ -86,8 +86,9 @@
+ 	ndef         int      // cache goobj.Reader.NSym()
+ 	nhashed64def int      // cache goobj.Reader.NHashed64Def()
+ 	nhasheddef   int      // cache goobj.Reader.NHashedDef()
+ 	objidx       uint32   // index of this reader in the objs slice
++	vx           *VxFile
+ }
+ 
+ // Total number of defined symbols (package symbols, hashed symbols, and
+ // non-package symbols).
+@@ -193,10 +194,10 @@
+ 	builtinSyms []Sym // global index of builtin symbols
+ 
+ 	objSyms []objSym // global index mapping to local index
+ 
+-	symsByName    [2]map[string]Sym // map symbol name to index, two maps are for ABI0 and ABIInternal
+-	extStaticSyms map[nameVer]Sym   // externally defined static symbols, keyed by name
++	named         vxNamed
++	extStaticSyms map[nameVer]Sym // externally defined static symbols, keyed by name
+ 
+ 	extReader    *oReader // a dummy oReader, for external symbols
+ 	payloadBatch []extSymPayload
+ 	payloads     []*extSymPayload // contents of linker-materialized external syms
+@@ -320,9 +321,8 @@
+ 	ldr := &Loader{
+ 		objs:                 []*oReader{nil, extReader}, // reserve index 0 for nil symbol, 1 for external symbols
+ 		objSyms:              make([]objSym, 1, 1),       // This will get overwritten later.
+ 		extReader:            extReader,
+-		symsByName:           [2]map[string]Sym{make(map[string]Sym, 80000), make(map[string]Sym, 50000)}, // preallocate ~2MB for ABI0 and ~1MB for ABI1 symbols
+ 		objByPkg:             make(map[string]uint32),
+ 		sub:                  make(map[Sym]Sym),
+ 		dynimplib:            make(map[Sym]string),
+ 		dynimpvers:           make(map[Sym]string),
+@@ -361,97 +361,62 @@
+ }
+ 
+ // Add a symbol from an object file, return the global index.
+ // If the symbol already exist, it returns the index of that symbol.
+-func (st *loadState) addSym(name string, ver int, r *oReader, li uint32, kind int, osym *goobj.Sym) Sym {
++func (st *loadState) addSym(ver int, r *oReader, li uint32, kind int, x *vxInfo) Sym {
+ 	l := st.l
+ 	if l.extStart != 0 {
+ 		panic("addSym called after external symbol is created")
+ 	}
+ 	i := Sym(len(l.objSyms))
+ 	if int(i) != len(l.objSyms) { // overflow
+ 		panic("too many symbols")
+ 	}
+-	addToGlobal := func() {
+-		l.objSyms = append(l.objSyms, objSym{r.objidx, li})
+-	}
+-	if name == "" && kind != hashed64Def && kind != hashedDef {
+-		addToGlobal()
+-		return i // unnamed aux symbol
+-	}
+-	if ver == r.version {
+-		// Static symbol. Add its global index but don't
+-		// add to name lookup table, as it cannot be
+-		// referenced by name.
+-		addToGlobal()
+-		return i
+-	}
+ 	switch kind {
+-	case pkgDef:
+-		// Defined package symbols cannot be dup to each other.
+-		// We load all the package symbols first, so we don't need
+-		// to check dup here.
+-		// We still add it to the lookup table, as it may still be
+-		// referenced by name (e.g. through linkname).
+-		l.symsByName[ver][name] = i
+-		addToGlobal()
+-		return i
+ 	case hashed64Def, hashedDef:
+-		// Hashed (content-addressable) symbol. Check the hash
+-		// but don't add to name lookup table, as they are not
+-		// referenced by name. Also no need to do overwriting
+-		// check, as same hash indicates same content.
+-		var checkHash func() (symAndSize, bool)
+-		var addToHashMap func(symAndSize)
+-		var h64 uint64        // only used for hashed64Def
+-		var h *goobj.HashType // only used for hashedDef
++		// Hashed (content-addressable) symbol: the same number says the same hash, which indicates same content.
++		table := st.hashed
+ 		if kind == hashed64Def {
+-			checkHash = func() (symAndSize, bool) {
+-				h64 = r.Hash64(li - uint32(r.ndef))
+-				s, existed := st.hashed64Syms[h64]
+-				return s, existed
+-			}
+-			addToHashMap = func(ss symAndSize) { st.hashed64Syms[h64] = ss }
+-		} else {
+-			checkHash = func() (symAndSize, bool) {
+-				h = r.Hash(li - uint32(r.ndef+r.nhashed64def))
+-				s, existed := st.hashedSyms[*h]
+-				return s, existed
+-			}
+-			addToHashMap = func(ss symAndSize) { st.hashedSyms[*h] = ss }
++			table = st.hashed64
+ 		}
+-		siz := osym.Siz()
+-		if s, existed := checkHash(); existed {
++		s := &table[x.id]
++		if s.sym != 0 {
+ 			// The content hash is built from symbol data and relocations. In the
+ 			// object file, the symbol data may not always contain trailing zeros,
+-			// e.g. for [5]int{1,2,3} and [100]int{1,2,3}, the data is same
+-			// (although the size is different).
+-			// Also, for short symbols, the content hash is the identity function of
+-			// the 8 bytes, and trailing zeros doesn't change the hash value, e.g.
+-			// hash("A") == hash("A\0\0\0").
+-			// So when two symbols have the same hash, we need to use the one with
++			// so when two symbols have the same hash, we need to use the one with
+ 			// larger size.
+-			if siz > s.size {
++			if x.siz > s.size {
+ 				// New symbol has larger size, use the new one. Rewrite the index mapping.
+ 				l.objSyms[s.sym] = objSym{r.objidx, li}
+-				addToHashMap(symAndSize{s.sym, siz})
++				s.size = x.siz
+ 			}
+ 			return s.sym
+ 		}
+-		addToHashMap(symAndSize{i, siz})
+-		addToGlobal()
++		*s = symAndSize{i, x.siz}
++		st.nhashed++
++		l.objSyms = append(l.objSyms, objSym{r.objidx, li})
+ 		return i
+ 	}
+-
+-	// Non-package (named) symbol.
+-	// Check if it already exists.
+-	oldi, existed := l.symsByName[ver][name]
+-	if !existed {
+-		l.symsByName[ver][name] = i
+-		addToGlobal()
++	if x.id == 0 || ver == r.version {
++		// An unnamed aux symbol, or a static one: add its global index but don't
++		// add to name lookup table, as it cannot be referenced by name.
++		l.objSyms = append(l.objSyms, objSym{r.objidx, li})
+ 		return i
+ 	}
+-	// symbol already exists
++	at := &l.named.byID[ver][x.id]
++	if kind == pkgDef || *at == 0 {
++		// Defined package symbols cannot be dup to each other.
++		// We load all the package symbols first, so we don't need
++		// to check dup here.
++		*at = i
++		l.objSyms = append(l.objSyms, objSym{r.objidx, li})
++		return i
++	}
++
++	// Non-package (named) symbol that already exists.
++	oldi := *at
++	osym := r.Sym(li)
++	name := osym.Name(r.Reader)
+ 	// Fix for issue #47185 -- given two dupok or BSS symbols with
+ 	// different sizes, favor symbol with larger size. See also
+ 	// issue #46653 and #72032.
+ 	oldsz := l.SymSize(oldi)
+@@ -570,9 +535,9 @@
+ 	static := ver >= sym.SymVerStatic || ver < 0
+ 	if static {
+ 		l.extStaticSyms[nameVer{name, ver}] = i
+ 	} else {
+-		l.symsByName[ver][name] = i
++		l.named.set(name, ver, i)
+ 	}
+ 	return i
+ }
+ 
+@@ -749,9 +714,9 @@
+ func (l *Loader) Lookup(name string, ver int) Sym {
+ 	if ver >= sym.SymVerStatic || ver < 0 {
+ 		return l.extStaticSyms[nameVer{name, ver}]
+ 	}
+-	return l.symsByName[ver][name]
++	return l.named.get(name, ver)
+ }
+ 
+ // Check that duplicate symbols have same contents.
+ func (l *Loader) checkdup(name string, r *oReader, li uint32, dup Sym) {
+@@ -2194,51 +2159,43 @@
+ 			log.Fatalf("found object file %s in old format", f.File().Name())
+ 		}
+ 		panic("cannot read object file")
+ 	}
+-	pkgprefix := objabi.PathToPrefix(lib.Pkg) + "."
+-	ndef := r.NSym()
+-	nhashed64def := r.NHashed64def()
+-	nhasheddef := r.NHasheddef()
+-	or := &oReader{
+-		Reader:       r,
+-		unit:         unit,
+-		version:      localSymVersion,
+-		pkgprefix:    pkgprefix,
+-		syms:         make([]Sym, ndef+nhashed64def+nhasheddef+r.NNonpkgdef()+r.NNonpkgref()),
+-		ndef:         ndef,
+-		nhasheddef:   nhasheddef,
+-		nhashed64def: nhashed64def,
+-		objidx:       uint32(len(l.objs)),
+-	}
+-
+ 	if r.Unlinkable() {
+ 		log.Fatalf("link: unlinkable object (from package %s) - compiler requires -p flag", lib.Pkg)
+ 	}
+-
+-	// Autolib
+-	lib.Autolib = append(lib.Autolib, r.Autolib()...)
+-
+-	// DWARF file table
+-	nfile := r.NFile()
+-	unit.FileTable = make([]string, nfile)
+-	for i := range unit.FileTable {
+-		unit.FileTable[i] = r.File(i)
+-	}
+-
+-	l.addObj(lib.Pkg, or)
++	x := VxRead(r)
++	l.VxAdd(localSymVersion, x, lib, unit)
+ 
+ 	// The caller expects us consuming all the data
+ 	f.MustSeek(length, io.SeekCurrent)
+ 
+ 	return r.Fingerprint()
+ }
+ 
++// VxAdd adds an object that was read before.
++func (l *Loader) VxAdd(localSymVersion int, x *VxFile, lib *sym.Library, unit *sym.CompilationUnit) {
++	lib.Autolib = append(lib.Autolib, x.autolib...)
++	unit.FileTable = x.files
++	l.addObj(lib.Pkg, &oReader{
++		Reader:       x.r,
++		unit:         unit,
++		version:      localSymVersion,
++		pkgprefix:    objabi.PathToPrefix(lib.Pkg) + ".",
++		syms:         make([]Sym, len(x.info)),
++		ndef:         x.ndef,
++		nhasheddef:   x.nhashed,
++		nhashed64def: x.nhash64,
++		objidx:       uint32(len(l.objs)),
++		vx:           x,
++	})
++}
++
+ // Holds the loader along with temporary states for loading symbols.
+ type loadState struct {
+-	l            *Loader
+-	hashed64Syms map[uint64]symAndSize         // short hashed (content-addressable) symbols, keyed by content hash
+-	hashedSyms   map[goobj.HashType]symAndSize // hashed (content-addressable) symbols, keyed by content hash
++	l                *Loader
++	hashed64, hashed []symAndSize // content-addressable symbols by the number of their hash
++	nhashed          int
+ 
+ 	linknameVarRefs []linknameVarRef // linknamed var refererces
+ }
+ 
+@@ -2270,47 +2227,32 @@
+ 	}
+ 	l.growAttrBitmaps(len(l.objSyms) + int(end-start))
+ 	loadingRuntimePkg := r.unit.Lib.Pkg == "runtime"
+ 	for i := start; i < end; i++ {
+-		osym := r.Sym(i)
+-		var name string
+-		var v int
+-		if kind != hashed64Def && kind != hashedDef { // we don't need the name, etc. for hashed symbols
+-			name = osym.Name(r.Reader)
+-			v = abiToVer(osym.ABI(), r.version)
+-		}
+-		gi := st.addSym(name, v, r, i, kind, osym)
++		x := &r.vx.info[i]
++		gi := st.addSym(x.ver(r.version), r, i, kind, x)
+ 		r.syms[i] = gi
+-		if kind == nonPkgDef && (osym.IsLinkname() || osym.IsLinknameStd()) && r.DataSize(i) == 0 && strings.Contains(name, ".") {
++		if x.flags&vxVarRef != 0 {
+ 			// This is a linknamed "var" "reference" (var x T with no data and //go:linkname x).
+ 			// We want to check if a linkname reference is allowed. Here we haven't loaded all
+ 			// symbol definitions, so we don't yet know all the push linknames. So we add to a
+-			// list and check later after all symbol defs are loaded. Linknamed vars are rare,
+-			// so this list won't be long.
+-			// Only check references (pull), not definitions (push, with non-zero size),
+-			// so push is always allowed.
+-			// This use of linkname is usually for referencing C symbols, so allow symbols
+-			// with no "." in its name (not a regular Go symbol).
+-			// Linkname is always a non-package reference.
+-			st.linknameVarRefs = append(st.linknameVarRefs, linknameVarRef{r, name, gi})
++			// list and check later after all symbol defs are loaded.
++			st.linknameVarRefs = append(st.linknameVarRefs, linknameVarRef{r, r.Sym(i).Name(r.Reader), gi})
+ 		}
+-		if osym.Local() {
++		if x.flags&vxLocal != 0 {
+ 			l.SetAttrLocal(gi, true)
+ 		}
+-		if osym.UsedInIface() {
++		if x.flags&vxIface != 0 {
+ 			l.SetAttrUsedInIface(gi, true)
+ 		}
+-		if strings.HasPrefix(name, "runtime.") ||
+-			(loadingRuntimePkg && strings.HasPrefix(name, "type:")) {
+-			if bi := goobj.BuiltinIdx(name, int(osym.ABI())); bi != -1 {
+-				// This is a definition of a builtin symbol. Record where it is.
+-				l.builtinSyms[bi] = gi
+-			}
++		if x.builtin >= 0 && (loadingRuntimePkg || x.flags&vxRuntime == 0) {
++			// This is a definition of a builtin symbol. Record where it is.
++			l.builtinSyms[x.builtin] = gi
+ 		}
+-		if a := int32(osym.Align()); a != 0 && a > l.SymAlign(gi) {
+-			l.SetSymAlign(gi, a)
++		if x.align != 0 && x.align > l.SymAlign(gi) {
++			l.SetSymAlign(gi, x.align)
+ 		}
+-		if osym.WasmExport() {
++		if x.flags&vxWasm != 0 {
+ 			l.WasmExports = append(l.WasmExports, gi)
+ 		}
+ 	}
+ }
+@@ -2320,22 +2262,23 @@
+ func (l *Loader) LoadSyms(arch *sys.Arch) {
+ 	// Allocate space for symbols, making a guess as to how much space we need.
+ 	// This function was determined empirically by looking at the cmd/compile on
+ 	// Darwin, and picking factors for hashed and hashed64 syms.
+-	var symSize, hashedSize, hashed64Size int
++	var symSize int
+ 	for _, r := range l.objs[goObjStart:] {
+ 		symSize += r.ndef + r.nhasheddef/2 + r.nhashed64def/2 + r.NNonpkgdef()
+-		hashedSize += r.nhasheddef / 2
+-		hashed64Size += r.nhashed64def / 2
+ 	}
+ 	// Index 0 is invalid for symbols.
+ 	l.objSyms = make([]objSym, 1, symSize)
++	l.align = make([]uint8, 0, symSize)
+ 
+ 	st := loadState{
+-		l:            l,
+-		hashed64Syms: make(map[uint64]symAndSize, hashed64Size),
+-		hashedSyms:   make(map[goobj.HashType]symAndSize, hashedSize),
++		l:        l,
++		hashed64: make([]symAndSize, len(vxHash64)+1),
+ 	}
++	var free func()
++	st.hashed, free = vxTable(len(vxHashes) + 1)
++	l.named = vxNewNamed()
+ 
+ 	for _, r := range l.objs[goObjStart:] {
+ 		st.preloadSyms(r, pkgDef)
+ 	}
+@@ -2347,40 +2290,50 @@
+ 	}
+ 	for _, vr := range st.linknameVarRefs {
+ 		l.checkLinkname(vr.pkg, vr.name, vr.sym)
+ 	}
+-	l.nhashedsyms = len(st.hashed64Syms) + len(st.hashedSyms)
++	l.nhashedsyms = st.nhashed
++	free()
++	st.hashed = nil
++	// The references add external symbols one by one; with the tables in place these only lengthen them.
++	l.values = make([]int64, l.NSym(), l.NSym()+vxRoom)
++	l.outer = make([]Sym, l.NSym(), l.NSym()+vxRoom)
+ 	for _, r := range l.objs[goObjStart:] {
+ 		loadObjRefs(l, r, arch)
+ 	}
+ 	for _, sf := range l.sizeFixups {
+ 		pp := l.cloneToExternal(sf.sym)
+ 		pp.size = int64(sf.size)
+ 	}
+-	l.values = make([]int64, l.NSym(), l.NSym()+1000) // +1000 make some room for external symbols
+-	l.outer = make([]Sym, l.NSym(), l.NSym()+1000)
++	l.values = vxCleared(l.values, l.NSym())
++	l.outer = vxCleared(l.outer, l.NSym())
+ }
+ 
+ func loadObjRefs(l *Loader, r *oReader, arch *sys.Arch) {
+ 	// load non-package refs
+ 	ndef := uint32(r.NAlldef())
+ 	for i, n := uint32(0), uint32(r.NNonpkgref()); i < n; i++ {
+-		osym := r.Sym(ndef + i)
+-		name := osym.Name(r.Reader)
+-		v := abiToVer(osym.ABI(), r.version)
+-		gi := l.LookupOrCreateSym(name, v)
++		x := &r.vx.info[ndef+i]
++		v := x.ver(r.version)
++		var gi Sym
++		if x.id != 0 && v != r.version {
++			gi = l.named.byID[v][x.id]
++		}
++		if gi == 0 {
++			gi = l.LookupOrCreateSym(r.Sym(ndef+i).Name(r.Reader), v)
++		}
+ 		r.syms[ndef+i] = gi
+-		if osym.IsLinkname() || osym.IsLinknameStd() || r.FromAssembly() {
++		if x.flags&vxCheck != 0 {
+ 			// Check if a linkname reference is allowed.
+ 			// Only check references (pull), not definitions (push),
+ 			// so push is always allowed.
+ 			// Linkname is always a non-package reference.
+-			l.checkLinkname(r, name, gi)
++			l.checkLinkname(r, r.Sym(ndef+i).Name(r.Reader), gi)
+ 		}
+-		if osym.Local() {
++		if x.flags&vxLocal != 0 {
+ 			l.SetAttrLocal(gi, true)
+ 		}
+-		if osym.UsedInIface() {
++		if x.flags&vxIface != 0 {
+ 			l.SetAttrUsedInIface(gi, true)
+ 		}
+ 	}
+ 
+@@ -2766,8 +2719,11 @@
+ // param controls the maximum number of results returned; if "limit"
+ // is -1, then all undefs are returned.
+ func (l *Loader) UndefinedRelocTargets(limit int) ([]Sym, []Sym) {
+ 	result, fromr := []Sym{}, []Sym{}
++	if !l.vxUndefined() {
++		return result, fromr
++	}
+ outerloop:
+ 	for si := Sym(1); si < Sym(len(l.objSyms)); si++ {
+ 		relocs := l.Relocs(si)
+ 		for ri := 0; ri < relocs.Count(); ri++ {
+@@ -2951,15 +2907,8 @@
+ 			sect = l.SymSect(i).Name
+ 		}
+ 		fmt.Printf("%v %v %v %v %x %v\n", i, l.SymName(i), l.SymType(i), pi, l.SymValue(i), sect)
+ 	}
+-	fmt.Println("symsByName")
+-	for name, i := range l.symsByName[0] {
+-		fmt.Println(i, name, 0)
+-	}
+-	for name, i := range l.symsByName[1] {
+-		fmt.Println(i, name, 1)
+-	}
+ 	fmt.Println("payloads:")
+ 	for i := range l.payloads {
+ 		pp := l.payloads[i]
+ 		fmt.Println(i, pp.name, pp.ver, pp.kind)
+--- a/cmd/link/main.go
++++ b/cmd/link/main.go
+@@ -68,6 +68,9 @@
+ 		arch, theArch = s390x.Init()
+ 	case "wasm":
+ 		arch, theArch = wasm.Init()
+ 	}
++	if len(os.Args) == 2 && os.Args[1] == "-vxserve" {
++		ld.VxServe(3, func() { ld.Main(arch, theArch) })
++	}
+ 	ld.Main(arch, theArch)
+ }
+--- a/runtime/mem_linux.go
++++ b/runtime/mem_linux.go
+@@ -185,8 +185,10 @@
+ 	// Note that there are a few sysHugePage calls that can override this, but
+ 	// they're all for GC metadata.
+ 	if debug.disablethp != 0 {
+ 		sysNoHugePageOS(v, n)
++	} else {
++		sysHugePageOS(v, n)
+ 	}
+ }
+ 
+ func needZeroAfterSysUnusedOS() bool {

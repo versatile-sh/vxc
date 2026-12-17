@@ -1,0 +1,220 @@
+// Parts of this file follow cmd/link of Go, copyright The Go Authors, under the BSD-style license in the LICENSE file of Go.
+
+package loader
+
+import (
+	"cmd/internal/goobj"
+	"cmd/link/internal/sym"
+	"strings"
+	"syscall"
+	"unsafe"
+)
+
+// vxInfo is what loading needs to know of one symbol of an object, without a look at the object.
+type vxInfo struct {
+	id      uint32 // number of the name or of the content hash, 0 for a nameless symbol
+	siz     uint32
+	align   int32
+	builtin int16 // index of the builtin it defines or -1; with vxRuntime only when the package is runtime
+	flags   uint8
+}
+
+const (
+	vxLocal   = 1 << iota // Local
+	vxIface               // UsedInIface
+	vxVarRef              // a linknamed variable without content
+	vxCheck               // a reference whose linkname has to be checked
+	vxWasm                // WasmExport
+	vxRuntime             // builtin counts only in package runtime
+	vxStatic              // the version is that of the object
+	vxABI1                // the version is 1, else 0
+)
+
+// VxFile is an object as all links of this process see it.
+type VxFile struct {
+	r        *goobj.Reader
+	autolib  []goobj.ImportedPkg
+	files    []string
+	info     []vxInfo
+	pkgs     []string
+	ndef     int
+	nhashed  int
+	nhash64  int
+	nnonpkg  int
+	nref     int
+	declared int
+}
+
+var (
+	vxNames  = map[string]uint32{}
+	vxHash64 = map[uint64]uint32{}
+	vxHashes = map[goobj.HashType]uint32{}
+)
+
+func vxID[K comparable](m map[K]uint32, k K) uint32 {
+	id, ok := m[k]
+	if !ok {
+		id = uint32(len(m)) + 1
+		m[k] = id
+	}
+	return id
+}
+
+// VxRead reads what loading needs of an object and numbers its names and hashes.
+func VxRead(r *goobj.Reader) *VxFile {
+	f := &VxFile{r: r, autolib: r.Autolib(), ndef: r.NSym(), nhash64: r.NHashed64def(), nhashed: r.NHasheddef(), nnonpkg: r.NNonpkgdef(), nref: r.NNonpkgref()}
+	f.files = make([]string, r.NFile())
+	for i := range f.files {
+		f.files[i] = r.File(i)
+	}
+	f.pkgs = r.Pkglist()
+	f.info = make([]vxInfo, f.ndef+f.nhash64+f.nhashed+f.nnonpkg+f.nref)
+	nonpkg := f.ndef + f.nhash64 + f.nhashed
+	all := nonpkg + f.nnonpkg
+	for i := range f.info {
+		osym, x := r.Sym(uint32(i)), &f.info[i]
+		x.siz, x.align, x.builtin = osym.Siz(), int32(osym.Align()), -1
+		if osym.Local() {
+			x.flags |= vxLocal
+		}
+		if osym.UsedInIface() {
+			x.flags |= vxIface
+		}
+		if osym.WasmExport() {
+			x.flags |= vxWasm
+		}
+		switch {
+		case i >= f.ndef && i < f.ndef+f.nhash64:
+			x.id = vxID(vxHash64, r.Hash64(uint32(i-f.ndef)))
+			continue
+		case i >= f.ndef+f.nhash64 && i < nonpkg:
+			x.id = vxID(vxHashes, *r.Hash(uint32(i - f.ndef - f.nhash64)))
+			continue
+		}
+		name := osym.Name(r)
+		switch abiToVer(osym.ABI(), sym.SymVerStatic) {
+		case 0:
+		case 1:
+			x.flags |= vxABI1
+		default:
+			x.flags |= vxStatic
+		}
+		if name != "" {
+			x.id = vxID(vxNames, name)
+		}
+		link := osym.IsLinkname() || osym.IsLinknameStd()
+		if i >= all {
+			if link || r.FromAssembly() {
+				x.flags |= vxCheck
+			}
+			continue
+		}
+		if i >= nonpkg && link && r.DataSize(uint32(i)) == 0 && strings.Contains(name, ".") {
+			x.flags |= vxVarRef
+		}
+		if run := strings.HasPrefix(name, "runtime."); run || strings.HasPrefix(name, "type:") {
+			x.builtin = int16(goobj.BuiltinIdx(name, int(osym.ABI())))
+			if !run {
+				x.flags |= vxRuntime
+			}
+		}
+	}
+	return f
+}
+
+func (x *vxInfo) ver(static int) int {
+	switch {
+	case x.flags&vxStatic != 0:
+		return static
+	case x.flags&vxABI1 != 0:
+		return 1
+	}
+	return 0
+}
+
+// vxNamed finds symbols by name: those whose name an object has by its number, the others in a map.
+type vxNamed struct {
+	byID  [2][]Sym
+	other [2]map[string]Sym
+}
+
+func vxNewNamed() vxNamed {
+	return vxNamed{byID: [2][]Sym{make([]Sym, len(vxNames)+1), make([]Sym, len(vxNames)+1)}, other: [2]map[string]Sym{{}, {}}}
+}
+
+func (n *vxNamed) get(name string, ver int) Sym {
+	if id, ok := vxNames[name]; ok && int(id) < len(n.byID[ver]) {
+		return n.byID[ver][id]
+	}
+	return n.other[ver][name]
+}
+
+func (n *vxNamed) set(name string, ver int, s Sym) {
+	if id, ok := vxNames[name]; ok && int(id) < len(n.byID[ver]) {
+		n.byID[ver][id] = s
+		return
+	}
+	n.other[ver][name] = s
+}
+
+// Fingerprint is the fingerprint of the object.
+func (f *VxFile) Fingerprint() goobj.FingerprintType { return f.r.Fingerprint() }
+
+// vxUndefined reports whether a relocation may lead to an undefined symbol, one of the kind SXREF. No object of Go defines one, so
+// such a symbol is external, and an object can only reach it through its list of references by name.
+func (l *Loader) vxUndefined() bool {
+	undefined := map[Sym]bool{}
+	for _, s := range l.extReader.syms {
+		if l.IsExternal(s) && l.SymType(s) == sym.SXREF && l.SymName(s) != ".got" {
+			undefined[s] = true
+		}
+	}
+	if len(undefined) == 0 {
+		return false
+	}
+	for _, p := range l.payloads {
+		if p == nil {
+			continue
+		}
+		for i := range p.relocs {
+			if s := p.relocs[i].Sym(); s.PkgIdx != goobj.PkgIdxInvalid || undefined[Sym(s.SymIdx)] {
+				return true
+			}
+		}
+	}
+	for _, r := range l.objs[goObjStart:] {
+		for _, s := range r.syms[r.NAlldef():] {
+			if undefined[s] {
+				return true
+			}
+		}
+		for _, s := range l.builtinSyms {
+			if undefined[s] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// vxRoom is the room for external symbols.
+const vxRoom = 50000
+
+// vxTable returns a table outside the heap and the function that gives its memory back.
+func vxTable(n int) (table []symAndSize, free func()) {
+	b, err := syscall.Mmap(-1, 0, n*int(unsafe.Sizeof(symAndSize{})), syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_PRIVATE|syscall.MAP_ANON)
+	if err != nil {
+		return make([]symAndSize, n), func() {}
+	}
+	return unsafe.Slice((*symAndSize)(unsafe.Pointer(&b[0])), n), func() { syscall.Munmap(b) }
+}
+
+// vxCleared returns a table of n zeros, in the memory of s where that is enough.
+func vxCleared[T int64 | Sym](s []T, n int) []T {
+	if n > cap(s) {
+		return make([]T, n, n+vxRoom)
+	}
+	s = s[:n]
+	clear(s)
+	return s
+}

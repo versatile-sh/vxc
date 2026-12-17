@@ -1,0 +1,386 @@
+// Parts of this file follow cmd/link of Go, copyright The Go Authors, under the BSD-style license in the LICENSE file of Go.
+
+package ld
+
+import (
+	"bytes"
+	"cmd/internal/bio"
+	"cmd/internal/goobj"
+	"cmd/link/internal/loader"
+	"cmd/link/internal/sym"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"syscall"
+	"unsafe"
+)
+
+//go:linkname vxFork runtime.vxFork
+func vxFork() (pid, errno uintptr)
+
+// vxJob is one link: the arguments as the command line has them after the name of the program, and its folder.
+type vxJob struct {
+	Args []string
+	Dir  string
+}
+
+const (
+	vxDone    = "\x00linked"
+	vxJobMost = 64 << 20
+	vxMemory  = 3 << 30
+	// Every archive is a mapping, and a process may have 65530 of them.
+	vxArchivesMost = 30000
+)
+
+type vxObject struct {
+	name string
+	at   int64
+	file *loader.VxFile
+}
+
+// vxArchive is an archive whose Go objects were read for all links. When it is not plain, there is more in it than they, and a link goes
+// through it again for that.
+type vxArchive struct {
+	id      [5]int64
+	job     int
+	plain   bool
+	objects []vxObject
+}
+
+var (
+	vxArchives = map[string]*vxArchive{}
+	vxJobs     int
+	vxChild    bool
+)
+
+func vxIdentity(name string) (id [5]int64, ok bool) {
+	var st syscall.Stat_t
+	if syscall.Stat(name, &st) != nil {
+		return id, false
+	}
+	return [5]int64{int64(st.Dev), int64(st.Ino), st.Size, st.Mtim.Nano(), st.Ctim.Nano()}, true
+}
+
+// VxServe makes the links whose connections come over the socket, every one in a copy of this process, until the other side closes it.
+func VxServe(control int, link func()) {
+	type pollFd struct {
+		fd             int32
+		events, result int16
+	}
+	const pollIn = 1
+	server := syscall.Getpid()
+	for {
+		for {
+			var st syscall.WaitStatus
+			if pid, err := syscall.Wait4(-1, &st, syscall.WNOHANG, nil); pid <= 0 || err != nil {
+				break
+			}
+		}
+		ready := pollFd{fd: int32(control), events: pollIn}
+		n, _, errno := syscall.Syscall(syscall.SYS_POLL, uintptr(unsafe.Pointer(&ready)), 1, 1000)
+		if errno != 0 && errno != syscall.EINTR {
+			os.Exit(1)
+		}
+		if errno != 0 || int(n) <= 0 {
+			continue
+		}
+		conn := vxAccept(control)
+		if conn < 0 {
+			continue
+		}
+		if job, ok := vxReceive(conn); ok {
+			vxPrepare(job)
+			if pid, errno := vxFork(); pid == 0 && errno == 0 {
+				syscall.Close(control)
+				vxEndWith(server)
+				vxLink(conn, job, link)
+			}
+		}
+		syscall.Close(conn)
+	}
+}
+
+// vxEnd ends the server and, where it leads a process group, all links and what they have started.
+func vxEnd() {
+	if pid := syscall.Getpid(); syscall.Getpgrp() == pid {
+		syscall.Kill(-pid, syscall.SIGKILL)
+	}
+	os.Exit(0)
+}
+
+// vxEndWith makes the copy of the process end when the server does.
+func vxEndWith(server int) {
+	const setDeathSignal = 1
+	syscall.Syscall(syscall.SYS_PRCTL, setDeathSignal, uintptr(syscall.SIGKILL), 0)
+	if syscall.Getppid() != server {
+		os.Exit(1)
+	}
+}
+
+func vxAccept(control int) int {
+	var b [1]byte
+	oob := make([]byte, syscall.CmsgSpace(4))
+	n, oobn, _, _, err := syscall.Recvmsg(control, b[:], oob, syscall.MSG_CMSG_CLOEXEC)
+	if err == syscall.EINTR {
+		return -1
+	}
+	if err != nil || n == 0 {
+		vxEnd()
+	}
+	all, err := syscall.ParseSocketControlMessage(oob[:oobn])
+	if err != nil || len(all) != 1 {
+		return -1
+	}
+	fds, err := syscall.ParseUnixRights(&all[0])
+	if err != nil || len(fds) != 1 {
+		return -1
+	}
+	return fds[0]
+}
+
+func vxReceive(conn int) (job vxJob, ok bool) {
+	syscall.SetsockoptTimeval(conn, syscall.SOL_SOCKET, syscall.SO_RCVTIMEO, &syscall.Timeval{Sec: 10})
+	var all []byte
+	buf := make([]byte, 64<<10)
+	for len(all) < vxJobMost {
+		n, err := syscall.Read(conn, buf)
+		if err == syscall.EINTR {
+			continue
+		}
+		if err != nil {
+			return job, false
+		}
+		if n == 0 {
+			return job, json.Unmarshal(all, &job) == nil && len(job.Args) > 0
+		}
+		all = append(all, buf[:n]...)
+	}
+	return job, false
+}
+
+func vxLink(conn int, job vxJob, link func()) {
+	vxChild = true
+	null, err := syscall.Open("/dev/null", syscall.O_RDWR, 0)
+	if err != nil || syscall.Dup2(null, 0) != nil || syscall.Dup2(conn, 1) != nil || syscall.Dup2(conn, 2) != nil || syscall.Chdir(job.Dir) != nil {
+		os.Exit(1)
+	}
+	syscall.Close(null)
+	syscall.Close(conn)
+	if os.Getenv("GOGC") == "" && os.Getenv("GOMEMLIMIT") == "" {
+		// A link allocates little more than it needs, and marking what all links share would copy it.
+		debug.SetGCPercent(-1)
+		debug.SetMemoryLimit(vxMemory)
+	}
+	os.Args = append(os.Args[:1:1], job.Args...)
+	link()
+	os.Exit(1)
+}
+
+// vxFinished tells the other side that the binary is complete; without it the link counts as failed.
+func vxFinished(code int) {
+	if vxChild && code == 0 {
+		syscall.Write(1, []byte(vxDone))
+	}
+}
+
+func vxPrepare(job vxJob) {
+	vxJobs++
+	cfg := ""
+	for i, a := range job.Args {
+		if a == "-importcfg" && i+1 < len(job.Args) {
+			cfg = job.Args[i+1]
+		}
+	}
+	if !filepath.IsAbs(cfg) {
+		return
+	}
+	data, err := os.ReadFile(cfg)
+	if err != nil {
+		return
+	}
+	for line := range strings.Lines(string(data)) {
+		if rest, ok := strings.CutPrefix(line, "packagefile "); ok {
+			if _, file, ok := strings.Cut(strings.TrimSpace(rest), "="); ok && filepath.IsAbs(file) {
+				vxOpen(file)
+			}
+		}
+	}
+	if last := job.Args[len(job.Args)-1]; filepath.IsAbs(last) {
+		vxOpen(last)
+	}
+}
+
+func vxOpen(file string) {
+	if len(vxArchives) >= vxArchivesMost && vxArchives[file] == nil {
+		return
+	}
+
+	id, ok := vxIdentity(file)
+	if !ok {
+		return
+	}
+	a := vxArchives[file]
+	if a == nil || a.id != id {
+		a = &vxArchive{id: id}
+		a.objects, a.plain = vxObjects(file)
+		if now, ok := vxIdentity(file); !ok || now != id {
+			return
+		}
+		vxArchives[strings.Clone(file)] = a
+	}
+	a.job = vxJobs
+}
+
+// vxObjects returns the Go objects of an archive and whether it has nothing else.
+func vxObjects(file string) (out []vxObject, plain bool) {
+	defer func() {
+		if recover() != nil {
+			out, plain = nil, false
+		}
+	}()
+	fd, err := syscall.Open(file, syscall.O_RDONLY|syscall.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, false
+	}
+	defer syscall.Close(fd)
+	var st syscall.Stat_t
+	if syscall.Fstat(fd, &st) != nil || st.Size < int64(len(ARMAG)+SAR_HDR) {
+		return nil, false
+	}
+	b, err := syscall.Mmap(fd, 0, int(st.Size), syscall.PROT_READ, syscall.MAP_SHARED)
+	if err != nil {
+		return nil, false
+	}
+	defer func() {
+		if out == nil {
+			syscall.Munmap(b)
+		}
+	}()
+	if string(b[:len(ARMAG)]) != ARMAG {
+		return nil, false
+	}
+	plain = true
+	for off := len(ARMAG); off < len(b); {
+		if off&1 != 0 {
+			off++
+		}
+		if off == len(b) {
+			break
+		}
+		head := b[off : off+SAR_HDR]
+		name, size := artrim(head[:16]), int(atolwhex(artrim(head[48:58])))
+		body := b[off+SAR_HDR : off+SAR_HDR+size]
+		off += SAR_HDR + size
+		switch {
+		case name == pkgdef:
+			continue
+		case name == "dynimportfail" || name == "preferlinkext":
+			plain = false
+		}
+		if len(name) < 16 {
+			if ext := filepath.Ext(name); ext != ".o" && ext != ".syso" {
+				continue
+			}
+		}
+		obj, ok := bytes.CutPrefix(body, []byte(wantHdr))
+		if !ok || strings.HasSuffix(name, ".syso") {
+			plain = false
+			continue
+		}
+		end := vxEndOfExport(obj)
+		if end < 0 {
+			return nil, false
+		}
+		if bytes.Contains(obj[:end], []byte("\n$$  // cgo")) || bytes.HasPrefix(obj, []byte("main\n")) || bytes.Contains(obj[:end], []byte("\nmain\n")) {
+			plain = false
+		}
+		r := goobj.NewReaderFromBytes(obj[end:], true)
+		if r == nil || r.Unlinkable() {
+			return nil, false
+		}
+		out = append(out, vxObject{name, int64(len(b) - cap(obj[end:])), loader.VxRead(r)})
+	}
+	return out, plain
+}
+
+// vxEndOfExport finds the end of what precedes the object, as ldobj does: a line "!" that is not between two "$$".
+func vxEndOfExport(b []byte) int {
+	markers := 0
+	for i := -1; i+2 < len(b); i++ {
+		if i >= 0 && b[i] != '\n' {
+			continue
+		}
+		if markers%2 == 0 && b[i+1] == '!' && b[i+2] == '\n' {
+			return i + 3
+		}
+		if b[i+1] == '$' && b[i+2] == '$' {
+			markers++
+		}
+	}
+	return -1
+}
+
+// vxPreload does what Preload does, with the object that was read before where there is one.
+func vxPreload(ctxt *Link, version int, f *bio.Reader, lib *sym.Library, unit *sym.CompilationUnit, length int64) goobj.FingerprintType {
+	if a := vxArchives[lib.File]; vxChild && a != nil && a.job == vxJobs {
+		at := f.Offset()
+		for _, o := range a.objects {
+			if o.at == at {
+				ctxt.loader.VxAdd(version, o.file, lib, unit)
+				f.MustSeek(at+length, 0)
+				return o.file.Fingerprint()
+			}
+		}
+	}
+	return ctxt.loader.Preload(version, f, lib, unit, length)
+}
+
+// vxLoad adds the objects of an archive that was read before, with the effects that loadobjfile has.
+func vxLoad(ctxt *Link, lib *sym.Library) bool {
+	a := vxArchives[lib.File]
+	if !vxChild || a == nil || a.job != vxJobs || !a.plain || len(a.objects) == 0 || lib.Pkg == "main" || *flagF || *flagG {
+		return false
+	}
+	for _, o := range a.objects {
+		unit := &sym.CompilationUnit{Lib: lib}
+		lib.Units = append(lib.Units, unit)
+		ctxt.loader.VxAdd(ctxt.IncVersion(), o.file, lib, unit)
+		if fingerprint := o.file.Fingerprint(); !fingerprint.IsZero() {
+			if lib.Fingerprint.IsZero() {
+				lib.Fingerprint = fingerprint
+			}
+			checkFingerprint(lib, fingerprint, lib.Srcref, lib.Fingerprint)
+		}
+		addImports(ctxt, lib, lib.File+"("+o.name+")")
+	}
+	return true
+}
+
+// vxMmap gives the output a place in memory; vxFlush writes it to the file.
+func (out *OutBuf) vxMmap(size uint64) error {
+	if uint64(len(out.buf)+len(out.heap)) > size {
+		panic("mmap size too small")
+	}
+	b, err := syscall.Mmap(-1, 0, int(size), syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_PRIVATE|syscall.MAP_ANON)
+	if err != nil {
+		return err
+	}
+	syscall.Madvise(b, 14) // MADV_HUGEPAGE; without it the pages are small, nothing else
+	copy(b[copy(b, out.buf):], out.heap)
+	out.heap = out.heap[:0]
+	out.munmap()
+	out.buf = b
+	return nil
+}
+
+func (out *OutBuf) vxFlush() error {
+	if !vxChild {
+		return nil
+	}
+	if _, err := out.f.WriteAt(out.buf, 0); err != nil {
+		Exitf("writing the output failed: %v", err)
+	}
+	return nil
+}

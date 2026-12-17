@@ -18,7 +18,7 @@ func vetterWithCountingTool(t *testing.T, end string) (v *vetter, path string, r
 	log, gate := filepath.Join(dir, "log"), filepath.Join(dir, "gate")
 	script := "#!/bin/sh\necho run >> '" + log + "'\nwhile [ ! -e '" + gate + "' ]; do sleep 0.01; done\n" +
 		"for cfg in \"$@\"; do :; done\nout=$(sed -n 's/.*\"VetxOutput\": \"\\(.*\\)\".*/\\1/p' \"$cfg\")\n" + end + "\n"
-	v.tool, v.sem = filepath.Join(dir, "vet"), make(chan struct{}, 8)
+	v.tool, v.slots = filepath.Join(dir, "vet"), NewSlots(8)
 	if err := os.WriteFile(v.tool, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -103,5 +103,31 @@ func TestAFindingNamesThePackageOfItsOwnCaller(t *testing.T) {
 		if f, found := errors.AsType[*VetError](err); !found || f.Package != of {
 			t.Errorf("err %v, want a finding of %s", err, of)
 		}
+	}
+}
+
+func TestTheFactsOfAPackageThatIsVettedItselfComeFromThatVet(t *testing.T) {
+	for _, c := range []struct {
+		name, end string
+		starts    int
+	}{
+		{"clean", "echo facts > \"$out\"", 1},
+		{"a finding leaves the facts to a run of their own", "echo facts > \"$out\"\n[ \"$1\" = -printf ] || { echo 'a.go:1:1: bad'; exit 1; }", 2},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			v, path, release, starts := vetterWithCountingTool(t, c.end)
+			release()
+			v.whole = map[string]bool{path: true}
+			if got, err := v.factsOf(t.Context(), path); err != nil || got.file == "" {
+				t.Errorf("facts %+v, err %v", got, err)
+			}
+			_, _, err := v.vet(t.Context(), path, nil, false)
+			if _, found := errors.AsType[*VetError](err); found != (c.starts == 2) {
+				t.Errorf("err %v", err)
+			}
+			if n := starts(); n != c.starts {
+				t.Errorf("vet ran %d times, want %d", n, c.starts)
+			}
+		})
 	}
 }

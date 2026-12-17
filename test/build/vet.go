@@ -106,11 +106,12 @@ type vetter struct {
 	deps      map[string]listed
 	export    func(name string, l listed) string
 	variants  sync.Map
-	sem       chan struct{}
+	slots     *Slots
 	mu        sync.Mutex
 	facts     map[string]func() factResult
 	runs      map[string]*vetRun
 	computed  map[string]vetx
+	whole     map[string]bool
 	toolLine  string
 	goVets    *goVets
 }
@@ -132,7 +133,7 @@ func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []stri
 	}
 	return &vetter{
 		cfg: cfg, tool: tool, toolLine: strings.TrimSpace(string(out)), id: strings.TrimSpace(string(out)) + " " + goEnv["GOOS"] + "/" + goEnv["GOARCH"], env: env, goVersion: goEnv["GOVERSION"], deps: deps,
-		sem: make(chan struct{}, max(1, runtime.GOMAXPROCS(0))), facts: map[string]func() factResult{},
+		slots: NewSlots(runtime.GOMAXPROCS(0)), facts: map[string]func() factResult{},
 	}, nil
 }
 
@@ -237,7 +238,10 @@ func (v *vetter) computeFacts(ctx context.Context, path string) factResult {
 	if v.skipped(l) || !v.wantsFacts() {
 		return factResult{}
 	}
-	got, _, err := v.vet(ctx, path, nil, true)
+	got, _, err := v.vet(ctx, path, nil, !v.whole[path])
+	if err != nil && v.whole[path] {
+		got, _, err = v.vet(ctx, path, nil, true)
+	}
 	if err != nil {
 		return factResult{err: fmt.Errorf("%w: vet facts of %s: %w", ErrUnsupported, path, err)}
 	}
@@ -469,9 +473,9 @@ func (v *vetter) run(ctx context.Context, path string, l listed, cfg vetConfig, 
 	if err := writeFile(cfgFile, append(js, '\n')); err != nil {
 		return vetx{}, nil, err
 	}
-	v.sem <- struct{}{}
+	leave := v.slots.vet(path, cfg.VetxOnly || v.whole[path])
 	out, err := combinedOutput(ctx, v.tool, l.Dir, v.env, slices.Concat(flags, []string{cfgFile}))
-	<-v.sem
+	leave()
 	if err != nil {
 		failed := &VetError{Package: path, Dir: l.Dir, Output: string(out)}
 		if v.forgetVanished(l, facts) {
@@ -591,10 +595,24 @@ func (v *vetter) targets(p Package) (targets []string, variant string, err error
 	return targets, variant, nil
 }
 
+func (v *vetter) wholeAmong(pkgs []Package) map[string]bool {
+	out := map[string]bool{}
+	if !slices.Contains(v.cfg.Flags, "-printf") {
+		return out
+	}
+	for _, p := range pkgs {
+		if targets, _, err := v.targets(p); err == nil && len(p.CgoFiles) == 0 && slices.Contains(targets, p.ImportPath) {
+			out[p.ImportPath] = true
+		}
+	}
+	return out
+}
+
 func (b *Batch) prefetchVet(ctx context.Context, in Instrument, env []string, pkgs []Package) {
 	if in.Vet == nil || in.Cover != nil || in.Fuzz || b.vx != nil {
 		return
 	}
+	b.vetted = pkgs
 	go func() {
 		defer recovery.Catch(ctx)
 		v, err := b.vetterFor(ctx, *in.Vet, env)
@@ -635,6 +653,8 @@ func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, 
 		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, deps)
 		if b.vetter != nil {
 			b.vetter.export = b.export
+			b.vetter.slots = cmp.Or(b.slots, b.vetter.slots)
+			b.vetter.whole = b.vetter.wholeAmong(b.vetted)
 			b.vetter.goVets = b.sched.goVetsFor(b.vetter, b.vetter.toolLine)
 			b.sched.recallStdVet(b.vetter)
 		}

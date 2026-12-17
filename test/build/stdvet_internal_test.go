@@ -20,7 +20,7 @@ func (f stdTree) vetter(id string) *vetter {
 	for path, n := range f.s.nodes {
 		deps[path] = n.pkg.listed
 	}
-	v := &vetter{cfg: Vet{Dir: vet, Now: time.Now}, tool: tool, id: id, goVersion: "go1.27.1", env: os.Environ(), deps: deps, sem: make(chan struct{}, 2), facts: map[string]func() factResult{}}
+	v := &vetter{cfg: Vet{Dir: vet, Now: time.Now}, tool: tool, id: id, goVersion: "go1.27.1", env: os.Environ(), deps: deps, slots: NewSlots(2), facts: map[string]func() factResult{}}
 	v.export = func(name string, _ listed) string { return f.s.nodes[name].out }
 	return v
 }

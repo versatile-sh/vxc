@@ -44,7 +44,7 @@ func TestAFactThatVanishedBeforeTheReadIsRecomputedNotReportedAsAVetFailure(t *t
 	b.Dir, b.GoFiles, b.Export = src, []string{"b.go"}, filepath.Join(src, "b.a")
 	v := &vetter{
 		cfg: Vet{Dir: t.TempDir()}, tool: tool, id: "test", goVersion: "go1.27",
-		deps: map[string]listed{a.ImportPath: a, b.ImportPath: b}, sem: make(chan struct{}, 1), facts: map[string]func() factResult{},
+		deps: map[string]listed{a.ImportPath: a, b.ImportPath: b}, slots: NewSlots(1), facts: map[string]func() factResult{},
 	}
 	facts, err := v.importFacts(t.Context(), b)
 	if err != nil || facts["example.com/a"].file == "" {

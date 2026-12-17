@@ -31,6 +31,8 @@ type Instrument struct {
 	Cmdline   []string
 	Vet       *Vet
 	Overlay   map[string]string
+	// Slots, when set, bound the processes of the run.
+	Slots *Slots
 }
 
 // Cover is go test's coverage setup: Mode, the -coverpkg Patterns (none covers only the tested package) and the
