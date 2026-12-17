@@ -1,5 +1,5 @@
 import type { MetaDescriptor } from 'react-router';
-import { hreflang, i18n, prefix, type Lang } from './i18n';
+import { hreflang, prefix, type Lang } from './i18n';
 import { docsRoute, org, repoUrl, siteUrl } from './shared';
 import { ui } from './ui';
 
@@ -57,8 +57,7 @@ export function seo({ lang, path, title, description, crumbs, extra = [] }: Page
     { title },
     { name: 'description', content: description },
     { tagName: 'link', rel: 'canonical', href: url },
-    ...i18n.languages.map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: hreflang[l], href: `${siteUrl}${prefix(l)}${path}` })),
-    { tagName: 'link', rel: 'alternate', hrefLang: 'x-default', href: `${siteUrl}${path}` },
+    ...(lang === 'en' ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
     { property: 'og:type', content: path === '' ? 'website' : 'article' },
     { property: 'og:site_name', content: 'vxc' },
     { property: 'og:title', content: title },
