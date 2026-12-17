@@ -48,6 +48,7 @@ func TestLinksAndVetsTakeWhatCompilesLeaveInTheOrderOfTheTests(t *testing.T) {
 		want("link quick vet quick facts vet slow link middle")
 		for _, name := range slices.Clone(began)[2:] {
 			leave[name]()
+			synctest.Wait()
 		}
 		want("link quick vet quick facts vet slow link middle link unknown")
 	})
