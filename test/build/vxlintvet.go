@@ -177,7 +177,7 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := cmd.Start(); err != nil {
+	if err := Below(cmd, cmd.Start); err != nil {
 		return nil, nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
 	}
 	reaped := make(chan error, 1)

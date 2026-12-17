@@ -29,7 +29,7 @@ func testBuildArgs(graph []string, rf goFlags, ldflags []string, vetOff bool) []
 	if vetOff {
 		skipVet = []string{"-vet=off"}
 	}
-	return slices.Concat(graph, rf.build(), skipVet, rf.coverBuild(), ldflags)
+	return slices.Concat(graph, rf.atOnce(), rf.build(), skipVet, rf.coverBuild(), ldflags)
 }
 
 func (s *specBuild) start(ctx context.Context, dir string, o options, env map[string]string) {

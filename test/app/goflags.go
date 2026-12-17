@@ -261,6 +261,13 @@ func stripped(envGoFlags string) []string {
 	return []string{"-ldflags=" + user + "-s -w"}
 }
 
+func (g goFlags) atOnce() []string {
+	if !g.pSet {
+		return nil
+	}
+	return []string{"-p=" + strconv.Itoa(g.workers)}
+}
+
 func (g goFlags) build() []string {
 	var out []string
 	if g.hasTags {
