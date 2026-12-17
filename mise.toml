@@ -292,6 +292,7 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
   --exclude kit/golangcisettings/internal/upstream \
   --exclude 'tools/*.patch' \
   --exclude lint/typed/native/testdata \
+  --exclude lint/app/testdata/readthrough/src \
   --exclude 'lint/typed/native/*/testdata' \
   --baseline-commit "$(git merge-base HEAD origin/main)"
 """

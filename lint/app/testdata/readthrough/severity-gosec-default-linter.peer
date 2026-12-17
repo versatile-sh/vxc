@@ -1,0 +1,54 @@
+-- exit --
+1
+-- stdout --
+svc/pkg/hash.go:3:8: G501: Blocklisted import crypto/md5: weak cryptographic primitive (gosec)
+import "crypto/md5"
+       ^
+svc/pkg/hash.go:5:38: G401: Use of weak cryptographic primitive (gosec)
+func Sum(b []byte) [16]byte { return md5.Sum(b) }
+                                     ^
+2 issues:
+* gosec: 2
+-- reports/codeclimate.json --
+[{"description":"gosec: G501: Blocklisted import crypto/md5: weak cryptographic primitive","check_name":"gosec","severity":"critical","fingerprint":"E0B5AA52F0AEDA6EB314014CD6DC5D09","location":{"path":"svc/pkg/hash.go","lines":{"begin":3}}},{"description":"gosec: G401: Use of weak cryptographic primitive","check_name":"gosec","severity":"critical","fingerprint":"6EE4BB8EE83539D00B8EFD10801704B0","location":{"path":"svc/pkg/hash.go","lines":{"begin":5}}}]
+
+-- reports/junit.xml --
+<testsuites>
+  <testsuite name="svc/pkg/hash.go" tests="2" errors="0" failures="2">
+    <testcase name="gosec" classname="svc/pkg/hash.go:3:8">
+      <failure message="svc/pkg/hash.go:3:8: G501: Blocklisted import crypto/md5: weak cryptographic primitive" type="medium"><![CDATA[medium: G501: Blocklisted import crypto/md5: weak cryptographic primitive
+Category: gosec
+File: svc/pkg/hash.go
+Line: 3
+Details: import "crypto/md5"]]></failure>
+    </testcase>
+    <testcase name="gosec" classname="svc/pkg/hash.go:5:38">
+      <failure message="svc/pkg/hash.go:5:38: G401: Use of weak cryptographic primitive" type="medium"><![CDATA[medium: G401: Use of weak cryptographic primitive
+Category: gosec
+File: svc/pkg/hash.go
+Line: 5
+Details: func Sum(b []byte) [16]byte { return md5.Sum(b) }]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+-- reports/report.json --
+{"Issues":[{"FromLinter":"gosec","Text":"G501: Blocklisted import crypto/md5: weak cryptographic primitive","Severity":"medium","SourceLines":["import \"crypto/md5\""],"Pos":{"Filename":"svc/pkg/hash.go","Offset":0,"Line":3,"Column":8},"ExpectNoLint":false,"ExpectedNoLintLinter":""},{"FromLinter":"gosec","Text":"G401: Use of weak cryptographic primitive","Severity":"medium","SourceLines":["func Sum(b []byte) [16]byte { return md5.Sum(b) }"],"Pos":{"Filename":"svc/pkg/hash.go","Offset":0,"Line":5,"Column":38},"ExpectNoLint":false,"ExpectedNoLintLinter":""}],"Report":{"Linters":[{"Name":"arangolint"},{"Name":"asasalint"},{"Name":"asciicheck"},{"Name":"bidichk"},{"Name":"bodyclose"},{"Name":"canonicalheader"},{"Name":"clickhouselint"},{"Name":"containedctx"},{"Name":"contextcheck"},{"Name":"copyloopvar"},{"Name":"cyclop"},{"Name":"decorder"},{"Name":"depguard"},{"Name":"dogsled"},{"Name":"dupl"},{"Name":"dupword"},{"Name":"durationcheck"},{"Name":"embeddedstructfieldcheck"},{"Name":"errcheck"},{"Name":"errchkjson"},{"Name":"errname"},{"Name":"errorlint"},{"Name":"exhaustive"},{"Name":"exhaustruct"},{"Name":"exhaustruct_v5"},{"Name":"exptostd"},{"Name":"forbidigo"},{"Name":"forcetypeassert"},{"Name":"funcorder"},{"Name":"fatcontext"},{"Name":"funlen"},{"Name":"gci"},{"Name":"ginkgolinter"},{"Name":"gocheckcompilerdirectives"},{"Name":"gochecknoglobals"},{"Name":"gochecknoinits"},{"Name":"gochecksumtype"},{"Name":"gocognit"},{"Name":"goconst"},{"Name":"gocritic"},{"Name":"gocyclo"},{"Name":"godoclint"},{"Name":"godot"},{"Name":"godox"},{"Name":"err113"},{"Name":"gofmt"},{"Name":"gofumpt"},{"Name":"golines"},{"Name":"goheader"},{"Name":"goimports"},{"Name":"mnd"},{"Name":"modernize"},{"Name":"gomoddirectives"},{"Name":"gomodguard"},{"Name":"gomodguard_v2"},{"Name":"goprintffuncname"},{"Name":"gosec","Enabled":true},{"Name":"gosmopolitan"},{"Name":"govet"},{"Name":"grouper"},{"Name":"iface"},{"Name":"importas"},{"Name":"inamedparam"},{"Name":"ineffassign"},{"Name":"interfacebloat"},{"Name":"intrange"},{"Name":"iotamixing"},{"Name":"ireturn"},{"Name":"lll"},{"Name":"loggercheck"},{"Name":"maintidx"},{"Name":"makezero"},{"Name":"mirror"},{"Name":"misspell"},{"Name":"musttag"},{"Name":"nakedret"},{"Name":"nestif"},{"Name":"nilerr"},{"Name":"nilnesserr"},{"Name":"nilnil"},{"Name":"nlreturn"},{"Name":"noctx"},{"Name":"noinlineerr"},{"Name":"nonamedreturns"},{"Name":"nosprintfhostport"},{"Name":"paralleltest"},{"Name":"perfsprint"},{"Name":"prealloc"},{"Name":"predeclared"},{"Name":"promlinter"},{"Name":"protogetter"},{"Name":"reassign"},{"Name":"recvcheck"},{"Name":"revive"},{"Name":"rowserrcheck"},{"Name":"sloglint"},{"Name":"sqlclosecheck"},{"Name":"spancheck"},{"Name":"staticcheck"},{"Name":"swaggo"},{"Name":"tagalign"},{"Name":"tagliatelle"},{"Name":"testableexamples"},{"Name":"testifylint"},{"Name":"testpackage"},{"Name":"thelper"},{"Name":"tparallel"},{"Name":"typecheck","Enabled":true},{"Name":"unconvert"},{"Name":"unparam"},{"Name":"unqueryvet"},{"Name":"unused"},{"Name":"usestdlibvars"},{"Name":"usetesting"},{"Name":"varnamelen"},{"Name":"wastedassign"},{"Name":"whitespace"},{"Name":"wrapcheck"},{"Name":"wsl"},{"Name":"wsl_v5"},{"Name":"zerologlint"},{"Name":"nolintlint"}]}}
+
+-- reports/report.sarif --
+{"version":"2.1.0","$schema":"https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0-rtm.6.json","runs":[{"tool":{"driver":{"name":"golangci-lint"}},"results":[{"ruleId":"gosec","level":"error","message":{"text":"G501: Blocklisted import crypto/md5: weak cryptographic primitive"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"svc/pkg/hash.go","index":0},"region":{"startLine":3,"startColumn":8}}}]},{"ruleId":"gosec","level":"error","message":{"text":"G401: Use of weak cryptographic primitive"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"svc/pkg/hash.go","index":0},"region":{"startLine":5,"startColumn":38}}}]}]}]}
+
+-- reports/report.xml --
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="svc/pkg/hash.go">
+    <error column="8" line="3" message="G501: Blocklisted import crypto/md5: weak cryptographic primitive" severity="error" source="gosec"></error>
+    <error column="38" line="5" message="G401: Use of weak cryptographic primitive" severity="error" source="gosec"></error>
+  </file>
+</checkstyle>
+
+-- reports/teamcity.txt --
+##teamcity[inspectionType id='gosec' name='gosec' description='gosec' category='Golangci-lint reports']
+##teamcity[inspection typeId='gosec' message='G501: Blocklisted import crypto/md5: weak cryptographic primitive' file='svc/pkg/hash.go' line='3' SEVERITY='ERROR']
+##teamcity[inspection typeId='gosec' message='G401: Use of weak cryptographic primitive' file='svc/pkg/hash.go' line='5' SEVERITY='ERROR']
+

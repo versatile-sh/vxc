@@ -7,7 +7,7 @@ import (
 )
 
 // Finding is one problem a rule reports, with a resolved position so it outlives the file set that produced it.
-// A non-empty Package makes it package-scoped: one per directory, package name, rule and message. Severity defaults to Error. A related entry of a diagnostic carries the position of its main in Main and its 1-based emission index in Nth; both are zero otherwise. A typed main finding carries Seq, its 1-based emission index within the package's analyzer run; two findings of one rule at one position keep that order. Lines is the line range golangci-lint gives the issues of dupl, gosec and revive, zero for every other finding.
+// A non-empty Package makes it package-scoped: one per directory, package name, rule and message. Severity defaults to Error. A related entry of a diagnostic carries the position of its main in Main and its 1-based emission index in Nth; both are zero otherwise. A typed main finding carries Seq, its 1-based emission index within the package's analyzer run; two findings of one rule at one position keep that order. Lines is the line range golangci-lint gives the issues of dupl, gosec and revive, zero for every other finding. Own is the severity the linter gives the finding, as golangci-lint reports it, empty when the linter gives none.
 type Finding struct {
 	Pos      token.Position
 	Rule     string
@@ -18,6 +18,7 @@ type Finding struct {
 	Nth      int
 	Seq      int
 	Lines    LineRange `json:",omitzero"`
+	Own      string    `json:",omitempty"`
 }
 
 // LineRange is the line range of a golangci-lint issue, From to To included; a zero From means the issue has none and

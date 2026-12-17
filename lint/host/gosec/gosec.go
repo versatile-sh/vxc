@@ -75,6 +75,7 @@ func Linter(s typedapi.GosecSettings) (*analysis.Analyzer, error) {
 					if n, err := fmt.Sscanf(i.Line, "%d-%d", &from, &to); err == nil && n == 2 {
 						d.Category = typedapi.LinesCategory(to, false)
 					}
+					d.Category = typedapi.WithSeverity(d.Category, severityName(i.Severity))
 					pass.Report(d)
 				}
 			}
@@ -167,4 +168,14 @@ func gosecCheckRules(conf map[string]any) error {
 		}
 	}
 	return nil
+}
+
+func severityName(s issue.Score) string {
+	switch s {
+	case issue.High:
+		return "high"
+	case issue.Medium:
+		return "medium"
+	}
+	return "low"
 }
