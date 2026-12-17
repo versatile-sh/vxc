@@ -3,6 +3,7 @@
 package typedapi
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -129,6 +130,7 @@ func LinesCategory(to int, lineOnly bool) string {
 // ParseCategory reads a diagnostic category: whether the finding drops its column, and the last line of its line range
 // when it has one (ok).
 func ParseCategory(c string) (lineOnly bool, to int, ok bool) {
+	c, _ = SplitSeverity(c)
 	if c == LineOnly {
 		return true, 0, false
 	}
@@ -145,6 +147,22 @@ func ParseCategory(c string) (lineOnly bool, to int, ok bool) {
 		return false, 0, false
 	}
 	return lineOnly, to, true
+}
+
+const severityTag = ";severity:"
+
+// WithSeverity adds to a diagnostic category the severity golangci-lint keeps for the finding when no severity rule sets one.
+func WithSeverity(category, severity string) string {
+	if severity == "" {
+		return category
+	}
+	return cmp.Or(category, "vxc") + severityTag + severity
+}
+
+// SplitSeverity separates the severity WithSeverity added from the rest of a diagnostic category.
+func SplitSeverity(c string) (category, severity string) {
+	category, severity, _ = strings.Cut(c, severityTag)
+	return category, severity
 }
 
 // NoGoFilesStatus is the exit status golangci-lint 2.15.0 gives a run with no Go file to analyze.

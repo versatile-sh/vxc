@@ -7,7 +7,7 @@ import type { Route } from './+types/home';
 import { baseOptions } from '@/lib/layout.shared';
 import { SiteHeader } from '@/components/site-header';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
-import { seo, softwareApplication } from '@/lib/seo';
+import { seo, softwareApplication, website } from '@/lib/seo';
 import { installCommand, org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { ChristmasSlot } from '@/components/christmas-slot';
@@ -75,6 +75,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
     title: t.meta.title,
     description: t.meta.description,
     extra: [
+      website,
       softwareApplication(lang),
       {
         '@type': 'FAQPage',

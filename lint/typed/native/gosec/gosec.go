@@ -95,6 +95,7 @@ func newAnalyzer(conf core.Config, includes, excludes []string, minSev, minConf 
 					if n, err := fmt.Sscanf(i.Line, "%d-%d", &from, &to); err == nil && n == 2 {
 						d.Category = typedapi.LinesCategory(to, false)
 					}
+					d.Category = typedapi.WithSeverity(d.Category, severityName(i.Severity))
 					p.Report(d)
 				}
 			}
@@ -200,4 +201,14 @@ func checkRules(conf map[string]any) error {
 		}
 	}
 	return nil
+}
+
+func severityName(s issue.Score) string {
+	switch s {
+	case issue.High:
+		return "high"
+	case issue.Medium:
+		return "medium"
+	}
+	return "low"
 }
