@@ -1153,6 +1153,13 @@ test/gocache/hash.go, test/gocache/buildid.go, test/gocache/cache.go, test/gocac
 BSD 3-Clause, Copyright 2009 The Go Authors): the compile action ID, the build ID rewrite and the GOCACHE entry format, so that vxtest finds and
 stores objects under the same keys as the go command.
 
+test/linktool/overlay/link.patch is a change to cmd/link of the Go distribution (go1.27.3, https://go.dev/LICENSE, BSD 3-Clause, Copyright
+2009 The Go Authors) and quotes lines of it; overlay/ld_vxstate.go.txt and overlay/loader_vxstate.go.txt are written for vxc and compiled
+into its packages. On linux/amd64 vxtest applies them to the sources of the user's own Go installation and builds the linker on the user's
+machine; no linker, source or binary, is distributed. test/relink follows the symbol order, alignment and pclntab layout of cmd/link and the
+object format of cmd/internal/goobj of the same distribution, so that a patched binary has the bytes of a full link. The licence of the Go
+distribution is in test/linktool/LICENSE-go and test/relink/LICENSE-go.
+
 fmt/internal/swaggo is a port of the formatter of github.com/golangci/swaggoswag (commit 77f2aca3143e, the fork of
 github.com/swaggo/swag that golangci-lint v2.15.0 embeds, MIT License, Copyright (c) 2017 Eason Lin). The attribute
 matching, the tab alignment and the field splitting follow formatter.go and parser.go. The analyzer replays edits in place.

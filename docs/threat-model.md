@@ -23,6 +23,8 @@ the debug server described at the end.
 | `vxlint` | a background type-checking daemon of the same binary, on a Unix socket | `lint/app/engine.go` |
 | `vxlint` | `git`, to find the changed lines for `-new-from-rev` and `-new-from-patch` | `lint/app/newcode.go`, `kit/diff/diff.go` |
 | `vxtest` | `go` to build test binaries, then the test binaries themselves, and `go vet`; `git` to find changed files | `test/app/`, `test/gitdiff/` |
+| `vxtest` | on Linux, test binaries whose package starts other programs under `ptrace`, to see which files those programs read; `VXTEST_SPAWNTRACE=off` turns it off | `test/spawntrace/` |
+| `vxtest` | with `-build scheduled` on linux/amd64 and outside CI, in the background: the `go` command, to build a copy of the user's own Go linker that saves its state, and that linker, for at most 5 minutes after a run; `VXTEST_PATCH_LINK=off` turns it off | `test/app/patchlink.go`, `test/linktool/`, `test/relink/` |
 | `vxfmt` | nothing from its own code (`fmt/`); it links `kit/diff` and `golang.org/x/tools` packages that can start `git` or `go` | `fmt/app/` |
 
 ## Files written
@@ -34,6 +36,7 @@ the debug server described at the end.
 | `vxlint -fix`, `vxfmt -w` | the source files named | the rewritten files |
 | `vxfmt` | `$VXFMT_CACHE`, else the user cache directory | a stat and content cache |
 | `vxtest` | `vxc/test` under the user cache directory, `$VXTEST_CACHE` or `-cache` | test results and build outputs keyed by content |
+| `vxtest` | `vxc/linkers` under the user cache directory | the copies of the Go linker, at most 4 |
 | `vxtest` | the files `-junit`, `-report` and `-trace` name | reports |
 
 `-no-cache` (vxlint, vxfmt) runs without reading or writing a cache.

@@ -1094,6 +1094,18 @@
    "licence": "BSD-3-Clause"
   },
   {
+   "path": "test/linktool",
+   "module": "std",
+   "version": "go1.27.3",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "path": "test/relink",
+   "module": "std",
+   "version": "go1.27.3",
+   "licence": "BSD-3-Clause"
+  },
+  {
    "path": "tools/staticcheck",
    "module": "honnef.co/go/tools",
    "version": "v0.8.2",
