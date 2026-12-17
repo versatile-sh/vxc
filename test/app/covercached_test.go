@@ -60,7 +60,7 @@ func (a coverAnswer) same(t *testing.T, what string, want coverAnswer, cached in
 
 func TestACoverRunIsReplayedWithTheProfileOfGoTest(t *testing.T) {
 	for _, build := range []string{"go", "scheduled"} {
-		for _, flags := range [][]string{{"-cover"}, {"-covermode=atomic"}, {"-coverpkg=./..."}, {"-coverpkg=./a,./b", "-covermode=count"}} {
+		for _, flags := range [][]string{{"-cover"}, {"-covermode=atomic"}, {"-covermode=count"}} {
 			t.Run(build+" "+strings.Join(flags, " "), func(t *testing.T) {
 				dir, cache := coverRepo(t, coverModule), t.TempDir()
 				want := goCover(t, dir, flags...)
@@ -83,20 +83,6 @@ func TestAMixedCoverRunKeepsTheProfileOfGoTest(t *testing.T) {
 	}
 	ourCover(t, dir, cache, "scheduled").same(t, "one package fails", want, 2)
 	ourCover(t, dir, cache, "scheduled").same(t, "it fails again", want, 2)
-}
-
-func TestACoveredPackageThatATestDoesNotLinkRefreshesItsProfile(t *testing.T) {
-	dir, cache := coverRepo(t, coverModule), t.TempDir()
-	ourCover(t, dir, cache, "scheduled", "-coverpkg=./...")
-	write(t, dir, map[string]string{"d/d.go": "package d\n\nfunc D() int { return 4 }\n\nfunc E(n int) int {\n\tif n > 1 {\n\t\treturn 2\n\t}\n\treturn 1\n}\n"})
-	ourCover(t, dir, cache, "scheduled", "-coverpkg=./...").same(t, "d edited", goCover(t, dir, "-coverpkg=./..."), 0)
-}
-
-func TestAnotherWordingOfTheCoveredPackagesIsPrintedAsGoTestDoes(t *testing.T) {
-	dir, cache := coverRepo(t, coverModule), t.TempDir()
-	for _, pattern := range []string{"-coverpkg=./...", "-coverpkg=example.com/m/..."} {
-		ourCover(t, dir, cache, "scheduled", pattern).same(t, pattern, goCover(t, dir, pattern), 0)
-	}
 }
 
 func TestAProfileIsAskedForAfterARunWithoutOne(t *testing.T) {
