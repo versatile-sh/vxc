@@ -16,6 +16,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/test/recovery"
 	"github.com/versatile-sh/vxc/test/sched"
 )
@@ -433,6 +434,9 @@ func (s *schedBatch) obtain(ctx context.Context, n *schedNode) (string, error) {
 		out, err := s.compile(ctx, n.pkg)
 		if err == nil || n.cgo == nil || ctx.Err() != nil {
 			return out, err
+		}
+		if debug.Enabled() {
+			debug.Event("test.build", "cgo of "+n.pkg.ImportPath, err.Error())
 		}
 		return s.cgoFromGo(ctx, n)
 	}
