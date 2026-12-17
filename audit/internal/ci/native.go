@@ -66,6 +66,12 @@ func (n *Native) Run(ctx context.Context, opts Options, plan Plan) (BuildStats, 
 		<-vetted
 		return prep.stats, RunStats{}, fmt.Errorf("build: %w", err)
 	}
+	var cached, late []Binary
+	for _, b := range prep.bins {
+		if b.Cached {
+			cached = append(cached, b)
+		}
+	}
 	built := make(chan struct{})
 	go func() {
 		defer close(built)
@@ -74,12 +80,6 @@ func (n *Native) Run(ctx context.Context, opts Options, plan Plan) (BuildStats, 
 		}
 	}()
 	known := loadWalls(opts.CacheDir)
-	var cached, late []Binary
-	for _, b := range prep.bins {
-		if b.Cached {
-			cached = append(cached, b)
-		}
-	}
 	early := RunTests(ctx, opts, plan, cached, known)
 	<-built
 	for _, b := range prep.bins {
