@@ -215,7 +215,10 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	}
 	wg.Wait()
 	phase("-", "resolve_end")
-	gate := make(chan struct{}, max(1, workers))
+	gate := o.linkGate
+	if gate == nil {
+		gate = make(chan struct{}, max(1, workers))
+	}
 	errs := make([]error, len(pkgs))
 	built := make([]bool, len(pkgs))
 	for i, p := range pkgs {

@@ -75,6 +75,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	rf.cmdPkgs = importPaths(ld.universe)
 	rf.runs = o.runs
 	rf.keepEvents = o.rep != nil
+	rf.brief = o.briefReplay
 	if !rf.cacheable {
 		fmt.Fprintln(stderr, "vxtest: warning: a go test flag the result cache does not support; running go test without it")
 		return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
@@ -569,6 +570,9 @@ func hit(store resultcache.Results, k cache.Key, p *load.Package, rf goFlags, ou
 	}
 	if full {
 		out.output = cachedEvents(r.Output, p.ImportPath)
+		if rf.brief && !rf.verbose && !rf.extra.bench {
+			out.output = briefEvents(out.output)
+		}
 	}
 	return true
 }
@@ -582,6 +586,32 @@ func noRun(output []byte) string {
 		return noTestsNote
 	}
 	return ""
+}
+
+func briefEvents(events []byte) []byte {
+	said, test := []byte(`"Action":"output"`), []byte(`"Test":"`)
+	nameOf := func(line []byte) string {
+		_, rest, ok := bytes.Cut(line, test)
+		if !ok {
+			return ""
+		}
+		name, _, _ := bytes.Cut(rest, []byte(`"`))
+		return string(name)
+	}
+	skipped := map[string]bool{}
+	for line := range bytes.Lines(events) {
+		if bytes.Contains(line, []byte(`"Action":"skip"`)) {
+			skipped[nameOf(line)] = true
+		}
+	}
+	out := make([]byte, 0, len(events)/4)
+	for line := range bytes.Lines(events) {
+		if name := nameOf(line); name != "" && !skipped[name] && bytes.Contains(line, said) {
+			continue
+		}
+		out = append(out, line...)
+	}
+	return out
 }
 
 func cachedEvents(output []byte, pkg string) []byte {
@@ -598,7 +628,7 @@ func cachedEvents(output []byte, pkg string) []byte {
 	return slices.Concat(output[:from], []byte("(cached)"), output[from+n:])
 }
 
-func settleBatch(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, names map[string]*load.Package, at map[*load.Package]int, failedBuilds, shownOwners *sync.Map, runErr error, batchErr string, send func(*load.Package, string), done func(*load.Package, outcome), stderr io.Writer) {
+func settleBatch(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, names map[string]*load.Package, at map[*load.Package]int, failedBuilds, shownOwners *sync.Map, runErr error, batchErr string, send func(*load.Package, string), handed func(*load.Package) bool, done func(*load.Package, outcome), stderr io.Writer) {
 	var rest []*load.Package
 	for _, p := range slices.SortedFunc(maps.Values(names), func(a, b *load.Package) int { return at[a] - at[b] }) {
 		name := execName(p.ImportPath) + ".test"
@@ -606,7 +636,7 @@ func settleBatch(ctx context.Context, dir string, o options, rf goFlags, ldflags
 			done(p, buildFailure(dir, p, v.(error), shownOwners, rf.json, stderr))
 			continue
 		}
-		if _, err := os.Stat(filepath.Join(dst, name)); runErr == nil || err == nil {
+		if _, err := os.Stat(filepath.Join(dst, name)); runErr == nil || err == nil || handed(p) {
 			send(p, dst)
 			continue
 		}
@@ -707,6 +737,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	go func() {
 		defer recovery.Done(ctx, func() { close(ready) })
 		var wg sync.WaitGroup
+		o.linkGate = make(chan struct{}, max(1, o.res.builders(rf.workers, rf.pSet)))
 		gate := make(chan struct{}, maxLinkBatches)
 		for n, batch := range batches(link) {
 			gate <- struct{}{}
@@ -728,6 +759,11 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						phase(p.ImportPath, "ready")
 						ready <- i
 					}
+				}
+				handed := func(p *load.Package) bool {
+					mu.Lock()
+					defer mu.Unlock()
+					return sent[at[p]]
 				}
 				names := map[string]*load.Package{}
 				for _, p := range batch {
@@ -755,7 +791,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						vg.report(batch, names, rf.json, stderr, done)
 					}
 				}
-				settleBatch(ctx, dir, o, rf, ldflags, dst, names, at, &failedBuilds, &shownOwners, runErr, batchErr, send, done, stderr)
+				settleBatch(ctx, dir, o, rf, ldflags, dst, names, at, &failedBuilds, &shownOwners, runErr, batchErr, send, handed, done, stderr)
 			})
 		}
 		wg.Wait()
@@ -831,23 +867,13 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 			return true
 		}
 		r = ov.settle(i, r, stderr)
+		dropped := linked && o.patch.Plain(p.ImportPath) && kept != "" && !kept.holds(p.ImportPath, k) && !o.room.reserve(sizeOf(bin[i]))
+		if dropped {
+			_ = os.Remove(bin[i])
+		}
 		if linked {
 			h.store(func() {
-				proven, kept, size := kept, kept.forLink(o.patch, p.ImportPath, k, bin[i]), o.room
-				if kept != proven {
-					size = nil
-				}
-				quiet := candidate && (inert || r.quiet)
-				if err := kept.keep(size, p.ImportPath, k, bin[i], quiet); err != nil {
-					fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
-				}
-				if quiet && kept != proven {
-					if _, err := os.Stat(filepath.Join(proven.dir(p.ImportPath), k.String())); err == nil {
-						if err := mark(proven.dir(p.ImportPath), k.String(), true); err != nil {
-							fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
-						}
-					}
-				}
+				keepLinked(stderr, o, kept, p, k, bin[i], candidate && (inert || r.quiet), dropped)
 			})
 		}
 		phase(p.ImportPath, "test_done")
@@ -1943,4 +1969,32 @@ func buildFailure(cwd string, p *load.Package, err error, shown *sync.Map, asJSO
 		}
 	}
 	return r
+}
+
+func keepLinked(stderr io.Writer, o options, proven binaries, p *load.Package, k cache.Key, bin string, quiet, dropped bool) {
+	kept, size := proven.forLink(o.patch, p.ImportPath, k, bin), o.room
+	if kept != proven {
+		size = nil
+	}
+	warn := func(err error) {
+		if err != nil {
+			fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
+		}
+	}
+	switch {
+	case dropped || o.patch != nil && kept == proven && kept != "" && !kept.holds(p.ImportPath, k) && !size.reserve(sizeOf(bin)):
+		_ = os.Remove(bin)
+		if quiet {
+			warn(kept.markOnly(p.ImportPath, k))
+		}
+	case kept == "":
+		return
+	default:
+		warn(kept.store(size, p.ImportPath, k, bin, quiet))
+	}
+	if quiet && kept != proven {
+		if _, err := os.Stat(filepath.Join(proven.dir(p.ImportPath), k.String())); err == nil {
+			warn(mark(proven.dir(p.ImportPath), k.String(), true))
+		}
+	}
 }

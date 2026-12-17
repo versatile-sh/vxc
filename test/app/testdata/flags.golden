@@ -3,6 +3,8 @@ usage: vxtest [flags and go test flags] [packages]
     	run every package, no selection
   -base string
     	compare with the merge base of this ref and HEAD (default "origin/main")
+  -brief-replay
+    	with -json, print of a package answered from the cache the verdicts of its tests and the output of skipped ones, not what the others printed
   -build string
     	how test binaries are built: go (go test -c), native (vxtest compiles and links them itself; packages it cannot build yet use go) or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native) (default "go")
   -cache string

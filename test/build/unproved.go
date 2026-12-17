@@ -103,6 +103,9 @@ func (l *PatchLinks) BinaryDirs() []string {
 // Took tells that the binary of pkg came from dir, one of BinaryDirs: what it does is as unproved as the binary.
 func (l *PatchLinks) Took(pkg, dir string) { l.mark(pkg, filepath.Base(filepath.Dir(dir))) }
 
+// Plain reports whether the test binary of pkg was linked in full, so that no saved link decides where it is kept.
+func (l *PatchLinks) Plain(pkg string) bool { return l.unproved(pkg) == "" }
+
 // BinaryDir returns the folder for the test binary of pkg, or nothing when it came from the toolchain's own linker. proven is
 // where the binary goes once a comparison has confirmed it. Without room for its bytes it is not to be kept: the next run patches again.
 func (l *PatchLinks) BinaryDir(pkg, proven string, bytes int64) (dir string, keep bool) {

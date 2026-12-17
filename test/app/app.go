@@ -63,6 +63,8 @@ type options struct {
 	ui                                                                                                                                     *tui
 	split                                                                                                                                  int
 	overlap                                                                                                                                bool
+	briefReplay                                                                                                                            bool
+	linkGate                                                                                                                               chan struct{}
 	all, dry, explain                                                                                                                      bool
 	debug                                                                                                                                  bool
 	ignoreEnv                                                                                                                              globs
@@ -451,6 +453,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.res.threads, "threads", 0, "GOMAXPROCS inside each test binary (default: unchanged, as go test)")
 	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
 	fs.Var((*splitFlag)(&o.split), "split", "run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary, each in a -p place of its own unless all of them together keep at most one core busy; auto does it only for a package that holds up the whole run and that passed in one process with the same sources, flags, files and variables. A split run that fails runs again whole and that result counts; when it passes, the package is never split again. A package with a TestMain runs whole (default 0: off)")
+	fs.BoolVar(&o.briefReplay, "brief-replay", false, "with -json, print of a package answered from the cache the verdicts of its tests and the output of skipped ones, not what the others printed")
 	fs.BoolVar(&o.overlap, "overlap", false, "let packages whose recorded run mostly waited run beside the -p ones, within the cores, the free memory and a fixed count; a package that fails beside them runs again without them, and one that then passes is reported as flaky. -p, -procs or -memory 0 turn it off")
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
 	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c), native (vxtest compiles and links them itself; packages it cannot build yet use go) or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native)")

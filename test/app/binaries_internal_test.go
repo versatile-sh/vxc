@@ -98,7 +98,12 @@ func TestKeptBinariesTrimToByteCap(t *testing.T) {
 	age(t, b, recent, 2*time.Hour)
 	b.trim(0, 0)
 	if n := len(versions(b.dir(binPkg), "")); n != 1 {
-		t.Fatalf("a zero cap must leave the most recently used version of the package, %d left", n)
+		t.Fatalf("a zero cap must leave a version used within the hour, %d left", n)
+	}
+	age(t, b, newest, 2*time.Hour)
+	b.trim(0, 0)
+	if n := len(versions(b.dir(binPkg), "")); n != 0 {
+		t.Fatalf("over the cap, the last version of a package goes too once it is idle, %d left", n)
 	}
 }
 
@@ -581,7 +586,7 @@ func (f *fakeRuns) run(packages int, age time.Duration) (walked bool) {
 			}
 		}) || walked
 		used := time.Now().Add(-age + time.Duration(f.count)*time.Second)
-		if err := os.Chtimes(filepath.Join(f.b.dir(pkg), k.String()), used, used); err != nil {
+		if err := os.Chtimes(filepath.Join(f.b.dir(pkg), k.String()), used, used); err != nil && !errors.Is(err, os.ErrNotExist) {
 			f.t.Fatal(err)
 		}
 	}
@@ -948,5 +953,66 @@ func TestOnlyTheNewestUnprovedBinaryOfAPackageIsKept(t *testing.T) {
 	}
 	if got := b.forLink(links, "m/stock", cache.Key{4}, bin); got != b {
 		t.Errorf("a binary of the toolchain's own linker goes to %q", got)
+	}
+}
+
+func TestARunOfManyBinariesKeepsOnlyWhatFitsBelowTheLimit(t *testing.T) {
+	b := binaries(filepath.Join(t.TempDir(), "vxtest", "bin"))
+	r := b.room(4 << 20)
+	bin := filepath.Join(t.TempDir(), "pkg.test")
+	for i := range 20 {
+		if err := os.WriteFile(bin+strconv.Itoa(i), append(make([]byte, 1<<20), byte(i)), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.keep(r, "example.com/p"+strconv.Itoa(i), cache.Key{byte(i + 1)}, bin+strconv.Itoa(i), false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.end()
+	kept := 0
+	for i := range 20 {
+		kept += len(versions(b.dir("example.com/p"+strconv.Itoa(i)), ""))
+	}
+	if kept == 0 || kept > 4 {
+		t.Fatalf("%d binaries of 1 MB were kept below a limit of 4 MB", kept)
+	}
+}
+
+func TestTheRoomOfARunIsTakenOncePerBinary(t *testing.T) {
+	b := binaries(filepath.Join(t.TempDir(), "vxtest", "bin"))
+	r := b.room(3 << 20)
+	bin := filepath.Join(t.TempDir(), "pkg.test")
+	if err := os.WriteFile(bin, make([]byte, 2<<20), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if !r.reserve(sizeOf(bin)) || r.reserve(sizeOf(bin)) {
+		t.Fatal("a limit of 3 MB has room for one binary of 2 MB and not for two")
+	}
+	if err := b.store(r, binPkg, cache.Key{1}, bin, false); err != nil {
+		t.Fatal(err)
+	}
+	if !b.holds(binPkg, cache.Key{1}) || b.holds(binPkg, cache.Key{2}) {
+		t.Fatal("only what was stored is held")
+	}
+}
+
+func TestWhatIsKnownOfABinaryOutlivesTheBinaryThatHadNoRoom(t *testing.T) {
+	b := binaries(filepath.Join(t.TempDir(), "vxtest", "bin"))
+	k := cache.Key{7}
+	if err := b.markOnly(binPkg, k); err != nil {
+		t.Fatal(err)
+	}
+	if !b.inert(binPkg, k) || b.holds(binPkg, k) {
+		t.Fatal("the mark must say what the run learned, without a binary")
+	}
+	if _, err := b.trim(0, 0); err != nil || !b.inert(binPkg, k) {
+		t.Fatalf("a recent mark must survive a trim: %v", err)
+	}
+	old := time.Now().Add(-markFor - time.Hour)
+	if err := os.Chtimes(filepath.Join(b.dir(binPkg), k.String()+inertSuffix), old, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.trim(0, 0); err != nil || b.inert(binPkg, k) {
+		t.Fatalf("a mark nobody wrote for a month goes: %v", err)
 	}
 }

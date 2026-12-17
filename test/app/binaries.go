@@ -115,9 +115,33 @@ func (b binaries) inert(pkg string, k cache.Key) bool {
 }
 
 func (b binaries) keep(r *room, pkg string, k cache.Key, bin string, inert bool) error {
-	if b == "" {
+	if b == "" || !b.holds(pkg, k) && !r.reserve(sizeOf(bin)) {
 		return nil
 	}
+	return b.store(r, pkg, k, bin, inert)
+}
+
+func (b binaries) markOnly(pkg string, k cache.Key) error {
+	dir := b.dir(pkg)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+	return mark(dir, k.String(), true)
+}
+
+func (b binaries) holds(pkg string, k cache.Key) bool {
+	return b != "" && fileExists(filepath.Join(b.dir(pkg), k.String()))
+}
+
+func sizeOf(path string) int64 {
+	info, err := os.Stat(path)
+	if err != nil {
+		return 0
+	}
+	return info.Size()
+}
+
+func (b binaries) store(r *room, pkg string, k cache.Key, bin string, inert bool) error {
 	dir, name := b.dir(pkg), k.String()
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
@@ -126,9 +150,7 @@ func (b binaries) keep(r *room, pkg string, k cache.Key, bin string, inert bool)
 		touch(filepath.Join(dir, name))
 		return mark(dir, name, inert)
 	}
-	if info, err := os.Stat(bin); err == nil {
-		r.add(info.Size())
-	}
+	r.addReserved(sizeOf(bin))
 	tmp := filepath.Join(dir, ".tmp-"+name)
 	_ = os.Remove(tmp)
 	if err := os.Link(bin, tmp); err != nil {
