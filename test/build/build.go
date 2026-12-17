@@ -257,7 +257,7 @@ func buildOne(ctx context.Context, r Request) error {
 		u := asmUnit{pkg: p.ImportPath, dir: p.Dir, obj: filepath.Join(r.Work, "variant.obj"), sfiles: p.SFiles, syso: p.SysoFiles, tags: in.FileTags()}
 		var cgoGo, cgoObj []string
 		if len(p.CgoFiles) > 0 {
-			cenv, err := goEnv(ctx, p.Dir, r.Env, cgoEnvKeys...)
+			cenv, err := goEnv(ctx, p.Dir, r.Env, slices.Concat(cgoEnvKeys, cgoSettings)...)
 			if err != nil {
 				return err
 			}

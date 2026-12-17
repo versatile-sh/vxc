@@ -46,7 +46,7 @@ func (s *schedBatch) planCgoWork(ctx context.Context) {
 		}
 		if env == nil {
 			var err error
-			if env, err = goEnv(ctx, s.dir, s.c.asked, cgoEnvKeys...); err != nil {
+			if env, err = goEnv(ctx, s.dir, s.c.asked, slices.Concat(cgoEnvKeys, cgoSettings)...); err != nil {
 				return
 			}
 			maps.Copy(env, s.env)

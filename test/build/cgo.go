@@ -37,7 +37,7 @@ var (
 		return regexp.MustCompile(`^-(L[A-Za-z0-9_./][^@,]*|l[A-Za-z0-9_][A-Za-z0-9_.+-]*|pthread|O[0-3sz]?|g[0-3]?)$`)
 	})
 	cgoSplitFlag = map[string]bool{"-I": true, "-D": true, "-U": true, "-L": true, "-l": true}
-	cgoEnvKeys   = append([]string{"GOGCCFLAGS", "CGO_CPPFLAGS", "CGO_CFLAGS", "CGO_LDFLAGS"}, CgoSettings()...)
+	cgoEnvKeys   = []string{"GOGCCFLAGS", "CGO_CPPFLAGS", "CGO_CFLAGS", "CGO_LDFLAGS"}
 )
 
 func cgoFlagsOK(flags []string, re *regexp.Regexp) bool {
@@ -55,7 +55,7 @@ func cgoFlagsOK(flags []string, re *regexp.Regexp) bool {
 }
 
 func cgoPolicySet(env map[string]string) bool {
-	return slices.ContainsFunc(CgoSettings(), func(name string) bool {
+	return slices.ContainsFunc(cgoSettings, func(name string) bool {
 		return env[name] != "" && strings.HasPrefix(name, "CGO_")
 	})
 }

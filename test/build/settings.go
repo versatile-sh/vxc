@@ -15,14 +15,13 @@ var toolSettings = []string{
 	"CC", "CGO_ENABLED", "GO386", "GOAMD64", "GOARCH", "GOARM", "GOARM64", "GOEXPERIMENT", "GOFIPS140", "GOMIPS", "GOMIPS64", "GOOS", "GOPPC64", "GORISCV64", "GOWASM",
 }
 
-// CgoSettings lists the variables that change what cgo may do or asks, and that go env -w can set; go env answers for each.
-func CgoSettings() []string {
-	out := []string{"FC", "PKG_CONFIG"}
-	for _, flags := range []string{"CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS"} {
-		out = append(out, flags+"_ALLOW", flags+"_DISALLOW")
-	}
-	return out
+var cgoSettings = []string{
+	"FC", "PKG_CONFIG", "CGO_CFLAGS_ALLOW", "CGO_CFLAGS_DISALLOW", "CGO_CPPFLAGS_ALLOW", "CGO_CPPFLAGS_DISALLOW", "CGO_CXXFLAGS_ALLOW", "CGO_CXXFLAGS_DISALLOW",
+	"CGO_FFLAGS_ALLOW", "CGO_FFLAGS_DISALLOW", "CGO_LDFLAGS_ALLOW", "CGO_LDFLAGS_DISALLOW",
 }
+
+// CgoSettings lists the variables that change what cgo may do or asks, and that go env -w can set; go env answers for each.
+func CgoSettings() []string { return slices.Clone(cgoSettings) }
 
 // ToolEnviron is the environment go gives to a compiler, a linker, vet or cgo: environ with the answers of go env in vals, which also hold what go env -w has set.
 // A go command gets environ itself: go tells a variable from a setting, for the build tags of GOAMD64 for one.
