@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -43,7 +44,12 @@ func serveLinks(how string) {
 		b, _ := io.ReadAll(conn)
 		var job struct{ Args []string }
 		_ = json.Unmarshal(b, &job)
-		_ = os.WriteFile(job.Args[slices.Index(job.Args, "-o")+1], []byte(how), 0o600)
+		body := []byte(how)
+		if how == "its priority" {
+			raw, _ := syscall.Getpriority(syscall.PRIO_PROCESS, 0)
+			body = []byte(strconv.Itoa(kernelNice0 - raw))
+		}
+		_ = os.WriteFile(job.Args[slices.Index(job.Args, "-o")+1], body, 0o600)
 		switch how {
 		case "complains":
 			_, _ = conn.Write([]byte("undefined: x"))
@@ -98,6 +104,23 @@ func TestASharedLinkReplacesTheStockOne(t *testing.T) {
 	}
 	if len(s.servers) != 1 {
 		t.Errorf("%d servers for two links", len(s.servers))
+	}
+}
+
+func TestSharedLinksRunBelowTheTests(t *testing.T) {
+	out, err := exec.CommandContext(t.Context(), "nice").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := strconv.Atoi(strings.TrimSpace(string(out)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &SharedLinks{}
+	defer s.Close()
+	got, stock := sharedLink(t, s, "its priority", "-s")
+	if want := strconv.Itoa(min(lowestNice, own+belowTests)); strings.TrimSpace(got) != want || stock != 0 {
+		t.Errorf("linked at %q after %d stock links, the tests run at %d, want %s", got, stock, own, want)
 	}
 }
 
