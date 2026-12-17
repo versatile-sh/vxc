@@ -53,9 +53,9 @@ proves it, so you can verify it instead of taking our word. The same facts are i
 
 - **Reporting:** privately, through GitHub. [SECURITY.md](../SECURITY.md) gives the response targets and the CVE route.
 - **Checks:**
-  - [govulncheck](../.github/workflows/govulncheck.yml) runs on every module that ships, on dependency changes and weekly;
+  - [govulncheck](../.github/workflows/govulncheck.yml) runs on every module that ships, weekly and on demand;
   - the release workflow runs `govulncheck -mode=binary` on the binaries;
-  - [CodeQL](../.github/workflows/codeql.yml) analyses the Go code.
+  - [CodeQL](../.github/workflows/codeql.yml) analyses the Go code weekly and on demand.
   - GitHub secret scanning with push protection, Dependabot alerts and Dependabot security updates are on.
 - **Supported versions:** the latest release ([SUPPORT.md](../SUPPORT.md)). Releases are built with the newest Go patch
   release.
