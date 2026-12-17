@@ -20,7 +20,7 @@ name=${repo//\//_}
 prime=$work/prime
 if [ -n "${WARM_COSTS:-}" ]; then
   mkdir -p "$prime/go"
-  (cd "$src" && env GOCACHE="$prime/go" XDG_CACHE_HOME="$prime/xdg" VXTEST_CACHE="$prime/vx" "$vxtest" --all --no-config ${SPLIT:+--split "$SPLIT"} -- -count=1 -json >/dev/null 2>"$out/$name-prime.stderr") || true
+  (cd "$src" && env GOCACHE="$prime/go" XDG_CACHE_HOME="$prime/xdg" VXTEST_CACHE="$prime/vx" "$vxtest" --all --no-config ${BUILD:+-build "$BUILD"} ${SPLIT:+--split "$SPLIT"} -- -count=1 -json >/dev/null 2>"$out/$name-prime.stderr") || true
   rm -rf "$prime/go" "$prime/xdg"
 fi
 measure() {
@@ -50,11 +50,11 @@ for i in $(seq 1 "$runs"); do
     if [ "$tag" = go ]; then
       measure go "$i" go test -count=1 -json ./...
     else
-      measure vx "$i" "$vxtest" --all --no-config ${SPLIT:+--split "$SPLIT"} --trace "$out/$name-trace-$i.json" -- -count=1 -json
+      measure vx "$i" "$vxtest" --all --no-config ${BUILD:+-build "$BUILD"} ${SPLIT:+--split "$SPLIT"} --trace "$out/$name-trace-$i.json" -- -count=1 -json
     fi
   done
   if [ -n "${COLD_AA:-}" ]; then
-    measure vx2 "$i" "$vxtest" --all --no-config ${SPLIT:+--split "$SPLIT"} -- -count=1 -json
+    measure vx2 "$i" "$vxtest" --all --no-config ${BUILD:+-build "$BUILD"} ${SPLIT:+--split "$SPLIT"} -- -count=1 -json
   fi
 done
 
