@@ -49,6 +49,7 @@ type schedBatch struct {
 	starters  map[string]*goStarter
 	graph     *Graph
 	holds     *GoHolds
+	ownCgo    bool
 
 	exportOnce sync.Once
 	exports    map[string]listed
@@ -61,6 +62,7 @@ type schedNode struct {
 	root     bool
 	recalled bool
 	held     bool
+	cgo      *cgoWork
 	done     chan struct{}
 	once     sync.Once
 	out      string
@@ -146,20 +148,25 @@ func ResolveScheduled(ctx context.Context, dir string, env []string, in Instrume
 	return ResolveScheduledFrom(ctx, dir, env, in, pkgs, objs, nil)
 }
 
-// ResolveScheduledFrom is ResolveScheduled over a Source that already holds the graph and the go env values; nil src runs go env and go list.
+// ResolveScheduledFrom is ResolveScheduled over a Source that already holds the graph and the go env values; nil src, or one without a Graph, runs go env and go list.
 func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Instrument, pkgs []Package, objs *Objects, src *Source) (*Batch, error) {
-	if reason := scheduledBlocker(in, pkgs, src != nil); reason != "" {
+	loaded := src != nil && src.Graph != nil
+	if reason := scheduledBlocker(in, pkgs, loaded); reason != "" {
 		return nil, unsupported("%s", reason)
 	}
 	var vals map[string]string
 	var g *Graph
-	if src != nil {
+	if loaded {
 		vals, g = src.Env, src.Graph
 	} else {
 		var err error
-		if vals, err = goEnv(ctx, dir, env, toolEnv...); err != nil {
+		if vals, err = goEnv(ctx, dir, env, slices.Concat(toolEnv, []string{"GOCACHE", "GOCACHEPROG"})...); err != nil {
 			return nil, err
 		}
+	}
+	asked := src.holds()
+	if asked == nil {
+		asked = HoldsNothing(vals, env)
 	}
 	b := &Batch{env: vals, deps: map[string]listed{}}
 	b.tests = func() (map[string]listed, error) { return b.deps, nil }
@@ -211,7 +218,8 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 	if m := s.openStdMemo(ctx, in); m != nil {
 		s.std = m
 		if remember = !m.recall(s); remember {
-			s.askGo(run, in, tested, src.holds())
+			s.askGo(run, in, tested, asked)
+			s.planCgoWork(ctx)
 		}
 	}
 	s.findGoStarters(g, pkgs, in)
@@ -311,6 +319,7 @@ func markClosure(nodes map[string]*schedNode, id string) {
 
 func (s *schedBatch) start(ctx context.Context, g *Graph, remember bool, in Instrument) {
 	defer close(s.finished)
+	recovery.Go(ctx, func() { s.settleExported(ctx) })
 	tasks := make([]sched.Task, 0, len(s.nodes)+1)
 	if len(s.starters) > 0 {
 		tasks = append(tasks, s.goTask())
@@ -325,10 +334,12 @@ func (s *schedBatch) start(ctx context.Context, g *Graph, remember bool, in Inst
 			continue
 		}
 		var deps []string
-		for _, imp := range n.pkg.Imports {
-			if imp != "unsafe" && !n.exported && !s.nodes[imp].recalled {
-				deps = append(deps, imp)
-			}
+		if !s.listedByGo(n) {
+			deps = slices.DeleteFunc(s.compiledImports(n.pkg), func(imp string) bool { return s.nodes[imp].recalled })
+		}
+		if n.cgo != nil {
+			made := s.cgoTask(n)
+			tasks, deps = append(tasks, made), append(deps, made.ID)
 		}
 		if s.starters[id] != nil {
 			deps = append(deps, goForTests)
@@ -356,7 +367,14 @@ func (s *schedBatch) start(ctx context.Context, g *Graph, remember bool, in Inst
 }
 
 func (b *Batch) adoptCompiled(ctx context.Context, s *schedBatch) error {
-	if !slices.ContainsFunc(slices.Collect(maps.Values(s.nodes)), func(n *schedNode) bool { return n.exported }) {
+	if !slices.ContainsFunc(slices.Collect(maps.Values(s.nodes)), s.listedByGo) {
+		for id, n := range s.nodes {
+			if n.cgo != nil {
+				d := b.deps[id]
+				d.CompiledGoFiles = slices.Concat(n.pkg.GoFiles, n.cgo.planned())
+				b.deps[id] = d
+			}
+		}
 		return nil
 	}
 	exports, err := s.exported(ctx)
@@ -405,14 +423,18 @@ func coverClosure(nodes map[string]*schedNode, in Instrument) []string {
 }
 
 func (s *schedBatch) obtain(ctx context.Context, n *schedNode) (string, error) {
-	if !n.exported {
+	if !s.listedByGo(n) {
 		if n.pkg.Standard {
 			if out := s.held(n.pkg); out != "" {
 				s.fromGo.Add(1)
 				return out, nil
 			}
 		}
-		return s.compile(ctx, n.pkg)
+		out, err := s.compile(ctx, n.pkg)
+		if err == nil || n.cgo == nil || ctx.Err() != nil {
+			return out, err
+		}
+		return s.cgoFromGo(ctx, n)
 	}
 	exports, err := s.exported(ctx)
 	if err != nil {
@@ -422,6 +444,21 @@ func (s *schedBatch) obtain(ctx context.Context, n *schedNode) (string, error) {
 		return out, nil
 	}
 	return "", unsupported("go list reported no export data for %s", n.pkg.ImportPath)
+}
+
+func (s *schedBatch) settleExported(ctx context.Context) {
+	if !slices.ContainsFunc(slices.Collect(maps.Values(s.nodes)), func(n *schedNode) bool { return s.listedByGo(n) && !n.recalled }) {
+		return
+	}
+	exports, err := s.exported(ctx)
+	if err != nil {
+		return
+	}
+	for id, n := range s.nodes {
+		if out := exports[id].Export; s.listedByGo(n) && !n.recalled && out != "" {
+			n.settle(out, nil)
+		}
+	}
 }
 
 func (s *schedBatch) exported(ctx context.Context) (map[string]listed, error) {
@@ -486,11 +523,10 @@ func nodeLang(n *Node) string {
 
 func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	c := s.c
+	c.keepDebug = c.keepDebug || s.ownCgo && s.nodes[n.ImportPath].exported
 	cfg := importcfg{}
-	for _, imp := range n.Imports {
-		if imp != "unsafe" {
-			cfg[imp] = s.nodes[imp].out
-		}
+	for _, imp := range s.compiledImports(n) {
+		cfg[imp] = s.nodes[imp].out
 	}
 	covered := s.covered(n)
 	if covered {
@@ -500,7 +536,7 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 			}
 		}
 	}
-	name := strings.NewReplacer("/", "_", ".", "_").Replace(n.ImportPath)
+	name := archiveName(n.ImportPath)
 	out := filepath.Join(s.work, name+".a")
 	cf := filepath.Join(s.work, name+".importcfg")
 	var mapped []string
@@ -514,6 +550,14 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 		return "", err
 	}
 	u := asmUnit{pkg: n.ImportPath, dir: n.Dir, obj: filepath.Join(s.work, name+".obj"), sfiles: n.SFiles, tags: c.tags, std: n.Standard}
+	trim, made := c.work, s.nodes[n.ImportPath].cgo
+	if made != nil {
+		if made.err != nil {
+			return "", made.err
+		}
+		trim, u.objects = u.obj, made.objects
+		u.sfiles = slices.DeleteFunc(slices.Clone(n.SFiles), func(f string) bool { return strings.HasPrefix(f, gccAsm) })
+	}
 	args := []string{"-p", n.ImportPath}
 	if n.Standard {
 		args = append(args, "-std")
@@ -553,7 +597,12 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 		return "", err
 	}
 	keyArgs, keyFiles = append(keyArgs, embedKey...), slices.Concat(keyFiles, embedFiles)
-	hit, keep := c.cached(ctx, n.ImportPath, cfg, keyArgs, keyFiles, out)
+	hit, keep := false, func() {}
+	if made == nil {
+		hit, keep = c.cached(ctx, n.ImportPath, cfg, keyArgs, keyFiles, out)
+	} else {
+		files = append(files, made.goFiles...)
+	}
 	if hit {
 		return out, nil
 	}
@@ -580,7 +629,7 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	if k := s.concurrency(); k > 1 {
 		args = append(args, "-c="+strconv.Itoa(k))
 	}
-	if err := c.run(ctx, n.ImportPath, "compile", slices.Concat([]string{"-o", out, "-importcfg", cf, "-trimpath", c.trimpath(n.ImportPath, c.work)}, args, files)); err != nil {
+	if err := c.run(ctx, n.ImportPath, "compile", slices.Concat([]string{"-o", out, "-importcfg", cf, "-trimpath", c.trimpath(n.ImportPath, trim)}, args, files)); err != nil {
 		return "", err
 	}
 	if err := c.finishAsm(ctx, u, s.env, out); err != nil {

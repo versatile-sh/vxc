@@ -2,11 +2,13 @@ package build
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	gobuild "go/build"
+	"go/version"
 	"io/fs"
 	"math/bits"
 	"os"
@@ -24,6 +26,7 @@ import (
 )
 
 // Source is a package graph and go env answers that were already computed, so that a scheduled build runs neither go list nor go env.
+// Without a Graph only Holds counts and the build asks go for the rest.
 type Source struct {
 	Graph *Graph
 	Env   map[string]string
@@ -54,23 +57,18 @@ func SourceFromLoad(res *load.Result, env map[string]string, tags []string, main
 		return nil, fmt.Errorf("%w: GOEXPERIMENT", ErrUnsupported)
 	case env["GOFIPS140"] != "" && env["GOFIPS140"] != "off":
 		return nil, fmt.Errorf("%w: GOFIPS140", ErrUnsupported)
-	case env["GOWORK"] != "" && env["GOWORK"] != "off":
-		return nil, fmt.Errorf("%w: go.work", ErrUnsupported)
-	}
-	if _, err := fs.Stat(os.DirFS(mainDir), "vendor"); err == nil {
-		return nil, fmt.Errorf("%w: vendor directory", ErrUnsupported)
 	}
 	if _, ok := env["GOMODCACHE"]; !ok {
 		return nil, fmt.Errorf("%w: go env GOMODCACHE was not provided", ErrUnsupported)
 	}
-	gomod, err := mainGoMod(mainDir)
+	main, err := mainOf(env["GOWORK"], mainDir)
 	if err != nil {
 		return nil, err
 	}
-	if len(gomod.Godebug) > 0 {
-		return nil, fmt.Errorf("%w: go.mod godebug", ErrUnsupported)
+	if _, err := fs.Stat(os.DirFS(main.dir), "vendor"); err == nil {
+		return nil, fmt.Errorf("%w: vendor directory", ErrUnsupported)
 	}
-	mods := &loadedModules{cache: env["GOMODCACHE"], replace: gomod.Replace, raw: map[*load.Module]json.RawMessage{}}
+	mods := &loadedModules{cache: env["GOMODCACHE"], replace: main.replace, raw: map[*load.Module]json.RawMessage{}}
 	g := &Graph{nodes: make(map[string]*Node, len(res.Packages))}
 	closure := newClosures(res.Packages)
 	gd := newGodebugs(env["GOROOT"])
@@ -85,7 +83,7 @@ func SourceFromLoad(res *load.Result, env map[string]string, tags []string, main
 		}
 		n.Deps = closure.add(n.ImportPath, n.Imports, p.Imported)
 		if p.Name == "main" && p.ForTest == "" && strings.HasSuffix(p.ImportPath, ".test") {
-			if n.DefaultGODEBUG, err = gd.forTestMain(p, res); err != nil {
+			if n.DefaultGODEBUG, err = gd.forTestMain(p, res, main.workGo); err != nil {
 				return nil, err
 			}
 		}
@@ -155,6 +153,48 @@ func (c *closures) add(path string, imports []string, imported []*load.Package) 
 		}
 	}
 	return out
+}
+
+type mainFile struct {
+	dir, workGo string
+	replace     []*modfile.Replace
+}
+
+func mainOf(gowork, mainDir string) (mainFile, error) {
+	if gowork != "" && gowork != "off" {
+		return workspaceOf(gowork)
+	}
+	gomod, err := mainGoMod(mainDir)
+	if err != nil {
+		return mainFile{}, err
+	}
+	if len(gomod.Godebug) > 0 {
+		return mainFile{}, fmt.Errorf("%w: go.mod godebug", ErrUnsupported)
+	}
+	return mainFile{dir: mainDir, replace: gomod.Replace}, nil
+}
+
+func workspaceOf(gowork string) (mainFile, error) {
+	raw, err := readFile(gowork)
+	if err != nil {
+		return mainFile{}, fmt.Errorf("%w: go.work: %w", ErrUnsupported, err)
+	}
+	f, err := modfile.ParseWork(gowork, raw, nil)
+	if err != nil {
+		return mainFile{}, fmt.Errorf("%w: go.work: %w", ErrUnsupported, err)
+	}
+	out := mainFile{dir: filepath.Dir(gowork), workGo: "1.18"}
+	if f.Go != nil {
+		out.workGo = f.Go.Version
+	}
+	for _, g := range f.Godebug {
+		goVersion, ok := strings.CutPrefix(g.Value, "go")
+		if g.Key != "default" || !ok || !version.IsValid(g.Value) {
+			return mainFile{}, fmt.Errorf("%w: go.work godebug %s=%s", ErrUnsupported, g.Key, g.Value)
+		}
+		out.workGo = goVersion
+	}
+	return out, nil
 }
 
 func mainGoMod(dir string) (*modfile.File, error) {
@@ -404,7 +444,7 @@ func (d *godebugs) table() ([]godebugRow, error) {
 	return d.rows, d.err
 }
 
-func (d *godebugs) forTestMain(p *load.Package, res *load.Result) (string, error) {
+func (d *godebugs) forTestMain(p *load.Package, res *load.Result, workGo string) (string, error) {
 	rows, err := d.table()
 	if err != nil {
 		return "", err
@@ -422,7 +462,7 @@ func (d *godebugs) forTestMain(p *load.Package, res *load.Result) (string, error
 				}
 			}
 		}
-		return defaultGODEBUG(rows, moduleGoVersionOr16(q.Module.GoVersion)), nil
+		return defaultGODEBUG(rows, cmp.Or(workGo, moduleGoVersionOr16(q.Module.GoVersion))), nil
 	}
 	return "", fmt.Errorf("%w: no package for %s", ErrUnsupported, p.ImportPath)
 }

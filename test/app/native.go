@@ -151,17 +151,18 @@ func (s *nativeShare) resolve(ctx context.Context, dir string, o options, objs *
 }
 
 func (s *nativeShare) source(dir string, o options, in build.Instrument) *build.Source {
+	listed := &build.Source{Holds: o.holds.get()}
 	if o.build != "scheduled" || s.ld.res == nil || !slices.Equal(in.Tags, s.ld.cfg.Tags) || o.env.get("VXTEST_LOAD_GRAPH") == "off" {
-		return nil
+		return listed
 	}
 	src, err := build.SourceFromLoad(s.ld.res, s.ld.env, s.ld.cfg.Tags, dir)
 	if err != nil {
 		if debug.Enabled() {
 			debug.Event("test.build", "load graph", err.Error())
 		}
-		return nil
+		return listed
 	}
-	src.Holds = o.holds.get()
+	src.Holds = listed.Holds
 	return src
 }
 
@@ -265,7 +266,7 @@ func reportable(err error) bool {
 }
 
 func (o options) resolveBatch(ctx context.Context, objs *build.Objects, env []string, in build.Instrument, members, bare []build.Package, src *build.Source) (*build.Batch, error) {
-	if src == nil {
+	if src == nil || src.Graph == nil {
 		o.listedByGo()
 	}
 	if o.build == "scheduled" {

@@ -44,7 +44,7 @@ func goEnvKey(env environment, dir string) (string, bool) {
 			h.Write([]byte(p))
 		}
 	}
-	put("vxtest-goenv-v2", dir, bin)
+	put("vxtest-goenv-v3", dir, bin)
 	real := resolveLinks(bin)
 	info, err := os.Stat(real)
 	if err != nil {

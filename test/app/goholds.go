@@ -18,6 +18,9 @@ func (e *earlyHolds) start(ctx context.Context, dir string, o options, env map[s
 	if objs := o.objects(); rf.cover.on || rf.extra.fuzz != "" || objs == nil || objs.Remembers() {
 		return
 	}
+	if e.asked = build.HoldsNothing(env, environ(ctx)); e.asked != nil {
+		return
+	}
 	if in, ok := nativeInstrument(rf.envFlags, o.goFlags, dir, nil, o.stripped(env["GOFLAGS"]) != nil); ok {
 		e.asked = build.AskGoHolds(ctx, dir, environ(ctx), in, o.patterns, true, time.Now())
 	}

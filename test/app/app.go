@@ -638,7 +638,7 @@ func resolveLinks(p string) string {
 }
 
 func envKeys() []string {
-	return append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOTOOLDIR", "GOENV"}, saltEnv...)
+	return append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOCACHEPROG", "GOTOOLDIR", "GOENV"}, saltEnv...)
 }
 
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {

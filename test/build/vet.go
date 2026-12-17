@@ -403,6 +403,9 @@ func (v *vetter) forgetVanished(l listed, facts map[string]vetx) bool {
 
 func (v *vetter) vetOnce(ctx context.Context, path string, over map[string]string, vetxOnly bool) (vetx, []byte, error) {
 	l, _ := v.listed(path)
+	if len(l.CgoFiles) > 0 {
+		v.exportOf(path, l)
+	}
 	cfg, err := v.config(l, path, over)
 	if err != nil {
 		return vetx{}, nil, err

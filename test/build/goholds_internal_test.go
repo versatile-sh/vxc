@@ -116,3 +116,28 @@ func TestCoverageOverlaysAndTheRaceDetectorAskNothingOfGo(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyAnEmptyCacheOnThisDiskIsKnownToHoldNothing(t *testing.T) {
+	empty, filled := t.TempDir(), t.TempDir()
+	if err := os.MkdirAll(filepath.Join(filled, "00"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(filled, "00", "00ab-d"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		goEnv map[string]string
+		env   []string
+		want  bool
+	}{
+		"empty":                    {map[string]string{"GOCACHE": empty}, []string{"GOCACHEPROG="}, true},
+		"filled":                   {map[string]string{"GOCACHE": filled}, nil, false},
+		"unknown":                  {map[string]string{}, nil, false},
+		"a program of go env -w":   {map[string]string{"GOCACHE": empty, "GOCACHEPROG": "prog"}, nil, false},
+		"a program of the process": {map[string]string{"GOCACHE": empty}, []string{"GOCACHEPROG=prog"}, false},
+	} {
+		if got := HoldsNothing(tc.goEnv, tc.env) != nil; got != tc.want {
+			t.Errorf("%s: holds nothing %v, want %v", name, got, tc.want)
+		}
+	}
+}
