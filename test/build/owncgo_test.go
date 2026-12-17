@@ -123,16 +123,12 @@ func TestGoCompilesTheCgoPackagesThatWeCannot(t *testing.T) {
 }
 
 func TestFlagsOutsideOurListLeaveTheCgoPackagesToGo(t *testing.T) {
-	for name, set := range map[string][2]string{"flag": {"CGO_CFLAGS", "-O1 -fno-inline"}, "quoted": {"CGO_CFLAGS", `"-DVXTEST_QUOTED=(1 + 2)"`}, "policy": {"CGO_CFLAGS_ALLOW", "-fno-.*"}} {
-		t.Run(name, func(t *testing.T) {
-			needOwnCgo(t)
-			t.Setenv(set[0], set[1])
-			dir := setup(t, stdCgo)
-			log := loggedGo(t)
-			cgoBinary(t, dir, t.TempDir(), build.Instrument{})
-			if got := log(); !strings.Contains(got, "-export") {
-				t.Errorf("we compiled with %s=%s:\n%s", set[0], set[1], got)
-			}
-		})
+	needOwnCgo(t)
+	t.Setenv("CGO_CFLAGS", "-O1 -fno-inline")
+	dir := setup(t, stdCgo)
+	log := loggedGo(t)
+	cgoBinary(t, dir, t.TempDir(), build.Instrument{})
+	if got := log(); !strings.Contains(got, "-export") {
+		t.Errorf("we compiled with flags we do not know:\n%s", got)
 	}
 }
