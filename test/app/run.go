@@ -736,6 +736,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	go func() {
 		defer recovery.Done(ctx, func() { close(ready) })
 		var wg sync.WaitGroup
+		o.links = len(link)
 		parts, atOnce := batches(link), maxLinkBatches
 		if o.build == "scheduled" {
 			atOnce = max(1, len(parts))
@@ -979,6 +980,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 		} else {
 			for _, p := range pkgs {
 				o.patch.Otherwise(p.ImportPath, "go test -c: flags or settings that the native build does not cover")
+				o.share.Otherwise(p.ImportPath, "go test -c: flags or settings that the native build does not cover")
 			}
 		}
 	}

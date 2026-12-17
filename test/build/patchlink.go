@@ -343,6 +343,7 @@ type linkInput struct {
 	settled              func() error
 	early                func(linker string, env []string, files map[string]string, locks []*os.File) error
 	toolchain            linktool.Toolchain
+	plain                bool
 }
 
 func (in linkInput) begin(full fullLink, linker string, env []string, files map[string]string, locks []*os.File) error {
@@ -911,8 +912,12 @@ func (l *PatchLinks) Finish(results string, start func(links string) error) {
 	}
 }
 
+func (in Instrument) plain() bool {
+	return !in.Race && in.Cover == nil && !in.Fuzz && !in.KeepDebug && !in.Trimpath
+}
+
 func (in Instrument) patchable(l *PatchLinks) *PatchLinks {
-	if in.Race || in.Cover != nil || in.Fuzz || in.KeepDebug || in.Trimpath {
+	if !in.plain() {
 		return nil
 	}
 	return l

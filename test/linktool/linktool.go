@@ -20,9 +20,11 @@ import (
 	"strings"
 )
 
-// Toolchain is the Go installation whose linker is copied.
+// Toolchain is the Go installation whose linker is copied. The copy saves its state, or with Sharing it serves many links that read
+// the same archives.
 type Toolchain struct {
 	GOROOT, Version, Tools string
+	Sharing                bool
 }
 
 var errBusy = errors.New("another process builds the linker")
@@ -33,24 +35,56 @@ var ErrNotCovered = errors.New("this version of the Go linker is not known to vx
 //go:embed overlay
 var overlay embed.FS
 
+//go:embed share
+var share embed.FS
+
+type changes struct {
+	files       embed.FS
+	root        string
+	patch       string
+	added       map[string]string
+	sources     []string
+	known       []string
+	buildFormat string
+}
+
+var saving = changes{
+	files: overlay, root: "overlay", patch: "overlay/link.patch", buildFormat: "vxtest linker 1", known: knownSources,
+	added: map[string]string{
+		"cmd/link/internal/ld/vxstate.go":     "overlay/ld_vxstate.go.txt",
+		"cmd/link/internal/loader/vxstate.go": "overlay/loader_vxstate.go.txt",
+	},
+	sources: linkerSources,
+}
+
+var sharing = changes{
+	files: share, root: "share", patch: "share/link.patch", buildFormat: "vxtest sharing linker 1", known: knownSharing,
+	added: map[string]string{
+		"cmd/link/internal/ld/vxserve.go":     "share/ld_vxserve.go.txt",
+		"cmd/link/internal/loader/vxshare.go": "share/loader_vxshare.go.txt",
+		"runtime/vxfork.go":                   "share/runtime_vxfork.go.txt",
+	},
+	sources: append([]string{"runtime"}, linkerSources...),
+}
+
+func (t Toolchain) changes() changes {
+	if t.Sharing {
+		return sharing
+	}
+	return saving
+}
+
 const (
-	format    = "vxtest linker 1"
-	toolName  = "link"
-	patchFile = "overlay/link.patch"
-	failed    = ".failed"
-	building  = ".build-"
-	tried     = ".tries"
+	toolName = "link"
+	failed   = ".failed"
+	building = ".build-"
+	tried    = ".tries"
 
 	keptLinkers = 4
 	buildTries  = 3
 )
 
-var added = map[string]string{
-	"cmd/link/internal/ld/vxstate.go":     "overlay/ld_vxstate.go.txt",
-	"cmd/link/internal/loader/vxstate.go": "overlay/loader_vxstate.go.txt",
-}
-
-var sourceDirs = []string{"cmd/internal/gcprog", "cmd/internal/goobj", "cmd/internal/objabi", "cmd/link", "internal/abi", "slices", "sort"}
+var linkerSources = []string{"cmd/internal/gcprog", "cmd/internal/goobj", "cmd/internal/objabi", "cmd/link", "internal/abi", "slices", "sort"}
 
 // Path returns where the copy for t belongs below dir. The name changes with the toolchain, its linker and the changes made here.
 func Path(dir string, t Toolchain) (string, error) {
@@ -62,19 +96,20 @@ func Path(dir string, t Toolchain) (string, error) {
 		return "", err
 	}
 	h := sha256.New()
-	fmt.Fprintf(h, "%s\x00%s\x00%s\x00%d\x00%d\x00", format, t.GOROOT, t.Version, stock.Size(), stock.ModTime().UnixNano())
-	if err := overlayFiles(func(name string, content []byte) { fmt.Fprintf(h, "%s\x00%d\x00%s", name, len(content), content) }); err != nil {
+	c := t.changes()
+	fmt.Fprintf(h, "%s\x00%s\x00%s\x00%d\x00%d\x00", c.buildFormat, t.GOROOT, t.Version, stock.Size(), stock.ModTime().UnixNano())
+	if err := c.each(func(name string, content []byte) { fmt.Fprintf(h, "%s\x00%d\x00%s", name, len(content), content) }); err != nil {
 		return "", err
 	}
 	return filepath.Join(dir, hex.EncodeToString(h.Sum(nil)[:12]), toolName), nil
 }
 
-func overlayFiles(f func(name string, content []byte)) error {
-	return fs.WalkDir(overlay, "overlay", func(name string, d fs.DirEntry, err error) error {
+func (c changes) each(f func(name string, content []byte)) error {
+	return fs.WalkDir(c.files, c.root, func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		b, err := overlay.ReadFile(name)
+		b, err := c.files.ReadFile(name)
 		if err == nil {
 			f(name, b)
 		}
@@ -185,11 +220,12 @@ func count(name string, n int) error {
 }
 
 func build(ctx context.Context, path string, t Toolchain, env []string) error {
-	sum, err := SourceSum(t.GOROOT)
+	c := t.changes()
+	sum, err := sourceSum(t.GOROOT, c.sources)
 	if err != nil {
 		return fmt.Errorf("%s: %w (its sources cannot be read: %w)", t.Version, ErrNotCovered, err)
 	}
-	if !slices.Contains(knownSources, sum) {
+	if !slices.Contains(c.known, sum) {
 		return fmt.Errorf("%s: %w\nsources %s", t.Version, ErrNotCovered, sum)
 	}
 	work, err := os.MkdirTemp(filepath.Dir(path), building)
@@ -197,7 +233,7 @@ func build(ctx context.Context, path string, t Toolchain, env []string) error {
 		return err
 	}
 	defer os.RemoveAll(work)
-	over, err := writeOverlay(work, t.GOROOT)
+	over, err := c.write(work, t.GOROOT)
 	if err != nil {
 		return err
 	}
@@ -254,7 +290,9 @@ func buildEnv(env []string) []string {
 }
 
 // SourceSum returns the checksum of the sources that decide what the linker of goroot writes.
-func SourceSum(goroot string) (string, error) {
+func SourceSum(goroot string) (string, error) { return sourceSum(goroot, linkerSources) }
+
+func sourceSum(goroot string, dirs []string) (string, error) {
 	src, err := os.OpenRoot(filepath.Join(goroot, "src"))
 	if err != nil {
 		return "", err
@@ -262,7 +300,7 @@ func SourceSum(goroot string) (string, error) {
 	defer src.Close()
 	fsys := src.FS()
 	h := sha256.New()
-	for _, dir := range sourceDirs {
+	for _, dir := range dirs {
 		err := fs.WalkDir(fsys, dir, func(name string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -287,8 +325,8 @@ func SourceSum(goroot string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func writeOverlay(dir, goroot string) (string, error) {
-	patch, err := overlay.ReadFile(patchFile)
+func (c changes) write(dir, goroot string) (string, error) {
+	patch, err := c.files.ReadFile(c.patch)
 	if err != nil {
 		return "", err
 	}
@@ -300,8 +338,8 @@ func writeOverlay(dir, goroot string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for name, from := range added {
-		b, err := overlay.ReadFile(from)
+	for name, from := range c.added {
+		b, err := c.files.ReadFile(from)
 		if err != nil {
 			return "", err
 		}

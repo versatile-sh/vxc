@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -86,24 +87,29 @@ func stockGoroot(t *testing.T) string {
 }
 
 func TestTheChangesFitTheKnownSources(t *testing.T) {
-	sum, err := SourceSum(stockGoroot(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	known := false
-	for _, k := range knownSources {
-		known = known || k == sum
-	}
-	if !known {
-		t.Fatalf("the linker of %s is not in the list of checked sources: %s", runtime.Version(), sum)
-	}
-	dir := t.TempDir()
-	if _, err := writeOverlay(dir, stockGoroot(t)); err != nil {
-		t.Fatal(err)
-	}
-	b, err := os.ReadFile(filepath.Join(dir, "cmd_link_internal_ld_main.go"))
-	if err != nil || !strings.Contains(string(b), "vxFinish(") {
-		t.Fatalf("main.go is not changed: %v", err)
+	for name, c := range map[string]struct {
+		changes
+		marks map[string]string
+	}{
+		"saving":  {saving, map[string]string{"cmd_link_internal_ld_main.go": "vxFinish("}},
+		"sharing": {sharing, map[string]string{"cmd_link_internal_ld_lib.go": "vxLoad(", "runtime_vxfork.go": "func vxFork("}},
+	} {
+		sum, err := sourceSum(stockGoroot(t), c.sources)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(c.known, sum) {
+			t.Fatalf("%s: the linker of %s is not in the list of checked sources: %s", name, runtime.Version(), sum)
+		}
+		dir := t.TempDir()
+		if _, err := c.write(dir, stockGoroot(t)); err != nil {
+			t.Fatal(err)
+		}
+		for file, mark := range c.marks {
+			if b, err := os.ReadFile(filepath.Join(dir, file)); err != nil || !strings.Contains(string(b), mark) {
+				t.Errorf("%s: %s is not changed: %v", name, file, err)
+			}
+		}
 	}
 }
 
@@ -143,7 +149,7 @@ func fakeGo(t *testing.T, script string) Toolchain {
 	}
 	goroot := t.TempDir()
 	tc := toolchain(t, goroot)
-	for _, dir := range sourceDirs {
+	for _, dir := range linkerSources {
 		if err := os.MkdirAll(filepath.Join(goroot, "src", dir), 0o750); err != nil {
 			t.Fatal(err)
 		}
@@ -163,9 +169,9 @@ func fakeGo(t *testing.T, script string) Toolchain {
 	if err != nil {
 		t.Fatal(err)
 	}
-	known := knownSources
-	knownSources = append([]string{sum}, known...)
-	t.Cleanup(func() { knownSources = known })
+	known := saving.known
+	saving.known = append([]string{sum}, known...)
+	t.Cleanup(func() { saving.known = known })
 	return tc
 }
 

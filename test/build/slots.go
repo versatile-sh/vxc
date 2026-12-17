@@ -108,14 +108,16 @@ func (s *Slots) leaving(count *int) func() {
 
 func (s *Slots) admit() {
 	least := (s.all + slotsPerLeast - 1) / slotsPerLeast
-	for {
+	kept := s.waiting[:0]
+	for _, t := range s.waiting {
 		room := s.compiling+s.busy[forLink]+s.busy[forVet] < s.all
-		at := slices.IndexFunc(s.waiting, func(t slotTurn) bool { return room || s.busy[t.kind] < least })
-		if at < 0 {
-			return
+		if !room && s.busy[t.kind] >= least {
+			kept = append(kept, t)
+			continue
 		}
-		s.busy[s.waiting[at].kind]++
-		close(s.waiting[at].pass)
-		s.waiting = slices.Delete(s.waiting, at, at+1)
+		s.busy[t.kind]++
+		close(t.pass)
 	}
+	clear(s.waiting[len(kept):])
+	s.waiting = kept
 }
