@@ -798,7 +798,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		o.natShare.seal()
 	}
 	spec := o.spec.claim(ld.universe, missed, link, rf, ldflags, vg.covers(link))
-	sortLinks(link, book, o.res.builders(rf.workers, rf.pSet), o.build == "scheduled", stderr)
+	sortLinks(link, book, o.res.builders(rf.workers, rf.pSet), o.build == "scheduled")
 	o.slots.Rank(importPaths(link))
 	sources := newSteady(ld.hashes, []func([]*load.Package) []*load.Package{ld.hashes.Moved, ld.res.Moved}, ld.res.Packages, link, time.Now())
 	o.byGo = func() { sources.byGo.Store(true) }

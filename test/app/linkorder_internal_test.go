@@ -37,12 +37,8 @@ func TestAScheduledRunBuildsTheSlowestKnownTestsFirstAndUnknownOnesByTheirTestFi
 		}
 		link = append(link, &load.Package{ImportPath: p.name, Dir: dir, TestGoFiles: []string{file}})
 	}
-	var said strings.Builder
-	sortLinks(link, book, 2, true, &said)
+	sortLinks(link, book, 2, true)
 	if got := strings.Join(importPaths(link), " "); got != "large middle small slow quick" {
 		t.Errorf("order %s", got)
-	}
-	if want := "vxtest: 3 packages have no recorded time, those with the largest test files are built first\n"; said.String() != want {
-		t.Errorf("said %q, want %q", said.String(), want)
 	}
 }

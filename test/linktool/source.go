@@ -52,13 +52,13 @@ func (s *Source) Linker(t Toolchain) string {
 		s.known[t] = path
 	} else if wanted {
 		s.wanted = append(s.wanted, Want{path, t})
-	} else if Once(path, "note") {
+	} else {
 		s.notes = append(s.notes, "edits are linked by go's own linker, which takes longer: "+Failure(path))
 	}
 	return s.known[t]
 }
 
-// Notes returns what the user should hear once: why there will be no linker for a toolchain of this run.
+// Notes returns why there will be no linker for a toolchain of this run.
 func (s *Source) Notes() []string {
 	if s == nil {
 		return nil

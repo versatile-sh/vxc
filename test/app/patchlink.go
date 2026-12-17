@@ -110,24 +110,31 @@ func (o options) finishLinks(ctx context.Context, stderr io.Writer) {
 		return
 	}
 	o.patch.Finish(o.cache, func(links string) error { return startDetached(ctx, o.env.list(), linkWorkWord, links) })
+	say := func(format string, args ...any) { o.patch.Otherwise("-", fmt.Sprintf(format, args...)) }
 	for _, n := range o.patch.Linkers.Notes() {
-		fmt.Fprintln(stderr, "vxtest: note:", n)
+		say("%s", n)
 	}
 	for _, w := range o.patch.Linkers.Wanted() {
 		cores := runtime.GOMAXPROCS(0)
 		free, known := memory.NewMeter(os.ReadFile).Free()
 		if cores < linkToolCores || known && free < linkToolMemory {
-			if linktool.Once(w.Path, "small") {
-				fmt.Fprintf(stderr, "vxtest: note: the linker that makes edits faster was not built for %s: that needs %d processors and %d MB of memory, here are %d and %d MB; `vxtest linktool` builds it anyway\n", w.Version, linkToolCores, linkToolMemory>>20, cores, free>>20)
-			}
+			say("the linker that makes edits faster was not built for %s: that needs %d processors and %d MB of memory, here are %d and %d MB; `vxtest linktool` builds it anyway", w.Version, linkToolCores, linkToolMemory>>20, cores, free>>20)
 			continue
 		}
 		if why, again := linktool.Retry(w.Path); again {
-			fmt.Fprintf(stderr, "vxtest: note: the linker that makes edits faster could not be built (%s); trying again in the background\n", why)
-		} else if linktool.Once(w.Path, "told") {
-			fmt.Fprintf(stderr, "vxtest: note: building a linker that makes edits faster, once for %s, in the background\n", w.Version)
+			say("the linker that makes edits faster could not be built (%s); trying again in the background", why)
+		} else {
+			o.sayLinkerIsBuilt(stderr, w)
 		}
 		_ = startDetached(ctx, o.env.list(), linkToolWord, w.Path, w.GOROOT, w.Version, w.Tools)
+	}
+}
+
+func (o options) sayLinkerIsBuilt(stderr io.Writer, w linktool.Want) {
+	what := "building a linker that makes edits faster, once for " + w.Version + ", in the background"
+	o.patch.Otherwise("-", what)
+	if isTerminal(stderr) && o.env.get("CI") == "" && o.env.get("GITHUB_ACTIONS") == "" && linktool.Once(w.Path, "told") {
+		fmt.Fprintln(stderr, "vxtest: note:", what)
 	}
 }
 

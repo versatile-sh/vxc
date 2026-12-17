@@ -49,7 +49,7 @@ func TestSourceWithoutAPlaceAsksForNothing(t *testing.T) {
 	}
 }
 
-func TestTheUserHearsOnceWhyThereIsNoLinker(t *testing.T) {
+func TestEveryRunCanTellWhyThereIsNoLinker(t *testing.T) {
 	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
 		return
 	}
@@ -62,16 +62,16 @@ func TestTheUserHearsOnceWhyThereIsNoLinker(t *testing.T) {
 	if err := Build(t.Context(), path, tc, nil); err == nil {
 		t.Fatal("built from nothing")
 	}
-	for i, want := range []int{1, 0} {
+	for i := range 2 {
 		s := &Source{Dir: dir}
 		if got := s.Linker(tc); got != "" || len(s.Wanted()) != 0 {
 			t.Fatalf("run %d: got %q, wanted %v", i, got, s.Wanted())
 		}
 		n := s.Notes()
-		if len(n) != want {
+		if len(n) != 1 {
 			t.Fatalf("run %d: notes %q", i, n)
 		}
-		if want == 1 && (!strings.Contains(n[0], "go9.99: this version of the Go linker is not known") || strings.Contains(n[0], "\n")) {
+		if !strings.Contains(n[0], "go9.99: this version of the Go linker is not known") || strings.Contains(n[0], "\n") {
 			t.Fatalf("note %q", n[0])
 		}
 	}
