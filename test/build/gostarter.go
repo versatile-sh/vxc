@@ -79,7 +79,7 @@ func (s *schedBatch) compileStarters(ctx context.Context, processes int) {
 	cmd.Dir, cmd.Env = s.dir, s.c.env
 	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
 	cmd.WaitDelay = goGrace
-	out, err := cmd.Output()
+	out, err := OutputBelow(cmd)
 	if err != nil {
 		return
 	}

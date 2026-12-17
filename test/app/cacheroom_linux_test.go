@@ -15,6 +15,7 @@ func TestARunNotesAtLeastTheBytesItLeavesInTheSharedCaches(t *testing.T) {
 	env(t)
 	goCache, dir := t.TempDir(), t.TempDir()
 	t.Setenv("GOCACHE", goCache)
+	t.Setenv("VXTEST_PATCH_LINK", "off")
 	for _, name := range []string{"VXTEST_BINARY_CACHE", "VXTEST_OBJECT_CACHE", "VXTEST_VET_CACHE"} {
 		t.Setenv(name, "")
 	}

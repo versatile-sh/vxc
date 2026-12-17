@@ -85,8 +85,8 @@ func TestNativeCoverReportsAndProfilesLikeGoTest(t *testing.T) {
 				t.Fatalf("go test: %v\n%s", err, wantOut)
 			}
 			code, gotOut, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "./...", "--", "-count=1"}, flags, []string{"-coverprofile=" + got})...)
-			if code != 0 || strings.Contains(errOut, "running go test") {
-				t.Fatalf("code %d, fell back to go test: %q", code, errOut)
+			if byGo := strings.HasPrefix(flags[0], "-coverpkg"); code != 0 || strings.Contains(errOut, "running go test") != byGo {
+				t.Fatalf("code %d, left to go test, want %v: %q", code, byGo, errOut)
 			}
 			if w, g := coverLines(string(wantOut)), coverLines(gotOut); !slices.Equal(w, g) || len(w) == 0 {
 				t.Fatalf("coverage lines\ngo test: %q\nvxtest:  %q", w, g)
@@ -181,7 +181,7 @@ func TestCoverRunAfterAPlainRunOfTheSameSourcesDoesNotReuseTheKeptBinary(t *test
 }
 
 func TestSecondIdenticalCoverRunLinksAndCompilesNothing(t *testing.T) {
-	for _, flags := range [][]string{{"-cover"}, {"-coverpkg=./...", "-covermode=atomic"}} {
+	for _, flags := range [][]string{{"-cover"}, {"-covermode=atomic"}} {
 		dir := coverRepo(t, coverModule)
 		cache := t.TempDir()
 		args := append([]string{"-all", "-build", "native", "-cache", cache, "./...", "--", "-count=1"}, flags...)

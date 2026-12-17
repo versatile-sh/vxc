@@ -4,11 +4,13 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -28,6 +30,7 @@ var module = map[string]string{
 
 func env(t *testing.T) {
 	t.Helper()
+	settled(t)
 	t.Setenv("GOWORK", "off")
 	t.Setenv("GOFLAGS", "")
 	t.Setenv("VXTEST_CACHE", t.TempDir())
@@ -74,8 +77,28 @@ func repo(t *testing.T) string {
 	return dir
 }
 
+func settled(t *testing.T) {
+	t.Helper()
+	own := filepath.Dir(t.TempDir())
+	t.Cleanup(func() {
+		began := time.Now()
+		for tries, gone := 0, false; tries < 300; tries++ {
+			err := os.RemoveAll(own)
+			if err != nil && !errors.Is(err, syscall.ENOTEMPTY) || err == nil && (tries == 0 || gone) {
+				if tries > 0 {
+					t.Logf("helpers of a run still wrote below %s, waited %v", own, time.Since(began).Round(time.Millisecond))
+				}
+				return
+			}
+			gone = err == nil
+			time.Sleep(100 * time.Millisecond)
+		}
+	})
+}
+
 func run(t *testing.T, dir string, args ...string) (int, string, string) {
 	t.Helper()
+	settled(t)
 	var out, errOut bytes.Buffer
 	time.Sleep(settle)
 	code := app.Test(t.Context(), dir, args, &out, &errOut)

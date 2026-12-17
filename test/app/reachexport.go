@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/safe"
+	"github.com/versatile-sh/vxc/test/build"
 	"github.com/versatile-sh/vxc/test/reach"
 	"github.com/versatile-sh/vxc/test/selection"
 )
@@ -54,7 +55,7 @@ func exportFiles(ctx context.Context, dir string, o options, ld loaded, paths []
 			args = append(args, "-race")
 		}
 	}
-	out, err := command(ctx, dir, "go", append(args, paths...)...).Output()
+	out, err := build.OutputBelow(command(ctx, dir, "go", append(args, paths...)...))
 	if err != nil {
 		return nil
 	}

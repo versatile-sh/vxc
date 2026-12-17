@@ -21,7 +21,7 @@ func (c compiler) startLinker(ctx context.Context, dir, pkg, path string, args, 
 	var out bytes.Buffer
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), path, args...)
 	cmd.Dir, cmd.Env, cmd.Stdout, cmd.Stderr, cmd.ExtraFiles = dir, append(env[:len(env):len(env)], doneFD), &out, &out, append([]*os.File{w}, locks...)
-	err = cmd.Start()
+	err = Below(cmd, cmd.Start)
 	_ = w.Close()
 	if err != nil {
 		return err

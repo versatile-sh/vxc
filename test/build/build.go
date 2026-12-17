@@ -561,7 +561,7 @@ func listAs[T any](ctx context.Context, dir string, env []string, fields string,
 	cmd.Dir, cmd.Env = dir, env
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	out, err := OutputBelow(cmd)
 	if err != nil {
 		return nil, fmt.Errorf("%w: go list: %w: %s", ErrUnsupported, err, strings.TrimSpace(stderr.String()))
 	}
@@ -717,7 +717,28 @@ func (c compiler) withRoot() []string {
 func combinedOutput(ctx context.Context, path, dir string, env, args []string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir, cmd.Env = dir, env
-	return cmd.CombinedOutput()
+	return outputBelow(cmd)
+}
+
+// OutputBelow is cmd.Output with the command started as Below does.
+func OutputBelow(cmd *exec.Cmd) ([]byte, error) {
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	if err := Below(cmd, cmd.Start); err != nil {
+		return nil, err
+	}
+	err := cmd.Wait()
+	return out.Bytes(), err
+}
+
+func outputBelow(cmd *exec.Cmd) ([]byte, error) {
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	if err := Below(cmd, cmd.Start); err != nil {
+		return nil, err
+	}
+	err := cmd.Wait()
+	return out.Bytes(), err
 }
 
 func toolOutput(ctx context.Context, path string, env []string, args ...string) ([]byte, error) {
@@ -729,7 +750,7 @@ func toolOutput(ctx context.Context, path string, env []string, args ...string) 
 func (c compiler) tool(ctx context.Context, dir, pkg, path string, args, env []string) error {
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir, cmd.Env = dir, env
-	out, err := cmd.CombinedOutput()
+	out, err := outputBelow(cmd)
 	if err != nil {
 		return &CompileError{Package: pkg, Tool: filepath.Base(path), Work: c.work, Output: string(out)}
 	}

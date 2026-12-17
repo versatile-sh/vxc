@@ -45,7 +45,15 @@ var goBuild sync.Mutex
 func runGoBuild(cmd *exec.Cmd) error {
 	goBuild.Lock()
 	defer goBuild.Unlock()
-	return proc.Run(cmd)
+	var release func()
+	if err := build.Below(cmd, func() (err error) {
+		release, err = proc.Start(cmd)
+		return err
+	}); err != nil {
+		return err
+	}
+	defer release()
+	return cmd.Wait()
 }
 
 type outcome struct {
@@ -88,6 +96,10 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	if rf.cover.on {
 		if hasBare(pkgs) {
 			fmt.Fprintln(stderr, "vxtest: warning: coverage of a package without test files is not native yet; running go test")
+			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+		}
+		if len(rf.cover.patterns) > 0 {
+			fmt.Fprintln(stderr, "vxtest: warning: -coverpkg counts over all packages of one go command; running go test")
 			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 		}
 		cov, err := startCover(ctx, dir, &rf, ld, pkgs)
@@ -1788,7 +1800,7 @@ func runBare(ctx context.Context, dir string, o options, rf goFlags, pkgs []*loa
 		bare  []int
 		flags []string
 	}{{vetted, []string{"-vet=off"}}, {unvetted, nil}} {
-		if len(part.bare) > 0 && !o.buildBare(ctx, dir, append(rf.build(), part.flags...), pkgs, part.bare, output, failed, stderr) {
+		if len(part.bare) > 0 && !o.buildBare(ctx, dir, slices.Concat(rf.atOnce(), rf.build(), part.flags), pkgs, part.bare, output, failed, stderr) {
 			lost = true
 		}
 	}

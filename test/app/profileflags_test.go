@@ -306,7 +306,7 @@ var vetFinding = map[string]string{
 func TestCoverAndFuzzBuildsVetTheSourcesLikeGoTest(t *testing.T) {
 	for _, flags := range [][]string{
 		{"-count=1", "-cover"},
-		{"-count=1", "-coverpkg=./...", "-covermode=atomic"},
+		{"-count=1", "-covermode=atomic"},
 		{"-count=1", "-run=^$", "-fuzz=FuzzShow", "-fuzztime=1x"},
 	} {
 		dir := coverRepo(t, vetFinding)
