@@ -21,11 +21,10 @@ import (
 	"github.com/versatile-sh/vxc/test/linktool"
 )
 
-func TestMain(m *testing.M) {
+func init() {
 	if len(os.Args) == 2 && os.Args[1] == "-vxserve" {
 		serveLinks(os.Getenv("FAKE_LINKER"))
 	}
-	os.Exit(m.Run())
 }
 
 func serveLinks(how string) {

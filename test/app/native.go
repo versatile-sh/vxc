@@ -231,6 +231,7 @@ func leftToGo(pkgs []*load.Package, o options, in build.Instrument) (native, byG
 			continue
 		}
 		o.patch.Otherwise(p.ImportPath, "go test -c: "+why.Error())
+		o.share.Otherwise(p.ImportPath, "go test -c: "+why.Error())
 		byGo = append(byGo, p)
 	}
 	return native, byGo
@@ -273,6 +274,9 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	wg.Wait()
 	phase("-", "resolve_end")
 	resolvedAll()
+	for _, b := range resolved {
+		o.share.Prepare(b, o.links)
+	}
 	for _, b := range resolved {
 		o.share.Prepare(b, o.links)
 	}

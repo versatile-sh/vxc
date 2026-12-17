@@ -31,20 +31,20 @@ type linkProcess struct {
 	ended   chan struct{}
 }
 
-func startLinkProcess(ctx context.Context, linker string, env []string) (*linkProcess, error) {
+func startLinkProcess(linker string, env []string) (*linkProcess, error) {
 	mine, theirs, err := socketPair(syscall.SOCK_SEQPACKET)
 	if err != nil {
 		return nil, err
 	}
 	defer theirs.Close()
-	cmd := exec.CommandContext(context.WithoutCancel(ctx), linker, "-vxserve")
+	cmd := exec.Command(linker, "-vxserve")
 	cmd.Env, cmd.ExtraFiles, cmd.SysProcAttr = env, []*os.File{theirs}, &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
 		_ = mine.Close()
 		return nil, err
 	}
 	p := &linkProcess{control: mine, cmd: cmd, ended: make(chan struct{})}
-	recovery.Go(ctx, p.follow)
+	go p.follow()
 	return p, nil
 }
 

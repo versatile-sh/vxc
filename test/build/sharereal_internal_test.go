@@ -101,7 +101,7 @@ const callsC = "package main\n\n// int twice(int x) { return 2 * x; }\nimport \"
 func TestLinksThatRunTheCompilerSideBySideAllEndWithTheStockBytes(t *testing.T) {
 	l, args := realLink(t, map[string]string{"main.go": callsC})
 	want := stockBinary(t, l, args)
-	p, err := startLinkProcess(t.Context(), l.path, append(os.Environ(), "GOROOT="+l.toolchain.GOROOT))
+	p, err := startLinkProcess(l.path, append(os.Environ(), "GOROOT="+l.toolchain.GOROOT))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestTheLinksOfTheRealLinkerEndWhenItIsKilledOrTheRunIsInterrupted(t *testin
 		"interrupted": func(_ int, cancel func()) { cancel() },
 	} {
 		ctx, cancel := context.WithCancel(t.Context())
-		p, err := startLinkProcess(t.Context(), l.path, append(os.Environ(), "GOROOT="+l.toolchain.GOROOT))
+		p, err := startLinkProcess(l.path, append(os.Environ(), "GOROOT="+l.toolchain.GOROOT))
 		if err != nil {
 			t.Fatal(err)
 		}

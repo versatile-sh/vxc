@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 
 	"github.com/versatile-sh/vxc/test/build"
 	"github.com/versatile-sh/vxc/test/linktool"
@@ -20,7 +22,9 @@ func (o options) sharedLinks(ctx context.Context, stderr io.Writer) *build.Share
 		return nil
 	}
 	s := &build.SharedLinks{Check: o.env.get(shareLinkSetting+"_CHECK") != ""}
-	if o.env.get(shareLinkSetting+"_LOG") != "" {
+	if to := o.env.get(shareLinkSetting + "_LOG"); filepath.IsAbs(to) {
+		s.Log = func(pkg, what string) { noteSharedLink(to, "link "+pkg+": "+what) }
+	} else if to != "" {
 		s.Log = func(pkg, what string) { fmt.Fprintf(stderr, "vxtest: link %s: %s\n", pkg, what) }
 	}
 	if setting != "auto" {
@@ -45,6 +49,15 @@ func (o options) sharedLinks(ctx context.Context, stderr io.Writer) *build.Share
 		}
 	}
 	return s
+}
+
+func noteSharedLink(name, line string) {
+	f, err := os.OpenFile(name, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	_, _ = f.WriteString(line + "\n")
 }
 
 func sharingLinker(dir string, t linktool.Toolchain) (path string, ready, wanted bool) {
