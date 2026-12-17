@@ -122,6 +122,39 @@ func TestCoverProfileOfAFailingPackageStillKeepsItsBlocks(t *testing.T) {
 	}
 }
 
+func TestCoverProfileKeepsTheOtherPackagesWhenOneDoesNotBuild(t *testing.T) {
+	broken := map[string]map[string]string{
+		"its code":      {"a/a.go": "package a\n\nfunc A(n int) int { return missing }\n"},
+		"its test file": {"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { missing() }\n"},
+	}
+	for _, build := range []string{"go", "scheduled"} {
+		for what, files := range broken {
+			for _, flags := range [][]string{{"-cover"}, {"-covermode=atomic"}} {
+				t.Run(build+" "+what+" "+flags[0], func(t *testing.T) {
+					dir, cache := coverRepo(t, coverModule), t.TempDir()
+					write(t, dir, files)
+					want, got := filepath.Join(t.TempDir(), "go.out"), filepath.Join(t.TempDir(), "vxtest.out")
+					oracle := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test", "-count=1", "-coverprofile=" + want, "./..."}, flags)...)
+					oracle.Dir = dir
+					if _, err := oracle.Output(); err == nil {
+						t.Fatal("go test passed a package that does not build")
+					}
+					wm, wb := profileParts(t, want)
+					if len(wb) == 0 {
+						t.Fatal("go test kept no block")
+					}
+					for _, run2 := range []string{"first run", "second run"} {
+						code, out, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", build, "-cache", cache, "./...", "--", "-coverprofile=" + got}, flags)...)
+						if gm, gb := profileParts(t, got); code != 1 || wm != gm || !slices.Equal(wb, gb) {
+							t.Errorf("%s: code %d\nprofile\n%q\ngo test\n%q\nout %s\nerr %s", run2, code, gb, wb, out, errOut)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
 func TestCoverWithAPackageWithoutTestsFallsBackToGoTest(t *testing.T) {
 	files := cloneFiles(coverModule)
 	files["e/e.go"] = "package e\n\nfunc E() int { return 5 }\n"
