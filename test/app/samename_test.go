@@ -1,17 +1,14 @@
 package app_test
 
 import (
-	"os"
-	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
 )
 
 func TestPackagesWhoseNamesDifferOnlyInCaseEndLikeGoTest(t *testing.T) {
-	probe := t.TempDir()
-	write(t, probe, map[string]string{"x": ""})
-	if _, err := os.Stat(filepath.Join(probe, "X")); err == nil {
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
 		t.Skip("the file system does not tell x from X")
 	}
 	const passes = "import \"testing\"\n\nfunc TestOK(t *testing.T) {}\n"
