@@ -93,6 +93,18 @@ func (f *FileHashes) Moved(pkgs []*load.Package) []*load.Package {
 	return out
 }
 
+// OwnFoldersMoved reports whether a folder of pkgs that the go command lists got or lost an entry since the key was taken.
+func (f *FileHashes) OwnFoldersMoved(pkgs []*load.Package) bool {
+	for _, p := range pkgs {
+		if v, ok := f.m.Load(digestKey(p)); ok && v.(*fileDigest).err == nil {
+			if changed, _ := v.(*fileDigest).own.Moved(); changed {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // FoldersMoved reports whether a folder of pkgs that the go command lists (own), or one an embed pattern lists (embed),
 // got or lost an entry since the key was taken.
 func (f *FileHashes) FoldersMoved(pkgs []*load.Package) (own, embed bool) {
