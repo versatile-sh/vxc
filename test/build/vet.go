@@ -521,12 +521,14 @@ func sumOf(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
+var errVetOfCgo = fmt.Errorf("%w: vet of a cgo package", ErrUnsupported)
+
 func (b *Batch) vetTests(ctx context.Context, p Package, in Instrument, cfg importcfg, env []string) error {
 	if in.Vet == nil {
 		return nil
 	}
 	if len(p.CgoFiles) > 0 {
-		return fmt.Errorf("%w: vet of a cgo package", ErrUnsupported)
+		return errVetOfCgo
 	}
 	v, err := b.vetterFor(ctx, *in.Vet, env)
 	if err != nil {

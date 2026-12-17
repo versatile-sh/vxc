@@ -54,7 +54,7 @@ func keysWalk(s *Sources, pkgs []*load.Package) map[string]cache.Key {
 			continue
 		}
 		slices.Sort(parts)
-		out[tested] = sumFmt(append(append([]string{"vxtest-src-v2"}, s.Salt...), parts...)...)
+		out[tested] = sumFmt(append(append([]string{"vxtest-src-v3"}, s.Salt...), parts...)...)
 	}
 	return out
 }

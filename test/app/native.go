@@ -219,7 +219,24 @@ func (s *nativeShare) close() {
 
 var errGoChecks = errors.New("its tests have a go:debug line or an import that only go checks")
 
-func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) ([]*load.Package, map[string]error) {
+func leftToGo(pkgs []*load.Package, o options, in build.Instrument) (native, byGo []*load.Package) {
+	for _, p := range pkgs {
+		bp, ok := nativePackage(p)
+		why := errors.New("it is in no module")
+		if ok {
+			why = in.Refuses(bp)
+		}
+		if why == nil {
+			native = append(native, p)
+			continue
+		}
+		o.patch.Otherwise(p.ImportPath, "go test -c: "+why.Error())
+		byGo = append(byGo, p)
+	}
+	return native, byGo
+}
+
+func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument, resolvedAll func()) ([]*load.Package, map[string]error) {
 	native := make([]*build.Package, len(pkgs))
 	groups := map[string][]build.Package{}
 	for i, p := range pkgs {
@@ -255,6 +272,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	}
 	wg.Wait()
 	phase("-", "resolve_end")
+	resolvedAll()
 	for _, b := range resolved {
 		o.share.Prepare(b, o.links)
 	}

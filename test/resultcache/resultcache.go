@@ -40,6 +40,9 @@ type Result struct {
 	Elapsed float64   `json:"elapsed"`
 	Out     cache.Key `json:"out,omitzero"`
 	NoTests bool      `json:"no_tests,omitempty"`
+	// Profile is the package's part of the coverage profile, compressed by the caller; Get leaves it to Profile.
+	Profile []byte    `json:"-"`
+	Prof    cache.Key `json:"profile,omitzero"`
 }
 
 // Results keeps results in a kit/cache Store; Root is the root input paths are relative to, Getenv reads the
@@ -528,6 +531,15 @@ func (s Results) Get(key cache.Key, output bool) (Result, error) {
 	return r, nil
 }
 
+// Profile reads the part of the coverage profile stored with r; false when its run kept none.
+func (s Results) Profile(r Result) ([]byte, bool) {
+	if r.Prof == (cache.Key{}) {
+		return nil, false
+	}
+	b, ok, err := s.Store.Get(r.Prof)
+	return b, ok && err == nil
+}
+
 func outputKey(k2 cache.Key) cache.Key {
 	return sum("vxtest-output-v1", k2.String())
 }
@@ -578,6 +590,12 @@ func (s Results) CheckUnchanged(key cache.Key, ins []Input, r Result, start Star
 func (s Results) put(key, k2 cache.Key, ins []Input, r Result) error {
 	if err := s.Store.Put(outputKey(k2), r.Output); err != nil {
 		return err
+	}
+	if len(r.Profile) > 0 {
+		r.Prof = sum("vxtest-profile-v1", k2.String())
+		if err := s.Store.Put(r.Prof, r.Profile); err != nil {
+			return err
+		}
 	}
 	if err := s.write(k2, r); err != nil {
 		return err

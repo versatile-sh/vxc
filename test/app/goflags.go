@@ -296,7 +296,6 @@ func (g *goFlags) settleCover() {
 	case g.race && g.cover.mode != "atomic":
 		g.cacheable = false
 	}
-	g.fresh = true
 }
 
 func (g goFlags) coverBuild() []string {
@@ -310,11 +309,18 @@ func (g goFlags) coverBuild() []string {
 	return out
 }
 
+func (g goFlags) keyArgs() []string {
+	if g.cover.run == nil || g.cover.run.metaSum == "" {
+		return g.test
+	}
+	return append(slices.Clone(g.test), "covermeta="+g.cover.run.metaSum)
+}
+
 func (g goFlags) coverSalt() []string {
 	if !g.cover.on {
 		return nil
 	}
-	out := []string{"cover=" + g.cover.mode, "coverpatterns=" + strconv.FormatBool(len(g.cover.patterns) > 0)}
+	out := []string{"cover=" + g.cover.mode, "coverpatterns=" + strings.Join(g.cover.patterns, ",")}
 	if g.cover.run != nil {
 		selected := slices.Clone(g.cover.run.selected)
 		slices.Sort(selected)

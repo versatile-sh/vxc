@@ -30,8 +30,10 @@ type Sources struct {
 	ModCache string
 	Salt     []string
 	LDFlags  string
-	GoMod    bool
-	Files    *FileHashes
+	// CFlags are the words of CGO_CFLAGS and its like; one that begins with @ says that the compiler cannot be told from a key.
+	CFlags []string
+	GoMod  bool
+	Files  *FileHashes
 	// Now reads the time for the files memo when Files is nil.
 	Now   func() time.Time
 	files *FileHashes
@@ -62,6 +64,7 @@ type fileDigest struct {
 	was   []cache.Mark
 	own   cache.Mark
 	embed []cache.Mark
+	loose bool
 }
 
 // Note marks another file that goes into the keys of the run, before it is read.
@@ -216,7 +219,7 @@ func (f *FileHashes) digest(p *load.Package, buf []byte) *fileDigest {
 		if names, d.err = sourceNames(p.Dir); d.err != nil {
 			return
 		}
-		d.files = inputFiles(p, names)
+		d.files, d.loose = inputFiles(p, names), !goCountsAll(p, names)
 		now := f.now()
 		d.own = cache.MarkOf(p.Dir, now)
 		for _, dir := range embedFolders(p) {
@@ -294,14 +297,14 @@ func (s *Sources) KeysIn(pkgs []*load.Package) (keys, placed map[string]cache.Ke
 	}
 	words := (len(all) + 63) / 64
 	closure := make([][]uint64, len(all))
-	spoiled := make([]bool, len(all))
+	spoiled, ownC := make([]bool, len(all)), make([]bool, len(all))
 	var build func(id int)
 	build = func(id int) {
 		if closure[id] != nil {
 			return
 		}
 		closure[id] = make([]uint64, words)
-		spoiled[id] = bad[id]
+		spoiled[id], ownC[id] = bad[id], s.ownC(all[id])
 		for _, i := range all[id].Imported {
 			j := ids[i]
 			build(j)
@@ -309,7 +312,7 @@ func (s *Sources) KeysIn(pkgs []*load.Package) (keys, placed map[string]cache.Ke
 			for w, v := range closure[j] {
 				closure[id][w] |= v
 			}
-			spoiled[id] = spoiled[id] || spoiled[j]
+			spoiled[id], ownC[id] = spoiled[id] || spoiled[j], ownC[id] || ownC[j]
 		}
 	}
 	root := make([]int, len(all))
@@ -321,11 +324,11 @@ func (s *Sources) KeysIn(pkgs []*load.Package) (keys, placed map[string]cache.Ke
 		}
 	}
 	out, in := map[string]cache.Key{}, map[string]cache.Key{}
-	head := append([]string{"vxtest-src-v2"}, s.Salt...)
+	head := append([]string{"vxtest-src-v3"}, s.Salt...)
 	for _, p := range mains {
 		tested, _ := strings.CutSuffix(p.ImportPath, ".test")
 		set := make([]uint64, words)
-		ok := true
+		ok, placed := true, false
 		for _, i := range p.Imported {
 			j := ids[i]
 			build(j)
@@ -333,7 +336,7 @@ func (s *Sources) KeysIn(pkgs []*load.Package) (keys, placed map[string]cache.Ke
 			for w, v := range closure[j] {
 				set[w] |= v
 			}
-			ok = ok && !spoiled[j]
+			ok, placed = ok && !spoiled[j], placed || ownC[j]
 		}
 		if !ok {
 			continue
@@ -358,6 +361,9 @@ func (s *Sources) KeysIn(pkgs []*load.Package) (keys, placed map[string]cache.Ke
 		}
 		slices.Sort(where[2:])
 		in[tested] = sum(where...)
+		if placed {
+			out[tested] = in[tested]
+		}
 	}
 	return out, in
 }
@@ -378,8 +384,37 @@ func (s *Sources) cgoSpoils(p *load.Package) bool {
 	if !p.Cgo || p.Standard {
 		return false
 	}
-	pinned := p.Module != nil && p.Module.Version != "" && s.ModCache != "" && strings.HasPrefix(p.Dir, s.ModCache+string(filepath.Separator))
-	return !pinned || linksLibrary(s.LDFlags) || linksSystemLibrary(p)
+	if linksLibrary(s.LDFlags) || linksSystemLibrary(p) {
+		return true
+	}
+	return s.ownC(p) && (s.files == nil || s.files.digest(p, make([]byte, hashBuffer)).loose || s.reaches(p.Module.Dir))
+}
+
+func (s *Sources) pinned(p *load.Package) bool {
+	return p.Module != nil && p.Module.Version != "" && s.ModCache != "" && strings.HasPrefix(p.Dir, s.ModCache+string(filepath.Separator))
+}
+
+func (s *Sources) ownC(p *load.Package) bool { return p.Cgo && !p.Standard && !s.pinned(p) }
+
+func (s *Sources) reaches(module string) bool {
+	words := append(strings.Fields(s.LDFlags), s.CFlags...)
+	for i, w := range words {
+		if strings.HasPrefix(w, "@") || strings.Contains(w, module) {
+			return true
+		}
+		k := slices.IndexFunc(pathFlags, func(name string) bool { return strings.HasPrefix(w, name) })
+		if k < 0 {
+			continue
+		}
+		path := strings.TrimPrefix(w, pathFlags[k])
+		if path == "" && i+1 < len(words) {
+			path = words[i+1]
+		}
+		if !filepath.IsAbs(path) {
+			return true
+		}
+	}
+	return false
 }
 
 var libcLibraries = map[string]bool{"m": true, "dl": true, "pthread": true, "c": true}
@@ -455,7 +490,7 @@ func (s *Sources) pkgHash(p *load.Package, buf []byte) ([]byte, error) {
 		h := sha256.New()
 		fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
 		return h.Sum(nil), nil
-	case p.Module != nil && p.Module.Version != "" && s.ModCache != "" && strings.HasPrefix(p.Dir, s.ModCache+string(filepath.Separator)):
+	case s.pinned(p):
 		h := sha256.New()
 		fmt.Fprintf(h, "%s\n%s\n", p.ImportPath, p.Name)
 		fmt.Fprintf(h, "module %s@%s\n", p.Module.Path, p.Module.Version)
@@ -553,9 +588,21 @@ func sourceNames(dir string) ([]string, error) {
 	return names, nil
 }
 
+func underTest(p *load.Package) bool {
+	path, _, _ := strings.Cut(p.ImportPath, " [")
+	return p.ForTest != "" && (path == p.ForTest || path == p.ForTest+"_test")
+}
+
 func inputFiles(p *load.Package, names []string) []string {
-	files := slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles, names)
-	for _, f := range slices.Concat(p.EmbedFiles, p.TestEmbedFiles, p.XTestEmbeds) {
+	embeds := p.EmbedFiles
+	files := slices.Concat(p.GoFiles, p.CgoFiles)
+	if underTest(p) || len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 {
+		files = slices.Concat(files, p.TestGoFiles, p.XTestGoFiles, names)
+		embeds = slices.Concat(embeds, p.TestEmbedFiles, p.XTestEmbeds)
+	} else {
+		files = append(files, slices.DeleteFunc(slices.Clone(names), func(f string) bool { return strings.HasSuffix(f, "_test.go") })...)
+	}
+	for _, f := range embeds {
 		files = append(files, filepath.FromSlash(f))
 	}
 	slices.Sort(files)
