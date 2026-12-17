@@ -588,6 +588,12 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	if err := o.goAccepts(ctx, dir, res, cfg, env); err != nil {
 		return loaded{}, err
 	}
+	sound := !slices.ContainsFunc(res.Packages, func(p *load.Package) bool { return p.Err != nil })
+	if !sound {
+		if a, b, ok := differOnlyInCase(res.Packages); ok {
+			return loaded{}, fmt.Errorf("%s and %s differ only in case, and go refuses one of them", a, b)
+		}
+	}
 	if loadedSeam != nil {
 		loadedSeam()
 	}
@@ -598,7 +604,22 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 		}
 	}
 	return loaded{res: res, compilers: new(compilers), universe: universe, env: env, hashes: resultcache.NewFileHashes(time.Now), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg, vet: o.vetIdentity(), debug: o.debug,
-		sound: !slices.ContainsFunc(res.Packages, func(p *load.Package) bool { return p.Err != nil })}, nil
+		sound: sound}, nil
+}
+
+func differOnlyInCase(pkgs []*load.Package) (a, b string, found bool) {
+	seen := make(map[string]string, len(pkgs))
+	for _, p := range pkgs {
+		if p.ForTest != "" {
+			continue
+		}
+		folded := strings.ToLower(p.ImportPath)
+		if other, ok := seen[folded]; ok && other != p.ImportPath {
+			return other, p.ImportPath, true
+		}
+		seen[folded] = p.ImportPath
+	}
+	return "", "", false
 }
 
 func loadCacheDir(env map[string]string, resultRoot string) string {
