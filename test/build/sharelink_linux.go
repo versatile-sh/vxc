@@ -39,7 +39,7 @@ func startLinkProcess(ctx context.Context, linker string, env []string) (*linkPr
 	defer theirs.Close()
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), linker, "-vxserve")
 	cmd.Env, cmd.ExtraFiles, cmd.SysProcAttr = env, []*os.File{theirs}, &syscall.SysProcAttr{Setpgid: true}
-	if err := cmd.Start(); err != nil {
+	if err := Below(cmd, cmd.Start); err != nil {
 		_ = mine.Close()
 		return nil, err
 	}

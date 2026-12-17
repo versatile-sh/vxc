@@ -54,9 +54,9 @@ type Request struct {
 	// Patch, when set, makes the binary from the last full link where it can.
 	Patch *PatchLinks
 	// Share, when set, makes full links with a linker that keeps what it has read.
+	Share *SharedLinks
 	// Linked, when set, is called once the binary is linked or has failed to; Build may still wait for vet then.
 	Linked func()
-	Share  *SharedLinks
 }
 
 type listed struct {

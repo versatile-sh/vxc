@@ -44,6 +44,8 @@ func TestACPackageIsKeyedOnlyWhenGoCountsEveryFileItCompiles(t *testing.T) {
 		"a kind of file go does not list":   {preamble: "#include \"x.inc\"", files: map[string]string{"p/x.inc": ""}},
 		"a header for another system":       {preamble: "#include \"x_plan9.h\"", files: map[string]string{"p/x_plan9.h": ""}},
 		"a header with a build line":        {preamble: "#include \"x.h\"", files: map[string]string{"p/x.h": "//go:build never\n\n"}},
+		"a name that leaves a folder":       {preamble: "#include \"sub/../x.h\"", files: map[string]string{"p/x.h": "", "p/sub/y.h": ""}},
+		"a flag that leaves a folder":       {preamble: "#cgo CFLAGS: -I${SRCDIR}/sub/..\n#include <x.h>", files: map[string]string{"p/x.h": "", "p/sub/y.h": ""}},
 		"a name that a macro makes":         {preamble: "#include HEADER"},
 		"a folder outside the module":       {preamble: "#cgo CFLAGS: -I../../other\n#include <x.h>"},
 		"a header outside the module":       {preamble: "#include \"../../x.h\"", files: map[string]string{"../x.h": ""}},

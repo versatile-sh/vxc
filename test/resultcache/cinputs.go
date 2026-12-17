@@ -112,6 +112,10 @@ func (s *cScan) compileFlags(flags []string) {
 			}
 			dir = flags[i]
 		}
+		if leavesAFolder(strings.TrimPrefix(dir, s.dir)) {
+			s.exact = false
+			return
+		}
 		if !filepath.IsAbs(dir) {
 			dir = filepath.Join(s.dir, dir)
 			s.exact = s.exact && below(s.module, dir)
@@ -150,6 +154,17 @@ func linksAFile(flag string) bool {
 		})
 	}
 	return !slices.Contains([]string{"-pthread", "-static", "-s", "-g", "-rdynamic"}, flag) && !strings.HasPrefix(flag, "-O") && !strings.HasPrefix(flag, "-m")
+}
+
+func leavesAFolder(path string) bool {
+	entered := false
+	for part := range strings.SplitSeq(filepath.ToSlash(path), "/") {
+		if part == ".." && entered {
+			return true
+		}
+		entered = entered || part != "" && part != "." && part != ".."
+	}
+	return false
 }
 
 func below(root, path string) bool {
@@ -238,7 +253,7 @@ func (s *cScan) include(arg string) {
 	case strings.HasPrefix(arg, "<"):
 		name, _, ok = strings.Cut(arg[1:], ">")
 	}
-	if !ok || name == "" {
+	if !ok || name == "" || leavesAFolder(name) {
 		s.exact = false
 		return
 	}
