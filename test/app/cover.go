@@ -243,33 +243,40 @@ func (c *coverRun) merge(p *load.Package, s coverSession) (stored []byte, err er
 	if err != nil {
 		return nil, fmt.Errorf("reading coverage profile %s: %w", s.profile, err)
 	}
-	defer f.Close()
 	buf := make([]byte, len(c.head()))
 	n, err := io.ReadFull(f, buf)
 	if n == 0 {
+		f.Close()
 		return nil, nil
 	}
 	if err != nil || string(buf) != c.head() {
+		f.Close()
 		return nil, fmt.Errorf("test wrote malformed coverage profile %s: header %q, expected %q", s.profile, buf[:n], c.head())
 	}
+	stored = packProfile(f, buf)
+	f.Close()
 	part := c.part(p)
 	if err := os.Rename(s.profile, part); err != nil {
 		return nil, fmt.Errorf("saving coverage profile: %w", err)
 	}
 	c.hold(p, part)
+	return stored, nil
+}
+
+func packProfile(f *os.File, head []byte) []byte {
 	info, err := f.Stat()
 	if err != nil || info.Size() > storedProfile {
-		return nil, nil
+		return nil
 	}
 	var b bytes.Buffer
 	z := gzip.NewWriter(&b)
-	if _, err := z.Write(buf); err != nil {
-		return nil, nil
+	if _, err := z.Write(head); err != nil {
+		return nil
 	}
 	if _, err := io.Copy(z, f); err != nil || z.Close() != nil {
-		return nil, nil
+		return nil
 	}
-	return b.Bytes(), nil
+	return b.Bytes()
 }
 
 func (c *coverRun) head() string { return "mode: " + c.mode + "\n" }
