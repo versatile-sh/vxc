@@ -61,7 +61,7 @@ func newOverlap(o options, rf goFlags, pkgs []string, keys map[string]cache.Key,
 	return ov
 }
 
-func freeKiB() int64 {
+var freeKiB = func() int64 {
 	free, ok := memory.Free(os.ReadFile)
 	if !ok {
 		return 0
