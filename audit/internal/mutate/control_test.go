@@ -105,3 +105,50 @@ func TestAMachineThatTurnsSlowHidesNoSurvivor(t *testing.T) {
 		}
 	}
 }
+
+func withBinary(t *testing.T, plain, mutated string, status report.Status) (*modRun, *pkgRun) {
+	t.Helper()
+	dir := t.TempDir()
+	binary := filepath.Join(dir, "late.test")
+	if err := os.WriteFile(binary, []byte("#!/bin/sh\nif [ \"$VXAUDIT_MUTANT\" = 0 ]; then\n"+plain+"\nelse\n"+mutated+"\nfi\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	opts := Options{Selection: "cover", TimeoutFactor: 10, MinTimeout: 300 * time.Millisecond}
+	m := &modRun{opts: opts, procs: map[testID]time.Duration{}, walls: map[testID]time.Duration{}, byPath: map[string]*pkgRun{}}
+	p := &pkgRun{opts: opts, mod: m, pkg: golist.Package{ImportPath: "p", Dir: dir}, mutBinary: binary, sites: []site{{ID: 1}}, infos: []testInfo{{Name: "TestA"}, {Name: "TestB"}}, tests: []report.TestResult{{Package: "p", Name: "TestA", Covers: 1}, {Package: "p", Name: "TestB", Covers: 1}}, hasTests: true, tester: true, killedBy: make([][]testID, 1), covering: make([][]testID, 1), mutants: []report.Mutant{{ID: 1, Package: "p", Status: status}}}
+	m.pkgs, m.byPath["p"] = []*pkgRun{p}, p
+	return m, p
+}
+
+func TestATimeoutOfTheKeptTestsProvesNothingOnASlowMachine(t *testing.T) {
+	for name, c := range map[string]struct {
+		plain, mutated string
+		killed         bool
+	}{
+		"both are late":                    {"sleep 0.7", "sleep 0.7", false},
+		"the tests fail without a mutant":  {"exit 1", "sleep 60", false},
+		"an endless loop, a quiet machine": {"exit 0", "sleep 60", true},
+		"a late kill":                      {"sleep 0.7", "sleep 0.7; exit 1", true},
+	} {
+		m, p := withBinary(t, c.plain, c.mutated, report.Killed)
+		still, _, missing, err := m.verifyKept(t.Context(), []testID{{Pkg: "p", Name: "TestB"}}, []siteRef{{p: p}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (still == 1) != c.killed || (len(missing) == 0) != c.killed {
+			t.Errorf("%s: %d killed, %d missing, want killed %v", name, still, len(missing), c.killed)
+		}
+	}
+}
+
+func TestAPruneIsNotProvenWhileAMutantIsNotJudged(t *testing.T) {
+	for status, proven := range map[report.Status]bool{report.Unverified: false, report.Survived: true} {
+		m, _ := withBinary(t, "exit 0", "exit 0", status)
+		if err := m.pruneSuite(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if m.prune.Proven != proven || proven != (len(m.prune.Removed) > 0) {
+			t.Errorf("%s: proven %v, removed %v, %v", status, m.prune.Proven, m.prune.Removed, m.prune.UnprovenReasons)
+		}
+	}
+}

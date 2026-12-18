@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/versatile-sh/vxc/audit/internal/engine"
 	"github.com/versatile-sh/vxc/audit/internal/history"
@@ -91,11 +92,26 @@ func (m *modRun) pruneSuite(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if n := m.unjudged(); n > 0 && out.proven {
+		out.proven, out.reasons = false, []string{fmt.Sprintf("%d mutants could not be judged, and a removed test may be the one that kills them", n)}
+	}
 	m.prune = m.pruneReport(out)
 	if out.proven {
 		m.candidates = m.pruneCandidates(m.prune.Removed, universe)
 	}
 	return nil
+}
+
+func (m *modRun) unjudged() int {
+	n := 0
+	for _, p := range m.pkgs {
+		for i := range p.mutants {
+			if p.mutants[i].Status == report.Unverified {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 func (m *modRun) pinnedTests(ctx context.Context) ([]report.PinnedTest, []string, error) {
@@ -219,16 +235,22 @@ func (m *modRun) verifyKept(ctx context.Context, kept []testID, universe []siteR
 	runs := make([]int, len(universe))
 	errs := make([]error, len(universe))
 	parallel(1, len(universe), func(k int) {
-		id := strconv.Itoa(universe[k].p.sites[universe[k].i].ID)
+		p, i := universe[k].p, universe[k].i
 		for _, st := range stages {
-			res := runBinaryLimited(ctx, st.pkg.pkg.Dir, childEnv(m.opts.Env, engine.MutantEnv+"="+id), m.timeout(st), st.pkg.residentLimit(), st.pkg.mutBinary,
-				"-test.count=1", "-test.run", quoteNames(st.names))
+			key := controlKey{i, "kept " + st.key()}
+			run := func(id int) func(time.Duration) cmdResult {
+				return func(limit time.Duration) cmdResult {
+					return runBinaryLimited(ctx, st.pkg.pkg.Dir, childEnv(m.opts.Env, engine.MutantEnv+"="+strconv.Itoa(id)), limit, st.pkg.residentLimit(), st.pkg.mutBinary,
+						"-test.count=1", "-test.run", quoteNames(st.names))
+				}
+			}
+			res := p.controlled(ctx, key, m.timeout(st), run(p.sites[i].ID), run(0))
 			runs[k]++
 			if errs[k] = res.Err; errs[k] != nil {
 				return
 			}
-			timedOut[k] = res.TimedOut
-			if killed[k] = res.Failed || res.TimedOut; killed[k] {
+			timedOut[k] = res.TimedOut && !p.controlOf(key).unjudged
+			if killed[k] = res.Failed || timedOut[k]; killed[k] {
 				return
 			}
 		}
