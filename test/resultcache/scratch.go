@@ -20,6 +20,8 @@ type entryView struct {
 	time time.Time
 }
 
+const clockStep = 20 * time.Millisecond
+
 // View takes the state of ins now.
 func (s Results) View(ins []Input) (View, error) {
 	v := View{ins: ins, dirs: map[string]map[string]entryView{}}
@@ -54,8 +56,9 @@ func (s Results) View(ins []Input) (View, error) {
 }
 
 // OnlyScratchGone reports whether all that differs in the later view of the same inputs is that entries written since
-// began are gone from directories: the scratch files of tests that ran then, and no edit by anyone else.
+// began, by a clock that may lag a step, are gone from directories: the scratch files of tests that ran then, no other edit.
 func (v View) OnlyScratchGone(later View, began time.Time) bool {
+	since := began.Add(-clockStep)
 	for i, in := range v.ins {
 		if v.hashes[i] == later.hashes[i] {
 			continue
@@ -70,7 +73,7 @@ func (v View) OnlyScratchGone(later View, began time.Time) bool {
 			}
 		}
 		for name, e := range was {
-			if _, ok := is[name]; !ok && e.time.Before(began) {
+			if _, ok := is[name]; !ok && e.time.Before(since) {
 				return false
 			}
 		}

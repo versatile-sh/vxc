@@ -91,6 +91,8 @@ func TestOnlyScratchFilesOfTheRunMayGoBetweenTwoViews(t *testing.T) {
 	}{
 		{"nothing", func(*testing.T, string) {}, true},
 		{"a scratch file of the run goes", func(t *testing.T, dir string) { t.Helper(); must(t, os.Remove(filepath.Join(dir, "d", "scratch"))) }, true},
+		{"a scratch file stamped by a clock a step behind the start goes", func(t *testing.T, dir string) { t.Helper(); must(t, os.Remove(filepath.Join(dir, "d", "stepped"))) }, true},
+		{"a file written just before the run goes", func(t *testing.T, dir string) { t.Helper(); must(t, os.Remove(filepath.Join(dir, "d", "before"))) }, false},
 		{"an older file goes", func(t *testing.T, dir string) { t.Helper(); must(t, os.Remove(filepath.Join(dir, "d", "old.txt"))) }, false},
 		{"a file comes", func(t *testing.T, dir string) {
 			t.Helper()
@@ -109,6 +111,11 @@ func TestOnlyScratchFilesOfTheRunMayGoBetweenTwoViews(t *testing.T) {
 			dir := t.TempDir()
 			must(t, os.Mkdir(filepath.Join(dir, "d"), 0o700))
 			putAged(t, filepath.Join(dir, "d", "old.txt"), "x", time.Hour)
+			for name, early := range map[string]time.Duration{"stepped": 10 * time.Millisecond, "before": 100 * time.Millisecond} {
+				p := filepath.Join(dir, "d", name)
+				must(t, os.WriteFile(p, nil, 0o600))
+				must(t, os.Chtimes(p, began.Add(-early), began.Add(-early)))
+			}
 			must(t, os.WriteFile(filepath.Join(dir, "d", "scratch"), nil, 0o600))
 			s := Results{Root: dir}
 			was, err := s.View(ins)
