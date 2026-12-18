@@ -57,6 +57,19 @@ func unitLeaves(t *testing.T) map[string]int {
 	return leaves
 }
 
+func nameUnit(name string) string {
+	base, _, variant := strings.Cut(name, ".")
+	if !variant || oracletest.FlagsetChecks[base] {
+		return base
+	}
+	return name
+}
+
+func parts(t *testing.T) map[string]int {
+	t.Helper()
+	return oracletest.UnitParts(unitLeaves(t), oracletest.Parts)
+}
+
 func TestPortedChecksMatchTheHostedOnesOnTestDataPart1of4(t *testing.T) { portedChecksMatch(t, 0) }
 func TestPortedChecksMatchTheHostedOnesOnTestDataPart2of4(t *testing.T) { portedChecksMatch(t, 1) }
 func TestPortedChecksMatchTheHostedOnesOnTestDataPart3of4(t *testing.T) { portedChecksMatch(t, 2) }
@@ -66,7 +79,7 @@ func portedChecksMatch(t *testing.T, part int) {
 	t.Helper()
 	t.Parallel()
 	runs := allRuns()
-	assign := oracletest.UnitParts(unitLeaves(t), oracletest.Parts)
+	assign := parts(t)
 	var mu sync.Mutex
 	own := map[string]int{}
 	var cov oracletest.Coverage
@@ -138,10 +151,7 @@ func portedChecksMatch(t *testing.T, part int) {
 		}
 		for _, n := range names {
 			base, _, _ := strings.Cut(n, ".")
-			unit := n
-			if _, ok := assign[n]; !ok {
-				unit = base
-			}
+			unit := nameUnit(n)
 			if !oracletest.Selected(t, base) || assign[unit] != part {
 				continue
 			}
