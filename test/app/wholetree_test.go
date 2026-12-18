@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/spawntrace"
 )
 
@@ -33,7 +34,7 @@ func newHeavy(t *testing.T) *heavy {
 	h := &heavy{t: t, dir: t.TempDir(), seen: filepath.Join(t.TempDir(), "seen"), args: []string{"-all", "-cache", t.TempDir()}}
 	write(t, h.dir, map[string]string{
 		"go.mod": "module example.com/h\n\ngo 1.22\n", "h/h.go": "package h\n", "h/h_test.go": heavyTest, "docs/note.txt": "note\n", "scripts/data": "good\n", ".gitignore": "*.ign\n",
-		"scripts/ok.sh": "grep TracerPid /proc/self/status >>" + h.seen + " || exit 9\ni=0\nwhile [ $i -lt 4000 ]; do [ -e ../docs ]; i=$((i+1)); done\n[ -e " + h.seen + ".slow ] && sleep 4\n[ -e ../scripts/wait ] && while [ ! -e " + h.seen + ".go ]; do sleep 0.01; done\ngrep -q good ../scripts/data || exit 1\n[ $(ls ../list | wc -l) = 1 ] || exit 1\n[ \"$GOFLAGS\" != -tags=bad ] || exit 1\n[ ! -e ../bad.ign ]\n", "list/one": "",
+		"scripts/ok.sh": "grep TracerPid /proc/self/status >>" + h.seen + " || exit 9\ni=0\nwhile [ $i -lt 4000 ]; do [ -e ../docs ]; i=$((i+1)); done\n[ -e ../scripts/wait ] && while [ ! -e " + h.seen + ".go ]; do sleep 0.01; done\ngrep -q good ../scripts/data || exit 1\n[ $(ls ../list | wc -l) = 1 ] || exit 1\n[ \"$GOFLAGS\" != -tags=bad ] || exit 1\n[ ! -e ../bad.ign ]\n", "list/one": "",
 	})
 	git(t, h.dir, "init", "-q", "-b", "main")
 	git(t, h.dir, "add", ".")
@@ -243,29 +244,32 @@ func TestATreeWhoseStateCannotBeToldIsNotWalkedAgain(t *testing.T) {
 	}
 }
 
+func (h *heavy) took(seconds, best float64) {
+	h.t.Helper()
+	book := cost.Open(h.args[2], h.dir)
+	e, ok := book.Get("example.com/h/h")
+	if !ok || e.Stops < 4000 {
+		h.t.Fatalf("the book does not know the trace: %+v", e)
+	}
+	e.Seconds, e.Best = seconds, best
+	book.Record("example.com/h/h", e)
+	if err := book.Save(); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
 func TestOneSlowRunDoesNotBringTheTraceBack(t *testing.T) {
 	h := newHeavy(t)
 	t.Setenv("VXTEST_SPAWNTRACE", "")
-	script, err := os.ReadFile(filepath.Join(h.dir, "scripts/ok.sh"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.edit(map[string]string{"scripts/ok.sh": strings.Replace(string(script), "4000", "12000", 1)})
 	h.seenStart()
-	slow := func(on bool) {
-		if on {
-			if err := os.WriteFile(h.seen+".slow", nil, 0o600); err != nil {
-				t.Fatal(err)
-			}
-		} else if err := os.Remove(h.seen + ".slow"); err != nil {
-			t.Fatal(err)
-		}
-	}
-	slow(true)
-	h.want("a slow first run", "traced", 0)
+	h.want("the first run", "traced", 0)
+	h.took(40, 40)
 	h.source()
-	h.want("the edit after it", "untraced", 0)
-	slow(false)
+	h.want("the edit after a run of 40 s", "traced", 0)
+	h.took(4, 4)
+	h.source()
+	h.want("the edit after a run of 4 s", "untraced", 0)
+	h.took(40, 4)
 	h.source()
 	h.want("the edit after a slow untraced run", "untraced", 0)
 	h.want("no change", "cached", 0)
