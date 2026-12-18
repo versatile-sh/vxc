@@ -25,7 +25,7 @@ import (
 
 const (
 	stdMemoDir      = "std"
-	stdMemoFormat   = "vxtest std archives 2"
+	stdMemoFormat   = "vxtest std archives 3"
 	stdHeadBytes    = 1 << 10
 	stdMemoFile     = "archives.json"
 	stdMemoKept     = 8

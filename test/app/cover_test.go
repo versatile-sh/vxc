@@ -186,6 +186,39 @@ func TestCoverModeCountWithRaceIsLeftToGoTest(t *testing.T) {
 	}
 }
 
+func TestCoverWithRaceInGoflagsProfilesLikeGoTest(t *testing.T) {
+	files := cloneFiles(coverModule)
+	files["g/g.go"] = "package g\n\nimport \"C\"\n\nfunc G() int { return int(C.int(5)) }\n"
+	files["g/g_test.go"] = "package g\n\nimport \"testing\"\n\nfunc TestG(t *testing.T) {\n\tif G() != 5 {\n\t\tt.Fatal(\"G\")\n\t}\n}\n"
+	for _, c := range []struct{ goflags, line string }{{"-race -cover", ""}, {"-race", "-cover"}, {"-cover", "-race"}, {"-race -covermode=count", ""}, {"-race", "-race=false -cover"}} {
+		for _, build := range []string{"scheduled", "native", "go"} {
+			t.Run(c.goflags+" and "+c.line+", "+build, func(t *testing.T) {
+				dir := coverRepo(t, files)
+				t.Setenv("GOFLAGS", c.goflags)
+				want, got := filepath.Join(t.TempDir(), "go.out"), filepath.Join(t.TempDir(), "vxtest.out")
+				oracle := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test", "-count=1"}, strings.Fields(c.line), []string{"-coverprofile=" + want, "./..."})...)
+				oracle.Dir = dir
+				wantOut, err := oracle.Output()
+				code, gotOut, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", build, "-cache", t.TempDir(), "./...", "--", "-count=1"}, strings.Fields(c.line), []string{"-coverprofile=" + got})...)
+				if (err == nil) != (code == 0) {
+					t.Fatalf("go test: %v, vxtest: code %d\n%s\n%s", err, code, gotOut, errOut)
+				}
+				if err != nil {
+					return
+				}
+				if w, g := coverLines(string(wantOut)), coverLines(gotOut); !slices.Equal(w, g) || len(w) == 0 {
+					t.Fatalf("coverage lines\ngo test: %q\nvxtest:  %q", w, g)
+				}
+				wm, wb := profileParts(t, want)
+				gm, gb := profileParts(t, got)
+				if wm != gm || !slices.Equal(wb, gb) {
+					t.Fatalf("profile\ngo test: %s %q\nvxtest:  %s %q", wm, wb, gm, gb)
+				}
+			})
+		}
+	}
+}
+
 func cloneFiles(m map[string]string) map[string]string {
 	out := make(map[string]string, len(m))
 	for k, v := range m {

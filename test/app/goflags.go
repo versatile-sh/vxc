@@ -71,7 +71,7 @@ var goTestFlags = sync.OnceValue(func() map[string]flagRule {
 		}},
 		"cover": {apply: func(g *goFlags, v string) bool { b, ok := boolValue(v); g.cover.on = g.cover.on || b; return ok }},
 		"covermode": {value: true, apply: func(g *goFlags, v string) bool {
-			g.cover.on, g.cover.mode = true, v
+			g.cover.on, g.cover.mode, g.cover.asked = true, v, true
 			return v == "set" || v == "count" || v == "atomic"
 		}},
 		"coverpkg": {value: true, apply: func(g *goFlags, v string) bool {
@@ -157,7 +157,7 @@ func parseGoFlags(flags []string) goFlags {
 		g.test = append(g.test, "-test.v=true")
 	}
 	g.invalid = badTimeout(g.test)
-	g.settleCover()
+	g.settleCover(g.race)
 	g.settleExtra()
 	return g
 }
@@ -227,6 +227,9 @@ func linkGoFlags(goflags string) string {
 func flagsFrom(env map[string]string, flags []string) goFlags {
 	g := parseGoFlags(append(envTestFlags(env["GOFLAGS"]), flags...))
 	g.envFlags = env["GOFLAGS"]
+	if !g.race && parseGoFlags(append(strings.Fields(g.envFlags), flags...)).race {
+		g.settleCover(true)
+	}
 	return g
 }
 
@@ -285,22 +288,23 @@ func (g goFlags) build() []string {
 type coverFlags struct {
 	on       bool
 	mode     string
+	asked    bool
 	patterns []string
 	profile  string
 	outdir   string
 	run      *coverRun
 }
 
-func (g *goFlags) settleCover() {
+func (g *goFlags) settleCover(race bool) {
 	if !g.cover.on {
 		return
 	}
 	switch {
-	case g.cover.mode == "" && g.race:
+	case !g.cover.asked && race:
 		g.cover.mode = "atomic"
-	case g.cover.mode == "":
+	case !g.cover.asked:
 		g.cover.mode = "set"
-	case g.race && g.cover.mode != "atomic":
+	case race && g.cover.mode != "atomic":
 		g.cacheable = false
 	}
 }
