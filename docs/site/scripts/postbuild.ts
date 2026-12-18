@@ -23,7 +23,9 @@ for (const file of prerendered) {
   const html = readFileSync(join(out, file), "utf8");
   const head = html.slice(0, html.indexOf("</head>"));
   if (!/<title>\s*[^<\s][^<]*<\/title>/i.test(head)) throw new Error(`${file}: missing or empty title`);
-  if (/<meta\b(?=[^>]*\sname=["']robots["'])[^>]*\scontent=["'][^"']*\bnoindex\b/i.test(head)) throw new Error(`${file}: unexpected noindex`);
+  const translated = file.startsWith("pt-br/");
+  if (/<meta\b(?=[^>]*\sname=["']robots["'])[^>]*\scontent=["'][^"']*\bnoindex\b/i.test(head) !== translated) throw new Error(`${file}: ${translated ? "a translated page must carry noindex" : "unexpected noindex"}`);
+  if (/\shreflang=/i.test(head)) throw new Error(`${file}: unexpected hreflang alternate`);
   if (/\sdata-vxc-data=/.test(html) !== expected.delete(file)) throw new Error(`${file}: data-vxc-data disagrees with dataPages`);
 }
 if (expected.size) throw new Error(`Missing prerendered data pages: ${[...expected].join(", ")}`);
@@ -70,27 +72,15 @@ writeFileSync(
 );
 writeFileSync(join(out, "llms-full.txt"), en.map((p) => `${markdown(p)}\nSource: ${site}${p.url}\n`).join("\n---\n\n"));
 
-const pairs = new Map<string, Set<string>>();
-for (const p of pages) {
-  const key = p.url.replace(/^\/pt-br/, "");
-  pairs.set(key, (pairs.get(key) ?? new Set()).add(p.lang));
-}
-const both = new Set(["en", "pt-br"]);
-const entries = [["", both] as const, ["/resources", both] as const, ["/sponsor", both] as const, ["/playground", both] as const, ...pairs].flatMap(([path, langs]) =>
-  [...langs].map((lang) => {
-    const loc = `${site}${lang === "en" ? "" : "/pt-br"}${path}` || site;
-    const alt = ["en", "pt-br"].map((l) => `<xhtml:link rel="alternate" hreflang="${l === "en" ? "en" : "pt-BR"}" href="${site}${l === "en" ? "" : "/pt-br"}${path}"/>`).join("");
-    return `<url><loc>${loc}</loc>${alt}</url>`;
-  }),
-);
+const entries = ["", "/resources", "/sponsor", "/playground", ...en.map((p) => p.url)].map((path) => `<url><loc>${site}${path}</loc></url>`);
 const listed = new Set(entries.map((entry) => /<loc>([^<]*)</.exec(entry)![1]!));
-const built = new Set(prerendered.map((file) => `${site}/${file.replace(/\/?index\.html$/, "")}`.replace(/\/$/, "")));
+const built = new Set(prerendered.filter((file) => !file.startsWith("pt-br/")).map((file) => `${site}/${file.replace(/\/?index\.html$/, "")}`.replace(/\/$/, "")));
 const unlisted = [...built].filter((loc) => !listed.has(loc));
 const unbuilt = [...listed].filter((loc) => !built.has(loc));
 if (unlisted.length || unbuilt.length) throw new Error(`sitemap.xml disagrees with the prerendered pages; not listed: ${unlisted.join(", ")}; not built: ${unbuilt.join(", ")}`);
 writeFileSync(
   join(out, "sitemap.xml"),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join("\n")}\n</urlset>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`,
 );
 writeFileSync(join(out, "third-party-licences.txt"), thirdPartyLicences(join(import.meta.dir, "..")));
 copyFileSync(installScript, join(out, "install"));

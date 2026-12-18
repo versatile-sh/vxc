@@ -15,6 +15,8 @@ for (const [lang, locale, language, prefix] of [["en", "en_US", "en", ""], ["pt-
     const tags = seo({ lang, path: "", ...ui[lang].meta, extra: [website, softwareApplication(lang)] });
     expect(tags).toContainEqual({ property: "og:locale", content: locale });
     expect(tags).toContainEqual({ title: expect.stringContaining("golangci-lint") });
+    expect(tags.filter((tag) => "hrefLang" in tag)).toEqual([]);
+    expect(tags.filter((tag) => "name" in tag && tag.name === "robots")).toEqual(lang === "en" ? [] : [{ name: "robots", content: "noindex, follow" }]);
     expect(ui[lang].meta.title).toMatch(/^vxc .*Versatile/);
     expect(ui[lang].meta.description).toContain("versatile.sh");
     expect(ui[lang].meta.title.length).toBeLessThan(60);
