@@ -118,6 +118,8 @@ func (p *pkgRun) rebuildMutants(ctx context.Context) error {
 			p.result.Unstable++
 		case report.Nondeterministic:
 			p.result.Nondeterministic++
+		case report.Unverified:
+			p.result.Unverified++
 		}
 	}
 	return nil
@@ -149,8 +151,13 @@ func (p *pkgRun) rebuildOne(ctx context.Context, i int, rs rebuildSite, src []by
 		}
 		args = append(args, "-test.run", quoteNames(det))
 	}
+	key := controlKey{rebuiltMutant, binary}
 	run := func() (cmdResult, error) {
-		res := runBinaryLimited(ctx, p.pkg.Dir, childEnv(p.opts.Env), p.rebuildTimeout(), p.residentLimit(), binary, args...)
+		res := p.controlled(ctx, key, p.rebuildTimeout(), func(limit time.Duration) cmdResult {
+			return runBinaryLimited(ctx, p.pkg.Dir, childEnv(p.opts.Env), limit, p.residentLimit(), binary, args...)
+		}, func(limit time.Duration) cmdResult {
+			return runBinaryLimited(ctx, p.pkg.Dir, childEnv(p.opts.Env, engine.MutantEnv+"=0"), limit, p.residentLimit(), p.mutBinary, args...)
+		})
 		return res, res.Err
 	}
 	res, err := run()
@@ -178,7 +185,9 @@ func (p *pkgRun) rebuildOne(ctx context.Context, i int, rs rebuildSite, src []by
 	if status == report.Survived && len(risky) > 0 {
 		status = report.Nondeterministic
 	}
-	return p.rebuilt(rs, status, risky, wall), nil
+	m := p.rebuilt(rs, status, risky, wall)
+	p.controlOf(key).note(m)
+	return m, nil
 }
 
 func (p *pkgRun) splitRisky() (det, risky []string) {

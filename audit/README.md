@@ -49,8 +49,8 @@ Usage: `vxaudit [flags] [packages]`. The packages are Go package patterns; the d
 | `-matrix` | false | Mutation pass in matrix mode: each covering test runs alone against each mutant, so the kills of every test are known. Needed for VXA101 candidates. `-prune` turns it on. |
 | `-select` | `cover` | Tests run per mutant: `cover` runs only the tests whose coverage reaches the function; `all` runs every test of the package. |
 | `-j` | min(4, GOMAXPROCS) | Parallel mutant jobs; `-j 1` is the serial path. |
-| `-timeout-factor` | 3 | A mutant's timeout is this multiple of the baseline run time of its tests. |
-| `-min-timeout` | 10s | Lower bound of a mutant's timeout. |
+| `-timeout-factor` | 10 | A mutant's timeout is this multiple of the baseline run time of its tests, plus the time the test binary needs besides them. |
+| `-min-timeout` | 500ms | Lower bound of a mutant's timeout. |
 | `-o` | `-` | Output file; `-` writes to standard output. |
 | `-format` | see below | `pretty`, `md`, `ai`, `json`, `text`, `sarif` or `agent`. `text` is an alias of `pretty`. |
 | `-keep` | false | Keep the temporary mutant trees instead of deleting them. |
@@ -176,7 +176,9 @@ The gate fails when at least one reason is set: a failing finding, a score below
 
 ## Mutation results
 
-Each function with a body and a zero-value return is mutated, except `init`, `main` in package `main` and generated files: its body starts with a zero-value return, guarded by a runtime check of the active mutant. A package is built once with all of its mutants, and each mutant is chosen at run time through the `VXAUDIT_MUTANT` environment variable. In the default `cover` selection, only the tests that cover a function are run against its mutant, and the cheapest test (by baseline wall time) runs first. A mutant can have these statuses: `killed`, `survived`, `timed_out`, `not_covered` (no test reaches it), `compile_error` and `skipped`.
+Each function with a body and a zero-value return is mutated, except `init`, `main` in package `main` and generated files: its body starts with a zero-value return, guarded by a runtime check of the active mutant. A package is built once with all of its mutants, and each mutant is chosen at run time through the `VXAUDIT_MUTANT` environment variable. In the default `cover` selection, only the tests that cover a function are run against its mutant, and the cheapest test (by baseline wall time) runs first. A mutant can have these statuses: `killed`, `survived`, `timed_out`, `not_covered` (no test reaches it), `compile_error`, `skipped` and `unverified`.
+
+A timeout counts as detected only after a check. When a mutant times out, the same tests run once without it. If they take at most a third of the limit, the timeout counts. If they take longer, the machine is slow: the mutant runs once more with a limit taken from that time, and a second timeout is reported with the reason `slow-machine`. If the tests fail or time out without the mutant too, nothing is known about it: it is `unverified` with the reason `control-failed`, has no part in the score, and fails the gate like every mutant without a verdict unless `-allow-partial` is set.
 
 - VXA100, pseudo-tested function: the mutant survives, so the covering tests pass without the body. It is reported as an error with the function, the covering tests and a fix prompt. Survivors count toward the gate through `max_survived`, `min_score` and `max_new_survived`, not through `fail_on`.
 - VXA101, redundant test: a test whose every kill another test also makes, or that kills nothing, reported as a deletion candidate with its wall time per run. Without `-prune`, it is computed in matrix mode; with `-prune`, only the tests that the proof removes are reported. It is a warning and does not fail the gate.

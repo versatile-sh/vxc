@@ -124,6 +124,9 @@ func prettyHeader(p painter, r *Report) string {
 			parts = append(parts, nondeterministicNote(s.Nondeterministic))
 		}
 		parts = append(parts, fmt.Sprintf("score %.0f%%", s.MutationScore*100))
+		if n := r.Mutation.CountReason(ReasonSlowMachine); n > 0 {
+			parts = append(parts, plural(n, "timeout on a slow machine", "timeouts on a slow machine"))
+		}
 		if s.PseudoTested > 0 {
 			parts = append(parts, plural(s.PseudoTested, "pseudo-tested function", "pseudo-tested functions"))
 		}
