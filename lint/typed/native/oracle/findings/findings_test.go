@@ -21,6 +21,42 @@ func ownFlagset(own map[string]int, check string) bool {
 	return false
 }
 
+func fixtureRuns(t *testing.T, f oracletest.Fixture, runs []oracletest.Variant) []oracletest.Variant {
+	t.Helper()
+	if f.Flags != "" {
+		runs = oracletest.FlagsetRuns(t, f.Flags)
+	}
+	var out []oracletest.Variant
+	for _, r := range runs {
+		if r.Settings == nil || r.Settings[f.Check] != nil {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func runUnit(check string, r oracletest.Variant) string {
+	if r.Settings == nil || oracletest.FlagsetChecks[check] {
+		return check
+	}
+	return check + "." + r.Name
+}
+
+func allRuns() []oracletest.Variant {
+	return append([]oracletest.Variant{{Name: "", Settings: nil}}, oracletest.Variants...)
+}
+
+func unitLeaves(t *testing.T) map[string]int {
+	t.Helper()
+	leaves := map[string]int{}
+	for _, f := range oracletest.Fixtures(t) {
+		for _, r := range fixtureRuns(t, f, allRuns()) {
+			leaves[runUnit(f.Check, r)]++
+		}
+	}
+	return leaves
+}
+
 func TestPortedChecksMatchTheHostedOnesOnTestDataPart1of4(t *testing.T) { portedChecksMatch(t, 0) }
 func TestPortedChecksMatchTheHostedOnesOnTestDataPart2of4(t *testing.T) { portedChecksMatch(t, 1) }
 func TestPortedChecksMatchTheHostedOnesOnTestDataPart3of4(t *testing.T) { portedChecksMatch(t, 2) }
@@ -29,34 +65,33 @@ func TestPortedChecksMatchTheHostedOnesOnTestDataPart4of4(t *testing.T) { ported
 func portedChecksMatch(t *testing.T, part int) {
 	t.Helper()
 	t.Parallel()
-	assign := oracletest.CheckParts(oracletest.Fixtures(t), oracletest.Parts)
+	runs := allRuns()
+	assign := oracletest.UnitParts(unitLeaves(t), oracletest.Parts)
 	var mu sync.Mutex
 	own := map[string]int{}
 	var cov oracletest.Coverage
-	runs := []oracletest.Variant{{Name: "", Settings: nil}}
-	runs = append(runs, oracletest.Variants...)
 	t.Run("fixtures", func(t *testing.T) {
 		t.Parallel()
 		cov.List()
 		for _, f := range oracletest.Fixtures(t) {
-			if !f.Selected(t) || assign[f.Check] != part {
+			if !f.Selected(t) {
 				continue
 			}
-			fixtureRuns := runs
-			if f.Flags != "" {
-				fixtureRuns = oracletest.FlagsetRuns(t, f.Flags)
-			}
 			if reason := notCompared[filepath.Join(f.Set, f.Check)]; reason != "" {
+				if assign[f.Check] != part {
+					continue
+				}
 				t.Logf("%s is not compared here: %s", f.Dir, reason)
 				continue
 			}
-			for _, r := range fixtureRuns {
-				if r.Settings != nil && r.Settings[f.Check] == nil {
+			for _, r := range fixtureRuns(t, f, runs) {
+				unit := runUnit(f.Check, r)
+				if assign[unit] != part {
 					continue
 				}
-				cov.Plan(f.Check)
+				cov.Plan(unit)
 				t.Run(filepath.Join(f.Set, f.Check, f.Version, r.Name), func(t *testing.T) {
-					cov.Start(f.Check)
+					cov.Start(unit)
 					pairs, label := oracletest.Ported(), ""
 					t.Parallel()
 					if hostBound[f.Check] && runtime.GOOS+"/"+runtime.GOARCH != oracletest.RecordedHost {
@@ -103,13 +138,17 @@ func portedChecksMatch(t *testing.T, part int) {
 		}
 		for _, n := range names {
 			base, _, _ := strings.Cut(n, ".")
-			if !oracletest.Selected(t, base) || assign[base] != part {
+			unit := n
+			if _, ok := assign[n]; !ok {
+				unit = base
+			}
+			if !oracletest.Selected(t, base) || assign[unit] != part {
 				continue
 			}
 			if ownDataElsewhere[base] != "" {
 				continue
 			}
-			if !cov.Whole(base) {
+			if !cov.Whole(unit) {
 				partial = append(partial, n)
 				continue
 			}
