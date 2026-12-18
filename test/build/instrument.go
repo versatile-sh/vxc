@@ -100,6 +100,8 @@ func (in Instrument) listFlags(goos, goarch, dir string) ([]string, error) {
 	}
 	if c := in.Cover; c != nil && len(c.Selected) > 0 {
 		out = append(out, "-cover", "-covermode="+c.Mode, "-coverpkg="+strings.Join(c.Selected, ","))
+	} else {
+		out = append(out, "-cover=false")
 	}
 	if in.Fuzz && fuzzInstrumented(goos, goarch) {
 		out = append(out, "-gcflags=all=-d=libfuzzer")

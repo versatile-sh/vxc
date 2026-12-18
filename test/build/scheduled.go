@@ -515,7 +515,7 @@ func (s *schedBatch) listExports(ctx context.Context) (map[string]listed, error)
 		}
 	}
 	slices.Sort(ids)
-	all, err := list(ctx, s.dir, s.c.asked, "ImportPath,Export,Error,CompiledGoFiles", slices.Concat([]string{"-export", "-deps", s.tagFlag}, ids))
+	all, err := list(ctx, s.dir, s.c.asked, "ImportPath,Export,Error,CompiledGoFiles", slices.Concat([]string{"-export", "-deps", "-cover=false", s.tagFlag}, ids))
 	if err != nil {
 		return nil, err
 	}
