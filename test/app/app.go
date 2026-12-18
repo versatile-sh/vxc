@@ -632,7 +632,7 @@ func loadCacheDir(env map[string]string, resultRoot string) string {
 	return ""
 }
 
-func memAvailableKiB() int64 {
+var memAvailableKiB = func() int64 {
 	raw, err := os.ReadFile("/proc/meminfo")
 	if err != nil {
 		return 0
