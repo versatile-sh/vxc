@@ -381,7 +381,10 @@ func (w BackgroundLinks) whenFree(ctx context.Context, binary int64, link func()
 	short, stopped := 0, 0
 	for {
 		if w.busy() {
-			if !pause(ctx) {
+			switch {
+			case !exists(w.Dir):
+				return errors.New("the saved links were removed")
+			case !pause(ctx):
 				return errors.New("no time without a run")
 			}
 			continue

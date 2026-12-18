@@ -565,6 +565,28 @@ func TestAWorkerEndsThoughItsQueueCannotBeEmptied(t *testing.T) {
 	}
 }
 
+func TestAWorkerEndsWhenItsFolderIsRemoved(t *testing.T) {
+	links := filepath.Join(t.TempDir(), "links")
+	j := compareForTest(t, links, "p", fakeLinker(t, "echo binary > $2\n"), 1)
+	unlock, ok := tryLock(filepath.Join(links, runLock), true)
+	if !ok {
+		t.Fatal("no lock")
+	}
+	defer unlock()
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- workerForTest(links, 1<<40).Run(ctx) }()
+	for !workerRuns(links) && pause(ctx) {
+	}
+	if err := os.RemoveAll(links); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err == nil || ctx.Err() != nil || there(links) || there(j.Keep) {
+		t.Fatalf("got %v, out of time %v, folder there again %v, kept %v", err, ctx.Err(), there(links), there(j.Keep))
+	}
+}
+
 func TestAWorkerWithoutTimeLeavesTheQueueToTheNext(t *testing.T) {
 	links := t.TempDir()
 	j := compareForTest(t, links, "p", fakeLinker(t, "echo binary > $2\n"), 1)
