@@ -149,9 +149,9 @@ func (s *schedBatch) askGo(ctx context.Context, in Instrument, tested []string, 
 				ids = append(ids, id)
 			}
 		}
-		s.holds = AskGoHolds(ctx, s.dir, s.c.env, in, ids, false, s.c.objs.now())
+		s.holds = AskGoHolds(ctx, s.dir, s.c.asked, in, ids, false, s.c.objs.now())
 	default:
-		s.holds = AskGoHolds(ctx, s.dir, s.c.env, in, tested, true, s.c.objs.now())
+		s.holds = AskGoHolds(ctx, s.dir, s.c.asked, in, tested, true, s.c.objs.now())
 	}
 }
 

@@ -75,8 +75,8 @@ func (s *schedBatch) goTask() sched.Task {
 func (s *schedBatch) compileStarters(ctx context.Context, processes int) {
 	ids := slices.Sorted(maps.Keys(s.starters))
 	args := []string{"list", "-e", "-buildvcs=false", "-export", "-p=" + strconv.Itoa(processes), s.tagFlag, "-f", "{{.ImportPath}}\t{{.Export}}"}
-	cmd := scopedCommand(ctx, s.c.env, "go", append(args, ids...)...)
-	cmd.Dir, cmd.Env = s.dir, s.c.env
+	cmd := scopedCommand(ctx, s.c.asked, "go", append(args, ids...)...)
+	cmd.Dir, cmd.Env = s.dir, s.c.asked
 	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
 	cmd.WaitDelay = goGrace
 	out, err := OutputBelow(cmd)

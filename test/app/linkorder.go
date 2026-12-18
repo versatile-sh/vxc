@@ -3,33 +3,37 @@ package app
 import (
 	"cmp"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
 
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
 )
 
-func sortLinks(link []*load.Package, book *cost.Book, slots int, scheduled bool, stderr io.Writer) {
+func sortLinks(link []*load.Package, book *cost.Book, slots int, scheduled bool) {
 	later := closureSizes
 	if scheduled {
 		later = testBytes
-		unknown := 0
-		for _, p := range link {
-			if _, ok := book.Get(p.ImportPath); !ok {
-				unknown++
-			}
-		}
-		if unknown > slots {
-			fmt.Fprintf(stderr, "vxtest: %d packages have no recorded time, those with the largest test files are built first\n", unknown)
+		if debug.Enabled() {
+			debug.Event("test.link", "order", fmt.Sprintf("%d packages have no recorded time, for %d slots; those with the largest test files are built first", unknownTimes(link, book), slots))
 		}
 	}
 	size := later(link)
 	slices.SortStableFunc(link, func(a, b *load.Package) int {
 		return cmp.Or(book.Compare(a.ImportPath, b.ImportPath), size[b]-size[a])
 	})
+}
+
+func unknownTimes(link []*load.Package, book *cost.Book) int {
+	n := 0
+	for _, p := range link {
+		if _, ok := book.Get(p.ImportPath); !ok {
+			n++
+		}
+	}
+	return n
 }
 
 func testBytes(pkgs []*load.Package) map[*load.Package]int {

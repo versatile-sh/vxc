@@ -111,6 +111,10 @@
     },
     {
       "name": "test.link",
+      "site": "test/app/linkorder.go"
+    },
+    {
+      "name": "test.link",
       "site": "test/build/patchlink.go"
     },
     {

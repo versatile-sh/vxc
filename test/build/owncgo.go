@@ -46,7 +46,7 @@ func (s *schedBatch) planCgoWork(ctx context.Context) {
 		}
 		if env == nil {
 			var err error
-			if env, err = goEnv(ctx, s.dir, s.c.env, cgoEnvKeys...); err != nil {
+			if env, err = goEnv(ctx, s.dir, s.c.asked, slices.Concat(cgoEnvKeys, cgoSettings)...); err != nil {
 				return
 			}
 			maps.Copy(env, s.env)
@@ -56,7 +56,7 @@ func (s *schedBatch) planCgoWork(ctx context.Context) {
 		if err != nil || !slices.Equal(scan.GoFiles, n.pkg.GoFiles) || !slices.Equal(scan.SFiles, n.pkg.SFiles) {
 			return
 		}
-		unit, err := planCgo(p, scan, env, s.c.env, filepath.Join(s.work, archiveName(id)+".obj"), true)
+		unit, err := planCgo(p, scan, env, filepath.Join(s.work, archiveName(id)+".obj"), true)
 		if err != nil {
 			return
 		}
