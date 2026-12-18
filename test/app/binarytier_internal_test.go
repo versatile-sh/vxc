@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -87,9 +88,12 @@ func TestTheResultOfAnUnprovedBinaryAnswersForAnEqualOneAndGoesWithItsLinker(t *
 	for _, linked := range []string{"in full", "by the same linker"} {
 		t.Run(linked, func(t *testing.T) {
 			links, root := t.TempDir(), t.TempDir()
+			if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
+				t.Skip("patched linking is for linux/amd64")
+			}
 			patch := build.NewPatchLinks(build.PatchConfig{Linker: "link", Now: time.Now})
 			if patch == nil {
-				t.Skip("no patched links on this system")
+				t.Fatal("no patched linking here")
 			}
 			if why := patch.Open(links); why != "" {
 				t.Fatal(why)
