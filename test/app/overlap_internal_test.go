@@ -31,9 +31,10 @@ func TestOnlyOverlapStartsMoreBinariesThanP(t *testing.T) {
 }
 
 func TestExtraPackagesStartAFewAtATimeAndOnlyOnAQuietMachine(t *testing.T) {
-	stat := readStat
-	t.Cleanup(func() { readStat = stat })
+	stat, free := readStat, freeKiB
+	t.Cleanup(func() { readStat, freeKiB = stat, free })
 	readStat = func() string { return "cpu 1\ncpu0 1\ncpu1 1\nprocs_running 1\nprocs_blocked 0\n" }
+	freeKiB = func() int64 { return 64 << 20 }
 	ov, now, j := &overlap{}, time.Unix(100, 0), cost.Job{Entry: cost.Entry{RSSKiB: 1}}
 	for i, want := range []bool{true, true, false} {
 		if got := ov.room(j, 2, now); got != want {
