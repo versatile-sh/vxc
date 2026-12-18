@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"iter"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/test/build"
 	"github.com/versatile-sh/vxc/test/resultcache"
 )
 
@@ -28,6 +30,12 @@ func replayBinary(store resultcache.Results, h *hold, key, bk cache.Key, p *load
 
 func aliasResult(store resultcache.Results, from, to cache.Key, stderr io.Writer) {
 	if err := store.Alias(from, to); err != nil {
+		fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
+	}
+}
+
+func copyResult(store resultcache.Results, from, to cache.Key, stderr io.Writer) {
+	if err := store.Copy(from, to); err != nil && !errors.Is(err, resultcache.ErrMiss) {
 		fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 	}
 }
@@ -70,9 +78,19 @@ func (b binaries) equal(pkg string, k cache.Key, bin string) iter.Seq[cache.Key]
 	}
 }
 
-func (b binaries) replayEqual(store resultcache.Results, h *hold, key, k cache.Key, bin string, p *load.Package, rf goFlags, out *outcome, stderr io.Writer) bool {
+func (b binaries) replayEqual(links *build.PatchLinks, store resultcache.Results, h *hold, key, k cache.Key, bin string, p *load.Package, rf goFlags, out *outcome, stderr io.Writer) bool {
+	for _, dir := range links.BinaryDirs() {
+		if binaries(dir).replayed(copyResult, store, h, key, k, bin, p, rf, out, stderr) {
+			return true
+		}
+	}
+	return b.replayed(aliasResult, store, h, key, k, bin, p, rf, out, stderr)
+}
+
+func (b binaries) replayed(name func(store resultcache.Results, from, to cache.Key, stderr io.Writer), store resultcache.Results, h *hold, key, k cache.Key, bin string, p *load.Package, rf goFlags, out *outcome, stderr io.Writer) bool {
 	for old := range b.equal(p.ImportPath, k, bin) {
-		if replayBinary(store, h, key, resultcache.ArgsKey(old, rf.keyArgs()), p, rf, out, stderr) {
+		if from := resultcache.ArgsKey(old, rf.keyArgs()); hit(store, from, p, rf, out) {
+			h.store(func() { name(store, from, key, stderr) })
 			return true
 		}
 	}
