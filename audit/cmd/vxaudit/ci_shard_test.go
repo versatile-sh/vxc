@@ -173,7 +173,7 @@ func ciMutReport(t *testing.T, extra ...string) *report.Report {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "r.json")
 	var stdout, stderr bytes.Buffer
-	args := append([]string{"ci", "-base", "HEAD", "-retries", "0", "-vet=false", "-fast=false", "-cache", filepath.Join(t.TempDir(), "state"), "-emit", "json=" + out}, extra...)
+	args := append([]string{"ci", "-base", "HEAD", "-retries", "0", "-vet=false", "-fast=false", "-min-timeout", "1m", "-cache", filepath.Join(t.TempDir(), "state"), "-emit", "json=" + out}, extra...)
 	run(args, &stdout, &stderr)
 	rep, err := report.Load(out)
 	if err != nil {

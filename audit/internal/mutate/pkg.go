@@ -82,6 +82,8 @@ type pkgRun struct {
 	stackMu     sync.Mutex
 	voteCPU     atomic.Int64
 	voteWall    atomic.Int64
+	controlMu   sync.Mutex
+	controls    map[controlKey]control
 }
 
 func (p *pkgRun) load(firstID int) (map[string]string, error) {

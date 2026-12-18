@@ -932,7 +932,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 			bk, byBinary = binaryKey(bin[i], prf)
 		}
 		switch {
-		case byKept && kept.replayEqual(store, h, key, k, bin[i], p, prf, &r, stderr):
+		case byKept && kept.replayEqual(o.patch, store, h, key, k, bin[i], p, prf, &r, stderr):
 			o.tr.Add(trace.Test, p.ImportPath, 0, 0, true)
 			nameResult(store, h, key, k, prf, stderr)
 		case byBinary && replayBinary(store, h, key, bk, p, prf, &r, stderr):

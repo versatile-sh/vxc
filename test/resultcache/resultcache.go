@@ -630,6 +630,25 @@ func (s Results) Alias(from, to cache.Key) error {
 	return s.write(to, ins)
 }
 
+// Copy is Alias with an output and a profile of its own, for a result that can be dropped while the one under to stays.
+func (s Results) Copy(from, to cache.Key) error {
+	ins, ok := s.Inputs(from)
+	if !ok {
+		return ErrMiss
+	}
+	r, err := s.Get(from, true)
+	if err != nil {
+		return err
+	}
+	if r.Prof != (cache.Key{}) {
+		if r.Profile, ok = s.Profile(r); !ok {
+			return ErrMiss
+		}
+	}
+	r.Out, r.Prof = cache.Key{}, cache.Key{}
+	return s.Put(to, ins, r)
+}
+
 func (s Results) read(k cache.Key, v any) error {
 	b, ok, err := s.Store.Get(k)
 	switch {

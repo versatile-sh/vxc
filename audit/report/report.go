@@ -110,6 +110,13 @@ const (
 	Unverified       Status = "unverified"
 )
 
+// The reasons of a timeout whose tests were also timed without the mutant: they were slow too, so the mutant got a longer limit, or
+// they failed or timed out, so nothing is known about the mutant and it is Unverified.
+const (
+	ReasonSlowMachine   = "slow-machine"
+	ReasonControlFailed = "control-failed"
+)
+
 // Mutation is the result of the weak-oracle pass over every selected package.
 type Mutation struct {
 	Operator   string              `json:"operator"`
@@ -159,6 +166,17 @@ func (m *Mutation) CountNoVerdict() int {
 	for i := range m.Mutants {
 		mu := &m.Mutants[i]
 		if mu.Status == CompileError || mu.Status == Unverified || (mu.Status == Skipped && broken[mu.Package]) {
+			n++
+		}
+	}
+	return n
+}
+
+// CountReason counts the mutants whose verdict has this reason.
+func (m *Mutation) CountReason(reason string) int {
+	n := 0
+	for i := range m.Mutants {
+		if m.Mutants[i].Reason == reason {
 			n++
 		}
 	}

@@ -449,6 +449,7 @@ func (m *modRun) conclude(ctx context.Context, runnable []*pkgRun) error {
 		if err := p.verify(ctx, true); err != nil {
 			return fmt.Errorf("package %s: %w", p.pkg.ImportPath, err)
 		}
+		p.settleControls()
 		m.opts.prog.step()
 	}
 	m.guard()

@@ -210,11 +210,7 @@ func (p *pkgRun) tasksFor(i int) []task {
 }
 
 func (m *modRun) timeout(st stage) time.Duration {
-	d := m.rawTimeout(st)
-	if m.opts.MaxTimeout > 0 {
-		d = min(d, m.opts.MaxTimeout)
-	}
-	return d
+	return m.capTimeout(m.rawTimeout(st))
 }
 
 func (m *modRun) rawTimeout(st stage) time.Duration {
@@ -282,16 +278,20 @@ func (p *pkgRun) runTask(ctx context.Context, t task) taskResult {
 }
 
 func (p *pkgRun) execute(ctx context.Context, mutant int, st stage) taskResult {
-	env := childEnv(p.opts.Env, engine.MutantEnv+"="+strconv.Itoa(p.sites[mutant].ID))
+	env, plain := childEnv(p.opts.Env, engine.MutantEnv+"="+strconv.Itoa(p.sites[mutant].ID)), childEnv(p.opts.Env, engine.MutantEnv+"=0")
 	if scratch, cleanup := p.mod.scratchDir(p.opts.Jobs); scratch != "" {
 		defer cleanup()
-		env = append(env, "TMPDIR="+scratch)
+		env, plain = append(env, "TMPDIR="+scratch), append(plain, "TMPDIR="+scratch)
 	}
 	args := []string{"-test.count=1", "-test.failfast"}
 	if p.opts.Selection == "cover" || p.opts.Matrix {
 		args = append(args, "-test.run", quoteNames(st.names))
 	}
-	res := runStackBoundBinary(ctx, st.pkg.pkg.Dir, env, p.mod.timeout(st), p.residentLimit(), st.pkg.mutBinary, args...)
+	res := p.controlled(ctx, controlKey{mutant, st.key()}, p.mod.timeout(st), func(limit time.Duration) cmdResult {
+		return runStackBoundBinary(ctx, st.pkg.pkg.Dir, env, limit, p.residentLimit(), st.pkg.mutBinary, args...)
+	}, func(limit time.Duration) cmdResult {
+		return runBinaryLimited(ctx, st.pkg.pkg.Dir, plain, limit, p.residentLimit(), st.pkg.mutBinary, args...)
+	})
 	if res.StackKill {
 		p.markStackKill(mutant)
 	}

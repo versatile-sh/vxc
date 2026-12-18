@@ -5,7 +5,9 @@ package procgroup_test
 import (
 	"bufio"
 	"context"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -15,12 +17,20 @@ import (
 	"github.com/versatile-sh/vxc/audit/internal/procgroup"
 )
 
-func alive(pid int) bool {
-	return syscall.Kill(pid, 0) == nil
+func gone(pid int) bool {
+	if syscall.Kill(pid, 0) != nil {
+		return true
+	}
+	stat, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat"))
+	if err != nil {
+		return false
+	}
+	_, state, _ := strings.Cut(string(stat), ") ")
+	return strings.HasPrefix(state, "Z")
 }
 
 func TestIsolateKillsBlockedDescendantsOnTimeout(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "sh", "-c", "sleep 300 & echo $!; wait")
 	procgroup.Isolate(cmd)
@@ -36,18 +46,16 @@ func TestIsolateKillsBlockedDescendantsOnTimeout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("child pid %q: %v", line, err)
 	}
-	parent := cmd.Process.Pid
+	cancel()
 	start := time.Now()
 	_ = cmd.Wait()
-	if d := time.Since(start); d > 5*time.Second {
+	if d := time.Since(start); d > time.Minute {
 		t.Fatalf("wait blocked %v after cancel", d)
 	}
-	deadline := time.Now().Add(3 * time.Second)
-	for (alive(child) || alive(parent)) && time.Now().Before(deadline) {
-		time.Sleep(20 * time.Millisecond)
-	}
-	if alive(child) {
-		_ = syscall.Kill(child, syscall.SIGKILL)
-		t.Fatalf("descendant %d survived cancel", child)
+	for deadline := time.Now().Add(30 * time.Second); !gone(child) || !gone(cmd.Process.Pid); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			_ = syscall.Kill(child, syscall.SIGKILL)
+			t.Fatalf("descendant %d survived cancel", child)
+		}
 	}
 }

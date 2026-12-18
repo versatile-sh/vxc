@@ -104,7 +104,7 @@ func (p *pkgRun) storeCache() {
 	}
 	fresh := false
 	for _, m := range p.mutants {
-		if m.Cached || !cache.Cacheable(m.Status) {
+		if m.Cached || m.Reason != "" || !cache.Cacheable(m.Status) {
 			continue
 		}
 		file.Mutants[m.Key] = cache.Mutant{Status: m.Status, Covering: m.Covering, KilledBy: m.KilledBy}

@@ -9,6 +9,20 @@ import (
 	"github.com/versatile-sh/vxc/audit/internal/selecttest"
 )
 
+func timed(m selecttest.Map, slowest int64) selecttest.Map {
+	for i := range m.Packages {
+		p := &m.Packages[i]
+		p.BuildMS, p.StartupMS = 200, 5
+		for j := range p.Tests {
+			p.Tests[j].WallMS = 15
+			if filepath.Base(p.Path) == "b" {
+				p.Tests[j].WallMS = slowest
+			}
+		}
+	}
+	return m
+}
+
 func TestForcePlansSelectionWhereThePolicyWouldRunTheWholeSuite(t *testing.T) {
 	t.Setenv("GOWORK", "off")
 	dir := fixture(t, base)
@@ -20,24 +34,31 @@ func TestForcePlansSelectionWhereThePolicyWouldRunTheWholeSuite(t *testing.T) {
 	if err := os.MkdirAll(opts.CacheDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := selecttest.Save(MapPath(opts.CacheDir), m); err != nil {
-		t.Fatal(err)
-	}
 	write(t, dir, map[string]string{"c/c.go": "package c\n\nfunc One() int { return 2 - 1 }\n"})
-	plain, err := makePlan(t, opts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if plain.Mode != ModeFull {
-		t.Fatalf("mode %s, want the policy to run the whole tiny suite", plain.Mode)
-	}
-	opts.Force = true
-	forced, err := makePlan(t, opts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if forced.Mode != ModeSelected || len(forced.Targets) != 1 || filepath.Base(forced.Targets[0].Package) != "c" {
-		t.Fatalf("forced plan %s %v, want only package c selected", forced.Mode, forced.Targets)
+	for _, c := range []struct {
+		name    string
+		slowest int64
+		force   bool
+		mode    Mode
+	}{
+		{"the policy on a tiny suite", 15, false, ModeFull},
+		{"force on a tiny suite", 15, true, ModeSelected},
+		{"the policy on a suite with a slow test elsewhere", 2000, false, ModeSelected},
+	} {
+		if err := selecttest.Save(MapPath(opts.CacheDir), timed(m, c.slowest)); err != nil {
+			t.Fatal(err)
+		}
+		opts.Force = c.force
+		plan, err := makePlan(t, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if plan.Mode != c.mode {
+			t.Fatalf("%s: mode %s (%s), want %s", c.name, plan.Mode, plan.Reason, c.mode)
+		}
+		if plan.Mode == ModeSelected && !slices.Equal(targets(plan), []string{"c"}) {
+			t.Fatalf("%s: %v, want only package c selected", c.name, plan.Targets)
+		}
 	}
 }
 

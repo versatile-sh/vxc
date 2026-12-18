@@ -58,6 +58,9 @@ func mdBrief(b *strings.Builder, r *Report, g *Gate) {
 	var rows [][]string
 	if r.Mutation != nil {
 		rows = append(rows, []string{"Mutation score", scoreCell(s)})
+		if n := r.Mutation.CountReason(ReasonSlowMachine); n > 0 {
+			rows = append(rows, []string{"Slow machine", plural(n, "timeout on a slow machine", "timeouts on a slow machine")})
+		}
 	}
 	if s.NoVerdict > 0 {
 		rows = append(rows, []string{"Mutants without verdict", fmt.Sprint(s.NoVerdict)})

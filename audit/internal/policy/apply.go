@@ -71,11 +71,23 @@ func (p Policy) fails(f report.Finding) bool {
 	return false
 }
 
+func unjudged(r *report.Report) int {
+	if r.Mutation == nil {
+		return 0
+	}
+	return r.Mutation.CountReason(report.ReasonControlFailed)
+}
+
 func (p Policy) absoluteReasons(r *report.Report) []string {
 	var out []string
 	s := r.Summary
 	if p.MinScore != nil && s.Killed+s.Survived > 0 && s.MutationScore < *p.MinScore {
 		out = append(out, fmt.Sprintf("mutation score %.4g is below the minimum %.4g", s.MutationScore, *p.MinScore))
+	} else if n := unjudged(r); p.MinScore != nil && n > 0 {
+		detected := s.Killed + s.TimedOut
+		if worst := float64(detected) / float64(detected+s.Survived+n); worst < *p.MinScore {
+			out = append(out, fmt.Sprintf("%d mutants could not be judged: if they survive, the mutation score %.4g is below the minimum %.4g", n, worst, *p.MinScore))
+		}
 	}
 	if p.MaxSurvived != nil && s.Survived > *p.MaxSurvived {
 		out = append(out, fmt.Sprintf("%d survived mutants exceed the maximum %d", s.Survived, *p.MaxSurvived))
