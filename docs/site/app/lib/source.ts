@@ -10,6 +10,7 @@ import { docsRoute } from './shared';
 import { corpusRefs } from './bench';
 import { remarkCorpusLinks } from '../../src/remark-corpus-links';
 import { isHidden } from '../../src/visibility';
+import { files } from 'virtual:vxc-data-pages';
 
 export const statuses = ['available', 'preview', 'developer', 'internal', 'planned', 'research', 'coming-soon'] as const;
 export type Status = (typeof statuses)[number];
@@ -23,7 +24,7 @@ export const docs = defineDocs({
   },
 });
 
-const all = docs.toFumadocsSource();
+const all = import.meta.env.SSR ? docs.toFumadocsSource() : ({ files } as unknown as ReturnType<typeof docs.toFumadocsSource>);
 const hiddenPaths = new Set(all.files.filter((f) => f.type === 'page' && !/\.pt-br\.mdx?$/.test(f.path) && isHidden(f.data as { status?: string; draft?: boolean })).map((f) => f.path));
 
 const hiddenFolders = new Set([...hiddenPaths].filter((p) => /(^|\/)index\.mdx?$/.test(p)).map((p) => p.replace(/\/?index\.mdx?$/, '')));
