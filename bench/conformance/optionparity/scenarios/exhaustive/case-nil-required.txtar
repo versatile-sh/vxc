@@ -1,0 +1,77 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity exhaustive
+summary: exhaustive case-nil-required is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+  settings:
+    exhaustive:
+      case-nil-required: true
+      check:
+          - typeswitch
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-sealed/sealed.go --
+package sealed
+
+type Shape interface {
+	shape()
+}
+
+type Circle struct{}
+
+func (Circle) shape() {}
+
+type Square struct{}
+
+func (Square) shape() {}
+
+func F(s Shape) int {
+	switch s.(type) {
+	case Circle:
+		return 1
+	}
+	return 0
+}
+-- @recorded --
+exit: 1
+x-sealed/sealed.go:16:2: missing cases in type switch: nil, *Circle, Square, *Square (exhaustive)
+	switch s.(type) {
+	^
+1 issues:
+* exhaustive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+  settings:
+    exhaustive:
+      check:
+          - typeswitch
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-sealed/sealed.go:16:2: missing cases in type switch: *Circle, Square, *Square (exhaustive)
+	switch s.(type) {
+	^
+1 issues:
+* exhaustive: 1
+-- @defaults --
+exit: 1
+x-sealed/sealed.go:16:2: missing cases in type switch: nil, *Circle, Square, *Square (exhaustive)
+	switch s.(type) {
+	^
+1 issues:
+* exhaustive: 1

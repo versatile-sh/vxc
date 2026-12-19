@@ -21,7 +21,7 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-declare-shadow-qualified-go1.26-syncmap/map.go --
+-- repo-declare-shadow-qualified-go1.26-test-analysis-syncmap/map.go --
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
@@ -396,7 +396,7 @@ func (e *entry) tryExpungeLocked() (isExpunged bool) {
 }
 -- @recorded --
 exit: 1
-repo-declare-shadow-qualified-go1.26-syncmap/map.go:284:17: delete: same name as predeclared identifier (predeclared)
+repo-declare-shadow-qualified-go1.26-test-analysis-syncmap/map.go:284:17: delete: same name as predeclared identifier (predeclared)
 func (e *entry) delete() (hadValue bool) { //@ diag(re`^delete: same name as predeclared identifier$`)
                 ^
 1 issues:
@@ -419,7 +419,7 @@ exit: 0
 0 issues.
 -- @defaults --
 exit: 1
-repo-declare-shadow-qualified-go1.26-syncmap/map.go:284:17: delete: same name as predeclared identifier (predeclared)
+repo-declare-shadow-qualified-go1.26-test-analysis-syncmap/map.go:284:17: delete: same name as predeclared identifier (predeclared)
 func (e *entry) delete() (hadValue bool) { //@ diag(re`^delete: same name as predeclared identifier$`)
                 ^
 1 issues:

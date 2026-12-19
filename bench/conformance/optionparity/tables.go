@@ -253,6 +253,9 @@ var Probes = map[string]Table{
 	"predeclared": {
 		Upstream: "predeclared",
 		Repo:     []string{"lint/typed/native/testdata/upstream/predeclared"},
+		Equivalent: map[string]string{
+			"mode[]=shadow": "golangci-lint 2.16.0 shadows predeclared identifiers when mode is unset: mode[]=shadow alone prints what the unset mode prints",
+		},
 		Context: map[string]map[string]any{
 			"qualified-name": {"mode": []any{"declare", "shadow"}},
 		},
@@ -761,8 +764,14 @@ var Probes = map[string]Table{
 		},
 	},
 	"exhaustive": {
+		Equivalent: map[string]string{
+			"check[]=switch": "golangci-lint 2.16.0 checks switch statements when check is unset: check[]=switch alone prints what the unset check prints",
+		},
+		Context: map[string]map[string]any{
+			"case-nil-required": {"check": []any{"typeswitch"}},
+		},
 		Values: map[string][]any{
-			"check[]":             {"map", "switch"},
+			"check[]":             {"mapliteral", "switch", "typeswitch"},
 			"ignore-enum-members": {"West$", "Zero$", "."},
 			"ignore-enum-types":   {"Direction", "."},
 			"ignore-constants[]":  {"West$", "Zero$", "."},

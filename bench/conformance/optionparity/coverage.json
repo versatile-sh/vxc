@@ -262,9 +262,21 @@
   }
  },
  "exhaustive": {
-  "check[]": {
+  "case-nil-required": {
    "status": "live",
-   "scenario": "exhaustive/check_"
+   "scenario": "exhaustive/case-nil-required"
+  },
+  "check[]=mapliteral": {
+   "status": "live",
+   "scenario": "exhaustive/check_=mapliteral"
+  },
+  "check[]=switch": {
+   "status": "default",
+   "scenario": "exhaustive/check_=switch"
+  },
+  "check[]=typeswitch": {
+   "status": "live",
+   "scenario": "exhaustive/check_=typeswitch"
   },
   "default-case-required": {
    "status": "live",
@@ -273,6 +285,10 @@
   "default-signifies-exhaustive": {
    "status": "live",
    "scenario": "exhaustive/default-signifies-exhaustive"
+  },
+  "disregard-constants-bitwise": {
+   "status": "live",
+   "scenario": "exhaustive/disregard-constants-bitwise"
   },
   "explicit-exhaustive": {
    "status": "live",
@@ -301,6 +317,10 @@
   "ignore-types[]": {
    "status": "live",
    "scenario": "exhaustive/ignore-types_"
+  },
+  "only-iota-constants": {
+   "status": "live",
+   "scenario": "exhaustive/only-iota-constants"
   },
   "only-types[]": {
    "status": "live",
@@ -3928,9 +3948,9 @@
    "status": "live",
    "scenario": "predeclared/ignore_"
   },
-  "mode[]": {
-   "status": "live",
-   "scenario": "predeclared/mode_"
+  "mode[]=shadow": {
+   "status": "default",
+   "scenario": "predeclared/mode_=shadow"
   },
   "qualified-name": {
    "status": "live",
