@@ -2,7 +2,7 @@ package foo
 
 func ClosureUse() {
 	var enclosed int
-	setValue := func(v *int) {
+	setValue := func(v *int) { //@ diag("ClosureUse$1 - v is unused")
 		enclosed = 2
 	}
 	var newValue int = 4
@@ -36,7 +36,7 @@ func NestedClosureCall() {
 
 // The second result is never used, by direct or nested calls.
 func NestedClosureIgnored() {
-	get := func() (*T, string) { return &T{n: 1}, "foo" }
+	get := func() (*T, string) { return &T{n: 1}, "foo" } //@ diag("NestedClosureIgnored$1 - result 1 (string) is never used")
 	n, _ := get()
 	println(n)
 	run(func() {
@@ -78,7 +78,7 @@ func NestedClosureAssign() {
 
 // The second result is never used, and the func captures a variable.
 func NestedClosureCapturing(x string) {
-	get := func() (*T, string) { return &T{n: 1}, x }
+	get := func() (*T, string) { return &T{n: 1}, x } //@ diag("NestedClosureCapturing$1 - result 1 (string) is never used")
 	run(func() { run(func() { n, _ := get(); println(n) }) })
 	run(func() { run(func() { n, _ := get(); println(n) }) })
 }
@@ -104,7 +104,7 @@ func NestedClosureCopied() {
 
 // The second result is never used, by calls through the var or its copy.
 func NestedClosureCopiedIgnored() {
-	get := func() (*T, string) { return &T{n: 1}, "foo" }
+	get := func() (*T, string) { return &T{n: 1}, "foo" } //@ diag("NestedClosureCopiedIgnored$1 - result 1 (string) is never used")
 	get2 := get
 	run(func() { n, _ := get(); println(n) })
 	run(func() { n, _ := get2(); println(n) })

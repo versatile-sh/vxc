@@ -28,9 +28,9 @@ var failures = map[string]string{
 	"55-cfg-list-mode-number":   "is not a known list mode",
 	"104-rule-only-list-mode":   "must have an Allow and/or Deny package list",
 	"105-rule-only-unknown-key": "must have an Allow and/or Deny package list",
-	"49-cfg-deny-without-pkg":   "no pkg",
-	"50-cfg-deny-pkg-empty":     "no pkg",
-	"51-cfg-allow-empty-entry":  "is empty",
+	"49-cfg-deny-without-pkg":   "r: deny contains an empty package",
+	"50-cfg-deny-pkg-empty":     "r: deny contains an empty package",
+	"51-cfg-allow-empty-entry":  "r: allow contains an empty package",
 }
 
 type vxFinding struct {
@@ -103,20 +103,8 @@ func fakeGoroot(t *testing.T, extra []string) string {
 	if err := os.MkdirAll(filepath.Join(root, "src"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ents, err := os.ReadDir(filepath.Join(real, "src"))
-	if err != nil {
+	if err := mirrorSrc(filepath.Join(real, "src"), filepath.Join(root, "src")); err != nil {
 		t.Fatal(err)
-	}
-	for _, e := range ents {
-		to := filepath.Join(root, "src", e.Name())
-		if e.IsDir() {
-			err = os.Mkdir(to, 0o755)
-		} else {
-			err = os.Symlink(filepath.Join(real, "src", e.Name()), to)
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
 	}
 	for _, d := range extra {
 		if err := os.MkdirAll(filepath.Join(root, "src", d), 0o755); err != nil {
@@ -124,6 +112,26 @@ func fakeGoroot(t *testing.T, extra []string) string {
 		}
 	}
 	return root
+}
+
+func mirrorSrc(from, to string) error {
+	return filepath.WalkDir(from, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(from, p)
+		if err != nil {
+			return err
+		}
+		dst := filepath.Join(to, rel)
+		if d.IsDir() {
+			return os.MkdirAll(dst, 0o755)
+		}
+		if filepath.Dir(p) != from && filepath.Ext(p) != ".go" {
+			return nil
+		}
+		return os.Symlink(p, dst)
+	})
 }
 
 func canon(lines []string) string {

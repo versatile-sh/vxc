@@ -6,7 +6,7 @@ type FooType int
 
 var DoWork func()
 
-func oneUnused(a, b int) int {
+func oneUnused(a, b int) int { //@ diag("oneUnused - b is unused")
 	return a + 123
 }
 
