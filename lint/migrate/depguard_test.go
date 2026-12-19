@@ -70,8 +70,8 @@ func TestDepguardErrors(t *testing.T) {
 		"allow objects": {"      rules:\n        r: {allow: [{a: b}]}\n", "allow"},
 		"rules a list":  {"      rules: [a]\n", "'linters.settings.depguard.rules[0]' expected a map, got 'string'"},
 		"rule a string": {"      rules:\n        r: text\n", "'linters.settings.depguard.rules[r]' expected a map, got 'string'"},
-		"empty entry":   {"      rules:\n        r: {allow: [\"\"]}\n", "is empty"},
-		"deny no pkg":   {"      rules:\n        r: {deny: [{desc: d}]}\n", "no pkg"},
+		"empty entry":   {"      rules:\n        r: {allow: [\"\"]}\n", "allow contains an empty package"},
+		"deny no pkg":   {"      rules:\n        r: {deny: [{desc: d}]}\n", "deny contains an empty package"},
 	} {
 		_, err := migrateDepguard(t, tc.settings)
 		switch {
