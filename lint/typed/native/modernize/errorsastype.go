@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/errorsastype.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/errorsastype.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -65,6 +65,10 @@ func errorsastype(pass *analysis.Pass) (any, error) {
 			asIdent = n.Sel
 		default:
 			panic("no Ident for errors.As")
+		}
+
+		if hasCgoType(v.Type()) {
+			continue
 		}
 
 		qual := typesinternal.FileQualifier(file, pass.Pkg)

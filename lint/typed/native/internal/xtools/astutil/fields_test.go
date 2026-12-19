@@ -17,7 +17,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
 )
 
-func TestFlatFields(t *testing.T) {
+func TestFields(t *testing.T) {
 	tests := []struct {
 		params string
 		want   string
@@ -40,7 +40,7 @@ func TestFlatFields(t *testing.T) {
 		}
 		params := f.Decls[0].(*ast.FuncDecl).Type.Params
 		var got bytes.Buffer
-		for name, field := range astutil.FlatFields(params) {
+		for name, field := range astutil.Fields(params) {
 			if got.Len() > 0 {
 				got.WriteString(", ")
 			}
@@ -51,7 +51,7 @@ func TestFlatFields(t *testing.T) {
 		}
 		if got := got.String(); got != test.want {
 
-			t.Errorf("FlatFields(%q):\n got: %q\nwant: %q", test.params, got, test.want)
+			t.Errorf("Fields(%q):\n got: %q\nwant: %q", test.params, got, test.want)
 		}
 	}
 }

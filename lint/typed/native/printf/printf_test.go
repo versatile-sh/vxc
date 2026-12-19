@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/printf/printf_test.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/go/analysis/passes/printf/printf_test.go; DO NOT EDIT.
 
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -21,7 +21,7 @@ func Test(t *testing.T) {
 	printf.Analyzer.Flags.Set("funcs", "Warn,Warnf")
 
 	analysistest.Run(t, testdata, printf.Analyzer,
-		"a", "b", "nofmt", "nonconst", "typeparams", "issue62595", "issue68744", "issue70572", "issue72850", "issue76616")
+		"a", "b", "nofmt", "nonconst", "typeparams", "issue62595", "issue68744", "issue70572", "issue72850", "issue76616", "issue77638")
 }
 
 func TestW(t *testing.T) {

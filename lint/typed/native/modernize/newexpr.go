@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/newexpr.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/newexpr.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -15,11 +15,13 @@ import (
 	"slices"
 
 	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
@@ -130,17 +132,22 @@ func run(pass *analysis.Pass) (any, error) {
 			var targ types.Type
 			{
 				arg := call.Args[0]
-				tvarg := info.Types[arg]
 
-				if tvarg.Value != nil {
-					info2 := &types.Info{Types: make(map[ast.Expr]types.TypeAndValue)}
-					if err := checkexpr.Check(token.NewFileSet(), pass.Pkg, token.NoPos, arg, info2); err != nil {
-						continue
-					}
-					tvarg = info2.Types[arg]
+				if lit, ok := ast.Unparen(arg).(*ast.CompositeLit); ok && lit.Type == nil {
+					continue
 				}
 
-				targ = types.Default(tvarg.Type)
+				curArg := curCall.ChildAt(edge.CallExpr_Args, 0)
+				if !moreiters.Empty(curArg.Preorder((*ast.FuncType)(nil))) {
+					continue
+				}
+
+				info2 := &types.Info{Types: make(map[ast.Expr]types.TypeAndValue)}
+				if err := checkexpr.Check(pass.Fset, pass.Pkg, call.Pos(), arg, info2); err != nil {
+					continue
+				}
+
+				targ = types.Default(info2.Types[arg].Type)
 			}
 			if !types.Identical(types.NewPointer(targ), info.TypeOf(call)) {
 				continue

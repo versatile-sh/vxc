@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/slicesbackward.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/slicesbackward.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -22,6 +22,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/edge"
+	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
 
@@ -122,7 +123,9 @@ func slicesbackward(pass *analysis.Pass) (any, error) {
 			var (
 				firstSliceIdxAssign *ast.AssignStmt
 
-				sliceIdxsReplace []*ast.IndexExpr
+				firstSliceIdxCur inspector.Cursor
+
+				sliceIdxsReplace []inspector.Cursor
 
 				sliceIdxs int
 
@@ -139,7 +142,11 @@ func slicesbackward(pass *analysis.Pass) (any, error) {
 						continue nextLoop
 					}
 					idxExpr := curIdx.Node().(*ast.IndexExpr)
-					if astutil.EqualSyntax(idxExpr.X, sliceExpr) {
+
+					sameObj := func(x, y *ast.Ident) bool {
+						return x.Name == y.Name && info.ObjectOf(x) == info.ObjectOf(y)
+					}
+					if astutil.Equal(idxExpr.X, sliceExpr, sameObj) {
 						sliceIdxs++
 
 						if firstSliceIdxAssign == nil && curIdx.ParentEdgeKind() == edge.AssignStmt_Rhs {
@@ -148,11 +155,12 @@ func slicesbackward(pass *analysis.Pass) (any, error) {
 								len(loop.Body.List) > 0 && loop.Body.List[0] == assignStmt {
 
 								firstSliceIdxAssign = assignStmt
+								firstSliceIdxCur = curIdx
 
 								continue
 							}
 						}
-						sliceIdxsReplace = append(sliceIdxsReplace, idxExpr)
+						sliceIdxsReplace = append(sliceIdxsReplace, curIdx)
 						continue
 					}
 				}
@@ -163,16 +171,92 @@ func slicesbackward(pass *analysis.Pass) (any, error) {
 				continue nextLoop
 			}
 
+			if sliceIdxs > 0 {
+				curSlice, _ := curLoop.FindNode(sliceExpr)
+				for curIdent := range curSlice.Preorder((*ast.Ident)(nil)) {
+					if v, ok := info.Uses[curIdent.Node().(*ast.Ident)].(*types.Var); ok {
+						for curUse := range index.Uses(v) {
+
+							if curUse.ParentEdgeKind() == edge.SelectorExpr_Sel {
+								curUse = curUse.Parent()
+							}
+							if bodyCur.Contains(curUse) && typesinternal.IsAssignedOrAddressTaken(info, curUse) {
+								continue nextLoop
+							}
+						}
+					}
+				}
+			}
+
 			if otherUses == 0 && sliceIdxs == 0 {
 				continue nextLoop
 			}
 
 			sliceStr := astutil.Format(pass.Fset, sliceExpr)
 			prefix, edits := refactor.AddImport(info, file, "slices", "slices", "Backward", loop.Pos())
-			elemName := chooseValueName(firstSliceIdxAssign, sliceStr)
-			elemName = freshName(info, index, info.Scopes[loop], loop.Pos(), bodyCur, bodyCur, token.NoPos, elemName)
 
-			for _, sx := range sliceIdxsReplace {
+			shadowed := func(name string, want types.Object) bool {
+				for _, cur := range sliceIdxsReplace {
+					if lookup(info, cur, name) != want {
+						return true
+					}
+				}
+				return false
+			}
+
+			mutated := func(obj types.Object) bool {
+				for cur := range index.Uses(obj) {
+					if typesinternal.IsAssignedOrAddressTaken(info, cur) {
+						return true
+					}
+				}
+				return false
+			}
+
+			var elemName string
+			if firstSliceIdxAssign != nil {
+
+				ident := firstSliceIdxAssign.Lhs[0].(*ast.Ident)
+				obj := info.Defs[ident]
+
+				if shadowed(ident.Name, obj) || (len(sliceIdxsReplace) > 0 && mutated(obj)) {
+
+					sliceIdxsReplace = append(sliceIdxsReplace, firstSliceIdxCur)
+					firstSliceIdxAssign = nil
+				} else {
+					elemName = ident.Name
+				}
+			}
+
+			if firstSliceIdxAssign == nil {
+
+				fresh := func(name string) bool {
+					outer := lookup(info, bodyCur, name)
+					if outer != nil {
+					nextUse:
+						for use := range index.Uses(outer) {
+							if !bodyCur.Contains(use) {
+								continue
+							}
+							for _, cur := range sliceIdxsReplace {
+								if cur.Contains(use) {
+									continue nextUse
+								}
+							}
+							return false
+						}
+					}
+					return !shadowed(name, outer)
+				}
+				preferred := chooseValueName(sliceStr)
+				elemName = preferred
+				for n := 0; !fresh(elemName) || types.Universe.Lookup(elemName) != nil; n++ {
+					elemName = fmt.Sprintf("%s%d", preferred, n)
+				}
+			}
+
+			for _, cur := range sliceIdxsReplace {
+				sx := cur.Node()
 				edits = append(edits, analysis.TextEdit{
 					Pos:     sx.Pos(),
 					End:     sx.End(),
@@ -218,16 +302,16 @@ func slicesbackward(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-func chooseValueName(assign *ast.AssignStmt, sliceStr string) string {
-	if assign != nil {
-		return assign.Lhs[0].(*ast.Ident).Name
-	}
+func chooseValueName(sliceStr string) string {
 
 	if token.IsIdentifier(sliceStr) && len(sliceStr) > 1 {
-		if single, ok := strings.CutSuffix(sliceStr, "s"); ok && !token.IsKeyword(single) {
+		if single, ok := strings.CutSuffix(sliceStr, "s"); ok &&
+			!token.IsKeyword(single) && types.Universe.Lookup(single) == nil && single != "_" {
 			return single
 		}
-		return sliceStr[:1]
+		if sliceStr[:1] != "_" {
+			return sliceStr[:1]
+		}
 	}
 	return "v"
 }

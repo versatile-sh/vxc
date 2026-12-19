@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/printf/printf.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/go/analysis/passes/printf/printf.go; DO NOT EDIT.
 
 // Copyright 2010 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -323,6 +323,10 @@ func match(info *types.Info, arg ast.Expr, param *types.Var) bool {
 func propagate(pass *analysis.Pass, w *wrapper, call *ast.CallExpr, kind Kind, res *Result) {
 	if call != nil && !checkForward(pass, w, call, kind) {
 		return
+	}
+
+	if kind == KindPrintf && res.funcs[w.obj] == KindErrorf {
+		kind = KindErrorf
 	}
 
 	if res.funcs[w.obj] != kind {

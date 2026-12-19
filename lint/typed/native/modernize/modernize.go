@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/modernize.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/modernize.go
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -14,6 +14,7 @@ import (
 	"go/types"
 	"iter"
 	"regexp"
+	"strings"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/packagepath"
@@ -143,4 +144,47 @@ func isLocal(obj types.Object) bool {
 		depth++
 	}
 	return depth >= 4
+}
+
+func hasCgoType(t types.Type) bool {
+	switch t := t.(type) {
+	case typesinternal.NamedOrAlias:
+		name := t.Obj().Name()
+		if strings.HasPrefix(name, "_Ctype_") || strings.HasPrefix(name, "_Cfunc_") {
+			return true
+		}
+		return moreiters.Any(t.TypeArgs().Types(), hasCgoType)
+	case *types.Pointer:
+		return hasCgoType(t.Elem())
+	case *types.Slice:
+		return hasCgoType(t.Elem())
+	case *types.Array:
+		return hasCgoType(t.Elem())
+	case *types.Chan:
+		return hasCgoType(t.Elem())
+	case *types.Map:
+		return hasCgoType(t.Key()) || hasCgoType(t.Elem())
+	case *types.Struct:
+		return moreiters.Any(t.Fields(), func(f *types.Var) bool {
+			return hasCgoType(f.Type())
+		})
+	case *types.Interface:
+		return moreiters.Any(t.ExplicitMethods(), func(m *types.Func) bool {
+			return hasCgoType(m.Type())
+		}) || moreiters.Any(t.EmbeddedTypes(), hasCgoType)
+	case *types.Signature:
+		return hasCgoType(t.Params()) || hasCgoType(t.Results())
+	case *types.Tuple:
+		return moreiters.Any(t.Variables(), func(v *types.Var) bool {
+			return hasCgoType(v.Type())
+		})
+	case *types.Union:
+		return moreiters.Any(t.Terms(), func(term *types.Term) bool {
+			return hasCgoType(term.Type())
+		})
+	case *types.Basic, *types.TypeParam:
+		return false
+	default:
+		panic(t)
+	}
 }

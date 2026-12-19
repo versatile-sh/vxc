@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/minmax.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/minmax.go
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
@@ -41,6 +42,7 @@ var MinMaxAnalyzer = &analysis.Analyzer{
 func minmax(pass *analysis.Pass) (any, error) {
 	var (
 		inspect = pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+		index   = pass.ResultOf[typeindexanalyzer.Analyzer].(*typeindex.Index)
 		info    = pass.TypesInfo
 	)
 
@@ -145,6 +147,11 @@ func minmax(pass *analysis.Pass) (any, error) {
 					return
 				}
 
+				if fassign.Tok == token.DEFINE &&
+					moreiters.Every(index.Uses(info.Defs[lhs0.(*ast.Ident)]), curIfStmt.Contains) {
+					return
+				}
+
 				pass.Report(analysis.Diagnostic{
 
 					Pos:     compare.Pos(),
@@ -227,22 +234,34 @@ func isSimpleAssign(n ast.Node) bool {
 }
 
 func maybeNaN(t types.Type) bool {
-
-	t = typeparams.CoreType(t)
-	if t == nil {
+	ts := typeparams.TypeSetOf(t)
+	if ts.Unrestricted() {
 		return true
 	}
-	if basic, ok := t.(*types.Basic); ok && basic.Info()&types.IsFloat != 0 {
-		return true
-	}
-	return false
+	return moreiters.Any(ts.UnderlyingTypes(), func(u types.Type) bool {
+		basic, ok := u.(*types.Basic)
+		return ok && basic.Info()&types.IsFloat != 0
+	})
 }
 
 func checkUserDefinedMinMax(pass *analysis.Pass) {
 	index := pass.ResultOf[typeindexanalyzer.Analyzer].(*typeindex.Index)
 
+nextFunc:
 	for _, funcName := range []string{"min", "max"} {
 		if fn, ok := pass.Pkg.Scope().Lookup(funcName).(*types.Func); ok {
+
+			for use := range index.Uses(fn) {
+				callee := use.UnparenEnclosing()
+				if callee.ParentEdgeKind() != edge.CallExpr_Fun {
+					continue nextFunc
+				}
+
+				switch callee.Parent().UnparenEnclosing().ParentEdgeKind() {
+				case edge.ExprStmt_X, edge.DeferStmt_Call, edge.GoStmt_Call:
+					continue nextFunc
+				}
+			}
 
 			if def, ok := index.Def(fn); ok {
 				decl := def.Parent().Node().(*ast.FuncDecl)

@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/rangeint.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/rangeint.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -15,6 +15,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typeparams"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal"
@@ -77,8 +78,11 @@ func checkRangeIntLoop(pass *analysis.Pass, typeindex *typeindex.Index, curFile,
 		return
 	}
 
-	used, ok := rangeIntBodyUse(info, curLoop, loop, v)
+	used, ok := rangeIntBodyUse(info, typeindex, curLoop, loop, v)
 	if !ok {
+		return
+	}
+	if init.Tok == token.ASSIGN && !rangeIntAssignedVarConfined(info, typeindex, curLoop, loop, v) {
 		return
 	}
 
@@ -90,16 +94,15 @@ func checkRangeIntLoop(pass *analysis.Pass, typeindex *typeindex.Index, curFile,
 		})
 	}
 
-	if init.Tok == token.ASSIGN && !rangeIntAssignedVarConfined(info, curLoop, loop, v) {
-		return
-	}
-
 	if !rangeIntTypeSetIsInteger(v) {
 		return
 	}
 
 	limit = unwrapSliceLen(info, limit)
-	beforeLimit, afterLimit := rangeIntLimitConversion(pass, curFile, init, limit)
+	beforeLimit, afterLimit, ok := rangeIntLimitConversion(pass, curFile, init, limit)
+	if !ok {
+		return
+	}
 
 	pass.Report(analysis.Diagnostic{
 		Pos:     init.Pos(),
@@ -175,10 +178,10 @@ func rangeIntValidIncrement(info *types.Info, loop *ast.ForStmt, compare *ast.Bi
 		len(assign.Lhs) == 1 && astutil.EqualSyntax(compare.X, assign.Lhs[0])
 }
 
-func rangeIntBodyUse(info *types.Info, curLoop inspector.Cursor, loop *ast.ForStmt, v *types.Var) (used, ok bool) {
-	for curID := range curLoop.Child(loop.Body).Preorder((*ast.Ident)(nil)) {
-		id := curID.Node().(*ast.Ident)
-		if info.Uses[id] == v {
+func rangeIntBodyUse(info *types.Info, typeindex *typeindex.Index, curLoop inspector.Cursor, loop *ast.ForStmt, v *types.Var) (used, ok bool) {
+	body := curLoop.Child(loop.Body)
+	for curID := range typeindex.Uses(v) {
+		if body.Contains(curID) {
 			used = true
 			if typesinternal.IsAssignedOrAddressTaken(info, curID) {
 				return false, false
@@ -188,21 +191,16 @@ func rangeIntBodyUse(info *types.Info, curLoop inspector.Cursor, loop *ast.ForSt
 	return used, true
 }
 
-func rangeIntAssignedVarConfined(info *types.Info, curLoop inspector.Cursor, loop *ast.ForStmt, v *types.Var) bool {
-	ancestor := curLoop.Parent()
-	for is[*ast.LabeledStmt](ancestor.Node()) {
-		ancestor = ancestor.Parent()
-	}
-	for curID := range ancestor.Preorder((*ast.Ident)(nil)) {
-		id := curID.Node().(*ast.Ident)
-		if info.Uses[id] != v {
-			continue
-		}
-		if id.Pos() > loop.End() {
+func rangeIntAssignedVarConfined(info *types.Info, typeindex *typeindex.Index, curLoop inspector.Cursor, loop *ast.ForStmt, v *types.Var) bool {
+	for curID := range typeindex.Uses(v) {
+		if curID.Node().Pos() > loop.End() {
 			return false
 		}
-		for curDefer := range curID.Enclosing((*ast.DeferStmt)(nil)) {
-			if curDefer.Node().Pos() > v.Pos() {
+		if !curLoop.Contains(curID) && typesinternal.IsAssignedOrAddressTaken(info, curID) {
+			return false
+		}
+		for curFunc := range curID.Enclosing((*ast.FuncLit)(nil)) {
+			if curFunc.Node().Pos() > v.Pos() {
 				return false
 			}
 		}
@@ -211,29 +209,20 @@ func rangeIntAssignedVarConfined(info *types.Info, curLoop inspector.Cursor, loo
 }
 
 func rangeIntTypeSetIsInteger(v *types.Var) bool {
-	terms, err := typeparams.NormalTerms(v.Type())
-	if err != nil {
-		panic(fmt.Sprintf("internal error: cannot compute type set of loop var %v: %v", v, err))
-	}
-	if len(terms) == 0 {
+	ts := typeparams.TypeSetOf(v.Type())
+	if ts.Len() == 0 {
 		return true
 	}
-	u := terms[0].Type().Underlying()
-	if !isInteger(u) {
-		return false
-	}
-	for _, term := range terms[1:] {
-		if !types.Identical(u, term.Type().Underlying()) {
-			return false
-		}
-	}
-	return true
+	u := ts.Term(0).Type().Underlying()
+	return isInteger(u) && moreiters.Every(ts.UnderlyingTypes(), func(t types.Type) bool {
+		return types.Identical(u, t)
+	})
 }
 
-func rangeIntLimitConversion(pass *analysis.Pass, curFile inspector.Cursor, init *ast.AssignStmt, limit ast.Expr) (beforeLimit, afterLimit string) {
+func rangeIntLimitConversion(pass *analysis.Pass, curFile inspector.Cursor, init *ast.AssignStmt, limit ast.Expr) (beforeLimit, afterLimit string, ok bool) {
 	info := pass.TypesInfo
 	if info.Types[limit].Value == nil {
-		return "", ""
+		return "", "", true
 	}
 	tVar := info.TypeOf(init.Rhs[0])
 	file := curFile.Node().(*ast.File)
@@ -241,18 +230,19 @@ func rangeIntLimitConversion(pass *analysis.Pass, curFile inspector.Cursor, init
 	qual := typesinternal.FileQualifier(file, pass.Pkg)
 	beforeLimit, afterLimit = fmt.Sprintf("%s(", types.TypeString(tVar, qual)), ")"
 	info2 := &types.Info{Types: make(map[ast.Expr]types.TypeAndValue)}
-	if checkexpr.Check(pass.Fset, pass.Pkg, limit.Pos(), limit, info2) != nil {
-		return beforeLimit, afterLimit
+	if checkexpr.Check(pass.Fset, pass.Pkg, limit.Pos(), limit, info2) == nil {
+		tLimit := info2.TypeOf(limit)
+		if isInteger(tLimit) {
+			if init.Tok != token.ASSIGN {
+				tLimit = types.Default(tLimit)
+			}
+			if types.AssignableTo(tLimit, tVar) {
+				return "", "", true
+			}
+		}
 	}
-	tLimit := info2.TypeOf(limit)
-	if !isInteger(tLimit) {
-		return beforeLimit, afterLimit
+	if hasCgoType(tVar) {
+		return "", "", false
 	}
-	if init.Tok != token.ASSIGN {
-		tLimit = types.Default(tLimit)
-	}
-	if types.AssignableTo(tLimit, tVar) {
-		return "", ""
-	}
-	return beforeLimit, afterLimit
+	return beforeLimit, afterLimit, true
 }

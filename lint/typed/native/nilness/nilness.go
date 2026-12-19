@@ -11,6 +11,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/ssa"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typeparams"
 )
 
@@ -138,11 +139,21 @@ func (c *checker) checkUses(b *ssa.BasicBlock, stack []fact) {
 }
 
 func (c *checker) checkIndexAddr(stack []fact, instr *ssa.IndexAddr) {
-	switch typeparams.CoreType(instr.X.Type()).(type) {
-	case *types.Pointer:
+	var ptrs, slices bool
+	for u := range typeparams.TypeSetOf(instr.X.Type()).UnderlyingTypes() {
+		switch u.(type) {
+		case *types.Pointer:
+			ptrs = true
+		case *types.Slice:
+			slices = true
+		}
+	}
+	switch {
+	case ptrs && slices:
+		c.notNil(stack, instr, instr.X, "nil dereference in index operation")
+	case ptrs:
 		c.notNil(stack, instr, instr.X, "nil dereference in array index operation")
-	case *types.Slice:
-
+	case slices:
 		if isRangeIndex(instr) {
 			c.notNil(stack, instr, instr.X, "range of nil slice")
 		} else {
@@ -276,7 +287,7 @@ func nilnessOf(stack []fact, v ssa.Value) nilness {
 			return isnonnil
 		}
 
-		if terms, err := typeparams.NormalTerms(tparam.Constraint()); err == nil && len(terms) > 0 {
+		if typeparams.TypeSetOf(tparam).Len() > 0 {
 			return isnonnil
 		}
 
@@ -380,18 +391,26 @@ func is[T any](x any) bool {
 }
 
 func isNillable(t types.Type) bool {
-	switch t := typeparams.CoreType(t).(type) {
-	case *types.Pointer,
-		*types.Map,
-		*types.Signature,
-		*types.Chan,
-		*types.Interface,
-		*types.Slice:
+	if types.IsInterface(t) && !typeparams.IsTypeParam(t) {
 		return true
-	case *types.Basic:
-		return t == types.Typ[types.UnsafePointer]
 	}
-	return false
+	ts := typeparams.TypeSetOf(t)
+	if ts.Len() == 0 {
+		return false
+	}
+	return moreiters.Every(ts.UnderlyingTypes(), func(u types.Type) bool {
+		switch u := u.(type) {
+		case *types.Pointer,
+			*types.Map,
+			*types.Signature,
+			*types.Chan,
+			*types.Slice:
+			return true
+		case *types.Basic:
+			return u == types.Typ[types.UnsafePointer]
+		}
+		return false
+	})
 }
 
 func isRangeIndex(instr *ssa.IndexAddr) bool {

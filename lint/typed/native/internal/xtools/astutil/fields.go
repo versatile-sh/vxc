@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/internal/astutil/fields.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/internal/astutil/fields.go; DO NOT EDIT.
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -11,7 +11,9 @@ import (
 	"iter"
 )
 
-func FlatFields(list *ast.FieldList) iter.Seq2[*ast.Ident, *ast.Field] {
+// Fields returns an iterator over the names and fields of a FieldList, yielding each name with its field.
+// For a field with no names it yields nil and the field; a nil list yields nothing.
+func Fields(list *ast.FieldList) iter.Seq2[*ast.Ident, *ast.Field] {
 	return func(yield func(*ast.Ident, *ast.Field) bool) {
 		if list == nil {
 			return
