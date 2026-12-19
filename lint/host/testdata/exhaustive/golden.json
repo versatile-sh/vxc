@@ -388,5 +388,42 @@
   "c.go:41: missing cases in type switch: *Ci, *Sq",
   "c.go:6: missing cases in expression switch: dep.Mid, dep.High",
   "c.go:6: missing default case"
+ ],
+ "case-nil-required": [
+  "a.go:108: missing cases in type switch: nil, Ci, *Ci, *Sq",
+  "a.go:114: missing cases in type switch: nil, *Ci, *Sq",
+  "c.go:35: missing cases in type switch: nil, Ci, *Ci, *Sq",
+  "c.go:41: missing cases in type switch: *Ci, *Sq"
+ ],
+ "only-iota-constants": [
+  "a.go:129: missing default case",
+  "a.go:28: missing cases in expression switch: Green, Blue, Skip",
+  "a.go:34: missing cases in expression switch: Green, Blue, Skip",
+  "a.go:66: missing cases in expression switch: Skip",
+  "a.go:78: missing cases in expression switch: L2",
+  "a.go:86: missing cases in expression switch: Green, Blue, Skip",
+  "a.go:93: missing cases in expression switch: Green, Blue, Skip",
+  "a.go:96: missing cases in expression switch: Red, Blue, Skip",
+  "b_test.go:4: missing cases in expression switch: Red, Blue, Skip",
+  "c.go:17: missing cases in expression switch: dep.Low, dep.High",
+  "c.go:23: missing cases in expression switch: dep.F2",
+  "c.go:29: missing cases in expression switch: Green, Blue, Skip",
+  "c.go:6: missing cases in expression switch: dep.Mid, dep.High"
+ ],
+ "disregard-constants-bitwise": [
+  "a.go:129: missing default case",
+  "a.go:28: missing cases in expression switch: Green, Blue, Skip",
+  "a.go:34: missing cases in expression switch: Green, Blue, Skip",
+  "a.go:60: missing cases in expression switch: ModeB",
+  "a.go:66: missing cases in expression switch: Skip",
+  "a.go:78: missing cases in expression switch: L2",
+  "a.go:86: missing cases in expression switch: Green, Blue, Skip",
+  "a.go:93: missing cases in expression switch: Green, Blue, Skip",
+  "a.go:96: missing cases in expression switch: Red, Blue, Skip",
+  "b_test.go:4: missing cases in expression switch: Red, Blue, Skip",
+  "c.go:17: missing cases in expression switch: dep.Low, dep.High",
+  "c.go:29: missing cases in expression switch: Green, Blue, Skip",
+  "c.go:6: missing cases in expression switch: dep.Mid, dep.High",
+  "c.go:9: missing cases in expression switch: dep.KB"
  ]
 }

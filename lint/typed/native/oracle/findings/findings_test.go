@@ -115,7 +115,7 @@ func portedChecksMatch(t *testing.T, part int) {
 					}
 					pairs = oracletest.SelectedPairs(t, pairs)
 					compared := 0
-					verdicts := f.Compare(t, pairs)
+					verdicts := f.CompareAs(t, pairs, f.Set == "upstream" && (r.Settings != nil || !oracletest.AnnotatedOnlyWithVariant[f.Check]))
 					f.Recorded(t, label, verdicts)
 					for name, v := range verdicts {
 						for _, d := range v.Diffs {

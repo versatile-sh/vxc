@@ -1,0 +1,2 @@
+exhaustive test/check/swtch/bitwise/file.go:17:2..0: "missing cases in expression switch: High" category="" url=""
+exhaustive test/check/swtch/bitwise/file.go:20:2..0: "missing cases in expression switch: High" category="" url=""

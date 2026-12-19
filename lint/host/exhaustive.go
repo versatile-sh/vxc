@@ -47,24 +47,32 @@ var exhaustiveFlags = &exhaustiveGate{}
 func (g *exhaustiveGate) guard(c exhaustiveConfig, run func(*analysis.Pass) (any, error)) func(*analysis.Pass) (any, error) {
 	key := c.key()
 	return func(pass *analysis.Pass) (any, error) {
-		g.mu.RLock()
-		for g.applied != key {
-			g.mu.RUnlock()
-			g.mu.Lock()
-			if g.applied != key {
-				g.applied = ""
-				if err := applyExhaustiveFlags(c); err != nil {
-					g.mu.Unlock()
-					return nil, err
-				}
-				g.applied = key
-			}
-			g.mu.Unlock()
+		for {
 			g.mu.RLock()
+			if g.applied == key {
+				defer g.mu.RUnlock()
+				return run(pass)
+			}
+			g.mu.RUnlock()
+			if err := g.apply(c, key); err != nil {
+				return nil, err
+			}
 		}
-		defer g.mu.RUnlock()
-		return run(pass)
 	}
+}
+
+func (g *exhaustiveGate) apply(c exhaustiveConfig, key string) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.applied == key {
+		return nil
+	}
+	g.applied = ""
+	if err := applyExhaustiveFlags(c); err != nil {
+		return err
+	}
+	g.applied = key
+	return nil
 }
 
 func applyExhaustiveFlags(c exhaustiveConfig) error {
@@ -89,7 +97,9 @@ func applyExhaustiveFlags(c exhaustiveConfig) error {
 		}
 	}
 	for name, values := range map[string][]string{"constignore": c.ignoreConstants, "typeignore": c.ignoreTypes, "typeonly": c.onlyTypes} {
-		resetRepeatedFlag(exhaustive.Analyzer.Flags.Lookup(name))
+		if err := resetRepeatedFlag(exhaustive.Analyzer.Flags.Lookup(name)); err != nil {
+			return err
+		}
 		for _, v := range values {
 			if err := set(&exhaustive.Analyzer.Flags, name, v); err != nil {
 				return err
@@ -99,12 +109,20 @@ func applyExhaustiveFlags(c exhaustiveConfig) error {
 	return nil
 }
 
-func resetRepeatedFlag(f *flag.Flag) {
-	v := reflect.ValueOf(f.Value).Elem()
-	for _, name := range []string{"raw", "vals"} {
+func resetRepeatedFlag(f *flag.Flag) error {
+	v := reflect.ValueOf(f.Value)
+	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
+		return fmt.Errorf("flag -%s is not a repeated flag", f.Name)
+	}
+	v = v.Elem()
+	for _, name := range []string{"raw", "values"} {
 		field := v.FieldByName(name)
+		if !field.IsValid() {
+			return fmt.Errorf("flag -%s has no field %s", f.Name, name)
+		}
 		reflect.NewAt(field.Type(), unsafe.Pointer(field.UnsafeAddr())).Elem().SetZero()
 	}
+	return nil
 }
 
 func exhaustiveLinter(s typedapi.ExhaustiveSettings) (*analysis.Analyzer, error) {

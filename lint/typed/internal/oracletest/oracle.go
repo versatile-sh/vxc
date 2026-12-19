@@ -878,6 +878,9 @@ var FlagsetVariants = []Variant{
 	}}},
 	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
+	{"case-nil-required", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}, "case-nil-required": true}}},
+	{"only-iota-constants", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "only-iota-constants": true}}},
+	{"disregard-constants-bitwise", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "disregard-constants-bitwise": true}}},
 	{"multiline", map[string]map[string]any{"whitespace": {"multi-if": true, "multi-func": true}}},
 	{"no_multiline", map[string]map[string]any{"whitespace": {"multi-if": false, "multi-func": false}}},
 	{"funlen-lines", map[string]map[string]any{"funlen": {"lines": 1, "statements": 10}}},
@@ -1206,6 +1209,9 @@ func withoutCache(s, dir, cache string) string {
 var cgoOutput = regexp.MustCompile(`go-build/[0-9a-f]{2}/[0-9a-f]{64}-d`)
 
 var unannotated = map[string]bool{"godot": true, "godoclint": true, "revive": true}
+
+// AnnotatedOnlyWithVariant are the checks whose upstream annotations hold under the settings of a variant, not under the defaults.
+var AnnotatedOnlyWithVariant = map[string]bool{"errchkjson": true}
 
 // Compare runs the pairs on a module of the fixture and, on an upstream fixture of an annotated check, checks the
 // expectations its files annotate.

@@ -1,0 +1,1 @@
+exhaustive test/check/swtch/iotaonly/file.go:17:2..0: "missing cases in expression switch: M1, M2" category="" url=""
