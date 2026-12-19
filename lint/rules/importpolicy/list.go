@@ -1,112 +1,126 @@
 package importpolicy
 
 import (
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 )
 
 const gostd = "$gostd"
 
-type entry struct {
-	text string
-	desc string
-}
+var notStdPackages = map[string]bool{"builtin": true}
 
 type list struct {
-	literals  map[string]string
-	std       bool
-	stdDesc   string
-	total     int
-	stdLookup func() []entry
-	once      sync.Once
-	sorted    []entry
+	prefixes map[string]string
+	exacts   map[string]string
+	std      bool
+	stdDesc  string
+	total    int
+	stdSet   func() map[string]struct{}
 }
 
-func newList(texts, descs []string, stdLookup func() []entry) *list {
-	l := &list{total: len(texts), stdLookup: stdLookup, literals: map[string]string{}}
+func newList(texts, descs []string, stdSet func() map[string]struct{}) *list {
+	l := &list{total: len(texts), prefixes: map[string]string{}, exacts: map[string]string{}, stdSet: stdSet}
 	for i, t := range texts {
-		if t == gostd {
+		switch {
+		case t == gostd:
 			l.std, l.stdDesc = true, descs[i]
-			continue
+		case strings.HasSuffix(t, "$"):
+			l.exacts[strings.TrimSuffix(t, "$")] = descs[i]
+		default:
+			l.prefixes[t] = descs[i]
 		}
-		l.literals[t] = descs[i]
 	}
 	return l
 }
 
-func (l *list) build() {
-	merged := make(map[string]string, len(l.literals))
-	for t, d := range l.literals {
-		merged[t] = d
-	}
-	if l.std {
-		for _, e := range l.stdLookup() {
-			merged[e.text] = l.stdDesc
+func (l *list) match(p string) (n int, desc string, ok bool) {
+	var std bool
+	take := func(length int, d string, fromStd bool) {
+		if !ok || length > n || length == n && fromStd && !std {
+			n, desc, ok, std = length, d, true, fromStd
 		}
 	}
-	l.sorted = make([]entry, 0, len(merged))
-	for t, d := range merged {
-		l.sorted = append(l.sorted, entry{t, d})
+	for t, d := range l.prefixes {
+		if strings.HasPrefix(p, t) {
+			take(len(t), d, false)
+		}
 	}
-	slices.SortFunc(l.sorted, func(a, b entry) int { return strings.Compare(a.text, b.text) })
-}
-
-func floor(sorted []entry, p string) (int, bool) {
-	i, found := slices.BinarySearchFunc(sorted, p, func(e entry, t string) int { return strings.Compare(e.text, t) })
-	if found {
-		return i, true
+	if d, found := l.exacts[p]; found {
+		take(len(p)+1, d, false)
 	}
-	return i - 1, i > 0
-}
-
-func (l *list) match(p string) (n int, desc string, ok bool) {
-	l.once.Do(l.build)
-	if i, found := slices.BinarySearchFunc(l.sorted, p+"$", func(e entry, t string) int { return strings.Compare(e.text, t) }); found {
-		n, desc, ok = len(p)+1, l.sorted[i].desc, true
-	}
-	if i, has := floor(l.sorted, p); has {
-		c := l.sorted[i]
-		if !strings.HasSuffix(c.text, "$") && strings.HasPrefix(p, c.text) && len(c.text) > n &&
-			(strings.ContainsAny(c.text, "/.") || !strings.Contains(p, ".")) {
-			n, desc, ok = len(c.text), c.desc, true
+	if l.std {
+		if _, found := l.stdSet()[p]; found {
+			take(len(p)+1, l.stdDesc, true)
 		}
 	}
 	return n, desc, ok
 }
 
-func stdDirs(goroot string) func() []entry {
+func stdPackages(goroot string) func() map[string]struct{} {
 	var once sync.Once
-	var dirs []entry
-	return func() []entry {
-		once.Do(func() { dirs = readStdDirs(goroot) })
-		return dirs
+	var set map[string]struct{}
+	return func() map[string]struct{} {
+		once.Do(func() { set = readStdPackages(goroot) })
+		return set
 	}
 }
 
-func readStdDirs(goroot string) []entry {
+func readStdPackages(goroot string) map[string]struct{} {
+	set := map[string]struct{}{}
 	root := goroot
 	if root == "" {
 		root = gorootDir()
 	}
 	if root == "" {
-		return nil
+		return set
 	}
-	ents, err := os.ReadDir(filepath.Join(root, "src"))
+	walkPackages(filepath.Join(root, "src"), "", set)
+	return set
+}
+
+func walkPackages(dir, rel string, set map[string]struct{}) {
+	ents, err := os.ReadDir(dir)
 	if err != nil {
-		return nil
+		return
 	}
-	var dirs []entry
+	hasGo := false
 	for _, e := range ents {
-		if e.IsDir() {
-			dirs = append(dirs, entry{text: e.Name()})
+		name := e.Name()
+		if isDir(dir, e) {
+			if name != "testdata" && !strings.HasPrefix(name, ".") && !strings.HasPrefix(name, "_") {
+				walkPackages(filepath.Join(dir, name), joinImport(rel, name), set)
+			}
+			continue
+		}
+		if strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go") {
+			hasGo = true
 		}
 	}
-	slices.SortFunc(dirs, func(a, b entry) int { return strings.Compare(a.text, b.text) })
-	return dirs
+	if hasGo && rel != "" && !notStdPackages[rel] {
+		set[rel] = struct{}{}
+	}
+}
+
+func isDir(dir string, e fs.DirEntry) bool {
+	if e.IsDir() {
+		return true
+	}
+	if e.Type()&fs.ModeSymlink == 0 {
+		return false
+	}
+	fi, err := os.Stat(filepath.Join(dir, e.Name()))
+	return err == nil && fi.IsDir()
+}
+
+func joinImport(rel, name string) string {
+	if rel == "" {
+		return name
+	}
+	return rel + "/" + name
 }
 
 func gorootDir() string {

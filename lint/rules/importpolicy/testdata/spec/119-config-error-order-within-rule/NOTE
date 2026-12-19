@@ -1,0 +1,1 @@
+Within one rule the error lines come in this order: unknown list mode, empty allow entry, then the must-have line when no entry is left (exit 3).

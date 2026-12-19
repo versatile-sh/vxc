@@ -1,0 +1,1 @@
+golangci-lint 2.16.0: a '/**/' right after ${base-path} needs at least one directory: ${base-path}/**/a.go skips a.go at the base, ${base-path}/**/sub/a.go skips sub/a.go, while the plain **/a.go matches every a.go.

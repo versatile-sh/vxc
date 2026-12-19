@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'net/http' is not allowed from list 'lax-exact': exact",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/httpx' is not allowed from list 'strict-prefix': prefix",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 44
+ }
+]

@@ -1,14 +1,6 @@
 [
  {
   "linter": "depguard",
-  "text": "import 'github.com/n' is not allowed from list 'lit-a': lit-a",
-  "file": "a.go",
-  "line": 3,
-  "column": 8,
-  "offset": 18
- },
- {
-  "linter": "depguard",
   "text": "import 'github.com/n' is not allowed from list 'brace': brace",
   "file": "sub/s.go",
   "line": 3,
@@ -46,13 +38,5 @@
   "line": 3,
   "column": 8,
   "offset": 20
- },
- {
-  "linter": "depguard",
-  "text": "import 'github.com/n' is not allowed from list 'lit-test': lit-test",
-  "file": "test.go",
-  "line": 3,
-  "column": 8,
-  "offset": 18
  }
 ]

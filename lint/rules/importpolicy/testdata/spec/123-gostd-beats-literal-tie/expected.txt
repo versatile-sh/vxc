@@ -1,0 +1,2 @@
+a.go:4:2: import 'crypto/sha256' is not allowed from list 'gostd-first': gs (depguard)
+a.go:4:2: import 'crypto/sha256' is not allowed from list 'literal-first': gs (depguard)

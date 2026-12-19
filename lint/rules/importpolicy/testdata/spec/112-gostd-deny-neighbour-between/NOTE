@@ -1,1 +1,1 @@
-Deny list with $gostd and go.etcd.io: go/... and gofmt are no longer denied; fmt, net/http, go are.
+golangci-lint 2.16.0: a deny $gostd matches exact standard packages, so go/ast, go/token and go/build/constraint are denied with description std, while go (not a package) and gofmt are not.

@@ -159,7 +159,7 @@ func (g *glob) shape() {
 
 func (g *glob) match(s string) bool {
 	if g.fixedBoth {
-		return strings.HasPrefix(s, g.prefix) && strings.HasSuffix(s, g.suffix)
+		return len(s) >= len(g.prefix)+len(g.suffix) && strings.HasPrefix(s, g.prefix) && strings.HasSuffix(s, g.suffix)
 	}
 	return matchNodes(g.nodes, s, func(rest string) bool { return rest == "" })
 }

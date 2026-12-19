@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'a.b/foo' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 66
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fo' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 79
+ }
+]

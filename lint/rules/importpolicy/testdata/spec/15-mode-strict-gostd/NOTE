@@ -1,1 +1,1 @@
-list-mode strict with allow $gostd and deny entries on standard packages (math/rand prefix, crypto prefix, net/http exact): does the variable count as less specific than a path?
+golangci-lint 2.16.0: list-mode strict with allow $gostd: an exact standard-package match is the path plus one, so a deny prefix shorter than that does not refuse and an equal or longer deny (net/http$) does.

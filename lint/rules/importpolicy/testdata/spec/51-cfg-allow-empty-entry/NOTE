@@ -1,1 +1,1 @@
-An empty string in allow.
+golangci-lint 2.16.0: an empty string in allow is a configuration error, 'r: allow contains an empty package' followed by the must-have line, exit 3; no panic.

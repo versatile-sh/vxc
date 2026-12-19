@@ -1,1 +1,1 @@
-A deny entry against the $gostd allow: deny wins when it is at least as long as the top-level name (strings is 7, stri is 4, hash is 4 and ties).
+golangci-lint 2.16.0: a deny entry against the $gostd allow: the allow match (path plus one) is longer than the deny prefixes stri, go/, image/color and hash, so nothing is refused (exit 0).

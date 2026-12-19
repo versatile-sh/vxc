@@ -17,6 +17,14 @@
  },
  {
   "linter": "depguard",
+  "text": "import 'x.com/a/c' is not allowed from list 'r': deny a",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 49
+ },
+ {
+  "linter": "depguard",
   "text": "import 'x.com/a/b/c' is not allowed from list 'r': deny ab",
   "file": "a.go",
   "line": 7,

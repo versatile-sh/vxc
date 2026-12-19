@@ -1,0 +1,18 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'crypto/sha256' is not allowed from list 'gostd-first': gs",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'crypto/sha256' is not allowed from list 'literal-first': gs",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ }
+]

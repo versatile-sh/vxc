@@ -1,6 +1,22 @@
 [
  {
   "linter": "depguard",
+  "text": "import 'zzzstd' is not allowed from list 'Main'",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'zzzstd/x' is not allowed from list 'Main'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 33
+ },
+ {
+  "linter": "depguard",
   "text": "import 'zzznotstd' is not allowed from list 'Main'",
   "file": "a.go",
   "line": 6,

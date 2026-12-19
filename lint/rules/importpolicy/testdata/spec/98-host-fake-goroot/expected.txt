@@ -1,1 +1,3 @@
+a.go:4:2: import 'zzzstd' is not allowed from list 'Main' (depguard)
+a.go:5:2: import 'zzzstd/x' is not allowed from list 'Main' (depguard)
 a.go:6:2: import 'zzznotstd' is not allowed from list 'Main' (depguard)

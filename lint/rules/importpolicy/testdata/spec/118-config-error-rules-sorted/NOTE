@@ -1,0 +1,1 @@
+Configuration errors of several rules come out in the order of the lower-cased rule names, one 'name: message' block per rule, all in one run error (exit 3).

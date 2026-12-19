@@ -1,1 +1,1 @@
-list-mode as a number.
+golangci-lint 2.16.0: list-mode as a number is a configuration error, 'r: 3 is not a known list mode', exit 3.

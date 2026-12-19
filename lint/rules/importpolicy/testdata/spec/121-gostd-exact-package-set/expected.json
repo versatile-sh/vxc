@@ -1,0 +1,66 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'fmtx' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 8,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt/x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 85
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'net/urlx' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 96
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings/x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 11,
+  "column": 2,
+  "offset": 110
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'builtin' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 12,
+  "column": 2,
+  "offset": 125
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 13,
+  "column": 2,
+  "offset": 138
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'math/rand/v3' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 14,
+  "column": 2,
+  "offset": 146
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'crypto/x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 16,
+  "column": 2,
+  "offset": 176
+ }
+]

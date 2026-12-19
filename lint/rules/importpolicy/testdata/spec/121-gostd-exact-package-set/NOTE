@@ -1,0 +1,1 @@
+golangci-lint 2.16.0: $gostd is the set of standard package paths matched exactly: fmt, net/http, net/url and math/rand/v2 are allowed; fmtx, fmt/x, net/urlx, strings/x, builtin, go, math/rand/v3 and crypto/x are refused.

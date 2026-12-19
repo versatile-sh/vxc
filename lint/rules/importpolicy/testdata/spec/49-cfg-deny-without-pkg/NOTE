@@ -1,1 +1,1 @@
-A deny entry with a description and no pkg.
+golangci-lint 2.16.0: a deny entry without pkg is a configuration error, 'r: deny contains an empty package' followed by the must-have line, exit 3.

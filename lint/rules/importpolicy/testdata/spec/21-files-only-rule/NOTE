@@ -1,1 +1,1 @@
-A rule with only a files list and nothing else.
+golangci-lint 2.16.0: a rule with only a files list fails with exit 3 'only-files: must have an Allow and/or Deny package list'.

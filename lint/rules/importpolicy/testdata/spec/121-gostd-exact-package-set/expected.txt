@@ -1,0 +1,8 @@
+a.go:8:2: import 'fmtx' is not allowed from list 'r' (depguard)
+a.go:9:2: import 'fmt/x' is not allowed from list 'r' (depguard)
+a.go:10:2: import 'net/urlx' is not allowed from list 'r' (depguard)
+a.go:11:2: import 'strings/x' is not allowed from list 'r' (depguard)
+a.go:12:2: import 'builtin' is not allowed from list 'r' (depguard)
+a.go:13:2: import 'go' is not allowed from list 'r' (depguard)
+a.go:14:2: import 'math/rand/v3' is not allowed from list 'r' (depguard)
+a.go:16:2: import 'crypto/x' is not allowed from list 'r' (depguard)

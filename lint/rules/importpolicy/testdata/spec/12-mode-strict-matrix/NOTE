@@ -1,1 +1,1 @@
-list-mode strict on a matrix of allow and deny entries of different lengths: shorter or longer allow than deny, equal entries, exact entries, imports in one list only and in neither.
+golangci-lint 2.16.0: list-mode strict on the same matrix: refused when no allow entry matches, or when the longest deny match is at least as long as the longest allow match (ties refuse).

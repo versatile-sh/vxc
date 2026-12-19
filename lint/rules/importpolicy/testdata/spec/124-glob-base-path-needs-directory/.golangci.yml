@@ -1,0 +1,29 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        lit-under-base:
+          files: ["${base-path}/**/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: lit
+        plain-lit:
+          files: ["**/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: plain
+        base-then-sub:
+          files: ["${base-path}/**/sub/a.go"]
+          deny:
+            - pkg: github.com/n
+              desc: dsub
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

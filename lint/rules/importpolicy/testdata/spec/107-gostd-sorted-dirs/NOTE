@@ -1,1 +1,1 @@
-$gostd is matched through the sorted list of directory names like any prefix list: with src dirs zab and zabc, zabcd is standard and zabd and zabx are not (the predecessor of zabd is zabc).
+golangci-lint 2.16.0: $gostd is the set of standard package paths; empty fake GOROOT directories are not packages, so none of the imports under them is standard and all are refused.

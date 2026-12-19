@@ -1,1 +1,1 @@
-Three allow entries that nest: only the nearest sorted predecessor counts.
+golangci-lint 2.16.0: nested allow prefixes: every import under any listed prefix is allowed, so the run is clean (exit 0).

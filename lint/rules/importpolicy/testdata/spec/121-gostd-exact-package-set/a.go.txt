@@ -1,0 +1,17 @@
+package m
+
+import (
+	_ "fmt"
+	_ "net/http"
+	_ "net/url"
+	_ "math/rand/v2"
+	_ "fmtx"
+	_ "fmt/x"
+	_ "net/urlx"
+	_ "strings/x"
+	_ "builtin"
+	_ "go"
+	_ "math/rand/v3"
+	_ "unsafe"
+	_ "crypto/x"
+)

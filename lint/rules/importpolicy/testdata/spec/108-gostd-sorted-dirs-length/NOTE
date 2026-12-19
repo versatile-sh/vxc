@@ -1,1 +1,1 @@
-The length of a $gostd match is that of the matched directory: with dirs zab and zabc, an allow entry zabc ties with zabcd's directory (deny wins) while zabd, not standard, is simply not denied.
+golangci-lint 2.16.0: $gostd is the set of standard packages; empty fake GOROOT directories are not packages, so the deny $gostd matches nothing and the run is clean (exit 0).

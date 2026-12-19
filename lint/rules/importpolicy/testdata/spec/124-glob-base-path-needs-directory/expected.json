@@ -1,0 +1,50 @@
+[
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'plain-lit': plain",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'lit-under-base': lit",
+  "file": "sub/a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'plain-lit': plain",
+  "file": "sub/a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'base-then-sub': dsub",
+  "file": "sub/sub/a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'lit-under-base': lit",
+  "file": "sub/sub/a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 23
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'github.com/n' is not allowed from list 'plain-lit': plain",
+  "file": "sub/sub/a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 23
+ }
+]

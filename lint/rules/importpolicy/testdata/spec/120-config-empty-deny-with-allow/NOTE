@@ -1,0 +1,1 @@
+A deny entry without pkg is a configuration error even when the rule has a valid allow list: exit 3, 'r: deny contains an empty package'.

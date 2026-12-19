@@ -1,0 +1,26 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        gostd-first:
+          deny:
+            - pkg: $gostd
+              desc: gs
+            - pkg: crypto/sha256$
+              desc: lit
+        literal-first:
+          deny:
+            - pkg: crypto/sha256$
+              desc: lit
+            - pkg: $gostd
+              desc: gs
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

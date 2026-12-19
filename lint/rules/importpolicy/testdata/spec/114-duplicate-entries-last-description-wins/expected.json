@@ -57,54 +57,6 @@
  },
  {
   "linter": "depguard",
-  "text": "import 'go' is not allowed from list 'b-std-after': std",
-  "file": "a.go",
-  "line": 6,
-  "column": 2,
-  "offset": 44
- },
- {
-  "linter": "depguard",
-  "text": "import 'go' is not allowed from list 'c-std-before': std",
-  "file": "a.go",
-  "line": 6,
-  "column": 2,
-  "offset": 44
- },
- {
-  "linter": "depguard",
-  "text": "import 'go' is not allowed from list 'd-two-std': two",
-  "file": "a.go",
-  "line": 6,
-  "column": 2,
-  "offset": 44
- },
- {
-  "linter": "depguard",
-  "text": "import 'gofmt' is not allowed from list 'b-std-after': std",
-  "file": "a.go",
-  "line": 7,
-  "column": 2,
-  "offset": 52
- },
- {
-  "linter": "depguard",
-  "text": "import 'gofmt' is not allowed from list 'c-std-before': std",
-  "file": "a.go",
-  "line": 7,
-  "column": 2,
-  "offset": 52
- },
- {
-  "linter": "depguard",
-  "text": "import 'gofmt' is not allowed from list 'd-two-std': two",
-  "file": "a.go",
-  "line": 7,
-  "column": 2,
-  "offset": 52
- },
- {
-  "linter": "depguard",
   "text": "import 'go/ast' is not allowed from list 'b-std-after': std",
   "file": "a.go",
   "line": 8,

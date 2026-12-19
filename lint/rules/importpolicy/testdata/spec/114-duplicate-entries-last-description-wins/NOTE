@@ -1,1 +1,1 @@
-Duplicate entries: the last description wins, and a $gostd directory overrides a literal entry of the same text whatever the order.
+golangci-lint 2.16.0: duplicate literal entries: the last description wins, and a $gostd match of the same length overrides a literal entry of the same text whatever the order.
