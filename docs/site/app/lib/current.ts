@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { currentness } from '../../../benchmarks/src/current.mjs';
-import { benchmarksDir } from './bench';
+import { benchmarksDir } from './bench.ts';
 
 /** Whether a record of history.jsonl counts now: taken on the current binary and peer version (the gate's own rule, current.mjs). */
 export type IsCurrent = (record: { id: string; [field: string]: unknown }) => boolean;

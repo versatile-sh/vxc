@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { benchmarksDir } from './bench';
-import { metrics, phases, type Acceptance, type Cell, type Metric, type NotTimed, type ParityPath, type Phase, type Row, type Spread, type Verdict } from './acceptance-model';
+import { benchmarksDir } from './bench.ts';
+import { metrics, phases, type Acceptance, type Cell, type Metric, type NotTimed, type ParityPath, type Phase, type Row, type Spread, type Verdict } from './acceptance-model.ts';
 
 /** The folder under docs/benchmarks/acceptance of the run the site publishes. */
 export const acceptanceRun = '2026-12-15';

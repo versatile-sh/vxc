@@ -1,9 +1,9 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { isToolShown } from '../../src/visibility';
-import { toolRanks } from './tool-ranks';
-import { corpora as registry, type Refs } from './corpora';
-import type { Bench, BenchGroup, Case, CaseParity, CaseRow, Corpus, Feature, Market, Measure, Series, UseCaseRow, Verdict } from './bench-model';
+import { isToolShown } from '../../src/visibility.ts';
+import { toolRanks } from './tool-ranks.ts';
+import { corpora as registry, type Refs } from './corpora.ts';
+import type { Bench, BenchGroup, Case, CaseParity, CaseRow, Corpus, Feature, Market, Measure, Series, UseCaseRow, Verdict } from './bench-model.ts';
 
 type HistoryRow = {
   session: string;

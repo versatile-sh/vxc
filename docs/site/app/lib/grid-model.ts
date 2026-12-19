@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { compareValues, signOf, sortBy, type Direction, type SortState, type SortValue } from './sort';
+import { compareValues, signOf, sortBy, type Direction, type SortState, type SortValue } from './sort.ts';
 
 export const tiers = ['S', 'T'] as const;
 
