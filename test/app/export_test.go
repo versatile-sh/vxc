@@ -14,7 +14,9 @@ func ShortenKill(quit, kill time.Duration) func() {
 var ToolchainVetSet = toolchainVetSet
 
 func IdleMachine(t interface{ Cleanup(func()) }) {
-	before := readStat
+	stat, free, available := readStat, freeKiB, memAvailableKiB
 	readStat = func() string { return "cpu 1\ncpu0 1\nprocs_running 1\nprocs_blocked 0\n" }
-	t.Cleanup(func() { readStat = before })
+	freeKiB = func() int64 { return 64 << 20 }
+	memAvailableKiB = func() int64 { return 64 << 20 }
+	t.Cleanup(func() { readStat, freeKiB, memAvailableKiB = stat, free, available })
 }
