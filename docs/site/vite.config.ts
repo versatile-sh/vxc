@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { platformScript } from './src/platform.ts';
-import { dataPages } from './src/data-pages.ts';
+import { dataPages, sourceFiles } from './src/data-pages.ts';
 import { reactRouter } from '@react-router/dev/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, normalizePath } from 'vite';
@@ -17,7 +17,7 @@ export default defineConfig({
         if (id === 'virtual:vxc-data-pages') return dataPagesId;
       },
       load(id) {
-        if (id === dataPagesId) return `export default ${JSON.stringify(dataPages(process.cwd()))}`;
+        if (id === dataPagesId) return `export default ${JSON.stringify(dataPages(process.cwd()))};\nexport const files = ${JSON.stringify(sourceFiles(process.cwd()))};`;
       },
       hotUpdate({ file, modules }) {
         if (!normalizePath(file).startsWith(`${this.environment.config.root}/content/docs/`)) return;

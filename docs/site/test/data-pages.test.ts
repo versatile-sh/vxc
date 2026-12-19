@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { loader } from "fumadocs-core/source";
 import { parseSync } from "vite";
-import { dataPages } from "../src/data-pages";
+import { dataPages, docsFiles, sourceFiles } from "../src/data-pages";
 import { needsData } from "../src/docs-data";
 
 test("the loader recognizes data components by opening tag prefix", () => {
@@ -18,6 +19,14 @@ test("only visible data pages keep their original MDX paths in both languages", 
   expect(dataPages(join(import.meta.dir, "../testdata/data-pages"))).toEqual([
     "guide/results.mdx", "guide/results.pt-br.mdx", "guide/table.md",
   ]);
+});
+
+test("the files sent to the browser resolve every visible page in both languages", () => {
+  const root = join(import.meta.dir, "..");
+  const source = loader({ source: { files: sourceFiles(root) as never }, baseUrl: "/docs", i18n: { languages: ["en", "pt-br"], defaultLanguage: "en" } });
+  const paths = ["en", "pt-br"].flatMap((lang) => source.getPages(lang).map((page) => page.path));
+  expect([...docsFiles(root)].map((f) => f.path).filter((path) => !paths.includes(path))).toEqual([]);
+  expect(source.getPage(["guide"], "en")?.data.title).toBe("What is vxc?");
 });
 
 function checkConsumer(code: string, mdx: string) {
