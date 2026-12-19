@@ -120,11 +120,13 @@
     "errorf-multi": true
    },
    "exhaustive": {
+    "case-nil-required": false,
     "check": [
      "switch"
     ],
     "default-case-required": false,
     "default-signifies-exhaustive": false,
+    "disregard-constants-bitwise": false,
     "explicit-exhaustive": false,
     "explicit-exhaustive-map": false,
     "explicit-exhaustive-switch": false,
@@ -132,11 +134,9 @@
     "ignore-enum-members": "",
     "ignore-enum-types": "",
     "ignore-types": null,
-    "only-types": null,
-    "package-scope-only": false,
-    "case-nil-required": false,
     "only-iota-constants": false,
-    "disregard-constants-bitwise": false
+    "only-types": null,
+    "package-scope-only": false
    },
    "exhaustruct": {
     "allow-empty": false,
@@ -9290,17 +9290,17 @@
         }
        },
        {
-        "key": "package-scope-only",
-        "go": "PackageScopeOnly",
-        "tag": "mapstructure:\"package-scope-only\"",
+        "key": "case-nil-required",
+        "go": "CaseNilRequired",
+        "tag": "mapstructure:\"case-nil-required\"",
         "type": {
          "kind": "bool"
         }
        },
        {
-        "key": "case-nil-required",
-        "go": "CaseNilRequired",
-        "tag": "mapstructure:\"case-nil-required\"",
+        "key": "package-scope-only",
+        "go": "PackageScopeOnly",
+        "tag": "mapstructure:\"package-scope-only\"",
         "type": {
          "kind": "bool"
         }
