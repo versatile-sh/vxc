@@ -1,4 +1,4 @@
-import type { Lang } from './i18n';
+import type { Lang } from './i18n.ts';
 
 export type CorpusEntry = { id: string; name: string; repo: string; description: Record<Lang, string> };
 

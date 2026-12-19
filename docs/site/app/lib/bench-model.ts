@@ -1,4 +1,4 @@
-import type { Refs } from './corpora';
+import type { Refs } from './corpora.ts';
 export type Scenario = 'warm' | 'cold';
 
 export type Measure = { s: number | null; cpu: number | null; rss: number | null; runs?: number | null };
@@ -127,7 +127,7 @@ export type Case = {
   rows: CaseRow[];
 };
 
-import type { RankTool, ToolRank } from './tool-ranks';
+import type { RankTool, ToolRank } from './tool-ranks.ts';
 
 export type Bench = {
   ranks: Record<RankTool, ToolRank>;

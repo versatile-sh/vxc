@@ -266,7 +266,7 @@ describe("the sortable tables", () => {
     expect(source("components/acceptance-board.tsx")).toMatch(/import \{[^}]*\bsortBy\b[^}]*\} from '@\/lib\/sort'/);
     expect(source("components/acceptance-board.tsx")).toMatch(/from '@\/lib\/use-sort'/);
     expect(source("components/bench-grid.tsx")).toMatch(/import \{ nextSort \} from '@\/lib\/sort'/);
-    expect(source("lib/grid-model.ts")).toMatch(/import \{[^}]*\bsortBy\b[^}]*\} from '\.\/sort'/);
+    expect(source("lib/grid-model.ts")).toMatch(/import \{[^}]*\bsortBy\b[^}]*\} from '\.\/sort\.ts'/);
   });
 
   test("keep the aria-sort and the comparison in the shared modules only, so there is no second implementation", () => {

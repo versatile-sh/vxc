@@ -1,4 +1,4 @@
-import { sortBy } from './sort';
+import { sortBy } from './sort.ts';
 
 export type Phase = 'cold' | 'edit' | 'noop';
 
