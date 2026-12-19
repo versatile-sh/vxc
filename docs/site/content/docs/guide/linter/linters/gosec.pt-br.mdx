@@ -1,18 +1,18 @@
 ---
 title: "Regras do gosec"
-description: "Todas as verificações do gosec que o vxlint executa: 61 verificações com uma linha cada."
+description: "Todas as verificações do gosec que o vxlint executa: 62 verificações com uma linha cada."
 source: "lint/coverage"
 ---
 
-{/* i18n-meta:621d7e174508 */}
+{/* i18n-meta:a7c4973bd8f4 */}
 
 {/* i18n-section:36795f7293b5 */}
 
 Todas as regras do gosec rodam, de `G1xx` a `G6xx`, mais os analisadores de fluxo contaminado `G7xx`; as opções do `gosec` `includes` e `excludes` escolhem quais. Projeto de origem: [gosec](https://github.com/securego/gosec).
 
-{/* i18n-section:4fd7b3b2e379 */}
+{/* i18n-section:27234986f7b0 */}
 
-## 61 verificações
+## 62 verificações
 
 | Id | Verificação |
 |---|---|
@@ -39,7 +39,7 @@ Todas as regras do gosec rodam, de `G1xx` a `G6xx`, mais os analisadores de flux
 | `G122` | Filesystem TOCTOU race risk in filepath.Walk/WalkDir |
 | `G123` | TLS resumption may bypass VerifyPeerCertificate |
 | `G124` | Insecure HTTP cookie configuration missing |
-| `G125` | Elemento não escapado passado a url.JoinPath pode permitir path traversal |
+| `G125` | Detect unescaped elements in url.JoinPath calls |
 | `G201` | SQL query construction using format string |
 | `G202` | SQL query construction using string concatenation |
 | `G203` | Use of unescaped data in HTML |

@@ -93,7 +93,7 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-repo-g709-s000/sample_0_0.go:16:23: G709: Unsafe deserialization of untrusted data via taint analysis (gosec)
+repo-g709-s000/sample_0_0.go:16:23: G709: Unsafe deserialization of untrusted data via taint analysis: encoding/gob.NewDecoder (gosec)
 	dec := gob.NewDecoder(strings.NewReader(data)) //@ diag("G709: Unsafe deserialization of untrusted data via taint analysis")
 	                     ^
 repo-g709-s000/sample_0_0.go:18:2: G104: Errors unhandled (gosec)

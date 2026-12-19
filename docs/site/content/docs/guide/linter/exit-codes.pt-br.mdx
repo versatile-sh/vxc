@@ -6,7 +6,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:ea1c9b6dd0af */}
 
-{/* i18n-section:24d6db699bd6 */}
+{/* i18n-section:f70ac7bb38ff */}
 
 Leia o status de saída para decidir se passou ou falhou.
 
@@ -19,14 +19,14 @@ vxlint ./... ; echo $?
 | 0 | Nenhum achado de severidade `error` (pode haver avisos) |
 | 1 | Pelo menos um achado de severidade `error`, ou mais avisos que `-max-warnings N` (quando N é 0 ou mais), e nenhuma falha |
 | 2 | Uma falha, quaisquer que sejam os achados (veja [Falhas](#failures)) |
-| 3 | Um erro em uma configuração golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`) |
-| 4 | A execução passou de `-timeout` ou do `run.timeout` de uma configuração golangci-lint que ele lê: nada no stdout, `Timeout exceeded: try increasing it by passing --timeout option` no stderr, e os filhos golangci-lint e `go` da execução são mortos com todos os seus descendentes no Linux e no macOS |
-| 5 | Nenhum arquivo Go para analisar: nenhum sob a pasta, ou todos excluídos por restrições de build (veja `-tags`) |
+| 3 | Um erro em uma configuração golangci-lint que o vxlint lê (`.golangci.yml`, `.yaml`, `.toml`, `.json`), como no golangci-lint 2.16.0 |
+| 4 | A execução passou de `-timeout` ou do `run.timeout` de uma configuração golangci-lint que ele lê, como no golangci-lint 2.16.0: nada no stdout, `Timeout exceeded: try increasing it by passing --timeout option` no stderr, e os filhos golangci-lint e `go` da execução são mortos com todos os seus descendentes no Linux e no macOS |
+| 5 | Nenhum arquivo Go para analisar: nenhum sob a pasta, ou todos excluídos por restrições de build (veja `-tags`), como no golangci-lint 2.16.0 |
 | 7 | Uma configuração do `revive` que o golangci-lint 2.16.0 recusa (uma regra desconhecida, um argumento que uma regra não consegue ler) |
 
 Uma configuração golangci-lint lida diretamente define o status de uma execução com achados por `run.issues-exit-code`, como o golangci-lint faz: `0` sai com 0 com os achados impressos, qualquer outro valor sai com ele (o sistema mantém seus 8 bits baixos, então `-1` dá 255), e o valor é decodificado como o golangci-lint 2.16.0 o decodifica (`2.5` é 2, `true` 1, `false` e `""` 0, `"0x10"` 16). Um valor que o golangci-lint recusa (`abc`, `"2.5"`, uma lista) é um erro de configuração, exit 3.
 
-{/* i18n-section:982fb78ec528 */}
+{/* i18n-section:851dce750d3e */}
 
 ## Falhas [#failures]
 

@@ -79,7 +79,7 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-repo-g710-s000/sample_0_0.go:9:15: G710: Open redirect via taint analysis (gosec)
+repo-g710-s000/sample_0_0.go:9:15: G710: Open redirect via taint analysis: net/http.Redirect (gosec)
 	http.Redirect(w, r, target, http.StatusFound) //@ diag("G710: Open redirect via taint analysis")
 	             ^
 1 issues:
