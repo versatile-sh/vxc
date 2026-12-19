@@ -1,0 +1,2 @@
+exhaustive test/analysis/readmedoc/example.com/a/a.go:15:2..0: "missing cases in expression switch: darcs" category="" url=""
+exhaustive test/analysis/readmedoc/example.com/b/b.go:6:2..0: "missing cases in type switch: *types.Basic, *types.TypeParam" category="" url=""

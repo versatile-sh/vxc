@@ -1,0 +1,5 @@
+exhaustive test/analysis/typeswitch/casenil/file.go:12:2..0: "missing cases in type switch: nil" category="" url=""
+exhaustive test/analysis/typeswitch/casenil/file.go:18:2..0: "missing cases in type switch: nil, t, *t, *u" category="" url=""
+exhaustive test/analysis/typeswitch/casenil/file.go:21:2..0: "missing cases in type switch: nil, *t, *u" category="" url=""
+exhaustive test/analysis/typeswitch/casenil/file.go:36:2..0: "missing cases in type switch: t, *t, *u" category="" url=""
+exhaustive test/analysis/typeswitch/casenil/file.go:40:2..0: "missing cases in type switch: *t, *u" category="" url=""

@@ -1,0 +1,4 @@
+exhaustive test/analysis/typeswitch/pattern/file.go:22:2..0: "missing cases in type switch: *t, *u" category="" url=""
+exhaustive test/analysis/typeswitch/pattern/file.go:30:2..0: "missing cases in type switch: *t, *u" category="" url=""
+exhaustive test/analysis/typeswitch/pattern/file.go:34:2..0: "missing cases in type switch: *t, *u" category="" url=""
+exhaustive test/analysis/typeswitch/pattern/file.go:38:2..0: "missing cases in type switch: *t, *u" category="" url=""
