@@ -64,14 +64,16 @@ func TestDepguardWithNoRuleHoldsTheImplicitPolicy(t *testing.T) {
 
 func TestDepguardErrors(t *testing.T) {
 	for name, tc := range map[string]struct{ settings, want string }{
-		"list mode":     {"      rules:\n        r: {list-mode: bogus, deny: [{pkg: x}]}\n", "bogus is not a known list mode"},
-		"no list":       {"      rules:\n        r: {files: [$all]}\n", "must have an Allow and/or Deny package list"},
-		"deny strings":  {"      rules:\n        r: {deny: [x]}\n", "'linters.settings.depguard.rules[r].deny[0]' expected a map, got 'string'"},
-		"allow objects": {"      rules:\n        r: {allow: [{a: b}]}\n", "allow"},
-		"rules a list":  {"      rules: [a]\n", "'linters.settings.depguard.rules[0]' expected a map, got 'string'"},
-		"rule a string": {"      rules:\n        r: text\n", "'linters.settings.depguard.rules[r]' expected a map, got 'string'"},
-		"empty entry":   {"      rules:\n        r: {allow: [\"\"]}\n", "allow contains an empty package"},
-		"deny no pkg":   {"      rules:\n        r: {deny: [{desc: d}]}\n", "deny contains an empty package"},
+		"unclosed brace":     {"      rules:\n        r: {files: ['**/{p.go'], allow: [fmt]}\n", "r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`"},
+		"trailing backslash": {"      rules:\n        r: {files: ['**/p.go\\'], allow: [fmt]}\n", "r: **/p.go\\ could not be compiled: glob: syntax error at 8: trailing backslash"},
+		"list mode":          {"      rules:\n        r: {list-mode: bogus, deny: [{pkg: x}]}\n", "bogus is not a known list mode"},
+		"no list":            {"      rules:\n        r: {files: [$all]}\n", "must have an Allow and/or Deny package list"},
+		"deny strings":       {"      rules:\n        r: {deny: [x]}\n", "'linters.settings.depguard.rules[r].deny[0]' expected a map, got 'string'"},
+		"allow objects":      {"      rules:\n        r: {allow: [{a: b}]}\n", "allow"},
+		"rules a list":       {"      rules: [a]\n", "'linters.settings.depguard.rules[0]' expected a map, got 'string'"},
+		"rule a string":      {"      rules:\n        r: text\n", "'linters.settings.depguard.rules[r]' expected a map, got 'string'"},
+		"empty entry":        {"      rules:\n        r: {allow: [\"\"]}\n", "allow contains an empty package"},
+		"deny no pkg":        {"      rules:\n        r: {deny: [{desc: d}]}\n", "deny contains an empty package"},
 	} {
 		_, err := migrateDepguard(t, tc.settings)
 		switch {

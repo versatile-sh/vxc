@@ -246,9 +246,10 @@ func (c *compiled) structural(n *Node) (reflect.Type, error) {
 	return nil, fmt.Errorf("golangci-lint settings schema: unknown kind %q", n.Kind)
 }
 
-// Error is a settings value golangci-lint cannot decode; Messages are mapstructure's, one per value.
+// Error reports a settings value rejected by the decoder or by an analyzer.
 type Error struct {
 	Section  Section
+	Analyzer string
 	Messages []string
 	Text     string
 }
@@ -300,6 +301,13 @@ func Declared(section Section, name string, m map[string]any) (map[string]any, [
 // for version 1.
 func (e *Error) Terminated() string {
 	msg := e.Error()
+	if e.Analyzer != "" {
+		detail := e.Analyzer + ": " + msg
+		return fmt.Sprintf("level=error msg=%q\nlevel=warning msg=%q\nlevel=error msg=%q\n",
+			"[linters_context] create analyzer: "+msg,
+			"[runner] Can't run linter goanalysis_metalinter: "+detail,
+			"Running error: can't run linter goanalysis_metalinter\n"+detail)
+	}
 	out := "The command is terminated due to an error: " + msg + "\n"
 	if e.Section != V1 {
 		out = "Error: " + msg + "\n" + out

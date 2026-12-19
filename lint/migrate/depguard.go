@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 	"github.com/versatile-sh/vxc/lint/rules/importpolicy"
 )
 
@@ -69,8 +70,12 @@ func (p *plan) importPolicy(d *doc, s map[string]any, run map[string]any, use fu
 		}
 		out.Policies[key], opts.Policies[key] = op, pol
 	}
-	if _, err := (importpolicy.Rule{}).Configure(opts); err != nil {
-		fail("%v", err)
+	if _, err := (importpolicy.Rule{}).Configure(opts); err != nil && d.err == nil {
+		if p.v1 {
+			fail("%v", err)
+		} else {
+			d.err = &golangcisettings.Error{Section: golangcisettings.Linters, Analyzer: "depguard", Text: err.Error()}
+		}
 	}
 	p.policy = out
 	use("depguard", importpolicy.Name, Migrated, "")

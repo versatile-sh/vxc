@@ -7,8 +7,8 @@ import (
 
 func TestCompileCacheIsBounded(t *testing.T) {
 	for i := range 3 * maxCompiled {
-		if g := compile(fmt.Sprintf("example.com/pkg%d/*", i)); g == nil {
-			t.Fatalf("pattern %d did not compile", i)
+		if _, err := compile(fmt.Sprintf("example.com/pkg%d/*", i)); err != nil {
+			t.Fatalf("pattern %d did not compile: %v", i, err)
 		}
 	}
 	if n := stored.Load(); n > maxCompiled {

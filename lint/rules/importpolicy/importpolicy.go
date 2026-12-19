@@ -160,9 +160,13 @@ func compilePolicy(name string, in Policy, std func() map[string]struct{}, looku
 	for _, f := range files {
 		neg := strings.HasPrefix(f, "!")
 		f = strings.TrimPrefix(f, "!")
+		if _, err := compile(f); err != nil {
+			problems = append(problems, err.Error())
+			continue
+		}
 		p.files = append(p.files, fileEntry{negated: neg, pattern: f})
 	}
-	return p, nil
+	return p, problems
 }
 
 // Name returns the rule name.
@@ -198,7 +202,8 @@ func (p *policy) matches(pattern string, f port.File, abs string) bool {
 	if strings.Contains(pattern, "${") {
 		pattern = p.lookup.expand(pattern, abs)
 	}
-	return compile(pattern).match(abs)
+	g, err := compile(pattern)
+	return err == nil && g.match(abs)
 }
 
 func (p *policy) refuses(path string) (bool, string) {
