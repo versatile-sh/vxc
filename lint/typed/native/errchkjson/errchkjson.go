@@ -10,7 +10,6 @@ import (
 	"go/token"
 	"go/types"
 	"math"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -534,8 +533,51 @@ func (e *errchkjson) jsonSafeStruct(t types.Type, ut *types.Struct, level int, a
 	return nil
 }
 
+func lookupTag(tag, key string) (string, bool) {
+	for tag != "" {
+		i := 0
+		for i < len(tag) && tag[i] == ' ' {
+			i++
+		}
+		tag = tag[i:]
+		if tag == "" {
+			break
+		}
+		i = 0
+		for i < len(tag) && tag[i] > ' ' && tag[i] != ':' && tag[i] != '"' && tag[i] != 0x7f {
+			i++
+		}
+		if i == 0 || i+1 >= len(tag) || tag[i] != ':' || tag[i+1] != '"' {
+			break
+		}
+		name := tag[:i]
+		tag = tag[i+1:]
+		i = 1
+		for i < len(tag) && tag[i] != '"' {
+			if tag[i] == '\\' {
+				i++
+			}
+			i++
+		}
+		if i >= len(tag) {
+			break
+		}
+		quoted := tag[:i+1]
+		tag = tag[i+1:]
+		if key == name {
+			value, err := strconv.Unquote(quoted)
+			if err != nil {
+				break
+			}
+			return value, true
+		}
+	}
+	return "", false
+}
+
 func ignoredField(ut *types.Struct, i int) bool {
-	return reflect.StructTag(ut.Tag(i)).Get("json") == "-"
+	tag, _ := lookupTag(ut.Tag(i), "json")
+	return tag == "-"
 }
 
 type fieldV1 struct {
@@ -639,7 +681,7 @@ func newFieldV1(ut *types.Struct, i int, version goVersions) *fieldV1 {
 		return nil
 	}
 
-	tag := reflect.StructTag(ut.Tag(i)).Get("json")
+	tag, _ := lookupTag(ut.Tag(i), "json")
 	name, hasName, options := parseJSONTagV1(tag, version)
 	if !hasName {
 		name = field.Name()
@@ -1025,7 +1067,7 @@ type structState struct {
 
 func checkFieldV2(ut *types.Struct, i int, t types.Type, s *structState) (*fieldV2, error) {
 	field := ut.Field(i)
-	tag, hasTag := reflect.StructTag(ut.Tag(i)).Lookup("json")
+	tag, hasTag := lookupTag(ut.Tag(i), "json")
 	s.hasAnyJSONTag = s.hasAnyJSONTag || hasTag
 	if tag == "-" {
 
