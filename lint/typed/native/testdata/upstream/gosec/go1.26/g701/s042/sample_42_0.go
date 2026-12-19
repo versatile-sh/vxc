@@ -14,5 +14,5 @@ func handler(db *sql.DB, r *http.Request) {
 	p2 := r.FormValue("p2")
 	p3 := r.FormValue("p3")
 	result := combineInputs(p1, p2, p3)
-	db.Query("SELECT * FROM data WHERE value = '" + result + "'") //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("SELECT * FROM data WHERE value = '" + result + "'") //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

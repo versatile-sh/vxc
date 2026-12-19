@@ -12,7 +12,7 @@ func a() error {
 
 func b() {
 	fmt.Println("b")
-	ioutil.WriteFile("foo.txt", []byte("bar"), os.ModeExclusive) //@ diag("G104: Errors unhandled")
+	ioutil.WriteFile("foo.txt", []byte("bar"), os.ModeExclusive) //@ diag("G104: Errors unhandled"), diag("G306: Expect WriteFile permissions to be 0600 or less")
 }
 
 func c() string {

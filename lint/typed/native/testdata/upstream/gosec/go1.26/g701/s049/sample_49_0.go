@@ -15,5 +15,5 @@ func getElement(arr []string, idx int) string {
 func handler(db *sql.DB, r *http.Request) {
 	data := []string{r.FormValue("a"), r.FormValue("b"), r.FormValue("c")}
 	element := getElement(data, 2)
-	db.Query("DELETE FROM users WHERE id = '" + element + "'") //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("DELETE FROM users WHERE id = '" + element + "'") //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

@@ -14,7 +14,7 @@ func main() {
 		panic(err)
 	}
 	q := fmt.Sprintf("SELECT * FROM %s where id = 1", pq.QuoteIdentifier(os.Args[1]))
-	rows, err := db.Query(q) //@ diag("G701: SQL injection via taint analysis")
+	rows, err := db.Query(q) //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 	if err != nil {
 		panic(err)
 	}

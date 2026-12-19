@@ -16,5 +16,5 @@ func main() {
 		"Title":    "Test <b>World</b>",
 		"Body":     template.HTML(banner),
 	}
-	t.Execute(os.Stdout, v)
+	t.Execute(os.Stdout, v) //@ diag("G104: Errors unhandled")
 }

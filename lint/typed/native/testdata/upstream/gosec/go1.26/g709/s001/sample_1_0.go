@@ -13,7 +13,7 @@ type Payload struct {
 
 func handler(w http.ResponseWriter, r *http.Request) {
 	data := r.URL.Query().Get("xml")
-	dec := xml.NewDecoder(strings.NewReader(data)) //@ diag("G709: Unsafe deserialization of untrusted data via taint analysis")
+	dec := xml.NewDecoder(strings.NewReader(data)) //@ diag("G709: Unsafe deserialization of untrusted data via taint analysis: encoding/xml.NewDecoder")
 	var p Payload
 	dec.Decode(&p) //@ diag("G104: Errors unhandled")
 	_ = p

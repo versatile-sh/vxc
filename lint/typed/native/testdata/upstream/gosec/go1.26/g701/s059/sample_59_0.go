@@ -10,5 +10,5 @@ func handler(db *sql.DB, r *http.Request) {
 		"query": r.FormValue("q"),
 	}
 	query := "SELECT * FROM users WHERE name = '" + userInputs["query"] + "'" //@ diag("G202: SQL string concatenation")
-	db.Query(query)                                                           //@ diag("G104: Errors unhandled")
+	db.Query(query) //@ diag("G104: Errors unhandled")
 }

@@ -7,7 +7,7 @@ type app struct {
 }
 
 func (a *app) start() error {
-	a.server = &http.Server{Addr: ":1234"}
+	a.server = &http.Server{Addr: ":1234"} //@ diag("G112: Potential Slowloris Attack because ReadHeaderTimeout is not configured in the http.Server")
 	a.server.ReadHeaderTimeout = 0
 	return a.server.ListenAndServe()
 }

@@ -6,7 +6,7 @@ import (
 )
 
 func listen(port string) {
-	l, err := net.Listen("tcp", ":"+port)
+	l, err := net.Listen("tcp", ":"+port) //@ diag("G102: Binds to all network interfaces")
 	if err != nil {
 		log.Fatal(err)
 	}

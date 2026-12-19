@@ -6,6 +6,6 @@ func main() {
 	s := make([]int, 0)
 	if len(s)-1 == 1 {
 	} else {
-		fmt.Println(s[0])
+		fmt.Println(s[0]) //@ diag("G602: slice index out of range")
 	}
 }

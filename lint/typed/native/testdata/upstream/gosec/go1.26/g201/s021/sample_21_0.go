@@ -12,7 +12,7 @@ func main() {
 		panic(err)
 	}
 	q := "SELECT * FROM foo WHERE name = " + os.Args[1] // concat, no % //@ diag("G202: SQL string concatenation")
-	rows, err := db.Query(q)                            //@ diag("G701: SQL injection via taint analysis")
+	rows, err := db.Query(q) //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 	if err != nil {
 		panic(err)
 	}

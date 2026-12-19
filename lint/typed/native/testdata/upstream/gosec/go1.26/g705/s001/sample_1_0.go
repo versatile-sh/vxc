@@ -6,5 +6,5 @@ import (
 
 func writeHandler(w http.ResponseWriter, r *http.Request) {
 	data := r.FormValue("data")
-	w.Write([]byte(data)) //@ diag("G104: Errors unhandled"), diag("G705: XSS via taint analysis")
+	w.Write([]byte(data)) //@ diag("G104: Errors unhandled"), diag("G705: XSS via taint analysis: (net/http.ResponseWriter).Write")
 }

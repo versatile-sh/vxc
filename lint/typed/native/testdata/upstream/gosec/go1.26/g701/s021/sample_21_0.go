@@ -12,5 +12,5 @@ func buildQuery(userInput string) string {
 func handler(db *sql.DB, r *http.Request) {
 	name := r.FormValue("name")
 	query := buildQuery(name)
-	db.Query(query) //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(query) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

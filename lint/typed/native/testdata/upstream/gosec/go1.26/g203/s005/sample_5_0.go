@@ -17,5 +17,5 @@ func main() {
 		"Body":     template.HTML("<i>" + greeting + "</i>"),
 		"Script":   template.JS("console.log('" + greeting + "')"),
 	}
-	t.Execute(os.Stdout, v)
+	t.Execute(os.Stdout, v) //@ diag("G104: Errors unhandled")
 }

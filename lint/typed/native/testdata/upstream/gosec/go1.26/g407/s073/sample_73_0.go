@@ -9,5 +9,5 @@ func main() {
 	nonce := make([]byte, 12)
 	block, _ := aes.NewCipher([]byte("12345678123456781234567812345678"))
 	aesGCM, _ := cipher.NewGCM(block)
-	_ = aesGCM.Seal(nil, nonce, []byte("My secret message"), nil)
+	_ = aesGCM.Seal(nil, nonce, []byte("My secret message"), nil) //@ diag("G407: Use of hardcoded IV/nonce for encryption by passing a zeroed buffer from make")
 }

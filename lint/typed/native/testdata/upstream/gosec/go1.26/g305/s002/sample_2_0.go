@@ -8,7 +8,7 @@ import (
 )
 
 func extractFile(f *zip.File, destPath string) error {
-	filePath := path.Join(destPath, f.Name)      //@ diag("G305: File traversal when extracting zip/tar archive")
+	filePath := path.Join(destPath, f.Name) //@ diag("G305: File traversal when extracting zip/tar archive")
 	os.MkdirAll(path.Dir(filePath), os.ModePerm) //@ diag("G104: Errors unhandled"), diag("G301: Expect directory permissions to be 0750 or less")
 
 	rc, err := f.Open()

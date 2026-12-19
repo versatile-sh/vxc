@@ -28,7 +28,7 @@ func main() {
 		_, err = io.Copy(out, rc) //@ diag("G110: Potential DoS vulnerability via decompression bomb")
 
 		out.Close() //@ diag("G104: Errors unhandled")
-		rc.Close()  //@ diag("G104: Errors unhandled")
+		rc.Close() //@ diag("G104: Errors unhandled")
 
 		if err != nil {
 			panic(err)

@@ -18,5 +18,5 @@ func createConfig(val string) *Config {
 func handler(db *sql.DB, r *http.Request) {
 	userVal := r.FormValue("value")
 	cfg := createConfig(userVal)
-	db.Query("SELECT * FROM data WHERE value = '" + cfg.Value + "'") //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("SELECT * FROM data WHERE value = '" + cfg.Value + "'") //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

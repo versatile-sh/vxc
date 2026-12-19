@@ -7,5 +7,5 @@ import (
 
 func contextOnly(r *http.Request) {
 	// Safe - ctx carries no argv; command and args are constants
-	exec.CommandContext(r.Context(), "git", "rev-parse", "--show-toplevel").Run()
+	exec.CommandContext(r.Context(), "git", "rev-parse", "--show-toplevel").Run() //@ diag("G104: Errors unhandled")
 }

@@ -9,5 +9,5 @@ import (
 func cleanHandler(r *http.Request) {
 	raw := r.URL.Query().Get("file")
 	cleaned := filepath.Clean(raw)
-	os.Open(cleaned) //@ diag("G104: Errors unhandled"), diag("G703: Path traversal via taint analysis")
+	os.Open(cleaned) //@ diag("G104: Errors unhandled"), diag("G703: Path traversal via taint analysis: os.Open")
 }

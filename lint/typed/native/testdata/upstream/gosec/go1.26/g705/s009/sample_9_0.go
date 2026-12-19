@@ -8,8 +8,8 @@ import (
 
 func handler(w http.ResponseWriter, r *http.Request) {
 	param := r.URL.Query().Get("cmd")
-	out, _ := exec.Command("sh", "-c", param).Output() //@ diag("G204: Subprocess launched with variable"), diag("G702: Command injection via taint analysis")
-	fmt.Fprint(w, string(out))                         //@ diag("G705: XSS via taint analysis")
+	out, _ := exec.Command("sh", "-c", param).Output() //@ diag("G204: Subprocess launched with variable"), diag("G702: Command injection via taint analysis: os/exec.Command")
+	fmt.Fprint(w, string(out)) //@ diag("G705: XSS via taint analysis: fmt.Fprint")
 }
 
 func main() {

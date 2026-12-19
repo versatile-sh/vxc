@@ -32,5 +32,5 @@ func NewOuter(d string) *Outer {
 func handler(db *sql.DB, r *http.Request) {
 	o := NewOuter(r.FormValue("q"))
 	query := "SELECT * FROM t WHERE v = '" + o.middle.inner.data + "'" //@ diag("G202: SQL string concatenation")
-	db.Query(query)                                                    //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(query) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

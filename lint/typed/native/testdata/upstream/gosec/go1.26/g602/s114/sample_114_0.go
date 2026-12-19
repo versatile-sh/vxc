@@ -6,6 +6,6 @@ func main() {
 	var s []int
 	s = append(s, 10)
 	if len(s) >= 3 {
-		fmt.Println(s[6])
+		fmt.Println(s[6]) //@ diag("G602: slice index out of range")
 	}
 }

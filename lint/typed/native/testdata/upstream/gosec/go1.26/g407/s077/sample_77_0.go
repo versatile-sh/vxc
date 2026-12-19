@@ -7,7 +7,7 @@ import (
 
 func seal(r io.Reader, aead cipher.AEAD, plaintext []byte) []byte {
 	nonce := make([]byte, 12)
-	r.Read(nonce)
+	r.Read(nonce) //@ diag("G104: Errors unhandled")
 	return aead.Seal(nil, nonce, plaintext, nil)
 }
 

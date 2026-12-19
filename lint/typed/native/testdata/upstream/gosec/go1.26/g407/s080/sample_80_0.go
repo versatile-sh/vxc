@@ -10,5 +10,5 @@ func main() {
 	var iv [16]byte
 	rand.Read(iv[:8])
 	block, _ := aes.NewCipher([]byte("12345678123456781234567812345678"))
-	_ = cipher.NewCTR(block, iv[:])
+	_ = cipher.NewCTR(block, iv[:]) //@ diag("G407: Use of hardcoded IV/nonce for encryption by passing a zeroed array")
 }

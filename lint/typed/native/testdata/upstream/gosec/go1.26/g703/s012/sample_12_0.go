@@ -7,5 +7,5 @@ import (
 
 func handler(w http.ResponseWriter, r *http.Request) {
 	name := r.FormValue("name")
-	http.ServeFileFS(w, r, os.DirFS("."), name) //@ diag("G703: Path traversal via taint analysis")
+	http.ServeFileFS(w, r, os.DirFS("."), name) //@ diag("G703: Path traversal via taint analysis: net/http.ServeFileFS")
 }

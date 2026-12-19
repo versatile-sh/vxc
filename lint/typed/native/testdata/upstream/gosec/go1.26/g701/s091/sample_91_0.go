@@ -45,5 +45,5 @@ func handler(db *sql.DB, r *http.Request) {
 	cfg := Config{DSN: r.FormValue("dsn")}
 	app := NewApp(cfg)
 	query := "SELECT * FROM t WHERE dsn = '" + app.cfg.DSN + "'" //@ diag("G202: SQL string concatenation")
-	db.Query(query)                                              //@ diag("G104: Errors unhandled")
+	db.Query(query) //@ diag("G104: Errors unhandled")
 }

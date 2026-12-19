@@ -21,7 +21,7 @@ func (c *NamedClient) Do(req *http.Request) (*http.Response, error) {
 func doImport(httpDoer HTTPDoer) error {
 	target := os.Getenv("IMPORT_URL")
 	ctx := context.Background()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, http.NoBody) //@ diag("G704: SSRF via taint analysis")
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, http.NoBody) //@ diag("G704: SSRF via taint analysis: net/http.NewRequestWithContext")
 	if err != nil {
 		return err
 	}

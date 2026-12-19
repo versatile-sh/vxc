@@ -8,6 +8,6 @@ import (
 
 func main() {
 	tr := &http.Transport{TLSClientConfig: &tls.Config{}}
-	tr.TLSClientConfig.InsecureSkipVerify = true
+	tr.TLSClientConfig.InsecureSkipVerify = true //@ diag("G402: TLS InsecureSkipVerify set to true.")
 	_ = tr
 }

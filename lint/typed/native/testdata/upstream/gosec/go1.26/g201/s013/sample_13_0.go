@@ -14,7 +14,7 @@ func main() {
 		panic(err)
 	}
 	q := fmt.Sprintf("SELECT name FROM users where id = '%s'", os.Args[1]) //@ diag("G201: SQL string formatting")
-	err = db.QueryRow(q).Scan(&name)                                       //@ diag("G701: SQL injection via taint analysis")
+	err = db.QueryRow(q).Scan(&name) //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).QueryRow")
 	if err != nil {
 		panic(err)
 	}

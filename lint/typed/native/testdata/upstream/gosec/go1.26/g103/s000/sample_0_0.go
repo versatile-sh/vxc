@@ -17,6 +17,6 @@ func main() {
 	intPtr := &intArray[0]
 	fmt.Printf("\nintPtr=%p, *intPtr=%d.\n", intPtr, *intPtr)
 	addressHolder := uintptr(unsafe.Pointer(intPtr)) //@ diag("G103: Use of unsafe calls should be audited")
-	intPtr = (*int)(unsafe.Pointer(addressHolder))   //@ diag("G103: Use of unsafe calls should be audited")
+	intPtr = (*int)(unsafe.Pointer(addressHolder)) //@ diag("G103: Use of unsafe calls should be audited")
 	fmt.Printf("\nintPtr=%p, *intPtr=%d.\n\n", intPtr, *intPtr)
 }

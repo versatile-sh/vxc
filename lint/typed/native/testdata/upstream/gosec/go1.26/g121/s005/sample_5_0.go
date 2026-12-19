@@ -8,7 +8,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 
 	run := func() {
 		pattern := r.URL.Query().Get("bypass")
-		cop.AddInsecureBypassPattern(pattern)
+		cop.AddInsecureBypassPattern(pattern) //@ diag("G121: AddInsecureBypassPattern argument derived from request data can allow bypass of cross-origin protections")
 	}
 
 	run()

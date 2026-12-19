@@ -12,5 +12,5 @@ func handler(db *sql.DB, r *http.Request) {
 	ptr := unsafe.Pointer(&bytes[0]) //@ diag("G103: Use of unsafe calls should be audited")
 	_ = ptr
 	query := "INSERT INTO logs VALUES ('" + input + "')" //@ diag("G202: SQL string concatenation")
-	db.Exec(query)                                       //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis")
+	db.Exec(query) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Exec")
 }

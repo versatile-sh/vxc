@@ -12,6 +12,6 @@ type HTTPClient interface {
 func pollWithInterface(ctx context.Context, client HTTPClient) {
 	for {
 		req, _ := http.NewRequest("GET", "https://example.com", nil) //@ diag("G118: Long-running loop performs calls without a ctx.Done() cancellation guard")
-		client.Do(req)                                               //@ diag("G104: Errors unhandled")
+		client.Do(req) //@ diag("G104: Errors unhandled")
 	}
 }

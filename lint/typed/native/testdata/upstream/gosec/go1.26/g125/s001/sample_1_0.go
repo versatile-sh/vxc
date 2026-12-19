@@ -11,6 +11,6 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	joined := u.JoinPath(os.Args[1])
+	joined := u.JoinPath(os.Args[1]) //@ diag("G125: Potential path traversal via unescaped url.JoinPath element")
 	fmt.Println(joined)
 }

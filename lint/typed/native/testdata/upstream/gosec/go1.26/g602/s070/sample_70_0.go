@@ -7,7 +7,7 @@ func main() {
 	if len(s) == 3 {
 	} else {
 		if len(s) == 1 {
-			fmt.Println(s[1])
+			fmt.Println(s[1]) //@ diag("G602: slice index out of range")
 		}
 	}
 }

@@ -16,5 +16,5 @@ func processInput(r *http.Request) string {
 func handler(db *sql.DB, r *http.Request) {
 	userInput := processInput(r)
 	query := "SELECT * FROM users WHERE name = '" + userInput + "'" //@ diag("G202: SQL string concatenation")
-	db.Query(query)                                                 //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(query) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }
