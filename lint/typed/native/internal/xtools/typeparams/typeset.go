@@ -1,3 +1,5 @@
+// Code generated from golang.org/x/tools@v0.53.0/internal/typeparams/typeset.go; DO NOT EDIT.
+
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
@@ -10,13 +12,12 @@ import (
 	"unsafe"
 )
 
-// TypeSet is the normalized type set of a type: its specific terms, or unrestricted, or empty.
 type TypeSet struct {
 	terms termlist
 }
 
-// TypeSetOf returns the type set of t; an ill-formed or too complex type is Unrestricted.
 func TypeSetOf(t types.Type) TypeSet {
+
 	typ := types.Unalias(t)
 	if named, ok := typ.(*types.Named); ok {
 		typ = named.Underlying()
@@ -37,6 +38,7 @@ func TypeSetOf(t types.Type) TypeSet {
 		return termSetOf(typ)
 
 	default:
+
 		single := &struct {
 			term term
 			list [1]*term
@@ -47,6 +49,7 @@ func TypeSetOf(t types.Type) TypeSet {
 }
 
 func termSetOf(typ types.Type) TypeSet {
+
 	if iface, ok := typ.(*types.Interface); ok && iface.IsMethodSet() {
 		return TypeSet{}
 	}
@@ -64,16 +67,12 @@ func termSetOf(typ types.Type) TypeSet {
 	}
 }
 
-// Unrestricted reports whether the type set has no specific terms, such as any or comparable.
 func (s TypeSet) Unrestricted() bool { return s.terms == nil }
 
-// Len returns the number of specific terms; zero means unrestricted or empty.
 func (s TypeSet) Len() int { return len(s.terms) }
 
-// Term returns the i-th specific term; it panics unless 0 <= i < s.Len().
 func (s TypeSet) Term(i int) *types.Term { return asTypesTerm(s.terms[i]) }
 
-// Terms returns an iterator over the specific terms.
 func (s TypeSet) Terms() iter.Seq[*types.Term] {
 	return func(yield func(*types.Term) bool) {
 		for _, t := range s.terms {
@@ -84,7 +83,6 @@ func (s TypeSet) Terms() iter.Seq[*types.Term] {
 	}
 }
 
-// UnderlyingTypes returns an iterator over the underlying types of the specific terms.
 func (s TypeSet) UnderlyingTypes() iter.Seq[types.Type] {
 	return func(yield func(types.Type) bool) {
 		for _, t := range s.terms {
@@ -95,11 +93,23 @@ func (s TypeSet) UnderlyingTypes() iter.Seq[types.Type] {
 	}
 }
 
+func (s TypeSet) String() string {
+	switch {
+	case s.terms == nil:
+		return "𝓤"
+	case len(s.terms) == 0:
+		return "∅"
+	default:
+		return s.terms.String()
+	}
+}
+
 func asTypesTerm(t *term) *types.Term {
 	return (*types.Term)(unsafe.Pointer(t))
 }
 
 func init() {
+
 	if unsafe.Sizeof(term{}) != unsafe.Sizeof(types.Term{}) {
 		panic("internal error: typeparams.term and types.Term differ in size")
 	}

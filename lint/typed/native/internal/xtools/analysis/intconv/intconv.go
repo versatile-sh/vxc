@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/internal/analysis/intconv/intconv.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/internal/analysis/intconv/intconv.go; DO NOT EDIT.
 
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -78,10 +78,9 @@ func Check(info *types.Info, curCall inspector.Cursor) (_ analysis.Diagnostic, o
 	}
 
 	T := tname.Type()
-	ttypes := typeparams.TypeSetOf(T)
-
 	var T0 types.Type
 
+	ttypes := typeparams.TypeSetOf(T)
 	for term := range ttypes.Terms() {
 		tt := term.Type()
 		u, _ := tt.Underlying().(*types.Basic)

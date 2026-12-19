@@ -16,8 +16,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// FileGoVersion returns the effective Go version of the file (e.g. "go1.24") and whether it is known.
-// The version is unknown when the type checker recorded no valid version for the file.
 func FileGoVersion(pass *analysis.Pass, file *ast.File) (version string, known bool) {
 	fileVersion := pass.TypesInfo.FileVersions[file]
 	if fileVersion == "" || !versions.IsValid(fileVersion) {
@@ -34,8 +32,6 @@ func FileGoVersion(pass *analysis.Pass, file *ast.File) (version string, known b
 	return fileVersion, true
 }
 
-// FileUsesGoVersion reports whether the file may use features of the given Go version (e.g. "go1.24").
-// It returns false when version information is not available.
 func FileUsesGoVersion(pass *analysis.Pass, file *ast.File, version string) bool {
 	fileVersion, known := FileGoVersion(pass, file)
 	return known && !versions.Before(fileVersion, version)

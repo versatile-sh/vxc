@@ -11,8 +11,6 @@ import (
 	"iter"
 )
 
-// Fields returns an iterator over the names and fields of a FieldList, yielding each name with its field.
-// For a field with no names it yields nil and the field; a nil list yields nothing.
 func Fields(list *ast.FieldList) iter.Seq2[*ast.Ident, *ast.Field] {
 	return func(yield func(*ast.Ident, *ast.Field) bool) {
 		if list == nil {

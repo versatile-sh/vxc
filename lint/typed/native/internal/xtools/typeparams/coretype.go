@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/internal/typeparams/coretype.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/internal/typeparams/coretype.go; DO NOT EDIT.
 
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -7,76 +7,89 @@
 package typeparams
 
 import (
+	"errors"
 	"fmt"
 	"go/types"
+	"slices"
+
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 )
 
+// CoreType returns the core type of T or nil if T does not have a core type.
+//
+// As of Go 1.25, the notion of a core type has been removed from the
+// language spec; see https://go.dev/blog/coretypes for details.
+//
+// The spec now expresses the semantics of some operations (with
+// perhaps more in future) terms of computations over type sets, which
+// may permit them to use operands that do not have a CoreType; use
+// [TypeSetOf] in such cases.
+//
+// However, the spec continues to define other operations in a way
+// that is equivalent to the old core-type concept. This function is
+// provided for such cases.
 func CoreType(T types.Type) types.Type {
 	U := T.Underlying()
 	if _, ok := U.(*types.Interface); !ok {
+		return U // for non-interface types,
+	}
+
+	ts := TypeSetOf(U)
+	if ts.Len() == 0 {
+		// Unrestricted (no specific terms), empty, or invalid type set.
+		return nil // no core type.
+	}
+	seq := ts.UnderlyingTypes()
+
+	// Check whether all underlying types are identical.
+	// Channels may be identical modulo direction, so
+	// if not, we check them as a second pass.
+
+	U = ts.Term(0).Type().Underlying()
+	if moreiters.Every(seq, func(u types.Type) bool { return types.Identical(U, u) }) {
+		// From the deprecated core types spec:
+		// "There is a single type U which is the underlying type of all types in the type set of T"
 		return U
 	}
 
-	terms, err := NormalTerms(U)
-	if len(terms) == 0 || err != nil {
-
-		return nil
-	}
-
-	U = terms[0].Type().Underlying()
-	var identical int
-	for identical = 1; identical < len(terms); identical++ {
-		if !types.Identical(U, terms[identical].Type().Underlying()) {
-			break
-		}
-	}
-
-	if identical == len(terms) {
-
-		return U
-	}
-	ch, ok := U.(*types.Chan)
-	if !ok {
-		return nil
-	}
-
-	for chans := identical; chans < len(terms); chans++ {
-		curr, ok := terms[chans].Type().Underlying().(*types.Chan)
+	// From the deprecated core types spec:
+	// "the type chan E if T contains only bidirectional channels, or the type chan<- E or
+	// <-chan E depending on the direction of the directional channels present."
+	//
+	// (This pass revisits the terms identical to the first one;
+	// that is harmless, and in practice there is usually only one.)
+	var ch *types.Chan
+	for u := range seq {
+		curr, ok := u.(*types.Chan)
 		if !ok {
-			return nil
+			return nil // no core type as terms are not identical and not all channels.
+		}
+		if ch == nil {
+			ch = curr
+			continue
 		}
 		if !types.Identical(ch.Elem(), curr.Elem()) {
-			return nil
+			return nil // channel elements are not identical.
 		}
 		if ch.Dir() == types.SendRecv {
-
+			// ch is bidirectional. We can safely always use curr's direction.
 			ch = curr
 		} else if curr.Dir() != types.SendRecv && ch.Dir() != curr.Dir() {
-
+			// ch and curr are not bidirectional and not the same direction.
 			return nil
 		}
 	}
 	return ch
 }
 
-func NormalTerms(T types.Type) ([]*types.Term, error) {
-
-	typ := types.Unalias(T)
-	if named, ok := typ.(*types.Named); ok {
-		typ = named.Underlying()
-	}
-	switch typ := typ.(type) {
-	case *types.TypeParam:
-		return StructuralTerms(typ)
-	case *types.Union:
-		return UnionTermSet(typ)
-	case *types.Interface:
-		return InterfaceTermSet(typ)
-	default:
-		return []*types.Term{types.NewTerm(false, T)}, nil
-	}
-}
-
+// Deref returns the type of the variable pointed to by t,
+// if t's core type is a pointer; otherwise it returns t.
+//
+// Do not assume that Deref(T)==T implies T is not a pointer:
+// consider "type T *T", for example.
+//
+// TODO(adonovan): ideally this would live in typesinternal, but that
+// creates an import cycle. Move there when we melt this package down.
 func Deref(t types.Type) types.Type {
 	if ptr, ok := CoreType(t).(*types.Pointer); ok {
 		return ptr.Elem()
@@ -84,9 +97,39 @@ func Deref(t types.Type) types.Type {
 	return t
 }
 
+// MustDeref returns the type of the variable pointed to by t.
+// It panics if t's core type is not a pointer.
+//
+// TODO(adonovan): ideally this would live in typesinternal, but that
+// creates an import cycle. Move there when we melt this package down.
 func MustDeref(t types.Type) types.Type {
 	if ptr, ok := CoreType(t).(*types.Pointer); ok {
 		return ptr.Elem()
 	}
 	panic(fmt.Sprintf("%v is not a pointer", t))
+}
+
+// ErrEmptyTypeSet is returned by NormalTerms when a type set is empty.
+var ErrEmptyTypeSet = errors.New("empty type set")
+
+// NormalTerms returns the normalized specific terms of T's type set, nil when it is unrestricted.
+// It returns ErrEmptyTypeSet when the type set is empty.
+func NormalTerms(T types.Type) ([]*types.Term, error) {
+	typ := types.Unalias(T)
+	if named, ok := typ.(*types.Named); ok {
+		typ = named.Underlying()
+	}
+	switch typ.(type) {
+	case *types.TypeParam, *types.Union, *types.Interface:
+	default:
+		return []*types.Term{types.NewTerm(false, T)}, nil
+	}
+	ts := TypeSetOf(T)
+	if ts.Unrestricted() {
+		return nil, nil
+	}
+	if ts.Len() == 0 {
+		return nil, ErrEmptyTypeSet
+	}
+	return slices.Collect(ts.Terms()), nil
 }

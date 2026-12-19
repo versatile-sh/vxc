@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/internal/refactor/inline/callee.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/internal/refactor/inline/callee.go; DO NOT EDIT.
 
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -57,6 +57,7 @@ type returnOperandFlags int
 const (
 	nonTrivialResult returnOperandFlags = 1 << iota
 	untypedNilResult
+	pointerResult
 )
 
 type freeRef struct {
@@ -264,6 +265,12 @@ func AnalyzeCallee(logf func(string, ...any), fset *token.FileSet, pkg *types.Pa
 					}
 					if !trivialConversion(info.Types[expr].Value, typ, sig.Results().At(i).Type()) {
 						flags |= nonTrivialResult
+					}
+					if isInferredCompLit(expr) {
+						flags |= nonTrivialResult
+					}
+					if isPointer(sig.Results().At(i).Type()) {
+						flags |= pointerResult
 					}
 					resultInfo = append(resultInfo, flags)
 				}

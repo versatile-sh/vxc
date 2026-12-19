@@ -10,6 +10,7 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/token"
+
 	"math"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"

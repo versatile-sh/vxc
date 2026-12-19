@@ -45,19 +45,16 @@ const (
 )
 
 type asmArch struct {
-	name      string
-	bigEndian bool
-	stack     string
-	lr        bool
-
-	retRegs []string
-
+	name        string
+	bigEndian   bool
+	stack       string
+	lr          bool
 	retPCSize   int
+	retRegs     []string
 	writeResult []string
-
-	sizes   types.Sizes
-	intSize int
-	ptrSize int
+	sizes       types.Sizes
+	intSize     int
+	ptrSize     int
 }
 
 type asmFunc struct {
