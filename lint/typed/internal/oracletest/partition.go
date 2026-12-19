@@ -58,19 +58,24 @@ func CheckParts(fs []Fixture, parts int) map[string]int {
 	for _, f := range fs {
 		leaves[f.Check]++
 	}
-	checks := slices.Sorted(maps.Keys(leaves))
-	slices.SortStableFunc(checks, func(a, b string) int { return cmp.Compare(leaves[b], leaves[a]) })
+	return UnitParts(leaves, parts)
+}
+
+// UnitParts assigns each unit to one of parts parts by its count of leaves, heaviest first.
+func UnitParts(leaves map[string]int, parts int) map[string]int {
+	units := slices.Sorted(maps.Keys(leaves))
+	slices.SortStableFunc(units, func(a, b string) int { return cmp.Compare(leaves[b], leaves[a]) })
 	load := make([]int, parts)
 	out := map[string]int{}
-	for _, c := range checks {
+	for _, u := range units {
 		best := 0
 		for i := range load {
 			if load[i] < load[best] {
 				best = i
 			}
 		}
-		load[best] += leaves[c]
-		out[c] = best
+		load[best] += leaves[u]
+		out[u] = best
 	}
 	return out
 }
