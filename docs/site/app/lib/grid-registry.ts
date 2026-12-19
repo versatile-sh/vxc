@@ -1,4 +1,4 @@
-import type { CaseInfo } from './grid-model';
+import type { CaseInfo } from './grid-model.ts';
 
 const rules: CaseInfo['example'] = [
   { code: 'func init() { register() }', rule: 'no-init' },

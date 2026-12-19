@@ -2,12 +2,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { isToolShown } from '../../src/visibility';
-import { benchmarksDir, internal } from './bench';
-import type { Bench } from './bench-model';
-import { deriveEconomics, gridFileSchema, pctBetter, rowKey, summarySchema, type Backing, type Grid, type GridRow, type Prices, type RowInput, type Summary } from './grid-model';
-import { caseRegistry } from './grid-registry';
-import { currentFor, type IsCurrent } from './current';
+import { isToolShown } from '../../src/visibility.ts';
+import { benchmarksDir, internal } from './bench.ts';
+import type { Bench } from './bench-model.ts';
+import { deriveEconomics, gridFileSchema, pctBetter, rowKey, summarySchema, type Backing, type Grid, type GridRow, type Prices, type RowInput, type Summary } from './grid-model.ts';
+import { caseRegistry } from './grid-registry.ts';
+import { currentFor, type IsCurrent } from './current.ts';
 
 
 const typedPeer = /\b(golangci-lint|staticcheck|go vet)\b/i;

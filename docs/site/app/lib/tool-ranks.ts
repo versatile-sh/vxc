@@ -1,4 +1,4 @@
-import { sections } from '../../src/markdown';
+import { sections } from '../../src/markdown.ts';
 
 /** One timed tool in a ranking; factor is the published ratio of this peer over our run of the same work, null on our own rows. */
 export type RankEntry = { label: string; setup: string; value: number; ours: boolean; factor: number | null };

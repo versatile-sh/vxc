@@ -24,7 +24,7 @@ function recoveryUrl(url: string) {
   return request.href;
 }
 
-/** Retry one failed import per manifest version until a docs page loads. */
+/** Retry one failed chunk import per manifest version until a docs page loads. */
 export function reloadOnce(url: string, version: string): boolean {
   const key = reloadKey(version);
   try {
@@ -37,27 +37,29 @@ export function reloadOnce(url: string, version: string): boolean {
   return true;
 }
 
-type Navigation<Page, Data> = {
-  path: string;
+type Results = { bench: unknown; grid: unknown; acceptance: unknown };
+
+type Navigation<Page, Data extends Results> = {
   url: string;
   version: string;
   signal: AbortSignal;
-  dataPages: readonly string[];
   pageData: Page;
-  serverLoader: () => Promise<Data>;
+  results: (() => Promise<Data>) | undefined;
   preload: () => Promise<void>;
 };
 
-/** Load the page module alongside any results the server must supply. */
-export async function resolveDocsData<Page, Data>({ path, url, version, signal, dataPages, pageData, serverLoader, preload }: Navigation<Page, Data>) {
+/** Load the page module alongside the build-time results it shows, both from content-hashed chunks. */
+export async function resolveDocsData<Page, Data extends Results>({ url, version, signal, pageData, results, preload }: Navigation<Page, Data>) {
   signal.throwIfAborted();
-  const ready = preload().catch((error) => {
-    signal.throwIfAborted();
-    if (reloadOnce(recoveryUrl(url), version)) return new Promise<never>(() => {});
-    throw error;
-  });
-  const result = dataPages.includes(path)
-    ? serverLoader()
+  const recover = <T,>(chunk: Promise<T>) =>
+    chunk.catch((error): Promise<T> => {
+      signal.throwIfAborted();
+      if (reloadOnce(recoveryUrl(url), version)) return new Promise<never>(() => {});
+      throw error;
+    });
+  const ready = recover(preload());
+  const result = results
+    ? recover(results()).then((data) => ({ ...pageData, ...data }))
     : Promise.resolve({ ...pageData, bench: null, grid: null, acceptance: null });
   const [page, data] = await Promise.allSettled([ready, result]);
   signal.throwIfAborted();

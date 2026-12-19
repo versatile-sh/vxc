@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { docAsync } from "fumadocs-mdx/runtime/macro";
 import { reloadOnce, resolveDocsData } from "../src/docs-data";
 
+const emptyResults = async () => ({ bench: null, grid: null, acceptance: null });
+
 const navigation = {
-  path: "guide/index.mdx",
   url: "https://site/docs/guide?from=home",
   version: "first",
   signal: new AbortController().signal,
-  dataPages: ["guide/benchmarks.mdx"],
   pageData: { title: "Guide" },
-  serverLoader: async () => { throw new Error("unexpected server request"); },
+  results: undefined as (() => Promise<{ bench: unknown; grid: unknown; acceptance: unknown }>) | undefined,
   preload: async () => {},
 };
 
@@ -25,7 +25,7 @@ test("catching a background MDX preload leaves no unhandled rejection", async ()
   await expect(page.preload()).rejects.toBe(error);
 });
 
-test("a local page waits for its module without requesting server data", async () => {
+test("a page without results waits for its module alone", async () => {
   const ready = Promise.withResolvers<void>();
   const preload = mock(() => ready.promise);
   const result = resolveDocsData({ ...navigation, preload });
@@ -36,14 +36,14 @@ test("a local page waits for its module without requesting server data", async (
   expect(await result).toEqual({ title: "Guide", bench: null, grid: null, acceptance: null });
 });
 
-test("a data page loads its module and the server result", async () => {
-  const data = { title: "Benchmarks", bench: { verdicts: [] } };
-  const serverLoader = mock(async () => data);
+test("a page with results loads its module and its results chunk together", async () => {
+  const data = { bench: { verdicts: [] }, grid: null, acceptance: null };
+  const results = mock(async () => data);
   const preload = mock(navigation.preload);
-  const result = await resolveDocsData({ ...navigation, path: "guide/benchmarks.mdx", serverLoader, preload });
-  expect(serverLoader).toHaveBeenCalledTimes(1);
+  const result = await resolveDocsData({ ...navigation, results, preload });
+  expect(results).toHaveBeenCalledTimes(1);
   expect(preload).toHaveBeenCalledTimes(1);
-  expect(result).toBe(data);
+  expect(result).toEqual({ title: "Guide", ...data });
 });
 
 describe("recovery from a stale page module", () => {
@@ -103,10 +103,9 @@ describe("recovery from a stale page module", () => {
   test.each(["guide/index.mdx", "guide/benchmarks.mdx"])("only a successful load of %s restores this version's retry", async (path) => {
     void resolveDocsData(failed);
     await expect(resolveDocsData(failed)).rejects.toBe(missing);
-    await expect(resolveDocsData({ ...navigation, path: "guide/benchmarks.mdx" })).rejects.toThrow("unexpected server request");
     await resolveDocsData({ ...navigation, version: "other" });
     await expect(resolveDocsData(failed)).rejects.toBe(missing);
-    await resolveDocsData({ ...navigation, path, serverLoader: async () => ({}) });
+    await resolveDocsData({ ...navigation, results: path === "guide/benchmarks.mdx" ? emptyResults : undefined });
     const retry = resolveDocsData(failed);
     await expect(resolveDocsData(failed)).rejects.toBe(missing);
     expect(Bun.peek.status(retry)).toBe("pending");
@@ -128,14 +127,17 @@ describe("recovery from a stale page module", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  test("a server failure does not reload the document", async () => {
-    await expect(resolveDocsData({ ...navigation, path: "guide/benchmarks.mdx" })).rejects.toThrow("unexpected server request");
-    expect(assign).not.toHaveBeenCalled();
+  test("a missing results chunk reloads the document once, then rethrows", async () => {
+    const results = async () => { throw missing; };
+    const first = resolveDocsData({ ...navigation, results });
+    await expect(resolveDocsData({ ...navigation, results })).rejects.toBe(missing);
+    expect(assign.mock.calls).toEqual([[navigation.url]]);
+    expect(Bun.peek.status(first)).toBe("pending");
   });
 
   test.each(["guide/index.mdx", "guide/benchmarks.mdx"])("a failed preload of %s leaves navigation pending during reload, then rethrows", async (path) => {
     const error = new Error("chunk missing");
-    const failed = { ...navigation, path, preload: async () => { throw error; } };
+    const failed = { ...navigation, results: path === "guide/benchmarks.mdx" ? emptyResults : undefined, preload: async () => { throw error; } };
     const first = resolveDocsData(failed);
     await expect(resolveDocsData(failed)).rejects.toBe(error);
     expect(assign.mock.calls).toEqual([[navigation.url]]);
