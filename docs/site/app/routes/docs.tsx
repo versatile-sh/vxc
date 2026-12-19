@@ -9,8 +9,10 @@ import { SiteFooter } from '@/components/site-footer';
 import { langOf, prefix } from '@/lib/i18n';
 import { docsTree, markPreview } from '@/lib/sections';
 import { previewTools } from '../../src/visibility';
-import { clearDocsReload, needsData, resolveDocsData } from '../../src/docs-data';
-import dataPages from 'virtual:vxc-data-pages';
+import { clearDocsReload, resolveDocsData } from '../../src/docs-data';
+import { pageResults } from '../../src/page-data';
+import { preloadDocsPath } from '@/lib/docs-preload';
+import { results } from 'virtual:vxc-data-pages';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 import { badge } from '@/lib/skin';
@@ -20,12 +22,7 @@ import { useMDXComponents } from '@/components/mdx';
 import { BenchContext } from '@/components/tool-benchmarks';
 import { GridContext } from '@/components/bench-grid';
 import { AcceptanceContext } from '@/components/acceptance-board';
-import { readAcceptance } from '@/lib/acceptance';
 import type { Acceptance } from '@/lib/acceptance-model';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { buildBench } from '@/lib/bench';
-import { loadGrid } from '@/lib/grid';
 import type { Grid } from '@/lib/grid-model';
 import type { Bench } from '@/lib/bench-model';
 import { use, useEffect, useMemo } from 'react';
@@ -56,25 +53,20 @@ function pageData(params: { '*'?: string; lang?: string }) {
 
 export function loader({ params }: Route.LoaderArgs) {
   const data = pageData(params);
-  const text = readFileSync(join(process.cwd(), 'content/docs', data.path), 'utf8');
-  const grid = needsData(text, 'grid');
-  const bench = needsData(text, 'bench') ? buildBench(undefined, data.lang) : null;
-  const acceptance = needsData(text, 'acceptance') ? readAcceptance() : null;
-  return { ...data, bench, grid: bench && grid ? loadGrid(bench) : null, acceptance };
+  return { ...data, ...(pageResults(process.cwd(), data.path) as { bench: Bench | null; grid: Grid | null; acceptance: Acceptance | null }) };
 }
 
 const manifestVersion = () => window.__reactRouterManifest?.version ?? 'unknown';
 
-export async function clientLoader({ params, request, serverLoader }: Route.ClientLoaderArgs) {
+export async function clientLoader({ params, request }: Route.ClientLoaderArgs) {
   const data = pageData(params);
+  const load = results[data.path];
   return resolveDocsData({
-    path: data.path,
     url: request.url,
     signal: request.signal,
     version: manifestVersion(),
-    dataPages,
     pageData: data,
-    serverLoader,
+    results: load && (() => load().then((m) => m.default as { bench: Bench | null; grid: Grid | null; acceptance: Acceptance | null })),
     preload: () => docs.getPage(data.path)!.preload(),
   });
 }
@@ -90,7 +82,7 @@ function useDocsReady(lang: string) {
     const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
     const id = idle(() => {
-      for (const page of source.getPages(lang)) void docs.getPage(page.path)?.preload().catch(() => {});
+      for (const page of source.getPages(lang)) void preloadDocsPath(page.path).catch(() => {});
     });
     return () => cancel(id);
   }, [lang]);

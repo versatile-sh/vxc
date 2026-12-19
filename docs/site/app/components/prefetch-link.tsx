@@ -1,7 +1,19 @@
 import type { ComponentProps } from 'react';
 import { Link } from '@/components/site-link';
 
-/** The link that fumadocs renders for sidebar, table-of-contents and MDX links: the site link for a path, a plain anchor for an href-less one. */
+const preload = (href: string) => () => void import('@/lib/docs-preload').then((m) => m.preloadDocsPage(href));
+
+/** The link that fumadocs renders for sidebar, table-of-contents and MDX links: the site link for a path, which loads the target docs page on intent, and a plain anchor for an href-less one. */
 export function PrefetchLink({ href, prefetch: _prefetch, ...props }: ComponentProps<'a'> & { prefetch?: boolean }) {
-  return href === undefined ? <a {...props} /> : <Link {...props} to={href} />;
+  if (href === undefined) return <a {...props} />;
+  const intent = preload(href);
+  return (
+    <Link
+      {...props}
+      to={href}
+      onPointerEnter={(e) => (intent(), props.onPointerEnter?.(e))}
+      onFocus={(e) => (intent(), props.onFocus?.(e))}
+      onTouchStart={(e) => (intent(), props.onTouchStart?.(e))}
+    />
+  );
 }
