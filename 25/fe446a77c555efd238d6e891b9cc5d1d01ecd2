@@ -1,0 +1,31 @@
+changes/808-docs-browser-source.md
+  s_587a2e4e67186c::t_a2554b33dd3338 1-11
+docs/site/app/data-pages.d.ts
+  s_587a2e4e67186c::t_dab5e5a227a054 4
+docs/site/app/lib/source.ts
+  s_587a2e4e67186c::t_a546507dec665b 13,27
+docs/site/scripts/check-client.ts
+  s_587a2e4e67186c::t_c6513fde087ea0 8,12,21-22
+docs/site/src/data-pages.ts
+  s_587a2e4e67186c::t_50a824faa936e3 3,25-39
+docs/site/test/data-pages.test.ts
+  s_587a2e4e67186c::t_0c53a9fb990ac8 4,6,24-31
+docs/site/vite.config.ts
+  s_587a2e4e67186c::t_b4372997f54af4 3,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "25fe446a77c555efd238d6e891b9cc5d1d01ecd2",
+  "prompts": {},
+  "sessions": {
+    "s_587a2e4e67186c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "967138c8-a7e9-4678-b351-f0ab8794e5ec",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
