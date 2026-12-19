@@ -18,23 +18,23 @@ func (f FooType) methodResultAsParams(a, b FooType) FooType {
 
 func generateResults() (a, b FooType) { return }
 
-func funcResultAsParam(a FooType) { //@ diag("funcResultAsParam - a is unused")
+func funcResultAsParam(a FooType) {
 	DoWork()
 }
 
-func (f FooType) methodResultAsParam(a FooType) FooType { //@ diag("(FooType).methodResultAsParam - a is unused")
+func (f FooType) methodResultAsParam(a FooType) FooType {
 	DoWork()
 	return 3
 }
 
 func generateResult() (a FooType) { return }
 
-func funcResultsAsParams(a, b FooType) FooType { //@ diag("funcResultsAsParams - b is unused")
+func funcResultsAsParams(a, b FooType) FooType {
 	DoWork()
 	return a + 1
 }
 
-func funcResultNotAsParams(a, b FooType) FooType { //@ diag("funcResultNotAsParams - b is unused")
+func funcResultNotAsParams(a, b FooType) FooType {
 	DoWork()
 	return a + 1
 }
@@ -55,7 +55,7 @@ func ResultCalls() {
 	Sink = funcResultsAsParams(generateResult(), generateResult())
 }
 
-func returnResultsOwn() (FooType, FooType) { //@ diag("returnResultsOwn - result 0 (example.com/extractparams.FooType) is never used")
+func returnResultsOwn() (FooType, FooType) {
 	a := generateResult()
 	a++
 	return a, a * 2
@@ -70,4 +70,14 @@ func ReturnResultsCalls() {
 	_, Sink = returnResultsOwn()
 	_, Sink = returnResultsDirectly()
 	_, Sink = returnResultsDirectly()
+}
+
+func (f FooType) methodValueResultsAsParams(a, b FooType) FooType {
+	DoWork()
+	return a + 1
+}
+
+func MethodValueCalls(f FooType) {
+	methodValue := f.methodValueResultsAsParams
+	Sink = methodValue(generateResults())
 }

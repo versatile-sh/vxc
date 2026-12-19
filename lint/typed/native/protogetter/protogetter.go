@@ -62,7 +62,7 @@ func run(pass *analysis.Pass, cfg *config) error {
 		skipGeneratedBy = append(skipGeneratedBy, s)
 	}
 
-	skipFilesGlobPatterns := make([]glob.Glob, 0, len(cfg.skipFiles))
+	skipFilesGlobPatterns := make([]*glob.Pattern, 0, len(cfg.skipFiles))
 	for _, s := range cfg.skipFiles {
 		s = strings.TrimSpace(s)
 		if s == "" {
@@ -182,7 +182,7 @@ func skipGeneratedFile(f *ast.File, prefixes []string) bool {
 	return false
 }
 
-func skipFilesByGlob(filename string, patterns []glob.Glob) bool {
+func skipFilesByGlob(filename string, patterns []*glob.Pattern) bool {
 	for _, pattern := range patterns {
 		if pattern.Match(filename) || pattern.Match(filepath.Base(filename)) {
 			return true

@@ -23,6 +23,7 @@ func definitions() []definition {
 		{"G114", newHTTPServeWithoutTimeouts},
 		{"G116", newTrojanSource},
 		{"G117", newSecretSerialization},
+		{"G125", newURLJoinPath},
 		{"G201", newSQLStrFormat},
 		{"G202", newSQLStrConcat},
 		{"G203", newTemplateCheck},

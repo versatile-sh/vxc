@@ -3,6 +3,7 @@ package rules
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"strconv"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/gosec/internal/core"
@@ -41,12 +42,20 @@ func (r *filePermissions) Match(n ast.Node, c *core.Context) (*issue.Issue, erro
 	for _, pkg := range r.pkgs {
 		if callexpr, matched := core.MatchCallByPackage(n, c, pkg, r.calls...); matched {
 			modeArg := callexpr.Args[len(callexpr.Args)-1]
-			if mode, err := core.GetInt(modeArg); err == nil && !modeIsSubset(mode, r.mode) || isOsPerm(modeArg) {
+			if mode, ok := fileModeValue(modeArg, c); ok && !modeIsSubset(mode, r.mode) || isOsPerm(modeArg) {
 				return c.NewIssue(n, r.ID(), r.What, r.Severity, r.Confidence), nil
 			}
 		}
 	}
 	return nil, core.ErrNoIssue
+}
+
+func fileModeValue(expr ast.Expr, c *core.Context) (int64, bool) {
+	if tv, ok := c.Info.Types[expr]; ok && tv.Value != nil && tv.Value.Kind() == constant.Int {
+		return constant.Int64Val(tv.Value)
+	}
+	mode, err := core.GetInt(expr)
+	return mode, err == nil
 }
 
 func isOsPerm(n ast.Node) bool {

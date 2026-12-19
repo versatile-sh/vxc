@@ -20,7 +20,7 @@ func commandInjection() taint.Config {
 		Sinks: []taint.Sink{
 
 			{Package: "os/exec", Method: "Command"},
-			{Package: "os/exec", Method: "CommandContext"},
+			{Package: "os/exec", Method: "CommandContext", CheckArgs: []int{1, 2}},
 			{Package: "os", Method: "StartProcess"},
 			{Package: "syscall", Method: "Exec"},
 			{Package: "syscall", Method: "ForkExec"},

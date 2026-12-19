@@ -228,7 +228,7 @@ func constructorReturn(fn *ast.FuncDecl) *ast.Ident {
 	}
 	lower := strings.ToLower(fn.Name.Name)
 	for _, prefix := range []string{"new", "must"} {
-		if strings.HasPrefix(lower, prefix) && len(fn.Name.Name) > len(prefix) {
+		if strings.HasPrefix(lower, prefix) && len(fn.Name.Name) >= len(prefix) {
 			return identOf(fn.Type.Results.List[0].Type)
 		}
 	}

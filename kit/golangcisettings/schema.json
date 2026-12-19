@@ -133,7 +133,10 @@
     "ignore-enum-types": "",
     "ignore-types": null,
     "only-types": null,
-    "package-scope-only": false
+    "package-scope-only": false,
+    "case-nil-required": false,
+    "only-iota-constants": false,
+    "disregard-constants-bitwise": false
    },
    "exhaustruct": {
     "allow-empty": false,
@@ -9290,6 +9293,30 @@
         "key": "package-scope-only",
         "go": "PackageScopeOnly",
         "tag": "mapstructure:\"package-scope-only\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "case-nil-required",
+        "go": "CaseNilRequired",
+        "tag": "mapstructure:\"case-nil-required\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "only-iota-constants",
+        "go": "OnlyIotaConstants",
+        "tag": "mapstructure:\"only-iota-constants\"",
+        "type": {
+         "kind": "bool"
+        }
+       },
+       {
+        "key": "disregard-constants-bitwise",
+        "go": "DisregardConstantsBitwise",
+        "tag": "mapstructure:\"disregard-constants-bitwise\"",
         "type": {
          "kind": "bool"
         }

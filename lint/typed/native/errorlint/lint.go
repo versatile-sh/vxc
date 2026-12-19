@@ -165,6 +165,9 @@ func lintErrorComparisons(info *typesInfoExt) []analysis.Diagnostic {
 		if isErrorType(info.TypesInfo, binExpr.Y) && !isErrorType(info.TypesInfo, binExpr.X) {
 			errVar = binExpr.Y
 			targetErr = binExpr.X
+		} else if isPackageLevelVar(info.TypesInfo, binExpr.X) && !isPackageLevelVar(info.TypesInfo, binExpr.Y) {
+			errVar = binExpr.Y
+			targetErr = binExpr.X
 		} else {
 			errVar = binExpr.X
 			targetErr = binExpr.Y
@@ -291,6 +294,20 @@ func exprToString(expr ast.Expr) string {
 	}
 }
 
+func isPackageLevelVar(info *types.Info, ex ast.Expr) bool {
+	var ident *ast.Ident
+	switch e := ast.Unparen(ex).(type) {
+	case *ast.Ident:
+		ident = e
+	case *ast.SelectorExpr:
+		ident = e.Sel
+	default:
+		return false
+	}
+	v, ok := info.Uses[ident].(*types.Var)
+	return ok && !v.IsField() && v.Pkg() != nil && v.Parent() == v.Pkg().Scope()
+}
+
 func isNil(ex ast.Expr) bool {
 	ident, ok := ex.(*ast.Ident)
 	return ok && ident.Name == "nil"
@@ -309,13 +326,21 @@ func isNodeInErrorIsFunc(info *typesInfoExt, node ast.Node) bool {
 	if funcDecl.Name.Name != "Is" {
 		return false
 	}
-	if funcDecl.Recv == nil {
+	fn, ok := info.TypesInfo.Defs[funcDecl.Name].(*types.Func)
+	if !ok {
 		return false
 	}
-	if params := funcDecl.Type.Params.List; len(params) != 1 || info.TypesInfo.Types[params[0].Type].Type.String() != "error" {
+	sig, ok := fn.Type().(*types.Signature)
+	if !ok {
 		return false
 	}
-	if params := funcDecl.Type.Results.List; len(params) != 1 || info.TypesInfo.Types[params[0].Type].Type.String() != "bool" {
+	if sig.Recv() == nil {
+		return false
+	}
+	if params := sig.Params(); params.Len() != 1 || params.At(0).Type().String() != "error" {
+		return false
+	}
+	if results := sig.Results(); results.Len() != 1 || results.At(0).Type().String() != "bool" {
 		return false
 	}
 	return true
@@ -378,13 +403,12 @@ func lintErrorTypeAssertions(info *typesInfoExt) []analysis.Diagnostic {
 				varName := generateErrorVarName(id.Name, baseType)
 				ifParent, isIfInit := info.nodeParent[assign].(*ast.IfStmt)
 				if isIfInit && ifParent.Init == assign {
-					replacement := fmt.Sprintf("%s\nif errors.As(%s, &%s)", declFor(varName, baseType, isPointerType), errExpr, varName)
 					diagnostic.SuggestedFixes = []analysis.SuggestedFix{{
-						Message: "Use errors.As() for type assertions on errors",
+						Message: "Use errors.AsType() for type assertions on errors",
 						TextEdits: []analysis.TextEdit{{
-							Pos:     ifParent.Pos(),
-							End:     ifParent.Body.Pos(),
-							NewText: []byte(replacement),
+							Pos:     typeAssert.Pos(),
+							End:     typeAssert.End(),
+							NewText: []byte(fmt.Sprintf("errors.AsType[%s](%s)", targetType, errExpr)),
 						}},
 					}}
 					lints = append(lints, diagnostic)
@@ -536,15 +560,18 @@ func lintErrorTypeAssertions(info *typesInfoExt) []analysis.Diagnostic {
 				oldVarName := assignIdent.Name
 				newVarName := typeToVar[caseClause.List[0]]
 				if oldVarName != newVarName {
-					visitor := func(n ast.Node) bool {
-						if ident, ok := n.(*ast.Ident); ok && ident.Name == oldVarName {
-							ident.Name = newVarName
+					rename := map[*ast.Ident]string{}
+					if implicit := info.TypesInfo.Implicits[caseClause]; implicit != nil {
+						for _, bodyStmt := range caseClause.Body {
+							ast.Inspect(bodyStmt, func(n ast.Node) bool {
+								if ident, ok := n.(*ast.Ident); ok && info.TypesInfo.Uses[ident] == implicit {
+									rename[ident] = newVarName
+								}
+								return true
+							})
 						}
-						return true
 					}
-					for _, bodyStmt := range newCaseClause.Body {
-						ast.Inspect(bodyStmt, visitor)
-					}
+					newCaseClause.Body = cloneStmts(caseClause.Body, rename)
 				}
 			}
 			newSwitchStmt.Body.List[i] = newCaseClause

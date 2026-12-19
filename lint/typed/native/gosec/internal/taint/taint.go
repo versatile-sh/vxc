@@ -3,6 +3,7 @@ package taint
 import (
 	"go/token"
 	"go/types"
+	"sort"
 	"strings"
 
 	"golang.org/x/tools/go/callgraph"
@@ -12,7 +13,7 @@ import (
 
 const maxTaintDepth = 50
 
-const maxCallerEdges = 32
+const maxCallerEdges = 1024
 
 func isContextType(t types.Type) bool {
 
@@ -143,10 +144,7 @@ type Sanitizer struct {
 }
 
 type result struct {
-	Source Source
-
-	Sink Sink
-
+	Sink    Sink
 	SinkPos token.Pos
 
 	Path []*ssa.Function
@@ -788,8 +786,35 @@ func (a *analyzer) isParameterTainted(param *ssa.Parameter, fn *ssa.Function, vi
 		adjustedIdx = paramIdx
 	}
 
+	inEdges := node.In
+	if len(node.In) > maxCallerEdges {
+		inEdges = append([]*callgraph.Edge(nil), node.In...)
+		sort.SliceStable(inEdges, func(i, j int) bool {
+			left, right := inEdges[i], inEdges[j]
+			leftName, rightName := "", ""
+			if left.Caller != nil && left.Caller.Func != nil {
+				leftName = left.Caller.Func.String()
+			}
+			if right.Caller != nil && right.Caller.Func != nil {
+				rightName = right.Caller.Func.String()
+			}
+			if leftName != rightName {
+				return leftName < rightName
+			}
+
+			leftPos, rightPos := token.NoPos, token.NoPos
+			if left.Site != nil {
+				leftPos = left.Site.Pos()
+			}
+			if right.Site != nil {
+				rightPos = right.Site.Pos()
+			}
+			return leftPos < rightPos
+		})
+	}
+
 	edgesChecked := 0
-	for _, inEdge := range node.In {
+	for _, inEdge := range inEdges {
 		if edgesChecked >= maxCallerEdges {
 			break
 		}

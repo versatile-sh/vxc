@@ -1,7 +1,7 @@
 package host
 
 import (
-	"github.com/golangci/canonicalheader"
+	"github.com/lasiar/canonicalheader"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 

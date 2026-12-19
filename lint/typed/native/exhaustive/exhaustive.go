@@ -36,8 +36,11 @@ type config struct {
 	check                 []syntaxElement
 	defaultCaseExhaustive bool
 	requireDefaultCase    bool
+	requireNilCase        bool
 	checkEnforceOnly      bool
 	packageScopeOnly      bool
+	requireIota           bool
+	rejectBitwise         bool
 	includeTypePatterns   []*regexp.Regexp
 	excludeTypePatterns   []*regexp.Regexp
 	excludeConstPatterns  []*regexp.Regexp
@@ -48,7 +51,11 @@ func newAnalyzer(s typedapi.ExhaustiveSettings) (*analysis.Analyzer, error) {
 	if err != nil {
 		return nil, err
 	}
-	enum := enumeratedAnalyzer(c.packageScopeOnly)
+	enum := enumeratedAnalyzer(enumOptions{
+		requirePkgLevel: c.packageScopeOnly,
+		requireIota:     c.requireIota,
+		rejectBitwise:   c.rejectBitwise,
+	})
 	return &analysis.Analyzer{
 		Name: "exhaustive",
 		Doc:  "check that expression switches and type switches are exhaustive",
@@ -77,8 +84,11 @@ func newConfig(s typedapi.ExhaustiveSettings) (config, error) {
 		check:                 []syntaxElement{exprswitch},
 		defaultCaseExhaustive: s.DefaultSignifiesExhaustive,
 		requireDefaultCase:    s.DefaultCaseRequired,
+		requireNilCase:        s.CaseNilRequired,
 		checkEnforceOnly:      s.ExplicitExhaustive || s.ExplicitExhaustiveSwitch || s.ExplicitExhaustiveMap,
 		packageScopeOnly:      s.PackageScopeOnly,
+		requireIota:           s.OnlyIotaConstants,
+		rejectBitwise:         s.DisregardConstantsBitwise,
 	}
 	if len(s.Check) > 0 {
 		var elems []syntaxElement
@@ -141,7 +151,7 @@ func warnRenamed(s typedapi.ExhaustiveSettings) {
 type options struct {
 	defaultCaseExhaustive bool
 	requireDefaultCase    bool
-	requireCaseNil        bool
+	requireNilCase        bool
 	checkEnforceOnly      bool
 	includeTypePatterns   []*regexp.Regexp
 	excludeTypePatterns   []*regexp.Regexp
@@ -153,6 +163,7 @@ func run(pass *analysis.Pass, c *config, enum *analysis.Analyzer) (any, error) {
 	opts := &options{
 		defaultCaseExhaustive: c.defaultCaseExhaustive,
 		requireDefaultCase:    c.requireDefaultCase,
+		requireNilCase:        c.requireNilCase,
 		checkEnforceOnly:      c.checkEnforceOnly,
 		includeTypePatterns:   c.includeTypePatterns,
 		excludeTypePatterns:   c.excludeTypePatterns,
@@ -180,15 +191,14 @@ func run(pass *analysis.Pass, c *config, enum *analysis.Analyzer) (any, error) {
 		if ast.IsGenerated(file) {
 			return false
 		}
-		comments := ast.NewCommentMap(pass.Fset, file, file.Comments)
 		c.Inspect(nodes, func(c inspector.Cursor) (descend bool) {
 			switch n := c.Node().(type) {
 			case *ast.SwitchStmt:
-				checkSwitch(pass, n, comments[n], opts)
+				checkExprSwitch(pass, n, switchComments(c, pass.Fset, file.Comments), opts)
 			case *ast.CompositeLit:
-				checkMapLiteral(pass, n, compositeLitComments(pass, comments, c), opts)
+				checkMapLit(pass, n, compositeLitComments(c, pass.Fset, file.Comments), opts)
 			case *ast.TypeSwitchStmt:
-				checkTypeSwitch(pass, n, comments[n], typeSwitchCh, opts)
+				checkTypeSwitch(pass, n, switchComments(c, pass.Fset, file.Comments), typeSwitchCh, opts)
 			default:
 				panic(fmt.Sprintf("internal error: unexpected node of type %T", n))
 			}
@@ -272,10 +282,4 @@ func matchAny(rs []*regexp.Regexp, s string) bool {
 		}
 	}
 	return false
-}
-
-func assert(x bool) {
-	if !x {
-		panic("assertion failed")
-	}
 }

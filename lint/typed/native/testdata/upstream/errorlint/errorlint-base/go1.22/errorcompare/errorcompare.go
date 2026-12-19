@@ -67,7 +67,7 @@ func CompareWithNotEquals() {
 func CompareInBinaryExpr() {
 	err := doSomething()
 	cond1 := err == ErrSentinel //@ diag("comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error")
-	cond2 := err == io.EOF      //@ diag("comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error")
+	cond2 := err == io.EOF //@ diag("comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error")
 	if cond1 || cond2 {
 		fmt.Println("known error")
 	}
@@ -77,7 +77,7 @@ func CompareInBinaryExpr() {
 func CompareInBinaryExprNotEquals() {
 	err := doSomething()
 	cond1 := err != ErrSentinel //@ diag("comparing with != will fail on wrapped errors. Use errors.Is to check for a specific error")
-	cond2 := err != io.EOF      //@ diag("comparing with != will fail on wrapped errors. Use errors.Is to check for a specific error")
+	cond2 := err != io.EOF //@ diag("comparing with != will fail on wrapped errors. Use errors.Is to check for a specific error")
 	if cond1 && cond2 {
 		fmt.Println("unknown error")
 	}
@@ -164,5 +164,21 @@ func UsingErrorsIsWithCustomIs() {
 	err := getCustomIsError()
 	if errors.Is(err, &MyError{}) {
 		fmt.Println("is my error")
+	}
+}
+
+// This should be flagged - the sentinel error is on the left hand side
+func CompareReversed() {
+	err := doSomething()
+	if ErrSentinel == err { //@ diag("comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error")
+		fmt.Println("sentinel error")
+	}
+}
+
+// This should be flagged - the sentinel error from another package is on the left hand side
+func CompareReversedQualified() {
+	err := doAnotherThing()
+	if io.ErrUnexpectedEOF != err { //@ diag("comparing with != will fail on wrapped errors. Use errors.Is to check for a specific error")
+		fmt.Println("not EOF")
 	}
 }

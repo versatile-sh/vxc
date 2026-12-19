@@ -28,7 +28,7 @@ func Configure(m map[string]any) (*analysis.Analyzer, error) {
 func New(s typedapi.RecvcheckSettings) *analysis.Analyzer {
 	excluded := map[string]struct{}{}
 	if !s.DisableBuiltin {
-		for _, m := range []string{"UnmarshalText", "UnmarshalJSON", "UnmarshalYAML", "UnmarshalXML", "UnmarshalBinary", "GobDecode"} {
+		for _, m := range []string{"UnmarshalText", "UnmarshalJSON", "UnmarshalJSONFrom", "UnmarshalYAML", "UnmarshalXML", "UnmarshalBinary", "GobDecode"} {
 			excluded["*."+m] = struct{}{}
 		}
 	}

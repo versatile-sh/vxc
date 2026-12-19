@@ -44,6 +44,9 @@ func (g *globalFlags) with(values map[string]string) *analysis.Analyzer {
 			g.mu.RUnlock()
 			g.mu.Lock()
 			for k, v := range values {
+				if k == "mode" {
+					fModes = nil
+				}
 				if err := g.upstream.Flags.Set(k, v); err != nil {
 					g.applied = nil
 					g.mu.Unlock()

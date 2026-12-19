@@ -143,35 +143,7 @@ func (c *checker) check() []issue {
 		}
 	}
 
-	freeVars := map[*ssa.FreeVar]*ssa.Function{}
-	for curFunc := range allFuncs {
-		for _, b := range curFunc.Blocks {
-			for _, instr := range b.Instrs {
-				instr, ok := instr.(*ssa.MakeClosure)
-				if !ok {
-					continue
-				}
-				fn := instr.Fn.(*ssa.Function)
-				for i, fv := range fn.FreeVars {
-					binding := instr.Bindings[i]
-					alloc, ok := binding.(*ssa.Alloc)
-					if !ok {
-						continue
-					}
-					for _, ref := range *alloc.Referrers() {
-						store, ok := ref.(*ssa.Store)
-						if !ok {
-							continue
-						}
-						if fn, ok := store.Val.(*ssa.Function); ok {
-							freeVars[fv] = fn
-							break
-						}
-					}
-				}
-			}
-		}
-	}
+	freeVars := capturedFuncs(allFuncs)
 
 	c.signRequiredBy = make(map[*ssa.Function]string)
 	c.paramsRequiredBy = make(map[*ssa.Function]string)
@@ -223,7 +195,7 @@ func (c *checker) check() []issue {
 	return c.issues
 }
 
-func (c *checker) scan(freeVars map[*ssa.FreeVar]*ssa.Function, instr ssa.Instruction) {
+func (c *checker) scan(freeVars map[ssa.Value]*ssa.Function, instr ssa.Instruction) {
 	if instr, ok := instr.(ssa.CallInstruction); ok {
 		if fn := findFunction(freeVars, instr.Common().Value); fn != nil {
 			c.localCallSites[fn] = append(c.localCallSites[fn], instr)
@@ -258,7 +230,11 @@ func (c *checker) scan(freeVars map[*ssa.FreeVar]*ssa.Function, instr ssa.Instru
 			}
 		}
 	case *ssa.Store:
-		as := ""
+		fn := findFunction(freeVars, instr.Val)
+		if fn == nil || fn == freeVars[instr.Addr] {
+			return
+		}
+		as := "pointer"
 		switch instr.Addr.(type) {
 		case *ssa.FieldAddr:
 			as = "field"
@@ -266,12 +242,10 @@ func (c *checker) scan(freeVars map[*ssa.FreeVar]*ssa.Function, instr ssa.Instru
 			as = "element"
 		case *ssa.Global:
 			as = "global"
-		default:
-			return
+		case *ssa.Alloc, *ssa.FreeVar:
+			as = "local variable"
 		}
-		if fn := findFunction(freeVars, instr.Val); fn != nil {
-			c.signRequiredBy[fn] = as
-		}
+		c.signRequiredBy[fn] = as
 	case *ssa.MapUpdate:
 		if fn := findFunction(freeVars, instr.Value); fn != nil {
 			c.signRequiredBy[fn] = "map value"
@@ -327,7 +301,86 @@ func findNamed(typ types.Type) *types.Named {
 	return nil
 }
 
-func findFunction(freeVars map[*ssa.FreeVar]*ssa.Function, value ssa.Value) *ssa.Function {
+func capturedFuncs(allFuncs map[*ssa.Function]bool) map[ssa.Value]*ssa.Function {
+	bindings := make(map[*ssa.FreeVar]ssa.Value)
+	for fn := range allFuncs {
+		for _, b := range fn.Blocks {
+			for _, instr := range b.Instrs {
+				instr, ok := instr.(*ssa.MakeClosure)
+				if !ok {
+					continue
+				}
+				for i, fv := range instr.Fn.(*ssa.Function).FreeVars {
+					if ptr, ok := fv.Type().(*types.Pointer); ok {
+						if _, ok := ptr.Elem().Underlying().(*types.Signature); ok {
+							bindings[fv] = instr.Bindings[i]
+						}
+					}
+				}
+			}
+		}
+	}
+	freeVars := make(map[*ssa.Alloc][]ssa.Value)
+	for fv := range bindings {
+		var val ssa.Value = fv
+		for outer, ok := val.(*ssa.FreeVar); ok; outer, ok = val.(*ssa.FreeVar) {
+			val = bindings[outer]
+		}
+		if alloc, ok := val.(*ssa.Alloc); ok {
+			if freeVars[alloc] == nil {
+				freeVars[alloc] = []ssa.Value{alloc}
+			}
+			freeVars[alloc] = append(freeVars[alloc], fv)
+		}
+	}
+	funcs := make(map[ssa.Value]*ssa.Function)
+	for resolved := true; resolved; {
+		resolved = false
+	allocs:
+		for alloc, vals := range freeVars {
+			if funcs[alloc] != nil {
+				continue
+			}
+			var fn *ssa.Function
+			for _, val := range vals {
+				for _, ref := range *val.Referrers() {
+					switch ref := ref.(type) {
+					case *ssa.UnOp, *ssa.MakeClosure, *ssa.DebugRef:
+						continue
+					case *ssa.Store:
+						if ref.Addr != val {
+							break
+						}
+						if _, ok := ref.Val.(*ssa.Const); ok {
+							continue
+						}
+						if f := findFunction(funcs, ref.Val); f != nil && (fn == nil || f == fn) {
+							fn = f
+							continue
+						}
+					}
+					continue allocs
+				}
+			}
+			if fn != nil {
+				for _, val := range vals {
+					funcs[val] = fn
+				}
+				resolved = true
+			}
+		}
+	}
+	return funcs
+}
+
+func paramArgs(call *ssa.CallCommon, fn *ssa.Function) []ssa.Value {
+	if fn.Signature.Recv() != nil && len(call.Args) > fn.Signature.Params().Len() {
+		return call.Args[1:]
+	}
+	return call.Args
+}
+
+func findFunction(freeVars map[ssa.Value]*ssa.Function, value ssa.Value) *ssa.Function {
 	switch value := value.(type) {
 	case *ssa.Function:
 		name := value.Name()
@@ -350,9 +403,7 @@ func findFunction(freeVars map[*ssa.FreeVar]*ssa.Function, value ssa.Value) *ssa
 		if value.Op != token.MUL {
 			break
 		}
-		if fv, ok := value.X.(*ssa.FreeVar); ok {
-			return freeVars[fv]
-		}
+		return freeVars[value.X]
 	}
 	return nil
 }
@@ -530,28 +581,25 @@ func (c *checker) alwaysReceivedConst(callSites []ssa.CallInstruction, par *ssa.
 	if len(callSites) < 4 {
 		return ""
 	}
-	if ast.IsExported(par.Parent().Name()) {
+	fn := par.Parent()
+	if ast.IsExported(fn.Name()) {
 		return ""
 	}
-	var seen *ssa.Const
-	origPos := pos
-	if par.Parent().Signature.Recv() != nil {
-		origPos--
+	if fn.Signature.Recv() != nil {
+		pos--
 	}
+	var seen *ssa.Const
 	seenOrig := ""
 	for _, site := range callSites {
 		call := site.Common()
-		if pos >= len(call.Args) {
-			return ""
-		}
-		cnst := constValue(call.Args[pos])
+		cnst := constValue(paramArgs(call, fn)[pos])
 		if cnst == nil {
 			return ""
 		}
 		origArg := ""
 		origCall := c.callByPos[call.Pos()]
-		if origPos < len(origCall.Args) {
-			origArg = nodeStr(origCall.Args[origPos])
+		if pos < len(origCall.Args) {
+			origArg = nodeStr(origCall.Args[pos])
 		}
 		if seen == nil {
 			seen = cnst
@@ -732,7 +780,7 @@ func (c *checker) multipleImpls(fn *ssa.Function) bool {
 	return multiplyDeclared(c.decls, c.parsed, filepath.Dir(path), c.pkg.types.Name(), name)
 }
 
-func receivesExtractedArgs(freeVars map[*ssa.FreeVar]*ssa.Function, call ssa.CallInstruction) *ssa.Function {
+func receivesExtractedArgs(freeVars map[ssa.Value]*ssa.Function, call ssa.CallInstruction) *ssa.Function {
 	comm := call.Common()
 	callee := findFunction(freeVars, comm.Value)
 	if callee == nil {
@@ -741,11 +789,7 @@ func receivesExtractedArgs(freeVars map[*ssa.FreeVar]*ssa.Function, call ssa.Cal
 	if callee.Signature.Params().Len() < 2 {
 		return nil
 	}
-	args := comm.Args
-	if callee.Signature.Recv() != nil {
-		args = args[1:]
-	}
-	if c := callExtract(call, args); c != nil {
+	if c := callExtract(call, paramArgs(comm, callee)); c != nil {
 		return callee
 	}
 	return nil

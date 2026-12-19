@@ -1,3 +1,5 @@
+usetesting bodyless/linkname/bodyless_test.go:16:2..0: "os.TempDir() could be replaced by t.TempDir() in Test_WithBody" category="" url=""
+usetesting bodyless/typecheck/bodyless_test.go:12:2..0: "os.TempDir() could be replaced by t.TempDir() in Test_WithBody" category="" url=""
 usetesting oscreatetemp/disable/disable_test.go:40:16..0: "os.TempDir() could be replaced by t.TempDir() in Test_ExprStmt" category="" url=""
 usetesting ostempdir/basic/basic_test.go:102:23..0: "os.TempDir() could be replaced by t.TempDir() in Test_GoStmt_arg" category="" url=""
 usetesting ostempdir/basic/basic_test.go:110:40..0: "os.TempDir() could be replaced by t.TempDir() in foo" category="" url=""

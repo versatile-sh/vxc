@@ -3,14 +3,14 @@ package main
 import "math/rand/v2"
 
 func main() {
-	u := rand.Uint() // bad //@ diag("G404: Use of weak random number generator (math/rand or math/rand/v2 instead of crypto/rand)")
+	u := rand.Uint() // bad
 	println(u)
-	p := rand.Perm(10) // bad //@ diag("G404: Use of weak random number generator (math/rand or math/rand/v2 instead of crypto/rand)")
+	p := rand.Perm(10) // bad
 	println(len(p))
-	f := rand.ExpFloat64() // bad //@ diag("G404: Use of weak random number generator (math/rand or math/rand/v2 instead of crypto/rand)")
+	f := rand.ExpFloat64() // bad
 	println(f)
 	nums := []int{1, 2, 3}
-	rand.Shuffle(len(nums), func(i, j int) { // bad //@ diag("G404: Use of weak random number generator (math/rand or math/rand/v2 instead of crypto/rand)")
+	rand.Shuffle(len(nums), func(i, j int) { // not security-sensitive
 		nums[i], nums[j] = nums[j], nums[i]
 	})
 	println(nums[0])

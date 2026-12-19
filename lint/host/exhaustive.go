@@ -26,6 +26,9 @@ type exhaustiveConfig struct {
 	explicit         bool
 	defaultSignifies bool
 	defaultRequired  bool
+	caseNilRequired  bool
+	onlyIota         bool
+	disregardBitwise bool
 	packageScopeOnly bool
 	ignoreConstants  []string
 	ignoreTypes      []string
@@ -73,14 +76,14 @@ func applyExhaustiveFlags(c exhaustiveConfig) error {
 	}
 	b := strconv.FormatBool
 	for _, kv := range [][2]string{
-		{"e", b(c.explicit)}, {"d", b(c.defaultSignifies)}, {"defrequire", b(c.defaultRequired)}, {"casenil", "false"},
+		{"e", b(c.explicit)}, {"d", b(c.defaultSignifies)}, {"defrequire", b(c.defaultRequired)}, {"casenil", b(c.caseNilRequired)},
 		{"check", c.check}, {"g", "false"},
 	} {
 		if err := set(&exhaustive.Analyzer.Flags, kv[0], kv[1]); err != nil {
 			return err
 		}
 	}
-	for _, kv := range [][2]string{{"i", "false"}, {"B", "false"}, {"p", b(c.packageScopeOnly)}} {
+	for _, kv := range [][2]string{{"i", b(c.onlyIota)}, {"B", b(c.disregardBitwise)}, {"p", b(c.packageScopeOnly)}} {
 		if err := set(&enumerated.Analyzer.Flags, kv[0], kv[1]); err != nil {
 			return err
 		}
@@ -133,6 +136,9 @@ func newExhaustiveConfig(s typedapi.ExhaustiveSettings) (exhaustiveConfig, error
 		explicit:         s.ExplicitExhaustive || s.ExplicitExhaustiveSwitch || s.ExplicitExhaustiveMap,
 		defaultSignifies: s.DefaultSignifiesExhaustive,
 		defaultRequired:  s.DefaultCaseRequired,
+		caseNilRequired:  s.CaseNilRequired,
+		onlyIota:         s.OnlyIotaConstants,
+		disregardBitwise: s.DisregardConstantsBitwise,
 		packageScopeOnly: s.PackageScopeOnly,
 		ignoreConstants:  s.IgnoreConstants,
 		ignoreTypes:      s.IgnoreTypes,

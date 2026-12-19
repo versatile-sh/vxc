@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/constant"
 	"go/token"
+	"go/types"
 	"slices"
 	"strings"
 	"sync"
@@ -271,8 +272,24 @@ func (s *analysisState) raiseIssue(val ssa.Value, issueDescription string, fromI
 				issueDescription += " by passing a zeroed buffer from make"
 				allIssues = append(allIssues, newIssue(s.Pass.Analyzer.Name, issueDescription, s.Pass.Fset, fromInstr.Pos(), issue.High, issue.High))
 			}
+		case "complit":
+			if s.analyzeUsage(v)&statusHard != 0 {
+				issueDescription += " by passing hardcoded array literal"
+				allIssues = append(allIssues, newIssue(s.Pass.Analyzer.Name, issueDescription, s.Pass.Fset, fromInstr.Pos(), issue.High, issue.High))
+			}
 		default:
-
+			if isArrayAlloc(v) && !s.isAssignedBefore(v, fromInstr) {
+				if s.allTaintedEventsCovered(v, fromInstr) {
+					return nil, nil
+				}
+				if s.analyzeUsage(v)&statusHard != 0 {
+					issueDescription += " by passing an array modified with hardcoded values"
+				} else {
+					issueDescription += " by passing a zeroed array"
+				}
+				allIssues = append(allIssues, newIssue(s.Pass.Analyzer.Name, issueDescription, s.Pass.Fset, fromInstr.Pos(), issue.High, issue.High))
+				break
+			}
 			if refs := v.Referrers(); refs != nil {
 				for _, ref := range *refs {
 					if store, ok := ref.(*ssa.Store); ok && store.Addr == v {
@@ -403,6 +420,35 @@ func (s *analysisState) isFuncReturnsHardcoded(fn *ssa.Function) bool {
 					return true
 				}
 			}
+		}
+	}
+	return false
+}
+
+func isArrayAlloc(alloc *ssa.Alloc) bool {
+	ptr, ok := alloc.Type().Underlying().(*types.Pointer)
+	if !ok {
+		return false
+	}
+	_, ok = ptr.Elem().Underlying().(*types.Array)
+	return ok
+}
+
+func (s *analysisState) isAssignedBefore(alloc *ssa.Alloc, usage ssa.Instruction) bool {
+	refs := alloc.Referrers()
+	if refs == nil {
+		return false
+	}
+	for _, ref := range *refs {
+		store, ok := ref.(*ssa.Store)
+		if !ok || store.Addr != alloc {
+			continue
+		}
+		if load, ok := store.Val.(*ssa.UnOp); ok && load.Op == token.MUL && load.X == alloc {
+			continue
+		}
+		if s.Analyzer.Precedes(store, usage) {
+			return true
 		}
 	}
 	return false
@@ -591,8 +637,10 @@ func (s *analysisState) allTaintedEventsCovered(val ssa.Value, usage ssa.Instruc
 
 	var actions []rangeAction
 
+	visited := make(map[ssa.Value]bool)
 	v := val
-	for {
+	for !visited[v] {
+		visited[v] = true
 		s.collectTaintedEvents(v, usage, &actions)
 		s.collectCoveredRanges(v, usage, &actions)
 
@@ -749,7 +797,7 @@ func (s *analysisState) collectCoveredRanges(val ssa.Value, usage ssa.Instructio
 	}
 
 	for _, ref := range *refs {
-		if s.isFullDynamicRead(ref, val) {
+		if ref != usage && s.isFullDynamicRead(ref, val) {
 			if s.Analyzer.Precedes(ref, usage) {
 				if absRange, ok := s.resolveAbsoluteRange(val); ok {
 					*actions = append(*actions, rangeAction{

@@ -12,10 +12,10 @@ modules=(
   "github.com/kkHAIKE/contextcheck v1.1.6 kkHAIKE/contextcheck ."
   "github.com/moricho/tparallel v0.3.2 moricho/tparallel . pkg/ssafunc pkg/ssainstr"
   "github.com/ryanrolds/sqlclosecheck v0.6.0 ryanrolds/sqlclosecheck pkg/analyzer"
-  "github.com/securego/gosec/v2 v2.29.0 securego/gosec . analyzers cwe internal/ssautil issue rules taint"
+  "github.com/securego/gosec/v2 v2.30.0 securego/gosec . analyzers cwe internal/ssautil issue rules taint"
   "github.com/sivchari/containedctx v1.0.3 sivchari/containedctx ."
   "github.com/sonatard/noctx v0.5.1 sonatard/noctx ."
-  "github.com/timakin/bodyclose v0.0.0-20260723120731-857993a2939c timakin/bodyclose passes/bodyclose"
+  "github.com/timakin/bodyclose v0.0.0-20261107224203-8bb60b19bea4 timakin/bodyclose passes/bodyclose"
 )
 rewrite=()
 for m in "${modules[@]}"; do

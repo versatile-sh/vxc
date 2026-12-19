@@ -715,6 +715,10 @@ func isCancelCalled(cancelValue ssa.Value, allFuncs []*ssa.Function) bool {
 				if r.Value == current {
 					return true
 				}
+			case *ssa.Send:
+				if r.X == current {
+					return true
+				}
 			case *ssa.UnOp:
 				if r.Op == token.MUL && r.X == current {
 					queue = append(queue, r)

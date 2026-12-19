@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-func TestParseMode(t *testing.T) {
+func TestMode(t *testing.T) {
 	type testcase struct {
 		input string
-		modes []mode
-		error string
+		want  modeSet
+		err   string
 	}
 
 	testcases := []testcase{
@@ -18,20 +18,22 @@ func TestParseMode(t *testing.T) {
 		{"s", []mode{'s'}, ""},
 		{"ds", []mode{'d', 's'}, ""},
 		{"x", nil, "invalid letter x"},
-		{"dx", nil, "invalid letter x"},
+		{"dx", []mode{'d'}, "invalid letter x"},
 		{"ssddsd", []mode{'d', 's'}, ""},
 	}
 
 	for _, tt := range testcases {
-		modes, err := parseMode(tt.input)
-		if err != nil && err.Error() != tt.error {
-			t.Fatalf("parseMode(%q): got error: %q, want: %q", tt.input, err, tt.error)
-		}
-		if err == nil && tt.error != "" {
-			t.Fatalf("parseMode(%q): got nil error, want: %q", tt.input, tt.error)
-		}
-		if !slices.Equal(modes, tt.modes) {
-			t.Fatalf("parseMode(%q): got: %v, want: %v", tt.input, modes, tt.modes)
+		var m modeSet
+		err := m.Set(tt.input)
+		switch {
+		case err == nil && tt.err != "":
+			t.Errorf("%q: got nil error, want: %q", tt.input, tt.err)
+		case err != nil && tt.err == "":
+			t.Errorf("%q: got error %q, want nil", tt.input, err)
+		case err != nil && err.Error() != tt.err:
+			t.Errorf("%q: got error %q, want %q", tt.input, err, tt.err)
+		case !slices.Equal(m, tt.want):
+			t.Errorf("%q: got: %v, want: %v", tt.input, m, tt.want)
 		}
 	}
 }
