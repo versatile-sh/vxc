@@ -56,7 +56,7 @@ type golangciIssue struct {
 var golangciVersion = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`version v?((\d+)\.\d+\S*)`) })
 
 // PeerGolangci is the golangci-lint release whose findings vxlint matches.
-const PeerGolangci = "2.15.0"
+const PeerGolangci = "2.16.0"
 
 // InstalledGolangci returns the version of the golangci-lint on the PATH, or "" when none runs.
 func InstalledGolangci(ctx context.Context) string {

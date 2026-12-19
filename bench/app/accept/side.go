@@ -24,9 +24,9 @@ import (
 )
 
 const (
-	golangciVersion = "2.15.0"
+	golangciVersion = "2.16.0"
 	golangciModule  = "github.com/golangci/golangci-lint/v2"
-	golangciSum     = "h1:w94zf8HAYI7hm3164kwKsvZRuqXvY+YxeFoTbu1OLg8="
+	golangciSum     = "h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8="
 	stepTimeout     = 90 * time.Minute
 )
 

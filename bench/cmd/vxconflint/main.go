@@ -118,7 +118,7 @@ var glLinters = strings.Fields("gochecknoinits forbidigo depguard nolintlint god
 
 func glDiscover() []caseDef {
 	var out []caseDef
-	root := filepath.Join(modDir("github.com/golangci/golangci-lint/v2", "v2.15.0"), "pkg/golinters")
+	root := filepath.Join(modDir("github.com/golangci/golangci-lint/v2", "v2.16.0"), "pkg/golinters")
 	for _, l := range glLinters {
 		files, _ := filepath.Glob(filepath.Join(root, l, "testdata", "*.go"))
 		for _, f := range files {

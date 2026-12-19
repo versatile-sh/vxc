@@ -144,7 +144,7 @@ func TestGolangciLoadErrorsMatchByteForByte(t *testing.T) {
 	}
 	data, err := os.ReadFile(loadErrorsGolden)
 	if err != nil {
-		t.Fatalf("%v: record it with go test . -run TestGolangciLoadErrorsMatchByteForByte -record, golangci-lint 2.15.0 on PATH", err)
+		t.Fatalf("%v: record it with go test . -run TestGolangciLoadErrorsMatchByteForByte -record, golangci-lint 2.16.0 on PATH", err)
 	}
 	var golden []loadErrorCase
 	if err := json.Unmarshal(data, &golden); err != nil {
@@ -187,8 +187,8 @@ func peerRunner(t *testing.T) func(dir string, args ...string) (int, string, str
 		t.Fatal(err)
 	}
 	version, err := exec.Command(bin, "version").Output()
-	if err != nil || !bytes.Contains(version, []byte("version 2.15.0 ")) {
-		t.Fatalf("-record needs golangci-lint 2.15.0 on PATH, got %q %v", version, err)
+	if err != nil || !bytes.Contains(version, []byte("version 2.16.0 ")) {
+		t.Fatalf("-record needs golangci-lint 2.16.0 on PATH, got %q %v", version, err)
 	}
 	cache := t.TempDir()
 	return func(dir string, args ...string) (int, string, string) {

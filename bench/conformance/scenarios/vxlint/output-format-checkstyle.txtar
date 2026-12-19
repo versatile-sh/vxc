@@ -2,7 +2,7 @@ tool: vxlint
 peers: golangci-lint
 category: finding
 tags: output formats read-through output-format
-summary: output.formats.checkstyle on stdout is byte-identical to golangci-lint 2.15.0 for two linters
+summary: output.formats.checkstyle on stdout is byte-identical to golangci-lint 2.16.0 for two linters
 -- go.mod --
 module example.com/m
 

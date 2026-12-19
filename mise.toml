@@ -10,7 +10,7 @@ golangci-lint = "2.16.0"
 "go:mvdan.cc/gofumpt" = "0.12.0"
 "go:golang.org/x/tools/cmd/goimports" = "0.53.0"
 "go:github.com/daixiang0/gci" = "0.14.0"
-"go:github.com/golangci/golines" = "0.16.0"
+"go:github.com/golangci/golines" = "0.16.1"
 "go:honnef.co/go/tools/cmd/staticcheck" = "0.8.2"
 "go:github.com/ashanbrown/forbidigo/v2" = "2.3.1"
 "go:gotest.tools/gotestsum" = "1.13.0"
@@ -109,7 +109,7 @@ dir = "kit"
 run = "go test -count=1 -run 'TestCatalog|TestReportSchema|TestEventSchema|TestSnapshotAndEvents' ./debug/"
 
 [tasks."vendor:golines"]
-description = "Verify the vendored golines shortener against v0.16.0 and the Untouched patch"
+description = "Verify the vendored golines shortener against v0.16.1 and the Untouched patch"
 run = "tools/vendor-golines-check.sh"
 
 [tasks.directives]
@@ -399,7 +399,7 @@ depends = ["tools"]
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/fmtgolden -vxfmt .bin/vxfmt -divergences fmt/DIVERGENCES.md'
 
 [tasks.accept]
-description = "Acceptance run: golangci-lint 2.15.0 (built from its module with the Go toolchain of the run) and vxc (vxlint reading the .golangci.yml, and vxc migrate then vxlint and vxfmt) on every repository pinned in accept/repos.jsonl, compared and classified; writes accept/results/<date>/summary.json and report.md; accept/README.md says how to read them"
+description = "Acceptance run: golangci-lint 2.16.0 (built from its module with the Go toolchain of the run) and vxc (vxlint reading the .golangci.yml, and vxc migrate then vxlint and vxfmt) on every repository pinned in accept/repos.jsonl, compared and classified; writes accept/results/<date>/summary.json and report.md; accept/README.md says how to read them"
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxaccept all'
 
 [tasks."accept:one"]

@@ -13,7 +13,7 @@ import (
 func TestDelegatedConfigPathResolvesFromTheLinterWorkingDirectory(t *testing.T) {
 	bin := t.TempDir()
 	script := "#!/bin/sh\n" +
-		"if [ \"$1\" = --version ]; then echo 'golangci-lint has version 2.15.0 built with go1.26'; exit 0; fi\n" +
+		"if [ \"$1\" = --version ]; then echo 'golangci-lint has version 2.16.0 built with go1.26'; exit 0; fi\n" +
 		"if [ ! -f \"$3\" ]; then echo \"can't read viper config: $3\" >&2; exit 7; fi\n" +
 		"echo '{\"Issues\":[]}'\n"
 	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(script), 0o755); err != nil {

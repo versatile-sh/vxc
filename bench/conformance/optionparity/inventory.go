@@ -16,11 +16,11 @@ import (
 )
 
 // Peer is the golangci-lint release whose schema the inventory is built from.
-const Peer = "golangci-lint 2.15.0"
+const Peer = "golangci-lint 2.16.0"
 
 // SchemaModule and SchemaFile locate the schema in the module cache.
 const (
-	SchemaModule = "github.com/golangci/golangci-lint/v2@v2.15.0"
+	SchemaModule = "github.com/golangci/golangci-lint/v2@v2.16.0"
 	SchemaFile   = "jsonschema/golangci.jsonschema.json"
 )
 

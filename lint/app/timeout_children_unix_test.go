@@ -22,7 +22,7 @@ func slowGolangci(t *testing.T) (pids string) {
 	t.Helper()
 	bin := t.TempDir()
 	pids = filepath.Join(bin, "pids")
-	script := "#!/bin/sh\n[ \"$1\" = --version ] && echo 'golangci-lint has version 2.15.0 built with go1.26 from x on y' && exit 0\n[ \"$1\" = run ] || exit 3\nsleep 120 &\necho $$ $! > '" + pids + ".tmp'\nmv '" + pids + ".tmp' '" + pids + "'\nwait\n"
+	script := "#!/bin/sh\n[ \"$1\" = --version ] && echo 'golangci-lint has version 2.16.0 built with go1.26 from x on y' && exit 0\n[ \"$1\" = run ] || exit 3\nsleep 120 &\necho $$ $! > '" + pids + ".tmp'\nmv '" + pids + ".tmp' '" + pids + "'\nwait\n"
 	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,6 @@
 {
- "peer": "golangci-lint 2.15.0",
- "schema": "github.com/golangci/golangci-lint/v2@v2.15.0/jsonschema/golangci.jsonschema.json",
+ "peer": "golangci-lint 2.16.0",
+ "schema": "github.com/golangci/golangci-lint/v2@v2.16.0/jsonschema/golangci.jsonschema.json",
  "sha256": "ba7cf9724760549ebf3370db1344863be2f95db88772c2506e4ead597ca91987",
  "linters": [
   {

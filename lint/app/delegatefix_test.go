@@ -16,7 +16,7 @@ func TestDelegatedGolangciLintNeverRewritesFilesWithIssuesFix(t *testing.T) {
 		if os.Getenv("VXC_SKIP_GOLANGCI_TESTS") != "" {
 			t.Skip("golangci-lint is not installed and VXC_SKIP_GOLANGCI_TESTS is set")
 		}
-		t.Fatal("golangci-lint is not installed: install golangci-lint 2.15.0, or set VXC_SKIP_GOLANGCI_TESTS=1")
+		t.Fatal("golangci-lint is not installed: install golangci-lint 2.16.0, or set VXC_SKIP_GOLANGCI_TESTS=1")
 	}
 	const unformatted = "package m\n\nfunc F()  {\n}\n"
 	dir := t.TempDir()

@@ -58,7 +58,7 @@ func TestMigrateRefusesAConfigAsGolangciLint(t *testing.T) {
 	}
 	data, err := os.ReadFile(migrateTuplesGolden)
 	if err != nil {
-		t.Fatalf("%v: record it with go test . -run TestMigrateRefusesAConfigAsGolangciLint -record, golangci-lint 2.15.0 on PATH", err)
+		t.Fatalf("%v: record it with go test . -run TestMigrateRefusesAConfigAsGolangciLint -record, golangci-lint 2.16.0 on PATH", err)
 	}
 	var golden []migrateTuple
 	if err := json.Unmarshal(data, &golden); err != nil {
@@ -90,8 +90,8 @@ func recordMigrateTuplesPeer(t *testing.T) {
 		t.Fatal(err)
 	}
 	version, err := exec.Command(bin, "version").Output()
-	if err != nil || !bytes.Contains(version, []byte("version 2.15.0 ")) {
-		t.Fatalf("-record needs golangci-lint 2.15.0 on PATH, got %q %v", version, err)
+	if err != nil || !bytes.Contains(version, []byte("version 2.16.0 ")) {
+		t.Fatalf("-record needs golangci-lint 2.16.0 on PATH, got %q %v", version, err)
 	}
 	out := make([]migrateTuple, 0, len(migrateTuples))
 	for _, c := range migrateTuples {
