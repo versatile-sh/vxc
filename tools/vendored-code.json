@@ -148,7 +148,7 @@
   {
    "path": "lint/typed/native/appends",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -172,25 +172,25 @@
   {
    "path": "lint/typed/native/asmdecl",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/assign",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/atomic",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/atomicalign",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -208,13 +208,13 @@
   {
    "path": "lint/typed/native/bools",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/buildtag",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -226,13 +226,13 @@
   {
    "path": "lint/typed/native/cgocall",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/composite",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -274,19 +274,19 @@
   {
    "path": "lint/typed/native/deepequalerrors",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/defers",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/directive",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -346,7 +346,7 @@
   {
    "path": "lint/typed/native/errorsas",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -394,13 +394,13 @@
   {
    "path": "lint/typed/native/fieldalignment",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/findcall",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -418,7 +418,7 @@
   {
    "path": "lint/typed/native/framepointer",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -532,19 +532,19 @@
   {
    "path": "lint/typed/native/hostport",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/httpmux",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/httpresponse",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -556,7 +556,7 @@
   {
    "path": "lint/typed/native/ifaceassert",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -580,7 +580,7 @@
   {
    "path": "lint/typed/native/inline",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -643,7 +643,7 @@
   {
    "path": "lint/typed/native/loopclosure",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -715,13 +715,13 @@
   {
    "path": "lint/typed/native/nilfunc",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/nilness",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -787,7 +787,7 @@
   {
    "path": "lint/typed/native/printf",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -817,7 +817,7 @@
   {
    "path": "lint/typed/native/reflectvaluecompare",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -835,31 +835,31 @@
   {
    "path": "lint/typed/native/shadow",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/shift",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/sigchanyzer",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/slog",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/sortslice",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -877,25 +877,25 @@
   {
    "path": "lint/typed/native/stdmethods",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/stdversion",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/stringintconv",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/structtag",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -919,11 +919,8 @@
   {
    "path": "lint/typed/native/testdata/upstream",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
-   "licence": "BSD-3-Clause",
-   "also": [
-    "golang.org/x/tools@v0.53.0"
-   ]
+   "version": "v0.53.0",
+   "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/testifylint",
@@ -940,7 +937,7 @@
   {
    "path": "lint/typed/native/testinggoroutine",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -952,7 +949,7 @@
   {
    "path": "lint/typed/native/tests",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -964,7 +961,7 @@
   {
    "path": "lint/typed/native/timeformat",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -982,7 +979,7 @@
   {
    "path": "lint/typed/native/unmarshal",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -1000,13 +997,13 @@
   {
    "path": "lint/typed/native/unreachable",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/unsafeptr",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -1018,13 +1015,13 @@
   {
    "path": "lint/typed/native/unusedresult",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/unusedwrite",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -1048,7 +1045,7 @@
   {
    "path": "lint/typed/native/waitgroup",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {

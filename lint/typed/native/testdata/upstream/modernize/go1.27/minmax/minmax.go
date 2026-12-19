@@ -148,7 +148,6 @@ func underscoreAssign(a, b int) {
 	if a > b {
 		_ = a
 	}
-	print(o)
 }
 
 func nopeUnusedVar(a, b int) {
