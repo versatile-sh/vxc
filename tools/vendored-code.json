@@ -124,7 +124,7 @@
   {
    "path": "lint/host/internal/upstream/timakin/bodyclose",
    "module": "github.com/timakin/bodyclose",
-   "version": "v0.0.0-20260723120731-857993a2939c",
+   "version": "v0.0.0-20261107224203-8bb60b19bea4",
    "licence": "MIT"
   },
   {
@@ -202,7 +202,7 @@
   {
    "path": "lint/typed/native/bodyclose",
    "module": "github.com/timakin/bodyclose",
-   "version": "v0.0.0-20260723120731-857993a2939c",
+   "version": "v0.0.0-20261107224203-8bb60b19bea4",
    "licence": "MIT"
   },
   {
@@ -219,8 +219,8 @@
   },
   {
    "path": "lint/typed/native/canonicalheader",
-   "module": "github.com/golangci/canonicalheader",
-   "version": "v0.0.0-20260928145534-e18e5c5a078f",
+   "module": "github.com/lasiar/canonicalheader",
+   "version": "v1.1.3",
    "licence": "MIT"
   },
   {
@@ -328,7 +328,7 @@
   {
    "path": "lint/typed/native/errchkjson",
    "module": "github.com/breml/errchkjson",
-   "version": "v0.4.1",
+   "version": "v0.5.0",
    "licence": "MIT"
   },
   {
@@ -340,7 +340,7 @@
   {
    "path": "lint/typed/native/errorlint",
    "module": "codeberg.org/polyfloyd/go-errorlint",
-   "version": null,
+   "version": "v1.9.1",
    "licence": "MIT"
   },
   {
@@ -352,7 +352,7 @@
   {
    "path": "lint/typed/native/exhaustive",
    "module": "github.com/nishanths/exhaustive",
-   "version": "v0.15.0",
+   "version": "v0.18.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -424,7 +424,7 @@
   {
    "path": "lint/typed/native/funcorder",
    "module": "github.com/manuelarte/funcorder",
-   "version": "v0.6.0",
+   "version": "v0.6.1",
    "licence": "Apache-2.0"
   },
   {
@@ -637,7 +637,7 @@
   {
    "path": "lint/typed/native/loggercheck",
    "module": "github.com/timonwong/loggercheck",
-   "version": "v0.13.0",
+   "version": "v0.13.1",
    "licence": "BSD-3-Clause AND MIT"
   },
   {
@@ -781,7 +781,7 @@
   {
    "path": "lint/typed/native/predeclared",
    "module": "github.com/nishanths/predeclared",
-   "version": "v0.3.0",
+   "version": "v0.4.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -799,7 +799,7 @@
   {
    "path": "lint/typed/native/protogetter",
    "module": "github.com/ghostiam/protogetter",
-   "version": "v1.0.1",
+   "version": "v1.0.2",
    "licence": "MIT"
   },
   {
@@ -811,7 +811,7 @@
   {
    "path": "lint/typed/native/recvcheck",
    "module": "github.com/raeperd/recvcheck",
-   "version": "v0.3.1",
+   "version": "v0.3.2",
    "licence": "MIT"
   },
   {
@@ -985,7 +985,7 @@
   {
    "path": "lint/typed/native/unparam",
    "module": "mvdan.cc/unparam",
-   "version": "v0.0.0-20260823230713-2fa3d841b0c8",
+   "version": "v0.0.0-20261102141913-394cd0a56cd5",
    "licence": "BSD-3-Clause"
   },
   {
@@ -1033,7 +1033,7 @@
   {
    "path": "lint/typed/native/usetesting",
    "module": "github.com/ldez/usetesting",
-   "version": "v0.5.0",
+   "version": "v0.5.1",
    "licence": "Apache-2.0"
   },
   {

@@ -82,7 +82,7 @@ func (p *plan) droppedStatus(name string, dropped []string) (Status, string) {
 	if len(kept) == 0 {
 		return Migrated, "golangci-lint migrate drops the golangci-lint 1.64 settings " + strings.Join(dropped, ", ") + "; so does vxlint"
 	}
-	return Partial, "the golangci-lint 1.64 settings " + strings.Join(kept, ", ") + " are not carried: golangci-lint 2.15.0 has no such key, and golangci-lint migrate may convert them; check them by hand"
+	return Partial, "the golangci-lint 1.64 settings " + strings.Join(kept, ", ") + " are not carried: golangci-lint 2.16.0 has no such key, and golangci-lint migrate may convert them; check them by hand"
 }
 
 func (p *plan) newCodeKeys(d *doc, issues map[string]any, source string) {

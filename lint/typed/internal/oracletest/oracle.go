@@ -639,6 +639,10 @@ func annotatedWhere(t *testing.T, dir, check string, res typed.Result, keep func
 			continue
 		}
 		msg := f.Message
+		if check == "errchkjson" {
+			pkg := filepath.Base(filepath.Dir(f.Pos.Filename)) + "."
+			msg = strings.ReplaceAll(msg, "example.com/"+pkg, pkg)
+		}
 		if check == "iface" {
 			_, msg, _ = strings.Cut(msg, ": ")
 		}
@@ -1211,14 +1215,11 @@ var cgoOutput = regexp.MustCompile(`go-build/[0-9a-f]{2}/[0-9a-f]{64}-d`)
 
 var unannotated = map[string]bool{"godot": true, "godoclint": true, "revive": true}
 
-// AnnotatedOnlyWithVariant are the checks whose upstream annotations hold under the settings of a variant, not under the defaults.
-var AnnotatedOnlyWithVariant = map[string]bool{"errchkjson": true}
-
 // Compare runs the pairs on a module of the fixture and, on an upstream fixture of an annotated check, checks the
 // expectations its files annotate.
 func (f Fixture) Compare(t *testing.T, pairs []Pair) map[string]*Verdict {
 	t.Helper()
-	return f.CompareAs(t, pairs, f.Set == "upstream" && !unannotated[f.Check])
+	return f.CompareAs(t, pairs, f.Set == "upstream" || f.Set == "extra" && f.Check == "errchkjson")
 }
 
 // CompareAs runs the pairs on a module of the fixture, checks its annotated expectations when annotate is set, and
@@ -1230,6 +1231,9 @@ func (f Fixture) CompareAs(t *testing.T, pairs []Pair, annotate bool) map[string
 	if annotate && !unannotated[f.Check] && slices.ContainsFunc(pairs, func(p Pair) bool {
 		return p.Want == hosted[f.Check] || f.Flags != "" && annotatedFlagsets[f.Check] && p.Want.Name == f.Check
 	}) {
+		if f.Check == "errchkjson" {
+			res = f.errchkjsonAnnotations(t, dir)
+		}
 		annotatedWhere(t, dir, f.Check, res, func(message string) bool { return !gocriticOptInNote(f.Check, message) })
 		f.annotatedOptIn(t, dir)
 	}
@@ -1319,6 +1323,39 @@ var gocriticOptIn = map[string]bool{
 func gocriticOptInNote(check, message string) bool {
 	name, _, found := strings.Cut(message, ": ")
 	return check == "gocritic" && found && gocriticOptIn[name]
+}
+
+func (f Fixture) errchkjsonAnnotations(t *testing.T, dir string) typed.Result {
+	t.Helper()
+	var result typed.Result
+	type group struct {
+		patterns []string
+		settings map[string]any
+	}
+	groups := []group{
+		{[]string{"./standard", "./loop", "./jsonv2"}, map[string]any{"check-error-free-encoding": true}},
+		{[]string{"./nosafe", "./jsonv2nosafe"}, map[string]any{}},
+		{[]string{"./jsonv2noexport"}, map[string]any{"report-no-exported": true}},
+	}
+	if f.Set == "extra" {
+		groups = []group{{[]string{"./noexport"}, map[string]any{"report-no-exported": true}}}
+	}
+	for _, g := range groups {
+		as, err := typed.Select([]string{f.Check})
+		if err != nil {
+			t.Fatal(err)
+		}
+		pairs, err := Configure(as, map[string]map[string]any{f.Check: g.settings})
+		if err != nil {
+			t.Fatal(err)
+		}
+		verdicts, res := CompareIn(t, dir, g.patterns, f.Loader(t, dir), pairs)
+		for _, d := range verdicts[f.Check].Diffs {
+			t.Errorf("%s: %s", f.Check, d)
+		}
+		result.Findings = append(result.Findings, res.Findings...)
+	}
+	return result
 }
 
 func (f Fixture) annotatedOptIn(t *testing.T, dir string) {

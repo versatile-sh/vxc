@@ -270,6 +270,19 @@ func runSliceBounds(pass *analysis.Pass) (result any, err error) {
 		resolveNilSliceAccesses(pass, nilSliceAccesses, nilLenGuards, issues)
 	}
 
+	filterGuardedSliceIssues(ifs, issues)
+
+	foundIssues := []*issue.Issue{}
+	for _, v := range issues {
+		foundIssues = append(foundIssues, v)
+	}
+	if len(foundIssues) > 0 {
+		return foundIssues, nil
+	}
+	return nil, nil
+}
+
+func filterGuardedSliceIssues(ifs map[ssa.If]*ssa.BinOp, issues map[ssa.Instruction]*issue.Issue) {
 	for ifref, binop := range ifs {
 		bound, value, err := extractBinOpBound(binop)
 
@@ -333,43 +346,13 @@ func runSliceBounds(pass *analysis.Pass) (result any, err error) {
 				for _, instr := range block.Instrs {
 					if _, ok := issues[instr]; ok {
 						switch bound {
-						case lowerUnbounded:
-							break
-						case upperUnbounded, unbounded:
 						case upperBounded:
-							switch tinstr := instr.(type) {
-							case *ssa.Slice:
-								_, _, m := getSliceBounds(tinstr)
-								if !isLenBound && isSliceInsideBounds(value, m, value) {
-									delete(issues, instr)
-								}
-							case *ssa.IndexAddr:
-								if isLenBound {
-									if idxOffset, ok := extractIndexOffset(tinstr.Index, loopVar); ok {
-										if lenOffset+idxOffset-1 < 0 {
-											delete(issues, instr)
-										}
-									}
-								} else {
-									if indexValue, ok := getConstantInt64(tinstr.Index); ok {
-										if isSliceIndexInsideBounds(value, int(indexValue)) {
-											delete(issues, instr)
-										}
-									}
-								}
+							if withinUpperBound(instr, value, isLenBound, loopVar, lenOffset) {
+								delete(issues, instr)
 							}
 						case bounded:
-							switch tinstr := instr.(type) {
-							case *ssa.Slice:
-								if i == 0 && sliceWithinAssertedLen(tinstr, assertedLen(binop, value)) {
-									delete(issues, instr)
-								}
-							case *ssa.IndexAddr:
-								if indexValue, ok := getConstantInt64(tinstr.Index); ok {
-									if i == 0 && isSliceIndexInsideBounds(assertedLen(binop, value), int(indexValue)) {
-										delete(issues, instr)
-									}
-								}
+							if i == 0 && withinAssertedLength(instr, binop, value) {
+								delete(issues, instr)
 							}
 						}
 					} else if nestedIfInstr, ok := instr.(*ssa.If); ok {
@@ -386,15 +369,33 @@ func runSliceBounds(pass *analysis.Pass) (result any, err error) {
 			processBlock(block, 0)
 		}
 	}
+}
 
-	foundIssues := []*issue.Issue{}
-	for _, v := range issues {
-		foundIssues = append(foundIssues, v)
+func withinUpperBound(instr ssa.Instruction, value int, isLenBound bool, loopVar ssa.Value, lenOffset int) bool {
+	switch v := instr.(type) {
+	case *ssa.Slice:
+		_, _, m := getSliceBounds(v)
+		return !isLenBound && isSliceInsideBounds(value, m, value)
+	case *ssa.IndexAddr:
+		if isLenBound {
+			idxOffset, ok := extractIndexOffset(v.Index, loopVar)
+			return ok && lenOffset+idxOffset-1 < 0
+		}
+		index, ok := getConstantInt64(v.Index)
+		return ok && isSliceIndexInsideBounds(value, int(index))
 	}
-	if len(foundIssues) > 0 {
-		return foundIssues, nil
+	return false
+}
+
+func withinAssertedLength(instr ssa.Instruction, binop *ssa.BinOp, value int) bool {
+	switch v := instr.(type) {
+	case *ssa.Slice:
+		return sliceWithinAssertedLen(v, assertedLen(binop, value))
+	case *ssa.IndexAddr:
+		index, ok := getConstantInt64(v.Index)
+		return ok && isSliceIndexInsideBounds(assertedLen(binop, value), int(index))
 	}
-	return nil, nil
+	return false
 }
 
 func extractLenBound(binop *ssa.BinOp) (ssa.Value, int, bool) {
@@ -893,10 +894,6 @@ func staticAppendCallLenDepth(call *ssa.Call, depth int) (int, bool) {
 	return baseLen + growth, true
 }
 
-func staticSliceLen(v ssa.Value) (int, bool) {
-	return staticSliceLenDepth(v, 0)
-}
-
 func staticSliceLenDepth(v ssa.Value, depth int) (int, bool) {
 	if v == nil || depth >= maxDepth {
 		return 0, false
@@ -1019,7 +1016,7 @@ func resolveNilSliceAccesses(pass *analysis.Pass, accessesByConst map[*ssa.Const
 			if thenBlock != nil {
 				if indexValue, ok := getConstantInt64(access.Index); ok {
 					if isSliceIndexInsideBounds(assertedLength, int(indexValue)) && thenBlock.Dominates(access.Block()) {
-						continue // proven safe by the sole guard on this variable
+						continue
 					}
 				}
 			}

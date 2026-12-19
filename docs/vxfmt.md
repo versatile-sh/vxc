@@ -9,7 +9,7 @@ order, and it never starts the `go` command.
 | gofmt | Go 1.27.3 (`go/printer` of the toolchain vxfmt is built with, and `cmd/gofmt` vendored from it) |
 | gofumpt | `mvdan.cc/gofumpt` v0.12.0 |
 | goimports | `golang.org/x/tools` v0.53.0, `internal/imports` vendored |
-| swaggo | `github.com/golangci/swaggoswag` at 77f2aca3143e (the fork golangci-lint 2.15.0 embeds, MIT), ported to `fmt/internal/swaggo`; its imports pass runs on the vendored goimports |
+| swaggo | `github.com/golangci/swaggoswag` at 77f2aca3143e (the fork golangci-lint 2.16.0 embeds, MIT), ported to `fmt/internal/swaggo`; its imports pass runs on the vendored goimports |
 | gci | `github.com/daixiang0/gci` v0.14.0, with the toolchain's standard packages for its `standard` section |
 | golines | `github.com/golangci/golines` v0.16.1 (the fork golangci-lint embeds), with its shortener vendored in `fmt/internal/golines` |
 
@@ -157,14 +157,14 @@ for gci and goimports), less `linters.disable`; its `formatters.exclusions.paths
 A configuration that enables no formatter migrates to `gofmt` with `simplify: false`
 and no other setting, because `golangci-lint fmt` then formats with go/format alone and ignores `formatters.settings`.
 `vxfmt migrate` exits 1 only when nothing can be migrated (no configuration, or only formatters vxfmt does not run),
-and says why on standard error. Differences that remain by design:
+and says why on standard error. Both tools use goimports from x/tools v0.53.0. They differ in two ways.
 
 | golangci-lint 2.16.0 fmt | vxfmt |
 |---|---|
-| gci v0.13.7 and x/tools v0.52.0, embedded | gci v0.14.0 and x/tools v0.53.0, the standalone tools' versions |
+| embedded gci v0.13.7 | standalone gci v0.14.0 |
 | serial, no cache | parallel, cached |
 
-Known byte differences and their causes are in [fmt/DIVERGENCES.md](../fmt/DIVERGENCES.md). One is deliberate: gci's `standard` section uses the toolchain's standard packages, not gci v0.14.0's built-in list, which lacks Go 1.27 packages such as `crypto/mldsa`; golangci-lint fmt does the same with its own Go 1.27.0 list.
+Known byte differences and their causes are in [fmt/DIVERGENCES.md](../fmt/DIVERGENCES.md). One is deliberate: gci's `standard` section uses the toolchain's standard packages, not gci v0.14.0's built-in list, which lacks Go 1.27 packages such as `crypto/mldsa`; golangci-lint fmt does the same with its own Go 1.27.4 list.
 
 ## Proof
 

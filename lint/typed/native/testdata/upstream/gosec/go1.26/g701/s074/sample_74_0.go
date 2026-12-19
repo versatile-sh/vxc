@@ -21,5 +21,5 @@ func handler(db *sql.DB, r *http.Request) {
 		}
 	}
 	sql := "SELECT * FROM data WHERE condition = '" + query + "'" //@ diag("G202: SQL string concatenation")
-	db.Query(sql) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
+	db.Query(sql)                                                 //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

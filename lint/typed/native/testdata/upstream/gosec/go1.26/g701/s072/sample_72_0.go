@@ -21,5 +21,5 @@ func setFilter(qb *QueryBuilder, r *http.Request) {
 
 func executeQueryBuilder(db *sql.DB, qb *QueryBuilder) {
 	query := "SELECT * FROM users WHERE " + qb.Filter //@ diag("G202: SQL string concatenation")
-	db.Query(query) //@ diag("G104: Errors unhandled")
+	db.Query(query)                                   //@ diag("G104: Errors unhandled")
 }

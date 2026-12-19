@@ -5,4 +5,5 @@ type V = v
 type VV = *v
 
 type v struct{}
+
 func (v) N() {}

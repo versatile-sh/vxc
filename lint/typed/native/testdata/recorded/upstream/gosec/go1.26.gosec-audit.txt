@@ -469,7 +469,7 @@ gosec g203/s003/sample_3_0.go:15:12..0: "G203: The used method does not auto-esc
 gosec g203/s003/sample_3_0.go:17:2..0: "G104: Errors unhandled" category="vxc;severity:low" url=""
 gosec g203/s004/sample_4_0.go:19:2..0: "G104: Errors unhandled" category="vxc;severity:low" url=""
 gosec g203/s005/sample_5_0.go:20:2..0: "G104: Errors unhandled" category="vxc;severity:low" url=""
-gosec g203/s006/sample_6_0.go:16:15..0: "G203: The used method does not auto-escape HTML. This can potentially lead to 'Cross-site Scripting' vulnerabilities, in case the attacker controls the input." category="vxc;severity:medium" url=""
+gosec g203/s006/sample_6_0.go:16:12..0: "G203: The used method does not auto-escape HTML. This can potentially lead to 'Cross-site Scripting' vulnerabilities, in case the attacker controls the input." category="vxc;severity:medium" url=""
 gosec g203/s006/sample_6_0.go:18:2..0: "G104: Errors unhandled" category="vxc;severity:low" url=""
 gosec g204/s001/sample_1_0.go:13:28..0: "G702: Command injection via taint analysis: os/exec.CommandContext" category="vxc;severity:high" url=""
 gosec g204/s001/sample_1_0.go:13:9..0: "G204: Subprocess launched with a potential tainted input or cmd arguments" category="vxc;severity:medium" url=""

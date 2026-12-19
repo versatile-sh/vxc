@@ -13,7 +13,7 @@ func main() {
 		panic(err)
 	}
 	q := fmt.Sprintf("SELECT * FROM %s WHERE id = %d", os.Args[1], 42) // tainted table + safe int //@ diag("G201: SQL string formatting")
-	rows, err := db.Query(q) //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
+	rows, err := db.Query(q)                                           //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 	if err != nil {
 		panic(err)
 	}

@@ -13,8 +13,8 @@ import (
 	"go/types"
 	"strings"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"

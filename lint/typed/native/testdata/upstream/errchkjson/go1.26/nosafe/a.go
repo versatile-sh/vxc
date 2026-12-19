@@ -616,7 +616,7 @@ func JSONMarshalInvalidTypes() {
 	_, err = json.Marshal(mapC128Str) // want "`encoding/json.Marshal` for unsupported type `complex128` as map key found"
 	_ = err
 
-	mapStructStr := map[structKey]string{structKey{1}: "str"}
+	mapStructStr := map[structKey]string{{1}: "str"}
 	_, _ = json.Marshal(mapStructStr)   // want "`encoding/json.Marshal` for unsupported type `nosafe.structKey` as map key found"
 	_, err = json.Marshal(mapStructStr) // want "`encoding/json.Marshal` for unsupported type `nosafe.structKey` as map key found"
 	_ = err

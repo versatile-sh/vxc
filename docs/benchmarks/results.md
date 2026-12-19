@@ -303,13 +303,13 @@ Stale (recorded on an older binary or peer version; re-measuring):
 <!-- generated: verdicts.mjs -->
 | Pair | Corpus | Scenario | Why |
 |---|---|---|---|
-| vxlint vs golangci-lint | cobra | typed-sa-cobra-warm-vxlint | vxlint dfe638f0ea: cmd/vxc changed since 0d16f069 |
-| vxlint vs golangci-lint | cobra | typed-govet-cobra-warm-vxlint | vxlint 2f7afa18f5: cmd/vxc changed since 0d16f069 |
-| vxlint vs golangci-lint | etcd | warm | gvlint 5bd27e2015: commit 4240f68 unknown or without cmd/vxc |
-| vxlint vs golangci-lint | prometheus | warm | gvlint de3e204bcb: commit 4240f68 unknown or without cmd/vxc |
-| vxlint vs golangci-lint | cobra | cold | gvlint e90f8ddf2f: commit 4240f68 unknown or without cmd/vxc |
-| vxlint vs golangci-lint | etcd | cold | gvlint 2aabc40c3a: commit 4240f68 unknown or without cmd/vxc |
-| vxlint vs golangci-lint | prometheus | cold | gvlint c1f91236e6: commit 4240f68 unknown or without cmd/vxc |
+| vxlint vs golangci-lint | cobra | typed-sa-cobra-warm-vxlint | vxlint dfe638f0ea: cmd/vxc changed since 0d16f069; golangci-lint 36d184e680: golangci-lint 2.15.0, pin 2.16.0 |
+| vxlint vs golangci-lint | cobra | typed-govet-cobra-warm-vxlint | vxlint 2f7afa18f5: cmd/vxc changed since 0d16f069; golangci-lint b4e92f0f7a: golangci-lint 2.15.0, pin 2.16.0 |
+| vxlint vs golangci-lint | etcd | warm | gvlint 5bd27e2015: commit 4240f68 unknown or without cmd/vxc; golangci-lint 7e7aab4a39: golangci-lint 2.15.0, pin 2.16.0 |
+| vxlint vs golangci-lint | prometheus | warm | gvlint de3e204bcb: commit 4240f68 unknown or without cmd/vxc; golangci-lint 3c9c952833: golangci-lint 2.15.0, pin 2.16.0 |
+| vxlint vs golangci-lint | cobra | cold | gvlint e90f8ddf2f: commit 4240f68 unknown or without cmd/vxc; golangci-lint 63150028df: golangci-lint 2.15.0, pin 2.16.0 |
+| vxlint vs golangci-lint | etcd | cold | gvlint 2aabc40c3a: commit 4240f68 unknown or without cmd/vxc; golangci-lint fd2670adc4: golangci-lint 2.15.0, pin 2.16.0 |
+| vxlint vs golangci-lint | prometheus | cold | gvlint c1f91236e6: commit 4240f68 unknown or without cmd/vxc; golangci-lint 9099544485: golangci-lint 2.15.0, pin 2.16.0 |
 | vxlint vs revive | cobra | warm | vxlint e8453092ff: commit 692b88f unknown or without cmd/vxc |
 | vxlint vs revive | etcd | warm | vxlint 946b41f889: commit 692b88f unknown or without cmd/vxc |
 | vxlint vs revive | prometheus | warm | vxlint a5c67810aa: commit 692b88f unknown or without cmd/vxc |
@@ -364,21 +364,21 @@ Stale (recorded on an older binary or peer version; re-measuring):
 | vxfmt vs gci | hugo | rerun | vxfmt f37635d8ec: no commit recorded |
 | vxfmt vs gci | kubernetes | rerun | vxfmt 9c3a1e0a92: no commit recorded |
 | vxfmt vs gci | prometheus | rerun | vxfmt d27e5af828: no commit recorded |
-| vxfmt vs golangci-lint fmt | cobra | warm | vxfmt afb54b53ea: no commit recorded |
-| vxfmt vs golangci-lint fmt | etcd | warm | vxfmt 14c59db091: no commit recorded |
-| vxfmt vs golangci-lint fmt | hugo | warm | vxfmt 0361d9bbaa: no commit recorded |
-| vxfmt vs golangci-lint fmt | kubernetes | warm | vxfmt 1592d0d080: no commit recorded |
-| vxfmt vs golangci-lint fmt | prometheus | warm | vxfmt ba5f3c4095: no commit recorded |
-| vxfmt vs golangci-lint fmt | cobra | cold | vxfmt dbde1bd04a: no commit recorded |
-| vxfmt vs golangci-lint fmt | etcd | cold | vxfmt 2108d4f31f: no commit recorded |
-| vxfmt vs golangci-lint fmt | hugo | cold | vxfmt dc0bf80c8f: no commit recorded |
-| vxfmt vs golangci-lint fmt | kubernetes | cold | vxfmt 222178cf51: no commit recorded |
-| vxfmt vs golangci-lint fmt | prometheus | cold | vxfmt c71e59257f: no commit recorded |
-| vxfmt vs golangci-lint fmt | cobra | rerun | vxfmt bfc8e8c58d: no commit recorded |
-| vxfmt vs golangci-lint fmt | etcd | rerun | vxfmt 152d1e7457: no commit recorded |
-| vxfmt vs golangci-lint fmt | hugo | rerun | vxfmt e4daca5081: no commit recorded |
-| vxfmt vs golangci-lint fmt | kubernetes | rerun | vxfmt b783989f82: no commit recorded |
-| vxfmt vs golangci-lint fmt | prometheus | rerun | vxfmt 570cc256ed: no commit recorded |
+| vxfmt vs golangci-lint fmt | cobra | warm | vxfmt afb54b53ea: no commit recorded; golangci-lint cbb8358189: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | etcd | warm | vxfmt 14c59db091: no commit recorded; golangci-lint 0cad5568b4: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | hugo | warm | vxfmt 0361d9bbaa: no commit recorded; golangci-lint ec842b8234: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | kubernetes | warm | vxfmt 1592d0d080: no commit recorded; golangci-lint b5888f52c0: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | prometheus | warm | vxfmt ba5f3c4095: no commit recorded; golangci-lint bd9cd927f3: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | cobra | cold | vxfmt dbde1bd04a: no commit recorded; golangci-lint 6cbfd607e8: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | etcd | cold | vxfmt 2108d4f31f: no commit recorded; golangci-lint f287c6c16d: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | hugo | cold | vxfmt dc0bf80c8f: no commit recorded; golangci-lint ec6f372cdf: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | kubernetes | cold | vxfmt 222178cf51: no commit recorded; golangci-lint 1a06f5a697: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | prometheus | cold | vxfmt c71e59257f: no commit recorded; golangci-lint 6f36dd5fad: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | cobra | rerun | vxfmt bfc8e8c58d: no commit recorded; golangci-lint c9cb6593a0: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | etcd | rerun | vxfmt 152d1e7457: no commit recorded; golangci-lint c7744a312b: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | hugo | rerun | vxfmt e4daca5081: no commit recorded; golangci-lint a2a25261ea: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | kubernetes | rerun | vxfmt b783989f82: no commit recorded; golangci-lint 1924469e7f: golangci-lint 2.15.0, pin 2.16.0 |
+| vxfmt vs golangci-lint fmt | prometheus | rerun | vxfmt 570cc256ed: no commit recorded; golangci-lint d9d53ea969: golangci-lint 2.15.0, pin 2.16.0 |
 | kit/load vs go list | cobra | warm | vxbench probe load 1271a92735: commit eac27a1 unknown or without bench; go list 44ccfa65ea: go 1.27.3, pin 1.27.5 |
 | kit/load vs go list | etcd | warm | vxbench probe load a80fed47a1: commit eac27a1 unknown or without bench; go list d5b6a8067b: go 1.27.4, pin 1.27.5 |
 | kit/load vs go list | prometheus | warm | vxbench probe load bb965f0b69: commit eac27a1 unknown or without bench; go list 823e328bf6: go 1.27.3, pin 1.27.5 |

@@ -1,1 +1,1 @@
-No exclusions block at all: golangci-lint 2.15.0 defaults to lax, generated files are skipped.
+Without an exclusions block, golangci-lint 2.16.0 defaults to strict and skips the marked generated file.
