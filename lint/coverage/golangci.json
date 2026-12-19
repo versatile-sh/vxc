@@ -2262,7 +2262,7 @@
    "uses": 46,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "`vxlint` checks `max-len`, `tab-len`, `shorten-comments`, `reformat-tags` and `chain-split-dots` with the golines v0.16.0 shortener"
+   "note": "`vxlint` checks `max-len`, `tab-len`, `shorten-comments`, `reformat-tags` and `chain-split-dots` with the golines v0.16.1 shortener"
   },
   {
    "name": "goimports",

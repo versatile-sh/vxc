@@ -615,7 +615,7 @@
   },
   {
    "id": "G125",
-   "description": "Unescaped element passed to url.JoinPath may allow path traversal"
+   "description": "Detect unescaped elements in url.JoinPath calls"
   },
   {
    "id": "G201",
