@@ -15,7 +15,7 @@ download sh -c "cd $scratch && GOWORK=off GOFLAGS=-mod=mod go mod download \
   mvdan.cc/gofumpt@v0.12.0 \
   github.com/daixiang0/gci@v0.14.0 \
   golang.org/x/tools@v0.53.0 \
-  github.com/golangci/golines@v0.16.0 \
-  github.com/golangci/golangci-lint/v2@v2.15.0 \
+  github.com/golangci/golines@v0.16.1 \
+  github.com/golangci/golangci-lint/v2@v2.16.0 \
   honnef.co/go/tools@v0.8.2"
 exit $fail

@@ -46,7 +46,7 @@ Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they
 
 ## golines: use the pinned version as the reference
 
-vxfmt follows golines v0.16.0, the version golangci-lint 2.15.0 embeds. A validation sweep saw an extra blank line after a split method chain in a composite literal field when vxfmt was compared with a standalone golines v0.13.0; with v0.16.0 the difference is gone, so it comes from the older release, not from vxfmt. Compare with the pinned version only (`mise run fmt-parity`, or golangci-lint fmt with only golines). Scenarios `vxfmt/golines-chain/literal-field-chain` and `literal-field-chain-blank` (a long chain as a literal field value, with more fields, a comment and a blank line after it) are equal to golangci-lint's golines.
+vxfmt follows golines v0.16.1, the version golangci-lint 2.16.0 embeds. A validation sweep saw an extra blank line after a split method chain in a composite literal field when vxfmt was compared with a standalone golines v0.13.0; with v0.16.1 (same shorten code as v0.16.0) the difference is gone, so it comes from the older release, not from vxfmt. Compare with the pinned version only (`mise run fmt-parity`, or golangci-lint fmt with only golines). Scenarios `vxfmt/golines-chain/literal-field-chain` and `literal-field-chain-blank` (a long chain as a literal field value, with more fields, a comment and a blank line after it) are equal to golangci-lint's golines.
 
 ## golines: generated files
 

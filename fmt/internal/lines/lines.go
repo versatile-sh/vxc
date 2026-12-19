@@ -1,4 +1,4 @@
-// Package lines runs the long-line shortener of golines (golangci/golines v0.16.0, MIT, see NOTICE) with the settings
+// Package lines runs the long-line shortener of golines (golangci/golines v0.16.1, MIT, see NOTICE) with the settings
 // golangci-lint 2.15.0 passes it, so vxfmt formats as golangci-lint fmt does.
 package lines
 

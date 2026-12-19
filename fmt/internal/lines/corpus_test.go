@@ -16,7 +16,7 @@ import (
 func TestCorpusAgainstGolines(t *testing.T) {
 	bin, root := os.Getenv("VX_GOLINES"), os.Getenv("VX_LINES_CORPUS")
 	if bin == "" || root == "" {
-		t.Fatal("set VX_GOLINES to a golangci/golines v0.16.0 binary and VX_LINES_CORPUS to a directory of Go files")
+		t.Fatal("set VX_GOLINES to a golangci/golines v0.16.1 binary and VX_LINES_CORPUS to a directory of Go files")
 	}
 	same, total, errs, refErrs, generated := 0, 0, 0, 0, 0
 	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
@@ -55,6 +55,6 @@ func compareOne(t *testing.T, path string, src, want []byte, same, errs *int, to
 	case bytes.Equal(got, want):
 		*same++
 	default:
-		t.Errorf("differs from golines v0.16.0: %s", path)
+		t.Errorf("differs from golines v0.16.1: %s", path)
 	}
 }
