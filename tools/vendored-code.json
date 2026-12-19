@@ -28,7 +28,7 @@
   {
    "path": "fmt/internal/golines",
    "module": "github.com/golangci/golines",
-   "version": "v0.16.0",
+   "version": "v0.16.1",
    "licence": "MIT"
   },
   {

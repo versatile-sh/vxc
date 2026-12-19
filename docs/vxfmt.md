@@ -11,7 +11,7 @@ order, and it never starts the `go` command.
 | goimports | `golang.org/x/tools` v0.53.0, `internal/imports` vendored |
 | swaggo | `github.com/golangci/swaggoswag` at 77f2aca3143e (the fork golangci-lint 2.15.0 embeds, MIT), ported to `fmt/internal/swaggo`; its imports pass runs on the vendored goimports |
 | gci | `github.com/daixiang0/gci` v0.14.0, with the toolchain's standard packages for its `standard` section |
-| golines | `github.com/golangci/golines` v0.16.0 (the fork golangci-lint embeds), with its shortener vendored in `fmt/internal/golines` |
+| golines | `github.com/golangci/golines` v0.16.1 (the fork golangci-lint embeds), with its shortener vendored in `fmt/internal/golines` |
 
 `vxfmt version` prints the pins. Build it with Go 1.27.3: `go/printer` decides gofmt's output, and another Go release
 may print differently.
