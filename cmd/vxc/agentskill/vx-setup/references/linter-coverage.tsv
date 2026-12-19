@@ -24,7 +24,7 @@ asciicheck	hosted	typed asciicheck
 durationcheck	native	typed durationcheck	
 modernize	native	typed modernize	disable read through typed-options; the 26 analyzers of the suite at x/tools v0.52.0, the version golangci-lint pins, messages prefixed with the analyzer name a
 goprintffuncname	hosted	typed goprintffuncname	
-gci (formatter)	vxfmt	vxfmt	gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, localmodule from the nearest go.mod as golangci-lint passes it; vxc li
+gci (formatter)	vxfmt	vxfmt	gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.16.0 reads, localmodule from the nearest go.mod as golangci-lint passes it; vxc li
 nilerr	native	typed nilerr	
 depguard	native	import-policy	the policies with list-mode, files, allow, deny, $gostd, ${base-path} and ${config-path}, and run.relative-path-mode; 105 of the 115 cases of its black-box spec
 usestdlibvars	hosted	typed usestdlibvars	every golangci-lint key read through typed-options
@@ -43,12 +43,12 @@ goconst	native	typed goconst	all fifteen keys read through typed-options (ignore
 sqlclosecheck	native	typed sqlclosecheck	
 reassign	hosted	typed reassign	patterns read through typed-options, joined as golangci-lint does into one anchored pattern
 tparallel	native	typed tparallel	
-exhaustive	native	typed exhaustive	all eight keys, and the four old names 2.15.0 still reads (explicit-exhaustive-switch, explicit-exhaustive-map, ignore-enum-members, ignore-enum-types) read thr
+exhaustive	native	typed exhaustive	all eight keys, and the four old names 2.16.0 still reads (explicit-exhaustive-switch, explicit-exhaustive-map, ignore-enum-members, ignore-enum-types) read thr
 gocheckcompilerdirectives	hosted	typed gocheckcompilerdirectives	
 noctx	native	typed noctx	
 importas	hosted	typed importas	no-unaliased, no-extra-aliases and alias (pkg, alias) read through typed-options; its check runs with the configuration per analyzer, as upstream keeps it in pa
 mirror	hosted	typed mirror	reports in test files too, as golangci-lint does (with-tests on)
-perfsprint	hosted	typed perfsprint	all twelve keys read through typed-options; the fiximports diagnostic is off, as golangci-lint 2.15.0 reports none
+perfsprint	hosted	typed perfsprint	all twelve keys read through typed-options; the fiximports diagnostic is off, as golangci-lint 2.16.0 reports none
 dupl	hosted	typed dupl	threshold read through typed-options; the other copy is named relative to the working directory, as in golangci-lint
 errname	native	typed errname	
 gocyclo	hosted	typed gocyclo	min-complexity read through typed-options; run through gocyclo.AnalyzeASTFile with golangci-lint's message
@@ -74,7 +74,7 @@ testableexamples	hosted	typed testableexamples	no settings
 ginkgolinter	hosted	typed ginkgolinter	all 14 settings keys read through typed-options
 grouper	native	decl-groups	the eight *-require-* settings, read as golangci-lint reads a bool; generated files follow exclusions.generated (lax, strict or disable), as for every native ru
 gomodguard_v2	hosted	typed gomodguard_v2	every golangci-lint setting read through typed-options (allowed, blocked, local-replace-directives; module, version, match-type, reason, recommendations)
-protogetter	native	typed protogetter	skip-generated-by, skip-files, skip-any-generated (golangci-lint 2.15.0 reports the same with it on or off) and replace-first-arg-in-append read through typed-o
+protogetter	native	typed protogetter	skip-generated-by, skip-files, skip-any-generated (golangci-lint 2.16.0 reports the same with it on or off) and replace-first-arg-in-append read through typed-o
 gochecknoinits	native	no-init	
 iface	hosted	typed iface	enable and settings.unused.exclude / settings.unusedmethod.exclude read through typed-options; every finding is prefixed with the analyzer name; the nerd flag o
 lll	native	max-line-length	line-length and tab-width; generated files follow exclusions.generated (lax, strict or disable), as for every native rule

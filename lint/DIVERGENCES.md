@@ -12,13 +12,13 @@ Comparison note: on a non-compiling package without `-typed`, vxlint reports its
 
 Status: proposed, pending a decision.
 
-A file that does not parse is a `typecheck` finding in `vxlint`, on stdout with exit 1, and the run reports nothing else, as golangci-lint 2.15.0 does. vlint fails the load instead: the parse error on stderr and an exit other than its findings code. Scenario `syntax-error-vlint` pins both classes.
+A file that does not parse is a `typecheck` finding in `vxlint`, on stdout with exit 1, and the run reports nothing else, as golangci-lint 2.16.0 does. vlint fails the load instead: the parse error on stderr and an exit other than its findings code. Scenario `syntax-error-vlint` pins both classes.
 
 ## rule-name-directive
 
 Status: accepted: a vxc feature on top of behaviour that is otherwise identical.
 
-Under a native config (`vxc.yml`, `.vxlint.yml`), a `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`, `import-policy`); `//nolint:depguard` silences both `deny-import` and `import-policy`. When a `.golangci.yml` drives the run there is no divergence: a vxlint id is an unknown linter name, as in golangci-lint 2.15.0, so `//nolint:no-init` keeps the finding, nolintlint does not report it as unused, and the `Found unknown linters in //nolint directives` warning names it (`TestGolangciNolintNamesMatchThePeer`).
+Under a native config (`vxc.yml`, `.vxlint.yml`), a `//nolint` directive in `vxlint` accepts the golangci-lint linter names (`gochecknoinits`, `forbidigo`, `depguard`), so existing directives keep working, and also the vxlint rule ids (`no-init`, `forbid-call`, `deny-import`, `import-policy`); `//nolint:depguard` silences both `deny-import` and `import-policy`. When a `.golangci.yml` drives the run there is no divergence: a vxlint id is an unknown linter name, as in golangci-lint 2.16.0, so `//nolint:no-init` keeps the finding, nolintlint does not report it as unused, and the `Found unknown linters in //nolint directives` warning names it (`TestGolangciNolintNamesMatchThePeer`).
 
 ## long-patch-line
 
@@ -68,11 +68,11 @@ golangci-lint 2.15.0 reports `does not support error-wrapping directive %w` on a
 
 ## generated-modes
 
-A `.vxlint.yml` or `vxc.yml` without the `generated` key: vxlint's native rules treat a generated file as golangci-lint's `strict` mode does (go/ast's marker gets no finding), and the typed analyzers report every file. With `generated` (which `vxlint migrate` and `vxc migrate` write from the golangci-lint mode) the mode applies as it does for a `.golangci.yml` read directly; `lint/app` `TestAMigratedConfigKeepsTheGeneratedModeOfGolangciLint` checks that run against golangci-lint 2.15.0. A `.golangci.yml` read directly applies its `exclusions.generated` mode (`lax`, `strict` or `disable`) to the native rules and to the typed analyzers, as golangci-lint 2.15.0 does (its default when unset is `strict`); a linter vxlint delegates to golangci-lint follows the configured mode too. Scenarios `peers/exclusions/generated-lax-comment-lax`, `peers/exclusions/generated-marker-disable` and `vxlint/gen/generated-mode/*`; `lint/app` `TestGeneratedModesMatchGolangciLint` checks the read-through run.
+A `.vxlint.yml` or `vxc.yml` without the `generated` key: vxlint's native rules treat a generated file as golangci-lint's `strict` mode does (go/ast's marker gets no finding), and the typed analyzers report every file. With `generated` (which `vxlint migrate` and `vxc migrate` write from the golangci-lint mode) the mode applies as it does for a `.golangci.yml` read directly; `lint/app` `TestAMigratedConfigKeepsTheGeneratedModeOfGolangciLint` checks that run against golangci-lint 2.15.0. A `.golangci.yml` read directly applies its `exclusions.generated` mode (`lax`, `strict` or `disable`) to the native rules and to the typed analyzers, as golangci-lint 2.16.0 does (its default when unset is `strict`); a linter vxlint delegates to golangci-lint follows the configured mode too. Scenarios `peers/exclusions/generated-lax-comment-lax`, `peers/exclusions/generated-marker-disable` and `vxlint/gen/generated-mode/*`; `lint/app` `TestGeneratedModesMatchGolangciLint` checks the read-through run.
 
 ## hosted-syntax-linters-need-types
 
-Status: no difference for a repository whose code compiles. `revive` and `whitespace` read syntax only in golangci-lint 2.15.0, so they report on a package that does not type-check, for example one that imports a module that is not downloaded. The hosted versions run inside the typed engine, which needs the package to type-check, and report nothing on a package that does not. On golangci-lint's own `revive.go` testdata, which imports the missing `golang.org/x/xerrors`, golangci-lint reports 3 findings and vxlint none. The rules that need types (`unhandled-error`, `string-of-int`, `time-equal`, `unexported-return`, `atomic`, `context-keys-type`, `time-naming`, `epoch-naming`) run whenever the typed engine gives type info for the package, with no import heuristic, as golangci-lint 2.15.0 does; a package without type info skips them.
+Status: no difference for a repository whose code compiles. `revive` and `whitespace` read syntax only in golangci-lint 2.15.0, so they report on a package that does not type-check, for example one that imports a module that is not downloaded. The hosted versions run inside the typed engine, which needs the package to type-check, and report nothing on a package that does not. On golangci-lint's own `revive.go` testdata, which imports the missing `golang.org/x/xerrors`, golangci-lint reports 3 findings and vxlint none. The rules that need types (`unhandled-error`, `string-of-int`, `time-equal`, `unexported-return`, `atomic`, `context-keys-type`, `time-naming`, `epoch-naming`) run whenever the typed engine gives type info for the package, with no import heuristic, as golangci-lint 2.16.0 does; a package without type info skips them.
 
 ## misspell-fix
 
@@ -89,7 +89,7 @@ Status: no difference in findings; recorded because vxlint builds the G101 rule 
 Builds from this repository vendor `github.com/ccojocar/zxcvbn-go` v1.0.4 (MIT) under `lint/internal/upstream/ccojocar/zxcvbn-go` with `tools/zxcvbn-lazy-init.patch`: the frequency lists, the keyboard graphs and the keypad figures of the entropy calculator are built on first use instead of at init, and the matchers load once through `sync.OnceFunc`. `PasswordStrength` returns the same entropy, score, crack time and matches, except for the order of equal-scoring matches, which the upstream copy already varies between runs because it ranges over Go maps. Covered by `TestPasswordStrengthEntropyUnchangedOnConcurrentFirstUse` and by `TestStartupInitWorkStaysInBudget`.
 ## syntax-error-load-failure
 
-A file that does not parse ends the whole run, as golangci-lint 2.15.0 does: vxlint prints the parse error as a `typecheck` finding, runs no rule anywhere and exits 1, the same lines and exit status golangci-lint gives. vlint treats the same file as a load failure: it prints the error on stderr and exits with an error, so its observation is the error class where vxlint's is findings. vxlint follows golangci-lint here, the peer whose behaviour its output and exit codes track; vlint is the one that differs. Conformance scenario: `syntax-error-vlint`.
+A file that does not parse ends the whole run, as golangci-lint 2.16.0 does: vxlint prints the parse error as a `typecheck` finding, runs no rule anywhere and exits 1, the same lines and exit status golangci-lint gives. vlint treats the same file as a load failure: it prints the error on stderr and exits with an error, so its observation is the error class where vxlint's is findings. vxlint follows golangci-lint here, the peer whose behaviour its output and exit codes track; vlint is the one that differs. Conformance scenario: `syntax-error-vlint`.
 
 ## fileheader-22-value-cycle
 
@@ -111,13 +111,13 @@ An import the loader rejects (an internal package of the standard library) is no
 
 ## html-output-format
 
-Status: not rendered in v1. `output.formats.html` (and `-format html`) is not produced: golangci-lint's html template is GPL-3.0 and is not copied. A config that enables it still runs, and the migrate notes list it as unsupported. The other seven formats (text, json, tab, checkstyle, code-climate, junit-xml, sarif, teamcity) are rendered byte-identical to golangci-lint 2.15.0 (scenarios `output-format-*`).
+Status: not rendered in v1. `output.formats.html` (and `-format html`) is not produced: golangci-lint's html template is GPL-3.0 and is not copied. A config that enables it still runs, and the migrate notes list it as unsupported. The other seven formats (text, json, tab, checkstyle, code-climate, junit-xml, sarif, teamcity) are rendered byte-identical to golangci-lint 2.16.0 (scenarios `output-format-*`).
 
 ## gosec-lazy-secret-patterns
 
 Status: no difference in findings; recorded because vxlint builds the G101 rule of gosec from a patched copy of gosec.
 
-Builds from this repository apply `tools/gosec-lazy-secret-patterns.patch` to the vendored `github.com/securego/gosec/v2` v2.29.0 under `lint/host/internal/upstream/securego/gosec`: the 34 secret patterns of `rules/hardcoded_credentials.go` are compiled on the first G101 check (`sync.OnceValue`) instead of at init. The patterns, their names and their order are the upstream ones, so the same string matches the same pattern first. Covered by the G101 cases of the gosec tests and by `TestStartupInitWorkStaysInBudget`.
+Builds from this repository apply `tools/gosec-lazy-secret-patterns.patch` to the vendored `github.com/securego/gosec/v2` v2.30.0 under `lint/host/internal/upstream/securego/gosec`: the 34 secret patterns of `rules/hardcoded_credentials.go` are compiled on the first G101 check (`sync.OnceValue`) instead of at init. The patterns, their names and their order are the upstream ones, so the same string matches the same pattern first. Covered by the G101 cases of the gosec tests and by `TestStartupInitWorkStaysInBudget`.
 
 ## native-port-warning-format
 

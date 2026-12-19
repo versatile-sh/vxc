@@ -21,7 +21,7 @@ Findings are sorted by file, line and column in every format, whatever `-workers
 
 ## golangci-lint config output
 
-With a golangci-lint config read directly and no `-format`, the output is golangci-lint 2.15.0's, byte for byte: the `output.formats` it sets (text, json, tab, checkstyle, code-climate, junit-xml, teamcity, sarif) on `stdout`, `stderr` or a file (a relative path starts at the base path below, and missing folders are created), with `output.sort-order` and `show-stats`. Files are named from the base path that `run.relative-path-mode` sets: `cfg` the folder of the config (the default), `wd` the run folder, `gomod` the folder of the `go.mod`, `gitroot` the root of the git repository.
+With a golangci-lint config read directly and no `-format`, the output is golangci-lint 2.16.0's, byte for byte: the `output.formats` it sets (text, json, tab, checkstyle, code-climate, junit-xml, teamcity, sarif) on `stdout`, `stderr` or a file (a relative path starts at the base path below, and missing folders are created), with `output.sort-order` and `show-stats`. Files are named from the base path that `run.relative-path-mode` sets: `cfg` the folder of the config (the default), `wd` the run folder, `gomod` the folder of the `go.mod`, `gitroot` the root of the git repository.
 
 The examples below run two rules on one file of an example module.
 

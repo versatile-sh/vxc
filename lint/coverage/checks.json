@@ -614,6 +614,10 @@
    "description": "Insecure HTTP cookie configuration missing Secure, HttpOnly, or SameSite attributes"
   },
   {
+   "id": "G125",
+   "description": "Unescaped element passed to url.JoinPath may allow path traversal"
+  },
+  {
    "id": "G201",
    "description": "SQL query construction using format string"
   },

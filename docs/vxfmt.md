@@ -91,7 +91,7 @@ settings:
     no-lex-order: false
     no-inline-comments: false
     no-prefix-comments: false
-    golangci-standard: false               # true: the standard section matches golangci-lint 2.15.0's table of standard packages, not the toolchain's (vxfmt migrate sets it)
+    golangci-standard: false               # true: the standard section matches golangci-lint 2.16.0's table of standard packages, not the toolchain's (vxfmt migrate sets it)
   golines:
     max-len: 100                            # golines' defaults
     tab-len: 4
@@ -115,7 +115,7 @@ vxfmt reproduces each command's own behaviour, including what it reads besides t
 | gofmt | the file | `cmd/gofmt`: parse, `-r` rules, sort imports, `-s`, print |
 | gofumpt | the go.mod above the file | the gofumpt command: `-lang` and `-modpath` from that go.mod; its rules are skipped on generated files found by walking a directory, applied to files named on the command line and to standard input |
 | goimports | the file's siblings, the main modules, the build list, `vendor/` | the goimports command run from the current directory: `GOWORK`, else the go.mod above it; vendoring as the go command decides it |
-| swaggo | the file, and `settings.goimports.local-prefixes` even when goimports is off | golangci-lint 2.15.0's swaggo: align the `// @Attr` comment lines of each comment group with tabs (`@Param`, `@Success`, `@Failure`, `@Response` and `@Header` also split their fields), then run goimports with those prefixes, which fixes and sorts the imports of every file, annotated or not |
+| swaggo | the file, and `settings.goimports.local-prefixes` even when goimports is off | golangci-lint 2.16.0's swaggo: align the `// @Attr` comment lines of each comment group with tabs (`@Param`, `@Success`, `@Failure`, `@Response` and `@Header` also split their fields), then run goimports with those prefixes, which fixes and sorts the imports of every file, annotated or not |
 | gci | `go.work` or `go.mod` in the current directory; with a golangci-lint config, the `go.mod` at or above it | the gci command, for the `localmodule` section; golangci-lint, which passes that one module path |
 
 The go environment (`GOROOT`, `GOMODCACHE`, `GOFLAGS`, `GOWORK`, `GOOS`, `GOARCH`, `CGO_ENABLED`) is read once from
@@ -159,7 +159,7 @@ and no other setting, because `golangci-lint fmt` then formats with go/format al
 `vxfmt migrate` exits 1 only when nothing can be migrated (no configuration, or only formatters vxfmt does not run),
 and says why on standard error. Differences that remain by design:
 
-| golangci-lint 2.15.0 fmt | vxfmt |
+| golangci-lint 2.16.0 fmt | vxfmt |
 |---|---|
 | gci v0.13.7 and x/tools v0.52.0, embedded | gci v0.14.0 and x/tools v0.53.0, the standalone tools' versions |
 | serial, no cache | parallel, cached |

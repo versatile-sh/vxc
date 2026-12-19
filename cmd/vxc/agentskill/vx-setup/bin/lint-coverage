@@ -4,7 +4,7 @@
 usage: lint-coverage [--vxlint PATH] [--tsv FILE] [--json] [--with-formatters] [--linters govet,staticcheck] [DIR]
 
 Runs `vxlint migrate -format json DIR` (it prints, it never writes), joins
-every enabled linter with the coverage list of golangci-lint 2.15.0 and prints
+every enabled linter with the coverage list of golangci-lint 2.16.0 and prints
 one row per linter: native, hosted, partial or missing. Formatters (gofmt, goimports,
 gofumpt, gci, golines, swaggo and every formatters.* setting) belong to vxfmt: they are
 hidden, and never counted as a lint loss, unless --with-formatters (vxfmt is picked). Exit 0: nothing is

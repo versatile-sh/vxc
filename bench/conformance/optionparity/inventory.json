@@ -569,6 +569,24 @@
      "default": false
     },
     {
+     "id": "case-nil-required",
+     "path": "case-nil-required",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "only-iota-constants",
+     "path": "only-iota-constants",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "disregard-constants-bitwise",
+     "path": "disregard-constants-bitwise",
+     "type": "boolean",
+     "default": false
+    },
+    {
      "id": "explicit-exhaustive",
      "path": "explicit-exhaustive",
      "type": "boolean",
@@ -3436,6 +3454,12 @@
      "value": "G124"
     },
     {
+     "id": "excludes[]=G125",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G125"
+    },
+    {
      "id": "excludes[]=G201",
      "path": "excludes[]",
      "type": "enum",
@@ -3800,6 +3824,12 @@
      "path": "includes[]",
      "type": "enum",
      "value": "G124"
+    },
+    {
+     "id": "includes[]=G125",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G125"
     },
     {
      "id": "includes[]=G201",

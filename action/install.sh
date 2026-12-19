@@ -44,7 +44,7 @@ for b in vxc vxc-typed; do
   [[ -x $work/$name/$b ]] || { echo "::error title=vxc::$name.tar.gz has no $b" >&2; exit 1; }
   install -m 0755 "$work/$name/$b" "$work/bin/$b"
 done
-golangci=${GOLANGCI_LINT_VERSION-2.15.0}
+golangci=${GOLANGCI_LINT_VERSION-2.16.0}
 [[ ${VXC_INSTALL_ONLY:-false} != true ]] || golangci=
 golangci=${golangci#v}
 config=$(find "${GITHUB_WORKSPACE:-$PWD}" -name .git -prune -o -type f \( -name .golangci.yml -o -name .golangci.yaml -o -name .golangci.toml -o -name .golangci.json \) -print -quit)
@@ -57,13 +57,13 @@ if [[ -n $golangci ]]; then
   gbase=${GOLANGCI_LINT_DOWNLOAD_BASE:-https://github.com/golangci/golangci-lint/releases/download}/v${golangci}
   gname=golangci-lint-${golangci}-${os}-${arch}
   case $gname in
-    golangci-lint-2.15.0-linux-amd64) pinned=9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea ;;
-    golangci-lint-2.15.0-linux-arm64) pinned=b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998 ;;
-    golangci-lint-2.15.0-darwin-amd64) pinned=767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8 ;;
-    golangci-lint-2.15.0-darwin-arm64) pinned=d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5 ;;
+    golangci-lint-2.16.0-linux-amd64) pinned=9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758 ;;
+    golangci-lint-2.16.0-linux-arm64) pinned=528fd13315d32c624407cbd1f8e0193cbb469c3911ff5c998fbc5a40091e1066 ;;
+    golangci-lint-2.16.0-darwin-amd64) pinned=7710ab59de86192b35ec8426689c2f872a76ee4bd9bb32d1b5250a46bcdbe073 ;;
+    golangci-lint-2.16.0-darwin-arm64) pinned=8f3104e0d219eab74e020263cc3b7a19f5b8868bbf4778ccce2eaaa86bfe5bcf ;;
     *)
       pinned=
-      echo "::warning title=vxc::golangci-lint $golangci has no SHA-256 pinned in the action, only 2.15.0 does: $gname.tar.gz is checked against its release's checksums file alone"
+      echo "::warning title=vxc::golangci-lint $golangci has no SHA-256 pinned in the action, only 2.16.0 does: $gname.tar.gz is checked against its release's checksums file alone"
       ;;
   esac
   get "$gbase" "$gname.tar.gz"

@@ -2,11 +2,11 @@
 # benchmarks read this file and fail when an installed peer differs; mise.toml installs the same versions.
 [peers]
 go = "1.27.5"
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 gofumpt = "v0.12.0"
 goimports = "v0.53.0"
 gci = "v0.14.0"
-golines = "v0.16.0"
+golines = "v0.16.1"
 revive = "v1.17.1"
 staticcheck = "v0.8.2"
 forbidigo = "v2.3.1"
@@ -17,7 +17,7 @@ vlint = "v0.4.1"
 # its gci is older than the standalone gci and its x/tools (goimports) is older than the pinned goimports.
 [embedded]
 gci = "v0.13.7"
-golines = "v0.16.0"
+golines = "v0.16.1"
 goimports = "v0.52.0"
 gofumpt = "v0.12.0"
 swaggo = "v0.0.0-20250504205917-77f2aca3143e"

@@ -106,7 +106,7 @@
   {
    "path": "lint/host/internal/upstream/securego/gosec",
    "module": "github.com/securego/gosec/v2",
-   "version": "v2.29.0",
+   "version": "v2.30.0",
    "licence": "Apache-2.0"
   },
   {
@@ -526,7 +526,7 @@
   {
    "path": "lint/typed/native/gosec",
    "module": "github.com/securego/gosec/v2",
-   "version": "v2.29.0",
+   "version": "v2.30.0",
    "licence": "Apache-2.0"
   },
   {
@@ -607,7 +607,7 @@
   {
    "path": "lint/typed/native/internal/xtools",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
@@ -685,13 +685,13 @@
   {
    "path": "lint/typed/native/modernize",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {
    "path": "lint/typed/native/modernize/internal/xtools",
    "module": "golang.org/x/tools",
-   "version": "v0.52.0",
+   "version": "v0.53.0",
    "licence": "BSD-3-Clause"
   },
   {

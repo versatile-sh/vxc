@@ -32,7 +32,7 @@ Back out with [Rollback](/docs/guide/linter/migrate-from-golangci-lint#rollback)
 Checked on every change:
 
 - vxfmt output equals gofmt of Go 1.27.3, gofumpt v0.12.0, goimports of x/tools v0.53.0, gci v0.14.0 and golines v0.16.0, in golangci-lint's order.
-- vxlint findings equal golangci-lint 2.15.0's for the same config, except [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md). An unlisted difference fails the build ([Conformance](/docs/learn/conformance)).
+- vxlint findings equal golangci-lint 2.16.0's for the same config, except [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md). An unlisted difference fails the build ([Conformance](/docs/learn/conformance)).
 - `//nolint` follows golangci-lint's semantics.
 
 Not guaranteed: other golangci-lint versions, golangci-lint custom plugins, stable flags before 1.0.0, a service level. Pin an exact version in CI and in the pre-commit hook.

@@ -11,7 +11,7 @@ for f in "$root/action.yml" "$root"/.github/actions/*/action.yml "$root"/audit/a
 done
 v=9.9.9
 g=9.9.8
-mkdir -p "$tmp/rel/v$v" "$tmp/grel/v$g" "$tmp/grel/v2.15.0" "$tmp/fake" "$tmp/ws"
+mkdir -p "$tmp/rel/v$v" "$tmp/grel/v$g" "$tmp/grel/v2.16.0" "$tmp/fake" "$tmp/ws"
 stage() {
   local dir=$1 out=$2
   shift 2
@@ -27,8 +27,8 @@ for p in linux_amd64 darwin_arm64; do stage "vxc_${v}_$p" "$tmp/rel/v$v" vxc vxc
 release "$tmp/rel/v$v" SHA256SUMS
 for p in linux-amd64 darwin-arm64; do stage "golangci-lint-$g-$p" "$tmp/grel/v$g" golangci-lint; done
 release "$tmp/grel/v$g" "golangci-lint-$g-checksums.txt"
-stage golangci-lint-2.15.0-linux-amd64 "$tmp/grel/v2.15.0" golangci-lint
-release "$tmp/grel/v2.15.0" golangci-lint-2.15.0-checksums.txt
+stage golangci-lint-2.16.0-linux-amd64 "$tmp/grel/v2.16.0" golangci-lint
+release "$tmp/grel/v2.16.0" golangci-lint-2.16.0-checksums.txt
 : >"$tmp/ws/.golangci.yml"
 
 install_with() {
@@ -69,13 +69,13 @@ grep -q '^  install-only:$' "$here/../action.yml" || fail "action.yml has no ins
 install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=latest && fail "a golangci-lint version that is not X.Y.Z accepted"
 grep -q "golangci-lint version 'latest' is not X.Y.Z" "$tmp/runner/err" || fail "golangci-lint version message"
 install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=2.14.0 && fail "a missing golangci-lint release accepted"
-install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=2.15.0 && fail "a golangci-lint 2.15.0 archive its checksums list but the pin does not accepted"
-grep -q 'golangci-lint-2.15.0-linux-amd64.tar.gz does not match the SHA-256 the action pins for it' "$tmp/runner/err" || fail "pin message"
+install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=2.16.0 && fail "a golangci-lint 2.16.0 archive its checksums list but the pin does not accepted"
+grep -q 'golangci-lint-2.16.0-linux-amd64.tar.gz does not match the SHA-256 the action pins for it' "$tmp/runner/err" || fail "pin message"
 for pin in 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998 767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8 d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5; do
-  grep -q "pinned=$pin ;;" "$here/install.sh" || fail "install.sh lacks the golangci-lint 2.15.0 pin $pin"
+  grep -q "pinned=$pin ;;" "$here/install.sh" || fail "install.sh lacks the golangci-lint 2.16.0 pin $pin"
 done
-grep -q '^  golangci-lint-version:$' "$here/../action.yml" && grep -q 'default: "2.15.0"' "$here/../action.yml" || fail "action.yml does not default golangci-lint-version to 2.15.0"
-grep -q 'GOLANGCI_LINT_VERSION-2.15.0}' "$here/install.sh" || fail "install.sh does not default to golangci-lint 2.15.0"
+grep -q '^  golangci-lint-version:$' "$here/../action.yml" && grep -q 'default: "2.16.0"' "$here/../action.yml" || fail "action.yml does not default golangci-lint-version to 2.16.0"
+grep -q 'GOLANGCI_LINT_VERSION-2.16.0}' "$here/install.sh" || fail "install.sh does not default to golangci-lint 2.16.0"
 install_with VXC_ACTION_REF=v$v || fail "version from the action tag"
 grep -qx "version=$v" "$tmp/runner/output" || fail "version output from the action tag"
 if install_with VXC_ACTION_REF=0123456789abcdef0123456789abcdef01234567; then fail "a commit ref without a version accepted"; fi

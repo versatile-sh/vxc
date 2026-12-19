@@ -4,7 +4,7 @@ GOPRIVATE = "github.com/versatile-sh/*"
 [tools]
 go = "1.27.5"
 bun = "1.4.4"
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 "go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.4.1"
 "go:github.com/mgechev/revive" = "1.17.1"
 "go:mvdan.cc/gofumpt" = "0.12.0"
@@ -157,7 +157,7 @@ description = "Conformance matrix: every scenario of bench/conformance/scenarios
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench conform -require-peers -min 100'
 
 [tasks."conform:linters"]
-description = "Every linter vxlint runs natively, run on its own testdata (honnef.co/go/tools, x/tools govet passes, the hosted linters and golangci-lint 2.15.0's per-linter testdata, read from the module cache): lists each difference from the annotations and, with -peer, from golangci-lint; a report, not a gate: mise run conform:linters -- -peer -only govet"
+description = "Every linter vxlint runs natively, run on its own testdata (honnef.co/go/tools, x/tools govet passes, the hosted linters and golangci-lint 2.16.0's per-linter testdata, read from the module cache): lists each difference from the annotations and, with -peer, from golangci-lint; a report, not a gate: mise run conform:linters -- -peer -only govet"
 depends = ["tools"]
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxconflint -vxc .bin/vxc'
 
