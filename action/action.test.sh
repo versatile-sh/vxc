@@ -71,7 +71,7 @@ grep -q "golangci-lint version 'latest' is not X.Y.Z" "$tmp/runner/err" || fail 
 install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=2.14.0 && fail "a missing golangci-lint release accepted"
 install_with VXC_VERSION=$v GOLANGCI_LINT_VERSION=2.16.0 && fail "a golangci-lint 2.16.0 archive its checksums list but the pin does not accepted"
 grep -q 'golangci-lint-2.16.0-linux-amd64.tar.gz does not match the SHA-256 the action pins for it' "$tmp/runner/err" || fail "pin message"
-for pin in 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998 767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8 d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5; do
+for pin in 9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758 528fd13315d32c624407cbd1f8e0193cbb469c3911ff5c998fbc5a40091e1066 7710ab59de86192b35ec8426689c2f872a76ee4bd9bb32d1b5250a46bcdbe073 8f3104e0d219eab74e020263cc3b7a19f5b8868bbf4778ccce2eaaa86bfe5bcf; do
   grep -q "pinned=$pin ;;" "$here/install.sh" || fail "install.sh lacks the golangci-lint 2.16.0 pin $pin"
 done
 grep -q '^  golangci-lint-version:$' "$here/../action.yml" && grep -q 'default: "2.16.0"' "$here/../action.yml" || fail "action.yml does not default golangci-lint-version to 2.16.0"
