@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/reflect.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/reflect.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -14,7 +14,6 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/cursorutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal/typeindex"
 	"golang.org/x/tools/go/analysis"
@@ -60,9 +59,9 @@ func reflecttypefor(pass *analysis.Pass) (any, error) {
 		var edits []analysis.TextEdit
 
 		if curCall.ParentEdgeKind() == edge.SelectorExpr_X {
-			curSel := cursorutil.UnparenEnclosing(curCall).Parent()
+			curSel := curCall.UnparenEnclosing().Parent()
 			if curSel.ParentEdgeKind() == edge.CallExpr_Fun {
-				call2 := cursorutil.UnparenEnclosing(curSel).Parent().Node().(*ast.CallExpr)
+				call2 := curSel.UnparenEnclosing().Parent().Node().(*ast.CallExpr)
 				obj := typeutil.Callee(info, call2)
 				if typesinternal.IsMethodNamed(obj, "reflect", "Type", "Elem") {
 
@@ -88,6 +87,10 @@ func reflecttypefor(pass *analysis.Pass) (any, error) {
 
 		file := astutil.EnclosingFile(curCall)
 		if !analyzerutil.FileUsesGoVersion(pass, file, versions.Go1_22) {
+			continue
+		}
+
+		if hasCgoType(t) {
 			continue
 		}
 

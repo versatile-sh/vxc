@@ -1,0 +1,4 @@
+predeclared test/analysis/readmedoc/a.go:14:6..0: "copy: shadows predeclared identifier" category="" url=""
+predeclared test/analysis/readmedoc/a.go:5:6..0: "clear: shadows predeclared identifier" category="" url=""
+predeclared test/analysis/readmedoc/a.go:8:8..0: "max: shadows predeclared identifier" category="" url=""
+predeclared test/analysis/readmedoc/a.go:9:2..0: "int: shadows predeclared identifier" category="" url=""

@@ -1,0 +1,2 @@
+a.go:4:2: import 'net/http' is not allowed from list 'lax-exact': exact (depguard)
+a.go:6:2: import 'net/httpx' is not allowed from list 'strict-prefix': prefix (depguard)

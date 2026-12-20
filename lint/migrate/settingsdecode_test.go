@@ -994,12 +994,12 @@ func buildProbe(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := filepath.Join(strings.TrimSpace(string(out)), "github.com/golangci/golangci-lint/v2@v2.15.0")
+	src := filepath.Join(strings.TrimSpace(string(out)), "github.com/golangci/golangci-lint/v2@v2.16.0")
 	if _, err := os.Stat(src); err != nil {
 		if os.Getenv("VX_SKIP_GOLANGCI_SCHEMA") != "" {
-			t.Skipf("golangci-lint 2.15.0 is not in the module cache and VX_SKIP_GOLANGCI_SCHEMA is set")
+			t.Skipf("golangci-lint 2.16.0 is not in the module cache and VX_SKIP_GOLANGCI_SCHEMA is set")
 		}
-		t.Fatalf("%v: go mod download github.com/golangci/golangci-lint/v2@v2.15.0, or set VX_SKIP_GOLANGCI_SCHEMA=1", err)
+		t.Fatalf("%v: go mod download github.com/golangci/golangci-lint/v2@v2.16.0, or set VX_SKIP_GOLANGCI_SCHEMA=1", err)
 	}
 	mod := filepath.Join(t.TempDir(), "golangci-lint")
 	err = filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
@@ -1018,7 +1018,7 @@ func buildProbe(t *testing.T) string {
 		return os.WriteFile(dst, data, 0o600)
 	})
 	if err != nil {
-		t.Fatalf("golangci-lint 2.15.0 is not in the module cache: %v", err)
+		t.Fatalf("golangci-lint 2.16.0 is not in the module cache: %v", err)
 	}
 	probeSrc, err := os.ReadFile(filepath.Join("testdata", "golangciprobe", "main.go"))
 	if err != nil {

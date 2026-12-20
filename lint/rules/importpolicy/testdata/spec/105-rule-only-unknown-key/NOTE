@@ -1,1 +1,1 @@
-A rule whose only key is unknown is a non-empty map with no list: the same error as a rule with no lists (unlike {} and null, which the loader drops).
+golangci-lint 2.16.0: a rule whose only key is unknown is a non-empty map with no list and fails with exit 3 'r: must have an Allow and/or Deny package list' (unlike {} and null, which the loader drops).

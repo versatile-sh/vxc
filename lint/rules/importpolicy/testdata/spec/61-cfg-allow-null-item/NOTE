@@ -1,1 +1,1 @@
-A null item in allow.
+golangci-lint 2.16.0: a null item in allow is a configuration error, 'r: allow contains an empty package', exit 3; no panic.

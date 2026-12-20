@@ -1,4 +1,4 @@
-// Package parser splits a struct tag into its key and value pairs, the way golines v0.16.0 reads a tag before it
+// Package parser splits a struct tag into its key and value pairs, the way golines v0.16.1 reads a tag before it
 // aligns the tags of a struct.
 package parser
 

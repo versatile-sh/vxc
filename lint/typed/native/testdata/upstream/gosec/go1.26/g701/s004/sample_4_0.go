@@ -11,5 +11,5 @@ type Query struct {
 
 func handler(db *sql.DB, r *http.Request) {
 	q := &Query{SQL: r.FormValue("input")}
-	db.Query(q.SQL) //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(q.SQL) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

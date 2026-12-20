@@ -10,7 +10,7 @@ import (
 func main() {
 	http.HandleFunc("/bar", func(w http.ResponseWriter, r *http.Request) {
 		title := r.URL.Query().Get("title")
-		f, err := os.Open(title) //@ diag("G304: Potential file inclusion via variable"), diag("G703: Path traversal via taint analysis")
+		f, err := os.Open(title) //@ diag("G304: Potential file inclusion via variable"), diag("G703: Path traversal via taint analysis: os.Open")
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
 		}

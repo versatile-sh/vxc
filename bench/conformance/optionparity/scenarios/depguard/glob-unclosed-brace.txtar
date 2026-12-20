@@ -1,0 +1,63 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: read-through option-parity depguard
+summary: depguard an unclosed brace is a configuration error
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+        r:
+          files: ["**/{p.go"]
+          deny:
+            - pkg: fmt
+              desc: no fmt
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- p.go --
+package m
+
+import _ "fmt"
+-- @recorded --
+exit: 3
+-- @recorded/stderr --
+level=error msg="[linters_context] create analyzer: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`"
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: depguard: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ndepguard: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`"
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+        r:
+          deny:
+            - pkg: fmt
+              desc: no fmt
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+p.go:3:8: import 'fmt' is not allowed from list 'r': no fmt (depguard)
+import _ "fmt"
+       ^
+1 issues:
+* depguard: 1
+-- @defaults --
+exit: 3
+-- @defaults/stderr --
+level=error msg="[linters_context] create analyzer: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`"
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: depguard: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`"
+level=error msg="Running error: can't run linter goanalysis_metalinter\ndepguard: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`"

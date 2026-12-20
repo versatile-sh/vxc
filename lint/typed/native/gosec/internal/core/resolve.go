@@ -189,6 +189,11 @@ func isEmptyCompositeLit(e ast.Expr) bool {
 
 // TryResolve reports whether the value of n is known at compile time, constants and literals all the way down.
 func TryResolve(n ast.Node, c *Context) bool {
+	if expr, ok := n.(ast.Expr); ok && c.Info != nil {
+		if tv, ok := c.Info.Types[expr]; ok && tv.Value != nil {
+			return true
+		}
+	}
 	switch node := n.(type) {
 	case *ast.BasicLit:
 		return true

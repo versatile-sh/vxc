@@ -77,6 +77,11 @@ func (b *baseLookup) basePath(abs string) string {
 }
 
 func (b *baseLookup) expand(pattern, abs string) string {
-	pattern = strings.ReplaceAll(pattern, "${config-path}", b.config)
-	return strings.ReplaceAll(pattern, "${base-path}", b.basePath(abs))
+	if rest, ok := strings.CutPrefix(pattern, "${base-path}"); ok {
+		return b.basePath(abs) + rest
+	}
+	if rest, ok := strings.CutPrefix(pattern, "${config-path}"); ok {
+		return b.config + rest
+	}
+	return pattern
 }

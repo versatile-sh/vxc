@@ -20,5 +20,5 @@ func accumulateData(base string, count int) string {
 func handler(db *sql.DB, r *http.Request) {
 	userInput := r.FormValue("data")
 	accumulated := accumulateData(userInput, 3)
-	db.Query("SELECT * FROM data WHERE value = '" + accumulated + "'") //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("SELECT * FROM data WHERE value = '" + accumulated + "'") //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

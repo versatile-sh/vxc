@@ -107,12 +107,12 @@ func (s *insecureCookieState) trackCookieFieldStore(store *ssa.Store) {
 	switch fieldName {
 	case "Secure":
 		cs.secureSet = true
-		if b, ok := boolConstValue(store.Val); ok {
+		if b, ok := cookieBoolValue(store.Val); ok {
 			cs.secureTrue = b
 		}
 	case "HttpOnly":
 		cs.httpOnlySet = true
-		if b, ok := boolConstValue(store.Val); ok {
+		if b, ok := cookieBoolValue(store.Val); ok {
 			cs.httpOnlyTrue = b
 		}
 	case "SameSite":
@@ -125,6 +125,22 @@ func (s *insecureCookieState) trackCookieFieldStore(store *ssa.Store) {
 			}
 		}
 	}
+}
+
+func cookieBoolValue(v ssa.Value) (bool, bool) {
+	negated := false
+	for depth := 0; depth < maxDepth; depth++ {
+		if b, ok := boolConstValue(v); ok {
+			return b != negated, true
+		}
+		unary, ok := v.(*ssa.UnOp)
+		if !ok || unary.Op != token.NOT {
+			break
+		}
+		negated = !negated
+		v = unary.X
+	}
+	return false, false
 }
 
 func (s *insecureCookieState) getOrCreateCookieState(root ssa.Value) *cookieState {

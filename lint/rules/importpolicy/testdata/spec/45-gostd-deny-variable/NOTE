@@ -1,1 +1,1 @@
-$gostd in a deny list denies every standard-library import (in original mode an allow entry cannot rescue it; in lax and strict a longer allow entry does).
+golangci-lint 2.16.0: $gostd in a deny list denies exactly the standard packages; in lax mode an allow entry as long as or longer than the matched package (os/exec) does not rescue it.

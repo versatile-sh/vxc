@@ -1,1 +1,1 @@
-A literal entry with a stdlib directory name becomes a stdlib entry when $gostd is in the list: it stops matching imports with a dot.
+golangci-lint 2.16.0: there is no dot rule any more: the literal entry go allows go.etcd.io and go.mod/x in every rule; only the rule without $gostd refuses fmt.

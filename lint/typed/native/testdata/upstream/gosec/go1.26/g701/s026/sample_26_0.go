@@ -15,5 +15,5 @@ func getFirst(items []string) string {
 func handler(db *sql.DB, r *http.Request) {
 	ids := []string{r.FormValue("id1"), r.FormValue("id2")}
 	firstID := getFirst(ids)
-	db.Query("DELETE FROM users WHERE id = " + firstID) //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("DELETE FROM users WHERE id = " + firstID) //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

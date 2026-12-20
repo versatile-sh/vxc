@@ -9,8 +9,8 @@ func main() {
 			fmt.Println(s[3])
 		} else {
 			// Should error
-			fmt.Println(s[2])
+			fmt.Println(s[2]) //@ diag("G602: slice index out of range")
 		}
-		fmt.Println(s[0]) //@ diag("G602: slice index out of range")
+		fmt.Println(s[0])
 	}
 }

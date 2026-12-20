@@ -7,5 +7,5 @@ import (
 
 func handler(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("name")
-	fmt.Fprintf(w, "<h1>Hello %s</h1>", name) //@ diag("G705: XSS via taint analysis")
+	fmt.Fprintf(w, "<h1>Hello %s</h1>", name) //@ diag("G705: XSS via taint analysis: fmt.Fprintf")
 }

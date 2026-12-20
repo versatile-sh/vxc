@@ -9,4 +9,6 @@ bodyclose a/defer_crash.go:9:21..0: "response body must be closed" category="" u
 bodyclose a/handledresponse.go:21:21..0: "response body must be closed" category="" url=""
 bodyclose a/issue4.go:17:21..0: "response body must be closed" category="" url=""
 bodyclose a/issue4.go:9:21..0: "response body must be closed" category="" url=""
+bodyclose a/issue78.go:108:23..0: "response body must be closed" category="" url=""
+bodyclose a/issue78.go:117:25..0: "response body must be closed" category="" url=""
 bodyclose a/no_import.go:4:30..0: "response body must be closed" category="" url=""

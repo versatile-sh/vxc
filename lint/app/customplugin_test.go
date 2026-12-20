@@ -39,7 +39,7 @@ func TestACustomPluginLinterRunsThroughGolangciLintThatLoadsIt(t *testing.T) {
 		"a.go":          "package m\n",
 	})
 	bin := t.TempDir()
-	script := "#!/bin/sh\ncase \"$1\" in\n--version) echo 'golangci-lint has version 2.15.0 built with go1.27 from x'; exit 0;;\nesac\n" +
+	script := "#!/bin/sh\ncase \"$1\" in\n--version) echo 'golangci-lint has version 2.16.0 built with go1.27 from x'; exit 0;;\nesac\n" +
 		"echo '{\"Issues\":[{\"FromLinter\":\"customlint\",\"Text\":\"plugin finding\",\"Pos\":{\"Filename\":\"a.go\",\"Line\":1,\"Column\":1}}]}'\nexit 1\n"
 	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestADelegatedV1ConfigCarriesNeitherRenamedNorRemovedLinters(t *testing.T) 
 	script := `#!/bin/sh
 all() { c=; while IFS= read -r l; do c="$c $l"; done < "$1"; }
 case "$1" in
---version) echo 'golangci-lint has version 2.15.0 built with go1.27 from x'; exit 0;;
+--version) echo 'golangci-lint has version 2.16.0 built with go1.27 from x'; exit 0;;
 linters) echo '{"Enabled":[],"Disabled":[{"name":"wrapcheck"},{"name":"mnd"}]}'; exit 0;;
 formatters) echo '{"Enabled":null,"Disabled":[{"name":"gofumpt"}]}'; exit 0;;
 migrate)
@@ -108,7 +108,7 @@ func TestADelegatedV1ConfigNamingOnlyRemovedLintersRunsNothingDelegated(t *testi
 		"a.go":          "package m\n",
 	})
 	bin := t.TempDir()
-	script := "#!/bin/sh\ncase \"$1\" in\n--version) echo 'golangci-lint has version 2.15.0 built with go1.27 from x'; exit 0;;\n" +
+	script := "#!/bin/sh\ncase \"$1\" in\n--version) echo 'golangci-lint has version 2.16.0 built with go1.27 from x'; exit 0;;\n" +
 		"migrate) printf 'version: \"2\"\\nlinters:\\n  default: none\\n' > \"$3\"; exit 0;;\n" +
 		"linters) echo '{\"Enabled\":[],\"Disabled\":[{\"name\":\"bodyclose\"}]}'; exit 0;;\nformatters) echo '{\"Enabled\":null,\"Disabled\":[]}'; exit 0;;\nesac\n" +
 		"echo 'level=error msg=\"Running error: no linters enabled\"' >&2; exit 3\n"
@@ -130,7 +130,7 @@ func TestADelegatedIssueWithALineRangePrintsEveryLineOfIt(t *testing.T) {
 		"a.go":          "package m\n\nfunc F() {\n}\n",
 	})
 	bin := t.TempDir()
-	script := "#!/bin/sh\ncase \"$1\" in\n--version) echo 'golangci-lint has version 2.15.0 built with go1.27 from x'; exit 0;;\nesac\n" +
+	script := "#!/bin/sh\ncase \"$1\" in\n--version) echo 'golangci-lint has version 2.16.0 built with go1.27 from x'; exit 0;;\nesac\n" +
 		"echo '{\"Issues\":[{\"FromLinter\":\"customlint\",\"Text\":\"spans\",\"Pos\":{\"Filename\":\"a.go\",\"Line\":3,\"Column\":1},\"LineRange\":{\"From\":3,\"To\":4}}]}'\nexit 1\n"
 	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)

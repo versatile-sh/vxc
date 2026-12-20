@@ -7,7 +7,7 @@ source: "docs/configuration.md"
 
 {/* i18n-meta:a3075b3be9b5 */}
 
-{/* i18n-section:4909a646ab79 */}
+{/* i18n-section:2df8cc51a746 */}
 
 O `vxlint migrate [dir]` lê a configuração de outros linters Go e imprime o `.vxlint.yml` que reproduz o que o vxlint suporta, com um relatório.
 
@@ -42,7 +42,7 @@ Ele procura em `dir` e na raiz do módulo, e em `.config/lint/` de cada um, por 
 
 Os presets do golangci-lint (`linters.presets`) não mapeiam para as categorias do vxlint, que agrupam as regras do próprio vxlint, então o migrate continua lendo-os como antes e não escreve `categories`.
 
-O `vxc migrate` imprime um resumo no erro padrão: os arquivos que leu, a versão do golangci-lint que o vxc acompanha (2.15.0) e, quando o `golangci-lint` no `PATH` é outro, que os achados diferem dos dessa versão, os linters e configurações levados e os que não leva, e os próximos comandos.
+O `vxc migrate` imprime um resumo no erro padrão: os arquivos que leu, a versão do golangci-lint que o vxc acompanha (2.16.0) e, quando o `golangci-lint` no `PATH` é outro, que os achados diferem dos dessa versão, os linters e configurações levados e os que não leva, e os próximos comandos.
 
 {/* i18n-section:ddd785697745 */}
 

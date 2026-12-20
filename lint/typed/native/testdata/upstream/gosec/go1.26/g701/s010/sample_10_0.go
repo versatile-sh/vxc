@@ -16,5 +16,5 @@ func handler(db *sql.DB, r *http.Request) {
 	} else {
 		q = &Query{SQL: r.FormValue("user_query")}
 	}
-	db.Query(q.SQL) //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(q.SQL) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

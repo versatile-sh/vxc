@@ -1,1 +1,1 @@
-One issue per import spec per rule even when the path matches several deny entries.
+golangci-lint 2.16.0: one issue per import spec per rule even when several deny entries match; the longest matching entry decides the description (github.com/a/b/c gets 'third').

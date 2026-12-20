@@ -1,1 +1,1 @@
-Exact entries (trailing $) take part in the same sorted list with their $: [f, f/g$] makes f/g/h and f/h unmatched by f.
+golangci-lint 2.16.0: an exact entry f/g$ matches only f/g; f/g/h and f/h are still allowed by the prefix f, so the run is clean (exit 0).

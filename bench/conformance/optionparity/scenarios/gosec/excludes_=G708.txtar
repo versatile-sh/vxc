@@ -85,7 +85,7 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-repo-g708-s000/sample_0_0.go:10:36: G708: Server-side template injection via taint analysis (gosec)
+repo-g708-s000/sample_0_0.go:10:36: G708: Server-side template injection via taint analysis: (*text/template.Template).Parse (gosec)
 	t, _ := template.New("page").Parse(userTmpl) //@ diag("G708: Server-side template injection via taint analysis")
 	                                  ^
 repo-g708-s000/sample_0_0.go:11:2: G104: Errors unhandled (gosec)

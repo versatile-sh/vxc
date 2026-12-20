@@ -32,7 +32,7 @@ func recordingGolangci(t *testing.T) (config string) {
 	t.Helper()
 	bin := t.TempDir()
 	config = filepath.Join(bin, "config")
-	script := "#!/bin/sh\n[ \"$1\" = --version ] && echo 'golangci-lint has version 2.15.0 built with go1.26 from x on y' && exit 0\n[ \"$1\" = run ] || exit 3\nwhile IFS= read -r l; do printf '%s\\n' \"$l\"; done < \"$3\" > '" + config + "'\nexit 0\n"
+	script := "#!/bin/sh\n[ \"$1\" = --version ] && echo 'golangci-lint has version 2.16.0 built with go1.26 from x on y' && exit 0\n[ \"$1\" = run ] || exit 3\nwhile IFS= read -r l; do printf '%s\\n' \"$l\"; done < \"$3\" > '" + config + "'\nexit 0\n"
 	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}

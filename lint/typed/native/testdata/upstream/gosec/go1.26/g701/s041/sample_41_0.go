@@ -16,5 +16,5 @@ func unsafeConvert(s string) string {
 func handler(db *sql.DB, r *http.Request) {
 	input := r.FormValue("data")
 	converted := unsafeConvert(input)
-	db.Query("INSERT INTO logs VALUES ('" + converted + "')") //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("INSERT INTO logs VALUES ('" + converted + "')") //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

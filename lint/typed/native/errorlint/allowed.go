@@ -155,10 +155,10 @@ func nodeAt(info *typesInfoExt, pos token.Pos) ast.Node {
 }
 
 func assigningCalls(info *typesInfoExt, subject *ast.Ident, visited map[types.Object]bool) []*ast.CallExpr {
-	if subject.Obj == nil {
+	sobj, ok := info.TypesInfo.ObjectOf(subject).(*types.Var)
+	if !ok {
 		return nil
 	}
-	sobj := info.TypesInfo.ObjectOf(subject)
 	if visited[sobj] {
 		return nil
 	}
@@ -188,7 +188,7 @@ func assigningCalls(info *typesInfoExt, subject *ast.Ident, visited map[types.Ob
 		case *ast.CallExpr:
 			callExprs = append(callExprs, assignT)
 		case *ast.Ident:
-			if assignT.Obj == subject.Obj {
+			if info.TypesInfo.ObjectOf(assignT) == sobj {
 				continue
 			}
 			callExprs = append(callExprs, assigningCalls(info, assignT, visited)...)

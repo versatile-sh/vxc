@@ -40,13 +40,13 @@ func configure(t *testing.T, o importpolicy.Options) importpolicy.Rule {
 	return r
 }
 
-func TestSortedNeighbourRule(t *testing.T) {
+func TestLongestMatchDecides(t *testing.T) {
 	r := configure(t, importpolicy.Options{Policies: map[string]importpolicy.Policy{
 		"p": {ListMode: "lax", Allow: []string{"a", "a/b"}, Deny: []importpolicy.Denied{{Pkg: "d"}, {Pkg: "d/e"}}},
 	}})
 	src := "package m\nimport (\n\t_ \"d/f\"\n\t_ \"d/e/x\"\n\t_ \"a/c\"\n)\n"
 	got := findings(t, r, "/w/a.go", src, false)
-	want := []string{"/w/a.go:4:2 import 'd/e/x' is not allowed from list 'p'"}
+	want := []string{"/w/a.go:3:2 import 'd/f' is not allowed from list 'p'", "/w/a.go:4:2 import 'd/e/x' is not allowed from list 'p'"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("got %q, want %q", got, want)
 	}
@@ -69,6 +69,23 @@ func TestRelativeGlobsNeverMatch(t *testing.T) {
 	}
 }
 
+func TestInvalidFileGlobs(t *testing.T) {
+	for _, tc := range []struct{ pattern, reason string }{
+		{"**/{p.go", "unclosed `{`"},
+		{"**/p.go\\", "trailing backslash"},
+		{"**/[p.go", "unexpected end of input"},
+		{"**/[z-a].go", "range hi character is less than lo"},
+	} {
+		_, err := (importpolicy.Rule{}).Configure(importpolicy.Options{Policies: map[string]importpolicy.Policy{
+			"r": {Files: []string{tc.pattern}, Allow: []string{"fmt"}},
+		}})
+		want := "r: " + tc.pattern + " could not be compiled: glob: syntax error at 8: " + tc.reason
+		if err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+}
+
 func TestFileSelection(t *testing.T) {
 	cases := []struct {
 		files []string
@@ -77,6 +94,13 @@ func TestFileSelection(t *testing.T) {
 		want  bool
 	}{
 		{nil, "/w/a.go", false, true},
+		{[]string{"**/[^p].go"}, "/w/p.go", false, true},
+		{[]string{"**/[^p].go"}, "/w/^.go", false, true},
+		{[]string{"**/[^a].go"}, "/w/p.go", false, false},
+		{[]string{"**/[!p].go"}, "/w/p.go", false, false},
+		{[]string{"**/[!p].go"}, "/w/a.go", false, true},
+		{[]string{"**/[a-c].go"}, "/w/b.go", false, true},
+		{[]string{"**/[a-c].go"}, "/w/p.go", false, false},
 		{[]string{"$test"}, "/w/a_test.go", true, true},
 		{[]string{"$test"}, "/w/a.go", false, false},
 		{[]string{"!$test"}, "/w/a.go", false, true},
@@ -85,7 +109,8 @@ func TestFileSelection(t *testing.T) {
 		{[]string{"!"}, "/w/a.go", false, true},
 		{[]string{"**/a.go", ""}, "/w/a.go", false, true},
 		{[]string{"**", "!**/sub/**"}, "/w/sub/a.go", false, false},
-		{[]string{"/w/**/a.go"}, "/w/a.go", false, true},
+		{[]string{"/w/**/a.go"}, "/w/a.go", false, false},
+		{[]string{"/w/**/a.go"}, "/w/sub/a.go", false, true},
 		{[]string{"/w/**/*.go"}, "/w/a.go", false, false},
 		{[]string{"/w/**/*.go"}, "/w/sub/a.go", false, true},
 		{[]string{"/w/**/?.go"}, "/w/a.go", false, false},

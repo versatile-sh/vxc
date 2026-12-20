@@ -1,14 +1,6 @@
 [
  {
   "linter": "depguard",
-  "text": "import 'github.com/a/x' is not allowed from list 'main'",
-  "file": "a.go",
-  "line": 5,
-  "column": 2,
-  "offset": 39
- },
- {
-  "linter": "depguard",
   "text": "import 'github.com/a/b' is not allowed from list 'main': deny ab",
   "file": "a.go",
   "line": 6,

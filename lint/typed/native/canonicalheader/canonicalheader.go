@@ -111,7 +111,7 @@ func receiver(info *types.Info, callExp *ast.CallExpr) (types.Type, string, bool
 			return nil, "", false
 		}
 		sel, ok := callExp.Fun.(*ast.SelectorExpr)
-		if !ok {
+		if !ok || sel.Sel == nil {
 			return nil, "", false
 		}
 		return signature.Recv().Type(), sel.Sel.Name, true
@@ -141,7 +141,7 @@ func varReceiver(info *types.Info, callExp *ast.CallExpr) (types.Type, string, b
 		return nil, "", false
 	}
 	sel, ok := assign.Rhs[index].(*ast.SelectorExpr)
-	if !ok {
+	if !ok || sel.Sel == nil {
 		return nil, "", false
 	}
 	recv, ok := sel.X.(*ast.Ident)

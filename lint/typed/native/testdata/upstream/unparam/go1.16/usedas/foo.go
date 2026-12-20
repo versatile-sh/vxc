@@ -293,3 +293,18 @@ func UsesSelectSend() {
 	}
 	(<-funcsChanSel)(5, 6)
 }
+
+func usedAsPointer(f FooType, i *int) {
+	DoWork()
+	println(f)
+}
+
+func storeViaPointer(p *func(f FooType, i *int)) {
+	*p = usedAsPointer
+}
+
+func UsesPointer() {
+	var fn func(f FooType, i *int)
+	storeViaPointer(&fn)
+	fn(7, nil)
+}

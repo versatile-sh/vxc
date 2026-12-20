@@ -1,0 +1,6 @@
+a.go:4:2: import 'github.com/n' is not allowed from list 'plain-lit': plain (depguard)
+sub/a.go:4:2: import 'github.com/n' is not allowed from list 'lit-under-base': lit (depguard)
+sub/a.go:4:2: import 'github.com/n' is not allowed from list 'plain-lit': plain (depguard)
+sub/sub/a.go:4:2: import 'github.com/n' is not allowed from list 'base-then-sub': dsub (depguard)
+sub/sub/a.go:4:2: import 'github.com/n' is not allowed from list 'lit-under-base': lit (depguard)
+sub/sub/a.go:4:2: import 'github.com/n' is not allowed from list 'plain-lit': plain (depguard)

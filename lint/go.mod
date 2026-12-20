@@ -8,7 +8,7 @@ require (
 	4d63.com/gocheckcompilerdirectives v1.4.0
 	4d63.com/gochecknoglobals v0.2.2
 	codeberg.org/chavacava/garif v0.2.1
-	codeberg.org/polyfloyd/go-errorlint v1.9.0
+	codeberg.org/polyfloyd/go-errorlint v1.9.1
 	dev.gaijin.team/go/exhaustruct/v4 v4.0.0
 	dev.gaijin.team/go/exhaustruct/v5 v5.2.0
 	github.com/4meepo/tagalign v1.4.4
@@ -34,7 +34,7 @@ require (
 	github.com/blizzy78/varnamelen v0.8.0
 	github.com/bombsimon/wsl/v4 v4.7.0
 	github.com/breml/bidichk v0.3.4
-	github.com/breml/errchkjson v0.4.1
+	github.com/breml/errchkjson v0.5.0
 	github.com/butuzov/ireturn v0.4.1
 	github.com/butuzov/mirror v1.3.3
 	github.com/catenacyber/perfsprint v0.10.1
@@ -44,7 +44,7 @@ require (
 	github.com/fatih/color v1.19.0
 	github.com/fatih/structtag v1.2.0
 	github.com/fzipp/gocyclo v0.6.0
-	github.com/ghostiam/protogetter v1.0.1
+	github.com/ghostiam/protogetter v1.0.2
 	github.com/go-critic/go-critic v0.15.0
 	github.com/go-toolsmith/astcast v1.1.0
 	github.com/go-toolsmith/astcopy v1.1.0
@@ -53,10 +53,9 @@ require (
 	github.com/go-toolsmith/astp v1.1.0
 	github.com/go-toolsmith/strparse v1.1.0
 	github.com/go-toolsmith/typep v1.1.0
-	github.com/gobwas/glob v0.2.3
+	github.com/gobwas/glob v1.0.0
 	github.com/godoc-lint/godoc-lint v0.11.4
 	github.com/golangci/asciicheck v0.5.0
-	github.com/golangci/canonicalheader v0.0.0-20260928145534-e18e5c5a078f
 	github.com/golangci/dupl v0.0.0-20260401084720-c99c5cf5c202
 	github.com/golangci/go-printf-func-name v0.1.1
 	github.com/golangci/misspell v0.8.0
@@ -75,23 +74,23 @@ require (
 	github.com/kunwardeep/paralleltest v1.0.16
 	github.com/ldez/exptostd v0.4.5
 	github.com/ldez/gomoddirectives v0.10.0
-	github.com/ldez/usetesting v0.5.0
+	github.com/ldez/usetesting v0.5.1
 	github.com/macabu/inamedparam v0.2.0
 	github.com/manuelarte/embeddedstructfieldcheck v0.4.0
-	github.com/manuelarte/funcorder v0.6.0
+	github.com/manuelarte/funcorder v0.6.1
 	github.com/maratori/testableexamples v1.0.1
 	github.com/maratori/testpackage v1.1.2
 	github.com/matoous/godox v1.1.0
 	github.com/mitchellh/mapstructure v1.5.0
 	github.com/nakabonne/nestif v0.3.1
-	github.com/nishanths/exhaustive v0.15.0
-	github.com/nishanths/predeclared v0.3.0
+	github.com/nishanths/exhaustive v0.18.0
+	github.com/nishanths/predeclared v0.4.0
 	github.com/nunnatsa/ginkgolinter v0.24.0
 	github.com/prometheus/client_golang v1.14.0
 	github.com/prometheus/client_model v0.3.0
 	github.com/quasilyte/go-ruleguard v0.4.5
 	github.com/quasilyte/regex/syntax v0.0.0-20210819130434-b3f0c404a727
-	github.com/raeperd/recvcheck v0.3.1
+	github.com/raeperd/recvcheck v0.3.2
 	github.com/ryancurrah/gomodguard v1.4.1
 	github.com/ryancurrah/gomodguard/v2 v2.1.3
 	github.com/sanposhiho/wastedassign/v2 v2.1.0
@@ -100,7 +99,7 @@ require (
 	github.com/ssgreg/nlreturn/v2 v2.2.1
 	github.com/stbenjam/no-sprintf-host-port v0.3.1
 	github.com/tetafro/godot v1.5.6
-	github.com/timonwong/loggercheck v0.13.0
+	github.com/timonwong/loggercheck v0.13.1
 	github.com/tommy-muehle/go-mnd/v2 v2.5.1
 	github.com/ultraware/funlen v0.2.0
 	github.com/ultraware/whitespace v0.2.0
@@ -121,7 +120,7 @@ require (
 	golang.org/x/sync v0.25.0
 	golang.org/x/tools v0.53.0
 	golang.org/x/tools/go/expect v0.1.1-deprecated
-	mvdan.cc/unparam v0.0.0-20260823230713-2fa3d841b0c8
+	mvdan.cc/unparam v0.0.0-20261102141913-394cd0a56cd5
 )
 
 require (
@@ -133,6 +132,7 @@ require (
 	github.com/dave/dst v0.28.0 // indirect
 	github.com/golang/protobuf v1.5.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
+	github.com/lasiar/canonicalheader v1.1.3
 	github.com/ldez/grignotin v0.10.1 // indirect
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.22 // indirect

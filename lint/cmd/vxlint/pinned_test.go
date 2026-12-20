@@ -44,7 +44,7 @@ func TestPinnedGolangciLoadDivergencesHoldVxlintsOutcome(t *testing.T) {
 	}
 	data, err := os.ReadFile(pinnedLoadGolden)
 	if err != nil {
-		t.Fatalf("%v: record it with go test . -run TestPinnedGolangciLoadDivergencesHoldVxlintsOutcome -record, golangci-lint 2.15.0 on PATH", err)
+		t.Fatalf("%v: record it with go test . -run TestPinnedGolangciLoadDivergencesHoldVxlintsOutcome -record, golangci-lint 2.16.0 on PATH", err)
 	}
 	var golden []pinnedLoadCase
 	if err := json.Unmarshal(data, &golden); err != nil {
@@ -66,11 +66,11 @@ func TestPinnedGolangciLoadDivergencesHoldVxlintsOutcome(t *testing.T) {
 				t.Fatalf("lint/DIVERGENCES.md has no section %s", c.Divergence)
 			}
 			if !bytes.HasPrefix(section[1], []byte(peerStatus[c.Peer])) {
-				t.Errorf("lint/DIVERGENCES.md %s must say %q: golangci-lint 2.15.0 is %s on this case", c.Divergence, peerStatus[c.Peer], c.Peer)
+				t.Errorf("lint/DIVERGENCES.md %s must say %q: golangci-lint 2.16.0 is %s on this case", c.Divergence, peerStatus[c.Peer], c.Peer)
 			}
 			code, stdout, stderr := runVxlintOn(t, c.loadErrorCase)
 			if code != want.Exit || stdout != want.Stdout || stderr != want.Stderr {
-				t.Errorf("the pinned divergence %s changed: vxlint exited %d with\n%s\n%s\nit was pinned at %d with\n%s\n%s\nmatch golangci-lint 2.15.0 (%d with\n%s\n%s) and drop the pin, or pin the new outcome", c.Divergence, code, stdout, stderr, want.Exit, want.Stdout, want.Stderr, want.PeerExit, want.PeerStdout, want.PeerStderr)
+				t.Errorf("the pinned divergence %s changed: vxlint exited %d with\n%s\n%s\nit was pinned at %d with\n%s\n%s\nmatch golangci-lint 2.16.0 (%d with\n%s\n%s) and drop the pin, or pin the new outcome", c.Divergence, code, stdout, stderr, want.Exit, want.Stdout, want.Stderr, want.PeerExit, want.PeerStdout, want.PeerStderr)
 			}
 		})
 	}

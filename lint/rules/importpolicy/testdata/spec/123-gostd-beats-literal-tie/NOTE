@@ -1,0 +1,1 @@
+golangci-lint 2.16.0: when a $gostd entry and a literal entry of the same text tie in length, the $gostd entry gives the description, whatever the order of the list.

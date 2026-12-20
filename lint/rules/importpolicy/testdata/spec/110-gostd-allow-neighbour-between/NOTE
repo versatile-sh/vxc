@@ -1,1 +1,1 @@
-Allow list with $gostd and go.etcd.io: the entry sorts between go and go/ast, so go/... and gofmt lose their stdlib neighbour.
+golangci-lint 2.16.0: $gostd is an exact package set and go.etcd.io is a prefix, so go/ast, go/token and go/build/constraint are allowed; go and gofmt, which are not packages, are refused.

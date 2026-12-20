@@ -26,9 +26,9 @@ func withInstalledGolangci(t *testing.T, version string) {
 func TestMigrateSummarySaysWhichGolangciLintItMatches(t *testing.T) {
 	const clean = "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [gofmt]\n"
 	for _, c := range []struct{ installed, want, not string }{
-		{"", "Parity   vxc reports what golangci-lint 2.15.0 reports.\nLint", "Installed"},
-		{"2.15.0", "         Installed: golangci-lint 2.15.0, the same.\n", "not 2.15.0"},
-		{"2.12.2", "         Installed: golangci-lint 2.12.2, not 2.15.0. Its findings differ from 2.15.0's,\n         so comparing vxc against it shows differences that are not vxc's.\n", "the same"},
+		{"", "Parity   vxc reports what golangci-lint 2.16.0 reports.\nLint", "Installed"},
+		{"2.16.0", "         Installed: golangci-lint 2.16.0, the same.\n", "not 2.16.0"},
+		{"2.12.2", "         Installed: golangci-lint 2.12.2, not 2.16.0. Its findings differ from 2.16.0's,\n         so comparing vxc against it shows differences that are not vxc's.\n", "the same"},
 	} {
 		withInstalledGolangci(t, c.installed)
 		var out, errOut bytes.Buffer
@@ -49,7 +49,7 @@ func TestMigrateSummaryIsShortAndPointsToTheDetail(t *testing.T) {
 	}
 	want := `vxc migrate · .golangci.yml (golangci-lint v2 config)
 
-Parity   vxc reports what golangci-lint 2.15.0 reports.
+Parity   vxc reports what golangci-lint 2.16.0 reports.
 Lint     2 linters carried, 1 not carried
 Format   gofmt, swaggo carried
 Missing  run.issues-exit-code: keep golangci-lint for these

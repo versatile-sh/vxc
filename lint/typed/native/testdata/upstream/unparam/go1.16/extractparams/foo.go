@@ -55,7 +55,7 @@ func ResultCalls() {
 	Sink = funcResultsAsParams(generateResult(), generateResult())
 }
 
-func returnResultsOwn() (FooType, FooType) { //@ diag("returnResultsOwn - result 0 (example.com/extractparams.FooType) is never used")
+func returnResultsOwn() (FooType, FooType) { //@ diag(re`returnResultsOwn - result 0 \(.*FooType\) is never used`)
 	a := generateResult()
 	a++
 	return a, a * 2
@@ -70,4 +70,14 @@ func ReturnResultsCalls() {
 	_, Sink = returnResultsOwn()
 	_, Sink = returnResultsDirectly()
 	_, Sink = returnResultsDirectly()
+}
+
+func (f FooType) methodValueResultsAsParams(a, b FooType) FooType {
+	DoWork()
+	return a + 1
+}
+
+func MethodValueCalls(f FooType) {
+	methodValue := f.methodValueResultsAsParams
+	Sink = methodValue(generateResults())
 }

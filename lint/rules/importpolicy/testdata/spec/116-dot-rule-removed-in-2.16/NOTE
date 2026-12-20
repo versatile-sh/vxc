@@ -1,0 +1,1 @@
+golangci-lint 2.16.0 has no dot rule: a prefix entry with no slash and no dot matches dotted imports too (foo matches foo.bar and foo/a.b, not a.b/foo).

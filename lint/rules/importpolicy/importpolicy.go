@@ -4,7 +4,6 @@ package importpolicy
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -78,7 +77,7 @@ type Rule struct {
 // Configure returns a copy of the rule with the options applied, or an error naming the policy and the problem.
 func (r Rule) Configure(o Options) (Rule, error) {
 	r.wd, _ = os.Getwd()
-	std := stdDirs(o.GoRoot)
+	std := stdPackages(o.GoRoot)
 	if o.Policies == nil {
 		return r, nil
 	}
@@ -95,21 +94,25 @@ func (r Rule) Configure(o Options) (Rule, error) {
 		names = append(names, n)
 	}
 	slices.Sort(names)
-	var errs []error
+	var blocks []string
 	r.policies = r.policies[:0:0]
 	for _, n := range names {
-		p, err := compilePolicy(n, o.Policies[n], std, lookup)
-		if err != nil {
-			errs = append(errs, err)
+		p, problems := compilePolicy(n, o.Policies[n], std, lookup)
+		if len(problems) > 0 {
+			blocks = append(blocks, n+": "+strings.Join(problems, "\n"))
 			continue
 		}
 		r.policies = append(r.policies, p)
 	}
-	return r, errors.Join(errs...)
+	if len(blocks) > 0 {
+		return r, errors.New(strings.Join(blocks, "\n"))
+	}
+	return r, nil
 }
 
-func compilePolicy(name string, in Policy, std func() []entry, lookup *baseLookup) (*policy, error) {
+func compilePolicy(name string, in Policy, std func() map[string]struct{}, lookup *baseLookup) (*policy, []string) {
 	p := &policy{name: name, lookup: lookup}
+	var problems []string
 	switch strings.ToLower(in.ListMode) {
 	case "", "original":
 		p.mode = original
@@ -118,22 +121,37 @@ func compilePolicy(name string, in Policy, std func() []entry, lookup *baseLooku
 	case "lax":
 		p.mode = lax
 	default:
-		return nil, fmt.Errorf("policy %q: %s is not a known list mode", name, in.ListMode)
+		problems = append(problems, in.ListMode+" is not a known list mode")
 	}
-	if len(in.Allow) == 0 && len(in.Deny) == 0 {
-		return nil, fmt.Errorf("policy %q: must have an Allow and/or Deny package list", name)
+	var allowTexts, denyText, denyDesc []string
+	var emptyAllow, emptyDeny bool
+	for _, a := range in.Allow {
+		if a == "" {
+			emptyAllow = true
+			continue
+		}
+		allowTexts = append(allowTexts, a)
 	}
-	var denyText, denyDesc []string
 	for _, d := range in.Deny {
 		if d.Pkg == "" {
-			return nil, fmt.Errorf("policy %q: a deny entry has no pkg", name)
+			emptyDeny = true
+			continue
 		}
 		denyText, denyDesc = append(denyText, d.Pkg), append(denyDesc, strings.TrimSpace(d.Desc))
 	}
-	if slices.Contains(in.Allow, "") {
-		return nil, fmt.Errorf("policy %q: an allow entry is empty", name)
+	if emptyAllow {
+		problems = append(problems, "allow contains an empty package")
 	}
-	p.allow = newList(in.Allow, make([]string, len(in.Allow)), std)
+	if emptyDeny {
+		problems = append(problems, "deny contains an empty package")
+	}
+	if len(allowTexts) == 0 && len(denyText) == 0 {
+		problems = append(problems, "must have an Allow and/or Deny package list")
+	}
+	if len(problems) > 0 {
+		return nil, problems
+	}
+	p.allow = newList(allowTexts, make([]string, len(allowTexts)), std)
 	p.deny = newList(denyText, denyDesc, std)
 	files := in.Files
 	if len(files) == 0 {
@@ -142,9 +160,13 @@ func compilePolicy(name string, in Policy, std func() []entry, lookup *baseLooku
 	for _, f := range files {
 		neg := strings.HasPrefix(f, "!")
 		f = strings.TrimPrefix(f, "!")
+		if _, err := compile(f); err != nil {
+			problems = append(problems, err.Error())
+			continue
+		}
 		p.files = append(p.files, fileEntry{negated: neg, pattern: f})
 	}
-	return p, nil
+	return p, problems
 }
 
 // Name returns the rule name.
@@ -180,7 +202,8 @@ func (p *policy) matches(pattern string, f port.File, abs string) bool {
 	if strings.Contains(pattern, "${") {
 		pattern = p.lookup.expand(pattern, abs)
 	}
-	return compile(pattern).match(abs)
+	g, err := compile(pattern)
+	return err == nil && g.match(abs)
 }
 
 func (p *policy) refuses(path string) (bool, string) {

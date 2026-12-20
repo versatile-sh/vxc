@@ -639,6 +639,10 @@ func annotatedWhere(t *testing.T, dir, check string, res typed.Result, keep func
 			continue
 		}
 		msg := f.Message
+		if check == "errchkjson" {
+			pkg := filepath.Base(filepath.Dir(f.Pos.Filename)) + "."
+			msg = strings.ReplaceAll(msg, "example.com/"+pkg, pkg)
+		}
 		if check == "iface" {
 			_, msg, _ = strings.Cut(msg, ": ")
 		}
@@ -861,23 +865,27 @@ var FlagsetVariants = []Variant{
 	{"switch", map[string]map[string]any{"exhaustive": {"check": []any{"switch"}}}},
 	{"switch-mapliteral-pattern", map[string]map[string]any{"exhaustive": {
 		"check":            []any{"switch", "mapliteral"},
-		"ignore-types":     []any{"t1", `^example.com/test/check/swtch/pattern\.P3$`, `^example.com/test/check/swtch/typ\.M1$`, `^example.com/test/check/swtch/pattern\.a2$`},
-		"ignore-constants": []any{`^example.com/test/check/swtch/pattern\.x2+$`, `^example.com/test/check/swtch/pattern\.Y0$`, `^example.com/test/check/swtch/typnew\.Z3$`},
+		"ignore-types":     []any{"t1", `^example.com/test/analysis/exprswitch/pattern\.P3$`, `^example.com/test/analysis/exprswitch/typ\.M1$`, `^example.com/test/analysis/exprswitch/pattern\.a2$`},
+		"ignore-constants": []any{`^example.com/test/analysis/exprswitch/pattern\.x2+$`, `^example.com/test/analysis/exprswitch/pattern\.Y0$`, `^example.com/test/analysis/exprswitch/typnew\.Z3$`},
 	}}},
 	{"switch-mapliteral-includetype", map[string]map[string]any{"exhaustive": {
 		"check":            []any{"switch", "mapliteral"},
-		"only-types":       []any{"t1", `^example.com/test/check/swtch/pattern/includetype\.P3$`, `^example.com/test/check/swtch/typ\.M1$`, `^example.com/test/check/swtch/pattern/includetype\.a2$`},
+		"only-types":       []any{"t1", `^example.com/test/analysis/exprswitch/pattern/includetype\.P3$`, `^example.com/test/analysis/exprswitch/typ\.M1$`, `^example.com/test/analysis/exprswitch/pattern/includetype\.a2$`},
 		"ignore-constants": []any{`typ\.V0$`, `typ\.V4$`},
 	}}},
 	{"mapliteral-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"mapliteral"}, "explicit-exhaustive": true}}},
 	{"typeswitch", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
 	{"typeswitch-default", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}, "default-signifies-exhaustive": true}}},
+	{"typeswitch-enforce", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}, "explicit-exhaustive": true}}},
 	{"typeswitch-pattern", map[string]map[string]any{"exhaustive": {
 		"check":        []any{"typeswitch"},
-		"ignore-types": []any{`^example.com/test/check/typeswitch/pattern\.i$`, `^example.com/test/check/typeswitch/pattern\.j$`, `^example.com/test/check/typeswitch/pattern\.a2$`},
+		"ignore-types": []any{`^example.com/test/analysis/typeswitch/pattern\.i$`, `^example.com/test/analysis/typeswitch/pattern\.j$`, `^example.com/test/analysis/typeswitch/pattern\.a2$`},
 	}}},
 	{"typeswitch-gostd", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}}}},
 	{"switch-typeswitch-doc", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "typeswitch"}}}},
+	{"case-nil-required", map[string]map[string]any{"exhaustive": {"check": []any{"typeswitch"}, "case-nil-required": true}}},
+	{"only-iota-constants", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "only-iota-constants": true}}},
+	{"disregard-constants-bitwise", map[string]map[string]any{"exhaustive": {"check": []any{"switch", "mapliteral"}, "disregard-constants-bitwise": true}}},
 	{"multiline", map[string]map[string]any{"whitespace": {"multi-if": true, "multi-func": true}}},
 	{"no_multiline", map[string]map[string]any{"whitespace": {"multi-if": false, "multi-func": false}}},
 	{"funlen-lines", map[string]map[string]any{"funlen": {"lines": 1, "statements": 10}}},
@@ -1211,7 +1219,7 @@ var unannotated = map[string]bool{"godot": true, "godoclint": true, "revive": tr
 // expectations its files annotate.
 func (f Fixture) Compare(t *testing.T, pairs []Pair) map[string]*Verdict {
 	t.Helper()
-	return f.CompareAs(t, pairs, f.Set == "upstream" && !unannotated[f.Check])
+	return f.CompareAs(t, pairs, f.Set == "upstream" || f.Set == "extra" && f.Check == "errchkjson")
 }
 
 // CompareAs runs the pairs on a module of the fixture, checks its annotated expectations when annotate is set, and
@@ -1223,6 +1231,9 @@ func (f Fixture) CompareAs(t *testing.T, pairs []Pair, annotate bool) map[string
 	if annotate && !unannotated[f.Check] && slices.ContainsFunc(pairs, func(p Pair) bool {
 		return p.Want == hosted[f.Check] || f.Flags != "" && annotatedFlagsets[f.Check] && p.Want.Name == f.Check
 	}) {
+		if f.Check == "errchkjson" {
+			res = f.errchkjsonAnnotations(t, dir)
+		}
 		annotatedWhere(t, dir, f.Check, res, func(message string) bool { return !gocriticOptInNote(f.Check, message) })
 		f.annotatedOptIn(t, dir)
 	}
@@ -1312,6 +1323,39 @@ var gocriticOptIn = map[string]bool{
 func gocriticOptInNote(check, message string) bool {
 	name, _, found := strings.Cut(message, ": ")
 	return check == "gocritic" && found && gocriticOptIn[name]
+}
+
+func (f Fixture) errchkjsonAnnotations(t *testing.T, dir string) typed.Result {
+	t.Helper()
+	var result typed.Result
+	type group struct {
+		patterns []string
+		settings map[string]any
+	}
+	groups := []group{
+		{[]string{"./standard", "./loop", "./jsonv2"}, map[string]any{"check-error-free-encoding": true}},
+		{[]string{"./nosafe", "./jsonv2nosafe"}, map[string]any{}},
+		{[]string{"./jsonv2noexport"}, map[string]any{"report-no-exported": true}},
+	}
+	if f.Set == "extra" {
+		groups = []group{{[]string{"./noexport"}, map[string]any{"report-no-exported": true}}}
+	}
+	for _, g := range groups {
+		as, err := typed.Select([]string{f.Check})
+		if err != nil {
+			t.Fatal(err)
+		}
+		pairs, err := Configure(as, map[string]map[string]any{f.Check: g.settings})
+		if err != nil {
+			t.Fatal(err)
+		}
+		verdicts, res := CompareIn(t, dir, g.patterns, f.Loader(t, dir), pairs)
+		for _, d := range verdicts[f.Check].Diffs {
+			t.Errorf("%s: %s", f.Check, d)
+		}
+		result.Findings = append(result.Findings, res.Findings...)
+	}
+	return result
 }
 
 func (f Fixture) annotatedOptIn(t *testing.T, dir string) {

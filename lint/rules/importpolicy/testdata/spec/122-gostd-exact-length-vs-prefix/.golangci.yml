@@ -1,0 +1,28 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        strict-prefix:
+          list-mode: strict
+          allow:
+            - $gostd
+          deny:
+            - pkg: net/http
+              desc: prefix
+        lax-exact:
+          list-mode: lax
+          allow:
+            - $gostd
+          deny:
+            - pkg: net/http$
+              desc: exact
+  exclusions:
+    generated: disable
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

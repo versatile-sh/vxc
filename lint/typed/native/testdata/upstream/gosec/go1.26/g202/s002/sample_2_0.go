@@ -11,7 +11,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	rows, err := db.Query("select * from foo where name = " + os.Args[1]) //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation")
+	rows, err := db.Query("select * from foo where name = " + os.Args[1]) //@ diag("G202: SQL string concatenation"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 	if err != nil {
 		panic(err)
 	}

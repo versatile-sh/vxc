@@ -23,11 +23,11 @@ vxlint -format json ./...
 
 Os achados saem ordenados por arquivo, linha e coluna em todo formato, qualquer que seja `-workers`. Os caminhos são relativos à pasta atual.
 
-{/* i18n-section:aba4c750e62c */}
+{/* i18n-section:46057a53b64c */}
 
 ## Saída de uma configuração golangci-lint
 
-Com uma configuração golangci-lint lida diretamente e sem `-format`, a saída é a do golangci-lint 2.15.0, byte a byte: os `output.formats` que ela define (text, json, tab, checkstyle, code-climate, junit-xml, teamcity, sarif) em `stdout`, `stderr` ou um arquivo (um caminho relativo parte do caminho base abaixo, e as pastas que faltam são criadas), com `output.sort-order` e `show-stats`. Os arquivos são nomeados a partir do caminho base que `run.relative-path-mode` define: `cfg` a pasta da configuração (o padrão), `wd` a pasta da execução, `gomod` a pasta do `go.mod`, `gitroot` a raiz do repositório git.
+Com uma configuração golangci-lint lida diretamente e sem `-format`, a saída é a do golangci-lint 2.16.0, byte a byte: os `output.formats` que ela define (text, json, tab, checkstyle, code-climate, junit-xml, teamcity, sarif) em `stdout`, `stderr` ou um arquivo (um caminho relativo parte do caminho base abaixo, e as pastas que faltam são criadas), com `output.sort-order` e `show-stats`. Os arquivos são nomeados a partir do caminho base que `run.relative-path-mode` define: `cfg` a pasta da configuração (o padrão), `wd` a pasta da execução, `gomod` a pasta do `go.mod`, `gitroot` a raiz do repositório git.
 
 Os exemplos abaixo rodam duas regras sobre um arquivo de um módulo de exemplo.
 

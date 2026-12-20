@@ -46,7 +46,7 @@ Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they
 
 ## golines: use the pinned version as the reference
 
-vxfmt follows golines v0.16.0, the version golangci-lint 2.15.0 embeds. A validation sweep saw an extra blank line after a split method chain in a composite literal field when vxfmt was compared with a standalone golines v0.13.0; with v0.16.0 the difference is gone, so it comes from the older release, not from vxfmt. Compare with the pinned version only (`mise run fmt-parity`, or golangci-lint fmt with only golines). Scenarios `vxfmt/golines-chain/literal-field-chain` and `literal-field-chain-blank` (a long chain as a literal field value, with more fields, a comment and a blank line after it) are equal to golangci-lint's golines.
+vxfmt follows golines v0.16.1, the version golangci-lint 2.16.0 embeds. A validation sweep saw an extra blank line after a split method chain in a composite literal field when vxfmt was compared with a standalone golines v0.13.0; with v0.16.1 (same shorten code as v0.16.0) the difference is gone, so it comes from the older release, not from vxfmt. Compare with the pinned version only (`mise run fmt-parity`, or golangci-lint fmt with only golines). Scenarios `vxfmt/golines-chain/literal-field-chain` and `literal-field-chain-blank` (a long chain as a literal field value, with more fields, a comment and a blank line after it) are equal to golangci-lint's golines.
 
 ## golines: generated files
 
@@ -55,9 +55,9 @@ Peer: the standalone golines command. It skips a file whose leading comments loo
 Comparison note: on a generated file a plain `golines` run prints nothing and vxfmt, with `exclusions.generated: disable`, rewrites long lines; with the default `lax` vxfmt also leaves the file untouched, exit code 0 for both.
 
 
-## golangci-lint 2.15.0 fmt: embedded tool versions
+## Embedded tool versions in golangci-lint 2.16.0 fmt
 
-golangci-lint embeds goimports of x/tools v0.52.0 and gci v0.13.7; vxfmt pins x/tools v0.53.0 and gci v0.14.0, the standalone tools it is byte-identical to. The settings golangci-lint passes to gofumpt (an empty module path and the run module's Go version for every file) are no longer a difference: `vxfmt migrate` writes `settings.gofumpt.ignore-go-mod: true`, and when the config carries no `lang-version` vxfmt takes it from the run directory's `go.mod` (the `toolchain` line first, then `go`; go1.17 when there is no `go.mod`), so gofumpt gets the same options for every file. `vxfmt migrate` writes `lang-version` itself only when the config sits inside the module.
+golangci-lint and vxfmt both use goimports from x/tools v0.53.0. golangci-lint embeds gci v0.13.7 and vxfmt pins gci v0.14.0. The settings golangci-lint passes to gofumpt (an empty module path and the run module's Go version for every file) are no longer a difference: `vxfmt migrate` writes `settings.gofumpt.ignore-go-mod: true`, and when the config carries no `lang-version` vxfmt takes it from the run directory's `go.mod` (the `toolchain` line first, then `go`; go1.17 when there is no `go.mod`), so gofumpt gets the same options for every file. `vxfmt migrate` writes `lang-version` itself only when the config sits inside the module.
 
 Comparison note: not observed as a byte difference on the five corpora (no file, exit code 0 on both); a reviewer sees none unless a file hits a change between the embedded and the pinned release, and the version gap is inherent to using the standalone tools as the reference.
 

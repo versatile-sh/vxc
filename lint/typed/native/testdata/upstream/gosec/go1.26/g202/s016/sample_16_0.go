@@ -12,7 +12,7 @@ func main() {
 	}
 	query := "SELECT * FROM album WHERE id = "
 	query = query + os.Args[0]   // risky reassignment concatenation //@ diag("G202: SQL string concatenation")
-	rows, err := db.Query(query) //@ diag("G701: SQL injection via taint analysis")
+	rows, err := db.Query(query) //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 	if err != nil {
 		panic(err)
 	}

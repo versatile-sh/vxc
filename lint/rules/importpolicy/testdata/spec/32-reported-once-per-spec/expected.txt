@@ -1,2 +1,4 @@
 a.go:4:2: import 'github.com/a/b/c' is not allowed from list 'r': third (depguard)
 a.go:5:2: import 'github.com/a/b' is not allowed from list 'r': third (depguard)
+a.go:6:2: import 'github.com/a/c' is not allowed from list 'r': second (depguard)
+a.go:7:2: import 'github.com/z' is not allowed from list 'r': first (depguard)

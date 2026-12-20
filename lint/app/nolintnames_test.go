@@ -173,7 +173,7 @@ func peerGolangci215(t *testing.T) string {
 		return ""
 	}
 	v, err := exec.CommandContext(t.Context(), path, "version").Output()
-	if err != nil || !strings.Contains(string(v), "has version 2.15.0") {
+	if err != nil || !strings.Contains(string(v), "has version 2.16.0") {
 		return ""
 	}
 	return path

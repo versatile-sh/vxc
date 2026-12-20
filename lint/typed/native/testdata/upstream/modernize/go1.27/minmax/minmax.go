@@ -150,6 +150,13 @@ func underscoreAssign(a, b int) {
 	}
 }
 
+func nopeUnusedVar(a, b int) {
+	o := a - 42
+	if o < b { // silent: o is not used after the if statement
+		o = b
+	}
+}
+
 // Regression test for https://github.com/golang/go/issues/73576.
 func nopeIfElseIf(a int) int {
 	x := 0
@@ -172,4 +179,23 @@ func selectComm(ch chan int) int {
 		}
 		return n
 	}
+}
+
+// A type parameter whose type set contains only integer types
+// is not subject to NaN, even without a core type.
+func mixedInts[T ~int | ~int64](a, b T) T {
+	x := a
+	if b < x {  //@ diag(re"minmax: if statement can be modernized using min")
+		x = b
+	}
+	return x
+}
+
+// A type parameter whose type set contains a floating-point type may be NaN.
+func nopeMixedFloat[T ~int | ~float64](a, b T) T {
+	x := a
+	if b < x {
+		x = b
+	}
+	return x
 }

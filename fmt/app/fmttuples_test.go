@@ -71,7 +71,7 @@ func TestFmtTuplesMatchGolangciLint(t *testing.T) {
 	}
 	data, err := os.ReadFile(fmtTuplesGolden)
 	if err != nil {
-		t.Fatalf("%v: record it with go test ./app -run TestFmtTuplesMatchGolangciLint -record, golangci-lint 2.15.0 on PATH", err)
+		t.Fatalf("%v: record it with go test ./app -run TestFmtTuplesMatchGolangciLint -record, golangci-lint 2.16.0 on PATH", err)
 	}
 	var golden []fmtTuple
 	if err := json.Unmarshal(data, &golden); err != nil {
@@ -111,8 +111,8 @@ func recordFmtTuples(t *testing.T) {
 		t.Fatal(err)
 	}
 	version, err := exec.Command(bin, "version").Output()
-	if err != nil || !bytes.Contains(version, []byte("version 2.15.0 ")) {
-		t.Fatalf("-record needs golangci-lint 2.15.0 on PATH, got %q %v", version, err)
+	if err != nil || !bytes.Contains(version, []byte("version 2.16.0 ")) {
+		t.Fatalf("-record needs golangci-lint 2.16.0 on PATH, got %q %v", version, err)
 	}
 	cache := t.TempDir()
 	out := make([]fmtTuple, 0, len(fmtTuples))

@@ -1,1 +1,1 @@
-Deny list: $gostd plus a second entry; the description shows which entry decided.
+golangci-lint 2.16.0: deny list with $gostd plus a second entry: the longest match decides and its description is printed; an exact $gostd match is the package path plus one.

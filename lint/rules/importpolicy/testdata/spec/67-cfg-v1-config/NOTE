@@ -1,1 +1,1 @@
-A version 1 configuration (linters-settings.depguard) is rejected by golangci-lint 2.15.0.
+golangci-lint 2.16.0 rejects a version 1 configuration (linters-settings.depguard) with exit 3.

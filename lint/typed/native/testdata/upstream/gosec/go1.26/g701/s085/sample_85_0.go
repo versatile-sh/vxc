@@ -17,5 +17,5 @@ func handler(db *sql.DB, r *http.Request) {
 
 execute:
 	sql := "SELECT * FROM users WHERE search = '" + query + "'" //@ diag("G202: SQL string concatenation")
-	db.Query(sql)                                               //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(sql)                                               //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

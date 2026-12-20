@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+	"unicode/utf8"
 
 	"github.com/versatile-sh/vxc/kit/port"
 )
@@ -325,6 +326,25 @@ func golangciSarif(w io.Writer, issues []GolangciIssue) error {
 
 var teamcityEscape = strings.NewReplacer("|", "||", "'", "|'", "\n", "|n", "\r", "|r", "[", "|[", "]", "|]")
 
+const teamcityValueLimit = 4000
+
+func teamcityValue(s string) string {
+	var b strings.Builder
+	n := 0
+	for i := 0; i < len(s); {
+		_, size := utf8.DecodeRuneInString(s[i:])
+		unit := teamcityEscape.Replace(s[i : i+size])
+		k := utf8.RuneCountInString(unit)
+		if n+k > teamcityValueLimit {
+			break
+		}
+		b.WriteString(unit)
+		n += k
+		i += size
+	}
+	return b.String()
+}
+
 func golangciTeamcity(w io.Writer, issues []GolangciIssue) error {
 	bw := bufio.NewWriter(w)
 	seen := map[string]bool{}
@@ -335,7 +355,7 @@ func golangciTeamcity(w io.Writer, issues []GolangciIssue) error {
 			fmt.Fprintf(bw, "##teamcity[inspectionType id='%s' name='%s' description='%s' category='Golangci-lint reports']\n", l, l, teamcityEscape.Replace(l))
 		}
 		fmt.Fprintf(bw, "##teamcity[inspection typeId='%s' message='%s' file='%s' line='%d' SEVERITY='%s']\n",
-			l, teamcityEscape.Replace(i.Text), i.File, i.Line, sanitized(strings.ToUpper(i.Severity), "ERROR", "INFO", "WARNING", "WEAK WARNING"))
+			l, teamcityValue(i.Text), teamcityValue(i.File), i.Line, sanitized(strings.ToUpper(i.Severity), "ERROR", "INFO", "WARNING", "WEAK WARNING"))
 	}
 	return bw.Flush()
 }

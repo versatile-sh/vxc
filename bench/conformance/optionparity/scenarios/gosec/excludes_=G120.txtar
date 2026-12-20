@@ -77,7 +77,7 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-repo-g120-s000/sample_0_0.go:7:26: G120: Unbounded form parsing in HTTP handlers can cause memory exhaustion (gosec)
+repo-g120-s000/sample_0_0.go:7:26: G120: Unbounded form parsing in HTTP handlers can cause memory exhaustion: (*net/http.Request).ParseMultipartForm (gosec)
 	_ = r.ParseMultipartForm(32 << 20) //@ diag("G120: Unbounded form parsing in HTTP handlers can cause memory exhaustion")
 	                        ^
 1 issues:

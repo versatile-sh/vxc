@@ -1,1 +1,1 @@
-An unknown list-mode value.
+golangci-lint 2.16.0: an unknown list-mode value is a configuration error, 'main: bogus is not a known list mode', exit 3.

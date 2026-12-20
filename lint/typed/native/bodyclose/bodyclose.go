@@ -189,6 +189,10 @@ func (r *runner) isopen(b *ssa.BasicBlock, i int) bool {
 		return false
 	}
 
+	if r.isHeadCall(call) {
+		return false
+	}
+
 	if r.responseHandledByDirective(call) {
 		return false
 	}
@@ -308,20 +312,22 @@ func (r *runner) isopen(b *ssa.BasicBlock, i int) bool {
 				bRefs := *resRef.Referrers()
 
 				for _, bRef := range bRefs {
-					switch instr := bRef.(type) {
-					case *ssa.FieldAddr:
-						bRefs := *instr.Referrers()
-						for _, bRef := range bRefs {
-							bOp, ok := r.getBodyOp(bRef)
-							if !ok {
-								continue
-							}
-							if len(*bOp.Referrers()) == 0 {
-								return true
-							}
-							if r.isBodyProperlyHandled(bOp) {
-								return false
-							}
+					instr, ok := bRef.(*ssa.FieldAddr)
+					if !ok {
+						continue
+					}
+
+					bRefs := *instr.Referrers()
+					for _, bRef := range bRefs {
+						bOp, ok := r.getBodyOp(bRef)
+						if !ok {
+							continue
+						}
+						if len(*bOp.Referrers()) == 0 {
+							return true
+						}
+						if r.isBodyProperlyHandled(bOp) {
+							return false
 						}
 					}
 				}
@@ -343,7 +349,36 @@ func (r *runner) getReqCall(instr ssa.Instruction) (*ssa.Call, bool) {
 		return nil, false
 	}
 
+	if r.isHeadCall(call) {
+		return nil, false
+	}
+
 	return call, true
+}
+
+func (r *runner) isHeadCall(call *ssa.Call) bool {
+	if call == nil {
+		return false
+	}
+	callee := call.Call.StaticCallee()
+	if callee == nil {
+		return false
+	}
+	if callee.Pkg == nil || callee.Pkg.Pkg.Path() != nethttpPath {
+		return false
+	}
+	if callee.Name() != "Head" {
+		return false
+	}
+	recv := callee.Signature.Recv()
+	if recv == nil {
+		return true
+	}
+	recvType := recv.Type()
+	if ptr, ok := recvType.(*types.Pointer); ok {
+		recvType = ptr.Elem()
+	}
+	return isNamedType(recvType, nethttpPath, "Client")
 }
 
 func (r *runner) getResVal(instr ssa.Instruction) (ssa.Value, bool) {
@@ -455,7 +490,8 @@ func (r *runner) isConsumptionFunction(call *ssa.Call) bool {
 			if (pkg == "io" && (name == "Copy" || name == "ReadAll")) ||
 				(pkg == "io/ioutil" && name == "ReadAll") ||
 				(pkg == "encoding/json" && name == "NewDecoder") ||
-				(pkg == "bufio" && (name == "NewScanner" || name == "NewReader")) {
+				(pkg == "bufio" && (name == "NewScanner" || name == "NewReader")) ||
+				(pkg == "compress/gzip" && name == "NewReader") {
 				return true
 			}
 		}

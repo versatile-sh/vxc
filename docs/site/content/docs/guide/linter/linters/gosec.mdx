@@ -1,12 +1,12 @@
 ---
 title: "gosec rules"
-description: "Every gosec check vxlint runs: 61 checks with one line each."
+description: "Every gosec check vxlint runs: 62 checks with one line each."
 source: "lint/coverage"
 ---
 
 Every gosec rule runs, `G1xx` to `G6xx`, plus the taint analyzers `G7xx`; the `gosec` settings `includes` and `excludes` choose which. Upstream: [gosec](https://github.com/securego/gosec).
 
-## 61 checks
+## 62 checks
 
 | Id | Check |
 |---|---|
@@ -33,6 +33,7 @@ Every gosec rule runs, `G1xx` to `G6xx`, plus the taint analyzers `G7xx`; the `g
 | `G122` | Filesystem TOCTOU race risk in filepath.Walk/WalkDir |
 | `G123` | TLS resumption may bypass VerifyPeerCertificate |
 | `G124` | Insecure HTTP cookie configuration missing |
+| `G125` | Detect unescaped elements in url.JoinPath calls |
 | `G201` | SQL query construction using format string |
 | `G202` | SQL query construction using string concatenation |
 | `G203` | Use of unescaped data in HTML |

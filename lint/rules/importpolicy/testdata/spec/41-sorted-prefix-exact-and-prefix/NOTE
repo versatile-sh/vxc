@@ -1,1 +1,1 @@
-An exact entry and a prefix entry for the same path: the exact one sorts after, so longer imports under the prefix are not allowed.
+golangci-lint 2.16.0: an exact entry and a prefix for one path: longer imports under the prefix are allowed by the prefix; the run is clean (exit 0).

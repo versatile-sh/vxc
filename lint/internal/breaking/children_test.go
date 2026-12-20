@@ -18,7 +18,7 @@ import (
 
 const fakeGolangci = `#!/bin/sh
 case "$1" in
---version) echo "golangci-lint has version 2.15.0 built with go1.27.3" ;;
+--version) echo "golangci-lint has version 2.16.0 built with go1.27.3" ;;
 run)
 	sleep 300 &
 	echo "$$ $!" > "$FAKE_PIDS.tmp" && mv "$FAKE_PIDS.tmp" "$FAKE_PIDS"

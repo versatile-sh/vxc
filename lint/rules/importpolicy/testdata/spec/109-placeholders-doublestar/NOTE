@@ -1,1 +1,1 @@
-How /**/ behaves under ${base-path} with the config at the module root: followed by a literal name it matches files directly under the base, followed by a wildcard name it needs a directory in between.
+golangci-lint 2.16.0: under ${base-path} a '/**/' needs at least one directory, so ${base-path}/**/a.go and ${base-path}/**/test.go no longer match files directly under the base; wildcard names still need a directory.

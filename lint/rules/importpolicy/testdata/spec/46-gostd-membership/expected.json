@@ -1,11 +1,67 @@
 [
  {
   "linter": "depguard",
+  "text": "import 'net/foobar' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 4,
+  "column": 2,
+  "offset": 21
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings/x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 5,
+  "column": 2,
+  "offset": 37
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/zzz' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 6,
+  "column": 2,
+  "offset": 52
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 85
+ },
+ {
+  "linter": "depguard",
   "text": "import 'golang.org/x/net/http2/hpack' is not allowed from list 'r'",
   "file": "a.go",
   "line": 18,
   "column": 2,
   "offset": 211
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmt/x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 19,
+  "column": 2,
+  "offset": 245
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'embed/x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 20,
+  "column": 2,
+  "offset": 256
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'math/rand/v3' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 21,
+  "column": 2,
+  "offset": 269
  },
  {
   "linter": "depguard",
@@ -65,11 +121,75 @@
  },
  {
   "linter": "depguard",
+  "text": "import 'stringsfoo' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 29,
+  "column": 2,
+  "offset": 360
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'fmtx' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 30,
+  "column": 2,
+  "offset": 376
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'gox' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 31,
+  "column": 2,
+  "offset": 386
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'mathx' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 32,
+  "column": 2,
+  "offset": 395
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'unsafe2' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 33,
+  "column": 2,
+  "offset": 406
+ },
+ {
+  "linter": "depguard",
   "text": "import 'Fmt' is not allowed from list 'r'",
   "file": "a.go",
   "line": 34,
   "column": 2,
   "offset": 419
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'cmd/zzz' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 35,
+  "column": 2,
+  "offset": 428
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'testdata/x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 36,
+  "column": 2,
+  "offset": 441
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'builtin' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 37,
+  "column": 2,
+  "offset": 457
  },
  {
   "linter": "depguard",
@@ -86,6 +206,14 @@
   "line": 39,
   "column": 2,
   "offset": 477
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'runtime/zzz' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 40,
+  "column": 2,
+  "offset": 486
  },
  {
   "linter": "depguard",
@@ -145,6 +273,38 @@
  },
  {
   "linter": "depguard",
+  "text": "import 'gofmt' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 48,
+  "column": 2,
+  "offset": 579
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings-x' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 49,
+  "column": 2,
+  "offset": 590
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings0' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 50,
+  "column": 2,
+  "offset": 605
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'strings/' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 51,
+  "column": 2,
+  "offset": 619
+ },
+ {
+  "linter": "depguard",
   "text": "import 'all' is not allowed from list 'r'",
   "file": "a.go",
   "line": 52,
@@ -174,5 +334,21 @@
   "line": 55,
   "column": 2,
   "offset": 664
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'internal' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 56,
+  "column": 2,
+  "offset": 679
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'vendor' is not allowed from list 'r'",
+  "file": "a.go",
+  "line": 57,
+  "column": 2,
+  "offset": 693
  }
 ]

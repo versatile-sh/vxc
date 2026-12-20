@@ -68,8 +68,8 @@ import (
 )
 
 const (
-	xtoolsVersion       = "v0.52.0"
-	xtoolsHash          = "h1:ryxg4U63oaUYk7uOLTF37n43f4qgtGvqV4Ioit1BaEs="
+	xtoolsVersion       = "v0.53.0"
+	xtoolsHash          = "h1:T3bIVp3zjHG9/aEiFk6BXxFh5/Vcbk7JA5hRq1cG8IU="
 	analysisutilVersion = "v0.7.1"
 	commentVersion      = "v1.5.0"
 	analysisutilHash    = "h1:ZMCjoue3DtDWQ5WyU16YbjbQEQ3VuzwxALrpYd+HeKk="
@@ -156,6 +156,8 @@ func TestXtoolsFidelity(t *testing.T) {
 			tr.data = []string{"testdata"}
 		case "testfiles":
 			tr.skipped = []string{"testfiles_test.go"}
+		case "typeparams":
+			tr.modified = map[string]map[string]string{"coretype.go": {"imports": "38bf4636239f8a7a", "NormalTerms": "4c0f1c8ead88c27b", "var ErrEmptyTypeSet": "20b635f75ff50a0c"}}
 		}
 		trees = append(trees, tr)
 	}
@@ -186,10 +188,10 @@ var govetModified = map[string]map[string]map[string]string{
 	"cgocall":  {"cgocall_test.go": {"Test": "3061c4a46771630d"}},
 	"findcall": {"findcall.go": {"imports": "f3b99687c3f8ad75", "run": "1d65dd4cf4f2ae1d", "var Analyzer": "c4e04dce2929d146"}},
 	"asmdecl": {"asmdecl.go": {
-		"imports": "dd8830bb7a771cdd", "init": "", "run": "fc739a22911aba41",
-		"var asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,ppc64Suff,abiSuff":    "6acf1f07274b13b9",
-		"var re,asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,ppc64Suff,abiSuff": "",
-		"var setup": "fcdfbe7d0c838321",
+		"imports": "dd8830bb7a771cdd", "init": "", "run": "ecc2c5b75d9fc087",
+		"var asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff":    "e5987025c848efb1",
+		"var re,asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff": "",
+		"var setup": "0ff68bf7469f28b5",
 	}},
 	"framepointer": {"framepointer.go": {"imports": "8cdff50c979285af", "run": "91800da7d91f2a02", "var arches": "c640cc6099f2cc8b"}, "framepointer_test.go": {"Test": "e317c358b7863e6a", "imports": "8b909b65601cf284"}},
 }

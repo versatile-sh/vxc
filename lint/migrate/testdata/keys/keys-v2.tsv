@@ -1,4 +1,4 @@
-# golangci-lint 2.15.0 configuration schema
+# golangci-lint 2.16.0 configuration schema
 # path<TAB>type<TAB>enum values; key names only, no descriptions
 formatters	object	
 formatters.enable	array	gci|gofmt|gofumpt|goimports|golines|swaggo
@@ -141,13 +141,13 @@ linters.settings.errorlint.comparison	boolean
 linters.settings.errorlint.errorf	boolean	
 linters.settings.errorlint.errorf-multi	boolean	
 linters.settings.exhaustive	object	
-linters.settings.exhaustive.check	array	
+linters.settings.exhaustive.check	array	switch|mapliteral|typeswitch
 linters.settings.exhaustive.default-case-required	boolean	
 linters.settings.exhaustive.default-signifies-exhaustive	boolean	
-linters.settings.exhaustive.explicit-exhaustive-map	boolean	
-linters.settings.exhaustive.explicit-exhaustive-switch	boolean	
-linters.settings.exhaustive.ignore-enum-members	string	
-linters.settings.exhaustive.ignore-enum-types	string	
+linters.settings.exhaustive.explicit-exhaustive	boolean	
+linters.settings.exhaustive.ignore-constants	array	
+linters.settings.exhaustive.ignore-types	array	
+linters.settings.exhaustive.only-types	array	
 linters.settings.exhaustive.package-scope-only	boolean	
 linters.settings.exhaustruct	object	
 linters.settings.exhaustruct_v5	object	
@@ -457,6 +457,7 @@ linters.settings.prealloc.range-loops	boolean
 linters.settings.prealloc.simple	boolean	
 linters.settings.predeclared	object	
 linters.settings.predeclared.ignore	array	
+linters.settings.predeclared.mode	array	shadow|declare
 linters.settings.predeclared.qualified-name	boolean	
 linters.settings.promlinter	object	
 linters.settings.promlinter.disabled-linters	array	Help|MetricUnits|Counter|HistogramSummaryReserved|MetricTypeInName|ReservedChars|CamelCase|UnitAbbreviations

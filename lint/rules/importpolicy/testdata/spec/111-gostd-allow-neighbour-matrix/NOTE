@@ -1,1 +1,1 @@
-One rule per second allow entry next to $gostd: only an entry that sorts between a stdlib directory and the imports under it shadows them.
+golangci-lint 2.16.0: one rule per second allow entry next to $gostd: go and gofmt, which are not standard packages, are refused by every rule, and the second entry decides the other imports only by prefix.

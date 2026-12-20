@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	err := exec.CommandContext(context.Background(), os.Args[0], "5").Run() //@ diag("G702: Command injection via taint analysis"), diag("G204: Subprocess launched with a potential tainted input or cmd arguments")
+	err := exec.CommandContext(context.Background(), os.Args[0], "5").Run() //@ diag("G204: Subprocess launched with a potential tainted input or cmd arguments"), diag("G702: Command injection via taint analysis: os/exec.CommandContext")
 	if err != nil {
 		log.Fatal(err)
 	}

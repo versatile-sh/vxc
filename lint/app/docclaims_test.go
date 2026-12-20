@@ -157,7 +157,7 @@ func claims() []claim {
 				t.Errorf("an unreadable file fails the run by default: %v", err)
 			}
 		}},
-		{doc, "A file that does not parse (or holds invalid UTF-8) is not a failure but a finding, as in golangci-lint 2.15.0: the run prints only the `typecheck` findings, on standard output, and exits 1.", func(t *testing.T) {
+		{doc, "A file that does not parse (or holds invalid UTF-8) is not a failure but a finding, as in golangci-lint 2.16.0: the run prints only the `typecheck` findings, on standard output, and exits 1.", func(t *testing.T) {
 			t.Helper()
 			dir := module(t)
 			write(t, dir, map[string]string{"broken.go": brokenFile})
@@ -245,7 +245,7 @@ func claims() []claim {
 				t.Fatalf("other line: %q %v", out, err)
 			}
 		}},
-		{doc, "Under a `vxc.yml` or `.vxlint.yml`, vxlint reads both kinds of name. When a `.golangci.yml` drives the run, only golangci-lint linter names count, as in golangci-lint 2.15.0: `//nolint:no-init`, like any name golangci-lint does not know (`//nolint:printf`, `//nolint:S1003`), silences nothing", func(t *testing.T) {
+		{doc, "Under a `vxc.yml` or `.vxlint.yml`, vxlint reads both kinds of name. When a `.golangci.yml` drives the run, only golangci-lint linter names count, as in golangci-lint 2.16.0: `//nolint:no-init`, like any name golangci-lint does not know (`//nolint:printf`, `//nolint:S1003`), silences nothing", func(t *testing.T) {
 			t.Helper()
 			for _, name := range []string{"gochecknoinits", "no-init"} {
 				dir := t.TempDir()

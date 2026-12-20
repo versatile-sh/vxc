@@ -22,6 +22,19 @@ type RuleInfo struct {
 	Severity    string
 }
 
+func issueText(description string, sink Sink) string {
+	return fmt.Sprintf("%s: %s", description, formatSinkKey(sink))
+}
+
+type sinkID struct {
+	pkg, receiver, method string
+	pointer               bool
+}
+
+func newSinkID(sink Sink) sinkID {
+	return sinkID{pkg: sink.Package, receiver: sink.Receiver, method: sink.Method, pointer: sink.Pointer}
+}
+
 // NewGosecAnalyzer returns the analyzer that reports, for rule, the sinks config's sources reach.
 func NewGosecAnalyzer(rule *RuleInfo, config *Config) *analysis.Analyzer {
 	return &analysis.Analyzer{
@@ -52,12 +65,16 @@ func makeAnalyzerRunner(rule *RuleInfo, config *Config) func(*analysis.Pass) (in
 		}
 
 		analyzer := New(config)
+		if !analyzer.hasSinkCalls(srcFuncs) {
+			return nil, nil
+		}
 		if ssaResult.Shared != nil {
 			analyzer.loadGraph = ssaResult.Shared.CallGraph
 		}
 		results := analyzer.Analyze(srcFuncs[0].Prog, srcFuncs)
 
 		var issues []*issue.Issue
+		texts := make(map[sinkID]string)
 		for _, result := range results {
 
 			var severity issue.Score
@@ -74,9 +91,16 @@ func makeAnalyzerRunner(rule *RuleInfo, config *Config) func(*analysis.Pass) (in
 				severity = issue.Medium
 			}
 
+			id := newSinkID(result.Sink)
+			what, cached := texts[id]
+			if !cached {
+				what = issueText(rule.Description, result.Sink)
+				texts[id] = what
+			}
+
 			newIssue := newIssue(
 				rule.ID,
-				rule.Description,
+				what,
 				pass.Fset,
 				result.SinkPos,
 				severity,
@@ -85,7 +109,7 @@ func makeAnalyzerRunner(rule *RuleInfo, config *Config) func(*analysis.Pass) (in
 
 			issues = append(issues, newIssue)
 
-			pass.Reportf(result.SinkPos, "%s: %s", rule.ID, rule.Description)
+			pass.Reportf(result.SinkPos, "%s: %s", rule.ID, what)
 		}
 
 		if len(issues) > 0 {
@@ -93,6 +117,24 @@ func makeAnalyzerRunner(rule *RuleInfo, config *Config) func(*analysis.Pass) (in
 		}
 		return nil, nil
 	}
+}
+
+func (a *analyzer) hasSinkCalls(funcs []*ssa.Function) bool {
+	for _, fn := range funcs {
+		if fn == nil {
+			continue
+		}
+		for _, block := range fn.Blocks {
+			for _, instr := range block.Instrs {
+				if call, ok := instr.(*ssa.Call); ok {
+					if _, found := a.isSinkCall(call); found {
+						return true
+					}
+				}
+			}
+		}
+	}
+	return false
 }
 
 func newIssue(analyzerID string, desc string, fileSet *token.FileSet,

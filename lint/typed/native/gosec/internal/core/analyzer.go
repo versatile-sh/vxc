@@ -2,6 +2,7 @@
 package core
 
 import (
+	"cmp"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -45,27 +46,18 @@ func parseLine(line string) (int, int) {
 }
 
 func (i ignores) add(file string, start, end int, rules map[string]bool) {
-	is := i[file]
-	for _, ig := range is {
-		if ig.start <= start && ig.end >= end {
-			for r := range rules {
-				ig.rules[r] = true
-			}
-			return
-		}
-	}
-	ig := ignore{start: start, end: end, rules: map[string]bool{}}
+	ig := ignore{start: start, end: end, rules: make(map[string]bool, len(rules))}
 	for r := range rules {
 		ig.rules[r] = true
 	}
-	i[file] = append(is, ig)
+	i[file] = append(i[file], ig)
 }
 
 func (i ignores) ignored(file, line, ruleID string) bool {
 	start, end := parseLine(line)
 	for _, ig := range i[file] {
-		if ig.start <= start && ig.end >= end || start <= ig.start && end >= ig.end {
-			return ig.rules[aliasOfAllRules] || ig.rules[ruleID]
+		if (ig.start <= start && ig.end >= end || start <= ig.start && end >= ig.end) && (ig.rules[aliasOfAllRules] || ig.rules[ruleID]) {
+			return true
 		}
 	}
 	return false
@@ -316,7 +308,9 @@ func (v *visitor) updateIgnores(comments ast.CommentMap) {
 	for n := range comments {
 		nodes = append(nodes, n)
 	}
-	slices.SortFunc(nodes, func(a, b ast.Node) int { return int(a.Pos()) - int(b.Pos()) })
+	slices.SortFunc(nodes, func(a, b ast.Node) int {
+		return cmp.Or(cmp.Compare(a.Pos(), b.Pos()), cmp.Compare(a.End(), b.End()))
+	})
 	for _, n := range nodes {
 		v.updateIgnoredRulesForNode(n, comments[n])
 	}

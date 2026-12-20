@@ -1,7 +1,7 @@
 {
- "peer": "golangci-lint 2.15.0",
- "schema": "github.com/golangci/golangci-lint/v2@v2.15.0/jsonschema/golangci.jsonschema.json",
- "sha256": "ba7cf9724760549ebf3370db1344863be2f95db88772c2506e4ead597ca91987",
+ "peer": "golangci-lint 2.16.0",
+ "schema": "github.com/golangci/golangci-lint/v2@v2.16.0/jsonschema/golangci.jsonschema.json",
+ "sha256": "06ad80f5b095514fbfa2a6f093cbfea7910e21610fb24214c7b160dc04df2c92",
  "linters": [
   {
    "name": "arangolint",
@@ -524,9 +524,22 @@
    "section": "linters",
    "points": [
     {
-     "id": "check[]",
+     "id": "check[]=switch",
      "path": "check[]",
-     "type": "string"
+     "type": "enum",
+     "value": "switch"
+    },
+    {
+     "id": "check[]=mapliteral",
+     "path": "check[]",
+     "type": "enum",
+     "value": "mapliteral"
+    },
+    {
+     "id": "check[]=typeswitch",
+     "path": "check[]",
+     "type": "enum",
+     "value": "typeswitch"
     },
     {
      "id": "default-case-required",
@@ -541,25 +554,24 @@
      "default": false
     },
     {
-     "id": "explicit-exhaustive-map",
-     "path": "explicit-exhaustive-map",
+     "id": "explicit-exhaustive",
+     "path": "explicit-exhaustive",
      "type": "boolean",
      "default": false
     },
     {
-     "id": "explicit-exhaustive-switch",
-     "path": "explicit-exhaustive-switch",
-     "type": "boolean",
-     "default": false
-    },
-    {
-     "id": "ignore-enum-members",
-     "path": "ignore-enum-members",
+     "id": "ignore-constants[]",
+     "path": "ignore-constants[]",
      "type": "string"
     },
     {
-     "id": "ignore-enum-types",
-     "path": "ignore-enum-types",
+     "id": "ignore-types[]",
+     "path": "ignore-types[]",
+     "type": "string"
+    },
+    {
+     "id": "only-types[]",
+     "path": "only-types[]",
      "type": "string"
     },
     {
@@ -569,27 +581,45 @@
      "default": false
     },
     {
-     "id": "explicit-exhaustive",
-     "path": "explicit-exhaustive",
+     "id": "case-nil-required",
+     "path": "case-nil-required",
      "type": "boolean",
      "origin": "settings struct"
     },
     {
-     "id": "only-types[]",
-     "path": "only-types[]",
+     "id": "only-iota-constants",
+     "path": "only-iota-constants",
+     "type": "boolean",
+     "origin": "settings struct"
+    },
+    {
+     "id": "disregard-constants-bitwise",
+     "path": "disregard-constants-bitwise",
+     "type": "boolean",
+     "origin": "settings struct"
+    },
+    {
+     "id": "ignore-enum-members",
+     "path": "ignore-enum-members",
      "type": "string",
      "origin": "settings struct"
     },
     {
-     "id": "ignore-types[]",
-     "path": "ignore-types[]",
+     "id": "ignore-enum-types",
+     "path": "ignore-enum-types",
      "type": "string",
      "origin": "settings struct"
     },
     {
-     "id": "ignore-constants[]",
-     "path": "ignore-constants[]",
-     "type": "string",
+     "id": "explicit-exhaustive-map",
+     "path": "explicit-exhaustive-map",
+     "type": "boolean",
+     "origin": "settings struct"
+    },
+    {
+     "id": "explicit-exhaustive-switch",
+     "path": "explicit-exhaustive-switch",
+     "type": "boolean",
      "origin": "settings struct"
     }
    ]
@@ -6351,16 +6381,22 @@
      "type": "string"
     },
     {
+     "id": "mode[]=shadow",
+     "path": "mode[]",
+     "type": "enum",
+     "value": "shadow"
+    },
+    {
+     "id": "mode[]=declare",
+     "path": "mode[]",
+     "type": "enum",
+     "value": "declare"
+    },
+    {
      "id": "qualified-name",
      "path": "qualified-name",
      "type": "boolean",
      "default": false
-    },
-    {
-     "id": "mode[]",
-     "path": "mode[]",
-     "type": "string",
-     "origin": "settings struct"
     }
    ]
   },

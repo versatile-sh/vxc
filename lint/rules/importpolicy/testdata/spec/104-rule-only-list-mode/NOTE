@@ -1,1 +1,1 @@
-A rule that sets only list-mode has no list: configuration error, exit 3.
+golangci-lint 2.16.0: a rule that sets only list-mode has no list, so the run fails with exit 3 and 'r: must have an Allow and/or Deny package list'.

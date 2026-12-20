@@ -35,14 +35,14 @@ Mova as etapas de lint e formatação Go de um time para o vxc em quatro etapas 
 
 Para voltar, use o [Rollback](/docs/guide/linter/migrate-from-golangci-lint#rollback): nada foi editado.
 
-{/* i18n-section:8e7a194cbd72 */}
+{/* i18n-section:22205582a0c3 */}
 
 ## Garantias
 
 Verificadas a cada mudança:
 
-- A saída do vxfmt é igual à do gofmt do Go 1.27.3, gofumpt v0.12.0, goimports do x/tools v0.53.0, gci v0.14.0 e golines v0.16.0, na ordem do golangci-lint.
-- Os achados do vxlint são iguais aos do golangci-lint 2.15.0 para a mesma configuração, exceto [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md). Uma diferença não listada quebra o build ([Conformidade](/docs/learn/conformance)).
+- A saída do vxfmt é igual à do gofmt do Go 1.27.3, gofumpt v0.12.0, goimports do x/tools v0.53.0, gci v0.14.0 e golines v0.16.1, na ordem do golangci-lint.
+- Os achados do vxlint são iguais aos do golangci-lint 2.16.0 para a mesma configuração, exceto [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md). Uma diferença não listada quebra o build ([Conformidade](/docs/learn/conformance)).
 - `//nolint` segue a semântica do golangci-lint.
 
 Não garantidos: outras versões do golangci-lint, plugins próprios do golangci-lint, flags estáveis antes da 1.0.0, um nível de serviço. Fixe uma versão exata no CI e no hook de pre-commit.

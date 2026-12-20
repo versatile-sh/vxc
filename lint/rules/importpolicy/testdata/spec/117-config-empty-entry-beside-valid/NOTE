@@ -1,0 +1,1 @@
+An empty string in allow is a configuration error even when the same list holds a valid entry: the run stops with exit 3 and no issue.

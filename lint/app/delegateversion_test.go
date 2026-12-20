@@ -31,19 +31,19 @@ func lintWithGolangci(t *testing.T, version, run string) (string, error) {
 	return errOut.String(), err
 }
 
-const versionWarning = "is on the PATH, not 2.15.0, the version vxlint matches; the findings of customlint"
+const versionWarning = "is on the PATH, not 2.16.0, the version vxlint matches; the findings of customlint"
 
 func TestDelegateWarnsWhenGolangciLintIsNotThePinnedVersion(t *testing.T) {
 	for _, c := range []struct {
 		version string
 		warns   bool
 	}{
-		{"2.15.0", false},
-		{"v2.15.0-custom-gcl-AbC_9", false},
+		{"2.16.0", false},
+		{"v2.16.0-custom-gcl-AbC_9", false},
 		{"2.15", true},
-		{"v2.15.0-rc.1", true},
+		{"v2.16.0-rc.1", true},
 		{"2.14.1", true},
-		{"2.16.0", true},
+		{"2.15.0", true},
 		{"1.64.8", true},
 	} {
 		t.Run(c.version, func(t *testing.T) {

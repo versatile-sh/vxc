@@ -1,4 +1,4 @@
-// Package funcorder is the funcorder analyzer of github.com/manuelarte/funcorder v0.6.0, owned by vxc: constructors after
+// Package funcorder is the funcorder analyzer of github.com/manuelarte/funcorder v0.6.1, owned by vxc: constructors after
 // their struct and before its methods, exported methods and functions before the unexported ones, optionally sorted.
 package funcorder
 
@@ -228,7 +228,7 @@ func constructorReturn(fn *ast.FuncDecl) *ast.Ident {
 	}
 	lower := strings.ToLower(fn.Name.Name)
 	for _, prefix := range []string{"new", "must"} {
-		if strings.HasPrefix(lower, prefix) && len(fn.Name.Name) > len(prefix) {
+		if strings.HasPrefix(lower, prefix) && len(fn.Name.Name) >= len(prefix) {
 			return identOf(fn.Type.Results.List[0].Type)
 		}
 	}

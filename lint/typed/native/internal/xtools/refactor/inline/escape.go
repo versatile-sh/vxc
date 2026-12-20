@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/internal/refactor/inline/escape.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/internal/refactor/inline/escape.go; DO NOT EDIT.
 
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -7,7 +7,6 @@
 package inline
 
 import (
-	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -28,12 +27,12 @@ func escape(info *types.Info, root ast.Node, f func(v *types.Var, escapes bool))
 			lvalue(e.X, escapes)
 		case *ast.IndexExpr:
 
-			if _, ok := info.TypeOf(e.X).Underlying().(*types.Array); ok {
+			if t := info.TypeOf(e.X); t != nil && is[*types.Array](t.Underlying()) {
 				lvalue(e.X, escapes)
 			}
 		case *ast.SelectorExpr:
 
-			if _, ok := info.TypeOf(e.X).Underlying().(*types.Struct); ok {
+			if t := info.TypeOf(e.X); t != nil && is[*types.Struct](t.Underlying()) {
 				lvalue(e.X, escapes)
 			}
 		case *ast.StarExpr:
@@ -41,7 +40,7 @@ func escape(info *types.Info, root ast.Node, f func(v *types.Var, escapes bool))
 		case *ast.CompositeLit:
 
 		default:
-			panic(fmt.Sprintf("&x on %T", e))
+
 		}
 	}
 

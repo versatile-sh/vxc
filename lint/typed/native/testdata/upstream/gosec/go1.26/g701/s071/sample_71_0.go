@@ -24,5 +24,5 @@ func processLevel3(input string) string {
 }
 
 func executeQuery(db *sql.DB, query string) {
-	db.Query(query) //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(query) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

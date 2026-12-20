@@ -22,6 +22,7 @@ func TestConfigureMapsTheSettingsToTheUpstreamFlags(t *testing.T) {
 		settings map[string]any
 		pkg      string
 	}{
+		{"declare keeps shadow", map[string]any{"mode": []any{"declare"}}, "foo"},
 		{"declare and shadow", map[string]any{"mode": []any{"declare", "shadow"}}, "foo"},
 		{"ignore", map[string]any{"mode": []any{"shadow", "declare"}, "ignore": []any{"complex", "print", "max", "len"}}, "ign"},
 		{"qualified name", map[string]any{"mode": []any{"declare", "shadow"}, "qualified-name": true}, "field"},

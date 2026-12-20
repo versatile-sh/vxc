@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/loopclosure/loopclosure.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/go/analysis/passes/loopclosure/loopclosure.go; DO NOT EDIT.
 
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -118,8 +118,8 @@ func run(pass *analysis.Pass) (any, error) {
 		var body *ast.BlockStmt
 		switch n := n.(type) {
 		case *ast.File:
-
-			return !analyzerutil.FileUsesGoVersion(pass, n, versions.Go1_22)
+			v, known := analyzerutil.FileGoVersion(pass, n)
+			return known && versions.Before(v, versions.Go1_22)
 
 		case *ast.RangeStmt:
 			body = n.Body

@@ -80,10 +80,10 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-x-g704/a.go:9:27: G704: SSRF via taint analysis (gosec)
+x-g704/a.go:9:27: G704: SSRF via taint analysis: net/http.NewRequest (gosec)
 	req, _ := http.NewRequest("GET", os.Args[1], nil)
 	                         ^
-x-g704/a.go:10:30: G704: SSRF via taint analysis (gosec)
+x-g704/a.go:10:30: G704: SSRF via taint analysis: (*net/http.Client).Do (gosec)
 	_, _ = http.DefaultClient.Do(req)
 	                            ^
 2 issues:

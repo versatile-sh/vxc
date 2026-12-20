@@ -46,5 +46,5 @@ func NewParent(input string) *Parent {
 func handler(db *sql.DB, r *http.Request) {
 	p := NewParent(r.FormValue("name"))
 	query := "SELECT * FROM t WHERE a = '" + p.a.val + "'" //@ diag("G202: SQL string concatenation")
-	db.Query(query)                                        //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(query)                                        //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

@@ -10,7 +10,7 @@ import (
 
 func main() {
 	url := os.Getenv("tainted_url")
-	resp, err := http.Get(url) //@ diag("G107: Potential HTTP request made with variable url"), diag("G704: SSRF via taint analysis")
+	resp, err := http.Get(url) //@ diag("G107: Potential HTTP request made with variable url"), diag("G704: SSRF via taint analysis: net/http.Get")
 	if err != nil {
 		panic(err)
 	}

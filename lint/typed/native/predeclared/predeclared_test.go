@@ -14,10 +14,10 @@ func TestAnalyzer(t *testing.T) {
 		analysistest.Run(t, analysistest.TestData(), Analyzer, pattern...)
 	}
 
-	run(t, func() { fMode = "ds" }, "foo")
-	run(t, func() { fMode = "ds" }, "testfiles")
-	run(t, func() { fMode = "ds"; fField = true }, "field")
-	run(t, func() { fMode = "s"; fPkgLevel = true }, "pkglevel")
-	run(t, func() { fMode = "ds"; fIgnore = "complex,print,max,len" }, "ign")
-	run(t, func() { fMode = "ds"; fField = true }, "syncmap")
+	run(t, func() { fModes = modeSet{declare, shadow} }, "foo")
+	run(t, func() { fModes = modeSet{declare, shadow} }, "testfiles")
+	run(t, func() { fModes = modeSet{declare, shadow}; fField = true }, "field")
+	run(t, func() { fModes = modeSet{shadow}; fPkgLevel = true }, "pkglevel")
+	run(t, func() { fModes = modeSet{declare, shadow}; fIgnore = "complex,print,max,len" }, "ign")
+	run(t, func() { fModes = modeSet{declare, shadow}; fField = true }, "syncmap")
 }

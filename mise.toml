@@ -4,13 +4,13 @@ GOPRIVATE = "github.com/versatile-sh/*"
 [tools]
 go = "1.27.5"
 bun = "1.4.4"
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 "go:github.com/versatile-sh/go-lint/cmd/vlint" = "0.4.1"
 "go:github.com/mgechev/revive" = "1.17.1"
 "go:mvdan.cc/gofumpt" = "0.12.0"
 "go:golang.org/x/tools/cmd/goimports" = "0.53.0"
 "go:github.com/daixiang0/gci" = "0.14.0"
-"go:github.com/golangci/golines" = "0.16.0"
+"go:github.com/golangci/golines" = "0.16.1"
 "go:honnef.co/go/tools/cmd/staticcheck" = "0.8.2"
 "go:github.com/ashanbrown/forbidigo/v2" = "2.3.1"
 "go:gotest.tools/gotestsum" = "1.13.0"
@@ -109,7 +109,7 @@ dir = "kit"
 run = "go test -count=1 -run 'TestCatalog|TestReportSchema|TestEventSchema|TestSnapshotAndEvents' ./debug/"
 
 [tasks."vendor:golines"]
-description = "Verify the vendored golines shortener against v0.16.0 and the Untouched patch"
+description = "Verify the vendored golines shortener against v0.16.1 and the Untouched patch"
 run = "tools/vendor-golines-check.sh"
 
 [tasks.directives]
@@ -157,7 +157,7 @@ description = "Conformance matrix: every scenario of bench/conformance/scenarios
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxbench conform -require-peers -min 100'
 
 [tasks."conform:linters"]
-description = "Every linter vxlint runs natively, run on its own testdata (honnef.co/go/tools, x/tools govet passes, the hosted linters and golangci-lint 2.15.0's per-linter testdata, read from the module cache): lists each difference from the annotations and, with -peer, from golangci-lint; a report, not a gate: mise run conform:linters -- -peer -only govet"
+description = "Every linter vxlint runs natively, run on its own testdata (honnef.co/go/tools, x/tools govet passes, the hosted linters and golangci-lint 2.16.0's per-linter testdata, read from the module cache): lists each difference from the annotations and, with -peer, from golangci-lint; a report, not a gate: mise run conform:linters -- -peer -only govet"
 depends = ["tools"]
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxconflint -vxc .bin/vxc'
 
@@ -399,7 +399,7 @@ depends = ["tools"]
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/fmtgolden -vxfmt .bin/vxfmt -divergences fmt/DIVERGENCES.md'
 
 [tasks.accept]
-description = "Acceptance run: golangci-lint 2.15.0 (built from its module with the Go toolchain of the run) and vxc (vxlint reading the .golangci.yml, and vxc migrate then vxlint and vxfmt) on every repository pinned in accept/repos.jsonl, compared and classified; writes accept/results/<date>/summary.json and report.md; accept/README.md says how to read them"
+description = "Acceptance run: golangci-lint 2.16.0 (built from its module with the Go toolchain of the run) and vxc (vxlint reading the .golangci.yml, and vxc migrate then vxlint and vxfmt) on every repository pinned in accept/repos.jsonl, compared and classified; writes accept/results/<date>/summary.json and report.md; accept/README.md says how to read them"
 run = 'GOWORK="$PWD/bench/go.work" go run ./bench/cmd/vxaccept all'
 
 [tasks."accept:one"]

@@ -14,5 +14,5 @@ func main() {
 }
 
 func HelloServer(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w, "Hello, %s!", r.URL.Path[1:]) //@ diag("G705: XSS via taint analysis")
+	fmt.Fprintf(w, "Hello, %s!", r.URL.Path[1:]) //@ diag("G705: XSS via taint analysis: fmt.Fprintf")
 }

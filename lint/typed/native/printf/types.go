@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/printf/types.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/go/analysis/passes/printf/types.go; DO NOT EDIT.
 
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -56,13 +56,8 @@ func (m *argMatcher) match(typ types.Type, topLevel bool) bool {
 			return true
 		}
 		m.seen[typ] = true
-		terms, err := typeparams.StructuralTerms(typ)
-		if err != nil {
-			return true
-		}
-
-		if len(terms) == 0 {
-
+		ts := typeparams.TypeSetOf(typ)
+		if ts.Unrestricted() {
 			if m.t == anyType {
 				panic("unexpected printfArgType")
 			}
@@ -71,7 +66,7 @@ func (m *argMatcher) match(typ types.Type, topLevel bool) bool {
 
 		reportReason := len(m.seen) == 1
 
-		for _, term := range terms {
+		for term := range ts.Terms() {
 			if !m.match(term.Type(), topLevel) {
 				if reportReason {
 					if term.Tilde() {

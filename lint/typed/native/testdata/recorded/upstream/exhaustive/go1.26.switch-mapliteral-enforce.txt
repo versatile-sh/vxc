@@ -1,0 +1,4 @@
+exhaustive test/analysis/exprswitch/directive/enforce/file.go:23:2..0: "missing cases in expression switch: x1" category="" url=""
+exhaustive test/analysis/exprswitch/directive/enforce/file.go:35:6..0: "missing keys in map literal: x1" category="" url=""
+exhaustive test/analysis/exprswitch/directive/enforce/file.go:44:6..0: "missing keys in map literal: x1" category="" url=""
+exhaustive test/analysis/exprswitch/directive/enforce/file.go:45:7..0: "missing keys in map literal: x0" category="" url=""

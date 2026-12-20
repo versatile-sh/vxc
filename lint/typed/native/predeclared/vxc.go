@@ -43,6 +43,7 @@ func (g *globalFlags) with(values map[string]string) *analysis.Analyzer {
 			}
 			g.mu.RUnlock()
 			g.mu.Lock()
+			resetFlags()
 			for k, v := range values {
 				if err := g.upstream.Flags.Set(k, v); err != nil {
 					g.applied = nil

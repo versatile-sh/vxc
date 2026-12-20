@@ -1,1 +1,1 @@
-deny: [] and allow: [] together, in each mode.
+golangci-lint 2.16.0: deny: [] and allow: [] together, in each mode: one 'name: must have an Allow and/or Deny package list' per rule, exit 3.

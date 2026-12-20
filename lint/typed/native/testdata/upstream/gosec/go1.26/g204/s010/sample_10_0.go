@@ -10,7 +10,7 @@ import (
 
 func main() {
 	var run = "sleep" + os.Getenv("SOMETHING")
-	cmd := exec.Command(run, "5") //@ diag("G702: Command injection via taint analysis"), diag("G204: Subprocess launched with variable")
+	cmd := exec.Command(run, "5") //@ diag("G204: Subprocess launched with variable"), diag("G702: Command injection via taint analysis: os/exec.Command")
 	err := cmd.Start()
 	if err != nil {
 		log.Fatal(err)

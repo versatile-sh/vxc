@@ -1,7 +1,9 @@
 package host
 
 import (
+	"flag"
 	"maps"
+	"reflect"
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
@@ -25,7 +27,7 @@ func (g *globalFlags) with(values map[string]string) *analysis.Analyzer {
 			g.mu.RUnlock()
 			g.mu.Lock()
 			for k, v := range values {
-				if err := g.upstream.Flags.Set(k, v); err != nil {
+				if err := setFlag(g.upstream.Flags.Lookup(k), v); err != nil {
 					g.applied = nil
 					g.mu.Unlock()
 					return nil, err
@@ -36,4 +38,12 @@ func (g *globalFlags) with(values map[string]string) *analysis.Analyzer {
 		}
 	}
 	return &a
+}
+
+func setFlag(f *flag.Flag, value string) error {
+	reflect.ValueOf(f.Value).Elem().SetZero()
+	if err := f.Value.Set(f.DefValue); err != nil {
+		return err
+	}
+	return f.Value.Set(value)
 }

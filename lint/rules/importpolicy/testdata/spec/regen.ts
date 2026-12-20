@@ -1,4 +1,4 @@
-if (!(await Bun.$`golangci-lint --version`.text()).includes("version 2.15.0 ")) throw new Error("golangci-lint 2.15.0 required");
+if (!(await Bun.$`golangci-lint --version`.text()).includes("version 2.16.0 ")) throw new Error("golangci-lint 2.16.0 required");
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";

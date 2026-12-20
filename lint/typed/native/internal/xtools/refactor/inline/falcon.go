@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/internal/refactor/inline/falcon.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/internal/refactor/inline/falcon.go; DO NOT EDIT.
 
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -217,8 +217,8 @@ func (st *falconState) fieldTypes(fields *ast.FieldList) {
 
 func (st *falconState) expr(e ast.Expr) (res any) {
 	tv := st.info.Types[e]
-	if tv.Value != nil {
 
+	if tv.Value != nil && is[*types.Basic](tv.Type.Underlying()) {
 		defer func() { res = tv }()
 	}
 

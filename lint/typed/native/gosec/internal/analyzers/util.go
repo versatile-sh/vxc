@@ -142,8 +142,8 @@ type intTypeInfo struct {
 	Max    uint64
 }
 
-func isSliceInsideBounds(l, h int, cl, ch int) bool {
-	return (l <= cl && h >= ch) && (l <= ch && h >= cl)
+func isSliceInsideBounds(h int, cl, ch int) bool {
+	return (0 <= cl && h >= ch) && (0 <= ch && h >= cl)
 }
 
 func isThreeIndexSliceInsideBounds(l, h, maxIdx int, oldCap int) bool {

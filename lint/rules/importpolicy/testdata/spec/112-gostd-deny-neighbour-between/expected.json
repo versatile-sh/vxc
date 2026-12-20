@@ -17,11 +17,27 @@
  },
  {
   "linter": "depguard",
-  "text": "import 'go' is not allowed from list 'r': std",
+  "text": "import 'go/ast' is not allowed from list 'r': std",
   "file": "a.go",
-  "line": 6,
+  "line": 8,
   "column": 2,
-  "offset": 44
+  "offset": 63
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/token' is not allowed from list 'r': std",
+  "file": "a.go",
+  "line": 9,
+  "column": 2,
+  "offset": 75
+ },
+ {
+  "linter": "depguard",
+  "text": "import 'go/build/constraint' is not allowed from list 'r': std",
+  "file": "a.go",
+  "line": 10,
+  "column": 2,
+  "offset": 89
  },
  {
   "linter": "depguard",

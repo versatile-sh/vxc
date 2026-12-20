@@ -21,9 +21,9 @@ func TestGolinesGoldens(t *testing.T) {
 	if gomodcache == "" {
 		gomodcache = filepath.Join(build.Default.GOPATH, "pkg", "mod")
 	}
-	inputs, _ := filepath.Glob(filepath.Join(gomodcache, "github.com", "golangci", "golines@v0.16.0", "shorten", "testdata", "*", "*.go"))
+	inputs, _ := filepath.Glob(filepath.Join(gomodcache, "github.com", "golangci", "golines@v0.16.1", "shorten", "testdata", "*", "*.go"))
 	if len(inputs) == 0 {
-		t.Fatal("golines v0.16.0 is not in the module cache: go mod download github.com/golangci/golines@v0.16.0")
+		t.Fatal("golines v0.16.1 is not in the module cache: go mod download github.com/golangci/golines@v0.16.1")
 	}
 	same, ran := 0, 0
 	for _, in := range inputs {
@@ -58,7 +58,7 @@ func TestGolinesGoldens(t *testing.T) {
 		if bytes.Equal(got, want) {
 			same++
 		} else {
-			t.Errorf("differs from golines v0.16.0's golden: %s", filepath.Base(in))
+			t.Errorf("differs from golines v0.16.1's golden: %s", filepath.Base(in))
 		}
 	}
 	t.Logf("golines goldens: %d of %d byte-identical", same, ran)

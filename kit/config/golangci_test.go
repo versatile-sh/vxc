@@ -127,8 +127,8 @@ func v1YAML(l config.V1Linters) string {
 func recordV1Linters(t *testing.T) {
 	t.Helper()
 	version, err := exec.Command("golangci-lint", "version").CombinedOutput()
-	if err != nil || !strings.Contains(string(version), "version 2.15.0 ") {
-		t.Fatalf("-record-v1 needs golangci-lint 2.15.0 on PATH: %v: %s", err, version)
+	if err != nil || !strings.Contains(string(version), "version 2.16.0 ") {
+		t.Fatalf("-record-v1 needs golangci-lint 2.16.0 on PATH: %v: %s", err, version)
 	}
 	var out bytes.Buffer
 	for _, l := range v1Matrix() {

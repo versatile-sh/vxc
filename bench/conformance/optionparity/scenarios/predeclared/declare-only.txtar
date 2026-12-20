@@ -1,0 +1,83 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity predeclared
+summary: predeclared declare keeps shadow enabled
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [predeclared]
+  settings:
+    predeclared:
+      mode: [declare]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- p/p.go --
+package p
+
+var len int
+
+type T struct{ cap int }
+
+func F() {
+	copy := 1
+	_ = copy
+}
+-- @recorded --
+exit: 1
+p/p.go:3:5: len: same name as predeclared identifier (predeclared)
+var len int
+    ^
+p/p.go:3:5: len: shadows predeclared identifier (predeclared)
+var len int
+    ^
+p/p.go:8:2: copy: same name as predeclared identifier (predeclared)
+	copy := 1
+	^
+p/p.go:8:2: copy: shadows predeclared identifier (predeclared)
+	copy := 1
+	^
+4 issues:
+* predeclared: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [predeclared]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+-- @base --
+exit: 1
+p/p.go:3:5: len: shadows predeclared identifier (predeclared)
+var len int
+    ^
+p/p.go:8:2: copy: shadows predeclared identifier (predeclared)
+	copy := 1
+	^
+2 issues:
+* predeclared: 2
+-- @defaults --
+exit: 1
+p/p.go:3:5: len: same name as predeclared identifier (predeclared)
+var len int
+    ^
+p/p.go:3:5: len: shadows predeclared identifier (predeclared)
+var len int
+    ^
+p/p.go:8:2: copy: same name as predeclared identifier (predeclared)
+	copy := 1
+	^
+p/p.go:8:2: copy: shadows predeclared identifier (predeclared)
+	copy := 1
+	^
+4 issues:
+* predeclared: 4

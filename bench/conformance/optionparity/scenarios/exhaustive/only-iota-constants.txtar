@@ -1,0 +1,102 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity exhaustive
+summary: exhaustive only-iota-constants is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+  settings:
+    exhaustive:
+      only-iota-constants: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-flags/flags.go --
+package flags
+
+type Perm int
+
+const (
+	Read Perm = 1 << iota
+	Write
+	Exec
+)
+
+type Level int
+
+const (
+	Low  Level = 10
+	High Level = 20
+)
+
+func F(p Perm) int {
+	switch p {
+	case Read:
+		return 1
+	}
+	return 0
+}
+
+func G(l Level) int {
+	switch l {
+	case Low:
+		return 1
+	}
+	return 0
+}
+
+func H(p Perm) int {
+	switch p {
+	case Read | Write:
+		return 1
+	}
+	return 0
+}
+-- @recorded --
+exit: 1
+x-flags/flags.go:19:2: missing cases in expression switch: Write, Exec (exhaustive)
+	switch p {
+	^
+x-flags/flags.go:35:2: missing cases in expression switch: Read, Write, Exec (exhaustive)
+	switch p {
+	^
+2 issues:
+* exhaustive: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustive]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-flags/flags.go:19:2: missing cases in expression switch: Write, Exec (exhaustive)
+	switch p {
+	^
+x-flags/flags.go:27:2: missing cases in expression switch: High (exhaustive)
+	switch l {
+	^
+x-flags/flags.go:35:2: missing cases in expression switch: Read, Write, Exec (exhaustive)
+	switch p {
+	^
+3 issues:
+* exhaustive: 3
+-- @defaults --
+exit: 1
+x-flags/flags.go:19:2: missing cases in expression switch: Write, Exec (exhaustive)
+	switch p {
+	^
+x-flags/flags.go:35:2: missing cases in expression switch: Read, Write, Exec (exhaustive)
+	switch p {
+	^
+2 issues:
+* exhaustive: 2

@@ -48,7 +48,7 @@ import (
 const Version = "0.2.0-dev"
 
 // Pins are the reference tool versions whose output vxfmt reproduces.
-const Pins = "go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), swaggo (github.com/golangci/swaggoswag 77f2aca3143e), gci v0.14.0 with the toolchain's standard packages, golines (github.com/golangci/golines v0.16.0, its shortener vendored)"
+const Pins = "go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), swaggo (github.com/golangci/swaggoswag 77f2aca3143e), gci v0.14.0 with the toolchain's standard packages, golines (github.com/golangci/golines v0.16.1, its shortener vendored)"
 
 const gofumptWarning = "level=warning msg=\"[formatter] gofumpt: `extra-rules` is deprecated, please use `extra.group-params` and `extra.clothe-returns` instead.\""
 

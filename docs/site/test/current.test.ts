@@ -33,7 +33,7 @@ describe("currentness", () => {
   });
 
   test("counts a peer record only at the pinned version", () => {
-    expect(judge({ id: "e", tool: "golangci-lint", tool_version: "golangci-lint has version 2.15.0 built with go1.27.3" }).current).toBe(true);
+    expect(judge({ id: "e", tool: "golangci-lint", tool_version: "golangci-lint has version 2.16.0 built with go1.27.4" }).current).toBe(true);
     expect(judge({ id: "f", tool: "go list", tool_version: "go1.27.4" }).current).toBe(false);
     expect(judge({ id: "g", tool: "gofmt", tool_version: "" }).current).toBe(false);
   });

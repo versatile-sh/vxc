@@ -2,6 +2,7 @@ package rules
 
 import (
 	"go/ast"
+	"go/constant"
 	"regexp"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/gosec/internal/core"
@@ -15,8 +16,18 @@ type badTempFile struct {
 	nestedCalls core.CallList
 }
 
+func tempPathValue(n ast.Node, c *core.Context) (string, bool) {
+	if expr, ok := n.(ast.Expr); ok {
+		if tv, ok := c.Info.Types[expr]; ok && tv.Value != nil && tv.Value.Kind() == constant.String {
+			return constant.StringVal(tv.Value), true
+		}
+	}
+	s, err := core.GetString(n)
+	return s, err == nil
+}
+
 func (t *badTempFile) findTempDirArgs(n ast.Node, c *core.Context, suspect ast.Node) *issue.Issue {
-	if s, e := core.GetString(suspect); e == nil {
+	if s, ok := tempPathValue(suspect, c); ok {
 		if t.args.MatchString(s) {
 			return c.NewIssue(n, t.ID(), t.What, t.Severity, t.Confidence)
 		}

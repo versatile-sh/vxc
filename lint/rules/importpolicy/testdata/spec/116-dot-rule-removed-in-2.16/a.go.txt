@@ -1,0 +1,10 @@
+package m
+
+import (
+	_ "foo"
+	_ "foo.bar"
+	_ "foo/a.b"
+	_ "foox"
+	_ "a.b/foo"
+	_ "fo"
+)

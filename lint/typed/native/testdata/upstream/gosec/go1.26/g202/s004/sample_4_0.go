@@ -17,7 +17,7 @@ func main() {
 		panic(err)
 	}
 	defer tx.Rollback()
-	rows, err := tx.QueryContext(context.Background(), "select * from foo where name = "+os.Args[1]) //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation")
+	rows, err := tx.QueryContext(context.Background(), "select * from foo where name = "+os.Args[1]) //@ diag("G202: SQL string concatenation"), diag("G701: SQL injection via taint analysis: (*database/sql.Tx).QueryContext")
 	if err != nil {
 		panic(err)
 	}

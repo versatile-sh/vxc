@@ -12,5 +12,5 @@ func formatQuery(table string, id string) string {
 func handler(db *sql.DB, r *http.Request) {
 	userID := r.FormValue("id")
 	query := formatQuery("users", userID)
-	db.Query(query) //@ diag("G701: SQL injection via taint analysis"), diag("G104: Errors unhandled")
+	db.Query(query) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

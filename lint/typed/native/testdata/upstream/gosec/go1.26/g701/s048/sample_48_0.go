@@ -21,5 +21,5 @@ func processStep3(s string) string {
 func handler(db *sql.DB, r *http.Request) {
 	input := r.FormValue("data")
 	result := processStep3(input)
-	db.Query("SELECT * FROM data WHERE value = '" + result + "'") //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("SELECT * FROM data WHERE value = '" + result + "'") //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

@@ -1,1 +1,1 @@
-The same single-predecessor rule applies to deny entries: with [a, a/b] the import a/c is not denied although a is its prefix.
+golangci-lint 2.16.0: deny entries also use the longest match: with [a, a/b] the import a/c is denied by a, description 'deny a'.

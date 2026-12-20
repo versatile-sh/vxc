@@ -12,5 +12,5 @@ func derefString(ptr *string) string {
 func handler(db *sql.DB, r *http.Request) {
 	input := r.FormValue("id")
 	value := derefString(&input)
-	db.Query("DELETE FROM users WHERE id = " + value) //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("DELETE FROM users WHERE id = " + value) //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

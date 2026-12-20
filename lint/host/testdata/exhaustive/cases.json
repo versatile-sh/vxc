@@ -29,5 +29,8 @@
     "check": ["switch", "map", "typeswitch"], "default-signifies-exhaustive": true, "default-case-required": true,
     "package-scope-only": true, "explicit-exhaustive": false, "ignore-constants": ["Skip"],
     "ignore-types": ["exhaustivefx\\.Mode"], "only-types": ["exhaustivefx\\.", "dep\\."]
-  }
+  },
+  "case-nil-required": {"check": ["typeswitch"], "case-nil-required": true},
+  "only-iota-constants": {"only-iota-constants": true},
+  "disregard-constants-bitwise": {"disregard-constants-bitwise": true}
 }

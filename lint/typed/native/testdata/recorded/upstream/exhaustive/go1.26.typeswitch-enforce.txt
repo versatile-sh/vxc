@@ -1,0 +1,3 @@
+exhaustive test/analysis/typeswitch/directive/enforce/file.go:23:2..0: "missing cases in type switch: *u" category="" url=""
+exhaustive test/analysis/typeswitch/directive/enforce/file.go:39:2..0: "enforce directive present and type switch not checked: unsupported switch expression type: empty interface" category="" url=""
+exhaustive test/analysis/typeswitch/directive/enforce/file.go:58:2..0: "missing cases in type switch: *myError" category="" url=""

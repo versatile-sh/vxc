@@ -91,3 +91,66 @@ func F(l Level) string {
 	}
 	return ""
 }
+-- sealed/sealed.go --
+package sealed
+
+type Shape interface {
+	shape()
+}
+
+type Circle struct{}
+
+func (Circle) shape() {}
+
+type Square struct{}
+
+func (Square) shape() {}
+
+func F(s Shape) int {
+	switch s.(type) {
+	case Circle:
+		return 1
+	}
+	return 0
+}
+-- flags/flags.go --
+package flags
+
+type Perm int
+
+const (
+	Read Perm = 1 << iota
+	Write
+	Exec
+)
+
+type Level int
+
+const (
+	Low  Level = 10
+	High Level = 20
+)
+
+func F(p Perm) int {
+	switch p {
+	case Read:
+		return 1
+	}
+	return 0
+}
+
+func G(l Level) int {
+	switch l {
+	case Low:
+		return 1
+	}
+	return 0
+}
+
+func H(p Perm) int {
+	switch p {
+	case Read | Write:
+		return 1
+	}
+	return 0
+}

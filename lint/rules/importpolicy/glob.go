@@ -1,6 +1,7 @@
 package importpolicy
 
 import (
+	"fmt"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -42,23 +43,26 @@ var (
 	stored   atomic.Int64
 )
 
-func compile(pattern string) *glob {
+func compile(pattern string) (*glob, error) {
 	if g, ok := compiled.Load(pattern); ok {
-		return g.(*glob)
+		return g.(*glob), nil
 	}
-	g, _ := parseGlob([]rune(pattern), 0, false)
+	g, _, err := parseGlob([]rune(pattern), 0, false)
+	if err != nil {
+		return nil, fmt.Errorf("%s could not be compiled: %w", pattern, err)
+	}
 	g.shape()
 	if stored.Load() >= maxCompiled {
-		return &g
+		return &g, nil
 	}
 	actual, loaded := compiled.LoadOrStore(pattern, &g)
 	if !loaded {
 		stored.Add(1)
 	}
-	return actual.(*glob)
+	return actual.(*glob), nil
 }
 
-func parseGlob(p []rune, i int, inAlt bool) (glob, int) {
+func parseGlob(p []rune, i int, inAlt bool) (glob, int, error) {
 	var g glob
 	var lit strings.Builder
 	flush := func() {
@@ -70,7 +74,10 @@ func parseGlob(p []rune, i int, inAlt bool) (glob, int) {
 	for i < len(p) {
 		c := p[i]
 		switch {
-		case c == '\\' && i+1 < len(p):
+		case c == '\\':
+			if i+1 == len(p) {
+				return g, i, globError(p, len(p), "trailing backslash")
+			}
 			lit.WriteRune(p[i+1])
 			i += 2
 		case c == '*':
@@ -90,11 +97,9 @@ func parseGlob(p []rune, i int, inAlt bool) (glob, int) {
 			g.nodes = append(g.nodes, node{kind: nAny})
 			i++
 		case c == '[':
-			n, next, ok := parseClass(p, i)
-			if !ok {
-				lit.WriteRune(c)
-				i++
-				continue
+			n, next, err := parseClass(p, i)
+			if err != nil {
+				return g, i, err
 			}
 			flush()
 			g.nodes = append(g.nodes, n)
@@ -104,10 +109,13 @@ func parseGlob(p []rune, i int, inAlt bool) (glob, int) {
 			var alts []glob
 			i++
 			for {
-				var a glob
-				a, i = parseGlob(p, i, true)
+				a, next, err := parseGlob(p, i, true)
+				if err != nil {
+					return g, i, err
+				}
 				alts = append(alts, a)
-				if i >= len(p) || p[i] == '}' {
+				i = next
+				if p[i] == '}' {
 					i++
 					break
 				}
@@ -116,38 +124,53 @@ func parseGlob(p []rune, i int, inAlt bool) (glob, int) {
 			g.nodes = append(g.nodes, node{kind: nAlt, alts: alts})
 		case inAlt && (c == ',' || c == '}'):
 			flush()
-			return g, i
+			return g, i, nil
 		default:
 			lit.WriteRune(c)
 			i++
 		}
 	}
+	if inAlt {
+		return g, i, globError(p, i, "unclosed `{`")
+	}
 	flush()
-	return g, i
+	return g, i, nil
 }
 
-func parseClass(p []rune, i int) (node, int, bool) {
+func globError(p []rune, end int, reason string) error {
+	return fmt.Errorf("glob: syntax error at %d: %s", len(string(p[:end])), reason)
+}
+
+func parseClass(p []rune, i int) (node, int, error) {
 	n := node{kind: nClass}
 	j := i + 1
-	if j < len(p) && (p[j] == '!' || p[j] == '^') {
+	if j < len(p) && p[j] == '!' {
 		n.neg = true
 		j++
 	}
-	start := j
-	for j < len(p) && (p[j] != ']' || j == start) {
-		lo := p[j]
-		hi := lo
-		if j+2 < len(p) && p[j+1] == '-' && p[j+2] != ']' {
-			hi = p[j+2]
-			j += 2
+	if j < len(p) && p[j] == ']' {
+		return n, i, globError(p, j+1, "could not parse range")
+	}
+	if j+1 < len(p) && p[j+1] == '-' {
+		if j+3 >= len(p) {
+			return n, i, globError(p, len(p), "unexpected end of input")
 		}
-		n.set = append(n.set, byteRange{lo, hi})
-		j++
+		if p[j+3] != ']' {
+			return n, i, globError(p, j+4, "expected close range character")
+		}
+		if p[j] > p[j+2] {
+			return n, i, globError(p, j+4, "range hi character is less than lo")
+		}
+		n.set = []byteRange{{p[j], p[j+2]}}
+		return n, j + 4, nil
 	}
-	if j >= len(p) {
-		return n, i, false
+	for ; j < len(p); j++ {
+		if p[j] == ']' {
+			return n, j + 1, nil
+		}
+		n.set = append(n.set, byteRange{p[j], p[j]})
 	}
-	return n, j + 1, true
+	return n, i, globError(p, j, "unexpected end of input")
 }
 
 func (g *glob) shape() {
@@ -159,7 +182,7 @@ func (g *glob) shape() {
 
 func (g *glob) match(s string) bool {
 	if g.fixedBoth {
-		return strings.HasPrefix(s, g.prefix) && strings.HasSuffix(s, g.suffix)
+		return len(s) >= len(g.prefix)+len(g.suffix) && strings.HasPrefix(s, g.prefix) && strings.HasSuffix(s, g.suffix)
 	}
 	return matchNodes(g.nodes, s, func(rest string) bool { return rest == "" })
 }

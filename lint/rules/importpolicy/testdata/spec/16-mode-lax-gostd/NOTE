@@ -1,1 +1,1 @@
-list-mode lax with allow $gostd and deny entries on standard packages (math/rand prefix, crypto prefix, net/http exact): does the variable count as less specific than a path?
+golangci-lint 2.16.0: list-mode lax with allow $gostd: refused only when the longest deny match is at least as long as the longest allow match (an exact deny net/http$ ties and refuses).

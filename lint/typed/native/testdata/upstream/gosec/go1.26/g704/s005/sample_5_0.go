@@ -6,5 +6,5 @@ import (
 
 func handler(r *http.Request) {
 	target := r.URL.Query().Get("url")
-	http.Get(target) //nolint:errcheck //@ diag("G704: SSRF via taint analysis"), diag("G104: Errors unhandled"), diag("G107: Potential HTTP request made with variable url")
+	http.Get(target) //nolint:errcheck //@ diag("G104: Errors unhandled"), diag("G107: Potential HTTP request made with variable url"), diag("G704: SSRF via taint analysis: net/http.Get")
 }

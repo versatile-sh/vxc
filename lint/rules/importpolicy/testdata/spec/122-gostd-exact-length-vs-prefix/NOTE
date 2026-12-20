@@ -1,0 +1,1 @@
+golangci-lint 2.16.0: an exact $gostd match is the package path plus one: in strict mode a prefix deny net/http is shorter and does not refuse net/http, while in lax mode an exact deny net/http$ ties and refuses it.

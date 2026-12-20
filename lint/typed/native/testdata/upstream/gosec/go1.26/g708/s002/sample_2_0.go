@@ -9,5 +9,5 @@ var tmpl = template.Must(template.New("").Parse(`{{define "greeting"}}Hello {{.}
 
 func handler(w http.ResponseWriter, r *http.Request) {
 	name := r.FormValue("name")
-	tmpl.ExecuteTemplate(w, "greeting", name) //@ diag("G104: Errors unhandled"), diag("G708: Server-side template injection via taint analysis")
+	tmpl.ExecuteTemplate(w, "greeting", name) //@ diag("G104: Errors unhandled"), diag("G708: Server-side template injection via taint analysis: (*text/template.Template).ExecuteTemplate")
 }

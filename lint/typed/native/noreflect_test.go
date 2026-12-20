@@ -47,7 +47,6 @@ func TestNativeRulesImportReflectOnlyWhereTheyAlreadyDid(t *testing.T) {
 		"config/config.go",
 		"deprecated/deprecated.go",
 		"errcheck/errcheck.go",
-		"errchkjson/safety.go",
 		"exhaustive/enumerated.go",
 		"exhaustive/finder.go",
 		"exhaustruct/fields.go",

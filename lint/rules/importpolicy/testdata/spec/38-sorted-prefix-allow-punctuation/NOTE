@@ -1,1 +1,1 @@
-Sorting is bytewise on the entry text: '-' (0x2d) sorts before '/' (0x2f) so an entry a-b sits between a and a/b.
+golangci-lint 2.16.0: prefixes match by bytes: a-b, a/c and a/a are allowed by the entry a; the run is clean (exit 0).

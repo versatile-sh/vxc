@@ -2,7 +2,7 @@ tool: vxlint
 peers: golangci-lint
 category: finding
 tags: read-through option-parity exhaustive
-summary: exhaustive check[] decoded as golangci-lint does: [null, map]
+summary: exhaustive check[] decoded as golangci-lint does: [null, mapliteral]
 -- go.mod --
 module example.com/m
 
@@ -16,7 +16,7 @@ linters:
     exhaustive:
       check:
           - null
-          - map
+          - mapliteral
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
@@ -43,8 +43,6 @@ x-local/local.go:10:2: missing cases in expression switch: B (exhaustive)
 	^
 1 issues:
 * exhaustive: 1
--- @recorded/stderr --
-level=warning msg="[linter] exhaustive: the value 'map' has been replaced by 'mapliteral'."
 -- @base.golangci.yml --
 version: "2"
 linters:
@@ -67,5 +65,3 @@ x-local/local.go:10:2: missing cases in expression switch: B (exhaustive)
 	^
 1 issues:
 * exhaustive: 1
--- @defaults/stderr --
-level=warning msg="[linter] exhaustive: the value 'map' has been replaced by 'mapliteral'."

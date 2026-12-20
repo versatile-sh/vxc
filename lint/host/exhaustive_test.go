@@ -79,6 +79,9 @@ func TestEveryExhaustiveSettingChangesTheFindings(t *testing.T) {
 		"explicit-exhaustive-map":      "explicit-exhaustive-map-old",
 		"ignore-enum-members":          "ignore-enum-members-old",
 		"ignore-enum-types":            "ignore-enum-types-old",
+		"case-nil-required":            "case-nil-required",
+		"only-iota-constants":          "only-iota-constants",
+		"disregard-constants-bitwise":  "disregard-constants-bitwise",
 	} {
 		if slices.Equal(golden[settings], golden["default"]) {
 			t.Errorf("%s: the %s case reports what the default reports, so the fixture cannot show the setting reaching the analyzer", name, settings)

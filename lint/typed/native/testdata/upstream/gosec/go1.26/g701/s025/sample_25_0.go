@@ -16,5 +16,5 @@ func newQueryBuilder(tableName string) *QueryBuilder {
 func handler(db *sql.DB, r *http.Request) {
 	userTable := r.FormValue("table")
 	qb := newQueryBuilder(userTable)
-	db.Query("SELECT * FROM " + qb.table) //@ diag("G701: SQL injection via taint analysis"), diag("G202: SQL string concatenation"), diag("G104: Errors unhandled")
+	db.Query("SELECT * FROM " + qb.table) //@ diag("G202: SQL string concatenation"), diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

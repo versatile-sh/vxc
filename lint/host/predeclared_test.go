@@ -18,6 +18,13 @@ func TestPredeclared(t *testing.T) {
 	runHosted(t, "predeclared", "predeclareddeclare", map[string]any{"mode": []any{"declare"}})
 }
 
+func TestPredeclaredReconfiguration(t *testing.T) {
+	runHosted(t, "predeclared", "predeclareddeclare", map[string]any{"mode": []any{"declare", "shadow"}})
+	runHosted(t, "predeclared", "predeclared", map[string]any{"mode": []any{"shadow"}})
+	runHosted(t, "predeclared", "predeclareddeclare", map[string]any{"mode": []any{"declare"}})
+	runHosted(t, "predeclared", "predeclared", map[string]any{})
+}
+
 func TestPredeclaredSettingsAreRaceFreeAcrossConcurrentRuns(t *testing.T) {
 	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == "predeclared" })
 	var wg sync.WaitGroup

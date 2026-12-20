@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.52.0/internal/refactor/inline/inline.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.53.0/internal/refactor/inline/inline.go; DO NOT EDIT.
 
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -470,14 +470,8 @@ func (st *state) inlineCall() (*inlineCallResult, error) {
 		}
 
 		var types []ast.Expr
-		for _, field := range calleeDecl.Type.Params.List {
-			if field.Names == nil {
-				types = append(types, field.Type)
-			} else {
-				for range field.Names {
-					types = append(types, field.Type)
-				}
-			}
+		for _, field := range astutil.Fields(calleeDecl.Type.Params) {
+			types = append(types, field.Type)
 		}
 
 		for i := 0; i < sig.Params().Len(); i++ {
@@ -600,6 +594,16 @@ func (st *state) inlineCall() (*inlineCallResult, error) {
 					nargs = nspread
 				}
 
+				j := 0
+				for i, arg := range args {
+					if arg != nil {
+						if isInferredCompLit(arg.expr) {
+							remainingArgs[j] = explicitType(params[i].fieldType, isPointer(params[i].obj.Type()), arg.expr)
+						}
+						j++
+					}
+				}
+
 				res.new = &ast.AssignStmt{
 					Lhs: blanks[ast.Expr](nargs),
 					Tok: token.ASSIGN,
@@ -623,7 +627,7 @@ func (st *state) inlineCall() (*inlineCallResult, error) {
 		len(calleeDecl.Body.List[0].(*ast.ReturnStmt).Results) > 0 {
 		results := calleeDecl.Body.List[0].(*ast.ReturnStmt).Results
 
-		curParent := cursorutil.UnparenEnclosing(caller.Call).Parent()
+		curParent := caller.Call.UnparenEnclosing().Parent()
 		parent := curParent.Node()
 
 		if is[*ast.ExprStmt](parent) &&
@@ -652,6 +656,23 @@ func (st *state) inlineCall() (*inlineCallResult, error) {
 			} else {
 				logf("callee body is not valid as statement")
 
+				if len(results) == callee.NumResults {
+					var (
+						fieldIdx int
+						nameIdx  int
+					)
+					for i, expr := range results {
+						field := calleeDecl.Type.Results.List[fieldIdx]
+						if isInferredCompLit(expr) {
+							isPtr := callee.Returns[0][i]&pointerResult != 0
+							results[i] = explicitType(field.Type, isPtr, expr)
+						}
+						if nameIdx++; nameIdx >= len(field.Names) {
+							fieldIdx++
+							nameIdx = 0
+						}
+					}
+				}
 				discard := &ast.AssignStmt{
 					Lhs: blanks[ast.Expr](callee.NumResults),
 					Tok: token.ASSIGN,
@@ -707,12 +728,16 @@ func (st *state) inlineCall() (*inlineCallResult, error) {
 			if callee.NumResults == 1 {
 				logf("strategy: reduce expr-context call to { return expr }")
 
+				expr := results[0]
+
 				if anyNonTrivialReturns {
-					results[0] = convert(calleeDecl.Type.Results.List[0].Type, results[0])
+
+					isPtr := callee.Returns[0][0]&pointerResult != 0
+					expr = explicitType(calleeDecl.Type.Results.List[0].Type, isPtr, expr)
 				}
 
 				res.old = caller.Call
-				res.new = results[0]
+				res.new = expr
 				return res, nil
 
 			} else if !anyNonTrivialReturns {
@@ -748,7 +773,7 @@ func (st *state) inlineCall() (*inlineCallResult, error) {
 		}
 	}
 
-	curParent := cursorutil.UnparenEnclosing(caller.Call).Parent()
+	curParent := caller.Call.UnparenEnclosing().Parent()
 	if ret, ok := curParent.Node().(*ast.ReturnStmt); ok &&
 		len(ret.Results) == 1 &&
 		tailCallSafeReturn(caller, calleeSymbol, callee) &&
@@ -1053,16 +1078,8 @@ func syncParamFieldTypes(calleeDecl *ast.FuncDecl, params []*parameter) {
 	if calleeDecl.Recv != nil && len(calleeDecl.Recv.List) > 0 {
 		setFieldType(calleeDecl.Recv.List[0].Type)
 	}
-	if calleeDecl.Type.Params != nil {
-		for _, field := range calleeDecl.Type.Params.List {
-			if field.Names == nil {
-				setFieldType(field.Type)
-			} else {
-				for range field.Names {
-					setFieldType(field.Type)
-				}
-			}
-		}
+	for _, field := range astutil.Fields(calleeDecl.Type.Params) {
+		setFieldType(field.Type)
 	}
 	assert(i == len(params), "mismatched parameter count")
 }
@@ -1179,8 +1196,7 @@ next:
 					(ref.Assignable && ref.IfaceAssignment && !param.info.IsInterface) ||
 					(!ref.Assignable && !trivialConversion(arg.constant, arg.typ, param.obj.Type()))
 
-				if needType &&
-					!types.Identical(types.Default(arg.typ), param.obj.Type()) {
+				if needType && !types.Identical(types.Default(arg.typ), param.obj.Type()) {
 
 					if call, ok := argExpr.(*ast.CallExpr); ok && len(call.Args) == 1 {
 						if typ, ok := isConversion(caller.Info, call); ok && isNonTypeParamInterface(typ) {
@@ -1191,6 +1207,15 @@ next:
 					argExpr = convert(param.fieldType, argExpr)
 					logf("param %q (offset %d): adding explicit %s -> %s conversion around argument",
 						param.info.Name, ref.Offset, arg.typ, param.obj.Type())
+
+				} else if isInferredCompLit(arg.expr) {
+
+					if !ref.Assignable || ref.IfaceAssignment || ref.AffectsInference {
+						argExpr = explicitType(param.fieldType, isPointer(param.obj.Type()), argExpr)
+						logf("param %q (offset %d): adding explicit type %s to composite literal argument",
+							param.info.Name, ref.Offset, param.obj.Type())
+					}
+
 				}
 				replace(ref.Offset, internalastutil.CloneNode(argExpr), arg.variadic)
 			}
@@ -1478,7 +1503,8 @@ func createBindingDecl(logf logger, caller *Caller, args []*argument, params []*
 	for i, arg := range args {
 		if arg != nil {
 			values = append(values, arg.expr)
-			sameType = append(sameType, types.Identical(types.Default(arg.typ), params[i].obj.Type()))
+
+			sameType = append(sameType, !isInferredCompLit(arg.expr) && types.Identical(types.Default(arg.typ), params[i].obj.Type()))
 		}
 	}
 	for _, field := range calleeDecl.Type.Params.List {
@@ -1952,7 +1978,7 @@ func unlabel(stmt ast.Stmt) ast.Stmt {
 }
 
 func callStmt(curCall inspector.Cursor, unrestricted bool) inspector.Cursor {
-	curStmt := cursorutil.UnparenEnclosing(curCall).Parent()
+	curStmt := curCall.UnparenEnclosing().Parent()
 	if !is[*ast.ExprStmt](curStmt.Node()) {
 		return inspector.Cursor{}
 	}
@@ -2383,14 +2409,7 @@ func (st *state) assignStmts(callerStmt *ast.AssignStmt, returnOperands []ast.Ex
 			if texpr == nil {
 				return nil, false
 			}
-			if _, ok := texpr.(*ast.StarExpr); ok {
-
-				texpr = &ast.ParenExpr{X: texpr}
-			}
-			rhs[i] = &ast.CallExpr{
-				Fun:  texpr,
-				Args: []ast.Expr{expr},
-			}
+			rhs[i] = explicitType(texpr, isPointer(typ), expr)
 		}
 	}
 	logf("substrategy: convert assignment")

@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/stringsbuilder.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/stringsbuilder.go
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -19,7 +19,6 @@ import (
 
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/cursorutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal/typeindex"
 	"golang.org/x/tools/go/analysis"
@@ -103,11 +102,17 @@ nextcand:
 				continue
 			}
 
+			empty := isEmptyString(info, assign.Rhs[0])
+			rhsScope := def.Parent().Child(assign.Rhs[0])
+			if !empty && uses(index, rhsScope, lookup(info, def, v.Name())) {
+				continue
+			}
+
 			prefix, importEdits := refactor.AddImport(
 				info, astutil.EnclosingFile(def), "strings", "strings", "Builder", v.Pos())
 			edits = append(edits, importEdits...)
 
-			if isEmptyString(info, assign.Rhs[0]) {
+			if empty {
 
 				edits = append(edits, analysis.TextEdit{
 					Pos:     assign.Pos(),
@@ -136,12 +141,20 @@ nextcand:
 			len(def.Parent().Node().(*ast.ValueSpec).Names) == 1 &&
 			first(def.Parent().Parent().LastChild()) == def.Parent() {
 
+			spec := def.Parent().Node().(*ast.ValueSpec)
+			decl := def.Parent().Parent().Node().(*ast.GenDecl)
+
+			needsInit := len(spec.Values) > 0 && !isEmptyString(info, spec.Values[0])
+			if needsInit {
+				rhsScope := def.Parent().Child(spec.Values[0])
+				if uses(index, rhsScope, lookup(info, def, v.Name())) {
+					continue
+				}
+			}
+
 			prefix, importEdits := refactor.AddImport(
 				info, astutil.EnclosingFile(def), "strings", "strings", "Builder", v.Pos())
 			edits = append(edits, importEdits...)
-
-			spec := def.Parent().Node().(*ast.ValueSpec)
-			decl := def.Parent().Parent().Node().(*ast.GenDecl)
 
 			init := spec.Names[0].End()
 			if spec.Type != nil {
@@ -154,7 +167,7 @@ nextcand:
 				NewText: fmt.Appendf(nil, " %sBuilder", prefix),
 			})
 
-			if len(spec.Values) > 0 && !isEmptyString(info, spec.Values[0]) {
+			if needsInit {
 				if decl.Rparen.IsValid() {
 
 					edits = append(edits, []analysis.TextEdit{
@@ -201,7 +214,7 @@ nextcand:
 		)
 		for curUse := range index.Uses(v) {
 
-			curUse = cursorutil.UnparenEnclosing(curUse)
+			curUse = curUse.UnparenEnclosing()
 			ek := curUse.ParentEdgeKind()
 
 			intervening := func(types ...ast.Node) bool {
