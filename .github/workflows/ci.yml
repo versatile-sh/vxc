@@ -230,6 +230,9 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.test-plan.outputs.matrix) }}
     name: test (${{ matrix.name }})
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -257,7 +260,7 @@ jobs:
           mkdir -p .vtc
           nohup tools/cpu-sampler.sh > .vtc/cpu-samples.txt 2>/dev/null &
       - name: Mitoshi sampler
-        uses: versatile-sh/mitoshi/action@7fa380eb48d7a6782030f94de6a47e2921d52031
+        uses: versatile-sh/mitoshi/action@e8136046c3ef62236de1595d06c4c3f3cf40c0d8
       - name: Run shard ${{ matrix.shard }} of ${{ matrix.step }}
         env:
           STEP: ${{ matrix.step }}
@@ -268,7 +271,7 @@ jobs:
           mise exec -- "$RUNNER_TEMP/bin/vtc" test --shard "$SHARD" --summary "$GITHUB_STEP_SUMMARY"
       - name: Mitoshi per-test records
         if: ${{ !cancelled() }}
-        uses: versatile-sh/mitoshi/action@7fa380eb48d7a6782030f94de6a47e2921d52031
+        uses: versatile-sh/mitoshi/action@e8136046c3ef62236de1595d06c4c3f3cf40c0d8
         with:
           command: stop
           artifact-suffix: ${{ matrix.name }}
@@ -354,6 +357,9 @@ jobs:
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -362,14 +368,24 @@ jobs:
         with:
           cache-key: lint-a
       - run: mise run tools
+      - name: Mitoshi sampler
+        uses: versatile-sh/mitoshi/action@e8136046c3ef62236de1595d06c4c3f3cf40c0d8
       - name: fmt, vet, directives, debug:off, bite and lint:vx, at most two at once
         run: mise exec -- tools/ci-lanes.sh lint-a
+      - name: Mitoshi sampler stop
+        if: ${{ !cancelled() }}
+        uses: versatile-sh/mitoshi/action@e8136046c3ef62236de1595d06c4c3f3cf40c0d8
+        with:
+          command: stop
 
   lint-b:
     needs: plan
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -377,8 +393,15 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           cache-key: lint-b
+      - name: Mitoshi sampler
+        uses: versatile-sh/mitoshi/action@e8136046c3ef62236de1595d06c4c3f3cf40c0d8
       - name: vlint, golangci-lint, lint:complexity and the bench lint, at most two at once
         run: mise exec -- tools/ci-lanes.sh lint-b
+      - name: Mitoshi sampler stop
+        if: ${{ !cancelled() }}
+        uses: versatile-sh/mitoshi/action@e8136046c3ef62236de1595d06c4c3f3cf40c0d8
+        with:
+          command: stop
 
   checks:
     needs: plan
