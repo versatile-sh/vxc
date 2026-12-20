@@ -4,7 +4,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
 import { docs, source, type Status } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
-import { DocsHeader } from '@/components/site-header';
+import { DocsHeader } from '@/components/docs-header';
 import { SiteFooter } from '@/components/site-footer';
 import { langOf, prefix } from '@/lib/i18n';
 import { docsTree, markPreview } from '@/lib/sections';

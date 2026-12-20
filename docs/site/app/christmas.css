@@ -46,7 +46,7 @@
   background: radial-gradient(ellipse at 80% 0, var(--winter-glow), transparent 68%);
 }
 
-[data-christmas] .landing-home .hero-visual::before {
+[data-christmas-art] .landing-home .hero-visual::before {
   content: '';
   position: absolute;
   bottom: 0;
@@ -69,7 +69,7 @@
   position: relative;
 }
 
-[data-christmas] .landing-home .band:not(.hero)::before {
+[data-christmas-art] .landing-home .band:not(.hero)::before {
   content: '';
   position: absolute;
   inset: -1rem 0 auto;
@@ -81,6 +81,11 @@
 [data-christmas] .landing-home main {
   --edge: max(1.25rem, (100% - var(--site-width)) / 2 + var(--gutter));
   background:
+    linear-gradient(to right, transparent, var(--color-fd-background) var(--edge), var(--color-fd-background) calc(100% - var(--edge)), transparent);
+}
+
+[data-christmas-art] .landing-home main {
+  background:
     linear-gradient(to right, transparent, var(--color-fd-background) var(--edge), var(--color-fd-background) calc(100% - var(--edge)), transparent),
     url('./assets/snow.svg?no-inline') left top / 30rem 24rem repeat;
 }
@@ -89,7 +94,7 @@
   background: var(--bar-fast);
 }
 
-[data-christmas] .landing-home .pet-fig picture::after {
+[data-christmas-art] .landing-home .pet-fig picture::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -105,6 +110,10 @@
 
   [data-christmas] .landing-home .hero .frame {
     padding-top: 11rem;
+    background: linear-gradient(#c59748aa, #c59748aa) center top / 1px 3.5rem no-repeat;
+  }
+
+  [data-christmas-art] .landing-home .hero .frame {
     background:
       url('./assets/wreath.svg?no-inline') center 2.75rem / min(13vw, 4.75rem) auto no-repeat,
       linear-gradient(#c59748aa, #c59748aa) center top / 1px 3.5rem no-repeat;
