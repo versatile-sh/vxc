@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useLocation, useParams } from 'react-router';
 import { Link } from '@/components/site-link';
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import { useSearchContext } from 'fumadocs-ui/contexts/search';
-import { SidebarTrigger } from 'fumadocs-ui/layouts/notebook/slots/sidebar';
 import { BlueskyMark, DiscordMark, GitHubMark, Logo, XMark } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
@@ -11,7 +10,7 @@ import { org, repoUrl } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { badge, button, iconButton } from '@/lib/skin';
 
-const words: Record<Lang, { search: string; menu: string; close: string; sidebar: string; theme: string; other: string; otherLabel: string }> = {
+export const words: Record<Lang, { search: string; menu: string; close: string; sidebar: string; theme: string; other: string; otherLabel: string }> = {
   en: { search: 'Search', menu: 'Open the menu', close: 'Close the menu', sidebar: 'Open the docs menu', theme: 'Switch the theme', other: 'PT', otherLabel: 'Ler em português' },
   'pt-br': { search: 'Buscar', menu: 'Abrir o menu', close: 'Fechar o menu', sidebar: 'Abrir o menu da documentação', theme: 'Trocar o tema', other: 'EN', otherLabel: 'Read in English' },
 };
@@ -98,7 +97,7 @@ function NavLinks({ lang, onPick }: { lang: Lang; onPick?: () => void }) {
 }
 
 /** The one header of the site, the same element on the landing and every docs page, so nothing moves between them. */
-export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> & { docs?: boolean }) {
+export function SiteHeader({ docs = false, leading, ...props }: ComponentProps<'header'> & { docs?: boolean; leading?: ReactNode }) {
   const lang = langOf(useParams().lang);
   const w = words[lang];
   const { pathname } = useLocation();
@@ -108,7 +107,7 @@ export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> 
     <header {...props} className="site-header" data-docs={docs || undefined}>
       <div className="site-header-inner">
         <div className="site-brand">
-          {docs ? <SidebarTrigger className={`${iconButton()} site-icon site-sidebar-trigger`} aria-label={w.sidebar} /> : null}
+          {leading}
           <Link to={prefix(lang) || '/'} aria-label="vxc">
             <Logo />
           </Link>
@@ -166,9 +165,4 @@ export function SiteHeader({ docs = false, ...props }: ComponentProps<'header'> 
       </div>
     </header>
   );
-}
-
-/** The header slot of the docs layout. */
-export function DocsHeader(props: ComponentProps<'header'>) {
-  return <SiteHeader {...props} docs />;
 }
