@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { installScript } from "../src/install";
-import { cacheControl, handle } from "../src/main";
+import { cacheControl, edgeCache, handle } from "../src/main";
 
 const get = (path: string, method = "GET") => handle(new Request(`http://site${path}`, { method }));
 
@@ -105,4 +105,12 @@ test("no page, image or data file is sent with max-age=0, so the CDN serves it",
   for (const path of ["/index.html", "/docs/guide/index.html", "/docs/guide.data", "/platform.js", "/install"]) {
     expect(cacheControl(path)).toBe("public, max-age=300, must-revalidate");
   }
+});
+
+test("the edge keeps pages and route data a day, a missing page a minute, and leaves hashed assets alone", () => {
+  for (const path of ["/index.html", "/docs/guide/index.html", "/docs/guide.data", "/og.png"]) {
+    expect(edgeCache(path, 200)).toEqual({ "cloudflare-cdn-cache-control": "public, max-age=86400, stale-while-revalidate=86400" });
+  }
+  expect(edgeCache("/__spa-fallback.html", 404)).toEqual({ "cloudflare-cdn-cache-control": "public, max-age=60" });
+  expect(edgeCache("/assets/docs-abc123.js", 200)).toEqual({});
 });
