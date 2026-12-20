@@ -10,22 +10,21 @@ const app = join(import.meta.dir, "../app");
 const css = readFileSync(join(app, "frame.css"), "utf8");
 const stages = Array.from({ length: HAT_STAGES }, (_, index) => index + 1);
 const rule = (selector: string) => new RegExp(`^${selector.replace(/[.[\]()']/g, "\\$&")}\\s*\\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
-const image = (body: string) => /url\('\.\/([^']+)'\)/.exec(body)?.[1] ?? "";
 
 describe("the platypus art", () => {
   for (const stage of stages) {
     test(`hat ${stage} is one file with no outline, for light and dark grounds alike`, () => {
-      const file = image(rule(`.platypus[data-stage='${stage}']`));
-      expect(file).toBe(`assets/mascot/vx-platypus-hat-${stage}.webp`);
+      const file = `assets/mascot/vx-platypus-hat-${stage}.webp`;
       expect(existsSync(join(app, file))).toBe(true);
-      expect(rule(`.dark .platypus[data-stage='${stage}']`)).toBe("");
       expect(existsSync(join(app, `assets/mascot/vx-platypus-hat-${stage}-dark.webp`))).toBe(false);
+      expect(css).not.toContain(`vx-platypus-hat-${stage}`);
+      expect(readFileSync(join(app, "components/platypus.tsx"), "utf8")).toContain(`vx-platypus-hat-${stage}.webp?url`);
     });
   }
 
   test("is drawn whole: contained in its box, never cropped", () => {
     const body = rule(".platypus");
-    expect(body).toContain("contain");
+    expect(body).toContain("object-fit: contain");
     expect(body).not.toContain("cover");
     expect(body).not.toContain("overflow");
   });
@@ -34,6 +33,10 @@ describe("the platypus art", () => {
     const body = rule(".platypus");
     expect(body).toContain("aspect-ratio: 1");
     expect(body).toContain("width:");
+  });
+
+  test("is fetched lazily, so it never delays the first paint or the load event", () => {
+    expect(renderToStaticMarkup(createElement(Platypus, { stage: 1 }))).toContain('loading="lazy"');
   });
 });
 

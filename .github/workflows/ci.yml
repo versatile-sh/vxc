@@ -256,6 +256,8 @@ jobs:
         run: |
           mkdir -p .vtc
           nohup tools/cpu-sampler.sh > .vtc/cpu-samples.txt 2>/dev/null &
+      - name: Mitoshi sampler
+        uses: versatile-sh/mitoshi/action@7fa380eb48d7a6782030f94de6a47e2921d52031
       - name: Run shard ${{ matrix.shard }} of ${{ matrix.step }}
         env:
           STEP: ${{ matrix.step }}
@@ -264,6 +266,12 @@ jobs:
           install -D -m 0644 "$RUNNER_TEMP/test-plan/plans/$STEP.json" .vtc/plan.json
           install -D -m 0755 "$RUNNER_TEMP/test-plan/vtc" "$RUNNER_TEMP/bin/vtc"
           mise exec -- "$RUNNER_TEMP/bin/vtc" test --shard "$SHARD" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Mitoshi per-test records
+        if: ${{ !cancelled() }}
+        uses: versatile-sh/mitoshi/action@7fa380eb48d7a6782030f94de6a47e2921d52031
+        with:
+          command: stop
+          artifact-suffix: ${{ matrix.name }}
       - name: CPU utilisation of the job
         if: ${{ !cancelled() }}
         run: |

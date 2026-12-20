@@ -9,7 +9,7 @@ import bodyLatin from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.wo
 import bodyBoldLatin from '@fontsource/noto-sans/files/noto-sans-latin-600-normal.woff2?url';
 import { PrefetchLink } from '@/components/prefetch-link';
 import { SkipLink } from '@/components/skip-link';
-import SearchDialog from '@/components/search';
+import SearchDialog from '@/components/search-gate';
 import { searchHotKey } from '@/components/hotkey';
 import NotFound, { NotFoundMeta } from './routes/not-found';
 import { hreflang, langOf } from '@/lib/i18n';

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { installScript } from "../src/install";
-import { handle } from "../src/main";
+import { cacheControl, edgeCache, handle } from "../src/main";
 
 const get = (path: string, method = "GET") => handle(new Request(`http://site${path}`, { method }));
 
@@ -54,7 +54,7 @@ test("?go-get=1 answers the go-import and go-source tags on any path, before the
   expect((await get("/cmd/vxc?go-get=0")).status).not.toBe(200);
 });
 
-test("route data is served as text/x-script and revalidated", async () => {
+test("route data is served as text/x-script and kept at the edge for five minutes", async () => {
   const path = "/server-test.data";
   const file = join(import.meta.dir, "../build/client", path);
   mkdirSync(dirname(file), { recursive: true });
@@ -63,7 +63,7 @@ test("route data is served as text/x-script and revalidated", async () => {
     const res = await get(path);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/x-script");
-    expect(res.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=300, must-revalidate");
     expect(await res.text()).toBe("route data");
   } finally {
     rmSync(file);
@@ -95,4 +95,22 @@ test("/install serves the repository's install.sh as text/plain", async () => {
   } finally {
     if (!existed) rmSync(served);
   }
+});
+
+test("no page, image or data file is sent with max-age=0, so the CDN serves it", () => {
+  expect(cacheControl("/assets/docs-abc123.js")).toBe("public, max-age=31536000, immutable");
+  for (const path of ["/pet/vx-platypus-peek5-480.webp", "/vx-platypus.png", "/favicon.svg", "/og.png"]) {
+    expect(cacheControl(path)).toBe("public, max-age=86400");
+  }
+  for (const path of ["/index.html", "/docs/guide/index.html", "/docs/guide.data", "/platform.js", "/install"]) {
+    expect(cacheControl(path)).toBe("public, max-age=300, must-revalidate");
+  }
+});
+
+test("the edge keeps pages and route data a day, a missing page a minute, and leaves hashed assets alone", () => {
+  for (const path of ["/index.html", "/docs/guide/index.html", "/docs/guide.data", "/og.png"]) {
+    expect(edgeCache(path, 200)).toEqual({ "cloudflare-cdn-cache-control": "public, max-age=86400, stale-while-revalidate=86400" });
+  }
+  expect(edgeCache("/__spa-fallback.html", 404)).toEqual({ "cloudflare-cdn-cache-control": "public, max-age=60" });
+  expect(edgeCache("/assets/docs-abc123.js", 200)).toEqual({});
 });

@@ -168,24 +168,9 @@ body {
   flex: none;
   width: var(--platypus, 10rem);
   aspect-ratio: 1;
-  background: center / contain no-repeat;
+  object-fit: contain;
   user-select: none;
   pointer-events: none;
-}
-.platypus[data-stage='1'] {
-  background-image: url('./assets/mascot/vx-platypus-hat-1.webp');
-}
-.platypus[data-stage='2'] {
-  background-image: url('./assets/mascot/vx-platypus-hat-2.webp');
-}
-.platypus[data-stage='3'] {
-  background-image: url('./assets/mascot/vx-platypus-hat-3.webp');
-}
-.platypus[data-stage='4'] {
-  background-image: url('./assets/mascot/vx-platypus-hat-4.webp');
-}
-.platypus[data-stage='5'] {
-  background-image: url('./assets/mascot/vx-platypus-hat-5.webp');
 }
 
 .hero-copy {
