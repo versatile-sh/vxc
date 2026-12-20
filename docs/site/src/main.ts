@@ -9,13 +9,22 @@ const security = {
   "x-frame-options": "DENY",
 };
 
+const media = /\.(png|webp|avif|jpe?g|gif|svg|ico|woff2?)$/;
+
+/** How long the CDN and browsers keep a file: hashed assets for a year, images for a day, pages and route data for five minutes. */
+export function cacheControl(path: string): string {
+  if (path.startsWith("/assets/")) return "public, max-age=31536000, immutable";
+  if (media.test(path)) return "public, max-age=86400";
+  return "public, max-age=300, must-revalidate";
+}
+
 async function file(path: string, status = 200, brotli = false): Promise<Response | null> {
   const full = normalize(join(root, path));
   if (!full.startsWith(root + "/")) return null;
   const packed = brotli && path.endsWith(".wasm") ? Bun.file(`${full}.br`) : null;
   const f = packed && (await packed.exists()) ? packed : Bun.file(full);
   if (!(await f.exists())) return null;
-  const cache = path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate";
+  const cache = cacheControl(path);
   const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : path === "/install" ? "text/plain; charset=utf-8" : f.type);
   const body = path === "/platform.js" ? platformScript(await f.text(), process.env.VXC_CHRISTMAS) : f;
   return new Response(body, { status, headers: { ...security, "cache-control": cache, "content-type": type, ...canonical(path), ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
