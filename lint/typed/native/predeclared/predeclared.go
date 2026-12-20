@@ -44,6 +44,7 @@ func setup() bool {
 	return true
 }
 
+// Analyzer reports declarations that use predeclared names.
 var Analyzer = &analysis.Analyzer{
 	Name: "predeclared",
 	Doc:  "find declarations that shadow Go's predeclared identifiers",

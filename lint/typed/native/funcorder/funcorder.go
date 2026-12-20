@@ -1,4 +1,4 @@
-// Package funcorder is the funcorder analyzer of github.com/manuelarte/funcorder v0.6.0, owned by vxc: constructors after
+// Package funcorder is the funcorder analyzer of github.com/manuelarte/funcorder v0.6.1, owned by vxc: constructors after
 // their struct and before its methods, exported methods and functions before the unexported ones, optionally sorted.
 package funcorder
 

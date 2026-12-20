@@ -14,7 +14,7 @@ func main() {
 		panic(err)
 	}
 	q := fmt.Sprintf("select * from foo where name = '%s'", os.Args[1]) //@ diag("G201: SQL string formatting")
-	rows, err := db.QueryContext(context.Background(), q) //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).QueryContext")
+	rows, err := db.QueryContext(context.Background(), q)               //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).QueryContext")
 	if err != nil {
 		panic(err)
 	}

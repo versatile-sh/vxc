@@ -1,9 +1,11 @@
 package pattern
 
 type t struct{}
-func (t)  m()
+
+func (t) m()
 
 type u struct{}
+
 func (*u) m()
 
 type i interface{ m() }

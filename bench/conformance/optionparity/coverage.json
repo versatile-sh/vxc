@@ -3948,6 +3948,10 @@
    "status": "live",
    "scenario": "predeclared/ignore_"
   },
+  "mode[]=declare": {
+   "status": "live",
+   "scenario": "predeclared/declare-only"
+  },
   "mode[]=shadow": {
    "status": "default",
    "scenario": "predeclared/mode_=shadow"

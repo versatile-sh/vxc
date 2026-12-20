@@ -13,9 +13,9 @@ const greeting = "hello"
 func main() {
 	t := template.Must(template.New("ex").Parse(tmpl))
 	v := map[string]interface{}{
-		"Title":    "Test <b>World</b>",
-		"Body":     template.HTML("<i>" + greeting + "</i>"),
-		"Script":   template.JS("console.log('" + greeting + "')"),
+		"Title":  "Test <b>World</b>",
+		"Body":   template.HTML("<i>" + greeting + "</i>"),
+		"Script": template.JS("console.log('" + greeting + "')"),
 	}
 	t.Execute(os.Stdout, v) //@ diag("G104: Errors unhandled")
 }

@@ -27,8 +27,7 @@ func (g *globalFlags) with(values map[string]string) *analysis.Analyzer {
 			g.mu.RUnlock()
 			g.mu.Lock()
 			for k, v := range values {
-				resetFlag(g.upstream.Flags.Lookup(k))
-				if err := g.upstream.Flags.Set(k, v); err != nil {
+				if err := setFlag(g.upstream.Flags.Lookup(k), v); err != nil {
 					g.applied = nil
 					g.mu.Unlock()
 					return nil, err
@@ -41,6 +40,10 @@ func (g *globalFlags) with(values map[string]string) *analysis.Analyzer {
 	return &a
 }
 
-func resetFlag(f *flag.Flag) {
+func setFlag(f *flag.Flag, value string) error {
 	reflect.ValueOf(f.Value).Elem().SetZero()
+	if err := f.Value.Set(f.DefValue); err != nil {
+		return err
+	}
+	return f.Value.Set(value)
 }

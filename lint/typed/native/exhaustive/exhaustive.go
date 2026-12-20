@@ -1,4 +1,4 @@
-// Package exhaustive is the exhaustive analyzer of github.com/nishanths/exhaustive v0.15.0, owned by vxc: it reports expression switches, map literals and type switches that miss a member.
+// Package exhaustive is the exhaustive analyzer of github.com/nishanths/exhaustive v0.18.0, owned by vxc: it reports expression switches, map literals and type switches that miss a member.
 package exhaustive
 
 import (

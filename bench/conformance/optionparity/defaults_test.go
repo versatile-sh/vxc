@@ -114,3 +114,15 @@ exit 0
 		t.Fatalf("defaults scope: %v, %v", ws, err)
 	}
 }
+
+func TestDefaultsKeepOtherIssueSettings(t *testing.T) {
+	const header = "version: \"2\"\n"
+	const setting = "  uniq-by-line: false\n"
+	files, err := defaultsFiles([]txtar.File{{Name: ".golangci.yml", Data: []byte(header + uncappedIssues + setting)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(files[0].Data), header+"issues:\n"+setting; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

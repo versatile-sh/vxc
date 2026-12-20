@@ -79,7 +79,7 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-x-g701/a.go:9:17: G701: SQL injection via taint analysis (gosec)
+x-g701/a.go:9:17: G701: SQL injection via taint analysis: (*database/sql.DB).Query (gosec)
 	_, _ = db.Query(os.Args[1])
 	               ^
 1 issues:

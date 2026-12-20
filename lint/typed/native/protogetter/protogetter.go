@@ -1,4 +1,4 @@
-// Package protogetter is the protogetter analyzer of github.com/ghostiam/protogetter v1.0.1, owned by vxc: it reports direct
+// Package protogetter is the protogetter analyzer of github.com/ghostiam/protogetter v1.0.2, owned by vxc: it reports direct
 // reads of proto message fields where the getter should be used, with golangci-lint's protogetter settings.
 package protogetter
 

@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-var recordMigrateTuples = flag.Bool("record", false, "run golangci-lint 2.15.0 from PATH on every config vxc migrate must refuse as it does (migrate for version 1, run for version 2), and rewrite testdata/migratetuples.json")
+var recordMigrateTuples = flag.Bool("record", false, "run golangci-lint 2.16.0 from PATH on every config vxc migrate must refuse as it does (migrate for version 1, run for version 2), and rewrite testdata/migratetuples.json")
 
 const migrateTuplesGolden = "testdata/migratetuples.json"
 
@@ -39,6 +39,8 @@ var migrateTuples = []migrateTuple{
 	{Name: "v2-modules-download-mode", File: ".golangci.json", Peer: "run", Config: "{\"version\": \"2\", \"run\": {\"modules-download-mode\": \"nope\"}, \"linters\": {\"default\": \"none\", \"enable\": [\"errcheck\"]}}\n"},
 	{Name: "v2-unknown-disabled-linter", File: ".golangci.yml", Peer: "run", Config: "version: \"2\"\nlinters:\n  disable: \"errcheck, govet\"\n"},
 	{Name: "v2-version-false", File: ".golangci.yml", Peer: "run", Config: "version: false\nlinters:\n  default: none\n  enable: [errcheck]\n"},
+	{Name: "v2-depguard-unclosed-brace", File: ".golangci.yml", Peer: "run", Config: "version: \"2\"\nlinters:\n  default: none\n  enable: [depguard]\n  settings:\n    depguard:\n      rules:\n        r: {files: ['**/{p.go'], allow: [fmt]}\n"},
+	{Name: "v2-depguard-trailing-backslash", File: ".golangci.yml", Peer: "run", Config: "version: \"2\"\nlinters:\n  default: none\n  enable: [depguard]\n  settings:\n    depguard:\n      rules:\n        r: {files: ['**/p.go\\'], allow: [fmt]}\n"},
 }
 
 func migrateTupleDir(t *testing.T, c migrateTuple) string {
@@ -77,7 +79,7 @@ func TestMigrateRefusesAConfigAsGolangciLint(t *testing.T) {
 			var out, errOut bytes.Buffer
 			code := run([]string{"migrate", migrateTupleDir(t, c)}, strings.NewReader(""), &out, &errOut)
 			if code != want.Exit || out.String() != want.Stdout || errOut.String() != want.Stderr {
-				t.Errorf("golangci-lint 2.15.0 exits %d with\n%s\n%s\nvxc migrate exits %d with\n%s\n%s", want.Exit, want.Stdout, want.Stderr, code, out.String(), errOut.String())
+				t.Errorf("golangci-lint 2.16.0 exits %d with\n%s\n%s\nvxc migrate exits %d with\n%s\n%s", want.Exit, want.Stdout, want.Stderr, code, out.String(), errOut.String())
 			}
 		})
 	}

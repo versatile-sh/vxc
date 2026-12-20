@@ -67,7 +67,7 @@ func CompareWithNotEquals() {
 func CompareInBinaryExpr() {
 	err := doSomething()
 	cond1 := err == ErrSentinel //@ diag("comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error")
-	cond2 := err == io.EOF //@ diag("comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error")
+	cond2 := err == io.EOF      //@ diag("comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error")
 	if cond1 || cond2 {
 		fmt.Println("known error")
 	}
@@ -77,7 +77,7 @@ func CompareInBinaryExpr() {
 func CompareInBinaryExprNotEquals() {
 	err := doSomething()
 	cond1 := err != ErrSentinel //@ diag("comparing with != will fail on wrapped errors. Use errors.Is to check for a specific error")
-	cond2 := err != io.EOF //@ diag("comparing with != will fail on wrapped errors. Use errors.Is to check for a specific error")
+	cond2 := err != io.EOF      //@ diag("comparing with != will fail on wrapped errors. Use errors.Is to check for a specific error")
 	if cond1 && cond2 {
 		fmt.Println("unknown error")
 	}

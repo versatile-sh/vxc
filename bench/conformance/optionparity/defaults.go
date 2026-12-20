@@ -21,7 +21,12 @@ func defaultsFiles(files []txtar.File) ([]txtar.File, error) {
 	if i < 0 || !bytes.Contains(fs[i].Data, block) || bytes.Count(fs[i].Data, []byte("\nissues:\n")) != 1 {
 		return nil, fmt.Errorf("expected one injected issues block in .golangci.yml")
 	}
-	fs[i].Data = bytes.Replace(fs[i].Data, block, []byte("\n"), 1)
+	before, after, _ := bytes.Cut(fs[i].Data, block)
+	separator := []byte("\n")
+	if bytes.HasPrefix(after, []byte(" ")) {
+		separator = []byte("\nissues:\n")
+	}
+	fs[i].Data = bytes.Join([][]byte{before, after}, separator)
 	return fs, nil
 }
 

@@ -79,7 +79,7 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-repo-g703-s011/sample_11_0.go:9:16: G703: Path traversal via taint analysis (gosec)
+repo-g703-s011/sample_11_0.go:9:16: G703: Path traversal via taint analysis: net/http.ServeFile (gosec)
 	http.ServeFile(w, r, path) //@ diag("G703: Path traversal via taint analysis")
 	              ^
 1 issues:

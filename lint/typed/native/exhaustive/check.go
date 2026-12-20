@@ -643,7 +643,7 @@ func formatMissingTypes(currpkg *types.Package, missing map[implementer][]tp, mi
 func proceedCommentDirectives(comments []*ast.CommentGroup, opts *options) (map[directive]bool, bool, error) {
 	directives, err := parseDirectives(comments)
 	if err != nil {
-		return nil, false, fmt.Errorf("error parsing comment directives: %s", err)
+		return nil, false, fmt.Errorf("error parsing comment directives: %w", err)
 	}
 	if opts.checkEnforceOnly && !directives[dirEnforce] {
 		return directives, false, nil

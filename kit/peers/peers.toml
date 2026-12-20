@@ -14,11 +14,11 @@ gotestsum = "v1.13.0"
 vlint = "v0.4.1"
 
 # What the pinned golangci-lint embeds, which is not always what the standalone tool is:
-# its gci is older than the standalone gci and its x/tools (goimports) is older than the pinned goimports.
+# its gci is older than the standalone gci.
 [embedded]
 gci = "v0.13.7"
 golines = "v0.16.1"
-goimports = "v0.52.0"
+goimports = "v0.53.0"
 gofumpt = "v0.12.0"
 swaggo = "v0.0.0-20250504205917-77f2aca3143e"
 revive = "v1.17.1"

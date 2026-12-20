@@ -81,7 +81,7 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-repo-g707-s000/sample_0_0.go:11:19: G707: SMTP command/header injection via taint analysis (gosec)
+repo-g707-s000/sample_0_0.go:11:19: G707: SMTP command/header injection via taint analysis: net/smtp.SendMail (gosec)
 	_ = smtp.SendMail("127.0.0.1:25", nil, from, to, []byte("Subject: Hi\r\n\r\nbody")) //@ diag("G707: SMTP command/header injection via taint analysis")
 	                 ^
 1 issues:

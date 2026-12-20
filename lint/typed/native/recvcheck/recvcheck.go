@@ -1,4 +1,4 @@
-// Package recvcheck is the recvcheck analyzer of github.com/raeperd/recvcheck v0.3.1, owned by vxc: it reports a struct
+// Package recvcheck is the recvcheck analyzer of github.com/raeperd/recvcheck v0.3.2, owned by vxc: it reports a struct
 // whose methods mix pointer and non-pointer receivers, with the settings of golangci-lint.
 package recvcheck
 

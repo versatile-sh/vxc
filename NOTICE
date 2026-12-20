@@ -322,7 +322,7 @@ MIT License: 4d63.com/gocheckcompilerdirectives v1.4.0 (Copyright (c) 2023 Leigh
 v1.1.2 (Copyright (c) 2021 Anton Telyshev); github.com/Antonboom/testifylint v1.6.4 (Copyright (c) 2022 Anton Telyshev);
 github.com/alexkohler/prealloc v1.1.0 (Copyright (c) 2017 Alex Kohler); github.com/alingse/asasalint v0.0.11 (Copyright
 (c) 2022 alingse); github.com/breml/bidichk v0.3.4 (Copyright (c) 2021 Lucas Bremgartner); github.com/breml/errchkjson
-v0.4.1 (Copyright (c) 2019 Lucas Bremgartner); github.com/butuzov/mirror v1.3.3 (Copyright (c) 2021 Oleg Butuzov);
+v0.5.0 (Copyright (c) 2019 Lucas Bremgartner); github.com/butuzov/mirror v1.3.3 (Copyright (c) 2021 Oleg Butuzov);
 github.com/catenacyber/perfsprint v0.10.1 (Copyright (c) 2023 Catena cyber); github.com/curioswitch/go-reassign v0.3.0
 (Copyright (c) Choko); github.com/ettle/strcase v0.2.0 (Copyright (c) 2020 Liyan David Chang); github.com/golangci/dupl
 (Copyright (c) 2015 Michal Bohuslavek); github.com/golangci/rowserrcheck (Copyright (c) 2019 Seiji Takahashi);
@@ -348,8 +348,8 @@ of its own repository: gitlab.com/bosi/decorder v0.4.2 (Copyright (c) 2021 Flori
 (Copyright (c) 2022 Abirdcfly); github.com/nunnatsa/ginkgolinter v0.24.0 (Copyright (c) 2022 Nahshon Unna Tsameret);
 github.com/macabu/inamedparam v0.2.0 (Copyright (c) 2023 Matheus Macabu); and github.com/go-toolsmith/astcopy v1.1.0
 (Copyright (c) 2018 go-toolsmith), which ginkgolinter uses.
-lint/typed/native/canonicalheader/ is the canonicalheader linter of github.com/golangci/canonicalheader
-v0.0.0-20260928145534-e18e5c5a078f (the version in lint/go.mod; https://github.com/golangci/canonicalheader), MIT License,
+lint/typed/native/canonicalheader/ is the canonicalheader linter of github.com/lasiar/canonicalheader
+v1.1.3 (the version in lint/go.mod; https://github.com/lasiar/canonicalheader), MIT License,
 Copyright (c) 2023 Roman Chaliy. The findings, the suggested fixes and the default exclusions are unchanged; the analyzer is
 a go/analysis analyzer built from linters.settings. lint/typed/native/testdata/upstream/canonicalheader/go1.24/ holds its
 testdata/src cases, copied without the golden files. The licence text is in lint/typed/native/canonicalheader/LICENSE.
@@ -370,7 +370,7 @@ github.com/maratori/testableexamples v1.0.1 (Copyright (c) 2022 Marat Reymers); 
 v0.4.5, by its authors.
 BSD 2-Clause License: github.com/nishanths/exhaustive v0.18.0 (Copyright (c) 2020 Nishanth Shanmugham).
 lint/typed/native/unparam/ is the unparam linter of mvdan.cc/unparam (https://github.com/mvdan/unparam, module version
-v0.0.0-20260823230713-2fa3d841b0c8, the one in lint/go.mod), BSD
+v0.0.0-20261102141913-394cd0a56cd5, the one in lint/go.mod), BSD
 3-Clause, Copyright (c) 2017, Daniel Martí, and lint/typed/native/testdata/upstream/unparam/ is its testdata/script
 fixtures split into packages. The checks, messages and positions are unchanged; changed are the walk, which covers the
 functions of the package being analysed instead of the whole program, the count of declarations per directory, which is
@@ -378,7 +378,7 @@ kept for the run and read from the files the pass already parsed, and the driver
 golangci-lint's settings. The licence text is in lint/typed/native/unparam/LICENSE.
 
 lint/typed/native/bodyclose/ is the bodyclose linter of github.com/timakin/bodyclose (module version
-v0.0.0-20260723120731-857993a2939c, the one in lint/go.mod), MIT License, Copyright (c) 2019 Seiji Takahashi, and
+v0.0.0-20261107224203-8bb60b19bea4, pinned in tools/vendor-analyzers.sh), MIT License, Copyright (c) 2019 Seiji Takahashi, and
 lint/typed/native/testdata/upstream/bodyclose/ is its testdata/src. lint/typed/native/noctx/ is the noctx linter of
 github.com/sonatard/noctx v0.5.1, MIT License, Copyright (c) 2020 sonatard, and lint/typed/native/testdata/upstream/noctx/
 is its testdata/src. The checks, messages and positions are unchanged; changed are the import of the helper package, which
@@ -819,7 +819,7 @@ lint/typed/native/funcorder/ is the funcorder analyzer of github.com/manuelarte/
 testdata/, with the expectation notes rewritten. The reports, messages, positions and settings are unchanged. The licence
 text is in lint/typed/native/funcorder/LICENSE.
 
-lint/typed/native/errorlint/ is the errorlint analyzer of codeberg.org/polyfloyd/go-errorlint, MIT License, Copyright (c) 2019 polyfloyd, with the allow-list of its hosted adapter in allowed.go and allowed_data.go (generated from upstream allowed.go). The licence text is in lint/typed/native/errorlint/LICENSE.
+lint/typed/native/errorlint/ is the errorlint analyzer of codeberg.org/polyfloyd/go-errorlint v1.9.1, MIT License, Copyright (c) 2019 polyfloyd, with the allow-list of its hosted adapter in allowed.go and allowed_data.go (generated from upstream allowed.go). The licence text is in lint/typed/native/errorlint/LICENSE.
 
 lint/typed/native/exhaustruct/ is the exhaustruct analyzer of dev.gaijin.team/go/exhaustruct/v4, MIT License, Copyright (c) 2022 Gaijin Entertainment. The licence text is in lint/typed/native/exhaustruct/LICENSE.
 
@@ -849,8 +849,8 @@ hosted analyzer. The licence text is in lint/typed/native/asasalint/LICENSE.
 lint/typed/native/errchkjson/ is the errchkjson linter of github.com/breml/errchkjson v0.5.0 (https://github.com/breml/errchkjson),
 MIT License, Copyright (c) 2021 Benjamin Breml, with its version flag dropped. The reports, messages and positions are
 unchanged; changed is that omit-safe and report-no-exported are closed over by each analyzer instead of set on flags.
-lint/typed/native/testdata/upstream/errchkjson/ holds the loop and nosafe packages of its testdata/src/, with the
-expectation notes rewritten to the diag form; lint/typed/native/testdata/extra/errchkjson/ holds its noexport package.
+lint/typed/native/testdata/upstream/errchkjson/ holds its standard, loop, nosafe, jsonv2, jsonv2nosafe and
+jsonv2noexport test packages. lint/typed/native/testdata/extra/errchkjson/ holds its noexport package.
 The licence text is in lint/typed/native/errchkjson/LICENSE.
 
 lint/typed/native/importas/ is the importas check of github.com/julz/importas v0.2.0 (https://github.com/julz/importas),

@@ -191,7 +191,7 @@ type FuncInterfaceField struct {
 	Func interface{}
 }
 
-var usedAsGlobalInterfaceField = FuncInterfaceField {
+var usedAsGlobalInterfaceField = FuncInterfaceField{
 	Func: func(i int, bs []byte) {
 		if i == 0 {
 			DoWork()
@@ -215,9 +215,9 @@ var usedAsGlobalInterfaceMapValue = map[string]interface{}{
 }
 
 func FuncLitUsedAsReturn(fixedVal int64) func(int64) (int64, error) {
-        return func(int64) (int64, error) {
-                return fixedVal, nil
-        }
+	return func(int64) (int64, error) {
+		return fixedVal, nil
+	}
 }
 
 func globalParamGo(f func(f FooType, i float32)) {

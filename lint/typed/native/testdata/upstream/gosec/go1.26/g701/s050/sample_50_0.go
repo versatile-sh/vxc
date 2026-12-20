@@ -15,5 +15,5 @@ func handler(db *sql.DB, r *http.Request) {
 	input := r.FormValue("value")
 	anyVal := convertToAny(input)
 	query := fmt.Sprintf("SELECT * FROM data WHERE value = '%v'", anyVal) //@ diag("G201: SQL string formatting")
-	db.Query(query) //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
+	db.Query(query)                                                       //@ diag("G104: Errors unhandled"), diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 }

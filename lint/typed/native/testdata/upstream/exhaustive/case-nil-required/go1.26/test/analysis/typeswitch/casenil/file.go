@@ -1,9 +1,11 @@
 package casenil
 
 type t struct{}
-func (t)  m()
+
+func (t) m()
 
 type u struct{}
+
 func (*u) m()
 
 func f1() {

@@ -1,15 +1,23 @@
 package embedded
 
 type t struct{}
+
 func (t) m()
 
 type u struct{}
+
 func (*u) n()
 
 type s1 struct{ u }
 type s2 struct{ *u }
-type s3 struct{ t; u }
-type s4 struct{ *t; *u }
+type s3 struct {
+	t
+	u
+}
+type s4 struct {
+	*t
+	*u
+}
 
 type io interface{ o() }
 type e1 struct{ io }
@@ -30,10 +38,16 @@ func f1() {
 }
 
 func f2() {
-	switch (interface{ m(); n() }(nil)).(type) { //@ diag(re`^missing cases in type switch: \*s3, s4, \*s4$`)
+	switch (interface {
+		m()
+		n()
+	}(nil)).(type) { //@ diag(re`^missing cases in type switch: \*s3, s4, \*s4$`)
 	}
 
-	switch (interface{ m(); n() }(nil)).(type) {
+	switch (interface {
+		m()
+		n()
+	}(nil)).(type) {
 	case *s3:
 	case s4:
 	case *s4:

@@ -15,9 +15,9 @@ vxlint ./... ; echo $?
 | 0 | No finding of severity `error` (warnings may exist) |
 | 1 | At least one finding of severity `error`, or more warnings than `-max-warnings N` (when N is 0 or more), and no failure |
 | 2 | A failure, whatever the findings (see [Failures](#failures)) |
-| 3 | An error in a golangci-lint config that vxlint reads (`.golangci.yml`, `.yaml`, `.toml`, `.json`) |
-| 4 | The run took longer than `-timeout` or the `run.timeout` of a golangci-lint config it reads: nothing on stdout, `Timeout exceeded: try increasing it by passing --timeout option` on stderr, and the golangci-lint and `go` children of the run are killed with all their descendants on Linux and macOS |
-| 5 | No Go file to lint: none under the directory, or every one excluded by build constraints (see `-tags`) |
+| 3 | An error in a golangci-lint config that vxlint reads (`.golangci.yml`, `.yaml`, `.toml`, `.json`), as golangci-lint 2.16.0 exits |
+| 4 | The run took longer than `-timeout` or the `run.timeout` of a golangci-lint config it reads, as golangci-lint 2.16.0 exits: nothing on stdout, `Timeout exceeded: try increasing it by passing --timeout option` on stderr, and the golangci-lint and `go` children of the run are killed with all their descendants on Linux and macOS |
+| 5 | No Go file to lint: none under the directory, or every one excluded by build constraints (see `-tags`), as golangci-lint 2.16.0 exits |
 | 7 | A `revive` setting that golangci-lint 2.16.0 refuses (an unknown rule, an argument a rule cannot read) |
 
 A golangci-lint config read directly sets the status of a run with findings through `run.issues-exit-code`, as golangci-lint does: `0` exits 0 with the findings printed, any other value exits with it (the system keeps its low 8 bits, so `-1` gives 255), and the value decodes as golangci-lint 2.16.0 decodes it (`2.5` is 2, `true` 1, `false` and `""` 0, `"0x10"` 16). A value golangci-lint refuses (`abc`, `"2.5"`, a list) is a configuration error, exit 3.

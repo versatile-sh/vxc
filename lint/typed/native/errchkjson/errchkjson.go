@@ -4,6 +4,7 @@ package errchkjson
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/constant"
@@ -916,7 +917,7 @@ func (e *errchkjson) jsonSafeStructV2(t types.Type, ut *types.Struct, level int,
 			}
 		}
 		for _, pe := range fieldErrs {
-			ve, isVersionError := pe.err.(versionError)
+			ve, isVersionError := errors.AsType[versionError](pe.err)
 			switch {
 			case isUnsupported(pe.err):
 				rejected |= version
@@ -949,7 +950,7 @@ func (e *errchkjson) jsonSafeStructV2(t types.Type, ut *types.Struct, level int,
 					return pe.err
 				}
 			}
-			return newUnsupportedError(fmt.Errorf("unsupported struct definition (rejected by all versions of encoding/json/v2) found: %v", first))
+			return newUnsupportedError(fmt.Errorf("unsupported struct definition (rejected by all versions of encoding/json/v2) found: %w", first))
 		default:
 			ve := versionError{err: demoteUnsupported(first), versions: rejected}
 			if others := versionErrs[allVersions&^rejected]; len(others) > 0 {
@@ -983,7 +984,7 @@ func collectFieldsV2(t types.Type, ut *types.Struct, version goVersions) structF
 			if err != nil {
 				c.errs = append(c.errs, pathError{path: path, err: err})
 			}
-			if f == nil {
+			if f.field == nil {
 				continue
 			}
 			if qi == 0 && f.field.Exported() {
@@ -1007,10 +1008,10 @@ func collectFieldsV2(t types.Type, ut *types.Struct, version goVersions) structF
 				}
 
 				if _, ok := tf.Underlying().(*types.Map); ok || isJSONTextValue(tf) {
-					c.fallbacks = append(c.fallbacks, *f)
+					c.fallbacks = append(c.fallbacks, f)
 				}
 			case f.regular&version != 0:
-				c.fields = append(c.fields, *f)
+				c.fields = append(c.fields, f)
 			}
 		}
 		if qi == 0 {
@@ -1065,34 +1066,34 @@ type structState struct {
 	fallbacks goVersions
 }
 
-func checkFieldV2(ut *types.Struct, i int, t types.Type, s *structState) (*fieldV2, error) {
+func checkFieldV2(ut *types.Struct, i int, t types.Type, s *structState) (fieldV2, error) {
 	field := ut.Field(i)
 	tag, hasTag := lookupTag(ut.Tag(i), "json")
 	s.hasAnyJSONTag = s.hasAnyJSONTag || hasTag
 	if tag == "-" {
 
-		return nil, nil
+		return fieldV2{}, nil
 	}
 	if !field.Exported() && !field.Embedded() {
 		if hasTag {
 
-			return nil, newUnsupportedError(fmt.Errorf("unsupported struct tag on unexported field `%s` found", field.Name()))
+			return fieldV2{}, newUnsupportedError(fmt.Errorf("unsupported struct tag on unexported field `%s` found", field.Name()))
 		}
 
-		return nil, nil
+		return fieldV2{}, nil
 	}
 	s.hasAnyJSONField = true
 	if !field.Exported() && !isStruct(field.Type()) {
 
-		return nil, newUnsupportedError(fmt.Errorf("unsupported embedded field `%s` of unexported non-struct type found", field.Name()))
+		return fieldV2{}, newUnsupportedError(fmt.Errorf("unsupported embedded field `%s` of unexported non-struct type found", field.Name()))
 	}
 
 	name, options := parseJSONTagV2(tag)
 	return checkJSONTagV2(t, field, name, options, s)
 }
 
-func checkJSONTagV2(t types.Type, field *types.Var, name string, options []string, s *structState) (*fieldV2, error) {
-	f := &fieldV2{
+func checkJSONTagV2(t types.Type, field *types.Var, name string, options []string, s *structState) (fieldV2, error) {
+	f := fieldV2{
 		field:   field,
 		name:    name,
 		hasName: name != "",
@@ -1158,18 +1159,18 @@ func checkJSONTagV2(t types.Type, field *types.Var, name string, options []strin
 		f.regular &^= go127
 	}
 
-	var embedErrs [2]error
+	var embedErrs [2]embedProblem
 	for i, version := range []goVersions{go126, go127} {
 		if f.embedded&version != 0 {
 			embedErrs[i] = checkJSONEmbedV2(field.Type(), name, seenOptions, version)
 		}
 	}
-	if embedErrs[0] != nil && embedErrs[1] != nil && embedErrs[0].Error() == embedErrs[1].Error() {
-		errs = append(errs, newUnsupportedError(fmt.Errorf("unsupported embedded field `%s` found: %v", field.Name(), embedErrs[0])))
+	if embedErrs[0].err != nil && embedErrs[0].kind == embedErrs[1].kind {
+		errs = append(errs, newUnsupportedError(fmt.Errorf("unsupported embedded field `%s` found: %w", field.Name(), embedErrs[0].err)))
 	} else {
 		for i, version := range []goVersions{go126, go127} {
-			if embedErrs[i] != nil {
-				errs = append(errs, newVersionError(version, fmt.Errorf("unsafe embedded field `%s` found: %v", field.Name(), embedErrs[i])))
+			if embedErrs[i].err != nil {
+				errs = append(errs, newVersionError(version, fmt.Errorf("unsafe embedded field `%s` found: %w", field.Name(), embedErrs[i].err)))
 			}
 		}
 	}
@@ -1215,7 +1216,7 @@ func combineErrors(errs ...error) error {
 			first = err
 		}
 
-		if ve, ok := err.(versionError); ok {
+		if ve, ok := errors.AsType[versionError](err); ok {
 			versions |= ve.versions
 			err = ve.other
 		}
@@ -1227,7 +1228,7 @@ func combineErrors(errs ...error) error {
 	case first == nil:
 		return nil
 	case versions == allVersions:
-		return newUnsupportedError(fmt.Errorf("unsupported struct definition (rejected by all versions of encoding/json/v2) found: %v", first))
+		return newUnsupportedError(fmt.Errorf("unsupported struct definition (rejected by all versions of encoding/json/v2) found: %w", first))
 	case versions != 0:
 		return versionError{err: demoteUnsupported(first), versions: versions, other: other}
 	}
@@ -1242,7 +1243,7 @@ func unexportedMethodsV2(t types.Type, omitzero bool) bool {
 }
 
 func isUnsupported(err error) bool {
-	_, ok := err.(unsupported)
+	_, ok := errors.AsType[unsupportedError](err)
 	return ok
 }
 
@@ -1255,7 +1256,7 @@ func (d demotedError) Error() string {
 }
 
 func isDemoted(err error) bool {
-	_, ok := err.(demotedError)
+	_, ok := errors.AsType[demotedError](err)
 	return ok
 }
 
@@ -1263,7 +1264,7 @@ func demoteUnsupported(err error) error {
 	if isUnsupported(err) {
 		return demotedError{err: err}
 	}
-	if ve, ok := err.(versionError); ok {
+	if ve, ok := errors.AsType[versionError](err); ok {
 		return ve.err
 	}
 	return err
@@ -1294,7 +1295,7 @@ func (v versionError) Error() string {
 }
 
 func newVersionError(versions goVersions, err error) error {
-	if ve, ok := err.(versionError); ok {
+	if ve, ok := errors.AsType[versionError](err); ok {
 		err = ve.err
 	}
 	return versionError{err: err, versions: versions}
@@ -1418,12 +1419,29 @@ func checkJSONTagOptionsV2(fieldName string, options []string) (map[string]bool,
 	return seen, combineErrors(errs...)
 }
 
-func checkJSONEmbedV2(t types.Type, name string, options map[string]bool, version goVersions) error {
+type embedProblem struct {
+	kind embedProblemKind
+	err  error
+}
+
+type embedProblemKind uint8
+
+const (
+	embedName embedProblemKind = iota + 1
+	embedConflictingOptions
+	embedOption
+	embedMethods
+	embedUnknownStruct
+	embedKeyMethods
+	embedType
+)
+
+func checkJSONEmbedV2(t types.Type, name string, options map[string]bool, version goVersions) embedProblem {
 	if name != "" {
-		return fmt.Errorf("JSON object name `%s` is not allowed", name)
+		return embedProblem{embedName, fmt.Errorf("JSON object name `%s` is not allowed", name)}
 	}
 	if version == go126 && options["inline"] && options["unknown"] {
-		return fmt.Errorf("options `inline` and `unknown` can not be combined")
+		return embedProblem{embedConflictingOptions, fmt.Errorf("options `inline` and `unknown` can not be combined")}
 	}
 	for _, option := range jsonTagOptionsV2 {
 		switch option {
@@ -1431,33 +1449,33 @@ func checkJSONEmbedV2(t types.Type, name string, options map[string]bool, versio
 			continue
 		}
 		if options[option] {
-			return fmt.Errorf("option `%s` is not allowed, only `embed` is supported", option)
+			return embedProblem{embedOption, fmt.Errorf("option `%s` is not allowed, only `embed` is supported", option)}
 		}
 	}
 
 	t = indirectType(t)
 	if isJSONTextValue(t) {
-		return nil
+		return embedProblem{}
 	}
 
 	if implementsJSONMethods(t) {
-		return fmt.Errorf("type `%s` must not implement marshal or unmarshal methods", t.String())
+		return embedProblem{embedMethods, fmt.Errorf("type `%s` must not implement marshal or unmarshal methods", t.String())}
 	}
 	switch ut := t.Underlying().(type) {
 	case *types.Struct:
 		if version == go126 && options["unknown"] {
-			return fmt.Errorf("type `%s` must be a map with string key or jsontext.Value for option `unknown`", t.String())
+			return embedProblem{embedUnknownStruct, fmt.Errorf("type `%s` must be a map with string key or jsontext.Value for option `unknown`", t.String())}
 		}
-		return nil
+		return embedProblem{}
 	case *types.Map:
 		if b, ok := ut.Key().Underlying().(*types.Basic); ok && b.Info()&types.IsString > 0 {
 			if implementsJSONMethods(ut.Key()) {
-				return fmt.Errorf("map key type `%s` must not implement marshal or unmarshal methods", ut.Key().String())
+				return embedProblem{embedKeyMethods, fmt.Errorf("map key type `%s` must not implement marshal or unmarshal methods", ut.Key().String())}
 			}
-			return nil
+			return embedProblem{}
 		}
 	}
-	return fmt.Errorf("type `%s` must be a struct, a map with string key or jsontext.Value", t.String())
+	return embedProblem{embedType, fmt.Errorf("type `%s` must be a struct, a map with string key or jsontext.Value", t.String())}
 }
 
 func indirectType(t types.Type) types.Type {

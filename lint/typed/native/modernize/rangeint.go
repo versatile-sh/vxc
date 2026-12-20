@@ -13,9 +13,9 @@ import (
 	"go/types"
 
 	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typeparams"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal"

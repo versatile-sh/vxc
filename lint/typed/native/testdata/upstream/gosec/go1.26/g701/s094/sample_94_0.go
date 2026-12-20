@@ -33,5 +33,5 @@ func handler(db *sql.DB, _ *http.Request) {
 	cfg := Cfg{Host: "localhost"}
 	svc := NewSvc(cfg)
 	query := "SELECT * FROM t WHERE host = '" + svc.cfg.Host + "'" //@ diag("G202: SQL string concatenation")
-	db.Query(query) //@ diag("G104: Errors unhandled")
+	db.Query(query)                                                //@ diag("G104: Errors unhandled")
 }

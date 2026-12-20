@@ -16,4 +16,6 @@ func F() int {
       mode: ["declare"]
 -- expected --
 predeclareddeclare/a.go:3:6: copy: same name as predeclared identifier (predeclared)
+predeclareddeclare/a.go:3:6: copy: shadows predeclared identifier (predeclared)
 predeclareddeclare/a.go:6:2: len: same name as predeclared identifier (predeclared)
+predeclareddeclare/a.go:6:2: len: shadows predeclared identifier (predeclared)

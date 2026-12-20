@@ -80,7 +80,7 @@ issues:
   max-same-issues: 0
 -- @base --
 exit: 1
-repo-g705-s000/sample_0_0.go:10:13: G705: XSS via taint analysis (gosec)
+repo-g705-s000/sample_0_0.go:10:13: G705: XSS via taint analysis: fmt.Fprintf (gosec)
 	fmt.Fprintf(w, "<h1>Hello %s</h1>", name) //@ diag("G705: XSS via taint analysis")
 	           ^
 1 issues:

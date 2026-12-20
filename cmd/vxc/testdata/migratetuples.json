@@ -91,5 +91,23 @@
   "exit": 3,
   "stdout": "",
   "stderr": "Error: can't load config: unsupported version of the configuration: \"0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\nThe command is terminated due to an error: can't load config: unsupported version of the configuration: \"0\" See https://golangci-lint.run/docs/product/migration-guide for migration instructions\n"
+ },
+ {
+  "name": "v2-depguard-unclosed-brace",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [depguard]\n  settings:\n    depguard:\n      rules:\n        r: {files: ['**/{p.go'], allow: [fmt]}\n",
+  "peer": "run",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "level=error msg=\"[linters_context] create analyzer: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`\"\nlevel=warning msg=\"[runner] Can't run linter goanalysis_metalinter: depguard: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`\"\nlevel=error msg=\"Running error: can't run linter goanalysis_metalinter\\ndepguard: r: **/{p.go could not be compiled: glob: syntax error at 8: unclosed `{`\"\n"
+ },
+ {
+  "name": "v2-depguard-trailing-backslash",
+  "file": ".golangci.yml",
+  "config": "version: \"2\"\nlinters:\n  default: none\n  enable: [depguard]\n  settings:\n    depguard:\n      rules:\n        r: {files: ['**/p.go\\'], allow: [fmt]}\n",
+  "peer": "run",
+  "exit": 3,
+  "stdout": "",
+  "stderr": "level=error msg=\"[linters_context] create analyzer: r: **/p.go\\\\ could not be compiled: glob: syntax error at 8: trailing backslash\"\nlevel=warning msg=\"[runner] Can't run linter goanalysis_metalinter: depguard: r: **/p.go\\\\ could not be compiled: glob: syntax error at 8: trailing backslash\"\nlevel=error msg=\"Running error: can't run linter goanalysis_metalinter\\ndepguard: r: **/p.go\\\\ could not be compiled: glob: syntax error at 8: trailing backslash\"\n"
  }
 ]

@@ -11,7 +11,7 @@ func main() {
 		panic(err)
 	}
 	query := "SELECT * FROM album WHERE id = "
-	query += os.Args[0] //@ diag("G202: SQL string concatenation")
+	query += os.Args[0]          //@ diag("G202: SQL string concatenation")
 	rows, err := db.Query(query) //@ diag("G701: SQL injection via taint analysis: (*database/sql.DB).Query")
 	if err != nil {
 		panic(err)

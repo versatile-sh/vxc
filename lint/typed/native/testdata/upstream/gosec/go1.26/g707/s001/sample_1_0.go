@@ -9,5 +9,5 @@ func handler(r *http.Request, c *smtp.Client) {
 	from := r.URL.Query().Get("from")
 	to := r.URL.Query().Get("to")
 	_ = c.Mail(from) //@ diag("G707: SMTP command/header injection via taint analysis: (*net/smtp.Client).Mail")
-	_ = c.Rcpt(to) //@ diag("G707: SMTP command/header injection via taint analysis: (*net/smtp.Client).Rcpt")
+	_ = c.Rcpt(to)   //@ diag("G707: SMTP command/header injection via taint analysis: (*net/smtp.Client).Rcpt")
 }

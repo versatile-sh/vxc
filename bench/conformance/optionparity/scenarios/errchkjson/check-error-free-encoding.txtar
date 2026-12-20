@@ -1,6 +1,6 @@
 tool: vxlint
 peers: golangci-lint
-category: success
+category: finding
 tags: read-through option-parity errchkjson
 summary: errchkjson check-error-free-encoding is live
 -- go.mod --
@@ -18,28 +18,47 @@ linters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
--- repo-go1.0-loop/a.go --
+-- repo-go1.0-noexport/a.go --
 package example
 
 import (
 	"encoding/json"
 )
 
-type entry struct {
-	Name   string `json:"name"`
-	Fields schema `json:"fields"`
+// JSONMarshalStructWithoutExportedFields contains a struct without exported fields.
+func JSONMarshalStructWithoutExportedFields() {
+	var err error
+
+	var withoutExportedFields struct {
+		privateField            bool
+		ExportedButOmittedField bool `json:"-"`
+	}
+	_, err = json.Marshal(withoutExportedFields) //@ diag("Error argument passed to `encoding/json.Marshal` does not contain any exported field")
+	_ = err
 }
 
-type schema []entry
+// JSONMarshalStructWithoutExportedFields contains a struct without exported fields.
+func JSONMarshalStructWithNestedStructWithoutExportedFields() {
+	var err error
 
-// JSONMarshalStructWithLoop contains a struct with a loop.
-func JSONMarshalStructWithLoop() {
-	var structWithLoop schema
-	_, _ = json.Marshal(structWithLoop) //@ diag("Error return value of `encoding/json.Marshal` is not checked")
+	var withNestedStructWithoutExportedFields struct {
+		ExportedStruct struct {
+			privatField bool
+		}
+	}
+	_, err = json.Marshal(withNestedStructWithoutExportedFields)
+	_ = err
 }
 -- @recorded --
-exit: 0
-0 issues.
+exit: 1
+repo-go1.0-noexport/a.go:15:11: Error return value of `encoding/json.Marshal` is checked but passed argument is safe (errchkjson)
+	_, err = json.Marshal(withoutExportedFields) //@ diag("Error argument passed to `encoding/json.Marshal` does not contain any exported field")
+	         ^
+repo-go1.0-noexport/a.go:28:11: Error return value of `encoding/json.Marshal` is checked but passed argument is safe (errchkjson)
+	_, err = json.Marshal(withNestedStructWithoutExportedFields)
+	         ^
+2 issues:
+* errchkjson: 2
 -- @base.golangci.yml --
 version: "2"
 linters:
@@ -49,12 +68,15 @@ issues:
   max-issues-per-linter: 0
   max-same-issues: 0
 -- @base --
-exit: 1
-repo-go1.0-loop/a.go:17:9: Error return value of `encoding/json.Marshal` is not checked (errchkjson)
-	_, _ = json.Marshal(structWithLoop) //@ diag("Error return value of `encoding/json.Marshal` is not checked")
-	       ^
-1 issues:
-* errchkjson: 1
--- @defaults --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-go1.0-noexport/a.go:15:11: Error return value of `encoding/json.Marshal` is checked but passed argument is safe (errchkjson)
+	_, err = json.Marshal(withoutExportedFields) //@ diag("Error argument passed to `encoding/json.Marshal` does not contain any exported field")
+	         ^
+repo-go1.0-noexport/a.go:28:11: Error return value of `encoding/json.Marshal` is checked but passed argument is safe (errchkjson)
+	_, err = json.Marshal(withNestedStructWithoutExportedFields)
+	         ^
+2 issues:
+* errchkjson: 2
