@@ -18,6 +18,12 @@ export function cacheControl(path: string): string {
   return "public, max-age=300, must-revalidate";
 }
 
+/** What Cloudflare alone keeps of a file: pages, data and images a day, since every deploy purges the host; a missing page a minute. */
+export function edgeCache(path: string, status: number): Record<string, string> {
+  if (path.startsWith("/assets/")) return {};
+  return { "cloudflare-cdn-cache-control": status === 200 ? "public, max-age=86400, stale-while-revalidate=86400" : "public, max-age=60" };
+}
+
 async function file(path: string, status = 200, brotli = false): Promise<Response | null> {
   const full = normalize(join(root, path));
   if (!full.startsWith(root + "/")) return null;
@@ -27,7 +33,7 @@ async function file(path: string, status = 200, brotli = false): Promise<Respons
   const cache = cacheControl(path);
   const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : path === "/install" ? "text/plain; charset=utf-8" : f.type);
   const body = path === "/platform.js" ? platformScript(await f.text(), process.env.VXC_CHRISTMAS) : f;
-  return new Response(body, { status, headers: { ...security, "cache-control": cache, "content-type": type, ...canonical(path), ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
+  return new Response(body, { status, headers: { ...security, "cache-control": cache, ...edgeCache(path, status), "content-type": type, ...canonical(path), ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
 }
 
 function moved(pathname: string, search: string): Response {
