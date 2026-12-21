@@ -64,7 +64,7 @@ func (c *Checker) Fumpt(src []byte, o gofumpt.Options, explicit, simplify bool) 
 }
 
 func (c *Checker) fumptLang(o gofumpt.Options) (string, bool) {
-	if rest := (gofumpt.Options{LangVersion: o.LangVersion, ModulePath: o.ModulePath}); o != rest || c.SplitLongLines {
+	if rest := (gofumpt.Options{LangVersion: o.LangVersion, ModulePath: o.ModulePath, Extra: o.Extra}); o != rest || c.SplitLongLines {
 		return "", false
 	}
 	lang := "go1"
@@ -85,7 +85,10 @@ func (c *Checker) fumptFile(f *vx.File, src []byte, o gofumpt.Options, lang stri
 		return VerdictUnknown
 	}
 	tidy := importsSorted(f) && !simplifiable(f)
-	c.fumpt = fumptCheck{f: f, octal: goversion.Compare(lang, "go1.13") >= 0, modulePrefix: modulePrefix(o.ModulePath)}
+	c.fumpt = newFumptCheck(f, o, lang)
+	if c.fumpt.extraMayFire(o.Extra) {
+		return VerdictUnknown
+	}
 	if tidy && !c.fumpt.fires() {
 		if c.printsAs(f, src) {
 			c.rememberClean(src)
@@ -101,6 +104,10 @@ func (c *Checker) fumptFile(f *vx.File, src []byte, o gofumpt.Options, lang stri
 		return VerdictDirty
 	}
 	return VerdictUnknown
+}
+
+func newFumptCheck(f *vx.File, o gofumpt.Options, lang string) fumptCheck {
+	return fumptCheck{f: f, octal: goversion.Compare(lang, "go1.13") >= 0, modulePrefix: modulePrefix(o.ModulePath)}
 }
 
 func modulePrefix(path string) string {

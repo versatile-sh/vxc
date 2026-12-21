@@ -114,6 +114,8 @@ func CheckMany(root, golangci string, names []string, generated string) ([]port.
 	var walkErr error
 	var anyFile atomic.Bool
 	stopEarly := entries[0].ruleErr != nil
+	joint := jointPipeline(entries)
+	known := !slices.ContainsFunc(entries, func(e checkEntry) bool { return e.ruleErr != nil || e.clean == nil || e.clean.Len() == 0 })
 	baseCtxt := buildContext(res.BuildTags)
 	packages := &packageFiles{root: absRoot, modules: map[string]bool{}, cgo: proj.Env.CgoEnabled, ctxt: baseCtxt}
 	type checkWorker struct {
@@ -133,11 +135,18 @@ func CheckMany(root, golangci string, names []string, generated string) ([]port.
 		})
 	}, runtime.GOMAXPROCS(0), func() *checkWorker {
 		return &checkWorker{
+			checker:  format.Checker{SplitLongLines: os.Getenv("GOFUMPT_SPLIT_LONG_LINES") == "on"},
 			ctxt:     baseCtxt,
 			pending:  make([]int, 0, len(entries)),
 			outcomes: make([]fileCheckOutcome, len(entries)),
 		}
 	}, func(w *checkWorker, path string) {
+		if known && knownClean(entries, path) {
+			mu.Lock()
+			walked[path] = true
+			mu.Unlock()
+			return
+		}
 		if !packages.matchesFile(&w.ctxt, path) {
 			return
 		}
@@ -147,7 +156,7 @@ func CheckMany(root, golangci string, names []string, generated string) ([]port.
 		}
 		rel, err := filepath.Rel(base, path)
 		excluded := err == nil && baseCfg.Excluded(filepath.ToSlash(rel))
-		src, hasErr := checkFileMany(entries, proj, &w.checker, generated, path, excluded, &w.pending, w.outcomes)
+		src, hasErr := checkFileMany(entries, proj, &w.checker, generated, path, excluded, &w.pending, w.outcomes, joint)
 		var syntaxErr bool
 		if hasErr {
 			if src != nil {
@@ -399,7 +408,7 @@ var (
 	checkNow      = time.Now
 )
 
-func checkFileMany(entries []checkEntry, proj *gomod.Project, c *format.Checker, generated, path string, excluded bool, pending *[]int, outcomes []fileCheckOutcome) ([]byte, bool) {
+func checkFileMany(entries []checkEntry, proj *gomod.Project, c *format.Checker, generated, path string, excluded bool, pending *[]int, outcomes []fileCheckOutcome, joint *format.Pipeline) ([]byte, bool) {
 	clear(outcomes)
 	needStat := false
 	for i := range entries {
@@ -457,7 +466,8 @@ func checkFileMany(entries []checkEntry, proj *gomod.Project, c *format.Checker,
 		return nil, true
 	}
 	mHash := modHash(proj, path)
-	var genChecked, isGen bool
+	var genChecked, isGen, tried bool
+	var proof format.Proof
 	var hasErr bool
 	for _, idx := range p {
 		e := &entries[idx]
@@ -498,6 +508,17 @@ func checkFileMany(entries []checkEntry, proj *gomod.Project, c *format.Checker,
 				e.clean.Put(path, info, key, true, cache.Any)
 			}
 			continue
+		}
+		if joint != nil && len(p) > 1 && e.name != config.Swaggo {
+			if !tried {
+				tried, proof = true, joint.Prove(context.Background(), c, path, src)
+			}
+			if proved(proof, e.name) {
+				if e.clean != nil {
+					e.clean.Put(path, info, key, e.name != config.GoImports || proof.ImportsLocal, cache.Any)
+				}
+				continue
+			}
 		}
 		var originalLines int
 		if e.name == config.Swaggo {
@@ -543,8 +564,71 @@ func findingsFor(path, name string, lines []int) []port.Finding {
 
 var formatFile = formatted
 
+func knownClean(entries []checkEntry, path string) bool {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	for i := range entries {
+		if entries[i].clean.Stat(path, info, false) != cache.Clean {
+			return false
+		}
+	}
+	return true
+}
+
+func proved(p format.Proof, name string) bool {
+	switch name {
+	case config.GoFmt:
+		return p.GoFmt
+	case config.GoFumpt:
+		return p.GoFumpt
+	case config.GoImports:
+		return p.GoImports
+	case config.Gci:
+		return p.Gci
+	case config.Golines:
+		return p.Golines
+	}
+	return false
+}
+
+func jointPipeline(entries []checkEntry) *format.Pipeline {
+	var joint *format.Pipeline
+	n := 0
+	for i := range entries {
+		e := &entries[i]
+		if e.ruleErr != nil || e.pipe.Swaggo != nil {
+			continue
+		}
+		if joint == nil {
+			joint = &format.Pipeline{Project: e.pipe.Project, Source: e.pipe.Source, TokenCheck: e.pipe.TokenCheck}
+		}
+		n++
+		switch {
+		case e.fumpt != nil:
+			joint.GoFumpt = &format.GoFumpt{LangVersion: e.fumpt.LangVersion, ModulePath: e.fumpt.ModulePath, Extra: e.fumpt.Extra, IgnoreGoMod: true}
+		case e.pipe.GoFmt != nil:
+			joint.GoFmt = e.pipe.GoFmt
+		case e.pipe.GoImports != nil:
+			joint.GoImports = e.pipe.GoImports
+		case e.pipe.Gci != nil:
+			joint.Gci = e.pipe.Gci
+		case e.pipe.Golines != nil:
+			joint.Golines = e.pipe.Golines
+		}
+	}
+	if n < 2 {
+		return nil
+	}
+	return joint
+}
+
 func formatted(pipe *format.Pipeline, fumpt *gofumpt.Options, c *format.Checker, path string, src []byte) ([]byte, bool, error) {
 	if fumpt != nil {
+		if c != nil && pipe.TokenCheck && !c.SplitLongLines && c.Fumpt(src, *fumpt, true, false) == format.VerdictClean {
+			return src, true, nil
+		}
 		out, err := gofumpt.Source(src, *fumpt)
 		return out, true, err
 	}
