@@ -388,7 +388,7 @@ func computeImplements(ch *typeSwitchState, r *finderResult, intf *types.Interfa
 		add(implementer{n, pointer})
 	}
 
-	for tn := range r.TypeDecls {
+	for tn := range r.TypeDecls() {
 		switch t := types.Unalias(tn.Type()).(type) {
 		case *types.Named:
 			n := t
@@ -406,13 +406,13 @@ func computeTypeRelations(ch *typeSwitchState, r *finderResult) {
 	if ch.identical != nil {
 		return
 	}
-	ch.identical = make(map[tp][]tp, len(r.TypeDecls))
+	ch.identical = make(map[tp][]tp, len(r.TypeDecls()))
 
 	add := func(t0 tp, t1 tp) {
 		ch.identical[t0] = append(ch.identical[t0], t1)
 	}
 
-	for tn := range r.TypeDecls {
+	for tn := range r.TypeDecls() {
 		switch t := tn.Type().(type) {
 		case *types.Alias:
 			success, defined, pointers := aliasDenotesDefinedType(t, 1)
@@ -466,7 +466,7 @@ func isEnumeratedType(enums enumResult, t types.Type) (*types.Named, []*types.Co
 		case *types.Alias:
 			t = s.Rhs()
 		case *types.Named:
-			v, ok := enums[s]
+			v, ok := enums()[s]
 			if ok {
 				return s, v, true
 			}

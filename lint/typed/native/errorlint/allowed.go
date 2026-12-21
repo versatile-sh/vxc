@@ -110,7 +110,7 @@ func (a *allowList) filter(info *typesInfoExt, lints []analysis.Diagnostic) []an
 				continue
 			}
 		case *ast.CaseClause:
-			clause := a.firstDisallowed(info, info.nodeParent[info.nodeParent[n]].(*ast.SwitchStmt))
+			clause := a.firstDisallowed(info, info.parents()[info.parents()[n]].(*ast.SwitchStmt))
 			if clause == nil {
 				continue
 			}
@@ -137,7 +137,7 @@ func (a *allowList) firstDisallowed(info *typesInfoExt, sw *ast.SwitchStmt) *ast
 }
 
 func nodeAt(info *typesInfoExt, pos token.Pos) ast.Node {
-	for n := range info.nodeParent {
+	for n := range info.parents() {
 		switch t := n.(type) {
 		case *ast.BinaryExpr:
 			if t.Pos() == pos && (t.Op == token.EQL || t.Op == token.NEQ) {
@@ -145,7 +145,7 @@ func nodeAt(info *typesInfoExt, pos token.Pos) ast.Node {
 			}
 		case *ast.CaseClause:
 			if t.Pos() == pos {
-				if sw, ok := info.nodeParent[info.nodeParent[t]].(*ast.SwitchStmt); ok && sw.Tag != nil {
+				if sw, ok := info.parents()[info.parents()[t]].(*ast.SwitchStmt); ok && sw.Tag != nil {
 					return t
 				}
 			}
@@ -164,14 +164,14 @@ func assigningCalls(info *typesInfoExt, subject *ast.Ident, visited map[types.Ob
 	}
 	visited[sobj] = true
 	var identifiers []*ast.Ident
-	for _, ident := range info.identifiersForObject[sobj] {
+	for _, ident := range info.identifiers()[sobj] {
 		if subject.Pos() != ident.Pos() {
 			identifiers = append(identifiers, ident)
 		}
 	}
 	var callExprs []*ast.CallExpr
 	for _, ident := range identifiers {
-		assignment, ok := info.nodeParent[ident].(*ast.AssignStmt)
+		assignment, ok := info.parents()[ident].(*ast.AssignStmt)
 		if !ok {
 			continue
 		}

@@ -29,6 +29,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/rule"
+	"github.com/versatile-sh/vxc/lint/typed/native/modernize"
 )
 
 const contextcheckName = "contextcheck"
@@ -239,6 +240,7 @@ type graph struct {
 
 	factTypes map[string]reflect.Type
 	factsKey  string
+	depFacts  []*analysis.Analyzer
 	plans     map[string]*runPlan
 	outScope  *runPlan
 
@@ -283,7 +285,8 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 			g.vendorDirs = append(g.vendorDirs, filepath.Join(filepath.Dir(f), "vendor")+string(filepath.Separator))
 		}
 	}
-	g.factsKey, g.plans = runKey(g.facts, nil), map[string]*runPlan{}
+	g.depFacts = slimFacts(g.facts)
+	g.factsKey, g.plans = runKey(g.depFacts, nil), map[string]*runPlan{}
 	var errs []failure
 	tested := map[string]bool{}
 	for _, p := range pkgs {
@@ -355,7 +358,7 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		case n.root:
 			g.plan(n)
 		case inScope(n.pkg.Path()):
-			n.run, n.runKey = g.facts, g.factsKey
+			n.run, n.runKey = g.depFacts, g.factsKey
 		default:
 			g.planOutOfScope(n)
 		}
@@ -556,9 +559,23 @@ func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
 	return ContextcheckScope(linted)
 }
 
+func slimFacts(facts []*analysis.Analyzer) []*analysis.Analyzer {
+	out := slices.Clone(facts)
+	slim := false
+	for i, a := range out {
+		if s, ok := modernize.FactsOnly(a); ok {
+			out[i], slim = s, true
+		}
+	}
+	if !slim {
+		return facts
+	}
+	return factAnalyzers(out)
+}
+
 func (g *graph) planOutOfScope(n *node) {
 	if g.outScope == nil {
-		kept := slices.DeleteFunc(slices.Clone(g.facts), func(a *analysis.Analyzer) bool { return a.Name == contextcheckName })
+		kept := slices.DeleteFunc(slices.Clone(g.depFacts), func(a *analysis.Analyzer) bool { return a.Name == contextcheckName })
 		run := factAnalyzers(kept)
 		g.outScope = &runPlan{run: run, key: runKey(run, nil)}
 	}
@@ -581,7 +598,7 @@ func (g *graph) plan(n *node) {
 	}
 	if len(reporters) == 0 {
 		g.stats.Prefilter++
-		n.run, n.runKey = g.facts, g.factsKey
+		n.run, n.runKey = g.depFacts, g.factsKey
 		return
 	}
 	n.mode = modeFull

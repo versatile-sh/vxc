@@ -239,16 +239,12 @@ func flagSliceLens(pass *analysis.Pass, l *Lookup) {
 func findSliceLenChecks(pass *analysis.Pass, l *Lookup) {
 	for _, fn := range pass.ResultOf[buildir.Analyzer].(*buildir.IR).SrcFuncs {
 		for _, b := range fn.Blocks {
-			if !all(fn.Returns(), b.Dominates) {
-				continue
-			}
-
 			ifi, ok := b.Control().(*ir.If)
 			if !ok {
 				continue
 			}
 			cmp, ok := ifi.Cond.(*ir.BinOp)
-			if !ok {
+			if !ok || cmp.Op != token.NEQ && cmp.Op != token.EQL || !all(fn.Returns(), b.Dominates) {
 				continue
 			}
 			var needle uint64
@@ -311,10 +307,7 @@ func findIndirectSliceLenChecks(pass *analysis.Pass, l *Lookup) {
 		seen[fn] = struct{}{}
 
 		for _, b := range fn.Blocks {
-			if !all(fn.Returns(), b.Dominates) {
-				continue
-			}
-
+			dominates := false
 			for _, instr := range b.Instrs {
 				call, ok := instr.(*ir.Call)
 				if !ok {
@@ -323,6 +316,12 @@ func findIndirectSliceLenChecks(pass *analysis.Pass, l *Lookup) {
 				callee := call.Call.StaticCallee()
 				if callee == nil {
 					continue
+				}
+				if !dominates {
+					if !all(fn.Returns(), b.Dominates) {
+						break
+					}
+					dominates = true
 				}
 
 				if callee.Pkg == fn.Pkg || callee.Pkg == nil {

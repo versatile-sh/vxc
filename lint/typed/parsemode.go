@@ -64,6 +64,8 @@ var objectReaders = map[string]bool{
 	"wrapcheck":        true,
 }
 
+var objectFreeFacts = map[string]bool{"gochecksumtype": true, "modernize": true}
+
 func readsObjects(a *analysis.Analyzer) bool { return objectReaders[a.Name] }
 
 func parseMode(m mode, run []*analysis.Analyzer) parser.Mode {
@@ -71,7 +73,9 @@ func parseMode(m mode, run []*analysis.Analyzer) parser.Mode {
 		return parser.SkipObjectResolution
 	}
 	pmode := parser.AllErrors | parser.ParseComments
-	if !slices.ContainsFunc(run, readsObjects) {
+	if !slices.ContainsFunc(run, func(a *analysis.Analyzer) bool {
+		return readsObjects(a) && (m != modeFacts || !objectFreeFacts[a.Name])
+	}) {
 		pmode |= parser.SkipObjectResolution
 	}
 	return pmode
