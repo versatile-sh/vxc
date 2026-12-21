@@ -21,6 +21,7 @@ type entry struct {
 	Facts      bool
 	FixesSaved bool
 	HasFixes   bool
+	Cited      []citedFile
 }
 
 func part(k cache.Key, name string) cache.Key {
@@ -51,6 +52,9 @@ func (n *node) load() bool {
 	}
 	e, ok := decodeEntry(raw)
 	if !ok {
+		return false
+	}
+	if !n.g.stillCited(e.Cited) {
 		return false
 	}
 	needFixes := n.g.opts.CollectFixes && n.mode == modeFull && n.fixable()
@@ -122,6 +126,7 @@ type saveTask struct {
 	fixes      []port.FindingFix
 	pkgNames   map[string]string
 	fileHashes map[string][32]byte
+	cited      []citedFile
 	spanName   string
 }
 
@@ -154,6 +159,10 @@ func (n *node) save() {
 	if s == nil || n.g.noSave.Load() || n.uncompiled || n.cut {
 		return
 	}
+	cited, ok := n.g.citedFiles(n.cites)
+	if !ok {
+		return
+	}
 	fixesSaved := n.collectFixes()
 	t := saveTask{
 		g:          n.g,
@@ -170,6 +179,7 @@ func (n *node) save() {
 		fixes:      n.fixes,
 		pkgNames:   n.pkgNames,
 		fileHashes: n.fileHashes,
+		cited:      cited,
 	}
 	if debug.Enabled() {
 		t.spanName = "typed." + n.class() + "." + n.mode.String() + ".cachesave"
@@ -209,7 +219,7 @@ func (t saveTask) run() {
 	}
 	if err == nil {
 		var raw []byte
-		if raw, err = (entry{Out: t.out, Findings: t.findings, Export: t.export, DepErrors: t.depErrors, Facts: len(t.records.Heads) > 0, FixesSaved: t.fixesSaved, HasFixes: t.hasFixes}).encodeTo(enc); err == nil {
+		if raw, err = (entry{Out: t.out, Findings: t.findings, Export: t.export, DepErrors: t.depErrors, Facts: len(t.records.Heads) > 0, FixesSaved: t.fixesSaved, HasFixes: t.hasFixes, Cited: t.cited}).encodeTo(enc); err == nil {
 			err = t.store.Put(t.key, raw)
 		}
 	}

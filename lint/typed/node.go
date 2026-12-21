@@ -87,6 +87,8 @@ type node struct {
 	otherErr   error
 	otherOK    bool
 	kept       cache.Key
+	citesMu    sync.Mutex
+	cites      []string
 }
 
 const typecheckRule = "typecheck"
@@ -346,6 +348,9 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 		}
 		write(&b, files...)
 	} else {
+		if !n.root {
+			write(&b, g.sourceReaders()...)
+		}
 		for i, f := range files {
 			var sum cache.Key
 			if len(n.pkg.Sums) == len(files) {
@@ -495,9 +500,7 @@ func (n *node) process(ctx context.Context) {
 		}
 		return
 	}
-	if !n.citesDependency() {
-		n.save()
-	}
+	n.save()
 }
 
 func (n *node) releaseRef() {
@@ -898,6 +901,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			Report: func(d analysis.Diagnostic) {
 				if !n.reports[a] {
 					return
+				}
+				if file, ok := strings.CutPrefix(d.Category, typedapi.CitesTag); ok {
+					n.cite(file)
 				}
 				p := goPosition(fset, d.Pos)
 				if p.Filename != "" && filepath.Ext(p.Filename) != ".go" && filepath.Base(p.Filename) != "go.mod" {

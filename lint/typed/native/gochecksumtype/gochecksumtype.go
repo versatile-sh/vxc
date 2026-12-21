@@ -40,6 +40,7 @@ type sumTypeFact struct {
 type sumTypeDefinitionFact struct {
 	TypeName     string
 	Variants     []string
+	File         string
 	Line, Column int
 }
 
@@ -99,6 +100,7 @@ func run(pass *analysis.Pass, c cfg) (any, error) {
 		fact.Definitions = append(fact.Definitions, sumTypeDefinitionFact{
 			TypeName: def.Decl.TypeName,
 			Variants: variantNames,
+			File:     at.Filename,
 			Line:     at.Line,
 			Column:   at.Column,
 		})

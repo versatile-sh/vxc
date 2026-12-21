@@ -6,7 +6,10 @@ import (
 	"go/types"
 	"os"
 	"os/exec"
+	"reflect"
 	"testing"
+
+	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 )
@@ -23,7 +26,8 @@ type earlierFact struct{ N int }
 const digestChild = "VXC_TEST_FACT_DIGEST"
 
 func TestFactDigestDoesNotDependOnTheProcess(t *testing.T) {
-	facts := []exported{{factHead{Analyzer: "a", Obj: "F", Type: "*digestFact"}, &digestFact{Names: []string{"x"}, Counts: map[string]int{"p": 1, "q": 2, "r": 3}}}}
+	pkg := types.NewPackage("p", "p")
+	fact := &digestFact{Names: []string{"x"}, Counts: map[string]int{"p": 1, "q": 2, "r": 3}}
 	if mode := os.Getenv(digestChild); mode != "" {
 		if mode == "late" {
 			if err := gob.NewEncoder(new(bytes.Buffer)).Encode(earlierFact{1}); err != nil {
@@ -34,10 +38,14 @@ func TestFactDigestDoesNotDependOnTheProcess(t *testing.T) {
 		if err := gob.NewEncoder(&b).Encode(&digestFact{Names: []string{"x"}}); err != nil {
 			t.Fatal(err)
 		}
-		d, ok := digestFacts(facts)
-		if !ok {
-			t.Fatal("the fact has no digest")
+		store := newFactStore(nil, nil)
+		store.pkgs[pkgFact{a: &analysis.Analyzer{Name: "a"}, typ: reflect.TypeFor[*digestFact]()}] = fact
+		set, err := store.encode()
+		if err != nil {
+			t.Fatal(err)
 		}
+		n := &node{g: &graph{opts: Options{Levers: AllLevers()}}, pkg: &Package{ID: "p"}, records: set}
+		d := n.outHash(pkg)
 		if err := os.WriteFile(os.Getenv(digestChild+"_OUT"), append(d[:], b.Bytes()...), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -58,7 +66,7 @@ func TestFactDigestDoesNotDependOnTheProcess(t *testing.T) {
 	}
 	early, late := run("early"), run("late")
 	if !bytes.Equal(early[:32], late[:32]) {
-		t.Error("the digest of equal facts differs between processes")
+		t.Error("the output of a package with equal facts differs between processes")
 	}
 	if bytes.Equal(early[32:], late[32:]) {
 		t.Error("the gob streams are equal, so this test no longer reproduces the type numbering it guards against")

@@ -22,6 +22,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 const Doc = `check that struct field tags conform to reflect.StructTag.Get
@@ -167,6 +169,10 @@ func checkTagDuplicates(pass *analysis.Pass, tag, key string, nearest, field *ty
 	if pos, ok := seen.Get(key, val, level); ok {
 		alsoPos := pass.Fset.Position(pos)
 		alsoPos.Column = 0
+		category := ""
+		if !slices.ContainsFunc(pass.Files, func(f *ast.File) bool { return f.FileStart <= pos && pos <= f.FileEnd }) {
+			category = typedapi.CitesTag + alsoPos.Filename
+		}
 
 		thisPos := pass.Fset.Position(field.Pos())
 		rel, err := filepath.Rel(filepath.Dir(thisPos.Filename), alsoPos.Filename)
@@ -177,9 +183,10 @@ func checkTagDuplicates(pass *analysis.Pass, tag, key string, nearest, field *ty
 		}
 
 		pass.Report(analysis.Diagnostic{
-			Pos:     nearest.Pos(),
-			End:     nearest.Pos() + token.Pos(len(nearest.Name())),
-			Message: fmt.Sprintf("struct field %s repeats %s tag %q also at %s", field.Name(), key, val, alsoPos),
+			Category: category,
+			Pos:      nearest.Pos(),
+			End:      nearest.Pos() + token.Pos(len(nearest.Name())),
+			Message:  fmt.Sprintf("struct field %s repeats %s tag %q also at %s", field.Name(), key, val, alsoPos),
 		})
 	} else {
 		seen.Set(key, val, level, field.Pos())

@@ -139,7 +139,12 @@ func (e entry) encodeTo(b *encoder) ([]byte, error) {
 	}
 	b.b = slices.Grow(b.b, len(e.Out)+16+len(e.Export))
 	b.b = append(b.b, e.Out[:]...)
-	b.num(flags).num(len(e.Findings))
+	b.num(flags).num(len(e.Cited))
+	for _, c := range e.Cited {
+		b.str(c.Name)
+		b.b = append(b.b, c.Sum[:]...)
+	}
+	b.num(len(e.Findings))
 	for _, f := range e.Findings {
 		b.str(f.File).num(f.Line).num(f.Col).num(f.Offset).str(f.Rule).str(f.Message).str(f.Pkg).str(f.MainFile).num(f.MainLine).num(f.MainCol).num(f.Nth).num(f.Seq).num(f.From).num(f.To).str(f.Own)
 	}
@@ -158,6 +163,13 @@ func decodeEntry(raw []byte) (entry, bool) {
 	e.Facts = flags&flagFacts != 0
 	e.FixesSaved = flags&flagFixesSaved != 0
 	e.HasFixes = flags&flagHasFixes != 0
+	cited := d.num()
+	if d.bad || cited < 0 || cited > len(d.b) {
+		return entry{}, false
+	}
+	for range cited {
+		e.Cited = append(e.Cited, citedFile{Name: d.str(), Sum: d.key()})
+	}
 	n := d.num()
 	if d.bad || n < 0 || n > len(d.b) {
 		return entry{}, false

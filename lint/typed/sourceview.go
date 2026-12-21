@@ -3,9 +3,7 @@ package typed
 import (
 	"bytes"
 	"crypto/sha256"
-	"path/filepath"
 	"slices"
-	"strings"
 )
 
 var sourceMarks = map[string]string{
@@ -13,29 +11,48 @@ var sourceMarks = map[string]string{
 	"exhaustruct_v5": "exhaustruct:",
 }
 
+func (g *graph) sourceReaders() []string {
+	g.readersOnce.Do(func() {
+		for a := range g.report {
+			if _, ok := sourceMarks[a.Name]; ok || a.Name == resultNamesAnalyzer {
+				g.readers = append(g.readers, a.Name)
+			}
+		}
+		slices.Sort(g.readers)
+	})
+	return g.readers
+}
+
 func (n *node) sourceView() []string {
+	if n.immutable() {
+		if n.pkg.Standard {
+			return nil
+		}
+		return append([]string{n.pkg.Dir}, n.files()...)
+	}
 	var marks [][]byte
 	results := false
-	for a := range n.g.report {
-		if m, ok := sourceMarks[a.Name]; ok {
+	for _, a := range n.g.sourceReaders() {
+		if m, ok := sourceMarks[a]; ok {
 			marks = append(marks, []byte(m))
+		} else {
+			results = !n.root
 		}
-		results = results || a.Name == resultNamesAnalyzer && !n.root
 	}
 	if len(marks) == 0 && !results {
 		return nil
 	}
-	if n.immutable() {
-		if m := n.pkg.Module; m != nil {
-			return []string{m.Path, m.Version}
-		}
-		return nil
+	if n.g.opts.overlay != nil {
+		return append(n.diskView(), string(n.key[:]))
 	}
 	var view []string
 	for _, name := range n.files() {
 		src, err := n.readSource(name)
 		if err != nil {
 			return []string{string(n.key[:])}
+		}
+		if bytes.IndexByte(src, '\r') >= 0 {
+			src = bytes.ReplaceAll(src, []byte("\r"), nil)
 		}
 		if slices.ContainsFunc(marks, func(m []byte) bool { return bytes.Contains(src, m) }) {
 			sum := sha256.Sum256(src)
@@ -51,9 +68,15 @@ func (n *node) sourceView() []string {
 	return view
 }
 
-func (n *node) citesDependency() bool {
-	return slices.ContainsFunc(n.findings, func(f finding) bool {
-		_, at, ok := strings.Cut(f.Message, `" also at `)
-		return ok && filepath.Base(at) != at
-	})
+func (n *node) diskView() []string {
+	var view []string
+	for _, name := range n.files() {
+		sum, err := n.g.extraFileSum(name)
+		if err != nil {
+			view = append(view, name, err.Error())
+			continue
+		}
+		view = append(view, name, string(sum[:]))
+	}
+	return view
 }
