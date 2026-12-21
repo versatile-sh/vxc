@@ -33,10 +33,10 @@ github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+
 github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UVUgZn+9EI=
 github.com/stretchr/testify v1.9.0 h1:HtqpIVDClZ4nwg75+f6Lvsy/wHu+3BoSGCbBAcpTsTg=
 github.com/stretchr/testify v1.9.0/go.mod h1:r2ic/lqez/lEtzL7wO/rwa5dbSLXVDPFyf8C91i36aY=
-github.com/versatile-sh/vxc/kit v0.6.0 h1:DoiKkws2cqn0mx5Gl4vqODLBdXroWDTEpiAEw/XVsDE=
-github.com/versatile-sh/vxc/kit v0.6.0/go.mod h1:xojpKq8U8GA3AmTKWwlSt5lfTsiCZLw9YYXE16tuDGs=
-github.com/versatile-sh/vxc/parser v0.6.0 h1:yFcJBn+kgQDc+K5JF2/nP+xuDcyBmIo94b830pNWR5g=
-github.com/versatile-sh/vxc/parser v0.6.0/go.mod h1:Zn7YXOEYRGOz4guMcmAt3+mRWf9OgqcKmuXyiGXJsiY=
+github.com/versatile-sh/vxc/kit v0.6.1 h1:8MvarvBc4cAyPeOuslv8TTRWxzFnvQM4PNyvfykRd4k=
+github.com/versatile-sh/vxc/kit v0.6.1/go.mod h1:iSCAaCGXs3hDMMy9jLLEmuwvNsyL+5ZkweW18Bi7AZs=
+github.com/versatile-sh/vxc/parser v0.6.1 h1:ARPOV6ydHbtrXEQfD6DWcU8FgK9xTJmkddKsmdXNytY=
+github.com/versatile-sh/vxc/parser v0.6.1/go.mod h1:Zn7YXOEYRGOz4guMcmAt3+mRWf9OgqcKmuXyiGXJsiY=
 github.com/zeebo/xxh3 v1.2.0 h1:J5D9epA3pBi041LR569/d9Adg8FoKMDlRPkipmnvPBg=
 github.com/zeebo/xxh3 v1.2.0/go.mod h1:Ixz7D6573Znr/qeF4abgw0rLO/D2WsgAjKl9Z1IwJak=
 go.uber.org/atomic v1.7.0 h1:ADUqmZGgLDDfbSL9ZmPxKTybcoEYHgpYfELNoN+7hsw=

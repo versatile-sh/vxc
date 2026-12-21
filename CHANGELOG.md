@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-21
+
+### Fixed
+
+- vxlint no longer compiles every package that has a `//go:embed` directive, with its dependencies, on a run without a cache, as v0.6.0 did. The patterns are checked by listing the packages, so a pattern that matches no file is still reported. On `github/github-mcp-server` with empty caches the run starts no compiler process; v0.6.0 started 366. Fixes #837.
+
 ## [0.6.0] - 2026-12-21
 
 ### Fixed
@@ -207,7 +213,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - First public tag of vxc. It has no download archives, and `go install …@latest` of some modules still picked older tags; 0.4.0 fixes both.
 
-[Unreleased]: https://github.com/versatile-sh/vxc/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/versatile-sh/vxc/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/versatile-sh/vxc/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/versatile-sh/vxc/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/versatile-sh/vxc/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/versatile-sh/vxc/compare/v0.4.0...v0.5.0

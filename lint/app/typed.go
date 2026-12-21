@@ -344,7 +344,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if typed && len(dirs) == 0 && len(in.loadErrs) == 0 && len(in.parseErrs) == 0 && len(in.broken) == 0 && len(in.analyzerErrs) == 0 && !in.untyped && !in.degraded {
 		memo = openParseMemo(in.cacheDir, in.root, in.noCache)
 		defer memo.close()
-		if !hasLocalGCRisk(memo, in.root, in.modRoot, in.noTests, in.scopeDirs) {
+		if !needsLocalListing(memo, in.root, in.modRoot, in.noTests, in.scopeDirs) {
 			return in.found, false, nil
 		}
 	}
@@ -374,9 +374,9 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	return issues, true, logged
 }
 
-func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDirs []string) bool {
+func needsLocalListing(memo *parseMemo, root, modRoot string, noTests bool, scopeDirs []string) bool {
 	if len(scopeDirs) > 0 {
-		return dirsHaveGCRisk(memo, scopeDirs, noTests)
+		return dirsNeedListing(memo, scopeDirs, noTests)
 	}
 	base := modRoot
 	if base == "" {
@@ -442,7 +442,7 @@ func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDi
 					return
 				}
 				facts, _ := memo.facts(goFiles[i])
-				if facts.risk {
+				if facts.needsListing() {
 					risky.Store(true)
 					return
 				}
@@ -453,7 +453,7 @@ func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDi
 	return risky.Load()
 }
 
-func dirsHaveGCRisk(memo *parseMemo, dirs []string, noTests bool) bool {
+func dirsNeedListing(memo *parseMemo, dirs []string, noTests bool) bool {
 	for _, dir := range dirs {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
@@ -474,7 +474,7 @@ func dirsHaveGCRisk(memo *parseMemo, dirs []string, noTests bool) bool {
 				continue
 			}
 			facts, _ := memo.facts(filepath.Join(dir, name))
-			if facts.risk {
+			if facts.needsListing() {
 				return true
 			}
 		}

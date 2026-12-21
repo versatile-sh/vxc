@@ -12,6 +12,12 @@ import Changes from "../../partials/changes.en.mdx";
 
 <Changes />
 
+## 0.6.1 - 2026-12-21
+
+### Fixed
+
+- vxlint no longer compiles every package that has a `//go:embed` directive, with its dependencies, on a run without a cache, as v0.6.0 did. The patterns are checked by listing the packages, so a pattern that matches no file is still reported. On `github/github-mcp-server` with empty caches the run starts no compiler process; v0.6.0 started 366. Fixes #837.
+
 ## 0.6.0 - 2026-12-21
 
 ### Fixed

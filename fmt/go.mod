@@ -8,8 +8,8 @@ require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/daixiang0/gci v0.14.0
 	github.com/dave/dst v0.28.0
-	github.com/versatile-sh/vxc/kit v0.6.0
-	github.com/versatile-sh/vxc/parser v0.6.0
+	github.com/versatile-sh/vxc/kit v0.6.1
+	github.com/versatile-sh/vxc/parser v0.6.1
 	github.com/zeebo/xxh3 v1.2.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.44.0

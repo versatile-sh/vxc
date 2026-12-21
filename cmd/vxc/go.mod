@@ -5,10 +5,10 @@ go 1.27.3
 toolchain go1.27.5
 
 require (
-	github.com/versatile-sh/vxc/fmt v0.6.0
-	github.com/versatile-sh/vxc/kit v0.6.0
-	github.com/versatile-sh/vxc/lint v0.6.0
-	github.com/versatile-sh/vxc/test v0.6.0
+	github.com/versatile-sh/vxc/fmt v0.6.1
+	github.com/versatile-sh/vxc/kit v0.6.1
+	github.com/versatile-sh/vxc/lint v0.6.1
+	github.com/versatile-sh/vxc/test v0.6.1
 )
 
 require (
@@ -40,8 +40,8 @@ require (
 	github.com/quasilyte/gogrep v0.5.0 // indirect
 	github.com/quasilyte/regex/syntax v0.0.0-20210819130434-b3f0c404a727 // indirect
 	github.com/quasilyte/stdinfo v0.0.0-20220114132959-f7386bf02567 // indirect
-	github.com/versatile-sh/vxc/parser v0.6.0 // indirect
-	github.com/versatile-sh/vxc/tools/staticcheck v0.6.0 // indirect
+	github.com/versatile-sh/vxc/parser v0.6.1 // indirect
+	github.com/versatile-sh/vxc/tools/staticcheck v0.6.1 // indirect
 	github.com/zeebo/xxh3 v1.2.0 // indirect
 	go.uber.org/zap v1.27.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect

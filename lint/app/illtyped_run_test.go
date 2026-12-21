@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -294,5 +296,52 @@ func TestACgoPackageWithABrokenImportReportsItsUnprocessedImportOfC(t *testing.T
 	}
 	if strings.Contains(out, "user/c.go") {
 		t.Errorf("the import of C was reported more than once:\n%s", out)
+	}
+}
+
+func embedModule(t *testing.T) string {
+	t.Helper()
+	return illTypedModule(t, map[string]string{
+		"ok/ok.go":            "package ok\n",
+		"gen/gen.go":          "package gen\n\nimport \"embed\"\n\n// FS holds the site.\n//\n//go:embed dist\nvar FS embed.FS\n",
+		"gen/dist/index.html": "<p>ok</p>\n",
+	})
+}
+
+func TestAResolvedEmbedDirectiveStartsNoCompile(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	calls := recordedCalls(t, "")
+	dir := embedModule(t)
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 0 {
+		t.Fatalf("exit %d, want 0\n%s\n%s", code, out, errOut)
+	}
+	log := strings.Join(calls(), "\n")
+	if !strings.Contains(log, "list -e") {
+		t.Errorf("the embed pattern was not checked by a listing:\n%s", log)
+	}
+	if strings.Contains(log, "-export") {
+		t.Errorf("a resolved embed pattern compiled packages:\n%s", log)
+	}
+}
+
+func TestAnEmbedDirectiveStaysInTheCachedFileFacts(t *testing.T) {
+	dir := embedModule(t)
+	t.Chdir(dir)
+	cache := t.TempDir()
+	run := func() (int, string) {
+		var o, e strings.Builder
+		code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-cache-dir", cache, "-typed", "govet", "./..."}, &o, &e)
+		return code, o.String() + e.String()
+	}
+	if code, out := run(); code != 0 {
+		t.Fatalf("exit %d, want 0\n%s", code, out)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "gen", "dist")); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := run(); code != 1 || !strings.Contains(out, "pattern dist: no matching files found") {
+		t.Errorf("exit %d after the embedded files went away, want 1 and the pattern error\n%s", code, out)
 	}
 }
