@@ -36,16 +36,13 @@ func Process(src []byte, cfg Config) ([]byte, error) {
 // ProcessKnown is Process that asks clean, a proof that gofmt leaves a file unchanged, before it prints one to find out.
 func ProcessKnown(src []byte, cfg Config, clean func([]byte) bool) ([]byte, error) {
 	s := cfg.shortener()
-	if !clean(src) {
-		if out, err := format.Source(src); err != nil || !bytes.Equal(out, src) {
-			return s.Process(src)
-		}
-	}
 	if s.Untouched(src) {
-		return src, nil
-	}
-	if out, ok := processChunks(s, src, cfg); ok {
-		return out, nil
+		if clean(src) {
+			return src, nil
+		}
+		if out, err := format.Source(src); err == nil && bytes.Equal(out, src) {
+			return src, nil
+		}
 	}
 	return s.Process(src)
 }

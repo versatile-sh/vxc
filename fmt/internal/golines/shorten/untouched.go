@@ -17,9 +17,3 @@ func (s *Shortener) Untouched(content []byte) bool {
 	}
 	return s.commentsShortener == nil || bytes.Equal(s.commentsShortener.Process(content), content)
 }
-
-// Long reports whether content has a line golines would try to shorten.
-func (s *Shortener) Long(content []byte) bool {
-	_, n := s.annotateLongLines(strings.Split(string(content), "\n"))
-	return n > 0
-}

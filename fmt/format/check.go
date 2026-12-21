@@ -89,6 +89,9 @@ func (c *Checker) format(src []byte, simplify bool, rewrites int) ([]byte, bool)
 // ImportsClean reports whether goimports (with gofmt -s when simplify is set) leaves src as it is, proved on the node
 // store alone; false means unknown, not unformatted, and includes every file that needs its siblings or the module graph.
 func (c *Checker) ImportsClean(src []byte, simplify bool, localPrefix string, formatOnly bool) bool {
+	if c == nil {
+		c = new(Checker)
+	}
 	clean, _ := c.importsClean(src, simplify, func(f *vx.File) (bool, bool) { return c.ownImports(f, localPrefix, formatOnly), true })
 	return clean
 }

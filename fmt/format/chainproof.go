@@ -94,7 +94,7 @@ func (p *Pipeline) Prove(ctx context.Context, c *Checker, filename string, src [
 	}
 	proof.GoFmt = rulesIdle && (!p.GoFmt.Simplify || !simplifiable(f))
 	if p.GoFumpt != nil {
-		o := p.fumptOptions(nil)
+		o := p.fumptOptions(p.Project.ModFor(dirOf(filename)))
 		if lang, ok := c.fumptLang(o); ok && !simplifiable(f) {
 			c.fumpt = newFumptCheck(f, o, lang)
 			proof.GoFumpt = !c.fumpt.extraMayFire(o.Extra) && !c.fumpt.fires()

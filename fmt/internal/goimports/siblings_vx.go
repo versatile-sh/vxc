@@ -28,7 +28,7 @@ func storeSibling(p *syntax.Parser, name string, src []byte) *sibling {
 	}
 	for _, id := range f.Imports {
 		is := f.ImportSpec(id)
-		path, local := string(f.TokText(f.Tok[is.Path()])), storeImportName(f, is)
+		path, local := f.LitText(f.Tok[is.Path()]), storeImportName(f, is)
 		if path == `"C"` || local == "_" || local == "." {
 			continue
 		}

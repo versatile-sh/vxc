@@ -32,7 +32,7 @@ func TestStoreSiblingMatchesGoParser(t *testing.T) {
 		roots = []string{"../.."}
 	}
 	p := syntax.Parser{Bodies: syntax.All}
-	n, declined := 0, 0
+	compared := 0
 	for _, root := range roots {
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
@@ -42,15 +42,12 @@ func TestStoreSiblingMatchesGoParser(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			n++
 			want := parsedSibling(d.Name(), src)
 			got := storeSibling(&p, d.Name(), src)
 			if got == nil {
-				if want != nil {
-					declined++
-				}
 				return nil
 			}
+			compared++
 			if !reflect.DeepEqual(got, want) {
 				t.Errorf("%s: store summary differs", path)
 			}
@@ -60,7 +57,15 @@ func TestStoreSiblingMatchesGoParser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if n-declined < 100 {
-		t.Fatalf("%d files, %d declined", n, declined)
+	if compared < 100 {
+		t.Fatalf("%d summaries compared", compared)
+	}
+}
+
+func TestStoreSiblingDropsTheCarriageReturnOfARawImport(t *testing.T) {
+	src := []byte("package p\n\nimport qq `example.com/a\rb`\n\nvar _ = qq.Foo\n")
+	p := syntax.Parser{Bodies: syntax.All}
+	if got, want := storeSibling(&p, "b.go", src), parsedSibling("b.go", src); got == nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("store summary %+v, go/parser %+v", got, want)
 	}
 }

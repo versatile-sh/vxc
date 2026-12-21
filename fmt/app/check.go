@@ -32,6 +32,8 @@ import (
 
 const unformattedMessage = "File is not properly formatted"
 
+const splitLongLines = "GOFUMPT_SPLIT_LONG_LINES"
+
 // AnalyzerError is a formatter golangci-lint run cannot create from its settings: Text is the line it logs before it
 // exits with ExitStatus.
 type AnalyzerError struct{ Text string }
@@ -135,7 +137,7 @@ func CheckMany(root, golangci string, names []string, generated string) ([]port.
 		})
 	}, runtime.GOMAXPROCS(0), func() *checkWorker {
 		return &checkWorker{
-			checker:  format.Checker{SplitLongLines: os.Getenv("GOFUMPT_SPLIT_LONG_LINES") == "on"},
+			checker:  format.Checker{SplitLongLines: os.Getenv(splitLongLines) == "on"},
 			ctxt:     baseCtxt,
 			pending:  make([]int, 0, len(entries)),
 			outcomes: make([]fileCheckOutcome, len(entries)),
@@ -254,7 +256,7 @@ func buildCheckEntries(res *migrate.Result, absRoot string, proj *gomod.Project,
 		}
 		var clean *cache.Cache
 		if cacheDir != "" {
-			clean = cache.Open(cacheDir, strings.Join([]string{"check", Version, Pins, runtime.Version(), name, generated, cfg.Hash(), proj.Hash, proj.Env.GOOS, proj.Env.GOARCH}, "\x00"), checkNow)
+			clean = cache.Open(cacheDir, strings.Join([]string{"check", Version, Pins, runtime.Version(), name, generated, cfg.Hash(), proj.Hash, proj.Env.GOOS, proj.Env.GOARCH, os.Getenv(splitLongLines)}, "\x00"), checkNow)
 		}
 		entries = append(entries, checkEntry{
 			name:     name,
