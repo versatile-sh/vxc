@@ -286,7 +286,7 @@ func embedPath(pkgDir, file, rel string, info fs.FileInfo, dirOK map[string]bool
 		what = "directory"
 	}
 	for d := file; len(d) > len(pkgDir)+1 && !dirOK[d]; d = filepath.Dir(d) {
-		if regular(filepath.Join(d, "go.mod")) {
+		if exists(filepath.Join(d, "go.mod")) {
 			return errorf("cannot embed %s %s: in different module", what, rel)
 		}
 		if d != file {
@@ -323,7 +323,7 @@ func embedDir(pkgDir, root, rootRel string, all bool) ([]string, error) {
 			return errorf("cannot embed file %s: invalid name %s", rel, name)
 		}
 		if d.IsDir() {
-			if p != root && regular(filepath.Join(p, "go.mod")) {
+			if p != root && exists(filepath.Join(p, "go.mod")) {
 				return filepath.SkipDir
 			}
 			return nil

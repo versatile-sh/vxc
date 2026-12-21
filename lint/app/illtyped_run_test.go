@@ -317,12 +317,33 @@ func TestAResolvedEmbedDirectiveStartsNoCompile(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d, want 0\n%s\n%s", code, out, errOut)
 	}
-	log := strings.Join(calls(), "\n")
-	if !strings.Contains(log, "list -e") {
-		t.Errorf("the embed pattern was not checked by a listing:\n%s", log)
+	if log := strings.Join(calls(), "\n"); strings.Contains(log, "list -e") || strings.Contains(log, "-export") {
+		t.Errorf("a resolved embed pattern listed or compiled packages:\n%s", log)
 	}
-	if strings.Contains(log, "-export") {
-		t.Errorf("a resolved embed pattern compiled packages:\n%s", log)
+}
+
+func TestAnEmbedDirectiveTheCompilerRejectsIsReported(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	const imported = "package m\n\nimport _ \"embed\"\n\n"
+	for name, tc := range map[string]struct{ src, want string }{
+		"wrong type":        {imported + "//go:embed a.txt\nvar X int\n", "go:embed cannot apply to var of type int"},
+		"own string type":   {imported + "type string int\n\n//go:embed a.txt\nvar X string\n", "go:embed cannot apply to var of type string"},
+		"no embed import":   {"package m\n\n//go:embed a.txt\nvar X string\n", "go:embed requires import \"embed\""},
+		"inside a function": {imported + "func F() string {\n\t//go:embed a.txt\n\tvar x string\n\treturn x\n}\n", "go:embed cannot apply to var inside func"},
+		"initializer":       {imported + "//go:embed a.txt\nvar X = \"a\"\n", "go:embed cannot apply to var with initializer"},
+		"on a function":     {imported + "//go:embed a.txt\nfunc F() {}\n", "misplaced go:embed directive"},
+		"two files":         {imported + "//go:embed a.txt b.txt\nvar X string\n", "invalid go:embed: multiple files for type string"},
+		"no match":          {imported + "//go:embed c.txt\nvar X string\n", "pattern c.txt: no matching files found"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": tc.src, "a.txt": "a", "b.txt": "b"})
+			code, out, errOut := runIllTyped(t, dir)
+			if code != 1 || !strings.Contains(out, tc.want) {
+				t.Errorf("exit %d, want 1 and %q\n%s\n%s", code, tc.want, out, errOut)
+			}
+		})
 	}
 }
 
@@ -343,5 +364,37 @@ func TestAnEmbedDirectiveStaysInTheCachedFileFacts(t *testing.T) {
 	}
 	if code, out := run(); code != 1 || !strings.Contains(out, "pattern dist: no matching files found") {
 		t.Errorf("exit %d after the embedded files went away, want 1 and the pattern error\n%s", code, out)
+	}
+}
+
+func TestAMissingEmbedOfALocalDependencyIsReported(t *testing.T) {
+	const embeds = "package p\n\nimport _ \"embed\"\n\n//go:embed a.txt\nvar X string\n"
+	const root = "package m\n\nimport (\n\t_ \"embed\"\n\n\t_ \"example.com/d\"\n)\n\n//go:embed a.txt\nvar X string\n"
+	for name, files := range map[string]map[string]string{
+		"workspace": {
+			"go.mod": "module example.com/m\n\ngo 1.22\n", "go.work": "go 1.22\n\nuse (\n\t.\n\t./dep\n)\n",
+			"dep/go.mod": "module example.com/d\n\ngo 1.22\n", "dep/p.go": embeds,
+		},
+		"vendor": {
+			"go.mod":             "module example.com/m\n\ngo 1.22\n\nrequire example.com/d v0.1.0\n",
+			"vendor/modules.txt": "# example.com/d v0.1.0\n## explicit; go 1.22\nexample.com/d\n", "vendor/example.com/d/p.go": embeds,
+		},
+		"replace": {
+			"go.mod":     "module example.com/m\n\ngo 1.22\n\nrequire example.com/d v0.1.0\n\nreplace example.com/d => ./dep\n",
+			"dep/go.mod": "module example.com/d\n\ngo 1.22\n", "dep/p.go": embeds,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("GOFLAGS", "")
+			t.Setenv("GOPROXY", "off")
+			t.Setenv("GOWORK", "")
+			dir := t.TempDir()
+			write(t, dir, files)
+			write(t, dir, map[string]string{"m.go": root, "a.txt": "a"})
+			code, out, errOut := runIllTyped(t, dir)
+			if code != 1 || !strings.Contains(out, "a.txt") {
+				t.Errorf("exit %d, want 1 and the missing a.txt of the dependency\n%s\n%s", code, out, errOut)
+			}
+		})
 	}
 }

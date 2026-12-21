@@ -204,9 +204,9 @@ func (l *loader) hasGoMod(dir string) bool {
 	return ok
 }
 
-func regular(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular()
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 func allowedInternal(importer, imported string, importerStd, importedStd bool) bool {
