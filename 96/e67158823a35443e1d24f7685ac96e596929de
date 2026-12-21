@@ -1,0 +1,59 @@
+mise.toml
+  s_1a64a7b23cd19c::t_2d22427838d740 232,250-253,327
+tools/build-pins.test.sh
+  s_1a64a7b23cd19c::t_2d22427838d740 1-29
+tools/build-pins.sh
+  s_1a64a7b23cd19c::t_2d22427838d740 1-12
+lint/go.mod
+  s_1a64a7b23cd19c::t_d0d8589deb56d3 75,109-110,120,143-144
+lint/go.sum
+  s_1a64a7b23cd19c::t_03a3d574561d40 268-271,284-285,311-312,341-342
+changes/558-pinned-module-build.md
+  s_1215a3cf938371::t_a8b252366cf84e 1-11
+cmd/vxc/go.mod
+  s_1a64a7b23cd19c::t_7e4231721a3f55 8-11,31
+cmd/vxc/go.sum
+  s_1a64a7b23cd19c::t_cb187180db6dad 7-8,65-66,93-94,116-117,159-160,167-168,173-174,191-194,213-214,237-238,249-254,257-258,303-304
+fmt/go.mod
+  s_1215a3cf938371::t_fad78ca914439c 11,13,15,26
+fmt/go.sum
+  s_1215a3cf938371::t_5f6bd0d24f605a 36-37,40-41,52-53,56-57
+go.work.sum
+  s_5c5d47471da7bd::t_f1bfbe19f28b0c 57,124,141
+test/go.mod
+  s_1215a3cf938371::t_c8eb8aa57c6bd6 8
+test/go.sum
+  s_1215a3cf938371::t_bd16ba84db6772 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "96e67158823a35443e1d24f7685ac96e596929de",
+  "prompts": {},
+  "sessions": {
+    "s_1215a3cf938371": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46ef45ae-2b64-4179-ab75-5e95ceef41f1",
+        "model": "unknown"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    },
+    "s_1a64a7b23cd19c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29600-fb5a-7842-8f37-2e2058ac51bc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    },
+    "s_5c5d47471da7bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "800ada26-0823-4120-b363-7768e09296e6",
+        "model": "unknown"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}

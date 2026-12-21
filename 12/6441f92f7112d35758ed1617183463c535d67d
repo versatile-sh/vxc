@@ -1,0 +1,37 @@
+bench/conformance/optionparity/scenarios/gosec/case-g125-default.txtar
+  s_5c5d47471da7bd::t_7694748c0dc26b 1-87
+changes/832-gosec-g125-scenario.md
+  s_5c5d47471da7bd::t_7694748c0dc26b 1-11
+bench/conformance/optionparity/decoder.go
+  s_5c5d47471da7bd::t_081c093dc744db 7,107-146
+bench/conformance/optionparity/record_test.go
+  s_5c5d47471da7bd::t_9cff8e21ad6196 19,55,79-84
+bench/conformance/optionparity/tables.go
+  s_1a64a7b23cd19c::t_74a929fc8e6599 618-620
+bench/conformance/optionparity/testdata/cases/gosec.txtar
+  s_1a64a7b23cd19c::t_0b573feffe0209 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "126441f92f7112d35758ed1617183463c535d67d",
+  "prompts": {},
+  "sessions": {
+    "s_1a64a7b23cd19c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29600-fb5a-7842-8f37-2e2058ac51bc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    },
+    "s_5c5d47471da7bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "800ada26-0823-4120-b363-7768e09296e6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
