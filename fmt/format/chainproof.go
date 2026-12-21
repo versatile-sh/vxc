@@ -68,8 +68,8 @@ func (p *Pipeline) storeClean(ctx context.Context, c *Checker, filename string, 
 	return nil, false, false
 }
 
-// Proof is what one parse and one print proved: which formatters alone leave a file as it is. ImportsLocal is false when
-// goimports' answer read the siblings of the file.
+// Proof is which formatters alone leave a file as it is, proved by one print and one parse, or two when a rewrite rule may
+// match. ImportsLocal is false when goimports' answer read the siblings of the file.
 type Proof struct {
 	GoFmt, GoFumpt, GoImports, Gci, Golines, ImportsLocal bool
 }
@@ -94,7 +94,11 @@ func (p *Pipeline) Prove(ctx context.Context, c *Checker, filename string, src [
 	}
 	proof.GoFmt = rulesIdle && (!p.GoFmt.Simplify || !simplifiable(f))
 	if p.GoFumpt != nil {
-		o := p.fumptOptions(p.Project.ModFor(dirOf(filename)))
+		var gm *gomod.GoMod
+		if !p.GoFumpt.IgnoreGoMod {
+			gm = p.Project.ModFor(dirOf(filename))
+		}
+		o := p.fumptOptions(gm)
 		if lang, ok := c.fumptLang(o); ok && !simplifiable(f) {
 			c.fumpt = newFumptCheck(f, o, lang)
 			proof.GoFumpt = !c.fumpt.extraMayFire(o.Extra) && !c.fumpt.fires()

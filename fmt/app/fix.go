@@ -241,7 +241,7 @@ func runFormatFixPlan(plan *formatFixPlan, generated string, diffOnly bool, work
 	}
 	engine.RunFeed(func(emit func(string)) {
 		anyFile, feedErr = feed(emit)
-	}, workers, func() *format.Checker { return &format.Checker{} }, func(c *format.Checker, path string) {
+	}, workers, func() *format.Checker { return &format.Checker{SplitLongLines: os.Getenv(splitLongLines) == "on"} }, func(c *format.Checker, path string) {
 		rel, err := filepath.Rel(plan.base, path)
 		if err == nil && plan.baseCfg.Excluded(filepath.ToSlash(rel)) {
 			return

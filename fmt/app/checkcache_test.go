@@ -143,6 +143,7 @@ func TestCheckCacheDirFallsBackToVXCCacheDir(t *testing.T) {
 func TestCheckKeepsTheVerdictsOfSplitLongLinesApart(t *testing.T) {
 	formats := countFormats(t)
 	dir := checkModule(t, allFormatters, map[string]string{"l.go": "package p\n\nfunc L(" + strings.Repeat("aaaaaaaaaa int, ", 11) + "z int) {\n}\n"})
+	t.Setenv("GOFUMPT_SPLIT_LONG_LINES", "")
 	if first, second, _, _ := checkTwice(t, dir, "gofumpt", formats); len(first)+len(second) != 0 {
 		t.Fatalf("split off: %v then %v, want nothing", first, second)
 	}

@@ -30,6 +30,13 @@ func TestProveReadsTheLanguageVersionOfTheModule(t *testing.T) {
 	}
 }
 
+func TestProveNeedsNoProjectWhenItIgnoresTheModule(t *testing.T) {
+	p := format.Pipeline{TokenCheck: true, GoFmt: &format.GoFmt{}, GoFumpt: &format.GoFumpt{IgnoreGoMod: true, LangVersion: "go1.24"}}
+	if got := p.Prove(t.Context(), new(format.Checker), "x.go", []byte("package p\n")); !got.GoFmt || !got.GoFumpt {
+		t.Errorf("proof %+v, want gofmt and gofumpt clean", got)
+	}
+}
+
 func TestANilCheckerProvesImports(t *testing.T) {
 	var c *format.Checker
 	if !c.ImportsClean([]byte("package p\n"), false, "", false) {
