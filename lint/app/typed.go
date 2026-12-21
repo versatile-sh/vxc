@@ -344,7 +344,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if typed && len(dirs) == 0 && len(in.loadErrs) == 0 && len(in.parseErrs) == 0 && len(in.broken) == 0 && len(in.analyzerErrs) == 0 && !in.untyped && !in.degraded {
 		memo = openParseMemo(in.cacheDir, in.root, in.noCache)
 		defer memo.close()
-		if !needsLocalListing(memo, in.root, in.modRoot, in.noTests, in.scopeDirs) {
+		if !hasLocalGCRisk(memo, in.root, in.modRoot, in.noTests, in.scopeDirs) {
 			return in.found, false, nil
 		}
 	}
@@ -374,9 +374,9 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	return issues, true, logged
 }
 
-func needsLocalListing(memo *parseMemo, root, modRoot string, noTests bool, scopeDirs []string) bool {
+func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDirs []string) bool {
 	if len(scopeDirs) > 0 {
-		return dirsNeedListing(memo, scopeDirs, noTests)
+		return dirsHaveGCRisk(memo, scopeDirs, noTests)
 	}
 	base := modRoot
 	if base == "" {
@@ -441,8 +441,7 @@ func needsLocalListing(memo *parseMemo, root, modRoot string, noTests bool, scop
 				if i >= len(goFiles) {
 					return
 				}
-				facts, _ := memo.facts(goFiles[i])
-				if facts.needsListing() {
+				if memo.risky(goFiles[i]) {
 					risky.Store(true)
 					return
 				}
@@ -453,7 +452,7 @@ func needsLocalListing(memo *parseMemo, root, modRoot string, noTests bool, scop
 	return risky.Load()
 }
 
-func dirsNeedListing(memo *parseMemo, dirs []string, noTests bool) bool {
+func dirsHaveGCRisk(memo *parseMemo, dirs []string, noTests bool) bool {
 	for _, dir := range dirs {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
@@ -473,8 +472,7 @@ func dirsNeedListing(memo *parseMemo, dirs []string, noTests bool) bool {
 			if !strings.HasSuffix(name, ".go") || (noTests && strings.HasSuffix(name, "_test.go")) {
 				continue
 			}
-			facts, _ := memo.facts(filepath.Join(dir, name))
-			if facts.needsListing() {
+			if memo.risky(filepath.Join(dir, name)) {
 				return true
 			}
 		}

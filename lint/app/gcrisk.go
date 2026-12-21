@@ -10,8 +10,6 @@ import (
 
 var gcOnlyDirectives = [][]byte{[]byte("//go:linkname"), []byte("//go:wasmimport"), []byte("//go:wasmexport"), []byte("//go:cgo_")}
 
-var embedDirective = []byte("//go:embed")
-
 func gcOnlyRisk(memo *parseMemo, pkgs []listedPackage, noTests bool) []string {
 	var local []listedPackage
 	for _, p := range pkgs {
@@ -31,8 +29,7 @@ func gcOnlyRisk(memo *parseMemo, pkgs []listedPackage, noTests bool) []string {
 					files = slices.Concat(files, p.TestGoFiles, p.XTestGoFiles)
 				}
 				risky[i] = len(p.SFiles)+len(p.SysoFiles) > 0 || slices.ContainsFunc(files, func(f string) bool {
-					facts, _ := memo.facts(filepath.Join(p.Dir, f))
-					return facts.risk
+					return memo.risky(filepath.Join(p.Dir, f))
 				})
 			}
 		})
