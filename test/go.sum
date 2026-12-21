@@ -1,5 +1,5 @@
-github.com/versatile-sh/vxc/kit v0.5.1 h1:4X/H+aO95LzWH1QIu/JOQ+v69YalNerEqg/WPseB1Sg=
-github.com/versatile-sh/vxc/kit v0.5.1/go.mod h1:iPmfn/dkEvpF3BgWv1f903JkEYnp2vTs6x17iSybDpE=
+github.com/versatile-sh/vxc/kit v0.5.2-0.20261220042206-db3e7ed38d81 h1:L3dB7ChXi8EEEVYi7rJPKNd1/j9M8sg690iRyXrNglI=
+github.com/versatile-sh/vxc/kit v0.5.2-0.20261220042206-db3e7ed38d81/go.mod h1:CkgQjqs/b2V+q8YsPJ5Ht8OhTzBVccMurPXxqhhdnOM=
 github.com/versatile-sh/vxc/parser v0.5.1 h1:+XpSrfwESjElHTtNTfIYZSagT1OuWIwy6ocSmpIHow0=
 github.com/versatile-sh/vxc/parser v0.5.1/go.mod h1:MIVQY3kPtfyPXe+muGot+OjMAZ40KReLa9oNKc92ncM=
 github.com/zeebo/xxh3 v1.2.0 h1:J5D9epA3pBi041LR569/d9Adg8FoKMDlRPkipmnvPBg=
