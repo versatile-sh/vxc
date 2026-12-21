@@ -495,7 +495,9 @@ func (n *node) process(ctx context.Context) {
 		}
 		return
 	}
-	n.save()
+	if !n.citesDependency() {
+		n.save()
+	}
 }
 
 func (n *node) releaseRef() {
@@ -715,6 +717,7 @@ func (n *node) outHash(pkg *types.Package) cache.Key {
 		write(&b, h.Analyzer, h.Obj, h.Type)
 	}
 	b.Write(n.records.digest[:])
+	write(&b, n.sourceView()...)
 	for _, d := range n.deps {
 		write(&b, d.pkg.ID, string(d.out[:]))
 	}

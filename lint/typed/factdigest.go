@@ -1,6 +1,7 @@
 package typed
 
 import (
+	"bytes"
 	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
@@ -77,6 +78,9 @@ func appendValue(b []byte, v reflect.Value, depth int) ([]byte, bool) {
 		}
 		return b, true
 	case reflect.Map:
+		if v.IsNil() {
+			return append(b, 0), true
+		}
 		type pair struct{ key, value []byte }
 		pairs := make([]pair, 0, v.Len())
 		for it := v.MapRange(); it.Next(); {
@@ -90,8 +94,8 @@ func appendValue(b []byte, v reflect.Value, depth int) ([]byte, bool) {
 			}
 			pairs = append(pairs, pair{key, value})
 		}
-		slices.SortFunc(pairs, func(x, y pair) int { return cmp.Compare(string(x.key), string(y.key)) })
-		b = binary.AppendUvarint(b, uint64(len(pairs)))
+		slices.SortFunc(pairs, func(x, y pair) int { return cmp.Or(bytes.Compare(x.key, y.key), bytes.Compare(x.value, y.value)) })
+		b = binary.AppendUvarint(append(b, 1), uint64(len(pairs)))
 		for _, p := range pairs {
 			b = append(append(b, p.key...), p.value...)
 		}

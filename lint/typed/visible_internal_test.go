@@ -20,6 +20,9 @@ func TestVisibleNamesCoverTheExportData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if packages.PrintErrors(pkgs) > 0 {
+		t.Fatal("a package of the corpus does not load")
+	}
 	checked, hidden := 0, 0
 	packages.Visit(pkgs, nil, func(p *packages.Package) {
 		if p.PkgPath == "unsafe" || p.Types == nil || len(p.Errors) > 0 {

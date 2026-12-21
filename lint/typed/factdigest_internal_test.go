@@ -3,9 +3,12 @@ package typed
 import (
 	"bytes"
 	"encoding/gob"
+	"go/types"
 	"os"
 	"os/exec"
 	"testing"
+
+	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 type digestFact struct {
@@ -72,12 +75,41 @@ func TestFactDigestSeesEveryValue(t *testing.T) {
 	}
 	seen := map[[32]byte]int{}
 	for i, f := range []*digestFact{
-		{}, {Names: []string{"a"}}, {Names: []string{"b"}}, {Names: []string{"a", "b"}}, {Names: []string{"ab"}},
+		{}, {Counts: map[string]int{}}, {Names: []string{"a"}}, {Names: []string{"b"}}, {Names: []string{"a", "b"}}, {Names: []string{"ab"}},
 		{Counts: map[string]int{"a": 1}}, {Counts: map[string]int{"a": 2}}, {Counts: map[string]int{"b": 1}},
 	} {
 		if j, dup := seen[of(f)]; dup {
 			t.Errorf("facts %d and %d share a digest", i, j)
 		}
 		seen[of(f)] = i
+	}
+}
+
+func TestFactDigestOrdersEqualKeysByValue(t *testing.T) {
+	f := &pointerFact{M: map[*int]string{new(int): "a", new(int): "b"}}
+	first, _ := appendFact(nil, f)
+	for range 64 {
+		if again, _ := appendFact(nil, f); !bytes.Equal(again, first) {
+			t.Fatal("the digest follows the order of the map")
+		}
+	}
+}
+
+type pointerFact struct{ M map[*int]string }
+
+func (*pointerFact) AFact() {}
+
+func TestTheOutputOfAPackageFollowsTheDigestOfItsFacts(t *testing.T) {
+	pkg := types.NewPackage("p", "p")
+	of := func(stream string, digest byte) cache.Key {
+		n := &node{g: &graph{opts: Options{Levers: AllLevers()}}, pkg: &Package{ID: "p"}}
+		n.records = factSet{Heads: []factHead{{Analyzer: "a"}}, Stream: []byte(stream), digest: cache.Key{digest}}
+		return n.outHash(pkg)
+	}
+	if of("numbered 1", 1) != of("numbered 2", 1) {
+		t.Error("two encodings of the same facts give two outputs")
+	}
+	if of("same", 1) == of("same", 2) {
+		t.Error("two facts give one output")
 	}
 }

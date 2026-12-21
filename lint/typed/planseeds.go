@@ -68,10 +68,16 @@ func (g *graph) seedPlan() (*seedPlan, bool) {
 		write(&b, flag, string(k[:]))
 	}
 	p := &seedPlan{store: g.opts.Store, declared: sha256.Sum256(b.Bytes())}
-	if raw, ok, err := p.store.Get(part(p.declared, "names")); err == nil && ok && len(raw) == declaredBits/8 {
-		p.names = raw
+	if raw, ok, err := p.store.Get(part(p.declared, "names")); err == nil && ok && len(raw) == sha256.Size+declaredBits/8 {
+		if bits := raw[sha256.Size:]; p.sum(bits) == cache.Key(raw[:sha256.Size]) {
+			p.names = bits
+		}
 	}
 	return p, true
+}
+
+func (p *seedPlan) sum(bits []byte) cache.Key {
+	return sha256.Sum256(slices.Concat(p.declared[:], bits))
 }
 
 func (p *seedPlan) key(nodes []*node, scans []demandScan) (cache.Key, bool) {
@@ -111,7 +117,8 @@ func (p *seedPlan) load(nodes []*node, scans []demandScan) (*wantSet, []cache.Ke
 func (p *seedPlan) save(nodes []*node, scans []demandScan, plan []byte) {
 	if p.names == nil {
 		p.names = declaredBy(scans)
-		if p.store.Put(part(p.declared, "names"), p.names) != nil {
+		sum := p.sum(p.names)
+		if p.store.Put(part(p.declared, "names"), slices.Concat(sum[:], p.names)) != nil {
 			return
 		}
 	}

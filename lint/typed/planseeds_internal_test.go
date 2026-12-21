@@ -1,6 +1,7 @@
 package typed
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/versatile-sh/vxc/kit/cache"
@@ -38,5 +39,30 @@ func TestAnEditThatNamesNoNewDeclarationKeepsTheDemandPlan(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestADamagedNamesEntryIsNotTrusted(t *testing.T) {
+	const src = "package root\n\nfunc F() int { return dep.Used() }\n"
+	dir := t.TempDir()
+	store := cache.NewMemory()
+	planGraph(t, dir, store, src).planDemand(2)
+	g := planGraph(t, dir, store, src)
+	p, ok := g.seedPlan()
+	if !ok || p.names == nil || !p.names.has("Unused") {
+		t.Fatal("the first run did not save the names")
+	}
+	k := part(p.declared, "names")
+	raw, _, err := store.Get(k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw = bytes.Clone(raw)
+	clear(raw[len(raw)-declaredBits/8:])
+	if err := store.Put(k, raw); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := g.seedPlan(); p.names != nil {
+		t.Fatal("a names entry with cleared bits is still used")
 	}
 }
