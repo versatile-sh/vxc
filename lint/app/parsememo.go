@@ -20,7 +20,12 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const parseMemoSchema = "vxlint-parse-1"
+const parseMemoSchema = "vxlint-parse-2"
+
+const (
+	factRisk byte = 1 << iota
+	factEmbed
+)
 
 var (
 	fileParses atomic.Int64
@@ -35,6 +40,7 @@ type syntaxError struct {
 
 type fileFacts struct {
 	risk   bool
+	embed  bool
 	syntax []syntaxError
 }
 
@@ -147,16 +153,21 @@ func parseFacts(path string, src []byte) fileFacts {
 			fn, ok := d.(*ast.FuncDecl)
 			return ok && fn.Body == nil
 		})
+	facts.embed = bytes.Contains(src, embedDirective)
 	return facts
 }
 
+func (f fileFacts) needsListing() bool { return f.risk || f.embed }
+
 func encodeFacts(f fileFacts) []byte {
-	var b []byte
+	var flags byte
 	if f.risk {
-		b = append(b, 1)
-	} else {
-		b = append(b, 0)
+		flags |= factRisk
 	}
+	if f.embed {
+		flags |= factEmbed
+	}
+	b := []byte{flags}
 	b = binary.AppendUvarint(b, uint64(len(f.syntax)))
 	for _, e := range f.syntax {
 		b = binary.AppendVarint(b, int64(e.line))
@@ -168,10 +179,10 @@ func encodeFacts(f fileFacts) []byte {
 }
 
 func decodeFacts(b []byte) (fileFacts, bool) {
-	if len(b) == 0 || b[0] > 1 {
+	if len(b) == 0 || b[0] > factRisk|factEmbed {
 		return fileFacts{}, false
 	}
-	f := fileFacts{risk: b[0] == 1}
+	f := fileFacts{risk: b[0]&factRisk != 0, embed: b[0]&factEmbed != 0}
 	b = b[1:]
 	n, k := binary.Uvarint(b)
 	if k <= 0 || n > uint64(len(b)) {

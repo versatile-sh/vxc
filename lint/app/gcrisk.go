@@ -8,7 +8,9 @@ import (
 	"sync"
 )
 
-var gcOnlyDirectives = [][]byte{[]byte("//go:linkname"), []byte("//go:wasmimport"), []byte("//go:wasmexport"), []byte("//go:cgo_"), []byte("//go:embed")}
+var gcOnlyDirectives = [][]byte{[]byte("//go:linkname"), []byte("//go:wasmimport"), []byte("//go:wasmexport"), []byte("//go:cgo_")}
+
+var embedDirective = []byte("//go:embed")
 
 func gcOnlyRisk(memo *parseMemo, pkgs []listedPackage, noTests bool) []string {
 	var local []listedPackage
