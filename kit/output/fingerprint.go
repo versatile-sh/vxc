@@ -1,8 +1,10 @@
 package output
 
 import (
+	"bytes"
 	"strconv"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 const (
@@ -14,7 +16,29 @@ const (
 // LineHashes returns the primaryLocationLineHash of every line of src, as github/codeql-action computes it
 // (src/fingerprints.ts): a rolling hash of the next 100 UTF-16 units without blanks, with a per-file count suffix.
 func LineHashes(src []byte) []string {
+	var out []string
+	for _, h := range hashLines(src) {
+		out = append(out, string(h.append(nil)))
+	}
+	return out
+}
+
+type lineHash struct {
+	hash  uint64
+	count int
+}
+
+func (h lineHash) append(b []byte) []byte {
+	if h.count == 0 {
+		return b
+	}
+	return strconv.AppendInt(append(strconv.AppendUint(b, h.hash, 16), ':'), int64(h.count), 10)
+}
+
+func hashLines(src []byte) []lineHash {
 	var h lineHasher
+	lines := bytes.Count(src, []byte("\n")) + 1
+	h.out = make([]lineHash, 0, lines+1)
 	h.firstMod = 1
 	for range hashBlock {
 		h.firstMod *= hashMod
@@ -22,10 +46,21 @@ func LineHashes(src []byte) []string {
 	for i := range h.lines {
 		h.lines[i] = -1
 	}
-	h.counts = map[uint64]int{}
+	h.counts = make(map[uint64]int, lines)
 	h.lineStart = true
-	for _, u := range utf16.Encode([]rune(string(src))) {
-		h.char(uint64(u))
+	var units []uint16
+	for i := 0; i < len(src); {
+		if c := src[i]; c < utf8.RuneSelf {
+			h.char(uint64(c))
+			i++
+			continue
+		}
+		r, size := utf8.DecodeRune(src[i:])
+		i += size
+		units = utf16.AppendRune(units[:0], r)
+		for _, u := range units {
+			h.char(uint64(u))
+		}
 	}
 	h.char(hashEOF)
 	for range hashBlock {
@@ -47,7 +82,7 @@ type lineHasher struct {
 	lineStart bool
 	prevCR    bool
 	counts    map[uint64]int
-	out       []string
+	out       []lineHash
 }
 
 func (h *lineHasher) char(c uint64) {
@@ -77,15 +112,17 @@ func (h *lineHasher) update(c uint64) {
 	begin := h.window[h.index]
 	h.window[h.index] = c
 	h.hash = hashMod*h.hash + c - h.firstMod*begin
-	h.index = (h.index + 1) % hashBlock
+	if h.index++; h.index == hashBlock {
+		h.index = 0
+	}
 }
 
 func (h *lineHasher) emit() {
 	v := h.hash
 	h.counts[v]++
 	for len(h.out) < h.lines[h.index] {
-		h.out = append(h.out, "")
+		h.out = append(h.out, lineHash{})
 	}
-	h.out[h.lines[h.index]-1] = strconv.FormatUint(v, 16) + ":" + strconv.Itoa(h.counts[v])
+	h.out[h.lines[h.index]-1] = lineHash{v, h.counts[v]}
 	h.lines[h.index] = -1
 }

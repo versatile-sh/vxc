@@ -3,6 +3,7 @@ package output
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"go/token"
@@ -93,23 +94,42 @@ func appendPosition(b []byte, pos token.Position) []byte {
 	return b
 }
 
-type jsonFinding struct {
-	File     string `json:"file"`
-	Line     int    `json:"line"`
-	Col      int    `json:"col"`
-	Rule     string `json:"rule"`
-	Severity string `json:"severity"`
-	Message  string `json:"message"`
+func jsonArray(w io.Writer, findings []port.Finding) error {
+	bw := bufio.NewWriterSize(w, 64<<10)
+	if len(findings) == 0 {
+		_, _ = bw.WriteString("[]\n")
+		return bw.Flush()
+	}
+	var b []byte
+	for i := range findings {
+		f := &findings[i]
+		b = append(b[:0], ",\n  {\n    \"file\": "...)
+		if i == 0 {
+			b = append(b[:0], "[\n  {\n    \"file\": "...)
+		}
+		b = appendJSONString(b, f.Pos.Filename)
+		b = strconv.AppendInt(append(b, ",\n    \"line\": "...), int64(f.Pos.Line), 10)
+		b = strconv.AppendInt(append(b, ",\n    \"col\": "...), int64(f.Pos.Column), 10)
+		b = appendJSONString(append(b, ",\n    \"rule\": "...), f.Rule)
+		b = appendJSONString(append(b, ",\n    \"severity\": "...), f.Severity.String())
+		b = appendJSONString(append(b, ",\n    \"message\": "...), f.Message)
+		b = append(b, "\n  }"...)
+		if _, err := bw.Write(b); err != nil {
+			return err
+		}
+	}
+	_, _ = bw.WriteString("\n]\n")
+	return bw.Flush()
 }
 
-func jsonArray(w io.Writer, findings []port.Finding) error {
-	out := make([]jsonFinding, len(findings))
-	for i, f := range findings {
-		out[i] = jsonFinding{f.Pos.Filename, f.Pos.Line, f.Pos.Column, f.Rule, f.Severity.String(), f.Message}
+func appendJSONString(b []byte, s string) []byte {
+	for i := range len(s) {
+		if c := s[i]; c < ' ' || c > '~' || c == '"' || c == '\\' || c == '<' || c == '>' || c == '&' {
+			quoted, _ := json.Marshal(s)
+			return append(b, quoted...)
+		}
 	}
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	return enc.Encode(out)
+	return append(append(append(b, '"'), s...), '"')
 }
 
 type sarifLog struct {
@@ -119,8 +139,8 @@ type sarifLog struct {
 }
 
 type sarifRun struct {
-	Tool    sarifTool     `json:"tool"`
-	Results []sarifResult `json:"results"`
+	Tool    sarifTool  `json:"tool"`
+	Results []struct{} `json:"results"`
 }
 
 type sarifTool struct {
@@ -151,35 +171,8 @@ type sarifRuleProps struct {
 	Tags []string `json:"tags"`
 }
 
-type sarifResult struct {
-	RuleID              string            `json:"ruleId"`
-	RuleIndex           int               `json:"ruleIndex"`
-	Level               string            `json:"level"`
-	Message             sarifText         `json:"message"`
-	Locations           []sarifLocation   `json:"locations"`
-	PartialFingerprints map[string]string `json:"partialFingerprints,omitempty"`
-}
-
 type sarifText struct {
 	Text string `json:"text"`
-}
-
-type sarifLocation struct {
-	Physical sarifPhysical `json:"physicalLocation"`
-}
-
-type sarifPhysical struct {
-	Artifact sarifArtifact `json:"artifactLocation"`
-	Region   sarifRegion   `json:"region"`
-}
-
-type sarifArtifact struct {
-	URI string `json:"uri"`
-}
-
-type sarifRegion struct {
-	StartLine   int `json:"startLine"`
-	StartColumn int `json:"startColumn"`
 }
 
 func sarif(w io.Writer, findings []port.Finding, meta Meta) error {
@@ -194,28 +187,63 @@ func sarif(w io.Writer, findings []port.Finding, meta Meta) error {
 	for i, id := range ids {
 		rules[i] = meta.sarifRule(id)
 	}
-	hashes := lineHashCache{read: meta.ReadFile}
-	results := make([]sarifResult, len(findings))
-	for i, f := range findings {
-		uri := (&url.URL{Path: filepath.ToSlash(f.Pos.Filename)}).String()
-		line := max(f.Pos.Line, 1)
-		results[i] = sarifResult{
-			RuleID:              f.Rule,
-			RuleIndex:           slices.Index(ids, f.Rule),
-			Level:               f.Severity.String(),
-			Message:             sarifText{f.Message},
-			Locations:           []sarifLocation{{sarifPhysical{sarifArtifact{uri}, sarifRegion{line, max(f.Pos.Column, 1)}}}},
-			PartialFingerprints: hashes.fingerprint(f.Pos.Filename, line),
-		}
-	}
 	log := sarifLog{
 		Schema:  "https://json.schemastore.org/sarif-2.1.0.json",
 		Version: "2.1.0",
-		Runs:    []sarifRun{{Tool: sarifTool{sarifDriver{Name: "vxlint", Version: meta.Version, SemanticVersion: semantic(meta.Version), InformationURI: "https://github.com/versatile-sh/vxc", Rules: rules}}, Results: results}},
+		Runs:    []sarifRun{{Tool: sarifTool{sarifDriver{Name: "vxlint", Version: meta.Version, SemanticVersion: semantic(meta.Version), InformationURI: "https://github.com/versatile-sh/vxc", Rules: rules}}, Results: []struct{}{}}},
 	}
-	enc := json.NewEncoder(w)
+	var doc bytes.Buffer
+	enc := json.NewEncoder(&doc)
 	enc.SetIndent("", "  ")
-	return enc.Encode(log)
+	if err := enc.Encode(log); err != nil {
+		return err
+	}
+	bw := bufio.NewWriterSize(w, 64<<10)
+	at := bytes.LastIndex(doc.Bytes(), []byte("[]")) + 1
+	_, _ = bw.Write(doc.Bytes()[:at])
+	if err := sarifResults(bw, findings, ids, meta.ReadFile); err != nil {
+		return err
+	}
+	_, _ = bw.Write(doc.Bytes()[at:])
+	return bw.Flush()
+}
+
+func sarifResults(bw *bufio.Writer, findings []port.Finding, ids []string, read func(string) ([]byte, error)) error {
+	hashes := lineHashCache{read: read}
+	var b, uri []byte
+	file := ""
+	for i := range findings {
+		f := &findings[i]
+		if i == 0 || f.Pos.Filename != file {
+			file = f.Pos.Filename
+			uri = appendJSONString(uri[:0], (&url.URL{Path: filepath.ToSlash(file)}).String())
+		}
+		b = b[:0]
+		if i > 0 {
+			b = append(b, ',')
+		}
+		b = appendJSONString(append(b, "\n        {\n          \"ruleId\": "...), f.Rule)
+		b = strconv.AppendInt(append(b, ",\n          \"ruleIndex\": "...), int64(slices.Index(ids, f.Rule)), 10)
+		b = appendJSONString(append(b, ",\n          \"level\": "...), f.Severity.String())
+		b = appendJSONString(append(b, ",\n          \"message\": {\n            \"text\": "...), f.Message)
+		b = append(b, "\n          },\n          \"locations\": [\n            {\n              \"physicalLocation\": {\n                \"artifactLocation\": {\n                  \"uri\": "...)
+		b = append(b, uri...)
+		b = strconv.AppendInt(append(b, "\n                },\n                \"region\": {\n                  \"startLine\": "...), int64(max(f.Pos.Line, 1)), 10)
+		b = strconv.AppendInt(append(b, ",\n                  \"startColumn\": "...), int64(max(f.Pos.Column, 1)), 10)
+		b = append(b, "\n                }\n              }\n            }\n          ]"...)
+		if h, ok := hashes.at(file, max(f.Pos.Line, 1)); ok {
+			b = append(b, ",\n          \"partialFingerprints\": {\n            \"primaryLocationLineHash\": \""...)
+			b = append(h.append(b), "\"\n          }"...)
+		}
+		b = append(b, "\n        }"...)
+		if _, err := bw.Write(b); err != nil {
+			return err
+		}
+	}
+	if len(findings) > 0 {
+		_, _ = bw.WriteString("\n      ")
+	}
+	return nil
 }
 
 func (m Meta) sarifRule(id string) sarifRule {
@@ -247,27 +275,27 @@ func semantic(version string) string {
 
 type lineHashCache struct {
 	read  func(string) ([]byte, error)
-	files map[string][]string
+	files map[string][]lineHash
 }
 
-func (c *lineHashCache) fingerprint(file string, line int) map[string]string {
+func (c *lineHashCache) at(file string, line int) (lineHash, bool) {
 	if c.read == nil {
-		return nil
+		return lineHash{}, false
 	}
 	hashes, seen := c.files[file]
 	if !seen {
 		if src, err := c.read(file); err == nil {
-			hashes = LineHashes(src)
+			hashes = hashLines(src)
 		}
 		if c.files == nil {
-			c.files = map[string][]string{}
+			c.files = map[string][]lineHash{}
 		}
 		c.files[file] = hashes
 	}
 	if line > len(hashes) {
-		return nil
+		return lineHash{}, false
 	}
-	return map[string]string{"primaryLocationLineHash": hashes[line-1]}
+	return hashes[line-1], true
 }
 
 var (

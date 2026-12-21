@@ -11,6 +11,7 @@ import (
 type outcome struct {
 	excluded bool
 	shallow  bool
+	plain    bool
 	bytes    int
 	findings []port.Finding
 }
@@ -22,6 +23,9 @@ func encode(o outcome) []byte {
 	}
 	if o.shallow {
 		flags |= 2
+	}
+	if o.plain {
+		flags |= 4
 	}
 	b := binary.AppendVarint([]byte{flags}, int64(o.bytes))
 	b = binary.AppendVarint(b, int64(len(o.findings)))
@@ -44,7 +48,7 @@ func decode(b []byte) (outcome, bool) {
 	if len(b) == 0 {
 		return outcome{}, false
 	}
-	o := outcome{excluded: b[0]&1 != 0, shallow: b[0]&2 != 0}
+	o := outcome{excluded: b[0]&1 != 0, shallow: b[0]&2 != 0, plain: b[0]&4 != 0}
 	text := string(b)
 	b = b[1:]
 	bad := false

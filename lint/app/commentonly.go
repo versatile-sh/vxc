@@ -285,9 +285,9 @@ func runSyntaxOnly(rc *lintRunCtx, files []string, errOut io.Writer) ([]port.Fin
 	shallow := !rc.fullParse && (rc.cfg == nil || !rc.cfg.FullParse)
 	led := newLedger(nolintNames(rc.deleg))
 	filter, filterBodies := newFilter(rc.cfg, rc.chosen, rc.ignoreNolint, led)
-	judged := judging(rc.cfg) && !rc.ignoreNolint
+	judged := replaysRaw(rc.cfg, rc.ignoreNolint)
 	var results *cache.Run
-	if resultCache(rc.noCache, rc.cfg) {
+	if !rc.noCache {
 		results = openCache(cacheRun{
 			dir:             rc.cacheDir,
 			root:            rc.root,
