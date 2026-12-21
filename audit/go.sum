@@ -1,9 +1,9 @@
-github.com/versatile-sh/vxc/kit v0.5.1 h1:4X/H+aO95LzWH1QIu/JOQ+v69YalNerEqg/WPseB1Sg=
-github.com/versatile-sh/vxc/kit v0.5.1/go.mod h1:iPmfn/dkEvpF3BgWv1f903JkEYnp2vTs6x17iSybDpE=
-github.com/versatile-sh/vxc/parser v0.5.1 h1:+XpSrfwESjElHTtNTfIYZSagT1OuWIwy6ocSmpIHow0=
-github.com/versatile-sh/vxc/parser v0.5.1/go.mod h1:MIVQY3kPtfyPXe+muGot+OjMAZ40KReLa9oNKc92ncM=
-github.com/versatile-sh/vxc/test v0.5.1 h1:KOF3SPRI0x7UfBzRX1FUkjPgo0XyI0Oz8BvXSdLc5Og=
-github.com/versatile-sh/vxc/test v0.5.1/go.mod h1:hy3saCvf72DAgVsnlh32cio2h7YIiwbNoBB5yyKx5Jk=
+github.com/versatile-sh/vxc/kit v0.6.0 h1:DoiKkws2cqn0mx5Gl4vqODLBdXroWDTEpiAEw/XVsDE=
+github.com/versatile-sh/vxc/kit v0.6.0/go.mod h1:xojpKq8U8GA3AmTKWwlSt5lfTsiCZLw9YYXE16tuDGs=
+github.com/versatile-sh/vxc/parser v0.6.0 h1:yFcJBn+kgQDc+K5JF2/nP+xuDcyBmIo94b830pNWR5g=
+github.com/versatile-sh/vxc/parser v0.6.0/go.mod h1:Zn7YXOEYRGOz4guMcmAt3+mRWf9OgqcKmuXyiGXJsiY=
+github.com/versatile-sh/vxc/test v0.6.0 h1:1X+opFXzJ+/gbZn0v21akw7liyWxHcGrptWwTPHzwRg=
+github.com/versatile-sh/vxc/test v0.6.0/go.mod h1:XBVH5phhufBocLRTL3bxWRs3cKt7Av84zghMCatm3cg=
 github.com/zeebo/xxh3 v1.2.0 h1:J5D9epA3pBi041LR569/d9Adg8FoKMDlRPkipmnvPBg=
 github.com/zeebo/xxh3 v1.2.0/go.mod h1:Ixz7D6573Znr/qeF4abgw0rLO/D2WsgAjKl9Z1IwJak=
 golang.org/x/mod v0.44.0 h1:hg0fDBZ88WVX4qybWUskhnZCKlW/QT+FsC6RL0a8DhQ=
