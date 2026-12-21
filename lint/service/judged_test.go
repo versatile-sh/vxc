@@ -51,6 +51,7 @@ func TestAJudgedReplayReadsOnlyTheFilesTheFilterNeeds(t *testing.T) {
 		"c/moved.go":  "package c\n\n//line other.go:40\n" + call,
 		"d/quiet.go":  "package d\n",
 	})
+	statTrusted := false
 	check := func(want map[string]judgement) {
 		t.Helper()
 		plain, _ := f.judged(false)
@@ -59,12 +60,18 @@ func TestAJudgedReplayReadsOnlyTheFilesTheFilterNeeds(t *testing.T) {
 			t.Fatalf("cached:\n%v\nuncached:\n%v", res.Findings, plain.Findings)
 		}
 		for name, w := range want {
-			if seen[name] != w {
-				t.Errorf("%s reached the filter as %+v, want %+v", name, seen[name], w)
+			got, ok := seen[name]
+			if !statTrusted {
+				w.read = true
+			}
+			if !ok || got != w {
+				t.Errorf("%s reached the filter as %+v (%v), want %+v", name, got, ok, w)
 			}
 		}
 	}
 	check(nil)
+	probe := f.store.Begin(f.dir, f.salt).Probe(filepath.Join(f.dir, "a/plain.go"))
+	statTrusted = probe.Known
 	full, none := judgement{true, true}, judgement{}
 	check(map[string]judgement{"plain.go": none, "marked.go": full, "moved.go": full, "quiet.go": none})
 	write(t, filepath.Join(f.dir, "a/plain.go"), "package a\n\n"+call+"\n//nolint:x\n")

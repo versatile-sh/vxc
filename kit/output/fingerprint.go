@@ -36,18 +36,7 @@ func (h lineHash) append(b []byte) []byte {
 }
 
 func hashLines(src []byte) []lineHash {
-	var h lineHasher
-	lines := bytes.Count(src, []byte("\n")) + 1
-	h.out = make([]lineHash, 0, lines+1)
-	h.firstMod = 1
-	for range hashBlock {
-		h.firstMod *= hashMod
-	}
-	for i := range h.lines {
-		h.lines[i] = -1
-	}
-	h.counts = make(map[uint64]int, lines)
-	h.lineStart = true
+	h := newLineHasher(bytes.Count(src, []byte("\n")) + 1)
 	var units []uint16
 	for i := 0; i < len(src); {
 		if c := src[i]; c < utf8.RuneSelf {
@@ -62,6 +51,21 @@ func hashLines(src []byte) []lineHash {
 			h.char(uint64(u))
 		}
 	}
+	return h.finish()
+}
+
+func newLineHasher(lines int) *lineHasher {
+	h := &lineHasher{firstMod: 1, counts: make(map[uint64]int, lines), out: make([]lineHash, 0, lines+1), lineStart: true}
+	for range hashBlock {
+		h.firstMod *= hashMod
+	}
+	for i := range h.lines {
+		h.lines[i] = -1
+	}
+	return h
+}
+
+func (h *lineHasher) finish() []lineHash {
 	h.char(hashEOF)
 	for range hashBlock {
 		if h.lines[h.index] != -1 {

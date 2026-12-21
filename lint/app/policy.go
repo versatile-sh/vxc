@@ -299,9 +299,10 @@ func newFilter(cfg *rules.Config, chosen []port.SyntaxRule, ignoreNolint bool, l
 		if ignoreNolint || f.Src == nil || !relevant(f.Src) {
 			return found
 		}
-		idx := nolint.ParseSource(fset, f.AST, f.Src)
+		src := bytes.Clone(f.Src)
+		idx := nolint.ParseSource(fset, f.AST, src)
 		led.restrict(idx)
-		led.put(f.Path, f.Path, f.Src, idx)
+		led.put(f.Path, f.Path, src, idx)
 		return withUnknown(idx.Suppress(found), idx, f.Path, len(found) > 0)
 	}, relevant
 }

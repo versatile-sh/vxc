@@ -144,9 +144,38 @@ func TestLineHashesReadUTF16Units(t *testing.T) {
 		for range r.IntN(300) {
 			src = append(src, parts[r.IntN(len(parts))]...)
 		}
-		units := string(utf16.Decode(utf16.Encode([]rune(string(src)))))
-		if got, want := LineHashes(src), LineHashes([]byte(units)); !slices.Equal(got, want) {
+		h := newLineHasher(0)
+		for _, u := range utf16.Encode([]rune(string(src))) {
+			h.char(uint64(u))
+		}
+		if got, want := hashLines(src), h.finish(); !slices.Equal(got, want) {
 			t.Fatalf("%q: %v, want %v", src, got, want)
+		}
+	}
+}
+
+type largestWrite int
+
+func (l *largestWrite) Write(b []byte) (int, error) {
+	*l = max(*l, largestWrite(len(b)))
+	return len(b), nil
+}
+
+func TestReportsAreWrittenInPieces(t *testing.T) {
+	in := make([]port.Finding, 20000)
+	for i := range in {
+		in[i] = port.Finding{Pos: token.Position{Filename: "a.go", Line: i + 1, Column: 1}, Rule: "r", Message: "m"}
+	}
+	for name, write := range map[string]func(*largestWrite) error{
+		"json":  func(w *largestWrite) error { return jsonArray(w, in) },
+		"sarif": func(w *largestWrite) error { return sarif(w, in, Meta{}) },
+	} {
+		var w largestWrite
+		if err := write(&w); err != nil {
+			t.Fatal(err)
+		}
+		if w == 0 || w > 128<<10 {
+			t.Errorf("%s: the largest write holds %d bytes", name, w)
 		}
 	}
 }

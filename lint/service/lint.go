@@ -442,8 +442,11 @@ func (r *run) replay(w *worker, p *cache.Probe, path string, src []byte) bool {
 	if !ok {
 		return false
 	}
+	if r.opts.Judged && src == nil && needsSource(v) {
+		return false
+	}
 	o, ok := decode(v)
-	if !ok || r.opts.Judged && src == nil && !o.excluded && !o.plain {
+	if !ok {
 		return false
 	}
 	r.cached.Add(1)
