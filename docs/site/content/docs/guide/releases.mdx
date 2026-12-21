@@ -12,9 +12,74 @@ import Changes from "../../partials/changes.en.mdx";
 
 <Changes />
 
+## 0.6.0 - 2026-12-21
+
 ### Fixed
 
 - `vxlint` keeps the severity gosec gives each finding (`low`, `medium`, `high`) when no `severity.rules` entry or `severity.default` sets one, or when it is `@linter`, in JSON and every printer, as golangci-lint 2.15.0 does (#655).
+
+- The GitHub Action no longer stops in its cache step when the workspace holds no `go.sum` and no lint config, as in a job that checks the module out outside the workspace; v0.5.0 and v0.5.1 failed there with "VXC_CONFIG_HASH: parameter null or not set".
+
+- The link batches of a run share one limit of links at once, one per core. The limit applied per batch and three batches run together, so up to 41 links ran on 16 cores. Fixes #724.
+
+- The documentation site keeps `https` and its own host in every redirect, lists the playground in its sitemap, and names the HTML page as the canonical address of each Markdown copy.
+
+- Docs pages open again when you follow a link, and keep their sidebar, breadcrumb and previous and next links.
+
+- With ireturn and nolintlint both enabled, vxlint no longer reports a `//nolint:ireturn` directive as unused when it keeps ireturn quiet on a function. Like golangci-lint, ireturn now leaves its directive to the nolint processor. Fixes #817.
+
+- vxlint now rejects invalid depguard file globs and treats `^` as a literal in character classes. Selecting `declare` in predeclared keeps shadow checks enabled.
+
+- `vxc lint -fix`, `vxc fix`, and formatter fixes (`fmt/app.FormatFix` / `FormatFixFiles`) now reject symlinks on the write path (`kit/atomicfile.ErrSymlink`, using `os.Lstat` and `O_NOFOLLOW` on Unix) and verify each file's SHA-256 baseline before writing in place with gofmt-style backup-and-restore.
+
+- `vxaudit -prune` calls a smaller suite proven only when the machine was fast enough to tell. A mutant that the kept tests do not kill counted as killed when their run took longer than the limit, so on a busy machine a test that is needed could be listed as removable. A timeout counts now only when the same tests are fast without the mutant, and a suite with mutants that could not be judged is never proven.
+
+- `vxaudit -mutate` no longer counts a survivor as detected because the machine got slow. A mutant whose tests take longer than the limit was `timed_out`, which the score counts like a kill, so on a busy machine the score went up to 100 % and `-fail-under` passed. Now the same tests run once without the mutant after a timeout. If they are slow too, the mutant gets a longer limit and one more run; if it still times out, the report says that the machine was slow. If they fail or time out, the mutant is `unverified` and the gate does not pass. The README named other defaults than the program has: `-min-timeout` is 500ms and `-timeout-factor` is 10.
+
+- vxaudit no longer crashes with `concurrent map writes` while it confirms survivors with several workers. vxaudit and vxprof use less CPU with the same output: `vxprof bench` skips relinking binaries that did not change, bench statistics, `vxaudit budget`, the default `perf` and `smell` analyses, JSON reports, `merge`, `owners`, waivers, the compatibility modes and pprof profile reading and merging do the work once and reuse it.
+
+- `-race` in `GOFLAGS` together with coverage gives the result and the profile of `go test`. With both flags in `GOFLAGS`, `-build scheduled` and `-build native` failed every package with "coverage counter mode clash". With `-race` there and `-cover` on the command line, the run passed but its coverage profile had a broken first line and counts that were too low.
+
+- A stored result no longer answers after `go env -w` has changed `CGO_CFLAGS_ALLOW` and its like, `PKG_CONFIG` or `FC`, nor after an edit of a package that only a file behind an experiment set with `go env -w` imports.
+
+- A test that writes over a file in every run and leaves it as it found it is now served from the cache; such a package ran again each time, as gin does.
+
+- The result of a test that read a directory where another test of the same run had a temporary file is stored again every time. The file system stamps files by a clock that is up to a few milliseconds late, so a file made right after the run began could look older than the run, and the test then ran again the next time although nothing had changed.
+
+- With `-build scheduled` and an empty `GOCACHE`, a test that starts `go`, such as one that uses `golang.org/x/tools/go/packages`, no longer waits while that command compiles the C parts of the standard library: `go` compiles them once, before the tests.
+
+### Added
+
+- Releases are now built on a GitHub-hosted runner with signed build provenance, SPDX and CycloneDX SBOMs, and a `THIRD_PARTY_LICENSES` file in every archive. `SECURITY.md` explains how to verify them with `gh attestation verify`, also offline with the provenance bundle published with each release.
+- New documents: a trust page (`docs/trust.md`) that links every claim to its proof, a threat model that lists what each tool reads, writes, runs and sends over the network, a governance page, a support policy, a draft trademark policy and an OpenSSF Security Insights file. Releases are built with Go 1.27.5.
+- A new check fails when a package the binaries link starts importing a network package without a stated reason, so "no telemetry" is verified on every change.
+
+- `vxc agent install` writes the `vx-setup` skill that matches this binary into `.agents/skills/` (Codex, Copilot, Gemini CLI, Cursor) and `.claude/skills/` (Claude Code), so a coding agent can set up vxc with no checkout of this repository. A rerun replaces only the files it wrote, and `-dry-run` shows the changes first. `vxc agent print` writes the skill to stdout. `vxc agent pick` asks "everything or granular?", shows a checkbox list of the tools, then asks the mode and who drives the onboarding. Agents can pass the same choice as flags. Part of #702.
+
+- `-brief-replay` makes `-json` print, for a package answered from the cache, the verdicts of its tests and what skipped tests said, without the output of the others.
+
+- Added an `optionparity` conformance scenario (`gosec/case-g125-default`) recorded against golangci-lint 2.16.0 confirming that `vxlint` reports gosec G125 (`url.JoinPath`) under the default configuration. Part of #832.
+
+- `vxaccept inputs` prints the inputs for the side selected by `ACCEPT_SIDE` as JSON so you can check whether to reuse a stored result before running that side.
+
+- `app.WithTestStarted` of the test module tells the calling program when a test binary has started, so it can start another run once this one is built.
+
+### Changed
+
+- When you follow a link in the docs, only pages with benchmark or acceptance results request extra data. If a page fails to load after a site update, the browser retries the requested address once.
+- The Go guides now compare vxlint with golangci-lint and vxfmt with gofmt and goimports. Each guide shows how to check the results on your own code before switching.
+
+- Search engines index the English pages of the documentation site only. The pt-BR pages stay available through the language switch.
+
+- vxc matches golangci-lint 2.16.0 instead of 2.15.0: the linters follow their 2.16.0 versions (depguard 2.3.0, errchkjson 0.5.0, exhaustive 0.18.0 with its three new settings, gosec 2.30.0 with G125, golines 0.16.1, modernize and the x/tools passes 0.53.0, and the other module bumps), the teamcity output escapes and cuts messages at 4000 characters as 2.16.0 does, and the GitHub Action installs golangci-lint 2.16.0 by default, checked against its SHA-256 pins.
+
+- With `-build scheduled`, a package with cgo code that `go` has to vet is left to `go` at once, beside the other builds. It used to be compiled first and then again by `go`, after everything else.
+
+- A cached test result now depends on the value of every environment variable the test read, as under `go test`. Until now `PATH`, `HOME`, `TMPDIR`, `GOPATH` and other machine-local variables were left out, so a test that needs a tool on `PATH` was answered from the cache after the tool was gone. `-ignore-env NAME` (also `ignore-env` in the configuration file) leaves a variable out again, for a result cache shared by machines where it differs.
+
+- The first `-build scheduled` run with some settings takes from Go's build cache what `go test` left there: compiled packages, test packages, vet facts and clean vet results. Until now it compiled the standard library and every dependency again and vetted them, with a full cache beside it. A run after a new import takes only the standard library from there. The findings of vet are the same, and an archive or a vet result is used only for the sources Go read.
+
+- With `-build go`, packages without test files are built and vetted by the same `go` command as the tests, no longer by a second one after it.
 
 ## 0.5.1 - 2026-12-15
 

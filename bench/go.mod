@@ -7,9 +7,9 @@ toolchain go1.27.5
 require (
 	github.com/kisielk/errcheck v1.30.0
 	github.com/versatile-sh/bench-engine v0.0.0-20261122065002-914bc71d0596
-	github.com/versatile-sh/vxc/kit v0.5.1
-	github.com/versatile-sh/vxc/lint v0.5.1
-	github.com/versatile-sh/vxc/parser v0.5.1
+	github.com/versatile-sh/vxc/kit v0.6.0
+	github.com/versatile-sh/vxc/lint v0.6.0
+	github.com/versatile-sh/vxc/parser v0.6.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.44.0
 	golang.org/x/tools v0.53.0
@@ -30,7 +30,7 @@ require (
 	github.com/go-toolsmith/astp v1.1.0 // indirect
 	github.com/go-toolsmith/strparse v1.1.0 // indirect
 	github.com/go-toolsmith/typep v1.1.0 // indirect
-	github.com/gobwas/glob v0.2.3 // indirect
+	github.com/gobwas/glob v1.0.0 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
@@ -42,7 +42,7 @@ require (
 	github.com/quasilyte/gogrep v0.5.0 // indirect
 	github.com/quasilyte/regex/syntax v0.0.0-20210819130434-b3f0c404a727 // indirect
 	github.com/quasilyte/stdinfo v0.0.0-20220114132959-f7386bf02567 // indirect
-	github.com/versatile-sh/vxc/tools/staticcheck v0.5.1 // indirect
+	github.com/versatile-sh/vxc/tools/staticcheck v0.6.0 // indirect
 	github.com/zeebo/xxh3 v1.2.0 // indirect
 	golang.org/x/exp/typeparams v0.0.0-20260811152304-ee035b5b010f // indirect
 	golang.org/x/sync v0.25.0 // indirect
