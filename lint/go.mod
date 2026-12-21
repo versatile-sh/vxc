@@ -72,6 +72,7 @@ require (
 	github.com/kisielk/errcheck v1.30.0
 	github.com/kulti/thelper v0.7.1
 	github.com/kunwardeep/paralleltest v1.0.16
+	github.com/lasiar/canonicalheader v1.1.3
 	github.com/ldez/exptostd v0.4.5
 	github.com/ldez/gomoddirectives v0.10.0
 	github.com/ldez/usetesting v0.5.1
@@ -105,8 +106,8 @@ require (
 	github.com/ultraware/whitespace v0.2.0
 	github.com/uudashr/gocognit v1.3.0
 	github.com/uudashr/iface v1.5.3
-	github.com/versatile-sh/vxc/fmt v0.5.1
-	github.com/versatile-sh/vxc/kit v0.5.1
+	github.com/versatile-sh/vxc/fmt v0.5.2-0.20261220042206-db3e7ed38d81
+	github.com/versatile-sh/vxc/kit v0.5.2-0.20261220042206-db3e7ed38d81
 	github.com/versatile-sh/vxc/parser v0.5.1
 	github.com/versatile-sh/vxc/tools/staticcheck v0.5.1
 	github.com/yagipy/maintidx v1.0.0
@@ -116,7 +117,7 @@ require (
 	go.augendre.info/fatcontext v0.10.1
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/exp/typeparams v0.0.0-20260811152304-ee035b5b010f
-	golang.org/x/mod v0.43.0
+	golang.org/x/mod v0.44.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/tools v0.53.0
 	golang.org/x/tools/go/expect v0.1.1-deprecated
@@ -131,8 +132,6 @@ require (
 	github.com/daixiang0/gci v0.14.0 // indirect
 	github.com/dave/dst v0.28.0 // indirect
 	github.com/golang/protobuf v1.5.2 // indirect
-	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
-	github.com/lasiar/canonicalheader v1.1.3
 	github.com/ldez/grignotin v0.10.1 // indirect
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.22 // indirect
@@ -141,8 +140,8 @@ require (
 	github.com/prometheus/procfs v0.8.0 // indirect
 	github.com/quasilyte/gogrep v0.5.0 // indirect
 	github.com/quasilyte/stdinfo v0.0.0-20220114132959-f7386bf02567 // indirect
-	github.com/zeebo/xxh3 v1.1.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	github.com/zeebo/xxh3 v1.2.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	mvdan.cc/gofumpt v0.12.0 // indirect

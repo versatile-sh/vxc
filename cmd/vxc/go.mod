@@ -5,10 +5,10 @@ go 1.27.3
 toolchain go1.27.5
 
 require (
-	github.com/versatile-sh/vxc/fmt v0.5.1
-	github.com/versatile-sh/vxc/kit v0.5.1
-	github.com/versatile-sh/vxc/lint v0.5.1
-	github.com/versatile-sh/vxc/test v0.5.1
+	github.com/versatile-sh/vxc/fmt v0.5.2-0.20261220042206-db3e7ed38d81
+	github.com/versatile-sh/vxc/kit v0.5.2-0.20261220042206-db3e7ed38d81
+	github.com/versatile-sh/vxc/lint v0.5.2-0.20261220042206-db3e7ed38d81
+	github.com/versatile-sh/vxc/test v0.5.2-0.20261220042206-db3e7ed38d81
 )
 
 require (
@@ -28,7 +28,7 @@ require (
 	github.com/go-toolsmith/astp v1.1.0 // indirect
 	github.com/go-toolsmith/strparse v1.1.0 // indirect
 	github.com/go-toolsmith/typep v1.1.0 // indirect
-	github.com/gobwas/glob v0.2.3 // indirect
+	github.com/gobwas/glob v1.0.0 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect

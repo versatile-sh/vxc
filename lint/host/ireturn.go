@@ -11,6 +11,9 @@ import (
 
 func ireturnLinter(s typedapi.IreturnSettings) (*analysis.Analyzer, error) {
 	a := analyzer.NewAnalyzer()
+	if err := a.Flags.Set("nonolint", "true"); err != nil {
+		return nil, err
+	}
 	for k, v := range map[string][]string{"allow": s.Allow, "reject": s.Reject} {
 		if len(v) == 0 {
 			continue

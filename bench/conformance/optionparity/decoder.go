@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -101,6 +102,46 @@ func (r *Recorder) cases(ctx context.Context, l Linter, t Table, fx fixture) ([]
 		out = append(out, decoderCase{name: l.Name + "/case-" + name, archive: a})
 	}
 	return out, nil
+}
+
+func (r *Recorder) recordCases(ctx context.Context, inv Inventory, names []string) error {
+	r.cache = map[string]Result{}
+	for _, name := range names {
+		l, ok := inv.Find(name)
+		if !ok {
+			return fmt.Errorf("%s is not in the inventory", name)
+		}
+		t := Probes[name]
+		if len(t.Cases) == 0 {
+			continue
+		}
+		fx, err := r.fixture(name, t)
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		cases, err := r.cases(ctx, l, t, fx)
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		dir := filepath.Join(r.Dir, "scenarios", name)
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			return err
+		}
+		w := writer{dir: filepath.Join(r.Dir, "scenarios"), written: map[string]string{}}
+		for _, c := range cases {
+			got, err := r.defaults(ctx, l, c.archive.Files)
+			if err != nil {
+				return fmt.Errorf("%s: %w", c.name, err)
+			}
+			c.archive.Files = append(c.archive.Files, encode(DefaultsFile, got)...)
+			out, err := w.write(c.name, c.archive)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(r.Log, "  case %s -> %s\n", c.name, out)
+		}
+	}
+	return nil
 }
 
 func scalarList(path string) (string, bool) {

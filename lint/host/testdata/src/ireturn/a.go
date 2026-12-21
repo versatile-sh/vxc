@@ -31,3 +31,6 @@ func J[T fmt.Stringer]() T { // want `J returns generic interface \(T\) of type 
 	var z T
 	return z
 }
+
+//nolint:ireturn
+func K() I { return nil } // want `K returns interface`

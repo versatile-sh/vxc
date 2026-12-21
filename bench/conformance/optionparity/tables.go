@@ -615,6 +615,9 @@ var Probes = map[string]Table{
 				{"excludes": []any{"G204", "G702"}, "config": map[string]any{"G307": "0600"}},
 			},
 		},
+		Cases: map[string]Case{
+			"g125-default": {Unit: "g125"},
+		},
 		Equivalent: map[string]string{
 			"concurrency": "gosec's Analyzer.CheckRules and CheckAnalyzers, the two calls golangci-lint makes, run the rules in order and bound the analyzers with max(concurrency, 1) into slots indexed by analyzer, so no value reorders or drops an issue",
 		},

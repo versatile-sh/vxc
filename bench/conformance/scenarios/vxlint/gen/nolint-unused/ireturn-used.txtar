@@ -1,0 +1,27 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: nolint nolint-unused ireturn read-through
+summary: a //nolint:ireturn on a function that returns an interface is used, not reported
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ireturn, nolintlint]
+-- a.go --
+package m
+
+type Shape interface{ Area() float64 }
+
+type square struct{ side float64 }
+
+func (s square) Area() float64 { return s.side * s.side }
+
+//nolint:ireturn // callers depend on the Shape contract only
+func NewSquare(side float64) Shape { return square{side: side} }
+
+func NewOther(side float64) Shape { return square{side: side} }
