@@ -33,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-17"
+const schema = "vxlint-typed-18"
 
 type node struct {
 	g          *graph
@@ -714,7 +714,7 @@ func (n *node) outHash(pkg *types.Package) cache.Key {
 	for _, h := range n.records.Heads {
 		write(&b, h.Analyzer, h.Obj, h.Type)
 	}
-	write(&b, string(n.records.Stream))
+	b.Write(n.records.digest[:])
 	for _, d := range n.deps {
 		write(&b, d.pkg.ID, string(d.out[:]))
 	}

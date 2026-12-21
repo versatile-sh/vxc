@@ -222,7 +222,7 @@ func (t saveTask) run() {
 func fingerprint(pkg *types.Package) string {
 	qual := func(p *types.Package) string { return p.Path() }
 	scope := pkg.Scope()
-	names := scope.Names()
+	names := visibleNames(pkg)
 	lines := make([]string, 0, len(names)+1)
 	lines = append(lines, "package "+pkg.Name())
 	for _, name := range names {
