@@ -1,0 +1,27 @@
+lint/host/ireturn.go
+  s_1215a3cf938371::t_5f3be7e3d1dee9 14-16
+lint/host/testdata/src/ireturn/a.go
+  s_1215a3cf938371::t_a3f4cd5612cae8 34-36
+lint/typed/native/ireturn/configure.go
+  s_1215a3cf938371::t_779b18aecb914c 23,26-28
+lint/typed/native/ireturn/ireturn_test.go
+  s_1215a3cf938371::t_beed926e15afc8 1-13
+lint/typed/native/ireturn/testdata/src/nolint/a.go
+  s_1215a3cf938371::t_ea656759962af1 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64be53527be039d503134eb27ff40bff3cd158e4",
+  "prompts": {},
+  "sessions": {
+    "s_1215a3cf938371": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46ef45ae-2b64-4179-ab75-5e95ceef41f1",
+        "model": "unknown"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
