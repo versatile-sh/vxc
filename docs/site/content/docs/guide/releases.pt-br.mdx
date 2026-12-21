@@ -22,15 +22,13 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 ## 0.6.0 - 2026-12-21
 
-{/* i18n-section:0bdb76ccc66e */}
+{/* i18n-section:248352309b7c */}
 
 ### Corrigido
 
 - O `vxlint` mantém a severidade que o gosec dá a cada achado (`low`, `medium`, `high`) quando nenhuma entrada de `severity.rules` nem `severity.default` define uma, ou quando ela é `@linter`, em JSON e em todos os formatos de saída, como o golangci-lint 2.15.0 faz (#655).
 
 
-
-- As compilações de vxc, vxfmt, vxlint e vxtest a partir da branch main agora usam dependências compatíveis com `GOWORK=off`.
 
 - A GitHub Action não para mais no passo de cache quando o workspace não tem `go.sum` nem configuração de lint, como num job que faz checkout do módulo fora do workspace; a v0.5.0 e a v0.5.1 falhavam ali com "VXC_CONFIG_HASH: parameter null or not set".
 
@@ -94,13 +92,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 - Com `-build scheduled` e `GOCACHE` vazio, um teste que inicia o `go`, como um que usa `golang.org/x/tools/go/packages`, não espera mais esse comando compilar as partes em C da biblioteca padrão: o `go` as compila uma vez, antes dos testes.
 
-
-
-
-
-
-
-{/* i18n-section:871bd06f814b */}
+{/* i18n-section:449e39c4112e */}
 
 ### Adicionado
 
@@ -128,7 +120,7 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 - `app.WithTestStarted` do módulo de teste avisa o programa que chamou quando um binário de teste começou, para ele iniciar outra execução depois que esta estiver compilada.
 
-{/* i18n-section:17afaf28a620 */}
+{/* i18n-section:2e11249a2b47 */}
 
 ### Alterado
 
@@ -157,14 +149,6 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 - Com `-build go`, os pacotes sem arquivos de teste são compilados e passam pelo vet no mesmo comando `go` dos testes, e não mais em um segundo depois dele.
 
-
-
-
-
-
-
-
-
 {/* i18n-section:e7ed162b160f */}
 
 ## 0.5.1 - 2026-12-15
@@ -179,9 +163,18 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 ## 0.5.0 - 2026-12-15
 
-{/* i18n-section:fd92882865f1 */}
+{/* i18n-section:fcdf4c9f35ae */}
 
 ### Adicionado
+
+- O vxc é um conjunto de ferramentas de Go num binário, `vxc`, com `vxc lint`, `vxc fmt` e `vxc migrate`. O linter e o formatador também saem como binários próprios, vxlint e vxfmt. Este é o primeiro lançamento com arquivos para download para a GitHub Action.
+- O `vxc lint` lê um `.golangci.yml` como está e reporta o que o golangci-lint 2.15.0 reporta. Ele roda regras de sintaxe por arquivo assim que cada arquivo é lido, sem carregar pacotes. Com `-typed` roda também analisadores sobre pacotes com tipos verificados, um pacote por vez, com cache por pacote. Isso cobre todas as passagens do go vet do `govet` do golangci-lint, os 160 checks do staticcheck e os linters do golangci-lint com os próprios nomes: de 115 linters, 57 rodam em código do próprio vxc, 57 rodam o analisador original sem alteração e 1 é parcial. Quando a configuração liga um linter que o vxc não tem, o vxc roda o golangci-lint para ele e junta os achados. A saída é `text`, `json`, `sarif` ou `github`; o `-new-from-rev` e os outros filtros de código novo, o `//nolint`, as exclusões e os limites de achados funcionam como no golangci-lint. Um daemon e um cache remoto compartilhado (HTTP ou S3) mantêm o cache de tipos aquecido entre execuções.
+- O `vxc fmt` roda gofmt (`-s`, `-r`), gofumpt, goimports, gci e golines numa passada por arquivo, com saída idêntica byte a byte à de cada ferramenta na ordem do golangci-lint, com cache; `-l`, `-w`, `-d`, `-check` e entrada padrão.
+- O `vxc migrate` propõe um único `vxc.yml`, escrito com `-write`, a partir de um `.golangci.yml`, `.vxlint.yml` ou `.vxfmt.yml`, e diz o que leva por completo, em parte ou não leva.
+- Os módulos `lint`, `kit`, `fmt` e `parser` retiram (`retract`) a v0.2.0 e a v0.3.0: tags de uma história anterior deste repositório, publicadas antes da v0.1.0, que o `go install …@latest` escolhia. É também por isso que a versão vai de 0.1.0 para 0.4.0.
+- O site de documentação ganha um playground em `/playground`: cole código Go, veja o diff que o vxfmt aplicaria e liste os achados das regras de sintaxe do vxlint com linha e coluna. As duas rodam como WebAssembly no navegador, então nenhum código é enviado; as regras que precisam de um módulo, de um arquivo de configuração ou de informação de tipos rodam só no comando.
+- Instale com `go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0` (Go 1.27.3 ou mais novo).
+- Fora deste lançamento: um corretor automático, um servidor de linguagem para o `vxc lint` (o vxfmt tem um) e o formatador `swaggo`.
 
 {/* i18n-section:77f137a7947a */}
 
