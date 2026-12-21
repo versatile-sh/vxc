@@ -44,6 +44,8 @@ prepare)
   perl -0pi -e 's/\nreplace \(.*?\n\)\n//s' go.work
   { printf '\nreplace (\n'; for m in $mods; do [[ $m == cmd/* || $m == bench ]] || printf '\t%s/%s v%s => ./%s\n' "$base" "$m" "$v" "$m"; done; [[ -z $others ]] || printf '%s\n' "$others"; printf ')\n'; } >> go.work
   sed -i -E "s#^(\t$base/($alt)) v[0-9][^ ]* =>#\1 v$v =>#" bench/go.work
+  # a module replaced at a tag and at a pseudo-version is now listed twice at the same version, which go.work refuses
+  awk -v b="$base/" 'index($0, b) && / => / && seen[$0]++ {next} {print}' bench/go.work > "$gosum/bench.work" && cat "$gosum/bench.work" > bench/go.work
   # go mod tidy against a file proxy of the tree is what a consumer's go command does, so go.sum gets the lines it needs in its order;
   # a module's hash covers its go.mod and go.sum, so repeat until nothing moves
   px=$(mktemp -d)
