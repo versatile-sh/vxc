@@ -18,6 +18,16 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 <Changes />
 
+{/* i18n-section:29dc7e0d7f16 */}
+
+## 0.6.1 - 2026-12-21
+
+{/* i18n-section:4d8c95a44624 */}
+
+### Corrigido
+
+- O vxlint não compila mais todo pacote que tem uma diretiva `//go:embed`, com as dependências dele, numa execução sem cache, como a v0.6.0 fazia. Os padrões são conferidos listando os pacotes, então um padrão que não casa com nenhum arquivo continua sendo reportado. No `github/github-mcp-server` com os caches vazios, a execução não inicia nenhum compilador; a v0.6.0 iniciava 366. Corrige #837.
+
 {/* i18n-section:62f8b2779ed5 */}
 
 ## 0.6.0 - 2026-12-21
