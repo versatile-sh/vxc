@@ -1,0 +1,14 @@
+bench/go.work.sum
+  h_6abdbb260968d1 67,78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2b98537006e3c99d105ccd7255690c4233c4cf06",
+  "prompts": {},
+  "humans": {
+    "h_6abdbb260968d1": {
+      "author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
