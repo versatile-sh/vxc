@@ -290,6 +290,7 @@ func nolintScenarios() []gen {
 	out = append(out,
 		golangci("nolint-unused/used", Success, "nolint nolint-unused", "no-init nolint-unused", "a //nolint that suppresses a finding is not reported", "a.go", "package m\n\nfunc init() {} //nolint:gochecknoinits\n"),
 		golangci("nolint-unused/disabled-linter", Success, "nolint nolint-unused", "no-init nolint-unused", "a //nolint for a linter that is not enabled is not reported", "a.go", "package m\n\nvar x = 1 //nolint:errcheck\n"),
+		golangci("nolint-unused/ireturn-used", Finding, "nolint nolint-unused ireturn read-through", "", "a //nolint:ireturn on a function that returns an interface is used, not reported", ".golangci.yml", "version: \"2\"\nlinters:\n  default: none\n  enable: [ireturn, nolintlint]\n", "a.go", "package m\n\ntype Shape interface{ Area() float64 }\n\ntype square struct{ side float64 }\n\nfunc (s square) Area() float64 { return s.side * s.side }\n\n//nolint:ireturn // callers depend on the Shape contract only\nfunc NewSquare(side float64) Shape { return square{side: side} }\n\nfunc NewOther(side float64) Shape { return square{side: side} }\n"),
 	)
 	return out
 }

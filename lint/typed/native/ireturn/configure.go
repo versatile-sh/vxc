@@ -20,8 +20,12 @@ func mustNew(s typedapi.IreturnSettings) *analysis.Analyzer {
 }
 
 // New returns the analyzer with the allow and reject lists of the settings, or the error golangci-lint gives for them.
+// Like golangci-lint, it leaves //nolint:ireturn to the nolint processor, so nolintlint sees the directive used.
 func New(s typedapi.IreturnSettings) (*analysis.Analyzer, error) {
 	a := NewAnalyzer()
+	if err := a.Flags.Set("nonolint", "true"); err != nil {
+		return nil, err
+	}
 	for k, v := range map[string][]string{"allow": s.Allow, "reject": s.Reject} {
 		if len(v) == 0 {
 			continue
