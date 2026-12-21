@@ -16,6 +16,7 @@ import (
 
 var (
 	defaultsOnly = flag.Bool("record-defaults", false, "record only @defaults for existing scenarios, optionally selected with -linters")
+	casesOnly    = flag.Bool("record-cases", false, "record only Table.Cases and their @defaults, optionally selected with -linters")
 	record       = flag.Bool("record", false, "run golangci-lint on each probed linter's fixtures and rewrite scenarios/ and coverage.json")
 	only         = flag.String("linters", "", "comma-separated linters to record (default: every linter of Probes)")
 	seed         = flag.Bool("seed-allowlist", false, "with -record, rewrite allowlist.txt with every point left uncovered")
@@ -51,7 +52,7 @@ func TestRefresh(t *testing.T) {
 }
 
 func TestRecord(t *testing.T) {
-	if !*record && !*defaultsOnly {
+	if !*record && !*defaultsOnly && !*casesOnly {
 		probedAreRecorded(t)
 		return
 	}
@@ -75,6 +76,12 @@ func TestRecord(t *testing.T) {
 		names = slices.Sorted(maps.Keys(Probes))
 	}
 	rec := &Recorder{Root: filepath.Join("..", "..", ".."), ModCache: modCache(t), Dir: ".", Workers: *workers, Log: testWriter{t}, Env: os.Environ(), Now: time.Now}
+	if *casesOnly {
+		if err := rec.recordCases(ctx, inv, names); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
 	if *defaultsOnly {
 		miss, err := rec.recordDefaults(ctx, inv, names)
 		if err != nil {

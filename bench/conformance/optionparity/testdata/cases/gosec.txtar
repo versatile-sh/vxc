@@ -1,0 +1,13 @@
+Fixture for the gosec G125 default-config case, which is enabled by default in golangci-lint 2.16.0
+(gosec v2.30.0) without appearing in the schema enum.
+-- g125/a.go --
+package main
+
+import (
+	"net/url"
+	"os"
+)
+
+func f() (string, error) {
+	return url.JoinPath("https://example.com/api", os.Args[1])
+}
