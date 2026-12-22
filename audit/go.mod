@@ -12,6 +12,6 @@ require (
 
 require (
 	github.com/versatile-sh/vxc/parser v0.6.1 // indirect
-	github.com/zeebo/xxh3 v1.2.0 // indirect
+	github.com/zeebo/xxh3 v1.2.1 // indirect
 	golang.org/x/mod v0.44.0 // indirect
 )
