@@ -59,7 +59,10 @@ func build(disable []string) *analysis.Analyzer {
 
 // FactsOnly returns the analyzer that exports the facts of a, a configured modernize, and reports nothing.
 func FactsOnly(a *analysis.Analyzer) (*analysis.Analyzer, bool) {
-	if a.Name != "modernize" || len(a.FactTypes) == 0 {
+	if a.Name != "modernize" || len(a.FactTypes) != 1 {
+		return nil, false
+	}
+	if _, native := a.FactTypes[0].(*newLike); !native {
 		return nil, false
 	}
 	return &analysis.Analyzer{

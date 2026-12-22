@@ -52,7 +52,7 @@ func f(err error) error {
 
 func TestTheTreeSharedWithOtherAnalyzersIsOnlyRead(t *testing.T) {
 	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "p.go", source, parser.ParseComments)
+	file, err := parser.ParseFile(fset, "p.go", source, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatal(err)
 	}
