@@ -50,10 +50,11 @@ var errFileChanged = errors.New("file changed while it was hashed")
 // FileHashes remembers each package directory's hashed files for one run, so every Sources of the run reads them once.
 // It must not outlive the run: it never notices a file changing.
 type FileHashes struct {
-	m     sync.Map
-	mu    sync.Mutex
-	notes []cache.Mark
-	now   func() time.Time
+	places sync.Map
+	m      sync.Map
+	mu     sync.Mutex
+	notes  []cache.Mark
+	now    func() time.Time
 }
 
 type fileDigest struct {
