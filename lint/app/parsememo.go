@@ -64,7 +64,7 @@ type parseMemo struct {
 }
 
 func openParseMemo(dir, root string, noCache bool) *parseMemo {
-	m := &parseMemo{slots: map[string]*parseSlot{}, start: time.Now()}
+	m := &parseMemo{slots: map[string]*parseSlot{}, start: memoClock()}
 	if noCache {
 		return m
 	}

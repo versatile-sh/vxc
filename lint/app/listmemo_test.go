@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/lint/app"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
@@ -43,6 +44,7 @@ func TestACleanListingIsRememberedUntilWhatItReadsChanges(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the recording go command is a shell script")
 	}
+	app.SetMemoClock(t, func() time.Time { return time.Now().Add(time.Minute) })
 	edit := func(file, old, now string) func(*testing.T, string) {
 		return func(t *testing.T, dir string) {
 			t.Helper()
