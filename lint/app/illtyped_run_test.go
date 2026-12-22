@@ -379,6 +379,10 @@ func TestAMissingEmbedOfALocalDependencyIsReported(t *testing.T) {
 			"go.mod": "module example.com/m\n\ngo 1.22\n", "go.work": "go 1.22\n\nuse (\n\t.\n\t./dep\n)\n",
 			"dep/go.mod": "module example.com/d\n\ngo 1.22\n", "dep/p.go": embeds,
 		},
+		"marker in a string": {
+			"go.mod": "module example.com/m\n\ngo 1.22\n", "go.work": "go 1.22\n\nuse (\n\t.\n\t./dep\n)\n",
+			"dep/go.mod": "module example.com/d\n\ngo 1.22\n", "dep/p.go": embeds,
+		},
 		"vendor": {
 			"go.mod":             "module example.com/m\n\ngo 1.22\n\nrequire example.com/d v0.1.0\n",
 			"vendor/modules.txt": "# example.com/d v0.1.0\n## explicit; go 1.22\nexample.com/d\n", "vendor/example.com/d/p.go": embeds,
@@ -388,15 +392,19 @@ func TestAMissingEmbedOfALocalDependencyIsReported(t *testing.T) {
 			"dep/go.mod": "module example.com/d\n\ngo 1.22\n", "dep/p.go": embeds,
 		},
 	} {
+		src := root
+		if name == "marker in a string" {
+			src = "package m\n\nimport _ \"example.com/d\"\n\nconst _ = \"//go:embed\"\n"
+		}
 		t.Run(name, func(t *testing.T) {
 			t.Setenv("GOFLAGS", "")
 			t.Setenv("GOPROXY", "off")
 			t.Setenv("GOWORK", "")
 			dir := t.TempDir()
 			write(t, dir, files)
-			write(t, dir, map[string]string{"m.go": root, "a.txt": "a"})
+			write(t, dir, map[string]string{"m.go": src, "a.txt": "a"})
 			code, out, errOut := runIllTyped(t, dir)
-			if code != 1 || !strings.Contains(out, "a.txt") {
+			if code != 1 || !strings.Contains(out, "p.go:5:12: pattern a.txt: no matching files found") {
 				t.Errorf("exit %d, want 1 and the missing a.txt of the dependency\n%s\n%s", code, out, errOut)
 			}
 		})

@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/version"
@@ -208,11 +209,17 @@ func (m *parseMemo) risky(path string) bool {
 		return true
 	}
 	return slices.ContainsFunc(facts.embeds, func(u embedUse) bool {
-		return u.single && of.shadowed || !embeddable(dir, u)
+		return u.single && of.shadowed || !m.embeddable(dir, u)
 	})
 }
 
 const maxEmbedSize = 2e9
+
+func (m *parseMemo) embeddable(dir string, u embedUse) bool {
+	key := fmt.Sprintf("%q %q %t", dir, u.patterns, u.single)
+	once, _ := m.embedded.LoadOrStore(key, sync.OnceValue(func() bool { return embeddable(dir, u) }))
+	return once.(func() bool)()
+}
 
 func embeddable(dir string, u embedUse) bool {
 	byPattern, err := load.ResolveEmbedPatterns(dir, u.patterns)

@@ -20,7 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const parseMemoSchema = "vxlint-parse-3"
+const parseMemoSchema = "vxlint-parse-5"
 
 var (
 	fileParses atomic.Int64
@@ -35,12 +35,13 @@ type syntaxError struct {
 
 type fileFacts struct {
 	risk    bool
+	marked  bool
 	shadows bool
 	embeds  []embedUse
 	syntax  []syntaxError
 }
 
-func (f fileFacts) needsListing() bool { return f.risk || len(f.embeds) > 0 }
+func (f fileFacts) needsListing() bool { return f.risk || f.marked }
 
 type parseSlot struct {
 	once  sync.Once
@@ -54,6 +55,7 @@ type parseMemo struct {
 	slots map[string]*parseSlot
 
 	embedDirs map[string]func() embedDirFacts
+	embedded  sync.Map
 }
 
 func openParseMemo(dir, root string, noCache bool) *parseMemo {
@@ -155,7 +157,8 @@ func parseFacts(path string, src []byte) fileFacts {
 			return ok && fn.Body == nil
 		})
 	facts.shadows = f != nil && shadowsBuiltins(f)
-	if !facts.risk && bytes.Contains(src, embedDirective) {
+	facts.marked = bytes.Contains(src, embedDirective)
+	if !facts.risk && facts.marked {
 		facts.risk = true
 		if err == nil {
 			uses, ok := provenEmbeds(fset, f, src)
@@ -173,6 +176,9 @@ func encodeFacts(f fileFacts) []byte {
 	}
 	if f.shadows {
 		flags |= 2
+	}
+	if f.marked {
+		flags |= 4
 	}
 	b = append(b, flags)
 	b = binary.AppendUvarint(b, uint64(len(f.syntax)))
@@ -199,10 +205,10 @@ func encodeFacts(f fileFacts) []byte {
 }
 
 func decodeFacts(b []byte) (fileFacts, bool) {
-	if len(b) == 0 || b[0] > 3 {
+	if len(b) == 0 || b[0] > 7 {
 		return fileFacts{}, false
 	}
-	f := fileFacts{risk: b[0]&1 != 0, shadows: b[0]&2 != 0}
+	f := fileFacts{risk: b[0]&1 != 0, shadows: b[0]&2 != 0, marked: b[0]&4 != 0}
 	b = b[1:]
 	n, k := binary.Uvarint(b)
 	if k <= 0 || n > uint64(len(b)) {
