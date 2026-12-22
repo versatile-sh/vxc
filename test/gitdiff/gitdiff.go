@@ -29,12 +29,16 @@ type Diff struct {
 // Since compares the work tree of dir with rev; with merge set, with the merge base of rev and HEAD instead,
 // so a branch is compared with the point where it left rev.
 func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
-	top, err := git(ctx, dir, "rev-parse", "--show-toplevel")
-	if err != nil {
-		return Diff{}, fmt.Errorf("not a git work tree: %w", err)
+	top, index, full := places(ctx, dir, rev, merge)
+	if top == "" {
+		out, err := git(ctx, dir, "rev-parse", "--show-toplevel")
+		if err != nil {
+			return Diff{}, fmt.Errorf("not a git work tree: %w", err)
+		}
+		top = strings.TrimSpace(out)
 	}
-	d := Diff{Root: filepath.Clean(strings.TrimSpace(top))}
-	env, release := privateIndex(ctx, d.Root)
+	d := Diff{Root: filepath.Clean(top)}
+	env, release := privateIndex(ctx, d.Root, index)
 	defer release()
 	type listing struct {
 		out string
@@ -46,7 +50,9 @@ func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
 	})
 	recovery.Go(ctx, func() { others() })
 	defer others()
-	if merge {
+	if full != "" {
+		rev = full
+	} else if merge {
 		base, err := git(ctx, d.Root, "merge-base", rev, "HEAD")
 		if err != nil {
 			return Diff{}, fmt.Errorf("no merge base with %s (shallow clone or missing ref): %w", rev, err)
@@ -161,13 +167,39 @@ func git(ctx context.Context, dir string, args ...string) (string, error) {
 	return gitWith(ctx, dir, nil, args...)
 }
 
-func privateIndex(ctx context.Context, root string) ([]string, func()) {
-	none := func() {}
-	path, err := git(ctx, root, "rev-parse", "--path-format=absolute", "--git-path", "index")
-	if err != nil {
-		return nil, none
+func places(ctx context.Context, dir, rev string, merge bool) (top, index, commit string) {
+	args, want := []string{"rev-parse", "--path-format=absolute", "--show-toplevel", "--git-path", "index"}, 2
+	if !merge {
+		if rev == "" || strings.HasPrefix(rev, "-") || strings.HasPrefix(rev, "^") {
+			return "", "", ""
+		}
+		args, want = append(args, rev+"^{commit}"), 3
 	}
-	src := strings.TrimSpace(path)
+	out, err := git(ctx, dir, args...)
+	if err != nil {
+		return "", "", ""
+	}
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	if len(lines) != want || !filepath.IsAbs(lines[0]) || !filepath.IsAbs(lines[1]) {
+		return "", "", ""
+	}
+	if !merge {
+		if commit = lines[2]; len(commit) < 40 || strings.Trim(commit, "0123456789abcdef") != "" {
+			return "", "", ""
+		}
+	}
+	return lines[0], lines[1], commit
+}
+
+func privateIndex(ctx context.Context, root, src string) ([]string, func()) {
+	none := func() {}
+	if src == "" {
+		path, err := git(ctx, root, "rev-parse", "--path-format=absolute", "--git-path", "index")
+		if err != nil {
+			return nil, none
+		}
+		src = strings.TrimSpace(path)
+	}
 	info, err := os.Stat(src)
 	if err != nil {
 		return nil, none

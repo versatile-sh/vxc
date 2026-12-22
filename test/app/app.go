@@ -86,7 +86,12 @@ type options struct {
 func (o options) withBookRead(ctx context.Context) options {
 	if o.cache != "" && !o.dry {
 		read := o
-		o.book = cost.Later(func() *cost.Book { return read.openBook(headRevision(ctx, read.root)) })
+		o.book = cost.Later(func() *cost.Book {
+			if read.res.shards == 0 {
+				return read.openBook("")
+			}
+			return read.openBook(headRevision(ctx, read.root))
+		})
 	}
 	return o
 }
@@ -95,7 +100,7 @@ func (o options) openBook(gen string) *cost.Book {
 	if o.res.shards > 0 {
 		return cost.OpenShard(o.cache, o.root, gen, o.res.shard, o.res.shards).Clock(time.Now)
 	}
-	return cost.Open(o.cache, o.root).Clock(time.Now)
+	return cost.OpenLazy(o.cache, o.root).Clock(time.Now)
 }
 
 func (o options) costBook() *cost.Book {
@@ -232,7 +237,7 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 	o.rep.SetSelection(planSelection(plan))
 	o.rec.setPlan(plan)
 	if o.cache != "" && plan.loaded.res != nil {
-		plan.Cost = weigh(cost.Open(o.cache, o.root), plan)
+		plan.Cost = weigh(cost.OpenLazy(o.cache, o.root), plan)
 	}
 	if !o.machineOutput() || o.explain {
 		summary(stderr, plan, o.explain)
@@ -272,7 +277,7 @@ func (o options) failingOutside(ctx context.Context, ld loaded, selected []*load
 	if o.cache == "" || ld.res == nil {
 		return false
 	}
-	failing := cost.Open(o.cache, o.root).Failing()
+	failing := cost.OpenLazy(o.cache, o.root).Failing()
 	var out []*load.Package
 	for _, p := range ld.universe {
 		if _, ok := failing[p.ImportPath]; ok && !slices.Contains(selected, p) {
@@ -505,7 +510,10 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 	}
 	plan.loaded = ld
 	in := selection.Input{Root: resolveLinks(diff.Root), Packages: ld.res.Packages, Universe: ld.universe, Changes: diff.Changes, Ignore: o.ignore, OutsideAll: o.outside == "all", Bumps: bumps(ctx, diff)}
-	in.TestInputs = testInputs(in.Universe)
+	literals := sync.OnceValue(func() map[string][]string { return testInputs(in.Universe) })
+	if len(diff.Changes) > 0 {
+		recovery.Go(ctx, func() { literals() })
+	}
 	var store *resultcache.Results
 	if o.cache != "" && len(diff.Changes) > 0 {
 		s := o.results(ld)
@@ -521,6 +529,10 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		spawns = without(spawns, in.Inert)
 	}
 	reads, unrecorded := records(store, plan.loaded, recs, spawns)
+	in.TestInputs = map[string][]string{}
+	if len(diff.Changes) > 0 {
+		in.TestInputs = literals()
+	}
 	for f, pkgs := range reads {
 		in.TestInputs[f] = append(in.TestInputs[f], pkgs...)
 	}

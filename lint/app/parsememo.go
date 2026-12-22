@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -20,12 +21,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const parseMemoSchema = "vxlint-parse-2"
-
-const (
-	factRisk byte = 1 << iota
-	factEmbed
-)
+const parseMemoSchema = "vxlint-parse-6"
 
 var (
 	fileParses atomic.Int64
@@ -39,10 +35,15 @@ type syntaxError struct {
 }
 
 type fileFacts struct {
-	risk   bool
-	embed  bool
-	syntax []syntaxError
+	risk    bool
+	marked  bool
+	shadows bool
+	embeds  []embedUse
+	syntax  []syntaxError
+	listed  cache.Hash
 }
+
+func (f fileFacts) needsListing() bool { return f.risk || f.marked }
 
 type parseSlot struct {
 	once  sync.Once
@@ -52,12 +53,18 @@ type parseSlot struct {
 
 type parseMemo struct {
 	run   *cache.Run
+	store *cache.Files
+	dir   string
+	start time.Time
 	mu    sync.Mutex
 	slots map[string]*parseSlot
+
+	embedDirs map[string]func() embedDirFacts
+	embedded  sync.Map
 }
 
 func openParseMemo(dir, root string, noCache bool) *parseMemo {
-	m := &parseMemo{slots: map[string]*parseSlot{}}
+	m := &parseMemo{slots: map[string]*parseSlot{}, start: memoClock()}
 	if noCache {
 		return m
 	}
@@ -79,6 +86,10 @@ func openParseMemo(dir, root string, noCache bool) *parseMemo {
 	}
 	m.run = store.Begin(abs, cache.SumOf([]byte(parseMemoSchema), binary[:]))
 	m.run.Retain = true
+	m.store = store
+	if m.dir, err = filepath.Abs(base); err != nil {
+		return m
+	}
 	return m
 }
 
@@ -141,7 +152,8 @@ func readFacts(path string) (fileFacts, bool) {
 
 func parseFacts(path string, src []byte) fileFacts {
 	fileParses.Add(1)
-	f, err := parser.ParseFile(token.NewFileSet(), path, src, parser.ParseComments|parser.SkipObjectResolution)
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, path, src, parser.ParseComments|parser.SkipObjectResolution)
 	var facts fileFacts
 	if list, ok := errors.AsType[scanner.ErrorList](err); ok {
 		for _, e := range list {
@@ -153,21 +165,49 @@ func parseFacts(path string, src []byte) fileFacts {
 			fn, ok := d.(*ast.FuncDecl)
 			return ok && fn.Body == nil
 		})
-	facts.embed = bytes.Contains(src, embedDirective)
+	facts.shadows = f != nil && shadowsBuiltins(f)
+	facts.marked = bytes.Contains(src, embedDirective)
+	if !facts.risk && facts.marked {
+		facts.risk = true
+		if err == nil {
+			uses, ok := provenEmbeds(fset, f, src)
+			facts.embeds, facts.risk = uses, !ok
+		}
+	}
+	facts.listed = cache.Sum(src)
+	if err == nil && !facts.needsListing() && !strings.HasSuffix(path, "_test.go") {
+		facts.listed = cache.Sum(listedPart(fset, f, src))
+	}
 	return facts
 }
 
-func (f fileFacts) needsListing() bool { return f.risk || f.embed }
+func listedPart(fset *token.FileSet, f *ast.File, src []byte) []byte {
+	if slices.ContainsFunc(f.Imports, func(s *ast.ImportSpec) bool { return s.Path.Value == `"C"` }) {
+		return src
+	}
+	end := f.Name.End()
+	for _, d := range f.Decls {
+		if g, ok := d.(*ast.GenDecl); ok && g.Tok == token.IMPORT {
+			end = g.End()
+		}
+	}
+	return src[:fset.PositionFor(end, false).Offset]
+}
 
 func encodeFacts(f fileFacts) []byte {
-	var flags byte
+	var b []byte
+	flags := byte(0)
 	if f.risk {
-		flags |= factRisk
+		flags |= 1
 	}
-	if f.embed {
-		flags |= factEmbed
+	if f.shadows {
+		flags |= 2
 	}
-	b := []byte{flags}
+	if f.marked {
+		flags |= 4
+	}
+	b = append(b, flags)
+	b = append(b, f.listed[:]...)
 	b = binary.AppendUvarint(b, uint64(len(f.syntax)))
 	for _, e := range f.syntax {
 		b = binary.AppendVarint(b, int64(e.line))
@@ -175,15 +215,28 @@ func encodeFacts(f fileFacts) []byte {
 		b = binary.AppendUvarint(b, uint64(len(e.msg)))
 		b = append(b, e.msg...)
 	}
+	b = binary.AppendUvarint(b, uint64(len(f.embeds)))
+	for _, u := range f.embeds {
+		single := uint64(0)
+		if u.single {
+			single = 1
+		}
+		b = binary.AppendUvarint(b, single)
+		b = binary.AppendUvarint(b, uint64(len(u.patterns)))
+		for _, p := range u.patterns {
+			b = binary.AppendUvarint(b, uint64(len(p)))
+			b = append(b, p...)
+		}
+	}
 	return b
 }
 
 func decodeFacts(b []byte) (fileFacts, bool) {
-	if len(b) == 0 || b[0] > factRisk|factEmbed {
+	if len(b) <= len(cache.Hash{}) || b[0] > 7 {
 		return fileFacts{}, false
 	}
-	f := fileFacts{risk: b[0]&factRisk != 0, embed: b[0]&factEmbed != 0}
-	b = b[1:]
+	f := fileFacts{risk: b[0]&1 != 0, shadows: b[0]&2 != 0, marked: b[0]&4 != 0}
+	b = b[1+copy(f.listed[:], b[1:]):]
 	n, k := binary.Uvarint(b)
 	if k <= 0 || n > uint64(len(b)) {
 		return fileFacts{}, false
@@ -209,5 +262,31 @@ func decodeFacts(b []byte) (fileFacts, bool) {
 		f.syntax = append(f.syntax, syntaxError{line: int(line), col: int(col), msg: string(b[:l])})
 		b = b[l:]
 	}
-	return f, len(b) == 0
+	bad := false
+	num := func() uint64 {
+		v, k := binary.Uvarint(b)
+		if k <= 0 {
+			bad = true
+			return 0
+		}
+		b = b[k:]
+		return v
+	}
+	for range num() {
+		single, patterns := num(), num()
+		if bad || single > 1 || patterns == 0 {
+			return fileFacts{}, false
+		}
+		u := embedUse{single: single == 1}
+		for range patterns {
+			l := num()
+			if bad || l > uint64(len(b)) {
+				return fileFacts{}, false
+			}
+			u.patterns = append(u.patterns, string(b[:l]))
+			b = b[l:]
+		}
+		f.embeds = append(f.embeds, u)
+	}
+	return f, !bad && len(b) == 0
 }

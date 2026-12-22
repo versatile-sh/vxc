@@ -3,6 +3,7 @@ package app_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -326,6 +327,45 @@ func TestAResolvedEmbedDirectiveStartsNoCompile(t *testing.T) {
 	}
 }
 
+func TestAnEmbedDirectiveTheCompilerRejectsIsReported(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	const imported = "package m\n\nimport _ \"embed\"\n\n"
+	for name, tc := range map[string]struct{ src, want string }{
+		"wrong type":        {imported + "//go:embed a.txt\nvar X int\n", "go:embed cannot apply to var of type int"},
+		"own string type":   {imported + "type string int\n\n//go:embed a.txt\nvar X string\n", "go:embed cannot apply to var of type string"},
+		"no embed import":   {"package m\n\n//go:embed a.txt\nvar X string\n", "go:embed requires import \"embed\""},
+		"inside a function": {imported + "func F() string {\n\t//go:embed a.txt\n\tvar x string\n\treturn x\n}\n", "go:embed cannot apply to var inside func"},
+		"initializer":       {imported + "//go:embed a.txt\nvar X = \"a\"\n", "go:embed cannot apply to var with initializer"},
+		"on a function":     {imported + "//go:embed a.txt\nfunc F() {}\n", "misplaced go:embed directive"},
+		"two files":         {imported + "//go:embed a.txt b.txt\nvar X string\n", "invalid go:embed: multiple files for type string"},
+		"no match":          {imported + "//go:embed c.txt\nvar X string\n", "pattern c.txt: no matching files found"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": tc.src, "a.txt": "a", "b.txt": "b"})
+			code, out, errOut := runIllTyped(t, dir)
+			if code != 1 || !strings.Contains(out, tc.want) {
+				t.Errorf("exit %d, want 1 and %q\n%s\n%s", code, tc.want, out, errOut)
+			}
+		})
+	}
+}
+
+func TestAMissingEmbedYieldsToACompileErrorOfALowerPackageAsInGolangciLint(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n", "q/a.txt": "a",
+		"m.go":   "package m\n\nimport (\n\t_ \"embed\"\n\t_ \"fmt\"\n)\n\n//go:embed missing.txt\nvar X string\n",
+		"q/q.go": "package q\n\nimport _ \"embed\"\n\n//go:embed a.txt\nvar X int\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 || !strings.Contains(out, "go:embed cannot apply to var of type int") || strings.Contains(out, "missing.txt") {
+		t.Errorf("exit %d, want 1 and only the error of q\n%s\n%s", code, out, errOut)
+	}
+}
+
 func TestAnEmbedDirectiveStaysInTheCachedFileFacts(t *testing.T) {
 	dir := embedModule(t)
 	t.Chdir(dir)
@@ -338,10 +378,86 @@ func TestAnEmbedDirectiveStaysInTheCachedFileFacts(t *testing.T) {
 	if code, out := run(); code != 0 {
 		t.Fatalf("exit %d, want 0\n%s", code, out)
 	}
+	write(t, dir, map[string]string{"gen/one.go": "package gen\n\nimport _ \"embed\"\n\n// One is one.\n//\n//go:embed *.txt\nvar One string\n", "gen/a.txt": "a"})
+	if code, out := run(); code != 0 {
+		t.Fatalf("exit %d with one match, want 0\n%s", code, out)
+	}
+	write(t, dir, map[string]string{"gen/b.txt": "b"})
+	if code, out := run(); code != 1 || !strings.Contains(out, "multiple files for type string") {
+		t.Errorf("exit %d with a second match, want 1 and the compiler error\n%s", code, out)
+	}
 	if err := os.RemoveAll(filepath.Join(dir, "gen", "dist")); err != nil {
 		t.Fatal(err)
 	}
 	if code, out := run(); code != 1 || !strings.Contains(out, "pattern dist: no matching files found") {
 		t.Errorf("exit %d after the embedded files went away, want 1 and the pattern error\n%s", code, out)
+	}
+}
+
+func TestAMissingEmbedOfALocalDependencyIsReported(t *testing.T) {
+	const embeds = "package p\n\nimport _ \"embed\"\n\n//go:embed a.txt\nvar X string\n"
+	const root = "package m\n\nimport (\n\t_ \"embed\"\n\n\t_ \"example.com/d\"\n)\n\n//go:embed a.txt\nvar X string\n"
+	for name, files := range map[string]map[string]string{
+		"workspace": {
+			"go.mod": "module example.com/m\n\ngo 1.22\n", "go.work": "go 1.22\n\nuse (\n\t.\n\t./dep\n)\n",
+			"dep/go.mod": "module example.com/d\n\ngo 1.22\n", "dep/p.go": embeds,
+		},
+		"marker in a string": {
+			"go.mod": "module example.com/m\n\ngo 1.22\n", "go.work": "go 1.22\n\nuse (\n\t.\n\t./dep\n)\n",
+			"dep/go.mod": "module example.com/d\n\ngo 1.22\n", "dep/p.go": embeds,
+		},
+		"vendor": {
+			"go.mod":             "module example.com/m\n\ngo 1.22\n\nrequire example.com/d v0.1.0\n",
+			"vendor/modules.txt": "# example.com/d v0.1.0\n## explicit; go 1.22\nexample.com/d\n", "vendor/example.com/d/p.go": embeds,
+		},
+		"replace": {
+			"go.mod":     "module example.com/m\n\ngo 1.22\n\nrequire example.com/d v0.1.0\n\nreplace example.com/d => ./dep\n",
+			"dep/go.mod": "module example.com/d\n\ngo 1.22\n", "dep/p.go": embeds,
+		},
+	} {
+		src := root
+		if name == "marker in a string" {
+			src = "package m\n\nimport _ \"example.com/d\"\n\nconst _ = \"//go:embed\"\n"
+		}
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("GOFLAGS", "")
+			t.Setenv("GOPROXY", "off")
+			t.Setenv("GOWORK", "")
+			dir := t.TempDir()
+			write(t, dir, files)
+			write(t, dir, map[string]string{"m.go": src, "a.txt": "a"})
+			code, out, errOut := runIllTyped(t, dir)
+			if code != 1 || !strings.Contains(out, "p.go:5:12: pattern a.txt: no matching files found") {
+				t.Errorf("exit %d, want 1 and the missing a.txt of the dependency\n%s\n%s", code, out, errOut)
+			}
+		})
+	}
+}
+
+func TestAnInputFileTheGoCommandRejectsIsReportedBesideAnEmbed(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GOWORK", "off")
+	const embeds = "package m\n\nimport \"embed\"\n\n//go:embed *\nvar x embed.FS\n\nvar _ = x\n"
+	for file, want := range map[string]string{
+		"Logo.svg":     "case-insensitive file name collision",
+		"+page.svelte": "invalid input file name",
+		"[id].js":      "invalid input file name",
+		"@x.h":         "invalid input file name",
+	} {
+		t.Run(file, func(t *testing.T) {
+			if file == "Logo.svg" && runtime.GOOS != "linux" {
+				t.Skip("the file system folds case")
+			}
+			dir := t.TempDir()
+			write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": embeds, "logo.svg": "a"})
+			if code, out, errOut := runIllTyped(t, dir); code != 0 {
+				t.Fatalf("exit %d, want 0\n%s\n%s", code, out, errOut)
+			}
+			write(t, dir, map[string]string{file: "b"})
+			if code, out, errOut := runIllTyped(t, dir); code != 1 || !strings.Contains(out, want) {
+				t.Errorf("exit %d, want 1 and %q\n%s\n%s", code, want, out, errOut)
+			}
+		})
 	}
 }

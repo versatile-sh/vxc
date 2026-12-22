@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
+	"github.com/versatile-sh/vxc/test/resultcache"
 )
 
 type goVet struct {
@@ -150,5 +152,49 @@ func (g *goVet) report(batch []*load.Package, names map[string]*load.Package, as
 			delete(names, execName(p.ImportPath)+".test")
 			done(p, g.outcome(p, fails, asJSON, stderr))
 		}
+	}
+}
+
+var vetFailedMark = []string{"vet failed on these sources"}
+
+func local(s resultcache.Results) cache.Store {
+	if l, ok := s.Store.(cache.Layered); ok {
+		return l.Fast
+	}
+	return s.Store
+}
+
+func (g *goVet) failedBefore(store resultcache.Results, links map[string]cache.Key, link []*load.Package, ask bool) map[*load.Package]bool {
+	out := map[*load.Package]bool{}
+	for _, p := range link {
+		k, known := links[p.ImportPath]
+		if ask && known && g.covers([]*load.Package{p}) {
+			_, ok, err := local(store).Get(resultcache.ArgsKey(k, vetFailedMark))
+			out[p] = ok && err == nil
+		}
+	}
+	return out
+}
+
+func (g *goVet) linked(batch []*load.Package, vetFirst map[*load.Package]bool) []*load.Package {
+	if !g.covers(batch) {
+		return batch
+	}
+	return slices.DeleteFunc(slices.Clone(batch), func(p *load.Package) bool {
+		if !vetFirst[p] {
+			return false
+		}
+		fails, err := g.failures(p)
+		return err == nil && len(fails) > 0
+	})
+}
+
+func (g *goVet) remember(store resultcache.Results, links map[string]cache.Key, batch []*load.Package) {
+	for _, p := range batch {
+		k, ok := links[p.ImportPath]
+		if fails, err := g.failures(p); !ok || err != nil || len(fails) == 0 {
+			continue
+		}
+		_ = local(store).Put(resultcache.ArgsKey(k, vetFailedMark), []byte("1"))
 	}
 }
