@@ -122,22 +122,44 @@ func (r *Run) Put(p *Probe, v []byte) { r.keep(p, v, true) }
 // ReadFile reads the probed file through one descriptor and takes the probe's stat from it, trusted only when the stat
 // before and after the read agree, so the record describes the bytes read even when the path changes meanwhile.
 func (r *Run) ReadFile(p *Probe) ([]byte, error) {
+	var src []byte
+	err := p.scan(func(f *os.File, size int64) (err error) {
+		src, err = readAll(f, size)
+		return err
+	})
+	return src, err
+}
+
+func (r *Run) hashFile(p *Probe) error {
+	h := xxh3.New()
+	err := p.scan(func(f *os.File, _ int64) error {
+		_, err := io.CopyBuffer(struct{ io.Writer }{h}, struct{ io.Reader }{f}, make([]byte, hashBuffer))
+		return err
+	})
+	if err == nil {
+		p.sum, p.Known = h.Sum128().Bytes(), true
+	}
+	return err
+}
+
+const hashBuffer = 256 << 10
+
+func (p *Probe) scan(read func(f *os.File, size int64) error) error {
 	f, err := os.Open(filepath.Clean(p.path))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer func() { _ = f.Close() }()
 	before, exact, err := statFile(f, p.path)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	src, err := readAll(f, before.size)
-	if err != nil {
-		return nil, err
+	if err := read(f, before.size); err != nil {
+		return err
 	}
 	after, _, err := statFile(f, p.path)
 	p.st, p.stated, p.exact = before, true, exact && err == nil && after == before
-	return src, nil
+	return nil
 }
 
 func readAll(f *os.File, size int64) ([]byte, error) {
@@ -161,11 +183,9 @@ func readAll(f *os.File, size int64) ([]byte, error) {
 func (r *Run) FileSum(path string) (Hash, error) {
 	p := r.Probe(path)
 	if !p.Known {
-		b, err := r.ReadFile(&p)
-		if err != nil {
+		if err := r.hashFile(&p); err != nil {
 			return Hash{}, err
 		}
-		r.Read(&p, b)
 	}
 	r.keep(&p, nil, false)
 	return p.sum, nil
@@ -213,8 +233,14 @@ func (r *Run) retain() {
 	}
 }
 
+const recordMax = 7*binary.MaxVarintLen64 + 2*len(Hash{}) + 1
+
 func encodeIndex(m map[string]record) []byte {
-	b := binary.AppendUvarint(bytes.Clone(indexMagic), uint64(len(m)))
+	size := len(indexMagic) + binary.MaxVarintLen64 + 8
+	for path, rec := range m {
+		size += recordMax + len(path) + len(rec.val)
+	}
+	b := binary.AppendUvarint(append(make([]byte, 0, size), indexMagic...), uint64(len(m)))
 	for path, rec := range m {
 		b = binary.AppendUvarint(b, uint64(len(path)))
 		b = append(b, path...)

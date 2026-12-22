@@ -38,6 +38,9 @@ func init() {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	if name == "" {
+		return nil, nil
+	}
 	inspect := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	inspect.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)

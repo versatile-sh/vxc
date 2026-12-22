@@ -58,7 +58,7 @@ func slicessort(pass *analysis.Pass) (any, error) {
 			i := sig.Params().At(0)
 			j := sig.Params().At(1)
 
-			if ret, ok := lit.Body.List[0].(*ast.ReturnStmt); ok {
+			if ret, ok := lit.Body.List[0].(*ast.ReturnStmt); ok && len(ret.Results) == 1 {
 				if compare, ok := ret.Results[0].(*ast.BinaryExpr); ok && compare.Op == token.LSS {
 
 					isIndex := func(e ast.Expr, v *types.Var) bool {

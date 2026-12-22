@@ -208,13 +208,13 @@ func (a *analyzer) HandleFunc(decl *ast.FuncDecl) {
 		return
 	}
 	fn := a.pass.TypesInfo.Defs[decl.Name].(*types.Func)
-	a.pass.ExportObjectFact(fn, &goFixInlineFuncFact{callee})
+	a.pass.ExportObjectFact(fn, &goFixInlineFuncFact{callee, a.pass.Fset.File(decl.Pos()).Name()})
 	a.inlinableFuncs[fn] = callee
 }
 
 func (a *analyzer) HandleAlias(spec *ast.TypeSpec) {
 
-	typ := &goFixInlineAliasFact{}
+	typ := &goFixInlineAliasFact{File: a.pass.Fset.File(spec.Pos()).Name()}
 	lhs := a.pass.TypesInfo.Defs[spec.Name].(*types.TypeName)
 	a.inlinableAliases[lhs] = typ
 
@@ -230,6 +230,7 @@ func (a *analyzer) HandleConst(nameIdent, rhsIdent *ast.Ident) {
 		RHSName:    rhs.Name(),
 		RHSPkgName: rhs.Pkg().Name(),
 		RHSPkgPath: rhs.Pkg().Path(),
+		File:       a.pass.Fset.File(nameIdent.Pos()).Name(),
 	}
 	if rhs.Pkg() == a.pass.Pkg {
 		con.rhsObj = rhs
@@ -615,7 +616,10 @@ func (a *analyzer) readFile(node ast.Node) ([]byte, error) {
 	return content, nil
 }
 
-type goFixInlineFuncFact struct{ Callee *inline.Callee }
+type goFixInlineFuncFact struct {
+	Callee *inline.Callee
+	File   string
+}
 
 func (f *goFixInlineFuncFact) String() string { return "goFixInline " + f.Callee.String() }
 func (*goFixInlineFuncFact) AFact()           {}
@@ -624,6 +628,7 @@ type goFixInlineConstFact struct {
 	RHSName    string
 	RHSPkgPath string
 	RHSPkgName string
+	File       string
 	rhsObj     types.Object
 }
 
@@ -633,7 +638,7 @@ func (c *goFixInlineConstFact) String() string {
 
 func (*goFixInlineConstFact) AFact() {}
 
-type goFixInlineAliasFact struct{}
+type goFixInlineAliasFact struct{ File string }
 
 func (c *goFixInlineAliasFact) String() string { return "goFixInline alias" }
 func (*goFixInlineAliasFact) AFact()           {}

@@ -125,3 +125,9 @@ func Apply(filename string, src []byte, fragment bool, edit func(*token.FileSet,
 	edit(fset, file)
 	return format(fset, file, sourceAdj, indentAdj, src, Config)
 }
+
+// Pattern is the expression the rule replaces.
+func (r Rule) Pattern() ast.Expr { return r.pattern }
+
+// IsWildcard reports whether an identifier of a pattern stands for any expression.
+func IsWildcard(name string) bool { return isWildcard(name) }

@@ -14,5 +14,3 @@ github.com/versatile-sh/vxc/lint/typed/native/usestdlibvars/internal/mapping  an
 github.com/versatile-sh/vxc/lint/typed/native/gosec/internal/rules            analyzer: crypto/tls constant tables, no connection
 github.com/mitchellh/mapstructure                                             decode hooks for net.IP and net.IPNet values, no connection
 github.com/prometheus/common/expfmt                                           metric text format of the promlinter analyzer; its http.Header negotiation helpers are not called
-github.com/prometheus/procfs                                                  parses /proc network files into net.IP values, no connection
-golang.org/x/sys/windows                                                      Windows API wrappers; vxc opens no connection through them

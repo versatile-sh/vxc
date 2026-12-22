@@ -47,35 +47,36 @@ func (g *graph) planDemand(workers int) {
 	if !need {
 		return
 	}
+	adopt := func(want *wantSet, kept []cache.Key) {
+		for i, n := range g.nodes {
+			if n.strippable() {
+				n.kept = kept[i]
+			}
+		}
+		g.want = want
+	}
 	plan, planKey, planned := g.demandPlan()
 	if planned {
 		if want, kept, ok := decodePlan(plan, g.nodes); ok {
-			for i, n := range g.nodes {
-				if n.strippable() {
-					n.kept = kept[i]
-				}
-			}
-			g.want = want
+			adopt(want, kept)
 			return
 		}
 	}
 	scans := make([]demandScan, len(g.nodes))
-	ok := make([]bool, len(g.nodes))
-	next := make(chan int)
-	var wg sync.WaitGroup
-	for range workers {
-		wg.Go(func() {
-			for i := range next {
-				scans[i], ok[i] = g.nodes[i].scan()
-			}
-		})
+	if !g.scanDemand(workers, scans, func(n *node) bool { return !n.declared() }) {
+		return
 	}
-	for i := range g.nodes {
-		next <- i
+	var seeds *seedPlan
+	if planned {
+		seeds, _ = g.seedPlan()
 	}
-	close(next)
-	wg.Wait()
-	if slices.Contains(ok, false) {
+	if seeds != nil && seeds.names != nil {
+		if want, kept, ok := seeds.load(g.nodes, scans); ok {
+			adopt(want, kept)
+			return
+		}
+	}
+	if !g.scanDemand(workers, scans, (*node).declared) {
 		return
 	}
 	want := demanded(scans)
@@ -88,6 +89,9 @@ func (g *graph) planDemand(workers int) {
 	if planned {
 		if raw, err := encodePlan(g.want, g.nodes); err == nil {
 			_ = g.opts.Store.Put(planKey, raw)
+			if seeds != nil {
+				seeds.save(g.nodes, scans, raw)
+			}
 		}
 	}
 }

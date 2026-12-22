@@ -1,6 +1,7 @@
 package exhaustive
 
 import (
+	"cmp"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -8,6 +9,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -24,24 +26,26 @@ func enumeratedAnalyzer(o enumOptions) *analysis.Analyzer {
 	}
 }
 
-type enumResult map[*types.Named][]*types.Const
+type enumResult func() map[*types.Named][]*types.Const
 
 func runEnumerated(pass *analysis.Pass, o enumOptions) (any, error) {
 	find(pass, &o)
 
-	m := make(map[*types.Named][]*types.Const)
-	for _, f := range pass.AllObjectFacts() {
-		switch ff := f.Fact.(type) {
-		case *isEnumeratedFact:
-			switch ff.Kind {
-			case "constant":
-				c := f.Object.(*types.Const)
-				t := c.Type().(*types.Named)
-				m[t] = append(m[t], c)
+	return enumResult(sync.OnceValue(func() map[*types.Named][]*types.Const {
+		m := make(map[*types.Named][]*types.Const)
+		for _, f := range pass.AllObjectFacts() {
+			switch ff := f.Fact.(type) {
+			case *isEnumeratedFact:
+				switch ff.Kind {
+				case "constant":
+					c := f.Object.(*types.Const)
+					t := c.Type().(*types.Named)
+					m[t] = append(m[t], c)
+				}
 			}
 		}
-	}
-	return enumResult(m), nil
+		return m
+	})), nil
 }
 
 type enumOptions struct {
@@ -96,12 +100,28 @@ func find(pass *analysis.Pass, opts *enumOptions) {
 		m[t] = append(m[t], c)
 	}
 
+	order := declarationOrder(pass.Fset, enumeratedConsts)
 	for t, cs := range m {
-		pass.ExportObjectFact(t.Obj(), &isEnumeratedFact{1, "type"})
+		pass.ExportObjectFact(t.Obj(), &isEnumeratedFact{Version: 1, Kind: "type"})
 		for _, c := range cs {
-			pass.ExportObjectFact(c, &isEnumeratedFact{1, "constant"})
+			at := pass.Fset.Position(c.Pos())
+			pass.ExportObjectFact(c, &isEnumeratedFact{Version: 1, Kind: "constant", File: at.Filename, Order: order[c]})
 		}
 	}
+}
+
+func declarationOrder(fset *token.FileSet, consts []*types.Const) map[*types.Const]int {
+	sorted := slices.SortedFunc(slices.Values(consts), func(a, b *types.Const) int { return cmp.Compare(a.Pos(), b.Pos()) })
+	order := make(map[*types.Const]int, len(sorted))
+	n, line := 0, 0
+	for _, c := range sorted {
+		n++
+		if at := fset.Position(c.Pos()).Line; at != line {
+			n, line = n+1, at
+		}
+		order[c] = n
+	}
+	return order
 }
 
 func findConsts(pass *analysis.Pass, file *ast.File, opts *enumOptions) (map[*types.Const]ast.Expr, []*types.Const) {
@@ -290,6 +310,8 @@ var _ analysis.Fact = (*constantValueFact)(nil)
 type isEnumeratedFact struct {
 	Version int
 	Kind    string
+	File    string
+	Order   int
 }
 
 func (*isEnumeratedFact) AFact()           {}

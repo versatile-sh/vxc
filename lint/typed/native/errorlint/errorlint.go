@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/types"
 	"sort"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 
@@ -78,11 +79,19 @@ func (l byPosition) Less(i, j int) bool { return l[i].Pos < l[j].Pos }
 
 type typesInfoExt struct {
 	*analysis.Pass
-	nodeParent           map[ast.Node]ast.Node
-	identifiersForObject map[types.Object][]*ast.Ident
+	parents     func() map[ast.Node]ast.Node
+	identifiers func() map[types.Object][]*ast.Ident
 }
 
 func newTypesInfoExt(pass *analysis.Pass) *typesInfoExt {
+	return &typesInfoExt{
+		Pass:        pass,
+		parents:     sync.OnceValue(func() map[ast.Node]ast.Node { return nodeParents(pass) }),
+		identifiers: sync.OnceValue(func() map[types.Object][]*ast.Ident { return objectIdents(pass) }),
+	}
+}
+
+func nodeParents(pass *analysis.Pass) map[ast.Node]ast.Node {
 	nodeParent := map[ast.Node]ast.Node{}
 	for _, file := range pass.Files {
 		stack := []ast.Node{file}
@@ -96,6 +105,10 @@ func newTypesInfoExt(pass *analysis.Pass) *typesInfoExt {
 			return true
 		})
 	}
+	return nodeParent
+}
+
+func objectIdents(pass *analysis.Pass) map[types.Object][]*ast.Ident {
 	identifiersForObject := map[types.Object][]*ast.Ident{}
 	for node, obj := range pass.TypesInfo.Defs {
 		identifiersForObject[obj] = append(identifiersForObject[obj], node)
@@ -103,11 +116,12 @@ func newTypesInfoExt(pass *analysis.Pass) *typesInfoExt {
 	for node, obj := range pass.TypesInfo.Uses {
 		identifiersForObject[obj] = append(identifiersForObject[obj], node)
 	}
-	return &typesInfoExt{Pass: pass, nodeParent: nodeParent, identifiersForObject: identifiersForObject}
+	return identifiersForObject
 }
 
 func (info *typesInfoExt) containingFuncDecl(node ast.Node) *ast.FuncDecl {
-	for parent := info.nodeParent[node]; ; parent = info.nodeParent[parent] {
+	parents := info.parents()
+	for parent := parents[node]; ; parent = parents[parent] {
 		if _, ok := parent.(*ast.File); ok {
 			break
 		}

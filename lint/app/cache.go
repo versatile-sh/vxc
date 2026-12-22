@@ -20,7 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const cacheSchema = "vxlint-syntax-3"
+const cacheSchema = "vxlint-syntax-4"
 
 type cacheUsage struct {
 	Dir       string      `json:"dir"`

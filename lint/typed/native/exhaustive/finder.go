@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"go/types"
 	"reflect"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -18,24 +19,23 @@ var finderAnalyzer = &analysis.Analyzer{
 }
 
 type finderResult struct {
-	TypeDecls map[*types.TypeName]struct{}
+	TypeDecls func() map[*types.TypeName]struct{}
 }
 
 func runFinder(pass *analysis.Pass) (any, error) {
 	findTypeDecls(pass)
 
-	allFacts := pass.AllObjectFacts()
-	result := &finderResult{
-		TypeDecls: make(map[*types.TypeName]struct{}, len(allFacts)),
-	}
-	for _, f := range allFacts {
-		switch f.Fact.(type) {
-		case *isTypeDecl:
-			tn := f.Object.(*types.TypeName)
-			result.TypeDecls[tn] = struct{}{}
+	return &finderResult{TypeDecls: sync.OnceValue(func() map[*types.TypeName]struct{} {
+		allFacts := pass.AllObjectFacts()
+		decls := make(map[*types.TypeName]struct{}, len(allFacts))
+		for _, f := range allFacts {
+			switch f.Fact.(type) {
+			case *isTypeDecl:
+				decls[f.Object.(*types.TypeName)] = struct{}{}
+			}
 		}
-	}
-	return result, nil
+		return decls
+	})}, nil
 }
 
 func findTypeDecls(pass *analysis.Pass) {

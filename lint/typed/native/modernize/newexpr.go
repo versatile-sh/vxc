@@ -36,6 +36,46 @@ var NewExprAnalyzer = &analysis.Analyzer{
 	FactTypes: []analysis.Fact{&newLike{}},
 }
 
+func newLikeParam(info *types.Info, decl *ast.FuncDecl) (*types.Func, *ast.ReturnStmt, *ast.UnaryExpr) {
+	if decl.Body == nil || len(decl.Body.List) != 1 {
+		return nil, nil, nil
+	}
+	ret, ok := decl.Body.List[0].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return nil, nil, nil
+	}
+	unary, ok := ret.Results[0].(*ast.UnaryExpr)
+	if !ok || unary.Op != token.AND {
+		return nil, nil, nil
+	}
+	id, ok := unary.X.(*ast.Ident)
+	if !ok {
+		return nil, nil, nil
+	}
+	v, ok := info.Uses[id].(*types.Var)
+	if !ok {
+		return nil, nil, nil
+	}
+	fn := info.Defs[decl.Name].(*types.Func)
+	sig := fn.Signature()
+	if sig.Results().Len() != 1 || !is[*types.Pointer](sig.Results().At(0).Type()) || sig.Params().Len() != 1 || sig.Params().At(0) != v || sig.Variadic() {
+		return nil, nil, nil
+	}
+	return fn, ret, unary
+}
+
+func exportNewLike(pass *analysis.Pass) {
+	for _, f := range pass.Files {
+		for _, d := range f.Decls {
+			if decl, ok := d.(*ast.FuncDecl); ok {
+				if fn, _, _ := newLikeParam(pass.TypesInfo, decl); fn != nil {
+					pass.ExportObjectFact(fn, &newLike{})
+				}
+			}
+		}
+	}
+}
+
 func run(pass *analysis.Pass) (any, error) {
 	var (
 		inspect = pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
@@ -44,73 +84,57 @@ func run(pass *analysis.Pass) (any, error) {
 
 	for curFuncDecl := range inspect.Root().Preorder((*ast.FuncDecl)(nil)) {
 		decl := curFuncDecl.Node().(*ast.FuncDecl)
-		fn := info.Defs[decl.Name].(*types.Func)
-		if decl.Body != nil && len(decl.Body.List) == 1 {
-			if ret, ok := decl.Body.List[0].(*ast.ReturnStmt); ok && len(ret.Results) == 1 {
-				if unary, ok := ret.Results[0].(*ast.UnaryExpr); ok && unary.Op == token.AND {
-					if id, ok := unary.X.(*ast.Ident); ok {
-						if v, ok := info.Uses[id].(*types.Var); ok {
-							sig := fn.Signature()
-							if sig.Results().Len() == 1 &&
-								is[*types.Pointer](sig.Results().At(0).Type()) &&
-								sig.Params().Len() == 1 &&
-								sig.Params().At(0) == v &&
-								!sig.Variadic() {
+		fn, ret, unary := newLikeParam(info, decl)
+		if fn == nil {
+			continue
+		}
+		pass.ExportObjectFact(fn, &newLike{})
 
-								pass.ExportObjectFact(fn, &newLike{})
+		file := astutil.EnclosingFile(curFuncDecl)
+		if !analyzerutil.FileUsesGoVersion(pass, file, versions.Go1_26) {
+			continue
+		}
 
-								file := astutil.EnclosingFile(curFuncDecl)
-								if !analyzerutil.FileUsesGoVersion(pass, file, versions.Go1_26) {
-									continue
-								}
+		var edits []analysis.TextEdit
 
-								var edits []analysis.TextEdit
-
-								curRet, _ := curFuncDecl.FindNode(ret)
-								if lookup(info, curRet, "new") == builtinNew {
-									edits = []analysis.TextEdit{
-
-										{
-											Pos:     unary.OpPos,
-											End:     unary.OpPos + token.Pos(len("&")),
-											NewText: []byte("new("),
-										},
-										{
-											Pos:     unary.X.End(),
-											End:     unary.X.End(),
-											NewText: []byte(")"),
-										},
-									}
-								}
-
-								if !slices.ContainsFunc(astutil.Directives(decl.Doc), func(d ast.Directive) bool {
-									return d.Tool == "go" && d.Name == "fix" && d.Args == "inline"
-								}) {
-									edits = append(edits, analysis.TextEdit{
-										Pos:     decl.Pos(),
-										End:     decl.Pos(),
-										NewText: []byte("//go:fix inline\n"),
-									})
-								}
-
-								if len(edits) > 0 {
-									pass.Report(analysis.Diagnostic{
-										Pos:     decl.Name.Pos(),
-										End:     decl.Name.End(),
-										Message: fmt.Sprintf("%s can be an inlinable wrapper around new(expr)", decl.Name),
-										SuggestedFixes: []analysis.SuggestedFix{
-											{
-												Message:   "Make %s an inlinable wrapper around new(expr)",
-												TextEdits: edits,
-											},
-										},
-									})
-								}
-							}
-						}
-					}
-				}
+		curRet, _ := curFuncDecl.FindNode(ret)
+		if lookup(info, curRet, "new") == builtinNew {
+			edits = []analysis.TextEdit{
+				{
+					Pos:     unary.OpPos,
+					End:     unary.OpPos + token.Pos(len("&")),
+					NewText: []byte("new("),
+				},
+				{
+					Pos:     unary.X.End(),
+					End:     unary.X.End(),
+					NewText: []byte(")"),
+				},
 			}
+		}
+
+		if !slices.ContainsFunc(astutil.Directives(decl.Doc), func(d ast.Directive) bool {
+			return d.Tool == "go" && d.Name == "fix" && d.Args == "inline"
+		}) {
+			edits = append(edits, analysis.TextEdit{
+				Pos:     decl.Pos(),
+				End:     decl.Pos(),
+				NewText: []byte("//go:fix inline\n"),
+			})
+		}
+
+		if len(edits) > 0 {
+			pass.Report(analysis.Diagnostic{
+				Pos:     decl.Name.Pos(),
+				End:     decl.Name.End(),
+				Message: fmt.Sprintf("%s can be an inlinable wrapper around new(expr)", decl.Name),
+				SuggestedFixes: []analysis.SuggestedFix{
+					{
+						Message:   "Make %s an inlinable wrapper around new(expr)",
+						TextEdits: edits,
+					},
+				},
+			})
 		}
 	}
 

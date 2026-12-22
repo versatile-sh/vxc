@@ -189,7 +189,7 @@ func run(args []string, in io.Reader, out, errOut io.Writer, getenv func(string)
 		return lsp.Serve(context.Background(), in, out, func(ctx context.Context, name string, src []byte) ([]byte, error) {
 			request := *pipe
 			request.Source = &gomod.Source{Project: proj, Index: idx}
-			res, err := request.File(ctx, name, src, true, false)
+			res, err := request.FileWith(ctx, &format.Checker{SplitLongLines: o.splitLongLines}, name, src, true, false)
 			return res.Out, err
 		})
 	}
@@ -288,7 +288,7 @@ func parseFlags(args []string, errOut io.Writer) (*options, []string, error) {
 }
 
 func applyOverrides(cfg *config.Config, o *options, getenv func(string) string) error {
-	o.splitLongLines = getenv("GOFUMPT_SPLIT_LONG_LINES") == "on"
+	o.splitLongLines = getenv(splitLongLines) == "on"
 	if o.fixedPoint == nil {
 		if v := getenv("VXFMT_GOFUMPT_FIXED_POINT"); v != "" {
 			b, err := strconv.ParseBool(v)

@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil/promlint"
 	dto "github.com/prometheus/client_model/go"
 	"golang.org/x/tools/go/analysis"
@@ -112,6 +111,19 @@ func runLint(fs *token.FileSet, files []*ast.File, s setting) []issue {
 const typeInNameText = "metric name should not include type"
 
 var afterTypeInName = []string{"metric names should not contain ':'", "'snake_case' not 'camelCase'", "abbreviated units", "metric not unique"}
+
+func fullName(namespace, subsystem, name string) string {
+	if name == "" {
+		return ""
+	}
+	if subsystem != "" {
+		name = subsystem + "_" + name
+	}
+	if namespace != "" {
+		name = namespace + "_" + name
+	}
+	return name
+}
 
 func lintFamily(mf *dto.MetricFamily) ([]promlint.Problem, error) {
 	problems, err := promlint.NewWithMetricFamilies([]*dto.MetricFamily{mf}).Lint()
@@ -279,7 +291,7 @@ func (v *visitor) parseOpts(optArgs []ast.Expr, metricType dto.MetricType) ast.V
 		currentMetric.Metric = append(currentMetric.Metric, metric)
 	}
 
-	metricName := prometheus.BuildFQName(opts.namespace, opts.subsystem, opts.name)
+	metricName := fullName(opts.namespace, opts.subsystem, opts.name)
 	if metricName == "" {
 		return v
 	}
@@ -589,7 +601,7 @@ func (v *visitor) parseValueCallExpr(object string, call *ast.CallExpr) (string,
 		if !ok {
 			return "", false
 		}
-		return prometheus.BuildFQName(namespace, subsystem, name), true
+		return fullName(namespace, subsystem, name), true
 	}
 
 	if v.strict {

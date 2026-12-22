@@ -35,8 +35,8 @@ type Loader func(path string) ([]byte, bool, error)
 // BufLoader is a Loader that reads into the buffer a worker hands it, so one buffer serves every file of the worker.
 type BufLoader func(path string, buf []byte) ([]byte, bool, error)
 
-// Filter rewrites the findings of one file after every rule ran: it may drop findings, change their severity or add some.
-// It runs on the worker's goroutine, so it must be safe for concurrent use.
+// Filter rewrites the findings of one file after every rule ran, on the worker's goroutine, so it must be safe for concurrent use.
+// A replay of a file FilterBodies does not need hands it no AST and, when the file was not read, no Src.
 type Filter func(f port.File, fset *token.FileSet, found []port.Finding) []port.Finding
 
 // Options selects the rules, the loader, and the worker count of one run; Module maps a file to its import path.
@@ -277,6 +277,10 @@ func (w *worker) mayHaveLineDirective(src []byte) bool {
 	if w.store != nil {
 		return len(w.store.LineDirs) > 0
 	}
+	return lineDirective(src)
+}
+
+func lineDirective(src []byte) bool {
 	return bytes.Contains(src, []byte("//line ")) || bytes.Contains(src, []byte("/*line "))
 }
 
@@ -322,7 +326,7 @@ func (r *run) file(w *worker, path string) {
 	var p cache.Probe
 	if c != nil {
 		p = c.Probe(path)
-		if p.Known && !r.opts.Judged && r.replay(w, &p, path, nil) {
+		if p.Known && r.replay(w, &p, path, nil) {
 			return
 		}
 	}
@@ -373,7 +377,8 @@ func (r *run) file(w *worker, path string) {
 		return
 	}
 	if cached && r.opts.Judged {
-		c.Put(&p, encode(outcome{shallow: w.lazy, bytes: len(src), findings: local}))
+		plain := r.opts.FilterBodies != nil && !r.opts.FilterBodies(src) && (len(local) == 0 || !lineDirective(src))
+		c.Put(&p, encode(outcome{shallow: w.lazy, plain: plain, bytes: len(src), findings: local}))
 	}
 	local = r.filtered(w, &in, local)
 	if cached && !r.opts.Judged {
@@ -405,12 +410,14 @@ func (r *run) judgeReplay(w *worker, path string, src []byte, found []port.Findi
 	in := r.input(path, src)
 	w.lazy = false
 	w.fset, w.pending, w.store = token.NewFileSet(), nil, nil
-	f, _, err := r.parse(w, &in)
-	if err != nil {
-		r.fail(path, err)
-		return
+	if src != nil && (r.opts.FilterBodies == nil || r.opts.FilterBodies(src) || len(found) > 0 && lineDirective(src)) {
+		f, _, err := r.parse(w, &in)
+		if err != nil {
+			r.fail(path, err)
+			return
+		}
+		in.AST = f
 	}
-	in.AST = f
 	w.add(r.filtered(w, &in, found))
 }
 
@@ -433,6 +440,9 @@ const keepBuffer = 1 << 20
 func (r *run) replay(w *worker, p *cache.Probe, path string, src []byte) bool {
 	v, ok := r.opts.Cache.Get(p)
 	if !ok {
+		return false
+	}
+	if r.opts.Judged && src == nil && needsSource(v) {
 		return false
 	}
 	o, ok := decode(v)

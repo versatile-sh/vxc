@@ -16,7 +16,7 @@ import (
 func lintFmtErrorfCalls(fset *token.FileSet, info types.Info, multipleWraps bool) []analysis.Diagnostic {
 	var lints []analysis.Diagnostic
 	for expr, t := range info.Types {
-		if t.Type.String() != "error" {
+		if !callsErrorf(expr) || t.Type.String() != "error" {
 			continue
 		}
 		call, ok := isFmtErrorfCallExpr(info, expr)
@@ -116,6 +116,15 @@ func printfFormatStringVerbs(info types.Info, call *ast.CallExpr) ([]verb, bool)
 		return nil, false
 	}
 	return verbs, true
+}
+
+func callsErrorf(expr ast.Expr) bool {
+	call, ok := expr.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	fn, ok := call.Fun.(*ast.SelectorExpr)
+	return ok && fn.Sel.Name == "Errorf"
 }
 
 func isFmtErrorfCallExpr(info types.Info, expr ast.Expr) (*ast.CallExpr, bool) {
@@ -397,11 +406,11 @@ func lintErrorTypeAssertions(info *typesInfoExt) []analysis.Diagnostic {
 		targetType := exprToString(typeAssert.Type)
 		errExpr := exprToString(typeAssert.X)
 		baseType, isPointerType := strings.CutPrefix(targetType, "*")
-		parent := info.nodeParent[typeAssert]
+		parent := info.parents()[typeAssert]
 		if assign, ok := parent.(*ast.AssignStmt); ok && len(assign.Lhs) == 2 {
 			if id, ok := assign.Lhs[0].(*ast.Ident); ok {
 				varName := generateErrorVarName(id.Name, baseType)
-				ifParent, isIfInit := info.nodeParent[assign].(*ast.IfStmt)
+				ifParent, isIfInit := info.parents()[assign].(*ast.IfStmt)
 				if isIfInit && ifParent.Init == assign {
 					diagnostic.SuggestedFixes = []analysis.SuggestedFix{{
 						Message: "Use errors.AsType() for type assertions on errors",

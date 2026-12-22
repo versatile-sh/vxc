@@ -16,6 +16,9 @@ import (
 // range, the conversion written in place or held by a local variable defined once, under message.
 func Run(pass *analysis.Pass, message string) (any, error) {
 	for _, f := range pass.Files {
+		if !candidate(f) {
+			continue
+		}
 		uses := map[types.Object]int{}
 		defs := map[types.Object]ast.Expr{}
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -54,6 +57,20 @@ func Run(pass *analysis.Pass, message string) (any, error) {
 		})
 	}
 	return nil, nil
+}
+
+func candidate(f *ast.File) bool {
+	found := false
+	ast.Inspect(f, func(n ast.Node) bool {
+		if rng, ok := n.(*ast.RangeStmt); ok && !found && astutil.IsBlank(rng.Key) {
+			switch ast.Unparen(rng.X).(type) {
+			case *ast.Ident, *ast.CallExpr:
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
 }
 
 func visit(pass *analysis.Pass, n ast.Node, message string, uses map[types.Object]int, defs map[types.Object]ast.Expr) bool {
