@@ -5,6 +5,7 @@ package golangcisettings
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"regexp"
 	"runtime"
@@ -96,11 +97,16 @@ func load() (*compiled, error) {
 }
 
 var loadV1 = sync.OnceValues(func() (*compiled, error) {
-	c, err := compile()
+	v2, err := load()
 	if err != nil {
 		return nil, err
 	}
-	return c, c.compile(true, v1Config, V1)
+	c := *v2
+	c.types, c.inner, c.roots, c.text, c.typ, c.elems = maps.Clone(c.types), maps.Clone(c.inner), maps.Clone(c.roots), maps.Clone(c.text), maps.Clone(c.typ), maps.Clone(c.elems)
+	for k, names := range c.elems {
+		c.elems[k] = slices.Clip(names)
+	}
+	return &c, c.compile(true, v1Config, V1)
 })
 
 func compile() (*compiled, error) {

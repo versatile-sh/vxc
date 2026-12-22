@@ -1,6 +1,8 @@
 package promlinter
 
 import (
+	"go/build"
+	"slices"
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -16,5 +18,15 @@ func TestFullNameJoinsAsTheClientLibrary(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestTheClientLibraryIsNotLinkedForOneFunction(t *testing.T) {
+	pkg, err := build.ImportDir(".", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(pkg.Imports, "github.com/prometheus/client_golang/prometheus") {
+		t.Error("promlinter imports the Prometheus client, whose initialisation every start of vxlint pays for")
 	}
 }

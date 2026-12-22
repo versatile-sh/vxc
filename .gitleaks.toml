@@ -13,7 +13,7 @@ paths = [
   '''^lint/typed/native/testdata/(upstream|extra|recorded/[\w-]+)/gosec/''',
   '''^tools/gosec-lazy-secret-patterns\.patch$''',
   '''^bench/app/accept/(reuse|review)_test\.go$''',
-  '''^kit/golangcisettings/(schema\.json|schema_data\.go)$''',
+  '''^kit/golangcisettings/schema\.json$''',
   '''^kit/cache/remote(/remote)?_test\.go$''',
   '''^lint/app/cacheserver_internal_test\.go$''',
 ]

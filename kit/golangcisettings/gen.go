@@ -44,7 +44,7 @@ func literal(b *bytes.Buffer, x *node) {
 	if len(x.Fields) > 0 {
 		b.WriteString(", Fields: []Field{\n")
 		for _, f := range x.Fields {
-			fmt.Fprintf(b, "{Key: %q, Go: %q, Tag: %q, Type: &Node{", f.Key, f.Go, f.Tag)
+			fmt.Fprintf(b, "{%q, %q, %q, &Node{", f.Key, f.Go, f.Tag)
 			literal(b, f.Type)
 			b.WriteString("}},\n")
 		}
