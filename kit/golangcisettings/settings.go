@@ -3,9 +3,9 @@
 package golangcisettings
 
 import (
-	_ "embed"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"regexp"
 	"runtime"
@@ -34,8 +34,7 @@ func Formatter(name string) bool {
 	return slices.Contains([]string{"gci", "gofmt", "gofumpt", "goimports", "golines"}, name)
 }
 
-//go:embed schema.json
-var schemaJSON []byte
+//go:generate go run gen.go
 
 // Node is one type of golangci-lint's settings structs: a kind, the element of a pointer, slice or map, and the fields
 // of a struct by their mapstructure keys.
@@ -97,39 +96,46 @@ func load() (*compiled, error) {
 	return compiledValue, errCompile
 }
 
-func compile() (*compiled, error) {
-	c := &compiled{types: map[Section]reflect.Type{}, inner: map[Section]reflect.Type{}, roots: map[bool]reflect.Type{}, text: map[reflect.Type]bool{}, typ: map[*Node]reflect.Type{}, nodes: map[Section]*Node{}, defaults: map[Section]map[string]any{}, elems: map[string][]string{}}
-	if err := json.Unmarshal(schemaJSON, &c.schema); err != nil {
+var loadV1 = sync.OnceValues(func() (*compiled, error) {
+	v2, err := load()
+	if err != nil {
 		return nil, err
 	}
-	c.nodes[Linters], c.nodes[Formatters], c.nodes[V1] = c.schema.V2.Linters, c.schema.V2.Formatters, c.schema.V1.Linters
+	c := *v2
+	c.types, c.inner, c.roots, c.text, c.typ, c.elems = maps.Clone(c.types), maps.Clone(c.inner), maps.Clone(c.roots), maps.Clone(c.text), maps.Clone(c.typ), maps.Clone(c.elems)
+	for k, names := range c.elems {
+		c.elems[k] = slices.Clip(names)
+	}
+	return &c, c.compile(true, v1Config, V1)
+})
+
+func compile() (*compiled, error) {
+	c := &compiled{types: map[Section]reflect.Type{}, inner: map[Section]reflect.Type{}, roots: map[bool]reflect.Type{}, text: map[reflect.Type]bool{}, typ: map[*Node]reflect.Type{}, nodes: map[Section]*Node{}, defaults: map[Section]map[string]any{}, elems: map[string][]string{}}
+	if err := json.Unmarshal([]byte(schemaDefaults), &c.schema.Defaults); err != nil {
+		return nil, err
+	}
+	c.schema.V2.Linters, c.schema.V2.Formatters, c.schema.V2.Config = v2Linters, v2Formatters, v2Config
+	c.schema.V1.Linters, c.schema.V1.Config = v1Linters, v1Config
+	c.nodes[Linters], c.nodes[Formatters], c.nodes[V1] = v2Linters, v2Formatters, v1Linters
 	if gosec, ok := c.schema.Defaults.Linters["gosec"].(map[string]any); ok {
 		gosec["concurrency"] = runtime.GOMAXPROCS(0)
 	}
 	c.defaults[Linters], c.defaults[Formatters] = c.schema.Defaults.Linters, c.schema.Defaults.Formatters
-	for s, n := range c.nodes {
-		if n == nil {
-			return nil, fmt.Errorf("golangci-lint settings schema: no %s", s)
-		}
-		c.v1 = s == V1
-		t, err := c.typeOf(n)
+	return c, c.compile(false, v2Config, Linters, Formatters)
+}
+
+func (c *compiled) compile(v1 bool, config *Node, sections ...Section) error {
+	c.v1 = v1
+	for _, s := range sections {
+		t, err := c.typeOf(c.nodes[s])
 		if err != nil {
-			return nil, err
+			return err
 		}
 		c.inner[s], c.types[s] = t, rooted(s, t)
 	}
-	for v1, n := range map[bool]*Node{false: c.schema.V2.Config, true: c.schema.V1.Config} {
-		if n == nil {
-			return nil, fmt.Errorf("golangci-lint settings schema: no configuration of version %d", map[bool]int{false: 2, true: 1}[v1])
-		}
-		c.v1 = v1
-		t, err := c.typeOf(n)
-		if err != nil {
-			return nil, err
-		}
-		c.roots[v1] = t
-	}
-	return c, nil
+	t, err := c.typeOf(config)
+	c.roots[v1] = t
+	return err
 }
 
 // Load returns golangci-lint 2.15.0's settings schema.
