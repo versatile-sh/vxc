@@ -232,7 +232,7 @@ func findPrintLike(pass *analysis.Pass, res *Result) {
 		}
 	}
 
-	impls := sync.OnceValue(func() map[*types.Func]map[*types.Func]bool { return methodImplementations(pass) })
+	impls := methodImplementations(pass)
 
 	doCall := func(w *wrapper, callee types.Object, call *ast.CallExpr) {
 		if w2, ok := byObj[callee]; ok {
@@ -248,7 +248,7 @@ func findPrintLike(pass *analysis.Pass, res *Result) {
 	for _, w := range wrappers {
 
 		if !w.curBody.Valid() {
-			for impl := range impls()[w.obj.(*types.Func)] {
+			for impl := range impls[w.obj.(*types.Func)] {
 				doCall(w, impl, nil)
 			}
 			continue
