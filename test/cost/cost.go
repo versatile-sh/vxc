@@ -90,9 +90,9 @@ type Book struct {
 	shard    string
 	recorded map[string]bool
 	pending  []json.RawMessage
-	Cut      Cut              `json:"cut,omitzero"`
-	Entries  map[string]Entry `json:"entries"`
-	tests    map[string]TestEntry
+	Cut      Cut                  `json:"cut,omitzero"`
+	Entries  map[string]Entry     `json:"entries"`
+	Tests    map[string]TestEntry `json:"tests"`
 }
 
 type file struct {
@@ -115,30 +115,10 @@ func (b *Book) decodeTests() {
 	for _, raw := range b.pending {
 		var tests map[string]TestEntry
 		if json.Unmarshal(raw, &tests) == nil {
-			maps.Copy(b.tests, tests)
+			maps.Copy(b.Tests, tests)
 		}
 	}
 	b.pending = nil
-}
-
-// TestRecords returns the entries of every test, by package and test name joined by a space.
-func (b *Book) TestRecords() map[string]TestEntry {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.decodeTests()
-	return maps.Clone(b.tests)
-}
-
-// MarshalJSON encodes the book as Save writes it.
-func (b *Book) MarshalJSON() ([]byte, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.decodeTests()
-	return json.Marshal(b.stored())
-}
-
-func (b *Book) stored() file {
-	return file{Saved: b.Saved, Cut: b.Cut, Entries: b.Entries, Tests: b.tests}
 }
 
 func bookBase(dir, root string) string {
@@ -146,10 +126,14 @@ func bookBase(dir, root string) string {
 	return filepath.Join(dir, "costs", hex.EncodeToString(sum[:]))
 }
 
-func readFile(path string) (storedFile, bool) {
+func readFile(path string, lazy bool) (storedFile, bool) {
 	var f storedFile
 	raw, err := os.ReadFile(filepath.Clean(path))
 	if err != nil || json.Unmarshal(raw, &f) != nil {
+		return storedFile{}, false
+	}
+	var tests map[string]TestEntry
+	if !lazy && len(f.Tests) > 0 && json.Unmarshal(f.Tests, &tests) != nil {
 		return storedFile{}, false
 	}
 	return f, true
@@ -165,7 +149,7 @@ func newBook(files []storedFile) *Book {
 		}
 		return 0
 	})
-	b := &Book{Entries: map[string]Entry{}, tests: map[string]TestEntry{}, recorded: map[string]bool{}}
+	b := &Book{Entries: map[string]Entry{}, Tests: map[string]TestEntry{}, recorded: map[string]bool{}}
 	for _, f := range files {
 		maps.Copy(b.Entries, f.Entries)
 		if len(f.Tests) > 0 {
@@ -197,23 +181,32 @@ func Later(open func() *Book) func() *Book {
 
 // OpenLater starts reading the book of the repository at root from dir at once; see Later.
 func OpenLater(dir, root string) func() *Book {
-	return Later(func() *Book { return Open(dir, root) })
+	return Later(func() *Book { return OpenLazy(dir, root) })
 }
 
 // Open reads the book of the repository at root from dir, unsharded and shard books merged, the newest record of a
 // package winning; a missing or unreadable book is empty, and with no dir the book lives in memory.
 func Open(dir, root string) *Book {
+	b := open(dir, root, false)
+	b.decodeTests()
+	return b
+}
+
+// OpenLazy is Open for a caller that uses only the methods of the book: Tests stays empty until one of them needs it.
+func OpenLazy(dir, root string) *Book { return open(dir, root, true) }
+
+func open(dir, root string, lazy bool) *Book {
 	if dir == "" {
 		return newBook(nil)
 	}
 	base := bookBase(dir, root)
 	var files []storedFile
-	if f, ok := readFile(base + ".json"); ok {
+	if f, ok := readFile(base+".json", lazy); ok {
 		files = append(files, f)
 	}
 	shards, _ := filepath.Glob(base + ".shard-*.json")
 	for _, p := range shards {
-		if f, ok := readFile(p); ok {
+		if f, ok := readFile(p, lazy); ok {
 			files = append(files, f)
 		}
 	}
@@ -230,16 +223,17 @@ func OpenShard(dir, root, gen string, i, n int) *Book {
 	}
 	base := bookBase(dir, root)
 	var files []storedFile
-	if f, ok := readFile(base + ".json"); ok {
+	if f, ok := readFile(base+".json", false); ok {
 		files = append(files, f)
 	}
 	shards, _ := filepath.Glob(base + ".shard-*.json")
 	for _, p := range shards {
-		if f, ok := readFile(p); ok && f.Gen != gen {
+		if f, ok := readFile(p, false); ok && f.Gen != gen {
 			files = append(files, f)
 		}
 	}
 	b := newBook(files)
+	b.decodeTests()
 	sum := sha256.Sum256([]byte(gen))
 	b.shard = fmt.Sprintf("%s.shard-%dof%d", base, i, n)
 	b.path = b.shard + "-" + hex.EncodeToString(sum[:6]) + ".json"
@@ -276,14 +270,14 @@ func (b *Book) RecordTest(pkg, test string, seconds float64, passed bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.decodeTests()
-	e := b.tests[pkg+" "+test]
+	e := b.Tests[pkg+" "+test]
 	e.Seconds = seconds
 	if passed {
 		e.Passes++
 	} else {
 		e.Fails++
 	}
-	b.tests[pkg+" "+test] = e
+	b.Tests[pkg+" "+test] = e
 	b.recorded["t "+pkg+" "+test] = true
 }
 
@@ -323,7 +317,7 @@ func (b *Book) Save() error {
 			if pkg, ok := strings.CutPrefix(k, "e "); ok {
 				out.Entries[pkg] = b.Entries[pkg]
 			} else if t, ok := strings.CutPrefix(k, "t "); ok {
-				out.Tests[t] = b.tests[t]
+				out.Tests[t] = b.Tests[t]
 			}
 		}
 		raw, err = json.Marshal(out)
@@ -366,7 +360,7 @@ func (b *Book) prune() {
 	}
 	var files []aged
 	for _, p := range old {
-		if f, ok := readFile(p); ok && p != b.path {
+		if f, ok := readFile(p, false); ok && p != b.path {
 			files = append(files, aged{p, f.Saved})
 		}
 	}
@@ -379,11 +373,11 @@ func (b *Book) prune() {
 const encodeChunk = 512
 
 func (b *Book) encode() ([]byte, error) {
-	if len(b.tests) < 2*encodeChunk {
-		return json.Marshal(b.stored())
+	if len(b.Tests) < 2*encodeChunk {
+		return json.Marshal(b)
 	}
-	keys := make([]string, 0, len(b.tests))
-	for k := range b.tests {
+	keys := make([]string, 0, len(b.Tests))
+	for k := range b.Tests {
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
@@ -399,7 +393,7 @@ func (b *Book) encode() ([]byte, error) {
 			slice := keys[i*encodeChunk : min((i+1)*encodeChunk, len(keys))]
 			part := make(map[string]TestEntry, len(slice))
 			for _, k := range slice {
-				part[k] = b.tests[k]
+				part[k] = b.Tests[k]
 			}
 			parts[i], errs[i] = json.Marshal(part)
 		})
@@ -522,7 +516,7 @@ func (b *Book) TopLevelSeconds(pkg string) map[string]float64 {
 	defer b.mu.Unlock()
 	out := map[string]float64{}
 	b.decodeTests()
-	for k, e := range b.tests {
+	for k, e := range b.Tests {
 		if name, ok := strings.CutPrefix(k, pkg+" "); ok && !strings.Contains(name, "/") {
 			out[name] = e.Seconds
 		}

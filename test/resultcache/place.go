@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	pathpkg "path"
 	"path/filepath"
@@ -165,15 +166,20 @@ func readInto(buf *bytes.Buffer, path string) ([]byte, error) {
 		return nil, err
 	}
 	defer root.Close()
+	info, err := root.Stat(filepath.Base(path))
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fs.ErrInvalid
+	}
 	file, err := root.Open(filepath.Base(path))
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
 	buf.Reset()
-	if info, err := file.Stat(); err == nil {
-		buf.Grow(int(info.Size()) + bytes.MinRead)
-	}
+	buf.Grow(int(info.Size()) + bytes.MinRead)
 	_, err = buf.ReadFrom(file)
 	return buf.Bytes(), err
 }

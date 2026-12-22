@@ -806,19 +806,19 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		o.byGo()
 		sources.builtFrom(o.startAt)
 	}
-	vetFirst, linkFirst := vg.failedBefore(store, links, link, spec == nil)
+	vetFirst := vg.failedBefore(store, links, link, spec == nil)
 	var failed atomic.Bool
 	var failedBuilds, shownOwners sync.Map
 	o.links = len(link)
 	go func() {
 		defer recovery.Done(ctx, func() { close(ready) })
 		var wg sync.WaitGroup
-		parts, atOnce := batches(linkFirst), maxLinkBatches
+		parts, atOnce := batches(link), maxLinkBatches
 		if o.build == "scheduled" {
 			atOnce = max(1, len(parts))
 		}
 		gate := make(chan struct{}, atOnce)
-		start := func(n int, batch []*load.Package) {
+		for n, batch := range parts {
 			gate <- struct{}{}
 			wg.Go(func() {
 				defer recovery.Done(ctx, func() { <-gate })
@@ -857,8 +857,12 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					})
 				}
 				batchErr, runErr := spec.build(func() (string, error) {
-					beside := o.bare.take(batch, vetOn.Load())
-					text, err := compileTests(ctx, dir, o, rf, ldflags, dst, batch, beside, &failedBuilds, vetOn.Load())
+					wanted := vg.linked(batch, vetFirst)
+					if len(wanted) == 0 {
+						return "", nil
+					}
+					beside := o.bare.take(wanted, vetOn.Load())
+					text, err := compileTests(ctx, dir, o, rf, ldflags, dst, wanted, beside, &failedBuilds, vetOn.Load())
 					if err == nil {
 						o.bare.clean(beside)
 					}
@@ -878,13 +882,6 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 				}
 				settleBatch(ctx, dir, o, rf, ldflags, dst, names, at, &failedBuilds, &shownOwners, runErr, batchErr, send, handed, done, stderr)
 			})
-		}
-		for n, batch := range parts {
-			start(n, batch)
-		}
-		wg.Wait()
-		for n, batch := range batches(vg.reportFailed(vetFirst, rf.json, stderr, done)) {
-			start(len(parts)+n, batch)
 		}
 		wg.Wait()
 		sources.finish(ctx)

@@ -100,14 +100,7 @@ func (o options) openBook(gen string) *cost.Book {
 	if o.res.shards > 0 {
 		return cost.OpenShard(o.cache, o.root, gen, o.res.shard, o.res.shards).Clock(time.Now)
 	}
-	return cost.Open(o.cache, o.root).Clock(time.Now)
-}
-
-func (o options) wholeBook() *cost.Book {
-	if o.book == nil || o.res.shards > 0 {
-		return cost.Open(o.cache, o.root)
-	}
-	return o.book()
+	return cost.OpenLazy(o.cache, o.root).Clock(time.Now)
 }
 
 func (o options) costBook() *cost.Book {
@@ -244,7 +237,7 @@ func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.
 	o.rep.SetSelection(planSelection(plan))
 	o.rec.setPlan(plan)
 	if o.cache != "" && plan.loaded.res != nil {
-		plan.Cost = weigh(o.wholeBook(), plan)
+		plan.Cost = weigh(cost.OpenLazy(o.cache, o.root), plan)
 	}
 	if !o.machineOutput() || o.explain {
 		summary(stderr, plan, o.explain)
@@ -284,7 +277,7 @@ func (o options) failingOutside(ctx context.Context, ld loaded, selected []*load
 	if o.cache == "" || ld.res == nil {
 		return false
 	}
-	failing := cost.Open(o.cache, o.root).Failing()
+	failing := cost.OpenLazy(o.cache, o.root).Failing()
 	var out []*load.Package
 	for _, p := range ld.universe {
 		if _, ok := failing[p.ImportPath]; ok && !slices.Contains(selected, p) {

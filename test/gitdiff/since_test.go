@@ -40,7 +40,7 @@ func TestSinceComparesWithTheCommitOfEveryKindOfRevision(t *testing.T) {
 		merge bool
 		want  int
 		at    string
-	}{{"HEAD", false, 1, "side"}, {"v1", false, 2, "v1^{commit}"}, {"HEAD~1", false, 2, "side~1"}, {"main", false, 3, "main"}, {"main", true, 2, "side~1"}} {
+	}{{"HEAD", false, 1, "side"}, {"v1", false, 2, "v1^{commit}"}, {"HEAD~1", false, 2, "side~1"}, {"main", false, 3, "main"}, {"main", true, 2, "side~1"}, {"^HEAD", false, 1, "^side"}} {
 		d, err := gitdiff.Since(t.Context(), sub, tc.rev, tc.merge)
 		if err != nil {
 			t.Fatalf("%s: %v", tc.rev, err)
@@ -53,8 +53,8 @@ func TestSinceComparesWithTheCommitOfEveryKindOfRevision(t *testing.T) {
 			t.Errorf("%s merge %v: root %s, %d changes %v, want %s and %d", tc.rev, tc.merge, d.Root, len(d.Changes), d.Changes, root, tc.want)
 		}
 	}
-	for _, rev := range []string{"none", "-q", "^HEAD", ""} {
-		if d, err := gitdiff.Since(t.Context(), dir, rev, false); err == nil && rev == "none" {
+	for _, rev := range []string{"none", "-q", ""} {
+		if d, err := gitdiff.Since(t.Context(), dir, rev, false); err == nil {
 			t.Errorf("%q: got %v, want an error", rev, d)
 		}
 	}

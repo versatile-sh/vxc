@@ -164,18 +164,26 @@ func local(s resultcache.Results) cache.Store {
 	return s.Store
 }
 
-func (g *goVet) failedBefore(store resultcache.Results, links map[string]cache.Key, link []*load.Package, ask bool) (failed, others []*load.Package) {
+func (g *goVet) failedBefore(store resultcache.Results, links map[string]cache.Key, link []*load.Package, ask bool) map[*load.Package]bool {
+	out := map[*load.Package]bool{}
 	for _, p := range link {
 		k, known := links[p.ImportPath]
 		if ask && known && g.covers([]*load.Package{p}) {
-			if _, ok, err := local(store).Get(resultcache.ArgsKey(k, vetFailedMark)); ok && err == nil {
-				failed = append(failed, p)
-				continue
-			}
+			_, ok, err := local(store).Get(resultcache.ArgsKey(k, vetFailedMark))
+			out[p] = ok && err == nil
 		}
-		others = append(others, p)
 	}
-	return failed, others
+	return out
+}
+
+func (g *goVet) linked(batch []*load.Package, vetFirst map[*load.Package]bool) []*load.Package {
+	return slices.DeleteFunc(slices.Clone(batch), func(p *load.Package) bool {
+		if !vetFirst[p] {
+			return false
+		}
+		fails, err := g.failures(p)
+		return err == nil && len(fails) > 0
+	})
 }
 
 func (g *goVet) remember(store resultcache.Results, links map[string]cache.Key, batch []*load.Package) {
@@ -186,15 +194,4 @@ func (g *goVet) remember(store resultcache.Results, links map[string]cache.Key, 
 		}
 		_ = local(store).Put(resultcache.ArgsKey(k, vetFailedMark), []byte("1"))
 	}
-}
-
-func (g *goVet) reportFailed(pkgs []*load.Package, asJSON bool, stderr io.Writer, done func(*load.Package, outcome)) (clean []*load.Package) {
-	for _, p := range pkgs {
-		if fails, err := g.failures(p); err == nil && len(fails) > 0 {
-			done(p, g.outcome(p, fails, asJSON, stderr))
-			continue
-		}
-		clean = append(clean, p)
-	}
-	return clean
 }

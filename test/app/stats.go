@@ -63,9 +63,8 @@ func StatsCmd(ctx context.Context, dir string, args []string, stdout, stderr io.
 		e := book.Entries[name]
 		s.Packages = append(s.Packages, statRow{Name: name, Seconds: e.Seconds, RSSKiB: e.RSSKiB})
 	}
-	records := book.TestRecords()
-	for _, name := range slices.Sorted(maps.Keys(records)) {
-		e := records[name]
+	for _, name := range slices.Sorted(maps.Keys(book.Tests)) {
+		e := book.Tests[name]
 		r := statRow{Name: name, Seconds: e.Seconds, Passes: e.Passes, Fails: e.Fails}
 		s.Tests = append(s.Tests, r)
 		if e.Passes > 0 && e.Fails > 0 {

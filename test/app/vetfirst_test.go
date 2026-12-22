@@ -53,20 +53,26 @@ func vetFailureIsKept(t *testing.T, engine string) {
 	}
 }
 
-func TestPackagesThatFailedVetReportOneAfterTheOther(t *testing.T) {
+func vetReport(errOut string) string {
+	report, _, _ := strings.Cut(errOut, "vxtest: ")
+	return report
+}
+
+func TestPackagesThatFailedVetReportInTheOrderOfAFirstRun(t *testing.T) {
 	eachVetEngine(t, func(t *testing.T, _ string) {
 		t.Helper()
-		dir := repo(t)
 		const wrong = "import \"testing\"\n\nfunc TestX(t *testing.T) { t.Logf(\"%d\", \"x\") }\n"
-		write(t, dir, map[string]string{"va/a_test.go": "package va\n\n" + wrong, "vb/b_test.go": "package vb\n\n" + wrong})
-		git(t, dir, "add", ".")
-		git(t, dir, "commit", "-q", "-m", "two vet failures")
-		stored := t.TempDir()
-		run(t, dir, "-all", "-cache", stored, "./vb")
-		code, out, errOut := run(t, dir, "-all", "-cache", stored, "./va", "./vb")
-		first, second := strings.Index(errOut, "va/a_test.go:5"), strings.Index(errOut, "vb/b_test.go:5")
-		if code == 0 || first < 0 || second < first {
-			t.Errorf("code %d, want the failure of va, then the one of vb\n%s\n%s", code, out, errOut)
+		for _, warm := range []string{"./va", "./vb"} {
+			dir := repo(t)
+			write(t, dir, map[string]string{"va/a_test.go": "package va\n\n" + wrong, "vb/b_test.go": "package vb\n\n" + wrong, "vc/c_test.go": "package vc\n\nvar x int = \"\"\n"})
+			git(t, dir, "add", ".")
+			git(t, dir, "commit", "-q", "-m", "two vet failures and a build failure")
+			_, _, want := run(t, dir, "-all", "-cache", t.TempDir(), "./va", "./vb", "./vc")
+			stored := t.TempDir()
+			run(t, dir, "-all", "-cache", stored, warm)
+			if code, out, got := run(t, dir, "-all", "-cache", stored, "./va", "./vb", "./vc"); code == 0 || vetReport(got) != vetReport(want) {
+				t.Errorf("after a run of %s: code %d\n%s\n%s\nwant:\n%s", warm, code, out, got, want)
+			}
 		}
 	})
 }

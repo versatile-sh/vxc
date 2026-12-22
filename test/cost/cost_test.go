@@ -312,16 +312,16 @@ func TestTheTestRecordsOfASavedBookKeepTheirHistory(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	b := cost.Open(dir, "/repo")
+	b := cost.OpenLazy(dir, "/repo")
 	b.Record("b", cost.Entry{Seconds: 1})
 	if err := b.Save(); err != nil {
 		t.Fatal(err)
 	}
-	records := cost.Open(dir, "/repo").TestRecords()
+	records := cost.Open(dir, "/repo").Tests
 	if e := records["a TestA"]; len(records) != 1 || e.Seconds != 2 || e.Passes != 2 || e.Fails != 1 {
 		t.Fatalf("records %+v, want the last time, two passes and one failure", records)
 	}
-	if s := cost.Open(dir, "/repo").TopLevelSeconds("a"); s["TestA"] != 2 {
+	if s := cost.OpenLazy(dir, "/repo").TopLevelSeconds("a"); s["TestA"] != 2 {
 		t.Fatalf("seconds %v", s)
 	}
 }
