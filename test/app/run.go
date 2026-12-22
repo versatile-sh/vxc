@@ -569,7 +569,7 @@ func mainKeys(ctx context.Context, rf goFlags, ld loaded, mains []*load.Package,
 		return keys, shared
 	}
 	if verdicts {
-		for p := range resultcache.TellsPlace(mains) {
+		for p := range resultcache.TellsPlaceIn(mains, ld.hashes) {
 			if k, ok := placed[p]; ok {
 				keys[p] = resultcache.ArgsKey(k, rf.keyArgs())
 			}
@@ -806,18 +806,19 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		o.byGo()
 		sources.builtFrom(o.startAt)
 	}
+	vetFirst, linkFirst := vg.failedBefore(store, links, link, spec == nil)
 	var failed atomic.Bool
 	var failedBuilds, shownOwners sync.Map
 	o.links = len(link)
 	go func() {
 		defer recovery.Done(ctx, func() { close(ready) })
 		var wg sync.WaitGroup
-		parts, atOnce := batches(link), maxLinkBatches
+		parts, atOnce := batches(linkFirst), maxLinkBatches
 		if o.build == "scheduled" {
 			atOnce = max(1, len(parts))
 		}
 		gate := make(chan struct{}, atOnce)
-		for n, batch := range parts {
+		start := func(n int, batch []*load.Package) {
 			gate <- struct{}{}
 			wg.Go(func() {
 				defer recovery.Done(ctx, func() { <-gate })
@@ -872,10 +873,17 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						batchErr, runErr = compileTests(ctx, dir, o, rf, ldflags, dst, batch, nil, &failedBuilds, false)
 					} else {
 						vg.report(batch, names, rf.json, stderr, done)
+						vg.remember(store, links, batch)
 					}
 				}
 				settleBatch(ctx, dir, o, rf, ldflags, dst, names, at, &failedBuilds, &shownOwners, runErr, batchErr, send, handed, done, stderr)
 			})
+		}
+		for n, batch := range parts {
+			start(n, batch)
+		}
+		for n, batch := range batches(vg.reportFailed(vetFirst, rf.json, stderr, done)) {
+			start(len(parts)+n, batch)
 		}
 		wg.Wait()
 		sources.finish(ctx)

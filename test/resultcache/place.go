@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"go/parser"
 	"go/token"
-	"io"
 	"os"
 	pathpkg "path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 func placeNames(pkg string) []string {
@@ -37,7 +38,14 @@ var placeAlways = []string{"runtime/pprof", "net/http/pprof", "debug/gosym"}
 
 // TellsPlace returns the tested import paths whose test binary links code outside the standard library that can ask where
 // it was compiled: its result may depend on the directory of the checkout, and no test log shows that.
-func TellsPlace(pkgs []*load.Package) map[string]bool {
+func TellsPlace(pkgs []*load.Package) map[string]bool { return TellsPlaceIn(pkgs, nil) }
+
+// TellsPlaceIn is TellsPlace with the memo of the run, so a file is read once however often a run asks.
+func TellsPlaceIn(pkgs []*load.Package, files *FileHashes) map[string]bool {
+	if files == nil {
+		files = NewFileHashes(nil)
+	}
+	files.askPlaces(pkgs)
 	memo := map[*load.Package]bool{}
 	var tells func(q *load.Package) bool
 	tells = func(q *load.Package) bool {
@@ -48,7 +56,7 @@ func TellsPlace(pkgs []*load.Package) map[string]bool {
 			return v
 		}
 		memo[q] = true
-		hit := asksPlace(q)
+		hit := files.asksPlace(q)
 		for _, i := range q.Imported {
 			hit = tells(i) || hit
 		}
@@ -64,34 +72,109 @@ func TellsPlace(pkgs []*load.Package) map[string]bool {
 	return out
 }
 
-func asksPlace(p *load.Package) bool {
+func placeFiles(p *load.Package) (paths []string, always bool) {
 	if slices.ContainsFunc(p.Imports, func(i string) bool { return slices.Contains(placeAlways, i) }) {
-		return true
+		return nil, true
 	}
 	if !slices.ContainsFunc(p.Imports, func(i string) bool { return placeNames(i) != nil }) {
-		return false
+		return nil, false
 	}
-	return slices.ContainsFunc(slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles), func(f string) bool {
-		return fileAsksPlace(filepath.Join(p.Dir, f))
-	})
+	for _, f := range slices.Concat(p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles) {
+		paths = append(paths, filepath.Join(p.Dir, f))
+	}
+	return paths, false
 }
 
-func readIn(dir, name string) ([]byte, error) {
-	root, err := os.OpenRoot(dir)
+func (f *FileHashes) asksPlace(p *load.Package) bool {
+	paths, always := placeFiles(p)
+	return always || slices.ContainsFunc(paths, func(path string) bool { return f.fileAsksPlace(path, nil) })
+}
+
+func (f *FileHashes) fileAsksPlace(path string, buf *bytes.Buffer) bool {
+	if v, ok := f.places.Load(path); ok {
+		return v.(bool)
+	}
+	if buf == nil {
+		buf = new(bytes.Buffer)
+	}
+	asks := fileAsksPlace(path, buf)
+	f.places.Store(path, asks)
+	return asks
+}
+
+func (f *FileHashes) askPlaces(pkgs []*load.Package) {
+	seen := map[*load.Package]bool{}
+	queued := map[string]bool{}
+	var todo [][]string
+	var visit func(q *load.Package)
+	visit = func(q *load.Package) {
+		if seen[q] || q.Standard {
+			return
+		}
+		seen[q] = true
+		var fresh []string
+		paths, _ := placeFiles(q)
+		for _, path := range paths {
+			if _, known := f.places.Load(path); !known && !queued[path] {
+				queued[path] = true
+				fresh = append(fresh, path)
+			}
+		}
+		if len(fresh) > 0 {
+			todo = append(todo, fresh)
+		}
+		for _, i := range q.Imported {
+			visit(i)
+		}
+	}
+	for _, p := range pkgs {
+		if strings.HasSuffix(p.ImportPath, ".test") {
+			for _, i := range p.Imported {
+				visit(i)
+			}
+		}
+	}
+	if len(todo) == 0 {
+		return
+	}
+	next := make(chan []string, len(todo))
+	for _, paths := range todo {
+		next <- paths
+	}
+	close(next)
+	var wg recovery.Group
+	for range min(hashWorkers, runtime.GOMAXPROCS(0), len(todo)) {
+		wg.Spawn(func() {
+			defer wg.Catch()
+			var buf bytes.Buffer
+			for paths := range next {
+				for _, path := range paths {
+					if f.fileAsksPlace(path, &buf) {
+						break
+					}
+				}
+			}
+		})
+	}
+	wg.Wait()
+}
+
+func readInto(buf *bytes.Buffer, path string) ([]byte, error) {
+	file, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
-	f, err := root.Open(name)
-	if err != nil {
-		return nil, err
+	defer file.Close()
+	buf.Reset()
+	if info, err := file.Stat(); err == nil {
+		buf.Grow(int(info.Size()) + bytes.MinRead)
 	}
-	defer f.Close()
-	return io.ReadAll(f)
+	_, err = buf.ReadFrom(file)
+	return buf.Bytes(), err
 }
 
-func fileAsksPlace(path string) bool {
-	data, err := readIn(filepath.Dir(path), filepath.Base(path))
+func fileAsksPlace(path string, buf *bytes.Buffer) bool {
+	data, err := readInto(buf, path)
 	if err != nil {
 		return true
 	}

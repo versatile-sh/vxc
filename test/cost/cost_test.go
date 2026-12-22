@@ -302,3 +302,26 @@ func TestTheLastSplitIsKeptWithTheBookAndJudgedByItsPromise(t *testing.T) {
 		t.Error("no split yet, and one that gave half of its promise, must both be free to split")
 	}
 }
+
+func TestTheTestRecordsOfASavedBookKeepTheirHistory(t *testing.T) {
+	dir := t.TempDir()
+	for i := range 3 {
+		b := cost.Open(dir, "/repo")
+		b.RecordTest("a", "TestA", float64(i), i != 1)
+		if err := b.Save(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := cost.Open(dir, "/repo")
+	b.Record("b", cost.Entry{Seconds: 1})
+	if err := b.Save(); err != nil {
+		t.Fatal(err)
+	}
+	records := cost.Open(dir, "/repo").TestRecords()
+	if e := records["a TestA"]; len(records) != 1 || e.Seconds != 2 || e.Passes != 2 || e.Fails != 1 {
+		t.Fatalf("records %+v, want the last time, two passes and one failure", records)
+	}
+	if s := cost.Open(dir, "/repo").TopLevelSeconds("a"); s["TestA"] != 2 {
+		t.Fatalf("seconds %v", s)
+	}
+}

@@ -89,6 +89,7 @@ type Book struct {
 	sharded  bool
 	shard    string
 	recorded map[string]bool
+	pending  []json.RawMessage
 	Cut      Cut                  `json:"cut,omitzero"`
 	Entries  map[string]Entry     `json:"entries"`
 	Tests    map[string]TestEntry `json:"tests"`
@@ -102,22 +103,48 @@ type file struct {
 	Tests   map[string]TestEntry `json:"tests"`
 }
 
+type storedFile struct {
+	Saved   int64            `json:"saved,omitempty"`
+	Gen     string           `json:"gen,omitempty"`
+	Cut     Cut              `json:"cut,omitzero"`
+	Entries map[string]Entry `json:"entries"`
+	Tests   json.RawMessage  `json:"tests"`
+}
+
+func (b *Book) decodeTests() {
+	for _, raw := range b.pending {
+		var tests map[string]TestEntry
+		if json.Unmarshal(raw, &tests) == nil {
+			maps.Copy(b.Tests, tests)
+		}
+	}
+	b.pending = nil
+}
+
+// TestRecords returns the entries of every test, by package and test name joined by a space.
+func (b *Book) TestRecords() map[string]TestEntry {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.decodeTests()
+	return maps.Clone(b.Tests)
+}
+
 func bookBase(dir, root string) string {
 	sum := sha256.Sum256([]byte(root))
 	return filepath.Join(dir, "costs", hex.EncodeToString(sum[:]))
 }
 
-func readFile(path string) (file, bool) {
-	var f file
+func readFile(path string) (storedFile, bool) {
+	var f storedFile
 	raw, err := os.ReadFile(filepath.Clean(path))
 	if err != nil || json.Unmarshal(raw, &f) != nil {
-		return file{}, false
+		return storedFile{}, false
 	}
 	return f, true
 }
 
-func newBook(files []file) *Book {
-	slices.SortStableFunc(files, func(a, b file) int {
+func newBook(files []storedFile) *Book {
+	slices.SortStableFunc(files, func(a, b storedFile) int {
 		switch {
 		case a.Saved < b.Saved:
 			return -1
@@ -129,7 +156,9 @@ func newBook(files []file) *Book {
 	b := &Book{Entries: map[string]Entry{}, Tests: map[string]TestEntry{}, recorded: map[string]bool{}}
 	for _, f := range files {
 		maps.Copy(b.Entries, f.Entries)
-		maps.Copy(b.Tests, f.Tests)
+		if len(f.Tests) > 0 {
+			b.pending = append(b.pending, f.Tests)
+		}
 		if f.Cut != (Cut{}) {
 			b.Cut = f.Cut
 		}
@@ -166,7 +195,7 @@ func Open(dir, root string) *Book {
 		return newBook(nil)
 	}
 	base := bookBase(dir, root)
-	var files []file
+	var files []storedFile
 	if f, ok := readFile(base + ".json"); ok {
 		files = append(files, f)
 	}
@@ -188,7 +217,7 @@ func OpenShard(dir, root, gen string, i, n int) *Book {
 		return newBook(nil)
 	}
 	base := bookBase(dir, root)
-	var files []file
+	var files []storedFile
 	if f, ok := readFile(base + ".json"); ok {
 		files = append(files, f)
 	}
@@ -234,6 +263,7 @@ func (b *Book) Record(pkg string, e Entry) {
 func (b *Book) RecordTest(pkg, test string, seconds float64, passed bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.decodeTests()
 	e := b.Tests[pkg+" "+test]
 	e.Seconds = seconds
 	if passed {
@@ -272,6 +302,7 @@ func (b *Book) Save() error {
 		return nil
 	}
 	b.mu.Lock()
+	b.decodeTests()
 	var raw []byte
 	var err error
 	if b.sharded {
@@ -478,6 +509,7 @@ func (b *Book) TopLevelSeconds(pkg string) map[string]float64 {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	out := map[string]float64{}
+	b.decodeTests()
 	for k, e := range b.Tests {
 		if name, ok := strings.CutPrefix(k, pkg+" "); ok && !strings.Contains(name, "/") {
 			out[name] = e.Seconds

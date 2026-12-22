@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
+	"github.com/versatile-sh/vxc/test/resultcache"
 )
 
 type goVet struct {
@@ -151,4 +153,41 @@ func (g *goVet) report(batch []*load.Package, names map[string]*load.Package, as
 			done(p, g.outcome(p, fails, asJSON, stderr))
 		}
 	}
+}
+
+var vetFailedMark = []string{"vet failed on these sources"}
+
+func (g *goVet) failedBefore(store resultcache.Results, links map[string]cache.Key, link []*load.Package, ask bool) (failed, others []*load.Package) {
+	for _, p := range link {
+		k, known := links[p.ImportPath]
+		if ask && known && g.covers([]*load.Package{p}) {
+			if _, ok, err := store.Store.Get(resultcache.ArgsKey(k, vetFailedMark)); ok && err == nil {
+				failed = append(failed, p)
+				continue
+			}
+		}
+		others = append(others, p)
+	}
+	return failed, others
+}
+
+func (g *goVet) remember(store resultcache.Results, links map[string]cache.Key, batch []*load.Package) {
+	for _, p := range batch {
+		k, ok := links[p.ImportPath]
+		if fails, err := g.failures(p); !ok || err != nil || len(fails) == 0 {
+			continue
+		}
+		_ = store.Store.Put(resultcache.ArgsKey(k, vetFailedMark), []byte("1"))
+	}
+}
+
+func (g *goVet) reportFailed(pkgs []*load.Package, asJSON bool, stderr io.Writer, done func(*load.Package, outcome)) (clean []*load.Package) {
+	for _, p := range pkgs {
+		if fails, err := g.failures(p); err == nil && len(fails) > 0 {
+			done(p, g.outcome(p, fails, asJSON, stderr))
+			continue
+		}
+		clean = append(clean, p)
+	}
+	return clean
 }
