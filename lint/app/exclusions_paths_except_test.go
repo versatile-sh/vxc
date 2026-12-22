@@ -104,6 +104,10 @@ func TestWarnUnusedMatchesGolangciLint(t *testing.T) {
 					t.Fatalf("run %d warnings:\n%s\nwant (golangci-lint 2.15.0):\n%s", run+1, strings.Join(got, "\n"), strings.Join(want, "\n"))
 				}
 			}
+			var u struct{ Lint struct{ Indexes int } }
+			if out, _, err := lint("cache", "stats", "-cache-dir", cache, "-format", "json"); err != nil || json.Unmarshal([]byte(out), &u) != nil || u.Lint.Indexes < 2 {
+				t.Fatalf("the syntax results are not cached: %v: %s", err, out)
+			}
 		})
 	}
 }

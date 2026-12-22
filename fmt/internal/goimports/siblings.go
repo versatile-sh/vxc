@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/versatile-sh/vxc/parser/syntax"
 )
 
 type sibling struct {
@@ -111,12 +113,21 @@ func summarize(dir string) []*sibling {
 	if err != nil {
 		return nil
 	}
+	p := syntax.Parser{Bodies: syntax.All}
 	var out []*sibling
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".go") {
 			continue
 		}
-		f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, e.Name()), nil, parser.SkipObjectResolution)
+		src, err := os.ReadFile(filepath.Clean(filepath.Join(dir, e.Name())))
+		if err != nil {
+			continue
+		}
+		if s := storeSibling(&p, e.Name(), src); s != nil {
+			out = append(out, s)
+			continue
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, e.Name()), src, parser.SkipObjectResolution)
 		if err != nil {
 			continue
 		}

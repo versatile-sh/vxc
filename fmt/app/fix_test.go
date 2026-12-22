@@ -266,3 +266,23 @@ func writeFiles(t *testing.T, dir string, files map[string]string) {
 		}
 	}
 }
+
+func TestFormatFixSplitsLongLinesAsTheCheckAsks(t *testing.T) {
+	cfg := "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofumpt]\n"
+	orig := "package fx\n\nfunc L(" + strings.Repeat("aaaaaaaaaa int, ", 11) + "z int) {\n}\n"
+	dir := checkModule(t, cfg, map[string]string{"a.go": orig})
+	t.Setenv("GOFUMPT_SPLIT_LONG_LINES", "on")
+	for _, diffOnly := range []bool{true, false} {
+		res, err := FormatFix(dir, filepath.Join(dir, ".golangci.yml"), []string{"gofumpt"}, "strict", diffOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Changed) != 1 || diffOnly && len(res.Diff) == 0 {
+			t.Errorf("diff only %v: changed %v, diff %q; want a.go split", diffOnly, res.Changed, res.Diff)
+		}
+	}
+	found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), "gofumpt", "strict")
+	if err != nil || len(found) != 0 {
+		t.Fatalf("after the fix: %v %v, want nothing", found, err)
+	}
+}

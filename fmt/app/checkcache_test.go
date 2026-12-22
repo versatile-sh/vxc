@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -136,5 +137,18 @@ func TestCheckCacheDirFallsBackToVXCCacheDir(t *testing.T) {
 		return ""
 	}); got != fmtDir {
 		t.Fatalf("with both set: got %q, want VXFMT_CACHE %q", got, fmtDir)
+	}
+}
+
+func TestCheckKeepsTheVerdictsOfSplitLongLinesApart(t *testing.T) {
+	formats := countFormats(t)
+	dir := checkModule(t, allFormatters, map[string]string{"l.go": "package p\n\nfunc L(" + strings.Repeat("aaaaaaaaaa int, ", 11) + "z int) {\n}\n"})
+	t.Setenv("GOFUMPT_SPLIT_LONG_LINES", "")
+	if first, second, _, _ := checkTwice(t, dir, "gofumpt", formats); len(first)+len(second) != 0 {
+		t.Fatalf("split off: %v then %v, want nothing", first, second)
+	}
+	t.Setenv("GOFUMPT_SPLIT_LONG_LINES", "on")
+	if first, second, _, _ := checkTwice(t, dir, "gofumpt", formats); len(first) != 1 || len(second) != 1 {
+		t.Fatalf("split on after a cached run: %v then %v, want l.go twice", first, second)
 	}
 }

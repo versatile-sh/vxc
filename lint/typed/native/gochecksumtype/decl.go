@@ -55,10 +55,24 @@ func (e notInterfaceError) Error() string {
 	return fmt.Sprintf("type '%s' is not an interface", e.Decl.TypeName)
 }
 
+func marked(file *ast.File) bool {
+	for _, group := range file.Comments {
+		for _, c := range group.List {
+			if strings.HasPrefix(c.Text, "//sumtype:decl") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func findSumTypeDecls(fset *token.FileSet, files []*ast.File) ([]sumTypeDecl, error) {
 	var decls []sumTypeDecl
 	var retErr error
 	for _, file := range files {
+		if !marked(file) {
+			continue
+		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			if node == nil {
 				return true

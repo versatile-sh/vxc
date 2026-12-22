@@ -3,6 +3,7 @@ package typed
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/gob"
 	"fmt"
 	"go/types"
@@ -13,6 +14,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/objectpath"
+
+	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 type factHead struct{ Analyzer, Obj, Type string }
@@ -20,6 +23,7 @@ type factHead struct{ Analyzer, Obj, Type string }
 type factSet struct {
 	Heads  []factHead
 	Stream []byte
+	digest cache.Key
 }
 
 type factKey struct {
@@ -273,6 +277,11 @@ func (s *factStore) encode() (factSet, error) {
 		}
 	}
 	set.Stream = b.Bytes()
+	if d, ok := digestFacts(out); ok {
+		set.digest = d
+	} else {
+		set.digest = sha256.Sum256(set.Stream)
+	}
 	return set, nil
 }
 

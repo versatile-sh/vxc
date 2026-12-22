@@ -185,8 +185,9 @@ var govetPasses = []string{
 }
 
 var govetModified = map[string]map[string]map[string]string{
-	"cgocall":  {"cgocall_test.go": {"Test": "3061c4a46771630d"}},
-	"findcall": {"findcall.go": {"imports": "f3b99687c3f8ad75", "run": "1d65dd4cf4f2ae1d", "var Analyzer": "c4e04dce2929d146"}},
+	"cgocall":   {"cgocall_test.go": {"Test": "3061c4a46771630d"}},
+	"findcall":  {"findcall.go": {"imports": "f3b99687c3f8ad75", "run": "f9695671f2396824", "var Analyzer": "c4e04dce2929d146"}},
+	"structtag": {"structtag.go": {"checkTagDuplicates": "72462bc2a5e4957b", "imports": "691ec215e02c85bc"}},
 	"asmdecl": {"asmdecl.go": {
 		"imports": "dd8830bb7a771cdd", "init": "", "run": "ecc2c5b75d9fc087",
 		"var asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff":    "e5987025c848efb1",
@@ -207,7 +208,7 @@ var literalDoc = map[string]struct {
 	"defers":              {analyzer: defers.Analyzer, modified: map[string]string{"const docText": "a09054e860a74742", "imports": "a84f93adfa1776dd", "var Analyzer": "6819e25f40029cf8", "var doc": ""}},
 	"ifaceassert":         {analyzer: ifaceassert.Analyzer, modified: map[string]string{"const docText": "b4fe7c5bee25ae92", "imports": "4192aaceaa5e0b47", "var Analyzer": "3712c0632005cff9", "var doc": ""}},
 	"nilfunc":             {analyzer: nilfunc.Analyzer, modified: map[string]string{"const docText": "f5460baa3f3e33fc", "imports": "05955d17c2a2b22f", "var Analyzer": "5339f7aa1f68acde", "var doc": ""}},
-	"inline":              {analyzer: inline.Analyzer, modified: map[string]string{"const docText": "3f850126778f43d8", "imports": "b12f27b6d805c588", "var Analyzer": "0e28f9a054f208da", "var doc": ""}},
+	"inline":              {analyzer: inline.Analyzer, modified: map[string]string{"(*analyzer).HandleAlias": "bac1134faf23a6ba", "(*analyzer).HandleConst": "f309589fa31a5309", "(*analyzer).HandleFunc": "c5afe19096bdba57", "const docText": "3f850126778f43d8", "imports": "b12f27b6d805c588", "type goFixInlineAliasFact": "c57e713fcbe56e9f", "type goFixInlineConstFact": "fb3ef38be95a736c", "type goFixInlineFuncFact": "901ef3f0f575329c", "var Analyzer": "0e28f9a054f208da", "var doc": ""}},
 	"unusedwrite":         {analyzer: unusedwrite.Analyzer, modified: map[string]string{"const docText": "d056df0f17f690d3", "imports": "5483fce6cb2fb164", "var Analyzer": "2d1105636753c7d1", "var doc": ""}},
 	"printf":              {analyzer: printf.Analyzer, modified: map[string]string{"checkPrint": "f9db0083ba6ddc91", "const docText": "209a01a9330b096a", "imports": "7a74ac8c51469a78", "var Analyzer": "8b3ee1df348b25a4", "var doc": "", "var printFormatRE": "100531d565e28c52"}},
 	"unsafeptr":           {analyzer: unsafeptr.Analyzer, modified: map[string]string{"const docText": "e713aa0b5ebc2362", "imports": "05955d17c2a2b22f", "var Analyzer": "f1e15d0371e4e396", "var doc": ""}},

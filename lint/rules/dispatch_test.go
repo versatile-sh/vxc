@@ -2,6 +2,7 @@ package rules_test
 
 import (
 	"fmt"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -233,5 +234,24 @@ func TestScopedRulesReadTheNodeStoreAndFindWhatCheckFinds(t *testing.T) {
 	}
 	if total == 0 {
 		t.Fatal("no finding to compare")
+	}
+}
+
+func TestEveryDefaultRuleThatReadsBodiesPicksThem(t *testing.T) {
+	file := port.File{AST: &ast.File{Name: ast.NewIdent("p")}, Path: "p/p_test.go", PkgPath: "m/p", Rel: "p", Module: "m"}
+	tests := file
+	tests.Test = true
+	none := func(n port.Need) bool { return !n.All && len(n.Uses) == 0 && n.Literal == nil }
+	for _, r := range rules.DefaultRun() {
+		n, ok := r.(shallow.NodeRule)
+		if !ok {
+			continue
+		}
+		if b, ok := r.(port.BodyRule); !ok || none(b.Bodies(tests)) && none(b.Bodies(file)) {
+			continue
+		}
+		if _, ok := n.Visitor().(shallow.BodyPicker); !ok {
+			t.Errorf("%s asks for bodies and has no Wants, so every one is parsed", r.Name())
+		}
 	}
 }

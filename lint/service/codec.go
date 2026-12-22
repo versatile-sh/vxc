@@ -8,9 +8,16 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
+const (
+	flagExcluded = 1 << iota
+	flagShallow
+	flagPlain
+)
+
 type outcome struct {
 	excluded bool
 	shallow  bool
+	plain    bool
 	bytes    int
 	findings []port.Finding
 }
@@ -18,10 +25,13 @@ type outcome struct {
 func encode(o outcome) []byte {
 	var flags byte
 	if o.excluded {
-		flags |= 1
+		flags |= flagExcluded
 	}
 	if o.shallow {
-		flags |= 2
+		flags |= flagShallow
+	}
+	if o.plain {
+		flags |= flagPlain
 	}
 	b := binary.AppendVarint([]byte{flags}, int64(o.bytes))
 	b = binary.AppendVarint(b, int64(len(o.findings)))
@@ -40,11 +50,13 @@ func encode(o outcome) []byte {
 	return b
 }
 
+func needsSource(b []byte) bool { return len(b) > 0 && b[0]&(flagExcluded|flagPlain) == 0 }
+
 func decode(b []byte) (outcome, bool) {
 	if len(b) == 0 {
 		return outcome{}, false
 	}
-	o := outcome{excluded: b[0]&1 != 0, shallow: b[0]&2 != 0}
+	o := outcome{excluded: b[0]&flagExcluded != 0, shallow: b[0]&flagShallow != 0, plain: b[0]&flagPlain != 0}
 	text := string(b)
 	b = b[1:]
 	bad := false
