@@ -90,9 +90,9 @@ type Book struct {
 	shard    string
 	recorded map[string]bool
 	pending  []json.RawMessage
-	Cut      Cut                  `json:"cut,omitzero"`
-	Entries  map[string]Entry     `json:"entries"`
-	Tests    map[string]TestEntry `json:"tests"`
+	Cut      Cut              `json:"cut,omitzero"`
+	Entries  map[string]Entry `json:"entries"`
+	tests    map[string]TestEntry
 }
 
 type file struct {
@@ -115,7 +115,7 @@ func (b *Book) decodeTests() {
 	for _, raw := range b.pending {
 		var tests map[string]TestEntry
 		if json.Unmarshal(raw, &tests) == nil {
-			maps.Copy(b.Tests, tests)
+			maps.Copy(b.tests, tests)
 		}
 	}
 	b.pending = nil
@@ -126,7 +126,19 @@ func (b *Book) TestRecords() map[string]TestEntry {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.decodeTests()
-	return maps.Clone(b.Tests)
+	return maps.Clone(b.tests)
+}
+
+// MarshalJSON encodes the book as Save writes it.
+func (b *Book) MarshalJSON() ([]byte, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.decodeTests()
+	return json.Marshal(b.stored())
+}
+
+func (b *Book) stored() file {
+	return file{Saved: b.Saved, Cut: b.Cut, Entries: b.Entries, Tests: b.tests}
 }
 
 func bookBase(dir, root string) string {
@@ -153,7 +165,7 @@ func newBook(files []storedFile) *Book {
 		}
 		return 0
 	})
-	b := &Book{Entries: map[string]Entry{}, Tests: map[string]TestEntry{}, recorded: map[string]bool{}}
+	b := &Book{Entries: map[string]Entry{}, tests: map[string]TestEntry{}, recorded: map[string]bool{}}
 	for _, f := range files {
 		maps.Copy(b.Entries, f.Entries)
 		if len(f.Tests) > 0 {
@@ -264,14 +276,14 @@ func (b *Book) RecordTest(pkg, test string, seconds float64, passed bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.decodeTests()
-	e := b.Tests[pkg+" "+test]
+	e := b.tests[pkg+" "+test]
 	e.Seconds = seconds
 	if passed {
 		e.Passes++
 	} else {
 		e.Fails++
 	}
-	b.Tests[pkg+" "+test] = e
+	b.tests[pkg+" "+test] = e
 	b.recorded["t "+pkg+" "+test] = true
 }
 
@@ -311,7 +323,7 @@ func (b *Book) Save() error {
 			if pkg, ok := strings.CutPrefix(k, "e "); ok {
 				out.Entries[pkg] = b.Entries[pkg]
 			} else if t, ok := strings.CutPrefix(k, "t "); ok {
-				out.Tests[t] = b.Tests[t]
+				out.Tests[t] = b.tests[t]
 			}
 		}
 		raw, err = json.Marshal(out)
@@ -367,11 +379,11 @@ func (b *Book) prune() {
 const encodeChunk = 512
 
 func (b *Book) encode() ([]byte, error) {
-	if len(b.Tests) < 2*encodeChunk {
-		return json.Marshal(b)
+	if len(b.tests) < 2*encodeChunk {
+		return json.Marshal(b.stored())
 	}
-	keys := make([]string, 0, len(b.Tests))
-	for k := range b.Tests {
+	keys := make([]string, 0, len(b.tests))
+	for k := range b.tests {
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
@@ -387,7 +399,7 @@ func (b *Book) encode() ([]byte, error) {
 			slice := keys[i*encodeChunk : min((i+1)*encodeChunk, len(keys))]
 			part := make(map[string]TestEntry, len(slice))
 			for _, k := range slice {
-				part[k] = b.Tests[k]
+				part[k] = b.tests[k]
 			}
 			parts[i], errs[i] = json.Marshal(part)
 		})
@@ -510,7 +522,7 @@ func (b *Book) TopLevelSeconds(pkg string) map[string]float64 {
 	defer b.mu.Unlock()
 	out := map[string]float64{}
 	b.decodeTests()
-	for k, e := range b.Tests {
+	for k, e := range b.tests {
 		if name, ok := strings.CutPrefix(k, pkg+" "); ok && !strings.Contains(name, "/") {
 			out[name] = e.Seconds
 		}

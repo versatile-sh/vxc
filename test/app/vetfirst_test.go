@@ -4,8 +4,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestAPackageThatFailedVetIsNotLinkedAgainUntilItsSourcesChange(t *testing.T) {
@@ -48,5 +50,71 @@ func vetFailureIsKept(t *testing.T, engine string) {
 	write(t, dir, map[string]string{"vetted/v_test.go": "package vetted\n\nimport \"testing\"\n\nfunc TestV(t *testing.T) { F() }\n"})
 	if code, out, linked := again("vetted"); code != 0 || !linked {
 		t.Errorf("after the fix: code %d, linked %v, want a link and a pass\n%s", code, linked, out)
+	}
+}
+
+func TestPackagesThatFailedVetReportOneAfterTheOther(t *testing.T) {
+	eachVetEngine(t, func(t *testing.T, _ string) {
+		t.Helper()
+		dir := repo(t)
+		const wrong = "import \"testing\"\n\nfunc TestX(t *testing.T) { t.Logf(\"%d\", \"x\") }\n"
+		write(t, dir, map[string]string{"va/a_test.go": "package va\n\n" + wrong, "vb/b_test.go": "package vb\n\n" + wrong})
+		git(t, dir, "add", ".")
+		git(t, dir, "commit", "-q", "-m", "two vet failures")
+		stored := t.TempDir()
+		run(t, dir, "-all", "-cache", stored, "./vb")
+		code, out, errOut := run(t, dir, "-all", "-cache", stored, "./va", "./vb")
+		first, second := strings.Index(errOut, "va/a_test.go:5"), strings.Index(errOut, "vb/b_test.go:5")
+		if code == 0 || first < 0 || second < first {
+			t.Errorf("code %d, want the failure of va, then the one of vb\n%s\n%s", code, out, errOut)
+		}
+	})
+}
+
+func TestAFailureAnotherRunStoredMeanwhileIsSeen(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the waiting git command is a shell script")
+	}
+	dir := repo(t)
+	write(t, dir, map[string]string{"red/r_test.go": "package red\n\nimport \"testing\"\n\nfunc TestRed(t *testing.T) { t.Fatal(1) }\n"})
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "a failing test")
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shim, at := t.TempDir(), t.TempDir()
+	reached, goOn := filepath.Join(at, "reached"), filepath.Join(at, "go-on")
+	script := "#!/bin/sh\ncase \"$*\" in *name-status*) : > " + reached + "; while [ ! -e " + goOn + " ]; do sleep 0.05; done;; esac\nexec " + real + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(shim, "git"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	stored := t.TempDir()
+	type result struct {
+		code int
+		out  string
+	}
+	paused := make(chan result, 1)
+	go func() {
+		code, out, errOut := run(t, dir, "-since", "HEAD", "-cache", stored, "./...")
+		paused <- result{code, out + errOut}
+	}()
+	for deadline := time.Now().Add(time.Minute); ; time.Sleep(20 * time.Millisecond) {
+		if _, err := os.Stat(reached); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the first run never asked git for its changes")
+		}
+	}
+	if code, out, errOut := run(t, dir, "-all", "-cache", stored, "./red"); code == 0 {
+		t.Errorf("the failing test passed\n%s\n%s", out, errOut)
+	}
+	if err := os.WriteFile(goOn, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r := <-paused; r.code != 1 || !strings.Contains(r.out, "outside the selection") {
+		t.Errorf("code %d, want 1 and the failure outside the selection\n%s", r.code, r.out)
 	}
 }

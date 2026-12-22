@@ -2,7 +2,9 @@ package gitdiff_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/versatile-sh/vxc/test/gitdiff"
@@ -37,10 +39,15 @@ func TestSinceComparesWithTheCommitOfEveryKindOfRevision(t *testing.T) {
 		rev   string
 		merge bool
 		want  int
-	}{{"HEAD", false, 1}, {"v1", false, 2}, {"HEAD~1", false, 2}, {"main", false, 3}, {"main", true, 2}} {
+		at    string
+	}{{"HEAD", false, 1, "side"}, {"v1", false, 2, "v1^{commit}"}, {"HEAD~1", false, 2, "side~1"}, {"main", false, 3, "main"}, {"main", true, 2, "side~1"}} {
 		d, err := gitdiff.Since(t.Context(), sub, tc.rev, tc.merge)
 		if err != nil {
 			t.Fatalf("%s: %v", tc.rev, err)
+		}
+		want, err := exec.CommandContext(t.Context(), "git", "-C", dir, "rev-parse", tc.at).Output()
+		if err != nil || d.Rev != strings.TrimSpace(string(want)) {
+			t.Errorf("%s merge %v: compared with %s, want %s: %v", tc.rev, tc.merge, d.Rev, want, err)
 		}
 		if got, _ := filepath.EvalSymlinks(d.Root); got != root || len(d.Changes) != tc.want {
 			t.Errorf("%s merge %v: root %s, %d changes %v, want %s and %d", tc.rev, tc.merge, d.Root, len(d.Changes), d.Changes, root, tc.want)

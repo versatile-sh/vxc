@@ -882,6 +882,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		for n, batch := range parts {
 			start(n, batch)
 		}
+		wg.Wait()
 		for n, batch := range batches(vg.reportFailed(vetFirst, rf.json, stderr, done)) {
 			start(len(parts)+n, batch)
 		}

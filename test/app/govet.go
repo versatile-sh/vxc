@@ -157,11 +157,18 @@ func (g *goVet) report(batch []*load.Package, names map[string]*load.Package, as
 
 var vetFailedMark = []string{"vet failed on these sources"}
 
+func local(s resultcache.Results) cache.Store {
+	if l, ok := s.Store.(cache.Layered); ok {
+		return l.Fast
+	}
+	return s.Store
+}
+
 func (g *goVet) failedBefore(store resultcache.Results, links map[string]cache.Key, link []*load.Package, ask bool) (failed, others []*load.Package) {
 	for _, p := range link {
 		k, known := links[p.ImportPath]
 		if ask && known && g.covers([]*load.Package{p}) {
-			if _, ok, err := store.Store.Get(resultcache.ArgsKey(k, vetFailedMark)); ok && err == nil {
+			if _, ok, err := local(store).Get(resultcache.ArgsKey(k, vetFailedMark)); ok && err == nil {
 				failed = append(failed, p)
 				continue
 			}
@@ -177,7 +184,7 @@ func (g *goVet) remember(store resultcache.Results, links map[string]cache.Key, 
 		if fails, err := g.failures(p); !ok || err != nil || len(fails) == 0 {
 			continue
 		}
-		_ = store.Store.Put(resultcache.ArgsKey(k, vetFailedMark), []byte("1"))
+		_ = local(store).Put(resultcache.ArgsKey(k, vetFailedMark), []byte("1"))
 	}
 }
 

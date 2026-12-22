@@ -284,7 +284,7 @@ func (o options) failingOutside(ctx context.Context, ld loaded, selected []*load
 	if o.cache == "" || ld.res == nil {
 		return false
 	}
-	failing := o.wholeBook().Failing()
+	failing := cost.Open(o.cache, o.root).Failing()
 	var out []*load.Package
 	for _, p := range ld.universe {
 		if _, ok := failing[p.ImportPath]; ok && !slices.Contains(selected, p) {

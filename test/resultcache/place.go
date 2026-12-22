@@ -160,7 +160,12 @@ func (f *FileHashes) askPlaces(pkgs []*load.Package) {
 }
 
 func readInto(buf *bytes.Buffer, path string) ([]byte, error) {
-	file, err := os.Open(filepath.Clean(path))
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	file, err := root.Open(filepath.Base(path))
 	if err != nil {
 		return nil, err
 	}
