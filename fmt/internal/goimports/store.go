@@ -3,6 +3,8 @@ package goimports
 import (
 	"bytes"
 	"cmp"
+	"context"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,13 +18,50 @@ import (
 // StoreClean reports whether goimports leaves f, a gofmt-clean file of the node store resolved in info, as it is; ok is
 // false for a file that needs its siblings or the module graph, or that it cannot judge.
 func StoreClean(f *vx.File, info *semantic.Info, localPrefix string, formatOnly bool) (clean, ok bool) {
-	if f.Aborted || info.TooDeep || !formatOnly && !refsMatchImports(f, info) {
+	if f.Aborted || info.TooDeep || !formatOnly && !refsMatchImports(f, info, nil) {
 		return false, false
 	}
 	return storeLayoutClean(f, localPrefix), true
 }
 
-func refsMatchImports(f *vx.File, info *semantic.Info) bool {
+// StoreCleanAmong is StoreClean for the file filename of a package, whose references may also name the package-level
+// variables of its siblings; local is false when the answer read them.
+func StoreCleanAmong(ctx context.Context, f *vx.File, info *semantic.Info, localPrefix, filename string, source Source) (clean, ok, local bool) {
+	if f.Aborted || info.TooDeep {
+		return false, false, true
+	}
+	local = true
+	var globals map[string]bool
+	if !refsMatchImports(f, info, func(name string) bool {
+		if local {
+			local, globals = false, siblingGlobals(ctx, source, filename, storeIdent(f, f.Root(1).Name()))
+		}
+		return globals[name]
+	}) {
+		return false, false, local
+	}
+	return storeLayoutClean(f, localPrefix), true, local
+}
+
+func siblingGlobals(ctx context.Context, source Source, filename, pkg string) map[string]bool {
+	abs, err := filepath.Abs(filename)
+	if err != nil {
+		return nil
+	}
+	files, err := siblingsOf(ctx, source, filepath.Dir(abs), filename)
+	if err != nil {
+		return nil
+	}
+	globals := map[string]bool{}
+	for _, s := range files {
+		if s.pkg == pkg {
+			s.addGlobals(globals)
+		}
+	}
+	return globals
+}
+
+func refsMatchImports(f *vx.File, info *semantic.Info, sibling func(name string) bool) bool {
 	if hasEmbedComment(f) {
 		return false
 	}
@@ -59,7 +98,7 @@ func refsMatchImports(f *vx.File, info *semantic.Info) bool {
 		}
 		name := string(f.Name(f.Ident(x).NameID()))
 		if !have[name] {
-			covered = false
+			covered = sibling != nil && sibling(name)
 			return
 		}
 		used[name] = true
@@ -182,7 +221,7 @@ func storeImportName(f *vx.File, is vx.ImportSpec) string {
 
 // FixFree reports whether goimports would add or remove no import of f, resolved in info; false also when it cannot tell.
 func FixFree(f *vx.File, info *semantic.Info) bool {
-	return !f.Aborted && !info.TooDeep && refsMatchImports(f, info)
+	return !f.Aborted && !info.TooDeep && refsMatchImports(f, info, nil)
 }
 
 // Group is the goimports section of an import path: standard library, third party, then the local prefixes.

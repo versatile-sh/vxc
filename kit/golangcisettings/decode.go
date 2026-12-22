@@ -448,7 +448,7 @@ func (c *compiled) decodeParts(parts []part, mode exportMode, whole map[string]a
 }
 
 func rootError(whole map[string]any) error {
-	c, err := load()
+	c, err := loadV1()
 	if err != nil {
 		return err
 	}
@@ -608,7 +608,7 @@ func (c *compiled) split(written map[string]any) []part {
 }
 
 func decodeV1(p part, whole map[string]any) (view, linters, formatters map[string]any, err error) {
-	c, err := load()
+	c, err := loadV1()
 	if err != nil {
 		return nil, nil, nil, err
 	}

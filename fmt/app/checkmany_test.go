@@ -113,8 +113,8 @@ func TestCheckManyWalksAndReadsEachFileAtMostOnce(t *testing.T) {
 	if got := reads.Load(); got != 3 {
 		t.Fatalf("cold reads = %d, want 3 (1 per file across 4 formatters)", got)
 	}
-	if got := formats.Load(); got != 12 {
-		t.Fatalf("cold formats = %d, want 12", got)
+	if got := formats.Load(); got != 1 {
+		t.Fatalf("cold formats = %d, want 1 (one joint proof leaves only the unformatted file)", got)
 	}
 
 	walks.Store(0)

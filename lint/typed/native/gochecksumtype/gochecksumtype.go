@@ -116,6 +116,9 @@ func run(pass *analysis.Pass, c cfg) (any, error) {
 		}
 	}
 
+	if len(defs) == 0 {
+		return nil, nil
+	}
 	for _, astfile := range pass.Files {
 		for _, err := range checkFile(pass, astfile, defs, c) {
 			pass.Reportf(errorPos(err), "%s", err.Error())

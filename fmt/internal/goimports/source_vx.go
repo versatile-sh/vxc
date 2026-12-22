@@ -117,6 +117,9 @@ func Search(ctx context.Context, srcDir, filename, filePkg string, cands []Candi
 	var found []pkgDistance
 	byDir := map[string]Candidate{}
 	for _, c := range cands {
+		if !matchesPath(pkgName, c.ImportPath) {
+			continue
+		}
 		p := &pkg{dir: c.Dir, importPathShort: c.ImportPath}
 		if !pkgIsCandidate(filename, refs, p) {
 			continue

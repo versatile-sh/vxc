@@ -9,6 +9,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -25,24 +26,26 @@ func enumeratedAnalyzer(o enumOptions) *analysis.Analyzer {
 	}
 }
 
-type enumResult map[*types.Named][]*types.Const
+type enumResult func() map[*types.Named][]*types.Const
 
 func runEnumerated(pass *analysis.Pass, o enumOptions) (any, error) {
 	find(pass, &o)
 
-	m := make(map[*types.Named][]*types.Const)
-	for _, f := range pass.AllObjectFacts() {
-		switch ff := f.Fact.(type) {
-		case *isEnumeratedFact:
-			switch ff.Kind {
-			case "constant":
-				c := f.Object.(*types.Const)
-				t := c.Type().(*types.Named)
-				m[t] = append(m[t], c)
+	return enumResult(sync.OnceValue(func() map[*types.Named][]*types.Const {
+		m := make(map[*types.Named][]*types.Const)
+		for _, f := range pass.AllObjectFacts() {
+			switch ff := f.Fact.(type) {
+			case *isEnumeratedFact:
+				switch ff.Kind {
+				case "constant":
+					c := f.Object.(*types.Const)
+					t := c.Type().(*types.Named)
+					m[t] = append(m[t], c)
+				}
 			}
 		}
-	}
-	return enumResult(m), nil
+		return m
+	})), nil
 }
 
 type enumOptions struct {

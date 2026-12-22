@@ -24,6 +24,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/internal/gofmt"
 	"github.com/versatile-sh/vxc/fmt/internal/goimports"
 	"github.com/versatile-sh/vxc/fmt/internal/lines"
+	vx "github.com/versatile-sh/vxc/parser/ast"
 )
 
 // GoFmt configures the gofmt pass: -s and the -r rules.
@@ -121,6 +122,12 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 		exact.Exact = true
 		p = &exact
 	}
+	if p.TokenCheck && !p.Exact && !fragment && p.GoFmt != nil && len(p.GoFmt.Rules) > 0 && c.RulesIdle(src, p.GoFmt.Rules) {
+		idle, plain := *p, *p.GoFmt
+		plain.Rules = nil
+		idle.GoFmt = &plain
+		p = &idle
+	}
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("%s: formatter panic: %v", filename, r)
@@ -153,15 +160,22 @@ func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, sr
 	if c != nil {
 		c.memo = cleanMemo{}
 	}
-	if p.TokenCheck && !p.Exact && !fragment && p.importsOnly() &&
-		c.ImportsClean(src, p.GoFmt != nil && p.GoFmt.Simplify, p.GoImports.LocalPrefix, p.GoImports.FormatOnly) {
-		res.Out, res.Local, res.Fast = src, true, true
-		return res, nil
+	if p.TokenCheck && !p.Exact && !fragment && p.importsOnly() {
+		if c == nil {
+			c = new(Checker)
+		}
+		clean, local := c.importsClean(src, p.GoFmt != nil && p.GoFmt.Simplify, func(f *vx.File) (bool, bool) {
+			return c.storeImports(ctx, f, filename, p.Source, p.GoImports.LocalPrefix, p.GoImports.FormatOnly)
+		})
+		if clean {
+			res.Out, res.Local, res.Fast = src, local, true
+			return res, nil
+		}
 	}
 	if p.TokenCheck && !p.Exact && !fragment && p.chained() {
-		if out, ok := p.storeClean(c, src, gm, explicit); ok {
+		if out, local, ok := p.storeClean(ctx, c, filename, src, gm, explicit); ok {
 			res.Out, res.Changed = out, !bytes.Equal(out, src)
-			res.Local, res.Fast = !res.Changed, !res.Changed
+			res.Local, res.Fast = !res.Changed && local, !res.Changed
 			return res, nil
 		}
 	}
@@ -445,7 +459,7 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 		}
 	}
 	if p.Golines != nil {
-		next, err := lines.Process(data, *p.Golines)
+		next, err := lines.ProcessKnown(data, *p.Golines, func(b []byte) bool { return p.TokenCheck && !p.Exact && !fragment && c.cleanOf(b, false) })
 		if err = p.soften(warns, "golines", filename, data, err); err != nil {
 			return nil, err
 		}

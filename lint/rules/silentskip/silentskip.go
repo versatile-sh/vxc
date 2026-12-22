@@ -2,9 +2,12 @@
 package silentskip
 
 import (
+	"bytes"
+
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/golang/shallow"
 	"github.com/versatile-sh/vxc/lint/rules/internal/hotpath"
+	"github.com/versatile-sh/vxc/parser/scan"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
 )
@@ -35,13 +38,20 @@ var kinds = shallow.Kinds(vx.KindCallExpr)
 // Kinds is the node kinds the rule reads.
 func (Rule) Kinds() shallow.KindSet { return kinds }
 
-// Visitor reports the bare Skip calls on Full trees, asking for the bodies of test files.
+// Visitor reports the bare Skip calls on Full trees, asking for the bodies of test files that name Skip or SkipNow.
 func (Rule) Visitor() shallow.Visitor { return &visitor{} }
 
-// Bodies asks for every body of a test file, the only place the rule can report.
+// Bodies asks for the bodies of a test file that name Skip or SkipNow, the only place the rule can report.
 func (Rule) Bodies(f port.File) port.Need {
-	return port.Need{All: f.Test && !f.Generated}
+	if !f.Test || f.Generated {
+		return port.Need{}
+	}
+	return port.Need{Uses: []port.Use{{Match: skips}}}
 }
+
+var skipWord = []byte("Skip")
+
+func skips(name []byte) bool { return string(name) == "Skip" || string(name) == "SkipNow" }
 
 type visitor struct {
 	t      shallow.Tree
@@ -49,7 +59,7 @@ type visitor struct {
 }
 
 func (v *visitor) Plan(t shallow.Tree, report port.Report) (visit, ok bool) {
-	if !t.Test || t.Generated() {
+	if !t.Test || t.Generated() || !bytes.Contains(t.Src, skipWord) {
 		return false, true
 	}
 	if !t.Full {
@@ -59,6 +69,16 @@ func (v *visitor) Plan(t shallow.Tree, report port.Report) (visit, ok bool) {
 	return true, true
 }
 
+func (v *visitor) Wants(t shallow.Tree, open, close uint32) bool {
+	kinds := t.Store.TokKind
+	for tok := open + 1; tok < close; tok++ {
+		if kinds[tok] == scan.Ident && skips(t.Store.TokText(tok)) {
+			return true
+		}
+	}
+	return false
+}
+
 func (v *visitor) Visit(id vx.NodeID) {
 	st := v.t.Store
 	call := st.CallExpr(id)
@@ -66,7 +86,7 @@ func (v *visitor) Visit(id vx.NodeID) {
 		return
 	}
 	sel := st.SelectorExpr(call.Fun())
-	if name, _ := v.t.Ident(sel.Sel()); string(name) == "Skip" || string(name) == "SkipNow" {
+	if name, _ := v.t.Ident(sel.Sel()); skips(name) {
 		v.report(hotpath.Start(v.t, id), "t.%s without a reason", name)
 	}
 }

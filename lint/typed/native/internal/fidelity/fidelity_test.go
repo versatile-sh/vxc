@@ -186,7 +186,7 @@ var govetPasses = []string{
 
 var govetModified = map[string]map[string]map[string]string{
 	"cgocall":   {"cgocall_test.go": {"Test": "3061c4a46771630d"}},
-	"findcall":  {"findcall.go": {"imports": "f3b99687c3f8ad75", "run": "1d65dd4cf4f2ae1d", "var Analyzer": "c4e04dce2929d146"}},
+	"findcall":  {"findcall.go": {"imports": "f3b99687c3f8ad75", "run": "f9695671f2396824", "var Analyzer": "c4e04dce2929d146"}},
 	"structtag": {"structtag.go": {"checkTagDuplicates": "72462bc2a5e4957b", "imports": "691ec215e02c85bc"}},
 	"asmdecl": {"asmdecl.go": {
 		"imports": "dd8830bb7a771cdd", "init": "", "run": "ecc2c5b75d9fc087",
