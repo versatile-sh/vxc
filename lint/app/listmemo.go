@@ -26,6 +26,7 @@ var (
 
 type cleanListing struct {
 	memo  *parseMemo
+	tests bool
 	roots []string
 	files []string
 	key   cache.Hash
@@ -48,7 +49,7 @@ func (m *parseMemo) listing(p peer, patterns []string) *cleanListing {
 	if !ok {
 		return nil
 	}
-	c := &cleanListing{memo: m}
+	c := &cleanListing{memo: m, tests: !p.noTests}
 	if c.roots, c.files, err = listingRoots(p.modRoot, dir); err != nil {
 		return nil
 	}
@@ -79,15 +80,11 @@ func (c *cleanListing) known() bool {
 	if !ok {
 		return false
 	}
-	for dir := range strings.SplitSeq(string(raw), "\x00") {
-		if dir == "" {
-			continue
-		}
-		if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-			return false
-		}
-	}
-	return true
+	dirs, embeds, ok := strings.Cut(string(raw), "\x00\x00")
+	return ok && !slices.ContainsFunc(names(dirs), func(dir string) bool {
+		fi, err := os.Stat(dir)
+		return err != nil || !fi.IsDir()
+	}) && !slices.ContainsFunc(names(embeds), c.memo.risky)
 }
 
 func (c *cleanListing) remember(listed listing) {
@@ -101,10 +98,25 @@ func (c *cleanListing) remember(listed listing) {
 		}
 	}
 	slices.Sort(dirs)
+	var embeds []string
+	for _, p := range localPackages(listed.all) {
+		for _, f := range p.compiled(!c.tests) {
+			if facts, ok := c.memo.facts(f); !ok || facts.marked {
+				embeds = append(embeds, f)
+			}
+		}
+	}
 	if _, state, err := c.scan(); err != nil || state != c.state {
 		return
 	}
-	_ = c.memo.store.Put(c.key, []byte(strings.Join(slices.Compact(dirs), "\x00")))
+	_ = c.memo.store.Put(c.key, []byte(strings.Join(slices.Compact(dirs), "\x00")+"\x00\x00"+strings.Join(embeds, "\x00")))
+}
+
+func names(list string) []string {
+	if list == "" {
+		return nil
+	}
+	return strings.Split(list, "\x00")
 }
 
 func listingRoots(modRoot, dir string) (roots, files []string, err error) {
@@ -325,9 +337,5 @@ func (m *parseMemo) listedInput(in listingInput) ([]byte, error) {
 	if !ok {
 		return nil, errNotTracked
 	}
-	risky := byte(0)
-	if m.risky(in.path) {
-		risky = 1
-	}
-	return append(slices.Clone(facts.listed[:]), risky), nil
+	return facts.listed[:], nil
 }
