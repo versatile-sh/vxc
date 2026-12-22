@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/versatile-sh/vxc/parser v0.6.1
-	github.com/zeebo/xxh3 v1.2.0
+	github.com/zeebo/xxh3 v1.2.1
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.44.0
 )
