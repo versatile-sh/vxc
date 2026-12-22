@@ -128,19 +128,22 @@ func bookBase(dir, root string) string {
 }
 
 func readFile(path string, lazy bool) (storedFile, bool) {
-	var f storedFile
 	raw, err := os.ReadFile(filepath.Clean(path))
-	if err != nil || json.Unmarshal(raw, &f) != nil {
+	if err != nil {
 		return storedFile{}, false
 	}
-	if lazy || len(f.Tests) == 0 {
+	if lazy {
+		var f storedFile
+		if json.Unmarshal(raw, &f) != nil {
+			return storedFile{}, false
+		}
 		return f, true
 	}
-	if json.Unmarshal(f.Tests, &f.decoded) != nil {
+	var f file
+	if json.Unmarshal(raw, &f) != nil {
 		return storedFile{}, false
 	}
-	f.Tests = nil
-	return f, true
+	return storedFile{Saved: f.Saved, Gen: f.Gen, Cut: f.Cut, Entries: f.Entries, decoded: f.Tests}, true
 }
 
 func newBook(files []storedFile) *Book {
