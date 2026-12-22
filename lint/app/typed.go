@@ -269,6 +269,7 @@ type listedPackage struct {
 }
 
 type listedModule struct {
+	Dir       string
 	Main      bool
 	GoVersion string
 	Replace   *struct{ Version string }
@@ -358,12 +359,18 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if len(in.loadErrs) > 0 || len(dirs) == 0 {
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
-	hinted := checked > 0 || len(in.broken) > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0
-	if memo == nil {
-		memo = openParseMemo(in.cacheDir, in.root, in.noCache)
-		defer memo.close()
+	run := peer{root: in.root, modRoot: in.modRoot, build: in.build, typed: typed, noTests: in.noTests, found: checks, memo: memo}
+	if memo != nil {
+		if run.clean = memo.listing(run, patterns); run.clean.known() {
+			return in.found, false, nil
+		}
 	}
-	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, build: in.build, typed: typed, noTests: in.noTests, found: checks, hinted: hinted, memo: memo}.typecheck(patterns, in.needsExport(typed, checked), in.broken)
+	run.hinted = checked > 0 || len(in.broken) > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0
+	if run.memo == nil {
+		run.memo = openParseMemo(in.cacheDir, in.root, in.noCache)
+		defer run.memo.close()
+	}
+	issues, logged, err := run.typecheck(patterns, in.needsExport(typed, checked), in.broken)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
 			return in.found, false, nil
@@ -648,6 +655,7 @@ type peer struct {
 	hinted         bool
 	found          []port.Finding
 	memo           *parseMemo
+	clean          *cleanListing
 }
 
 func (p peer) list(patterns []string, export bool) ([]byte, string, error) {
@@ -665,7 +673,11 @@ func (p peer) typecheck(patterns []string, export bool, broken []string) ([]port
 		return nil, nil, err
 	}
 	listed := decodeListed(out)
-	if p.typed && !export && compileFails(p.root, p.modRoot, gcOnlyRisk(p.memo, listed.all, p.noTests), p.build, p.noTests) {
+	var risky []string
+	if p.typed && !export {
+		risky = gcOnlyRisk(p.memo, listed.all, p.noTests)
+	}
+	if compileFails(p.root, p.modRoot, risky, p.build, p.noTests) {
 		if out, dir, err = p.list(patterns, true); err != nil {
 			return nil, nil, err
 		}
@@ -673,6 +685,9 @@ func (p peer) typecheck(patterns []string, export bool, broken []string) ([]port
 		listed = decodeListed(out)
 	}
 	issues, logged, _, err := p.judge(listed, dir, export)
+	if err == nil && !export && len(issues)+len(logged)+len(risky) == 0 {
+		p.clean.remember(listed)
+	}
 	return issues, logged, err
 }
 

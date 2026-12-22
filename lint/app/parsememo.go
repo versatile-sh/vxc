@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -20,7 +21,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const parseMemoSchema = "vxlint-parse-5"
+const parseMemoSchema = "vxlint-parse-6"
 
 var (
 	fileParses atomic.Int64
@@ -39,6 +40,7 @@ type fileFacts struct {
 	shadows bool
 	embeds  []embedUse
 	syntax  []syntaxError
+	listed  cache.Hash
 }
 
 func (f fileFacts) needsListing() bool { return f.risk || f.marked }
@@ -51,6 +53,8 @@ type parseSlot struct {
 
 type parseMemo struct {
 	run   *cache.Run
+	store *cache.Files
+	start time.Time
 	mu    sync.Mutex
 	slots map[string]*parseSlot
 
@@ -59,7 +63,7 @@ type parseMemo struct {
 }
 
 func openParseMemo(dir, root string, noCache bool) *parseMemo {
-	m := &parseMemo{slots: map[string]*parseSlot{}}
+	m := &parseMemo{slots: map[string]*parseSlot{}, start: time.Now()}
 	if noCache {
 		return m
 	}
@@ -81,6 +85,7 @@ func openParseMemo(dir, root string, noCache bool) *parseMemo {
 	}
 	m.run = store.Begin(abs, cache.SumOf([]byte(parseMemoSchema), binary[:]))
 	m.run.Retain = true
+	m.store = store
 	return m
 }
 
@@ -165,7 +170,24 @@ func parseFacts(path string, src []byte) fileFacts {
 			facts.embeds, facts.risk = uses, !ok
 		}
 	}
+	facts.listed = cache.Sum(src)
+	if err == nil && !facts.needsListing() && !strings.HasSuffix(path, "_test.go") {
+		facts.listed = cache.Sum(listedPart(fset, f, src))
+	}
 	return facts
+}
+
+func listedPart(fset *token.FileSet, f *ast.File, src []byte) []byte {
+	if slices.ContainsFunc(f.Imports, func(s *ast.ImportSpec) bool { return s.Path.Value == `"C"` }) {
+		return src
+	}
+	end := f.Name.End()
+	for _, d := range f.Decls {
+		if g, ok := d.(*ast.GenDecl); ok && g.Tok == token.IMPORT {
+			end = g.End()
+		}
+	}
+	return src[:fset.PositionFor(end, false).Offset]
 }
 
 func encodeFacts(f fileFacts) []byte {
@@ -181,6 +203,7 @@ func encodeFacts(f fileFacts) []byte {
 		flags |= 4
 	}
 	b = append(b, flags)
+	b = append(b, f.listed[:]...)
 	b = binary.AppendUvarint(b, uint64(len(f.syntax)))
 	for _, e := range f.syntax {
 		b = binary.AppendVarint(b, int64(e.line))
@@ -205,11 +228,11 @@ func encodeFacts(f fileFacts) []byte {
 }
 
 func decodeFacts(b []byte) (fileFacts, bool) {
-	if len(b) == 0 || b[0] > 7 {
+	if len(b) <= len(cache.Hash{}) || b[0] > 7 {
 		return fileFacts{}, false
 	}
 	f := fileFacts{risk: b[0]&1 != 0, shadows: b[0]&2 != 0, marked: b[0]&4 != 0}
-	b = b[1:]
+	b = b[1+copy(f.listed[:], b[1:]):]
 	n, k := binary.Uvarint(b)
 	if k <= 0 || n > uint64(len(b)) {
 		return fileFacts{}, false

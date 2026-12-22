@@ -4,7 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/kit/cache"
 )
 
 func TestEmbedRiskIsProvenAwayOnlyWhenTheCompilerWouldAcceptIt(t *testing.T) {
@@ -95,7 +98,7 @@ func TestDecodeRefusesFactsThatRelaxTheProof(t *testing.T) {
 		"a flag that is neither 0 nor 1": "\x00\x00\x01\x02\x02\x01a\x01b",
 		"a directive without a pattern":  "\x00\x00\x01\x00\x00",
 	} {
-		if f, ok := decodeFacts([]byte(raw)); ok {
+		if f, ok := decodeFacts([]byte(raw[:1] + strings.Repeat("\x00", len(cache.Hash{})) + raw[1:])); ok {
 			t.Errorf("%s decoded as %+v", name, f)
 		}
 	}
