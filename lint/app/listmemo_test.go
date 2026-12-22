@@ -23,6 +23,8 @@ var listedModule = map[string]string{
 	"d/d.go":       "// Package d is d.\npackage d\n\nimport _ \"embed\"\n\n//go:embed a.txt\nvar x string\n\nvar _ = x\n",
 	"d/p.go":       "package d\n\nfunc one() int { return 1 }\n\nvar _ = one\n",
 	"d/a.txt":      "a",
+	"d/x.c":        "//go:build ignore\n\nint x;\n",
+	"d/testdata/t": "t",
 	"alt/go.mod":   "module example.com/d\n\ngo 1.22\n",
 	"alt/d.go":     "// Package d is d.\npackage d\n\nimport _ \"embed\"\n\n//go:embed none.txt\nvar x string\n\nvar _ = x\n",
 }
@@ -77,6 +79,7 @@ func TestACleanListingIsRememberedUntilWhatItReadsChanges(t *testing.T) {
 		"a dependency's bad file name":   {change: add("d/@x.h", ""), want: "invalid input file name"},
 		"a workspace module moved":       {change: edit("go.work", "./d", "./alt"), want: "pattern none.txt: no matching files found"},
 		"a package of another module":    {change: add("d/sub/s.go", "// Package s is s.\npackage s\n")},
+		"a constraint of a C file":       {change: edit("d/x.c", "ignore", "!ignore"), want: "C source files not allowed"},
 		"a new import":                   {change: edit("d/d.go", "import _ \"embed\"", "import (\n\t_ \"embed\"\n\t_ \"example.com/none\"\n)"), want: "example.com/none"},
 		"a function without a body":      {change: add("m/f.go", "package m\n\nfunc f()\n\nvar _ = f\n"), want: "missing function body"},
 		"a directive in a function":      {change: add("m/f.go", "package m\n\nfunc f() {\n\t//go:embed a.txt\n\tvar s string\n\t_ = s\n}\n\nvar _ = f\n"), want: "go:embed"},
@@ -123,6 +126,23 @@ func TestAListingWithAnErrorIsNotRemembered(t *testing.T) {
 	for range 2 {
 		if code, out, listed := listsAgain(t, dir, cache, calls); code != 1 || !listed || !strings.Contains(out, "invalid input file name") {
 			t.Errorf("exit %d, listed %v, want the error of a listing each time\n%s", code, listed, out)
+		}
+	}
+}
+
+func TestAListingIsNotRememberedInACacheInsideTheModule(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the recording go command is a shell script")
+	}
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GOWORK", "")
+	calls := recordedCalls(t, "")
+	dir := t.TempDir()
+	write(t, dir, listedModule)
+	for range 2 {
+		if code, out, listed := listsAgain(t, dir, filepath.Join(dir, "m", ".cache"), calls); code != 0 || !listed {
+			t.Errorf("exit %d, listed %v, want a listing each time\n%s", code, listed, out)
 		}
 	}
 }

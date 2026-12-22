@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"go/build"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,6 +26,44 @@ func File(override string) string {
 		return ""
 	}
 	return filepath.Join(cfg, "go", "env")
+}
+
+// ModCache is the module cache the go command uses under the variables get answers for and its env file.
+func ModCache(get func(string) string) string {
+	stored := map[string]string{}
+	data, _ := os.ReadFile(filepath.Clean(File(get("GOENV"))))
+	for line := range strings.Lines(string(data)) {
+		if k, v, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
+			stored[k] = v
+		}
+	}
+	value := func(name string) string {
+		if v := get(name); v != "" {
+			return v
+		}
+		return stored[name]
+	}
+	if dir := value("GOMODCACHE"); dir != "" {
+		return dir
+	}
+	path := value("GOPATH")
+	if path == "" {
+		path = build.Default.GOPATH
+	}
+	if list := filepath.SplitList(path); len(list) > 0 {
+		return filepath.Join(list[0], "pkg", "mod")
+	}
+	return ""
+}
+
+func sdkEnv(goBin, goroot string) string {
+	if goroot == "" {
+		if real, err := filepath.EvalSymlinks(goBin); err == nil {
+			goroot = filepath.Dir(filepath.Dir(real))
+		}
+	}
+	data, _ := os.ReadFile(filepath.Clean(filepath.Join(goroot, "go.env")))
+	return string(data)
 }
 
 // Key is a hash of everything `go env` answers from when it runs in dir under environ, or false when the go command is not
@@ -53,7 +92,7 @@ func Key(dir string, environ []string) (string, bool) {
 	write(&b, goBin, fmt.Sprint(fi.Size(), fi.ModTime().UnixNano()))
 	file := File(vars["GOENV"])
 	data, _ := os.ReadFile(filepath.Clean(file))
-	write(&b, file, string(data))
+	write(&b, file, string(data), sdkEnv(goBin, vars["GOROOT"]))
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return "", false

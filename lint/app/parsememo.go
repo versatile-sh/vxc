@@ -54,6 +54,7 @@ type parseSlot struct {
 type parseMemo struct {
 	run   *cache.Run
 	store *cache.Files
+	dir   string
 	start time.Time
 	mu    sync.Mutex
 	slots map[string]*parseSlot
@@ -86,6 +87,9 @@ func openParseMemo(dir, root string, noCache bool) *parseMemo {
 	m.run = store.Begin(abs, cache.SumOf([]byte(parseMemoSchema), binary[:]))
 	m.run.Retain = true
 	m.store = store
+	if m.dir, err = filepath.Abs(base); err != nil {
+		return m
+	}
 	return m
 }
 

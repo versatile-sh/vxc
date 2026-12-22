@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/goenv"
@@ -22,6 +23,7 @@ var (
 	versionStores = []string{".git", ".hg", ".svn", ".bzr"}
 	moduleInputs  = []string{"go.mod", "go.sum", "go.work", "go.work.sum", "modules.txt"}
 	unlistedDirs  = []string{"vendor", "testdata"}
+	constrained   = []string{".c", ".cc", ".cpp", ".cxx", ".m", ".h", ".hh", ".hpp", ".hxx", ".f", ".F", ".for", ".f90", ".s", ".S", ".sx", ".swig", ".swigcxx"}
 )
 
 type cleanListing struct {
@@ -29,6 +31,7 @@ type cleanListing struct {
 	tests bool
 	roots []string
 	files []string
+	sums  []string
 	key   cache.Hash
 	state cache.Hash
 }
@@ -53,11 +56,14 @@ func (m *parseMemo) listing(p peer, patterns []string) *cleanListing {
 	if c.roots, c.files, err = listingRoots(p.modRoot, dir); err != nil {
 		return nil
 	}
-	inputs, state, err := c.scan()
+	if slices.ContainsFunc(c.roots, func(root string) bool { return insideDir(root, m.dir) }) {
+		return nil
+	}
+	s, inputs, state, err := c.scan()
 	if err != nil {
 		return nil
 	}
-	c.state = state
+	c.state, c.sums = state, s.sumFiles()
 	c.key = cache.SumOf([]byte("listing"), m.run.Salt[:], []byte(env), []byte(dir), []byte(os.Getenv("PWD")), inputs[:],
 		fmt.Appendf(nil, "%q %q %t %q", p.build.args(), patterns, p.noTests, c.roots))
 	return c
@@ -80,24 +86,21 @@ func (c *cleanListing) known() bool {
 	if !ok {
 		return false
 	}
-	dirs, embeds, ok := strings.Cut(string(raw), "\x00\x00")
-	return ok && !slices.ContainsFunc(names(dirs), func(dir string) bool {
-		fi, err := os.Stat(dir)
-		return err != nil || !fi.IsDir()
-	}) && !slices.ContainsFunc(names(embeds), c.memo.risky)
+	needed, embeds, ok := strings.Cut(string(raw), "\x00\x00")
+	return ok && !slices.ContainsFunc(names(needed), missing) && !slices.ContainsFunc(names(embeds), c.memo.risky)
 }
 
 func (c *cleanListing) remember(listed listing) {
 	if c == nil || !listed.whole {
 		return
 	}
-	var dirs []string
+	needed := downloads(c.sums)
 	for _, p := range listed.all {
 		if p.Module != nil && p.Module.Dir != "" && !slices.Contains(c.roots, p.Module.Dir) {
-			dirs = append(dirs, p.Module.Dir)
+			needed = append(needed, p.Module.Dir)
 		}
 	}
-	slices.Sort(dirs)
+	slices.Sort(needed)
 	var embeds []string
 	for _, p := range localPackages(listed.all) {
 		for _, f := range p.compiled(!c.tests) {
@@ -106,10 +109,64 @@ func (c *cleanListing) remember(listed listing) {
 			}
 		}
 	}
-	if _, state, err := c.scan(); err != nil || state != c.state {
+	s, _, state, err := c.scan()
+	if err != nil || state != c.state || slices.ContainsFunc(s.dirs, func(dir string) bool { return cache.ChangedSince(dir, c.memo.start) }) {
 		return
 	}
-	_ = c.memo.store.Put(c.key, []byte(strings.Join(slices.Compact(dirs), "\x00")+"\x00\x00"+strings.Join(embeds, "\x00")))
+	_ = c.memo.store.Put(c.key, []byte(strings.Join(slices.Compact(needed), "\x00")+"\x00\x00"+strings.Join(embeds, "\x00")))
+}
+
+func insideDir(root, path string) bool {
+	rel, err := filepath.Rel(root, path)
+	return err == nil && filepath.IsLocal(rel)
+}
+
+func missing(path string) bool {
+	_, err := os.Stat(path)
+	return err != nil
+}
+
+func (s listingScan) sumFiles() []string {
+	var out []string
+	for _, in := range s.inputs {
+		if name := filepath.Base(in.path); name == "go.sum" || name == "go.work.sum" {
+			out = append(out, in.path)
+		}
+	}
+	return out
+}
+
+func downloads(sums []string) []string {
+	root := filepath.Join(goenv.ModCache(os.Getenv), "cache", "download")
+	var out []string
+	for _, file := range sums {
+		data, err := os.ReadFile(filepath.Clean(file))
+		if err != nil {
+			continue
+		}
+		for line := range strings.Lines(string(data)) {
+			f := strings.Fields(line)
+			if len(f) != 3 {
+				continue
+			}
+			version, isMod := strings.CutSuffix(f[1], "/go.mod")
+			path, err := module.EscapePath(f[0])
+			if err != nil {
+				continue
+			}
+			if version, err = module.EscapeVersion(version); err != nil {
+				continue
+			}
+			ext := ".ziphash"
+			if isMod {
+				ext = ".mod"
+			}
+			if at := filepath.Join(root, filepath.FromSlash(path), "@v", version+ext); !missing(at) {
+				out = append(out, at)
+			}
+		}
+	}
+	return out
 }
 
 func names(list string) []string {
@@ -213,21 +270,23 @@ type listingInput struct {
 
 type listingScan struct {
 	roots  []string
+	dirs   []string
 	tree   []byte
 	inputs []listingInput
 }
 
-func (c *cleanListing) scan() (inputs, state cache.Hash, err error) {
-	s := listingScan{roots: c.roots}
+func (c *cleanListing) scan() (s listingScan, inputs, state cache.Hash, err error) {
+	s.roots = c.roots
 	for _, f := range c.files {
 		s.inputs = append(s.inputs, listingInput{path: f})
 	}
 	for _, root := range c.roots {
 		if err := s.walk(root, root, true); err != nil {
-			return inputs, state, err
+			return s, inputs, state, err
 		}
 	}
-	return c.sum(s)
+	inputs, state, err = c.sum(s)
+	return s, inputs, state, err
 }
 
 func (s *listingScan) walk(root, dir string, parse bool) error {
@@ -235,6 +294,7 @@ func (s *listingScan) walk(root, dir string, parse bool) error {
 	if err != nil {
 		return err
 	}
+	s.dirs = append(s.dirs, dir)
 	s.tree = append(append(s.tree, dir...), 0, 0)
 	for _, d := range entries {
 		name, kind := d.Name(), d.Type()
@@ -277,7 +337,7 @@ func (s *listingScan) walk(root, dir string, parse bool) error {
 		if !kind.IsRegular() {
 			continue
 		}
-		if goFile := strings.HasSuffix(name, ".go"); goFile || slices.Contains(moduleInputs, name) {
+		if goFile := strings.HasSuffix(name, ".go"); goFile || slices.Contains(moduleInputs, name) || slices.Contains(constrained, filepath.Ext(name)) {
 			s.inputs = append(s.inputs, listingInput{path: path, parse: goFile && parse})
 		}
 	}
