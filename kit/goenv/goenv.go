@@ -30,19 +30,8 @@ func File(override string) string {
 
 // ModCache is the module cache the go command uses under the variables get answers for and its env file.
 func ModCache(get func(string) string) string {
-	stored := map[string]string{}
 	data, _ := os.ReadFile(filepath.Clean(File(get("GOENV"))))
-	for line := range strings.Lines(string(data)) {
-		if k, v, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
-			stored[k] = v
-		}
-	}
-	value := func(name string) string {
-		if v := get(name); v != "" {
-			return v
-		}
-		return stored[name]
-	}
+	value := func(name string) string { return setting(get(name), string(data), name) }
 	if dir := value("GOMODCACHE"); dir != "" {
 		return dir
 	}
@@ -54,6 +43,18 @@ func ModCache(get func(string) string) string {
 		return filepath.Join(list[0], "pkg", "mod")
 	}
 	return ""
+}
+
+func setting(set, file, name string) string {
+	if set != "" {
+		return set
+	}
+	for line := range strings.Lines(file) {
+		if k, v, ok := strings.Cut(strings.TrimSpace(line), "="); ok && k == name {
+			set = v
+		}
+	}
+	return set
 }
 
 func sdkEnv(goBin, goroot string) string {
@@ -92,7 +93,7 @@ func Key(dir string, environ []string) (string, bool) {
 	write(&b, goBin, fmt.Sprint(fi.Size(), fi.ModTime().UnixNano()))
 	file := File(vars["GOENV"])
 	data, _ := os.ReadFile(filepath.Clean(file))
-	write(&b, file, string(data), sdkEnv(goBin, vars["GOROOT"]))
+	write(&b, file, string(data), sdkEnv(goBin, setting(vars["GOROOT"], string(data), "GOROOT")))
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return "", false

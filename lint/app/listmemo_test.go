@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -144,5 +145,57 @@ func TestAListingIsNotRememberedInACacheInsideTheModule(t *testing.T) {
 		if code, out, listed := listsAgain(t, dir, filepath.Join(dir, "m", ".cache"), calls); code != 0 || !listed {
 			t.Errorf("exit %d, listed %v, want a listing each time\n%s", code, listed, out)
 		}
+	}
+	files := func() (n int) {
+		_ = filepath.WalkDir(filepath.Join(dir, "m", ".cache"), func(_ string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() {
+				n++
+			}
+			return err
+		})
+		return n
+	}
+	before := files()
+	listsAgain(t, dir, filepath.Join(dir, "m", ".cache"), calls)
+	if after := files(); before == 0 || after != before {
+		t.Errorf("%d cache files after a repeated run, %d before", after, before)
+	}
+}
+
+func TestARememberedListingNeedsTheDownloadsOfItsSums(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the recording go command is a shell script")
+	}
+	for name, tc := range map[string]struct {
+		change func(at string) error
+		sum    string
+	}{
+		"a hash that went away, summed beside a GOWORK of another name": {sum: "ci.work.sum", change: func(at string) error { return os.Remove(at + ".ziphash") }},
+		"an extraction that did not finish":                             {sum: "m/go.sum", change: func(at string) error { return os.WriteFile(at+".partial", nil, 0o600) }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			mods := t.TempDir()
+			dir, cache := t.TempDir(), t.TempDir()
+			t.Setenv("GOFLAGS", "")
+			t.Setenv("GOPROXY", "off")
+			t.Setenv("GOMODCACHE", mods)
+			t.Setenv("GOWORK", filepath.Join(dir, "ci.work"))
+			calls := recordedCalls(t, "")
+			write(t, dir, listedModule)
+			write(t, dir, map[string]string{"ci.work": listedModule["go.work"], tc.sum: "example.com/z v1.0.0 h1:x\n"})
+			at := filepath.Join(mods, "cache", "download", "example.com", "z", "@v", "v1.0.0")
+			write(t, filepath.Dir(at), map[string]string{"v1.0.0.ziphash": "h1:x"})
+			for _, want := range []bool{true, false} {
+				if code, out, listed := listsAgain(t, dir, cache, calls); code != 0 || listed != want {
+					t.Fatalf("exit %d, listed %v, want 0 and %v\n%s", code, listed, want, out)
+				}
+			}
+			if err := tc.change(at); err != nil {
+				t.Fatal(err)
+			}
+			if _, out, listed := listsAgain(t, dir, cache, calls); !listed {
+				t.Errorf("not listed again\n%s", out)
+			}
+		})
 	}
 }

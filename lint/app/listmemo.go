@@ -87,7 +87,7 @@ func (c *cleanListing) known() bool {
 		return false
 	}
 	needed, embeds, ok := strings.Cut(string(raw), "\x00\x00")
-	return ok && !slices.ContainsFunc(names(needed), missing) && !slices.ContainsFunc(names(embeds), c.memo.risky)
+	return ok && !slices.ContainsFunc(names(needed), unusable) && !slices.ContainsFunc(names(embeds), c.memo.risky)
 }
 
 func (c *cleanListing) remember(listed listing) {
@@ -126,10 +126,15 @@ func missing(path string) bool {
 	return err != nil
 }
 
+func unusable(path string) bool {
+	zip, isZip := strings.CutSuffix(path, ".ziphash")
+	return missing(path) || isZip && !missing(zip+".partial")
+}
+
 func (s listingScan) sumFiles() []string {
 	var out []string
 	for _, in := range s.inputs {
-		if name := filepath.Base(in.path); name == "go.sum" || name == "go.work.sum" {
+		if strings.HasSuffix(in.path, ".sum") {
 			out = append(out, in.path)
 		}
 	}

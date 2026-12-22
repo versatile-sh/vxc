@@ -45,6 +45,14 @@ func TestKeyFollowsEveryPlaceGoEnvReads(t *testing.T) {
 	if now, _ := goenv.Key(dir, append(environ, "GOFLAGS=-tags=x")); now == last {
 		t.Error("GOFLAGS kept the key")
 	}
+	other := filepath.Join(top, "other")
+	put(t, filepath.Join(top, "env"), "GOROOT="+other+"\n")
+	stored := []string{environ[0], environ[2]}
+	last, _ = goenv.Key(dir, stored)
+	put(t, filepath.Join(other, "go.env"), "changed\n")
+	if now, _ := goenv.Key(dir, stored); now == last {
+		t.Error("the go.env of a GOROOT of the env file kept the key")
+	}
 	if _, ok := goenv.Key(dir, []string{"PATH=" + top}); ok {
 		t.Error("a key without a go command")
 	}
