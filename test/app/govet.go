@@ -177,6 +177,9 @@ func (g *goVet) failedBefore(store resultcache.Results, links map[string]cache.K
 }
 
 func (g *goVet) linked(batch []*load.Package, vetFirst map[*load.Package]bool) []*load.Package {
+	if !g.covers(batch) {
+		return batch
+	}
 	return slices.DeleteFunc(slices.Clone(batch), func(p *load.Package) bool {
 		if !vetFirst[p] {
 			return false
