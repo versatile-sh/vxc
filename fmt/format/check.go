@@ -3,6 +3,7 @@ package format
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"slices"
 	"strconv"
 
@@ -91,20 +92,38 @@ func (c *Checker) ImportsClean(src []byte, simplify bool, localPrefix string, fo
 	if c == nil {
 		c = new(Checker)
 	}
-	defer c.release(src)
-	c.parser.Bodies = syntax.All
-	f, err := c.parser.Parse(src)
-	if err != nil || f == nil {
-		return false
+	clean, _ := c.importsClean(src, simplify, func(f *vx.File) (bool, bool) { return c.ownImports(f, localPrefix, formatOnly), true })
+	return clean
+}
+
+func (c *Checker) storeImports(ctx context.Context, f *vx.File, filename string, source goimports.Source, localPrefix string, formatOnly bool) (clean, local bool) {
+	if formatOnly || source == nil {
+		return c.ownImports(f, localPrefix, formatOnly), true
 	}
-	if !c.cleanFile(f, src, simplify) {
-		return false
-	}
+	c.scopes.Resolve(f, &c.info)
+	ok, known, local := goimports.StoreCleanAmong(ctx, f, &c.info, localPrefix, filename, source)
+	return ok && known, local
+}
+
+func (c *Checker) ownImports(f *vx.File, localPrefix string, formatOnly bool) bool {
 	if !formatOnly {
 		c.scopes.Resolve(f, &c.info)
 	}
 	ok, known := goimports.StoreClean(f, &c.info, localPrefix, formatOnly)
 	return ok && known
+}
+
+func (c *Checker) importsClean(src []byte, simplify bool, imports func(*vx.File) (bool, bool)) (clean, local bool) {
+	if c == nil {
+		c = new(Checker)
+	}
+	defer c.release(src)
+	c.parser.Bodies = syntax.All
+	f, err := c.parser.Parse(src)
+	if err != nil || f == nil || !c.cleanFile(f, src, simplify) {
+		return false, true
+	}
+	return imports(f)
 }
 
 func (c *Checker) cleanFile(f *vx.File, src []byte, simplify bool) bool {
