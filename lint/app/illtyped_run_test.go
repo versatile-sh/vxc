@@ -3,6 +3,7 @@ package app_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -423,15 +424,15 @@ func TestAnInputFileTheGoCommandRejectsIsReportedBesideAnEmbed(t *testing.T) {
 		"@x.h":         "invalid input file name",
 	} {
 		t.Run(file, func(t *testing.T) {
+			if file == "Logo.svg" && runtime.GOOS != "linux" {
+				t.Skip("the file system folds case")
+			}
 			dir := t.TempDir()
 			write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": embeds, "logo.svg": "a"})
 			if code, out, errOut := runIllTyped(t, dir); code != 0 {
 				t.Fatalf("exit %d, want 0\n%s\n%s", code, out, errOut)
 			}
 			write(t, dir, map[string]string{file: "b"})
-			if entries, err := os.ReadDir(dir); err != nil || len(entries) != 4 {
-				t.Skip("the file system folds case")
-			}
 			if code, out, errOut := runIllTyped(t, dir); code != 1 || !strings.Contains(out, want) {
 				t.Errorf("exit %d, want 1 and %q\n%s\n%s", code, want, out, errOut)
 			}
