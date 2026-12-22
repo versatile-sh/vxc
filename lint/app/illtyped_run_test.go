@@ -352,6 +352,20 @@ func TestAnEmbedDirectiveTheCompilerRejectsIsReported(t *testing.T) {
 	}
 }
 
+func TestAMissingEmbedYieldsToACompileErrorOfALowerPackageAsInGolangciLint(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n", "q/a.txt": "a",
+		"m.go":   "package m\n\nimport (\n\t_ \"embed\"\n\t_ \"fmt\"\n)\n\n//go:embed missing.txt\nvar X string\n",
+		"q/q.go": "package q\n\nimport _ \"embed\"\n\n//go:embed a.txt\nvar X int\n",
+	})
+	code, out, errOut := runIllTyped(t, dir)
+	if code != 1 || !strings.Contains(out, "go:embed cannot apply to var of type int") || strings.Contains(out, "missing.txt") {
+		t.Errorf("exit %d, want 1 and only the error of q\n%s\n%s", code, out, errOut)
+	}
+}
+
 func TestAnEmbedDirectiveStaysInTheCachedFileFacts(t *testing.T) {
 	dir := embedModule(t)
 	t.Chdir(dir)
@@ -363,6 +377,14 @@ func TestAnEmbedDirectiveStaysInTheCachedFileFacts(t *testing.T) {
 	}
 	if code, out := run(); code != 0 {
 		t.Fatalf("exit %d, want 0\n%s", code, out)
+	}
+	write(t, dir, map[string]string{"gen/one.go": "package gen\n\nimport _ \"embed\"\n\n// One is one.\n//\n//go:embed *.txt\nvar One string\n", "gen/a.txt": "a"})
+	if code, out := run(); code != 0 {
+		t.Fatalf("exit %d with one match, want 0\n%s", code, out)
+	}
+	write(t, dir, map[string]string{"gen/b.txt": "b"})
+	if code, out := run(); code != 1 || !strings.Contains(out, "multiple files for type string") {
+		t.Errorf("exit %d with a second match, want 1 and the compiler error\n%s", code, out)
 	}
 	if err := os.RemoveAll(filepath.Join(dir, "gen", "dist")); err != nil {
 		t.Fatal(err)

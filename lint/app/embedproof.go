@@ -2,7 +2,6 @@ package app
 
 import (
 	"bytes"
-	"fmt"
 	"go/ast"
 	"go/token"
 	"go/version"
@@ -216,31 +215,32 @@ func (m *parseMemo) risky(path string) bool {
 const maxEmbedSize = 2e9
 
 func (m *parseMemo) embeddable(dir string, u embedUse) bool {
-	key := fmt.Sprintf("%q %q %t", dir, u.patterns, u.single)
-	once, _ := m.embedded.LoadOrStore(key, sync.OnceValue(func() bool { return embeddable(dir, u) }))
-	return once.(func() bool)()
-}
-
-func embeddable(dir string, u embedUse) bool {
-	byPattern, err := load.ResolveEmbedPatterns(dir, u.patterns)
-	if err != nil {
-		return false
-	}
 	files := map[string]bool{}
-	for _, list := range byPattern {
-		for _, f := range list {
-			files[f] = true
-		}
-	}
-	if u.single && len(files) != 1 {
-		return false
-	}
-	for f := range files {
-		if !readable(filepath.Join(dir, filepath.FromSlash(f))) {
+	for _, pattern := range u.patterns {
+		once, _ := m.embedded.LoadOrStore(dir+"\x00"+pattern, sync.OnceValue(func() []string { return embedMatches(dir, pattern) }))
+		matches := once.(func() []string)()
+		if matches == nil {
 			return false
 		}
+		if u.single {
+			for _, f := range matches {
+				files[f] = true
+			}
+		}
 	}
-	return true
+	return !u.single || len(files) == 1
+}
+
+func embedMatches(dir, pattern string) []string {
+	byPattern, err := load.ResolveEmbedPatterns(dir, []string{pattern})
+	if err != nil {
+		return nil
+	}
+	files := byPattern[pattern]
+	if slices.ContainsFunc(files, func(f string) bool { return !readable(filepath.Join(dir, filepath.FromSlash(f))) }) {
+		return nil
+	}
+	return files
 }
 
 func readable(path string) bool {
