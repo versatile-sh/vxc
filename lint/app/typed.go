@@ -331,7 +331,12 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 			dirs[absDir(e.Path)] = true
 		}
 	}
-	checks := slices.Concat(in.checks, slices.DeleteFunc(slices.Clone(in.found), func(f port.Finding) bool { return f.Rule != typecheckRule }))
+	checks := slices.Clone(in.checks)
+	for i := range in.found {
+		if in.found[i].Rule == typecheckRule {
+			checks = append(checks, in.found[i])
+		}
+	}
 	for _, f := range checks {
 		dirs[absDir(f.Pos.Filename)] = true
 	}

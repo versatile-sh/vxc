@@ -399,10 +399,10 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 	}
 	var res service.Result
 	var fed []string
-	judged := judging(rc.cfg) && !rc.ignoreNolint
+	judged := replaysRaw(rc.cfg, rc.ignoreNolint)
 	if len(rc.chosen) > 0 || len(rc.analyzers) == 0 || judging(rc.cfg) {
 		var results *cache.Run
-		if resultCache(rc.noCache, rc.cfg) {
+		if !rc.noCache {
 			results = openCache(cacheRun{dir: rc.cacheDir, root: rc.root, modRoot: rc.modRoot, modPath: rc.mod, build: build, shallow: shallow, ignoreNolint: rc.ignoreNolint, judged: judged, golangciNolint: rc.deleg != nil, physical: rc.physical, reportGenerated: rc.generated == "disable", cfg: rc.cfg, chosen: rc.chosen}, errOut)
 			if results != nil && (len(ps.syntaxFiles) > 0 || rc.within.on() || rc.scope.on()) {
 				results.Retain = true
