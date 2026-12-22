@@ -117,6 +117,9 @@ const LineOnly = "vxc:line-only"
 
 const linesTag = ":lines:"
 
+// CitesTag before a file name is the category of a diagnostic whose text gives a position in that file of another package.
+const CitesTag = "vxc:cites:"
+
 // LinesCategory is the diagnostic category of a finding that golangci-lint shows with the source lines of its line
 // range, from the diagnostic's line to line to; lineOnly also drops its column, as LineOnly does.
 func LinesCategory(to int, lineOnly bool) string {

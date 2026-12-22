@@ -15,6 +15,8 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/wrapcheck"
 )
 
+const resultNamesAnalyzer = "wrapcheck"
+
 type resultNameMemo struct {
 	init    sync.Once
 	fset    *token.FileSet
@@ -29,7 +31,7 @@ type resultNameFile struct {
 }
 
 func (n *node) installResultNames(pkg *types.Package, fset *token.FileSet) func() {
-	if !slices.ContainsFunc(n.run, func(a *analysis.Analyzer) bool { return a.Name == wrapcheck.Analyzer.Name }) {
+	if !slices.ContainsFunc(n.run, func(a *analysis.Analyzer) bool { return a.Name == resultNamesAnalyzer }) {
 		return func() {}
 	}
 	return wrapcheck.SetResultNames(pkg, func(fs *token.FileSet, fn *types.Func) bool { return n.compilerNamesResults(fs, fn) })

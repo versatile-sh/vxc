@@ -38,8 +38,10 @@ type sumTypeFact struct {
 }
 
 type sumTypeDefinitionFact struct {
-	TypeName string
-	Variants []string
+	TypeName     string
+	Variants     []string
+	File         string
+	Line, Column int
 }
 
 func (*sumTypeFact) AFact() {}
@@ -94,9 +96,13 @@ func run(pass *analysis.Pass, c cfg) (any, error) {
 		for i, v := range def.Variants {
 			variantNames[i] = v.Name()
 		}
+		at := pass.Fset.Position(pass.Pkg.Scope().Lookup(def.Decl.TypeName).Pos())
 		fact.Definitions = append(fact.Definitions, sumTypeDefinitionFact{
 			TypeName: def.Decl.TypeName,
 			Variants: variantNames,
+			File:     at.Filename,
+			Line:     at.Line,
+			Column:   at.Column,
 		})
 	}
 	if len(fact.Definitions) > 0 {

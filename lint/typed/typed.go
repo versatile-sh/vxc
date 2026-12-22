@@ -221,15 +221,21 @@ type graph struct {
 	uncompiled bool
 	noCgo      []string
 	stdCgo     stdCgo
-	mu         sync.Mutex
-	errs       []failure
-	stats      Stats
-	report     map[*analysis.Analyzer]string
-	budget     *budget
-	anSem      chan struct{}
-	saveCh     chan saveTask
-	saveWG     sync.WaitGroup
-	fset       *token.FileSet
+	readers    []string
+
+	readersOnce sync.Once
+
+	sources     map[string]bool
+	sourcesOnce sync.Once
+	mu          sync.Mutex
+	errs        []failure
+	stats       Stats
+	report      map[*analysis.Analyzer]string
+	budget      *budget
+	anSem       chan struct{}
+	saveCh      chan saveTask
+	saveWG      sync.WaitGroup
+	fset        *token.FileSet
 
 	factTypes map[string]reflect.Type
 	factsKey  string

@@ -27,6 +27,7 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typed/native"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 var update = flag.Bool("update", false, "record what the hosted analyzers report on the test data")
@@ -331,6 +332,9 @@ func rendered(fset *token.FileSet, ds []analysis.Diagnostic) []string {
 	}
 	out := make([]string, len(ds))
 	for i, d := range ds {
+		if strings.HasPrefix(d.Category, typedapi.CitesTag) {
+			d.Category = ""
+		}
 		var b strings.Builder
 		fmt.Fprintf(&b, "%s: %q category=%q url=%q", span(d.Pos, d.End), d.Message, d.Category, d.URL)
 		for _, f := range d.SuggestedFixes {

@@ -33,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-17"
+const schema = "vxlint-typed-18"
 
 type node struct {
 	g          *graph
@@ -87,6 +87,8 @@ type node struct {
 	otherErr   error
 	otherOK    bool
 	kept       cache.Key
+	citesMu    sync.Mutex
+	cites      []string
 }
 
 const typecheckRule = "typecheck"
@@ -346,6 +348,9 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 		}
 		write(&b, files...)
 	} else {
+		if !n.root {
+			write(&b, g.sourceReaders()...)
+		}
 		for i, f := range files {
 			var sum cache.Key
 			if len(n.pkg.Sums) == len(files) {
@@ -714,7 +719,8 @@ func (n *node) outHash(pkg *types.Package) cache.Key {
 	for _, h := range n.records.Heads {
 		write(&b, h.Analyzer, h.Obj, h.Type)
 	}
-	write(&b, string(n.records.Stream))
+	b.Write(n.records.digest[:])
+	write(&b, n.sourceView()...)
 	for _, d := range n.deps {
 		write(&b, d.pkg.ID, string(d.out[:]))
 	}
@@ -895,6 +901,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			Report: func(d analysis.Diagnostic) {
 				if !n.reports[a] {
 					return
+				}
+				if file, ok := strings.CutPrefix(d.Category, typedapi.CitesTag); ok {
+					n.cite(file)
 				}
 				p := goPosition(fset, d.Pos)
 				if p.Filename != "" && filepath.Ext(p.Filename) != ".go" && filepath.Base(p.Filename) != "go.mod" {
