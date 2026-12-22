@@ -306,7 +306,7 @@ func TestTheLastSplitIsKeptWithTheBookAndJudgedByItsPromise(t *testing.T) {
 func TestTheTestRecordsOfASavedBookKeepTheirHistory(t *testing.T) {
 	dir := t.TempDir()
 	for i := range 3 {
-		b := cost.Open(dir, "/repo")
+		b := cost.OpenLazy(dir, "/repo")
 		b.RecordTest("a", "TestA", float64(i), i != 1)
 		if err := b.Save(); err != nil {
 			t.Fatal(err)
@@ -323,5 +323,8 @@ func TestTheTestRecordsOfASavedBookKeepTheirHistory(t *testing.T) {
 	}
 	if s := cost.OpenLazy(dir, "/repo").TopLevelSeconds("a"); s["TestA"] != 2 {
 		t.Fatalf("seconds %v", s)
+	}
+	if later := cost.OpenLater(dir, "/repo")(); !maps.Equal(later.Tests, records) {
+		t.Fatalf("a book opened early holds %+v, want %+v", later.Tests, records)
 	}
 }

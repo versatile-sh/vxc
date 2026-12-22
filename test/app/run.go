@@ -857,7 +857,10 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					})
 				}
 				batchErr, runErr := spec.build(func() (string, error) {
-					wanted := vg.linked(batch, vetFirst)
+					wanted := batch
+					if vetOn.Load() {
+						wanted = vg.linked(batch, vetFirst)
+					}
 					if len(wanted) == 0 {
 						return "", nil
 					}

@@ -109,6 +109,7 @@ type storedFile struct {
 	Cut     Cut              `json:"cut,omitzero"`
 	Entries map[string]Entry `json:"entries"`
 	Tests   json.RawMessage  `json:"tests"`
+	decoded map[string]TestEntry
 }
 
 func (b *Book) decodeTests() {
@@ -132,10 +133,13 @@ func readFile(path string, lazy bool) (storedFile, bool) {
 	if err != nil || json.Unmarshal(raw, &f) != nil {
 		return storedFile{}, false
 	}
-	var tests map[string]TestEntry
-	if !lazy && len(f.Tests) > 0 && json.Unmarshal(f.Tests, &tests) != nil {
+	if lazy || len(f.Tests) == 0 {
+		return f, true
+	}
+	if json.Unmarshal(f.Tests, &f.decoded) != nil {
 		return storedFile{}, false
 	}
+	f.Tests = nil
 	return f, true
 }
 
@@ -152,6 +156,7 @@ func newBook(files []storedFile) *Book {
 	b := &Book{Entries: map[string]Entry{}, Tests: map[string]TestEntry{}, recorded: map[string]bool{}}
 	for _, f := range files {
 		maps.Copy(b.Entries, f.Entries)
+		maps.Copy(b.Tests, f.decoded)
 		if len(f.Tests) > 0 {
 			b.pending = append(b.pending, f.Tests)
 		}
@@ -181,15 +186,13 @@ func Later(open func() *Book) func() *Book {
 
 // OpenLater starts reading the book of the repository at root from dir at once; see Later.
 func OpenLater(dir, root string) func() *Book {
-	return Later(func() *Book { return OpenLazy(dir, root) })
+	return Later(func() *Book { return Open(dir, root) })
 }
 
 // Open reads the book of the repository at root from dir, unsharded and shard books merged, the newest record of a
 // package winning; a missing or unreadable book is empty, and with no dir the book lives in memory.
 func Open(dir, root string) *Book {
-	b := open(dir, root, false)
-	b.decodeTests()
-	return b
+	return open(dir, root, false)
 }
 
 // OpenLazy is Open for a caller that uses only the methods of the book: Tests stays empty until one of them needs it.
@@ -233,7 +236,6 @@ func OpenShard(dir, root, gen string, i, n int) *Book {
 		}
 	}
 	b := newBook(files)
-	b.decodeTests()
 	sum := sha256.Sum256([]byte(gen))
 	b.shard = fmt.Sprintf("%s.shard-%dof%d", base, i, n)
 	b.path = b.shard + "-" + hex.EncodeToString(sum[:6]) + ".json"

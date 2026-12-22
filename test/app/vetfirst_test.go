@@ -77,6 +77,25 @@ func TestPackagesThatFailedVetReportInTheOrderOfAFirstRun(t *testing.T) {
 	})
 }
 
+func TestARememberedVetFailureIsReportedBesideAPackageVxlintCannotVet(t *testing.T) {
+	eachVetEngine(t, func(t *testing.T, _ string) {
+		t.Helper()
+		dir := repo(t)
+		write(t, dir, map[string]string{
+			"va/a_test.go":        "package va\n\nimport \"testing\"\n\nfunc TestX(t *testing.T) { t.Logf(\"%d\", \"x\") }\n",
+			"plain/p_test.go":     "package plain\n\nimport \"testing\"\n\nfunc TestOK(t *testing.T) {}\n",
+			"plain/foo_windows.s": "//go:build windows\n// +build windows\n\n",
+		})
+		git(t, dir, "add", ".")
+		git(t, dir, "commit", "-q", "-m", "a vet failure and an assembly file")
+		stored := t.TempDir()
+		run(t, dir, "-all", "-cache", stored, "./va")
+		if code, out, errOut := run(t, dir, "-all", "-cache", stored, "./va", "./plain"); code == 0 || !strings.Contains(errOut, "a_test.go:5") || strings.Contains(out+errOut, "no such file") {
+			t.Errorf("code %d, want the vet failure of va\n%s\n%s", code, out, errOut)
+		}
+	})
+}
+
 func TestAFailureAnotherRunStoredMeanwhileIsSeen(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the waiting git command is a shell script")
