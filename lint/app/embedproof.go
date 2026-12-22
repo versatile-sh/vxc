@@ -197,22 +197,19 @@ func (m *parseMemo) embedDirOf(dir string) embedDirFacts {
 	return d()
 }
 
-func (m *parseMemo) risky(path string) (risk, embeds bool) {
+func (m *parseMemo) risky(path string) bool {
 	facts, _ := m.facts(path)
 	if facts.risk || len(facts.embeds) == 0 {
-		return facts.risk, false
+		return facts.risk
 	}
 	dir := filepath.Dir(path)
 	of := m.embedDirOf(dir)
 	if !of.allowed || os.PathSeparator == '/' && strings.Contains(dir, `\`) {
-		return true, true
+		return true
 	}
-	for _, u := range facts.embeds {
-		if u.single && of.shadowed || !embeddable(dir, u) {
-			return true, true
-		}
-	}
-	return false, true
+	return slices.ContainsFunc(facts.embeds, func(u embedUse) bool {
+		return u.single && of.shadowed || !embeddable(dir, u)
+	})
 }
 
 const maxEmbedSize = 2e9
@@ -247,34 +244,6 @@ func readable(path string) bool {
 	info, err := f.Stat()
 	_ = f.Close()
 	return err == nil && info.Mode().IsRegular() && info.Size() <= maxEmbedSize
-}
-
-func dependsOutsideScan(modRoot string) bool {
-	if modRoot == "" {
-		return true
-	}
-	if _, err := os.Stat(filepath.Join(modRoot, "vendor")); err == nil {
-		return true
-	}
-	switch os.Getenv("GOWORK") {
-	case "off":
-		return false
-	case "":
-	default:
-		return true
-	}
-	dir, err := filepath.Abs(modRoot)
-	for err == nil {
-		if _, err := os.Stat(filepath.Join(dir, "go.work")); err == nil {
-			return true
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return false
-		}
-		dir = parent
-	}
-	return true
 }
 
 func embedAllowed(dir string) bool {

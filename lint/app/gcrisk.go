@@ -29,8 +29,7 @@ func gcOnlyRisk(memo *parseMemo, pkgs []listedPackage, noTests bool) []string {
 					files = slices.Concat(files, p.TestGoFiles, p.XTestGoFiles)
 				}
 				risky[i] = len(p.SFiles)+len(p.SysoFiles) > 0 || slices.ContainsFunc(files, func(f string) bool {
-					risk, _ := memo.risky(filepath.Join(p.Dir, f))
-					return risk
+					return memo.risky(filepath.Join(p.Dir, f))
 				})
 			}
 		})

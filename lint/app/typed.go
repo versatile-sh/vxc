@@ -344,7 +344,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if typed && len(dirs) == 0 && len(in.loadErrs) == 0 && len(in.parseErrs) == 0 && len(in.broken) == 0 && len(in.analyzerErrs) == 0 && !in.untyped && !in.degraded {
 		memo = openParseMemo(in.cacheDir, in.root, in.noCache)
 		defer memo.close()
-		if !hasLocalGCRisk(memo, in.root, in.modRoot, in.noTests, in.scopeDirs) {
+		if !needsLocalListing(memo, in.root, in.modRoot, in.noTests, in.scopeDirs) {
 			return in.found, false, nil
 		}
 	}
@@ -374,9 +374,9 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	return issues, true, logged
 }
 
-func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDirs []string) bool {
+func needsLocalListing(memo *parseMemo, root, modRoot string, noTests bool, scopeDirs []string) bool {
 	if len(scopeDirs) > 0 {
-		return dirsHaveGCRisk(memo, modRoot, scopeDirs, noTests)
+		return dirsNeedListing(memo, scopeDirs, noTests)
 	}
 	base := modRoot
 	if base == "" {
@@ -429,7 +429,7 @@ func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDi
 		return false
 	}
 	var next atomic.Int64
-	var risky, embedded atomic.Bool
+	var risky atomic.Bool
 	var wg sync.WaitGroup
 	for range min(runtime.GOMAXPROCS(0), len(goFiles)) {
 		wg.Go(func() {
@@ -441,11 +441,8 @@ func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDi
 				if i >= len(goFiles) {
 					return
 				}
-				risk, embeds := memo.risky(goFiles[i])
-				if embeds {
-					embedded.Store(true)
-				}
-				if risk {
+				facts, _ := memo.facts(goFiles[i])
+				if facts.needsListing() {
 					risky.Store(true)
 					return
 				}
@@ -453,11 +450,10 @@ func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDi
 		})
 	}
 	wg.Wait()
-	return risky.Load() || embedded.Load() && dependsOutsideScan(modRoot)
+	return risky.Load()
 }
 
-func dirsHaveGCRisk(memo *parseMemo, modRoot string, dirs []string, noTests bool) bool {
-	embedded := false
+func dirsNeedListing(memo *parseMemo, dirs []string, noTests bool) bool {
 	for _, dir := range dirs {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
@@ -477,14 +473,13 @@ func dirsHaveGCRisk(memo *parseMemo, modRoot string, dirs []string, noTests bool
 			if !strings.HasSuffix(name, ".go") || (noTests && strings.HasSuffix(name, "_test.go")) {
 				continue
 			}
-			risk, embeds := memo.risky(filepath.Join(dir, name))
-			if risk {
+			facts, _ := memo.facts(filepath.Join(dir, name))
+			if facts.needsListing() {
 				return true
 			}
-			embedded = embedded || embeds
 		}
 	}
-	return embedded && dependsOutsideScan(modRoot)
+	return false
 }
 
 func localRiskRoots(base, modRoot string) []string {

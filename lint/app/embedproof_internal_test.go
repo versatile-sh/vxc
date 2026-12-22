@@ -78,7 +78,7 @@ func TestEmbedRiskIsProvenAwayOnlyWhenTheCompilerWouldAcceptIt(t *testing.T) {
 				t.Fatal(err)
 			}
 			path := filepath.Join(dir, "p.go")
-			if got, _ := (&parseMemo{slots: map[string]*parseSlot{}}).risky(path); got != tc.want {
+			if got := (&parseMemo{slots: map[string]*parseSlot{}}).risky(path); got != tc.want {
 				t.Fatalf("risky = %v, want %v", got, tc.want)
 			}
 			facts, _ := readFacts(path)

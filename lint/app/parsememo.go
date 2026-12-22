@@ -40,6 +40,8 @@ type fileFacts struct {
 	syntax  []syntaxError
 }
 
+func (f fileFacts) needsListing() bool { return f.risk || len(f.embeds) > 0 }
+
 type parseSlot struct {
 	once  sync.Once
 	facts fileFacts

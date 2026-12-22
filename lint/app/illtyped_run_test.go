@@ -317,8 +317,12 @@ func TestAResolvedEmbedDirectiveStartsNoCompile(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d, want 0\n%s\n%s", code, out, errOut)
 	}
-	if log := strings.Join(calls(), "\n"); strings.Contains(log, "list -e") || strings.Contains(log, "-export") {
-		t.Errorf("a resolved embed pattern listed or compiled packages:\n%s", log)
+	log := strings.Join(calls(), "\n")
+	if !strings.Contains(log, "list -e") {
+		t.Errorf("the embed pattern was not checked by a listing:\n%s", log)
+	}
+	if strings.Contains(log, "-export") {
+		t.Errorf("a resolved embed pattern compiled packages:\n%s", log)
 	}
 }
 
@@ -394,6 +398,34 @@ func TestAMissingEmbedOfALocalDependencyIsReported(t *testing.T) {
 			code, out, errOut := runIllTyped(t, dir)
 			if code != 1 || !strings.Contains(out, "a.txt") {
 				t.Errorf("exit %d, want 1 and the missing a.txt of the dependency\n%s\n%s", code, out, errOut)
+			}
+		})
+	}
+}
+
+func TestAnInputFileTheGoCommandRejectsIsReportedBesideAnEmbed(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GOWORK", "off")
+	const embeds = "package m\n\nimport \"embed\"\n\n//go:embed *\nvar x embed.FS\n\nvar _ = x\n"
+	for file, want := range map[string]string{
+		"Logo.svg":     "case-insensitive file name collision",
+		"+page.svelte": "invalid input file name",
+		"[id].js":      "invalid input file name",
+		"@x.h":         "invalid input file name",
+	} {
+		t.Run(file, func(t *testing.T) {
+			dir := t.TempDir()
+			write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "m.go": embeds, "logo.svg": "a"})
+			if code, out, errOut := runIllTyped(t, dir); code != 0 {
+				t.Fatalf("exit %d, want 0\n%s\n%s", code, out, errOut)
+			}
+			write(t, dir, map[string]string{file: "b"})
+			if entries, err := os.ReadDir(dir); err != nil || len(entries) != 4 {
+				t.Skip("the file system folds case")
+			}
+			if code, out, errOut := runIllTyped(t, dir); code != 1 || !strings.Contains(out, want) {
+				t.Errorf("exit %d, want 1 and %q\n%s\n%s", code, want, out, errOut)
 			}
 		})
 	}
