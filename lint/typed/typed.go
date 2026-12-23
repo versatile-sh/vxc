@@ -163,6 +163,10 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 }
 
 func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options, wantMemoFixes bool) (Result, bool, error) {
+	var err error
+	if opts.Analyzers, err = renew(opts.Analyzers); err != nil {
+		return Result{}, false, err
+	}
 	g, errs := newGraph(env, pkgs, opts)
 	if len(errs) > 0 {
 		return Result{Errors: errs}, false, nil

@@ -21,7 +21,7 @@ import (
 )
 
 // Analyzer is an analyzer the engine can run; a package importing none of Imports (nil: any; ImportsFor: by settings)
-// gets no finding. ConfigureAt builds the analyzer for a run in a workdir.
+// gets no finding. ConfigureAt builds the analyzer for a run in a workdir; Renew, when set, builds it again for each run.
 type Analyzer struct {
 	*analysis.Analyzer
 	Imports     []string
@@ -29,6 +29,7 @@ type Analyzer struct {
 	Linter      string
 	Configure   func(settings map[string]any) (*analysis.Analyzer, error)
 	ConfigureAt func(settings map[string]any, workdir string) (*analysis.Analyzer, error)
+	Renew       func() (*analysis.Analyzer, error)
 }
 
 // Registry lists every analyzer vxlint can run, by name.
@@ -63,7 +64,11 @@ func registry() map[string]Analyzer {
 	}
 	for _, l := range slices.Concat(native.Owned, native.Linters) {
 		name := l.Analyzer.Name
-		r[name] = Analyzer{Analyzer: l.Analyzer, Linter: name, Imports: linterImports[name], Configure: l.Configure, ConfigureAt: l.ConfigureAt}
+		a := Analyzer{Analyzer: l.Analyzer, Linter: name, Imports: linterImports[name], Configure: l.Configure, ConfigureAt: l.ConfigureAt}
+		if l.PerRun {
+			a.Renew = renewed(l.Configure, nil)
+		}
+		r[name] = a
 	}
 	for _, group := range []string{"govet", "staticcheck"} {
 		for _, name := range typedapi.Members()[group] {
@@ -82,6 +87,25 @@ func registry() map[string]Analyzer {
 		}
 	}
 	return r
+}
+
+func renewed(configure func(map[string]any) (*analysis.Analyzer, error), settings map[string]any) func() (*analysis.Analyzer, error) {
+	return func() (*analysis.Analyzer, error) { return configure(settings) }
+}
+
+func renew(as []Analyzer) ([]Analyzer, error) {
+	out := slices.Clone(as)
+	for i, a := range out {
+		if a.Renew == nil {
+			continue
+		}
+		fresh, err := a.Renew()
+		if err != nil {
+			return nil, err
+		}
+		out[i].Analyzer = fresh
+	}
+	return out, nil
 }
 
 func members() map[string][]string {
@@ -209,6 +233,9 @@ func ConfigureAt(as []Analyzer, settings map[string]map[string]any, workdir stri
 			return nil, fmt.Errorf("typed analyzer %s takes no settings", a.Name)
 		default:
 			out[i].Analyzer, err = a.Configure(s)
+			if a.Renew != nil {
+				out[i].Renew = renewed(a.Configure, s)
+			}
 		}
 		if err != nil {
 			return nil, settingsFailure(a.Name, err)

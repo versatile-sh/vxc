@@ -11,8 +11,6 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/lint/typed"
-	"github.com/versatile-sh/vxc/lint/typed/native/exhaustructv5"
-	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 func lintFresh(t *testing.T, dir string, store cache.Store, linter string) []string {
@@ -20,11 +18,6 @@ func lintFresh(t *testing.T, dir string, store cache.Store, linter string) []str
 	as, err := typed.Select([]string{linter})
 	if err != nil {
 		t.Fatal(err)
-	}
-	if linter == "exhaustruct_v5" {
-		if as[0].Analyzer, err = exhaustructv5.New(typedapi.ExhaustructV5Settings{}); err != nil {
-			t.Fatal(err)
-		}
 	}
 	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Store: store, Workers: 2, Version: "v1", Levers: typed.AllLevers()})
 	if err != nil {
