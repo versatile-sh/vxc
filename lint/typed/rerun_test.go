@@ -12,12 +12,13 @@ func TestASecondRunOfOneProcessReadsAnEditedDirective(t *testing.T) {
 		plain    = "package dep\n\ntype E struct {\n\tA int\n\t//\n\tB int\n}\n"
 		optional = "package dep\n\ntype E struct {\n\tA int\n\t//exhaustruct:optional\n\tB int\n}\n"
 	)
-	for name, settings := range map[string]map[string]map[string]any{
-		"default settings": nil,
-		"with settings":    {"exhaustruct_v5": {"ignore-patterns": []any{`.*\.Ignored`}}},
-	} {
+	for name, ignore := range map[string]string{"default settings": "", "with settings": `.*\.Ignored`} {
 		for _, shared := range []bool{false, true} {
 			t.Run(name+map[bool]string{false: "", true: ", types kept between runs"}[shared], func(t *testing.T) {
+				var settings map[string]map[string]any
+				if ignore != "" {
+					settings = map[string]map[string]any{"exhaustruct_v5": {"ignore-patterns": []any{ignore}}}
+				}
 				dir := t.TempDir()
 				keepOutOfUserCache(t, dir)
 				dep := filepath.Join(dir, "dep/dep.go")
@@ -30,6 +31,9 @@ func TestASecondRunOfOneProcessReadsAnEditedDirective(t *testing.T) {
 				}
 				if as, err = typed.Configure(as, settings); err != nil {
 					t.Fatal(err)
+				}
+				for _, own := range settings {
+					clear(own)
 				}
 				var universe *typed.Universe
 				if shared {

@@ -2,6 +2,7 @@ package typed
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -66,7 +67,7 @@ func registry() map[string]Analyzer {
 		name := l.Analyzer.Name
 		a := Analyzer{Analyzer: l.Analyzer, Linter: name, Imports: linterImports[name], Configure: l.Configure, ConfigureAt: l.ConfigureAt}
 		if l.PerRun {
-			a.Renew = renewed(l.Configure, nil)
+			a.Renew = func() (*analysis.Analyzer, error) { return l.Configure(nil) }
 		}
 		r[name] = a
 	}
@@ -87,10 +88,6 @@ func registry() map[string]Analyzer {
 		}
 	}
 	return r
-}
-
-func renewed(configure func(map[string]any) (*analysis.Analyzer, error), settings map[string]any) func() (*analysis.Analyzer, error) {
-	return func() (*analysis.Analyzer, error) { return configure(settings) }
 }
 
 func renew(as []Analyzer) ([]Analyzer, error) {
@@ -223,22 +220,24 @@ func ConfigureAt(as []Analyzer, settings map[string]map[string]any, workdir stri
 	out := slices.Clone(as)
 	for i, a := range out {
 		s, named := settings[a.Name]
-		var err error
+		if a.Renew != nil {
+			s = maps.Clone(s)
+		}
+		build := func() (*analysis.Analyzer, error) { return a.Configure(s) }
 		switch {
 		case a.ConfigureAt != nil:
-			out[i].Analyzer, err = a.ConfigureAt(s, workdir)
+			build = func() (*analysis.Analyzer, error) { return a.ConfigureAt(s, workdir) }
 		case !named && a.Linter != "govet":
 			continue
 		case a.Configure == nil:
 			return nil, fmt.Errorf("typed analyzer %s takes no settings", a.Name)
-		default:
-			out[i].Analyzer, err = a.Configure(s)
-			if a.Renew != nil {
-				out[i].Renew = renewed(a.Configure, s)
-			}
 		}
-		if err != nil {
+		var err error
+		if out[i].Analyzer, err = build(); err != nil {
 			return nil, settingsFailure(a.Name, err)
+		}
+		if a.Renew != nil {
+			out[i].Renew = build
 		}
 		if a.ImportsFor != nil && named {
 			out[i].Imports = a.ImportsFor(s)
