@@ -275,4 +275,6 @@ golangci-lint shows the source lines of an issue's `LineRange` (every line, and 
 
 Status: accepted: golangci-lint's own answer varies.
 
-When a limit (`max-issues-per-linter`, `max-same-issues`) drops findings of more than one package, golangci-lint counts the packages in the order they finish. In a module with two packages it kept another finding in part of the runs on unchanged code: with an empty cache when neither package imports the other, and with a full cache when one does. `vxlint` counts the packages by path, so the same code always keeps the same findings. Inside one package golangci-lint is stable and `vxlint` keeps the same findings.
+When a limit (`max-issues-per-linter`, `max-same-issues`) drops findings of more than one package, golangci-lint counts the packages in the order they finish. In a module with two packages it kept another finding in part of the runs on unchanged code: with an empty cache when neither package imports the other, and with a full cache when one does. `vxlint` counts the packages by path, so the same code always keeps the same findings. An external test package (`p_test`) counts as a package of its own.
+
+Inside one package `vxlint` keeps the findings golangci-lint keeps for `goconst`, `mnd` and `errcheck`. Some other linters have an order of their own there, which `vxlint` does not follow yet.

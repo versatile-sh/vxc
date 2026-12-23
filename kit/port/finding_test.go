@@ -3,6 +3,7 @@ package port
 import (
 	"fmt"
 	"go/token"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -373,6 +374,40 @@ func TestCapsAndUniqKeepGoconstAndMndInTheOrderOfTheirPackage(t *testing.T) {
 		left, right := at(rule, "a.go", 3, 4, 2, "string `a` has 2 occurrences"), at(rule, "a.go", 3, 9, 1, "string `b` has 2 occurrences")
 		if got := UniqByLine([]Finding{left, right}); len(got) != 1 || got[0] != right {
 			t.Errorf("%s: uniq-by-line kept %v, want %v", rule, got, right)
+		}
+	}
+}
+
+func TestTheCutOrderIsOneOrderAcrossLinters(t *testing.T) {
+	var fs []Finding
+	for i, file := range []string{"p/a.go", "p/b.go", "p/c.go", "p/c_test.go"} {
+		for j, rule := range []string{"goconst", "mnd", "errcheck", "gocritic", "godox"} {
+			fs = append(fs, Finding{Pos: token.Position{Filename: file, Line: 1 + (i+j)%3, Column: 1}, Rule: rule, Message: "m", Seq: 20 - 5*i + j})
+		}
+	}
+	variant := func(string) int { return 1 }
+	for i := range fs {
+		for j := range fs {
+			for k := range fs {
+				if capLess(&fs[i], &fs[j], variant) && capLess(&fs[j], &fs[k], variant) && !capLess(&fs[i], &fs[k], variant) {
+					t.Fatalf("%v before %v before %v, but not %v before %v", fs[i], fs[j], fs[k], fs[i], fs[k])
+				}
+			}
+		}
+	}
+	for n := 1; n <= 4; n++ {
+		together := CapPerLinter(slices.Clone(fs), n, variant)
+		shuffled := slices.Clone(fs)
+		rand.New(rand.NewPCG(1, uint64(n))).Shuffle(len(shuffled), func(i, j int) { shuffled[i], shuffled[j] = shuffled[j], shuffled[i] })
+		if got := CapPerLinter(shuffled, n, variant); !slices.Equal(got, together) {
+			t.Errorf("cap %d depends on the input order: %v and %v", n, got, together)
+		}
+		for _, rule := range []string{"goconst", "mnd", "errcheck", "gocritic", "godox"} {
+			other := func(f Finding) bool { return f.Rule != rule }
+			alone := CapPerLinter(slices.DeleteFunc(slices.Clone(fs), other), n, variant)
+			if got := slices.DeleteFunc(slices.Clone(together), other); !slices.Equal(got, alone) {
+				t.Errorf("cap %d of %s depends on the other linters: %v, alone %v", n, rule, got, alone)
+			}
 		}
 	}
 }
