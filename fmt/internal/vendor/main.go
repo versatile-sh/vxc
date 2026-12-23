@@ -91,6 +91,7 @@ func units(goroot, tools string) []unit {
 		{from: filepath.Join(imports, "sortimports.go"), to: "internal/goimports/sortimports.go", pkg: "goimports", origin: xt + "internal/imports/sortimports.go"},
 		{from: filepath.Join(imports, "imports.go"), to: "internal/goimports/imports.go", pkg: "goimports", origin: xt + "internal/imports/imports.go",
 			drop:   []string{"Process", "FixImports", "ApplyFixes"},
+			post:   lazyImportLine,
 			fields: map[string][]string{"Options": {"Env"}}},
 		{from: filepath.Join(imports, "fix.go"), to: "internal/goimports/fix.go", pkg: "goimports", origin: xt + "internal/imports/fix.go",
 			post: []patch{{old: "stdlib.PackageSymbols", new: "stdlib.PackageSymbols()"}},
@@ -107,6 +108,8 @@ func units(goroot, tools string) []unit {
 				{old: "\tctx, done := event.Start(ctx, \"imports.addExternalCandidates\")\n\tdefer done()\n\n", new: ""},
 				{old: "refs References, filename string, ix *modindex.Index) error {", new: "refs References, filename string) error {"},
 				{old: "addExternalCandidates(ctx, p, p.missingRefs, filename, ix)", new: "addExternalCandidates(ctx, p, p.missingRefs, filename)"},
+				{old: "\t\tfor importPath := range stdlib.PackageSymbols {\n\t\t\tif path.Base(importPath) == left {\n\t\t\t\tadd(importPath)\n\t\t\t}\n\t\t}\n",
+					new: "\t\tvar paths []string\n\t\tfor importPath := range stdlib.PackageSymbols {\n\t\t\tif path.Base(importPath) == left {\n\t\t\t\tpaths = append(paths, importPath)\n\t\t\t}\n\t\t}\n\t\tsort.Strings(paths)\n\t\tfor _, importPath := range paths {\n\t\t\tadd(importPath)\n\t\t}\n"},
 				{old: modindexBlock, new: ""},
 				{old: indexCandidates, new: ""},
 			}},
@@ -117,6 +120,12 @@ var lazyManifest = []patch{
 	{old: "package stdlib\n", new: "package stdlib\n\nimport \"sync\"\n"},
 	{old: "var PackageSymbols = map[string][]Symbol{", new: "var PackageSymbols = sync.OnceValue(func() map[string][]Symbol {\n\treturn map[string][]Symbol{"},
 	{old: "\t},\n}\n", new: "\t},\n\t}\n})\n"},
+}
+
+var lazyImportLine = []patch{
+	{old: "\t\"bytes\"\n", new: "\t\"bytes\"\n\t\"sync\"\n"},
+	{old: "var impLine = regexp.MustCompile(`^\\s+(?:[\\w\\.]+\\s+)?\"(.+?)\"`)", new: "var impLine = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\\s+(?:[\\w\\.]+\\s+)?\"(.+?)\"`) })"},
+	{old: "impLine.FindStringSubmatch", new: "impLine().FindStringSubmatch"},
 }
 
 var bracedCommentPrinter = []patch{

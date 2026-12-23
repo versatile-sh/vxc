@@ -717,10 +717,15 @@ func addStdlibCandidates(pass *pass, refs References) error {
 			add("math/rand")
 			continue
 		}
+		var paths []string
 		for importPath := range stdlib.PackageSymbols() {
 			if path.Base(importPath) == left {
-				add(importPath)
+				paths = append(paths, importPath)
 			}
+		}
+		sort.Strings(paths)
+		for _, importPath := range paths {
+			add(importPath)
 		}
 	}
 	return nil
