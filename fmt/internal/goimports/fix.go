@@ -703,7 +703,12 @@ func addStdlibCandidates(pass *pass, refs References) error {
 			&ImportInfo{ImportPath: pkg},
 			&PackageInfo{Name: localbase(pkg), Exports: exports})
 	}
+	names := make([]string, 0, len(refs))
 	for left := range refs {
+		names = append(names, left)
+	}
+	sort.Strings(names)
+	for _, left := range names {
 		if left == "rand" {
 			// Make sure we try crypto/rand before any version of math/rand as both have Int()
 			// and our policy is to recommend crypto
@@ -717,10 +722,15 @@ func addStdlibCandidates(pass *pass, refs References) error {
 			add("math/rand")
 			continue
 		}
+		var paths []string
 		for importPath := range stdlib.PackageSymbols() {
 			if path.Base(importPath) == left {
-				add(importPath)
+				paths = append(paths, importPath)
 			}
+		}
+		sort.Strings(paths)
+		for _, importPath := range paths {
+			add(importPath)
 		}
 	}
 	return nil

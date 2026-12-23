@@ -97,6 +97,15 @@ Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-l
 | Agreement | Every other export of a candidate package is the same: the oracle in `exports_test.go` (go/parser's file scope plus the specs of every type declaration) agrees on every `GOROOT/src` directory and fuzzes the rest |
 | Tests | `TestLoadExportsDeclaresEveryGroupedTypeSpec` (fails when go/parser declares the later specs, so this entry is dropped); scenario `vxfmt/goimports/generic-group` |
 
+## goimports-standard-tie
+
+| | |
+|---|---|
+| Decision | When an import is missing and several standard library packages of that name export every symbol the file uses, vxfmt imports the first path in alphabetical order. goimports v0.53.0 walks Go maps there (`internal/imports/fix.go`, `addStdlibCandidates`), so its answer changes from run to run. The names shared today are `template` (`html/template`, `text/template`), `scanner` (`go/scanner`, `text/scanner`) and `pprof` (`net/http/pprof`, `runtime/pprof`). `rand` keeps the order goimports wrote for it (`crypto/rand`, `math/rand/v2`, `math/rand`), and a missing name `v2` no longer moves `math/rand/v2` or `encoding/json/v2` ahead of `crypto/rand` or `encoding/json` |
+| Where it shows | A file that uses `template.New` with no import of it, in a package where no other file imports one: vxfmt always adds `html/template`, goimports adds either. A file that wants `text/template` has to import it |
+| Agreement | A symbol only one of the packages exports, an existing import and the import of another file of the package decide as in goimports |
+| Tests | `TestAMissingImportTwoStandardPackagesProvideIsAlwaysTheSame`, `TestAMissingV2DoesNotMoveOtherStandardImports` |
+
 ## Golden cases of the formatters
 
 `mise run conform:golden` runs every golden case the formatters ship through the vxfmt binary with the matching config and compares the bytes: the `cmd/gofmt` testdata (flags `-s`, `-r`, `-stdin` read from each file), the gofumpt scripts (`-extra`, `-lang`, `go mod edit`, `GOFUMPT_SPLIT_LONG_LINES`), the goimports and gci table tests, the golines testdata with its JSON configs, and every golden output run through vxfmt again to prove it stable. The cases are read from the toolchain and the module cache at run time, never copied. The go/printer testdata and the goimports tables have no golden that fits a command (the printer tests align with tabs and do not sort imports; goimports resolves missing imports from the module cache), so their reference is the pinned `gofmt` and `goimports` run on the same input with an empty module cache. A difference is accepted only when a line of this file names it as `golden/<peer>/<case>`; the five gci cases with at most one import are accepted today.
