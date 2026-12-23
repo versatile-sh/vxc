@@ -352,3 +352,27 @@ func TestUniqByLineKeepsTheUnqueryvetFindingEmittedFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestCapsAndUniqKeepGoconstAndMndInTheOrderOfTheirPackage(t *testing.T) {
+	at := func(rule, file string, line, col, seq int, msg string) Finding {
+		return Finding{Pos: token.Position{Filename: file, Line: line, Column: col}, Rule: rule, Message: msg, Seq: seq}
+	}
+	for _, rule := range []string{"goconst", "mnd"} {
+		first, second, third := at(rule, "p/b_test.go", 9, 9, 1, "m"), at(rule, "p/b.go", 5, 5, 2, "m"), at(rule, "p/a.go", 1, 1, 3, "m")
+		later := at(rule, "q/a.go", 1, 1, 1, "m")
+		in := []Finding{third, second, first, later}
+		variant := func(string) int { return 1 }
+		for n, want := range map[int][]Finding{1: {first}, 2: {second, first}, 3: {third, second, first}} {
+			if got := CapPerLinter(slices.Clone(in), n, variant); !slices.Equal(got, want) {
+				t.Errorf("%s: per linter %d kept %v, want %v", rule, n, got, want)
+			}
+			if got := CapSameText(slices.Clone(in), n, variant); !slices.Equal(got, want) {
+				t.Errorf("%s: same text %d kept %v, want %v", rule, n, got, want)
+			}
+		}
+		left, right := at(rule, "a.go", 3, 4, 2, "string `a` has 2 occurrences"), at(rule, "a.go", 3, 9, 1, "string `b` has 2 occurrences")
+		if got := UniqByLine([]Finding{left, right}); len(got) != 1 || got[0] != right {
+			t.Errorf("%s: uniq-by-line kept %v, want %v", rule, got, right)
+		}
+	}
+}
