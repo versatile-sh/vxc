@@ -703,7 +703,12 @@ func addStdlibCandidates(pass *pass, refs References) error {
 			&ImportInfo{ImportPath: pkg},
 			&PackageInfo{Name: localbase(pkg), Exports: exports})
 	}
+	names := make([]string, 0, len(refs))
 	for left := range refs {
+		names = append(names, left)
+	}
+	sort.Strings(names)
+	for _, left := range names {
 		if left == "rand" {
 			// Make sure we try crypto/rand before any version of math/rand as both have Int()
 			// and our policy is to recommend crypto

@@ -108,6 +108,7 @@ func units(goroot, tools string) []unit {
 				{old: "\tctx, done := event.Start(ctx, \"imports.addExternalCandidates\")\n\tdefer done()\n\n", new: ""},
 				{old: "refs References, filename string, ix *modindex.Index) error {", new: "refs References, filename string) error {"},
 				{old: "addExternalCandidates(ctx, p, p.missingRefs, filename, ix)", new: "addExternalCandidates(ctx, p, p.missingRefs, filename)"},
+				{old: "\tfor left := range refs {\n\t\tif left == \"rand\" {", new: "\tnames := make([]string, 0, len(refs))\n\tfor left := range refs {\n\t\tnames = append(names, left)\n\t}\n\tsort.Strings(names)\n\tfor _, left := range names {\n\t\tif left == \"rand\" {"},
 				{old: "\t\tfor importPath := range stdlib.PackageSymbols {\n\t\t\tif path.Base(importPath) == left {\n\t\t\t\tadd(importPath)\n\t\t\t}\n\t\t}\n",
 					new: "\t\tvar paths []string\n\t\tfor importPath := range stdlib.PackageSymbols {\n\t\t\tif path.Base(importPath) == left {\n\t\t\t\tpaths = append(paths, importPath)\n\t\t\t}\n\t\t}\n\t\tsort.Strings(paths)\n\t\tfor _, importPath := range paths {\n\t\t\tadd(importPath)\n\t\t}\n"},
 				{old: modindexBlock, new: ""},

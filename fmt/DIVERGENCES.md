@@ -101,10 +101,10 @@ Comparison note: on an empty `.go` file vxfmt exits 0 with no output; golangci-l
 
 | | |
 |---|---|
-| Decision | When an import is missing and several standard library packages of that name export every symbol the file uses, vxfmt imports the first path in alphabetical order. goimports v0.53.0 walks a Go map there (`internal/imports/fix.go`, `addStdlibCandidates`), so its answer changes from run to run. The names shared today are `template` (`html/template`, `text/template`), `scanner` (`go/scanner`, `text/scanner`) and `pprof` (`net/http/pprof`, `runtime/pprof`); `rand` keeps goimports' own fixed order, `crypto/rand` first |
-| Where it shows | A file that uses `template.New` with no import of it and no sibling file that imports one: vxfmt always adds `html/template`, goimports adds either |
-| Agreement | A symbol only one of the packages exports, an existing import and a sibling file's import decide as in goimports |
-| Tests | `TestAMissingImportTwoStandardPackagesProvideIsAlwaysTheSame` |
+| Decision | When an import is missing and several standard library packages of that name export every symbol the file uses, vxfmt imports the first path in alphabetical order. goimports v0.53.0 walks Go maps there (`internal/imports/fix.go`, `addStdlibCandidates`), so its answer changes from run to run. The names shared today are `template` (`html/template`, `text/template`), `scanner` (`go/scanner`, `text/scanner`) and `pprof` (`net/http/pprof`, `runtime/pprof`). `rand` keeps the order goimports wrote for it (`crypto/rand`, `math/rand/v2`, `math/rand`), and a missing name `v2` no longer moves `math/rand/v2` or `encoding/json/v2` ahead of `crypto/rand` or `encoding/json` |
+| Where it shows | A file that uses `template.New` with no import of it, in a package where no other file imports one: vxfmt always adds `html/template`, goimports adds either. A file that wants `text/template` has to import it |
+| Agreement | A symbol only one of the packages exports, an existing import and the import of another file of the package decide as in goimports |
+| Tests | `TestAMissingImportTwoStandardPackagesProvideIsAlwaysTheSame`, `TestAMissingV2DoesNotMoveOtherStandardImports` |
 
 ## Golden cases of the formatters
 
