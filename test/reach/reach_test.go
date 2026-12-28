@@ -280,3 +280,26 @@ func TestTestImportCycleStillTypesAndSelects(t *testing.T) {
 		t.Fatalf("TestH not selected: %+v", p)
 	}
 }
+
+func TestExplainIncludesExternalTestWhy(t *testing.T) {
+	const libA = "package a\nfunc F() int { return 1 }\n"
+	const xtestB = "package b_test\nimport (\"testing\"; \"x/a\")\nfunc TestExt(t *testing.T) { _ = a.F() }\n"
+	head := strings.Replace(libA, "return 1", "return 2", 1)
+	p := Analyze(Input{
+		Pkgs: []Pkg{
+			{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(head)}}},
+			{Path: "x/b", Files: []File{{Name: "b_test.go", Kind: XTest, Src: []byte(xtestB)}}},
+		},
+		Ext:      std,
+		Changes:  []Change{{Pkg: "x/a", Name: "a.go", Base: []byte(libA), Head: []byte(head)}},
+		Universe: []string{"x/a", "x/b"},
+		Explain:  true,
+	})
+	if !slices.Equal(p.Tests["x/b"], []string{"TestExt"}) {
+		t.Fatalf("tests[x/b] = %v, want [TestExt]", p.Tests["x/b"])
+	}
+	want := []string{"x/b_test|TestExt", "x/a|F"}
+	if got := p.Why["x/b_test|TestExt"]; !slices.Equal(got, want) {
+		t.Fatalf("why[x/b_test|TestExt] = %v, want %v (full why=%v)", got, want, p.Why)
+	}
+}

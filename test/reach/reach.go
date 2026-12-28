@@ -1710,20 +1710,17 @@ func (a *analysis) plan() Plan {
 		for _, id := range a.tests[p] {
 			if all || hasReach(id) {
 				run = append(run, strings.TrimPrefix(strings.TrimPrefix(id, p+"_test|"), p+"|"))
-			}
-		}
-		slices.Sort(run)
-		pl.Tests[p] = run
-		if a.in.Explain {
-			for _, t := range run {
-				id := p + "|" + t
-				if start, ok := idToIdx[id]; ok {
-					for x := start; x >= 0; x = viaIdx[x] {
-						pl.Why[id] = append(pl.Why[id], idxToID[x])
+				if a.in.Explain {
+					if start, ok := idToIdx[id]; ok {
+						for x := start; x >= 0; x = viaIdx[x] {
+							pl.Why[id] = append(pl.Why[id], idxToID[x])
+						}
 					}
 				}
 			}
 		}
+		slices.Sort(run)
+		pl.Tests[p] = run
 	}
 	built := map[string]bool{}
 	for _, p := range a.in.Universe {
