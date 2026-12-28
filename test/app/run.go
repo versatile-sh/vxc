@@ -569,7 +569,7 @@ func mainKeys(ctx context.Context, rf goFlags, ld loaded, mains []*load.Package,
 		return keys, shared
 	}
 	if verdicts {
-		for p := range resultcache.TellsPlace(mains) {
+		for p := range resultcache.TellsPlaceIn(mains, ld.hashes) {
 			if k, ok := placed[p]; ok {
 				keys[p] = resultcache.ArgsKey(k, rf.keyArgs())
 			}
@@ -806,6 +806,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		o.byGo()
 		sources.builtFrom(o.startAt)
 	}
+	vetFirst := vg.failedBefore(store, links, link, spec == nil)
 	var failed atomic.Bool
 	var failedBuilds, shownOwners sync.Map
 	o.links = len(link)
@@ -856,8 +857,12 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					})
 				}
 				batchErr, runErr := spec.build(func() (string, error) {
-					beside := o.bare.take(batch, vetOn.Load())
-					text, err := compileTests(ctx, dir, o, rf, ldflags, dst, batch, beside, &failedBuilds, vetOn.Load())
+					wanted := vg.linked(batch, vetFirst)
+					if len(wanted) == 0 {
+						return "", nil
+					}
+					beside := o.bare.take(wanted, vetOn.Load())
+					text, err := compileTests(ctx, dir, o, rf, ldflags, dst, wanted, beside, &failedBuilds, vetOn.Load())
 					if err == nil {
 						o.bare.clean(beside)
 					}
@@ -872,6 +877,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						batchErr, runErr = compileTests(ctx, dir, o, rf, ldflags, dst, batch, nil, &failedBuilds, false)
 					} else {
 						vg.report(batch, names, rf.json, stderr, done)
+						vg.remember(store, links, batch)
 					}
 				}
 				settleBatch(ctx, dir, o, rf, ldflags, dst, names, at, &failedBuilds, &shownOwners, runErr, batchErr, send, handed, done, stderr)

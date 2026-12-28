@@ -3,8 +3,6 @@ package mnd
 import (
 	"go/ast"
 	"go/token"
-	"strconv"
-	"sync"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -19,18 +17,19 @@ const (
 	reportMsg      = "Magic number: %v, in <%s> detected"
 )
 
-var (
-	constantDefinitions = map[string]bool{}
-	constantsMu         sync.RWMutex
-)
+type fileLine struct {
+	file string
+	line int
+}
 
 type argumentAnalyzer struct {
-	config *config
-	pass   *analysis.Pass
+	config    *config
+	pass      *analysis.Pass
+	constants map[fileLine]bool
 }
 
 func newArgumentAnalyzer(pass *analysis.Pass, c *config) *argumentAnalyzer {
-	return &argumentAnalyzer{pass: pass, config: c}
+	return &argumentAnalyzer{pass: pass, config: c, constants: map[fileLine]bool{}}
 }
 
 func (a *argumentAnalyzer) nodeFilter() []ast.Node {
@@ -50,19 +49,14 @@ func (a *argumentAnalyzer) check(n ast.Node) {
 		}
 		for _, x := range expr.Specs {
 			pos := a.pass.Fset.Position(x.Pos())
-			constantsMu.Lock()
-			constantDefinitions[pos.Filename+":"+strconv.Itoa(pos.Line)] = true
-			constantsMu.Unlock()
+			a.constants[fileLine{pos.Filename, pos.Line}] = true
 		}
 	}
 }
 
 func (a *argumentAnalyzer) checkCallExpr(expr *ast.CallExpr) {
 	pos := a.pass.Fset.Position(expr.Pos())
-	constantsMu.RLock()
-	ok := constantDefinitions[pos.Filename+":"+strconv.Itoa(pos.Line)]
-	constantsMu.RUnlock()
-	if ok {
+	if a.constants[fileLine{pos.Filename, pos.Line}] {
 		return
 	}
 

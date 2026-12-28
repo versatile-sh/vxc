@@ -12,14 +12,19 @@ import (
 	"hash/fnv"
 	"io"
 	"maps"
+	"math/bits"
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 // Kind says which part of a package a file belongs to: its library files, its in-package tests or its external tests.
@@ -106,6 +111,7 @@ type icall struct {
 
 type node struct {
 	id, ns, pkg string
+	idx         int32
 	method      string
 	fn          *types.Func
 	root, test  bool
@@ -147,7 +153,7 @@ func ns(pkg string, k Kind) string {
 	return pkg
 }
 
-func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
+func parse(fset *token.FileSet, pkg string, f File, wantHash bool) *fileInfo {
 	fi := &fileInfo{pkg: pkg, ns: ns(pkg, f.Kind), kind: f.Kind, aliases: map[string]bool{}}
 	file, err := parser.ParseFile(fset, f.Name, f.Src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil || file == nil {
@@ -155,7 +161,10 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 		return fi
 	}
 	fi.file = file
-	tf := fset.File(file.Pos())
+	var tf *token.File
+	if wantHash {
+		tf = fset.File(file.Pos())
+	}
 	text := func(a, b token.Pos) []byte { return f.Src[tf.Offset(a):tf.Offset(b)] }
 	for _, cg := range file.Comments {
 		for _, c := range cg.List {
@@ -166,7 +175,7 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 			if strings.HasPrefix(t, "//go:linkname") {
 				fi.linkname = true
 			}
-			if strings.HasPrefix(t, "//go:") || strings.HasPrefix(t, "// +build") || strings.HasPrefix(t, "//line ") || inExample(file, c.Pos()) {
+			if wantHash && (strings.HasPrefix(t, "//go:") || strings.HasPrefix(t, "// +build") || strings.HasPrefix(t, "//line ") || inExample(file, c.Pos())) {
 				fi.extra = append(fi.extra, tokenHash([]byte(strconv.Quote(t))))
 			}
 			if strings.HasPrefix(t, "// Code generated") && strings.Contains(t, "DO NOT EDIT") && c.Pos() < file.Package {
@@ -184,10 +193,10 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 		if p == "unsafe" || p == "C" || name == "." {
 			fi.unsafe = true
 		}
-		if p == "C" && im.Doc != nil {
+		if wantHash && p == "C" && im.Doc != nil {
 			fi.extra = append(fi.extra, tokenHash([]byte(strconv.Quote(im.Doc.Text()))))
 		}
-		if p == "C" && im.Doc == nil {
+		if wantHash && p == "C" && im.Doc == nil {
 			for _, d := range file.Decls {
 				if g, ok := d.(*ast.GenDecl); ok && g.Tok == token.IMPORT && g.Doc != nil && g.Pos() <= im.Pos() && im.End() <= g.End() {
 					fi.extra = append(fi.extra, tokenHash([]byte(strconv.Quote(g.Doc.Text()))))
@@ -202,7 +211,7 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 			fi.aliases[path.Base(path.Dir(p))] = true
 			fi.aliases[strings.TrimPrefix(path.Base(p), "go-")] = true
 		}
-		if name == "_" {
+		if wantHash && name == "_" {
 			fi.importSet = append(fi.importSet, "_ "+p)
 		}
 	}
@@ -213,11 +222,15 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 	for _, d := range file.Decls {
 		switch d := d.(type) {
 		case *ast.FuncDecl:
-			n := &node{ns: fi.ns, pkg: pkg, hash: tokenHash(text(d.Pos(), d.End())), decl: d, isFunc: true}
-			n.sig = n.hash
-			if d.Body != nil {
-				n.sig = tokenHash(text(d.Pos(), d.Body.Lbrace))
+			var h, sig uint64
+			if wantHash {
+				h = tokenHash(text(d.Pos(), d.End()))
+				sig = h
+				if d.Body != nil {
+					sig = tokenHash(text(d.Pos(), d.Body.Lbrace))
+				}
 			}
+			n := &node{ns: fi.ns, pkg: pkg, hash: h, sig: sig, decl: d, isFunc: true}
 			n.id = fi.ns + "|" + d.Name.Name
 			switch {
 			case d.Recv != nil && len(d.Recv.List) == 1:
@@ -225,7 +238,9 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 				n.id = fi.ns + "|" + recvName(d.Recv.List[0].Type) + "." + d.Name.Name
 			case d.Name.Name == "init" || d.Name.Name == "_":
 				n.root, n.id = true, ""
-				fi.initHash = append(fi.initHash, n.hash)
+				if wantHash {
+					fi.initHash = append(fi.initHash, n.hash)
+				}
 			case d.Recv == nil && f.Kind != Lib && d.Name.Name == "TestMain":
 				n.tmain = true
 			case d.Recv == nil && f.Kind != Lib && isTest(d.Name.Name):
@@ -236,33 +251,45 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 			if d.Tok == token.IMPORT {
 				continue
 			}
-			whole := tokenHash(text(d.Pos(), d.End()))
+			var whole uint64
+			if wantHash && d.Tok == token.CONST {
+				whole = tokenHash(text(d.Pos(), d.End()))
+			}
 			for _, s := range d.Specs {
 				switch s := s.(type) {
 				case *ast.TypeSpec:
-					n := &node{ns: fi.ns, pkg: pkg, id: fi.ns + "|" + s.Name.Name, hash: tokenHash(text(s.Pos(), s.End())), decl: s}
-					n.sig = n.hash
+					var h uint64
+					if wantHash {
+						h = tokenHash(text(s.Pos(), s.End()))
+					}
+					n := &node{ns: fi.ns, pkg: pkg, id: fi.ns + "|" + s.Name.Name, hash: h, sig: h, decl: s}
 					add(n)
 				case *ast.ValueSpec:
-					h := tokenHash(text(s.Pos(), s.End()))
-					if d.Tok == token.CONST {
-						h = whole
+					var h uint64
+					if wantHash {
+						if d.Tok == token.CONST {
+							h = whole
+						} else {
+							h = tokenHash(text(s.Pos(), s.End()))
+						}
 					}
 					call := false
-					for _, v := range s.Values {
-						ast.Inspect(v, func(x ast.Node) bool {
-							if _, ok := x.(*ast.CallExpr); ok {
-								call = true
-							}
-							return !call
-						})
+					if d.Tok == token.VAR {
+						for _, v := range s.Values {
+							ast.Inspect(v, func(x ast.Node) bool {
+								if _, ok := x.(*ast.CallExpr); ok {
+									call = true
+								}
+								return !call
+							})
+						}
 					}
 					for i, nm := range s.Names {
 						n := &node{ns: fi.ns, pkg: pkg, id: fi.ns + "|" + nm.Name, hash: h, sig: h, decl: s, isVar: d.Tok == token.VAR}
 						n.root = call && d.Tok == token.VAR
 						if nm.Name == "_" {
 							n.id = ""
-							if n.root {
+							if n.root && wantHash {
 								fi.initHash = append(fi.initHash, h)
 							}
 						}
@@ -370,6 +397,12 @@ type analysis struct {
 	vars         map[string]map[string]bool
 	nameUsers    map[string][]string
 	nameToExts   map[string][]string
+	idToIdx      map[string]int32
+	idxToID      []string
+	nodeList     []*node
+	revOff       []int32
+	revEdges     []int32
+	csrReady     bool
 	cbMemo       map[string]map[string]bool
 	impl         map[icall]map[string]bool
 	types        []*types.Named
@@ -422,37 +455,86 @@ func analyze(in Input) (Plan, bool) {
 }
 
 func (a *analysis) parseHeads() {
-	for _, p := range a.in.Pkgs {
+	type parseJob struct {
+		pkg  string
+		file File
+	}
+	total := 0
+	for i := range a.in.Pkgs {
+		total += len(a.in.Pkgs[i].Files)
+	}
+	if total == 0 {
+		return
+	}
+	jobs := make([]parseJob, 0, total)
+	for i := range a.in.Pkgs {
+		p := &a.in.Pkgs[i]
 		for _, f := range p.Files {
-			fi := parse(a.fset, p.Path, f)
-			a.heads[p.Path] = append(a.heads[p.Path], fi)
-			if fi.failed {
-				a.flagged[p.Path] = "a file does not parse"
-				continue
-			}
-			if fi.unsafe {
-				a.flagged[p.Path] = "unsafe, linkname, cgo, embed or a dot import"
-			}
-			if fi.generated {
-				a.flagged[p.Path] = "generated code"
-			}
-			for _, ip := range fi.imports {
-				a.imports[p.Path] = append(a.imports[p.Path], ip)
-				if f.Kind == Lib {
-					a.libImps[p.Path] = append(a.libImps[p.Path], ip)
+			jobs = append(jobs, parseJob{pkg: p.Path, file: f})
+		}
+	}
+	results := make([]*fileInfo, len(jobs))
+	workers := min(max(runtime.GOMAXPROCS(0), 1), 16, len(jobs))
+	if workers == 1 {
+		for i, j := range jobs {
+			results[i] = parse(a.fset, j.pkg, j.file, false)
+		}
+	} else {
+		var next atomic.Int64
+		var wg recovery.Group
+		for range workers {
+			wg.Spawn(func() {
+				for {
+					idx := int(next.Add(1) - 1)
+					if idx >= len(jobs) {
+						return
+					}
+					j := jobs[idx]
+					results[idx] = parse(a.fset, j.pkg, j.file, false)
+				}
+			})
+		}
+		wg.Wait()
+	}
+	seenLibImp := map[string]map[string]bool{}
+	for i, fi := range results {
+		j := jobs[i]
+		pkgPath := j.pkg
+		a.heads[pkgPath] = append(a.heads[pkgPath], fi)
+		if fi.failed {
+			a.flagged[pkgPath] = "a file does not parse"
+			continue
+		}
+		if fi.unsafe {
+			a.flagged[pkgPath] = "unsafe, linkname, cgo, embed or a dot import"
+		}
+		if fi.generated {
+			a.flagged[pkgPath] = "generated code"
+		}
+		for _, ip := range fi.imports {
+			a.imports[pkgPath] = append(a.imports[pkgPath], ip)
+			if j.file.Kind == Lib {
+				seen := seenLibImp[pkgPath]
+				if seen == nil {
+					seen = map[string]bool{}
+					seenLibImp[pkgPath] = seen
+				}
+				if !seen[ip] {
+					seen[ip] = true
+					a.libImps[pkgPath] = append(a.libImps[pkgPath], ip)
 				}
 			}
-			for _, n := range fi.nodes {
-				if n.id == "" {
-					n.id = n.ns + "|#" + strconv.Itoa(len(a.nodes))
-				}
-				a.nodes[n.id] = n
-				if n.method != "" {
-					a.byName[n.method] = append(a.byName[n.method], n.id)
-				}
-				if n.test {
-					a.tests[p.Path] = append(a.tests[p.Path], n.id)
-				}
+		}
+		for _, n := range fi.nodes {
+			if n.id == "" {
+				n.id = n.ns + "|#" + strconv.Itoa(len(a.nodes))
+			}
+			a.nodes[n.id] = n
+			if n.method != "" {
+				a.byName[n.method] = append(a.byName[n.method], n.id)
+			}
+			if n.test {
+				a.tests[pkgPath] = append(a.tests[pkgPath], n.id)
 			}
 		}
 	}
@@ -781,7 +863,22 @@ func (a *analysis) use(n *node, obj types.Object) {
 	}
 }
 
-func (a *analysis) selection(n *node, sel *types.Selection) {
+type ifaceHit struct {
+	name string
+	n    *node
+}
+
+type nameHit struct {
+	name string
+	id   string
+}
+
+type linkOut struct {
+	ifaceHits []ifaceHit
+	nameHits  []nameHit
+}
+
+func (a *analysis) selection(n *node, sel *types.Selection, out *linkOut) {
 	t := sel.Recv()
 	a.typeEdge(n, t)
 	idx := sel.Index()
@@ -810,15 +907,15 @@ func (a *analysis) selection(n *node, sel *types.Selection) {
 	}
 	if it, isIface := sig.Recv().Type().Underlying().(*types.Interface); isIface {
 		n.icalls = append(n.icalls, icall{fn.Name(), it})
-		a.ifaceUsers[fn.Name()] = append(a.ifaceUsers[fn.Name()], n)
+		out.ifaceHits = append(out.ifaceHits, ifaceHit{fn.Name(), n})
 	}
 }
 
-func (a *analysis) assertUse(n *node, e ast.Expr, info *types.Info) {
+func (a *analysis) assertUse(n *node, e ast.Expr, info *types.Info, out *linkOut) {
 	if it, ok := e.(*ast.InterfaceType); ok {
 		for _, m := range it.Methods.List {
 			for _, nm := range m.Names {
-				a.nameUsers[nm.Name] = append(a.nameUsers[nm.Name], n.id)
+				out.nameHits = append(out.nameHits, nameHit{nm.Name, n.id})
 			}
 		}
 		return
@@ -843,11 +940,16 @@ func (a *analysis) assertUse(n *node, e ast.Expr, info *types.Info) {
 	for i := range it.NumMethods() {
 		name := it.Method(i).Name()
 		n.icalls = append(n.icalls, icall{name, it})
-		a.ifaceUsers[name] = append(a.ifaceUsers[name], n)
+		out.ifaceHits = append(out.ifaceHits, ifaceHit{name, n})
 	}
 }
 
 func (a *analysis) link() {
+	type linkJob struct {
+		n    *node
+		info *types.Info
+	}
+	jobs := make([]linkJob, 0, len(a.nodes))
 	for _, n := range a.nodes {
 		if n.decl == nil || n.fi == nil {
 			continue
@@ -856,6 +958,10 @@ func (a *analysis) link() {
 		if info == nil {
 			continue
 		}
+		jobs = append(jobs, linkJob{n: n, info: info})
+	}
+	walkNode := func(j linkJob, out *linkOut) {
+		n, info := j.n, j.info
 		ast.Inspect(n.decl, func(x ast.Node) bool {
 			switch v := x.(type) {
 			case *ast.Ident:
@@ -864,7 +970,7 @@ func (a *analysis) link() {
 				}
 			case *ast.SelectorExpr:
 				if sel := info.Selections[v]; sel != nil {
-					a.selection(n, sel)
+					a.selection(n, sel, out)
 				}
 			case *ast.CallExpr:
 				if s, ok := v.Fun.(*ast.SelectorExpr); ok && (s.Sel.Name == "MethodByName" || s.Sel.Name == "Method" && len(v.Args) == 1) {
@@ -872,23 +978,63 @@ func (a *analysis) link() {
 				}
 			case *ast.TypeAssertExpr:
 				if v.Type != nil {
-					a.assertUse(n, v.Type, info)
+					a.assertUse(n, v.Type, info, out)
 				}
 			case *ast.CaseClause:
 				for _, e := range v.List {
-					a.assertUse(n, e, info)
+					a.assertUse(n, e, info, out)
 				}
 			}
 			return true
 		})
-		for _, d := range n.deps {
-			a.rev[d] = append(a.rev[d], n.id)
+	}
+	if len(jobs) > 0 {
+		workers := min(max(runtime.GOMAXPROCS(0), 1), 8, len(jobs))
+		outs := make([]linkOut, workers)
+		if workers == 1 {
+			for _, j := range jobs {
+				walkNode(j, &outs[0])
+			}
+		} else {
+			var next atomic.Int64
+			var wg recovery.Group
+			for w := range workers {
+				wg.Spawn(func() {
+					out := &outs[w]
+					for {
+						idx := int(next.Add(1) - 1)
+						if idx >= len(jobs) {
+							return
+						}
+						walkNode(jobs[idx], out)
+					}
+				})
+			}
+			wg.Wait()
 		}
-		for _, e := range n.exts {
-			a.extUsers[e] = append(a.extUsers[e], n.id)
+		seenIface := map[ifaceHit]bool{}
+		for w := range outs {
+			for _, h := range outs[w].ifaceHits {
+				if !seenIface[h] {
+					seenIface[h] = true
+					a.ifaceUsers[h.name] = append(a.ifaceUsers[h.name], h.n)
+				}
+			}
+			for _, h := range outs[w].nameHits {
+				a.nameUsers[h.name] = append(a.nameUsers[h.name], h.id)
+			}
 		}
-		if n.dynamic {
-			a.dynUsers = append(a.dynUsers, n.id)
+		for _, j := range jobs {
+			n := j.n
+			for _, d := range n.deps {
+				a.rev[d] = append(a.rev[d], n.id)
+			}
+			for _, e := range n.exts {
+				a.extUsers[e] = append(a.extUsers[e], n.id)
+			}
+			if n.dynamic {
+				a.dynUsers = append(a.dynUsers, n.id)
+			}
 		}
 	}
 	for e := range a.extUsers {
@@ -896,6 +1042,63 @@ func (a *analysis) link() {
 			a.nameToExts[name] = append(a.nameToExts[name], e)
 		}
 	}
+	a.buildCSR()
+}
+
+// buildCSR assigns dense int32 IDs to all known nodes and packs reverse edges into flat CSR slices.
+func (a *analysis) buildCSR() {
+	idToIdx := make(map[string]int32, len(a.nodes)+len(a.rev))
+	idxToID := make([]string, 0, len(a.nodes)+len(a.rev))
+	nodeList := make([]*node, 0, len(a.nodes)+len(a.rev))
+	intern := func(id string) int32 {
+		if idx, ok := idToIdx[id]; ok {
+			return idx
+		}
+		idx := int32(len(idxToID))
+		idToIdx[id] = idx
+		idxToID = append(idxToID, id)
+		n := a.nodes[id]
+		if n != nil {
+			n.idx = idx
+		}
+		nodeList = append(nodeList, n)
+		return idx
+	}
+	for id := range a.nodes {
+		intern(id)
+	}
+	totalRev := 0
+	for id, users := range a.rev {
+		intern(id)
+		totalRev += len(users)
+		for _, u := range users {
+			intern(u)
+		}
+	}
+	revOff := make([]int32, len(idxToID)+1)
+	revEdges := make([]int32, totalRev)
+	for id, users := range a.rev {
+		revOff[idToIdx[id]+1] = int32(len(users))
+	}
+	for i := 1; i < len(revOff); i++ {
+		revOff[i] += revOff[i-1]
+	}
+	writePos := slices.Clone(revOff[:len(idxToID)])
+	for id, users := range a.rev {
+		src := idToIdx[id]
+		pos := writePos[src]
+		for _, u := range users {
+			revEdges[pos] = idToIdx[u]
+			pos++
+		}
+		writePos[src] = pos
+	}
+	a.idToIdx = idToIdx
+	a.idxToID = idxToID
+	a.nodeList = nodeList
+	a.revOff = revOff
+	a.revEdges = revEdges
+	a.csrReady = true
 }
 
 func (a *analysis) callbackNames(p string) map[string]bool {
@@ -1002,7 +1205,7 @@ func (a *analysis) declsOf(pkg string, kind Kind, name string, src []byte) decls
 	if src == nil {
 		return d
 	}
-	fi := parse(token.NewFileSet(), pkg, File{Name: name, Kind: kind, Src: src})
+	fi := parse(token.NewFileSet(), pkg, File{Name: name, Kind: kind, Src: src}, true)
 	d.bad = fi.failed
 	d.init = fi.initHash
 	d.imps = fi.importSet
@@ -1319,16 +1522,83 @@ func (a *analysis) plan() Plan {
 		}
 	}
 	slices.Sort(pl.Untyped)
-	reach := map[string]bool{}
-	via := map[string]string{}
-	queue := make([]string, 0, len(changed))
-	cur := ""
-	push := func(id string) {
-		if !reach[id] {
-			reach[id] = true
-			via[id] = cur
-			queue = append(queue, id)
+	if !a.csrReady {
+		a.buildCSR()
+	}
+	idToIdx := a.idToIdx
+	idxToID := a.idxToID
+	nodeList := a.nodeList
+	revOff := a.revOff
+	revEdges := a.revEdges
+	intern := func(id string) int32 {
+		if idx, ok := idToIdx[id]; ok {
+			return idx
 		}
+		idx := int32(len(idxToID))
+		idToIdx[id] = idx
+		idxToID = append(idxToID, id)
+		n := a.nodes[id]
+		if n != nil {
+			n.idx = idx
+		}
+		nodeList = append(nodeList, n)
+		a.idxToID = idxToID
+		a.nodeList = nodeList
+		return idx
+	}
+	for id := range changed {
+		intern(id)
+	}
+	words := (len(idxToID) + 63) >> 6
+	reachBits := make([]uint64, words)
+	var viaIdx []int32
+	if a.in.Explain {
+		viaIdx = make([]int32, len(idxToID))
+		for i := range viaIdx {
+			viaIdx[i] = -1
+		}
+	}
+	queue := make([]int32, 0, len(changed))
+	cur := int32(-1)
+	growBits := func(idx int32) {
+		if w := int(idx>>6) + 1; w > len(reachBits) {
+			extra := make([]uint64, w-len(reachBits))
+			reachBits = append(reachBits, extra...)
+			if a.in.Explain {
+				for len(viaIdx) <= int(idx) {
+					viaIdx = append(viaIdx, -1)
+				}
+			}
+		}
+	}
+	pushIdx := func(idx int32) {
+		growBits(idx)
+		w, b := idx>>6, uint64(1)<<(idx&63)
+		if reachBits[w]&b == 0 {
+			reachBits[w] |= b
+			if a.in.Explain {
+				viaIdx[idx] = cur
+			}
+			queue = append(queue, idx)
+		}
+	}
+	push := func(id string) {
+		pushIdx(intern(id))
+	}
+	hasReach := func(id string) bool {
+		idx, ok := idToIdx[id]
+		if !ok {
+			return false
+		}
+		w := int(idx >> 6)
+		if w >= len(reachBits) {
+			return false
+		}
+		return reachBits[w]&(uint64(1)<<(idx&63)) != 0
+	}
+	hasBit := func(bs []uint64, idx int32) bool {
+		w := int(idx >> 6)
+		return w < len(bs) && bs[w]&(uint64(1)<<(idx&63)) != 0
 	}
 	for id := range changed {
 		push(id)
@@ -1336,27 +1606,32 @@ func (a *analysis) plan() Plan {
 	for v := range a.aliasClosure(writes.vars) {
 		pkg, name, _ := strings.Cut(v, "|")
 		for _, id := range []string{v, pkg + "_test|" + name} {
-			for _, u := range a.rev[id] {
-				push(u)
+			if src, ok := idToIdx[id]; ok && int(src)+1 < len(revOff) {
+				for _, u := range revEdges[revOff[src]:revOff[src+1]] {
+					pushIdx(u)
+				}
 			}
 		}
 	}
 	dyn := false
+	head := 0
 	drain := func() {
-		for len(queue) > 0 {
-			id := queue[0]
-			queue = queue[1:]
-			cur = id
-			for _, u := range a.rev[id] {
-				push(u)
+		for head < len(queue) {
+			idx := queue[head]
+			head++
+			cur = idx
+			if int(idx)+1 < len(revOff) {
+				for _, u := range revEdges[revOff[idx]:revOff[idx+1]] {
+					pushIdx(u)
+				}
 			}
-			n := a.nodes[id]
+			n := nodeList[idx]
 			if n == nil || n.method == "" {
 				continue
 			}
 			for _, u := range a.ifaceUsers[n.method] {
 				if n.fn == nil || u.calls(a, n) {
-					push(u.id)
+					pushIdx(u.idx)
 				}
 			}
 			for _, u := range a.nameUsers[n.method] {
@@ -1378,12 +1653,12 @@ func (a *analysis) plan() Plan {
 		}
 	}
 	drain()
-	fromChange := maps.Clone(reach)
+	fromChange := slices.Clone(reachBits)
 	if a.in.Exec {
-		cur = ""
-		for id, n := range a.nodes {
-			if n.execUse {
-				push(id)
+		cur = -1
+		for _, n := range nodeList {
+			if n != nil && n.execUse {
+				pushIdx(n.idx)
 			}
 		}
 		drain()
@@ -1391,31 +1666,37 @@ func (a *analysis) plan() Plan {
 	rootPkgs := map[string]bool{}
 	tmain := map[string]bool{}
 	reachPkg := map[string]bool{}
-	for id := range reach {
-		n := a.nodes[id]
-		if n == nil {
-			continue
-		}
-		reachPkg[n.pkg] = true
-		if !fromChange[id] {
-			continue
-		}
-		if n.tmain {
-			tmain[n.pkg] = true
-		}
-		if n.root {
-			rootPkgs[n.pkg] = true
-			if a.in.Explain {
-				pl.Why["#roots"] = append(pl.Why["#roots"], id)
-				for x := id; x != ""; x = via[x] {
-					pl.Why["#root:"+id] = append(pl.Why["#root:"+id], x)
+	for w, word := range reachBits {
+		base := w << 6
+		for word != 0 {
+			idx := int32(base + bits.TrailingZeros64(word))
+			word &= word - 1
+			n := nodeList[idx]
+			if n == nil {
+				continue
+			}
+			id := idxToID[idx]
+			reachPkg[n.pkg] = true
+			if !hasBit(fromChange, idx) {
+				continue
+			}
+			if n.tmain {
+				tmain[n.pkg] = true
+			}
+			if n.root {
+				rootPkgs[n.pkg] = true
+				if a.in.Explain {
+					pl.Why["#roots"] = append(pl.Why["#roots"], id)
+					for x := idx; x >= 0; x = viaIdx[x] {
+						pl.Why["#root:"+id] = append(pl.Why["#root:"+id], idxToID[x])
+					}
 				}
 			}
 		}
 	}
 	for _, p := range a.in.Universe {
 		cl := a.closure(p)
-		if why := a.wholeWhy(p, cl, wild, changed, writes, reach, reachPkg); why != "" {
+		if why := a.wholeWhy(p, cl, wild, changed, writes, hasReach, reachPkg); why != "" {
 			pl.Whole[p] = why
 			continue
 		}
@@ -1427,20 +1708,19 @@ func (a *analysis) plan() Plan {
 		}
 		var run []string
 		for _, id := range a.tests[p] {
-			if all || reach[id] {
+			if all || hasReach(id) {
 				run = append(run, strings.TrimPrefix(strings.TrimPrefix(id, p+"_test|"), p+"|"))
+				if a.in.Explain {
+					if start, ok := idToIdx[id]; ok {
+						for x := start; x >= 0; x = viaIdx[x] {
+							pl.Why[id] = append(pl.Why[id], idxToID[x])
+						}
+					}
+				}
 			}
 		}
 		slices.Sort(run)
 		pl.Tests[p] = run
-		if a.in.Explain {
-			for _, t := range run {
-				id := p + "|" + t
-				for x := id; x != ""; x = via[x] {
-					pl.Why[id] = append(pl.Why[id], x)
-				}
-			}
-		}
 	}
 	built := map[string]bool{}
 	for _, p := range a.in.Universe {
@@ -1472,32 +1752,30 @@ func (a *analysis) aliasClosure(vars map[string]bool) map[string]bool {
 	if len(vars) == 0 {
 		return vars
 	}
-	holders := map[string][]string{}
-	for _, n := range a.nodes {
-		if n.decl == nil || n.fi == nil || n.isVar {
-			continue
-		}
-		w := a.writes(written{n.decl, n.fi.aliases, n.pkg})
-		if len(w.vars) == 0 {
-			continue
-		}
-		for _, d := range n.deps {
-			if dn := a.nodes[d]; dn != nil && dn.isVar {
-				for v := range w.vars {
-					holders[d] = append(holders[d], v)
-				}
-			}
-		}
-	}
 	out := maps.Clone(vars)
 	queue := slices.Collect(keys(vars))
-	for len(queue) > 0 {
-		v := queue[0]
-		queue = queue[1:]
-		for _, h := range holders[v] {
-			if !out[h] {
-				out[h] = true
-				queue = append(queue, h)
+	seenNode := map[string]bool{}
+	for head := 0; head < len(queue); head++ {
+		d := queue[head]
+		dn := a.nodes[d]
+		if dn == nil || !dn.isVar {
+			continue
+		}
+		for _, nid := range a.rev[d] {
+			if seenNode[nid] {
+				continue
+			}
+			seenNode[nid] = true
+			n := a.nodes[nid]
+			if n == nil || n.decl == nil || n.fi == nil || n.isVar {
+				continue
+			}
+			w := a.writes(written{n.decl, n.fi.aliases, n.pkg})
+			for h := range w.vars {
+				if !out[h] {
+					out[h] = true
+					queue = append(queue, h)
+				}
 			}
 		}
 	}
@@ -1634,7 +1912,7 @@ func keys(m map[string]bool) func(func(string) bool) {
 	}
 }
 
-func (a *analysis) wholeWhy(p string, cl map[string]bool, wild map[string]string, changed map[string]bool, writes effects, reach, reachPkg map[string]bool) string {
+func (a *analysis) wholeWhy(p string, cl map[string]bool, wild map[string]string, changed map[string]bool, writes effects, hasReach func(string) bool, reachPkg map[string]bool) string {
 	for w, r := range wild {
 		if cl[w] {
 			return r + " in " + w
@@ -1649,7 +1927,7 @@ func (a *analysis) wholeWhy(p string, cl map[string]bool, wild map[string]string
 	if a.linkedChange(cl, changed) {
 		return "a package linked by go:linkname and a changed declaration share the binary"
 	}
-	if writes.process && slices.ContainsFunc(a.tests[p], func(id string) bool { return reach[id] }) {
+	if writes.process && slices.ContainsFunc(a.tests[p], hasReach) {
 		return "the change may write package or process state that another test reads"
 	}
 	return ""

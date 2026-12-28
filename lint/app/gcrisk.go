@@ -10,15 +10,8 @@ import (
 
 var gcOnlyDirectives = [][]byte{[]byte("//go:linkname"), []byte("//go:wasmimport"), []byte("//go:wasmexport"), []byte("//go:cgo_")}
 
-var embedDirective = []byte("//go:embed")
-
 func gcOnlyRisk(memo *parseMemo, pkgs []listedPackage, noTests bool) []string {
-	var local []listedPackage
-	for _, p := range pkgs {
-		if !p.Standard && p.ForTest == "" && !strings.Contains(p.ImportPath, " ") && editable(p.Module) {
-			local = append(local, p)
-		}
-	}
+	local := localPackages(pkgs)
 	risky := make([]bool, len(local))
 	next := make(chan int)
 	var wg sync.WaitGroup
@@ -26,14 +19,7 @@ func gcOnlyRisk(memo *parseMemo, pkgs []listedPackage, noTests bool) []string {
 		wg.Go(func() {
 			for i := range next {
 				p := local[i]
-				files := slices.Concat(p.GoFiles, p.CgoFiles)
-				if !noTests {
-					files = slices.Concat(files, p.TestGoFiles, p.XTestGoFiles)
-				}
-				risky[i] = len(p.SFiles)+len(p.SysoFiles) > 0 || slices.ContainsFunc(files, func(f string) bool {
-					facts, _ := memo.facts(filepath.Join(p.Dir, f))
-					return facts.risk
-				})
+				risky[i] = len(p.SFiles)+len(p.SysoFiles) > 0 || slices.ContainsFunc(p.compiled(noTests), memo.risky)
 			}
 		})
 	}
@@ -49,6 +35,27 @@ func gcOnlyRisk(memo *parseMemo, pkgs []listedPackage, noTests bool) []string {
 		}
 	}
 	return out
+}
+
+func localPackages(pkgs []listedPackage) []listedPackage {
+	var local []listedPackage
+	for _, p := range pkgs {
+		if !p.Standard && p.ForTest == "" && !strings.Contains(p.ImportPath, " ") && editable(p.Module) {
+			local = append(local, p)
+		}
+	}
+	return local
+}
+
+func (p listedPackage) compiled(noTests bool) []string {
+	files := slices.Concat(p.GoFiles, p.CgoFiles)
+	if !noTests {
+		files = slices.Concat(files, p.TestGoFiles, p.XTestGoFiles)
+	}
+	for i, f := range files {
+		files[i] = filepath.Join(p.Dir, f)
+	}
+	return files
 }
 
 func editable(m *listedModule) bool {

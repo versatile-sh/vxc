@@ -54,17 +54,34 @@ func (o *options) resolveVetEngine(ctx context.Context, stderr io.Writer) error 
 }
 
 func (o options) checkAutoVxlint(ctx context.Context, exe string) (string, error) {
-	id, err := o.checkVxlintProtocol(ctx, exe)
+	id, self, err := o.askVxlintProtocol(ctx, exe)
 	if err != nil {
 		return "", err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	out, _ := exec.CommandContext(ctx, exe, "--version").Output()
-	if _, version, _ := strings.Cut(strings.TrimSpace(string(out)), " "); version != buildVersion() {
+	if version := o.vxlintVersion(ctx, exe, self); version != buildVersion() {
 		return "", fmt.Errorf("%s is %s, not the version of this vxtest (%s): reinstall it with `%s`", exe, vxlintIdentity(ctx, exe, ""), vxtestVersion(), vxlintInstall)
 	}
 	return id, nil
+}
+
+func (o options) vxlintVersion(ctx context.Context, exe, self string) string {
+	remember := func([]byte, time.Time) error { return nil }
+	if o.cache != "" && sameFile(exe, self) {
+		sum := cache.Sum([]byte(exe))
+		var known []byte
+		var ok bool
+		if known, ok, remember = cache.Recall(filepath.Join(o.cache, "vxlint-version", hex.EncodeToString(sum[:])), exe); ok && len(known) > 0 {
+			return string(known)
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, exe, "--version").Output()
+	_, version, _ := strings.Cut(strings.TrimSpace(string(out)), " ")
+	if err == nil && version != "" && remember != nil {
+		_ = remember([]byte(version), vxlintClock())
+	}
+	return version
 }
 
 func (o options) vetIdentity() string {
@@ -84,14 +101,19 @@ func vetBuild(build string) string {
 }
 
 func (o options) checkVxlintProtocol(ctx context.Context, exe string) (id string, err error) {
+	id, _, err = o.askVxlintProtocol(ctx, exe)
+	return id, err
+}
+
+func (o options) askVxlintProtocol(ctx context.Context, exe string) (id, self string, err error) {
 	remember := func([]byte, time.Time) error { return nil }
 	if o.cache != "" {
 		sum := cache.Sum([]byte(exe))
 		var known []byte
 		var ok bool
 		if known, ok, remember = cache.Recall(filepath.Join(o.cache, "vxlint-id", hex.EncodeToString(sum[:])), exe); ok {
-			if id, _, ok := parseVxlintReply(known); ok {
-				return id, nil
+			if id, self, ok := parseVxlintReply(known); ok {
+				return id, self, nil
 			}
 			remember = func([]byte, time.Time) error { return nil }
 		}
@@ -99,15 +121,16 @@ func (o options) checkVxlintProtocol(ctx context.Context, exe string) (id string
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	out, _ := exec.CommandContext(ctx, exe, "-vet-protocol").Output()
-	id, self, ok := parseVxlintReply(out)
+	var ok bool
+	id, self, ok = parseVxlintReply(out)
 	if !ok {
 		protocol, _, _ := strings.Cut(strings.TrimSpace(string(out)), " ")
-		return "", fmt.Errorf("%s is not the vxlint of this vxtest (%s, vet protocol %d, but it reports %s): reinstall it with `%s`", exe, vxtestVersion(), vetProtocol, vxlintIdentity(ctx, exe, protocol), vxlintInstall)
+		return "", "", fmt.Errorf("%s is not the vxlint of this vxtest (%s, vet protocol %d, but it reports %s): reinstall it with `%s`", exe, vxtestVersion(), vetProtocol, vxlintIdentity(ctx, exe, protocol), vxlintInstall)
 	}
 	if sameFile(exe, self) {
 		_ = remember(out, vxlintClock())
 	}
-	return id, nil
+	return id, self, nil
 }
 
 func parseVxlintReply(out []byte) (id, self string, ok bool) {

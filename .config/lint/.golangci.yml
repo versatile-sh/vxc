@@ -117,6 +117,10 @@ linters:
       - path: '(^|/)(typed/(node|listcache|load|demandscan|lazyparse)|app/typed|typedapi/typedapi)\.go$'
         linters: [gosec]
         text: 'G(204|304)'
+      # The remembered listing reads the env file of the go command and the go.mod files of the modules being linted.
+      - path: '(^|/)app/listmemo\.go$'
+        linters: [gosec]
+        text: 'G703'
       # The exhaustruct_v5 port reads the Go file a dependency's struct or field was declared in, for its directives.
       - path: '(^|/)exhaustructv5/internal/astutil/fileparser\.go$'
         linters: [gosec]

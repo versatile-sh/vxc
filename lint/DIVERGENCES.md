@@ -270,3 +270,11 @@ A run that loads no package, because its analyzers all read syntax only (`gochec
 Status: the multiline text and report output for `dupl`, `gosec` and `revive` matches golangci-lint 2.16.0. Two edge cases remain.
 
 golangci-lint shows the source lines of an issue's `LineRange` (every line, and no caret when there is more than one) and sets that range only for `dupl`, `gosec` (an issue on a node of several lines) and `revive` (every failure, to its end line; `exported` ends on its start line; a failure with no end line, such as `file-length-limit`, shows no source line). Every other linter, native ports and analyzers alike, shows its one line and a caret, as vxlint does. vxlint carries the same range for the hosted `dupl`, `gosec` and `revive` and for the issues a delegated golangci-lint reports, and prints it in text, json (`LineRange`, `SourceLines`) and junit-xml (`Details`) byte for byte. Guard: `lint/app` `TestMultiLineFindingsMatchGolangciLint`, recorded from golangci-lint 2.15.0 and verified against 2.16.0. Left: a delegated issue whose `LineRange.From` is 0 prints its own line, as golangci-lint does, but the json report omits that `LineRange`; and a finding at line 0 prints `file:col` in the text header where golangci-lint prints `file:0:col`. Neither linter covered here reports either.
+
+## cut-order-across-packages
+
+Status: accepted: golangci-lint's own answer varies.
+
+When a limit (`max-issues-per-linter`, `max-same-issues`) drops findings of more than one package, golangci-lint counts the packages in the order they finish. In a module with two packages it kept another finding in part of the runs on unchanged code: with an empty cache when neither package imports the other, and with a full cache when one does. `vxlint` counts the packages by path, so the same code always keeps the same findings. An external test package (`p_test`) counts as a package of its own.
+
+Inside one package `vxlint` keeps the findings golangci-lint keeps for `goconst`, `mnd` and `errcheck`. Some other linters have an order of their own there, which `vxlint` does not follow yet.

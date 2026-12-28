@@ -542,12 +542,13 @@ var Checks = []*analysis.Analyzer{
 	intrange.Analyzer,
 }
 
-// Linter is a ported hosted linter: the default analyzer, and Configure, which builds it from its linters.settings entry;
-// ConfigureAt, when set, builds it for a run in workdir, for messages that name files relative to it.
+// Linter is a ported hosted linter: the default analyzer, and Configure or ConfigureAt (for messages with paths relative
+// to workdir), which build it from its settings. PerRun marks one that keeps what it read: each run needs its own.
 type Linter struct {
 	Analyzer    *analysis.Analyzer
 	Configure   func(settings map[string]any) (*analysis.Analyzer, error)
 	ConfigureAt func(settings map[string]any, workdir string) (*analysis.Analyzer, error)
+	PerRun      bool
 }
 
 // Owned holds the linters vxc implements with no hosted twin, each under its own name, with its settings read by Configure.
@@ -582,7 +583,7 @@ var Linters = []Linter{
 	{Analyzer: maintidx.Analyzer, Configure: maintidx.Configure},
 	{Analyzer: loggercheck.Analyzer, Configure: loggercheck.Configure},
 	{Analyzer: funlen.Analyzer, Configure: funlen.Configure},
-	{Analyzer: exhaustructv5.Analyzer, Configure: exhaustructv5.Configure},
+	{Analyzer: exhaustructv5.Analyzer, Configure: exhaustructv5.Configure, PerRun: true},
 	{Analyzer: funcorder.Analyzer, Configure: funcorder.Configure},
 	{Analyzer: errorlint.Analyzer, Configure: errorlint.Configure},
 	{Analyzer: fatcontext.Analyzer, Configure: fatcontext.Configure},
