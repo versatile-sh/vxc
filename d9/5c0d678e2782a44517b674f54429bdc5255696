@@ -1,0 +1,55 @@
+audit/go.mod
+  s_d27836f0e931d6::t_637a9167ed8d6f 15
+test/go.mod
+  s_d27836f0e931d6::t_637a9167ed8d6f 16
+cmd/vxc/go.mod
+  s_d27836f0e931d6::t_637a9167ed8d6f 31,45,52
+fmt/go.mod
+  s_d27836f0e931d6::t_637a9167ed8d6f 13,17
+lint/go.mod
+  s_d27836f0e931d6::t_637a9167ed8d6f 13,56,74,90-91,122,128,131,134,138-140,143,145
+bench/go.mod
+  s_d27836f0e931d6::t_637a9167ed8d6f 15,33,46,50
+tools/staticcheck/go.mod
+  s_d27836f0e931d6::t_637a9167ed8d6f 12
+.github/dependabot.yml
+  s_d27836f0e931d6::t_dc2fc6f99adfb3 17-25
+kit/go.mod
+  s_d27836f0e931d6::t_637a9167ed8d6f 9
+audit/go.sum
+  s_d27836f0e931d6::t_8ab4ecbe44d824 7-8
+bench/go.sum
+  s_d27836f0e931d6::t_e70fcfe2f77d12 108-109,245-246,269-272
+cmd/vxc/go.sum
+  s_d27836f0e931d6::t_2a7966afdfc12c 116-117,265-266,295-296
+fmt/go.sum
+  s_d27836f0e931d6::t_d88f6342e5a1a7 40-41,58-59
+kit/go.sum
+  s_d27836f0e931d6::t_da9b21b5cc9849 3-4
+lint/go.sum
+  s_d27836f0e931d6::t_5e517bf0744c6a 11-14,73-74,120-121,124-128,143,169-170,199-200,212-219,284-285,294-295,321,351-352,360-361,368-369
+test/go.sum
+  s_d27836f0e931d6::t_6c92c1352d37c0 5-6
+tools/staticcheck/go.sum
+  s_d27836f0e931d6::t_f0fbc8117667ce 13-14
+tools/vendor/mvdan.cc/gofumpt/go.mod
+  s_d27836f0e931d6::t_8be0f63b0a8b03 10
+tools/vendor/mvdan.cc/gofumpt/go.sum
+  s_d27836f0e931d6::t_f9e48ec8b3d5e9 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d95c0d678e2782a44517b674f54429bdc5255696",
+  "prompts": {},
+  "sessions": {
+    "s_d27836f0e931d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0bc1c65-6a95-4288-ab01-bae62f559e45",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
