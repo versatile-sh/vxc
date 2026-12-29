@@ -1,0 +1,21 @@
+lint/typed/native/internal/fidelity/fidelity_test.go
+  s_d27836f0e931d6::t_f3c4fe7fa8579e 575-609
+lint/typed/native/internal/xtools/gofixdirective/gofixdirective.go
+  s_d27836f0e931d6::t_b35b723afc821e 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f7837a8128cd2777391b7d84b34f83ff608f4f3",
+  "prompts": {},
+  "sessions": {
+    "s_d27836f0e931d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0bc1c65-6a95-4288-ab01-bae62f559e45",
+        "model": "unknown"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
