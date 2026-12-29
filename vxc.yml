@@ -119,7 +119,6 @@ lint:
     - lint/typed/native/unreachable/**
     - lint/typed/native/unusedresult/**
     - lint/typed/native/waitgroup/**
-    - lint/typed/native/modernize/internal/xtools/**
     - lint/typed/internal/gcshallow/bimport.go
     - lint/typed/internal/gcshallow/iexport.go
     - lint/typed/internal/gcshallow/iimport.go

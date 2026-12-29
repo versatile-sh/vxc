@@ -3,7 +3,7 @@ package modernize
 import (
 	"testing"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 )
 
 func TestTheSharedDocParseGivesWhatEachAnalyzerExtractsItself(t *testing.T) {
