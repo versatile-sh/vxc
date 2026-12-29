@@ -9,7 +9,8 @@ const root = join(import.meta.dir, "../../..");
 const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 const judge = currentness({ root });
 const head = git("rev-parse", "--short", "HEAD");
-const lintTouched = git("log", "-1", "--format=%h", "HEAD~1", "--", "lint");
+const lintTree = (rev: string) => git("rev-parse", `${rev}:lint`);
+const lintBefore = git("log", "-20", "--format=%h", "--", "lint").split("\n").find((rev) => lintTree(rev) !== lintTree("HEAD"));
 
 describe("currentness", () => {
   test("lists a tool's module, the vxc modules it requires and the shared paths", () => {
@@ -21,8 +22,7 @@ describe("currentness", () => {
   });
 
   test("calls a vxc record stale once its tool's sources changed after its commit", () => {
-    const old = git("rev-list", "-1", `${lintTouched}~1`);
-    const r = judge({ id: "b", tool: "vxlint", vxlint_commit: old });
+    const r = judge({ id: "b", tool: "vxlint", vxlint_commit: lintBefore });
     expect(r.current).toBe(false);
     expect(r.why).toContain("changed since");
   });
