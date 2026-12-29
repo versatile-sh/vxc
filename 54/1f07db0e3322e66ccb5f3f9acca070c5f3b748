@@ -1,0 +1,79 @@
+NOTICE
+  s_d27836f0e931d6::t_666e105d3a6c3e 205,467
+changes/823-modernize-xtools.md
+  s_d27836f0e931d6::t_17b87d4217992e 1-11
+lint/typed/native/modernize/any.go
+  s_d27836f0e931d6::t_4660cc10262782 1
+lint/typed/native/modernize/docs.go
+  s_d27836f0e931d6::t_e0c37ac4dcb6b4 9
+lint/typed/native/modernize/docs_test.go
+  s_d27836f0e931d6::t_162534a31d2fba 6
+lint/typed/native/modernize/importcomment.go
+  s_d27836f0e931d6::t_0b023fe00e7661 1
+lint/typed/native/modernize/stringsbuilder.go
+  s_d27836f0e931d6::t_3347f273b3deb1 20-23
+lint/typed/native/modernize/atomictypes.go
+  s_d27836f0e931d6::t_b9812350d33e37 1,16-21
+lint/typed/native/modernize/embedlit.go
+  s_d27836f0e931d6::t_fd30d87cd08a83 1,17-19,21
+lint/typed/native/modernize/errorsastype.go
+  s_d27836f0e931d6::t_fe84a53247e976 16-18,20-22
+lint/typed/native/modernize/forvar.go
+  s_d27836f0e931d6::t_c454fd1e295a11 1,13-14
+lint/typed/native/modernize/mapsloop.go
+  s_d27836f0e931d6::t_69077ea455597f 1,15-18
+lint/typed/native/modernize/minmax.go
+  s_d27836f0e931d6::t_a681d003a1229f 16-18,20-22
+lint/typed/native/modernize/modernize.go
+  s_d27836f0e931d6::t_1968e1b4f90f08 19-20,23,25-26
+lint/typed/native/modernize/newexpr.go
+  s_d27836f0e931d6::t_a0d648c16e0464 18-19
+lint/typed/native/modernize/omitzero.go
+  s_d27836f0e931d6::t_4d73d74b578e57 1,17
+lint/typed/native/modernize/plusbuild.go
+  s_d27836f0e931d6::t_f64cb9a4e7a06a 1,14
+lint/typed/native/modernize/rangeint.go
+  s_d27836f0e931d6::t_c8841b8524d499 16-17,19-21
+lint/typed/native/modernize/reflecttypeassert.go
+  s_d27836f0e931d6::t_4fab685b56a5ae 13-18
+lint/typed/native/modernize/reflecttypefor.go
+  s_d27836f0e931d6::t_436ce0d57933c4 13-17
+lint/typed/native/modernize/slicesbackward.go
+  s_d27836f0e931d6::t_908ba5896e49ce 16-20
+lint/typed/native/modernize/slicesclip.go
+  s_d27836f0e931d6::t_fabefa3a5f0168 1,14-16
+lint/typed/native/modernize/slicescontains.go
+  s_d27836f0e931d6::t_824d095d48cab1 1,15-20
+lint/typed/native/modernize/sortslice.go
+  s_d27836f0e931d6::t_436514735845de 1,14-19
+lint/typed/native/modernize/stditerators.go
+  s_d27836f0e931d6::t_a50bd307fac3ec 1,15-17,19
+lint/typed/native/modernize/stringscut.go
+  s_d27836f0e931d6::t_1363f4b692566c 1,19-21,23-24
+lint/typed/native/modernize/stringscutprefix.go
+  s_d27836f0e931d6::t_1e63ea9f98b870 1,15-16,18-20
+lint/typed/native/modernize/stringsseq.go
+  s_d27836f0e931d6::t_598d769b7845ae 1,15-16
+lint/typed/native/modernize/testingcontext.go
+  s_d27836f0e931d6::t_26e56b8dec7f48 1,18-23
+lint/typed/native/modernize/unsafefuncs.go
+  s_d27836f0e931d6::t_bd711eceb5b8c7 17-18,20-22
+lint/typed/native/modernize/waitgroupgo.go
+  s_d27836f0e931d6::t_f383c112cec5ab 1,17-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "541f07db0e3322e66ccb5f3f9acca070c5f3b748",
+  "prompts": {},
+  "sessions": {
+    "s_d27836f0e931d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0bc1c65-6a95-4288-ab01-bae62f559e45",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
