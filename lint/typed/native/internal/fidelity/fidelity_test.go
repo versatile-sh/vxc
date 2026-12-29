@@ -572,3 +572,38 @@ func TestGovetPortsOmitInternalComments(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryXtoolsHeaderNamesTheComparedVersion(t *testing.T) {
+	seen := 0
+	err := filepath.WalkDir(filepath.Join("..", ".."), func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && d.Name() == "testdata" {
+			return filepath.SkipDir
+		}
+		if d.IsDir() || filepath.Ext(path) != ".go" {
+			return nil
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		header, _, _ := strings.Cut(string(src), "\n")
+		_, version, ok := strings.Cut(header, " golang.org/x/tools@")
+		if !ok || !strings.HasPrefix(header, "//") {
+			return nil
+		}
+		seen++
+		if !strings.HasPrefix(version, xtoolsVersion+"/") {
+			t.Errorf("%s: the header names another x/tools version than %s: %s", path, xtoolsVersion, header)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seen == 0 {
+		t.Fatal("no x/tools header found")
+	}
+}
