@@ -1,0 +1,21 @@
+docs/site/package.json
+  s_d27836f0e931d6::t_bb46fe352f175c 47
+docs/site/bun.lock
+  s_d27836f0e931d6::t_2e419cbd99a01c 38-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d243e5214df8f6693fbfd4e90127d7d2453c4092",
+  "prompts": {},
+  "sessions": {
+    "s_d27836f0e931d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0bc1c65-6a95-4288-ab01-bae62f559e45",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
