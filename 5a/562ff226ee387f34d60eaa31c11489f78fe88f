@@ -1,0 +1,19 @@
+test/reach/reach.go
+  s_d27836f0e931d6::t_adab08e232bb67 15,164,166-167,169-185,194,197,202-205,215-216,230-235,237-286,288-300,303-306,308-318,1061-1069,1072-1086,1088,1092,1095,1098,1101,1106,1108,1111,1121-1225,1650,1652,1657-1659,1664-1665,1667-1668,1670,1673,1678-1695,1701,1713,1715-1716
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a562ff226ee387f34d60eaa31c11489f78fe88f",
+  "prompts": {},
+  "sessions": {
+    "s_d27836f0e931d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0bc1c65-6a95-4288-ab01-bae62f559e45",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
