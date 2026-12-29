@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/any.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/any.go
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
