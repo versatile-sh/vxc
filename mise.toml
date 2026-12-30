@@ -367,24 +367,26 @@ dir = "docs/site"
 run = ["bun install --frozen-lockfile", "bun run build"]
 
 [tasks."site:check"]
-description = "Docs site gate: generated pages match their sources, pt-BR translations are current, tests, type check, build and internal links"
+description = "Docs site gate: generated pages match their sources, pt-BR translations and the day of each page are current, tests, type check, build, internal links and what search engines read"
 run = [
   { task = "site:check:fast" },
   { task = "site:check:rest" },
 ]
 
 [tasks."site:check:fast"]
-description = "Cheap half of site:check: patches apply, generated pages match their sources and pt-BR translations are current"
+description = "Cheap half of site:check: patches apply, generated pages match their sources, pt-BR translations and the day of each page are current"
 dir = "docs/site"
 run = [
   "bun install --frozen-lockfile",
   "bun scripts/check-patches.ts",
+  "node app/kit/verify.mjs",
   "bun run generate && git diff --exit-code -- content && test -z \"$(git status --porcelain -- content)\"",
   "bun run i18n:check",
+  "bun run dates:check",
 ]
 
 [tasks."site:check:rest"]
-description = "Expensive half of site:check: tests, type check, build and internal links"
+description = "Expensive half of site:check: tests, type check, build, internal links and what search engines read"
 dir = "docs/site"
 run = [
   "bun install --frozen-lockfile",
@@ -396,6 +398,7 @@ run = [
   "bun scripts/check-sidebar.ts",
   "bun scripts/check-header.ts",
   "bun scripts/check-public.ts",
+  "bun scripts/check-find.ts",
 ]
 
 [tasks."conform:golden"]

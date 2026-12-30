@@ -1,6 +1,7 @@
 ---
 title: "Documentation"
-description: "How this site is built: English pages with pt-BR translations, and pages generated from the repository."
+seoTitle: "How the vxc docs are written and translated · vxc"
+description: "How this site is built: English pages with pt-BR translations, and pages generated from the repository, with the commands to run, build and check it."
 ---
 
 The site lives in `docs/site` of the repository: Fumadocs on React Router, every page prerendered to a static file, with a static search index.
@@ -16,6 +17,10 @@ mise run site:check    # generated pages current, translations current, tests an
 ## Pages generated from the repository
 
 Pages whose front matter has a `source` key are written by `docs/site/scripts/generate.ts` from that source: the rule pages from `lint/rules`, the CLI reference from `vxlint -h`, the config reference from the JSON Schema, and the pages that mirror `docs/configuration.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` and the benchmark results. Change the source, then run `bun run generate` in `docs/site`. `site:check` fails while a generated page is stale.
+
+## The day of each page
+
+`docs/site/content-dates.json` holds the day the text of each page last changed, which the sitemap and the page itself tell search engines. After a change of text run `bun run dates` in `docs/site` and commit that file. `site:check` fails while a page is newer than its day.
 
 ## Languages
 

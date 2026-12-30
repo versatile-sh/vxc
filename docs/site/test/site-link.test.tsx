@@ -1,24 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import type { ReactElement } from "react";
-import { Link as RouterLink } from "react-router";
 import { Link } from "../app/components/site-link";
+import { RouteLink } from "../app/kit/router/route-link";
 import { PrefetchLink } from "../app/components/prefetch-link";
 
 type Props = Record<string, unknown>;
 
 describe("the site link", () => {
-  describe("with a path", () => {
-    test("is the router link, prefetching on intent", () => {
-      const link = Link({ to: "/docs/guide" }) as ReactElement<Props>;
-      expect(link.type).toBe(RouterLink);
-      expect(link.props.prefetch).toBe("intent");
-      expect(link.props.to).toBe("/docs/guide");
-    });
-
-    test("lets a caller choose another prefetch mode", () => {
-      const link = Link({ to: "/docs/guide", prefetch: "none" }) as ReactElement<Props>;
-      expect(link.props.prefetch).toBe("none");
-    });
+  test("is the link of the kit, which stays the same element while it loads its page", () => {
+    expect(Link).toBe(RouteLink);
   });
 });
 
@@ -33,9 +23,10 @@ describe("the link of the fumadocs provider", () => {
       expect(link.props).not.toHaveProperty("prefetch");
     });
 
-    test("keeps a hash href as it is", () => {
+    test("is a plain anchor for a place on this page", () => {
       const link = PrefetchLink({ href: "#install" }) as ReactElement<Props>;
-      expect(link.props.to).toBe("#install");
+      expect(link.type).toBe("a");
+      expect(link.props.href).toBe("#install");
     });
   });
 

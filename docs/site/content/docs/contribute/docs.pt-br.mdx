@@ -1,9 +1,10 @@
 ---
 title: "Documentação"
-description: "Como este site é construído: páginas em inglês com traduções em pt-BR, e páginas geradas a partir do repositório."
+seoTitle: "Como a documentação do vxc é escrita e traduzida · vxc"
+description: "Como este site é construído: páginas em inglês com traduções em pt-BR e páginas geradas do repositório, com os comandos para rodar, compilar e verificar."
 ---
 
-{/* i18n-meta:cbf312f209ee */}
+{/* i18n-meta:5eb0a81b1549 */}
 
 {/* i18n-section:60e34ac2ec9e */}
 
@@ -24,6 +25,12 @@ mise run site:check    # generated pages current, translations current, tests an
 ## Páginas geradas a partir do repositório
 
 As páginas cujo front matter tem a chave `source` são escritas por `docs/site/scripts/generate.ts` a partir dessa fonte: as páginas de regras a partir de `lint/rules`, a referência da CLI a partir de `vxlint -h`, a referência de configuração a partir do JSON Schema, e as páginas que espelham `docs/configuration.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` e os resultados de benchmark. Altere a fonte e depois rode `bun run generate` em `docs/site`. `site:check` falha enquanto uma página gerada estiver desatualizada.
+
+{/* i18n-section:c102337412a8 */}
+
+## O dia de cada página
+
+`docs/site/content-dates.json` guarda o dia em que o texto de cada página mudou pela última vez, que o sitemap e a própria página informam aos buscadores. Depois de mudar um texto, rode `bun run dates` em `docs/site` e inclua esse arquivo no commit. O `site:check` falha enquanto uma página for mais nova que o seu dia.
 
 {/* i18n-section:5290ce8226f4 */}
 

@@ -1,0 +1,33 @@
+.corpus-link-icon {
+  display: inline;
+  width: 0.75em;
+  height: 0.75em;
+  margin-inline-start: 0.2em;
+  vertical-align: baseline;
+  color: var(--muted);
+}
+.corpus-button {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.corpus-button-name {
+  font-weight: 600;
+}
+.corpus-button-path {
+  overflow: hidden;
+  color: var(--muted);
+  font: 400 var(--size-meta) / var(--leading-text) var(--face-code);
+  text-overflow: ellipsis;
+}
+.corpus-button .corpus-link-icon {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin: 0;
+}
+@media (width < 40em) {
+  .corpus-button-path {
+    display: none;
+  }
+}

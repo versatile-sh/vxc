@@ -6,7 +6,7 @@ export type RankEntry = { label: string; setup: string; value: number; ours: boo
 /** The entries measured on one repository (or commit) in one scenario. */
 export type RankTable = { filter: string; scenario: string; note: string | null; entries: RankEntry[] };
 
-/** The rankings of one vxc tool or component, read from docs/benchmarks/results.md. */
+/** The rankings of one vxc tool or component, read from docs/benchmarks/results.md; `anchor` is the place of its tables on the benchmarks page, or a whole address where that page leaves them out. */
 export type ToolRank = { id: RankTool; ours: string; metric: 'wall' | 'cpu'; preliminary: boolean; anchor: string; scenarios: string[]; filters: string[]; tables: RankTable[]; proof?: { runs: number; tests: number; mismatches: number } | null };
 
 export type RankTool = 'vxfmt' | 'vxtest' | 'parser' | 'resolver';
@@ -98,7 +98,7 @@ function parser(results: string): ToolRank {
       add(list, m[1]!, m[2]!, null, { label: r[0]!.replace(/ \(.*\)$/, ''), setup: /\((.*)\)/.exec(r[0]!)?.[1] ?? '', value: num(r[3]!), ours, factor: ours ? null : num(r[5]!) });
     }
   }
-  return { id: 'parser', ours: 'vxc_parser', metric: 'cpu', preliminary: true, anchor: 'preliminary-scoreboard-2026-11-22-load-average-50-75', scenarios: ['warm'], filters: [...new Set(list.map((t) => t.filter))], tables: list };
+  return { id: 'parser', ours: 'vxc_parser', metric: 'cpu', preliminary: true, anchor: 'https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md#preliminary-scoreboard-2026-11-22-load-average-50-75', scenarios: ['warm'], filters: [...new Set(list.map((t) => t.filter))], tables: list };
 }
 
 function vxtest(results: string): ToolRank {

@@ -1,11 +1,14 @@
 ---
 title: "Primeiros passos"
-description: "Instale o vxc, migre opcionalmente uma configuração do golangci-lint e rode o linter em um módulo."
+seoTitle: "Instalar o vxc: uma linha, go install ou Actions · vxc"
+description: "Instale o vxc no Linux ou no macOS com uma linha, com go install ou no GitHub Actions, e rode o linter ou migre a configuração do golangci-lint."
 ---
 
-{/* i18n-meta:0583b7c5aebd */}
+{/* i18n-meta:03ea323aabad */}
 
-{/* i18n-section:9d9ca488f881 */}
+{/* i18n-section:164472346f3a */}
+
+O vxc é um conjunto de ferramentas para Go. O linter lê a sua configuração do golangci-lint e o formatador escreve o que o gofmt escreve, numa fração do tempo.
 
 Instale o vxc e rode-o em um módulo Go. O `vxc lint` roda os analisadores tipados em um segundo binário, o `vxc-typed`, que ele procura ao lado do `vxc` ou no `PATH`. Instale os dois.
 
@@ -25,7 +28,7 @@ O script baixa o arquivo da versão para a sua plataforma, confere com o `SHA256
 
 {/* i18n-section:124f7b3e0c0e */}
 
-### A partir de um arquivo de versão
+### A partir de um arquivo de versão [#from-a-release-archive]
 
 Cada versão tem um arquivo por plataforma (Linux e macOS, amd64 e arm64) e um arquivo `SHA256SUMS`. Confira o arquivo antes de rodá-lo:
 
@@ -106,7 +109,7 @@ files=5 excluded=1 bytes=1489 findings=8 errors=0 warnings=0 cached=0
 
 [Códigos de saída](/docs/guide/linter/exit-codes) tem os detalhes.
 
-{/* i18n-section:aa220e7b4746 */}
+{/* i18n-section:220e7142f3c0 */}
 
 ## Migrar do golangci-lint
 
@@ -119,7 +122,7 @@ vxc migrate -write   # write vxc.yml
 vxc migrate -strict  # exit 3 and write nothing if vxc.yml would not carry everything
 ```
 
-Mantenha o golangci-lint só para o que o relatório diz que o vxc não leva, e para o `--fix`, que o vxlint ainda não tem. Todos os mapeamentos: [Migrar](/docs/guide/linter/migrate).
+Mantenha o golangci-lint só para o que o relatório diz que o vxc não leva. No lugar do `--fix`, use [`vxc lint -fix`](/docs/guide/linter/automatic-fixes). Todos os mapeamentos: [Migrar](/docs/guide/linter/migrate).
 
 {/* i18n-section:2a86809e4c1d */}
 
@@ -128,3 +131,10 @@ Mantenha o golangci-lint só para o que o relatório diz que o vxc não leva, e 
 - [Início rápido](/docs/guide/linter/quickstart): escolha regras e níveis.
 - [Configuração](/docs/guide/linter/configuration): o arquivo `.vxlint.yml`.
 - [CI](/docs/guide/linter/ci): rode a cada pull request.
+
+{/* i18n-section:aac80a1428a6 */}
+
+## Funciona bem com [#works-well-with]
+
+- [vtc](https://vtc.versatile.sh) divide uma suíte de testes em partes que terminam juntas e prova que nenhum teste se perdeu. O próprio repositório do vxc roda assim os seus testes Go no CI: vá até lá quando o que demora são os testes, e não o lint.
+- [Mitoshi](https://mitoshi.versatile.sh) mostra cada execução do GitHub Actions com os jobs, as etapas e os testes, por que ela está lenta e por que falhou. Abra-o para ver quanto de uma pipeline o job de lint ocupa, antes e depois de mudá-lo.

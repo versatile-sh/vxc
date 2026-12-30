@@ -47,7 +47,7 @@ export const HEADLINES: Headline[] = [
     machine: '4 vCPU, measurement lock',
     run: 'vxtest-v1-2026-11-22',
     url: 'https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/history.jsonl',
-    href: '/docs/guide/tester',
+    href: '/docs/guide/test-runner',
     famous: false,
   },
   {

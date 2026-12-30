@@ -1,6 +1,7 @@
 ---
 title: "fmt-on-hot-path"
-description: "Reports fmt.Sprintf, Fprintf and Appendf with a constant format and no argument, and fmt.Sprintf(\"%d\" or \"%s\", x), inside a loop, and every fmt formatting call in a hot function."
+seoTitle: "fmt-on-hot-path: Go lint rule · vxc"
+description: "Reports fmt.Sprintf, Fprintf and Appendf with nothing to format, and fmt.Sprintf of one value, inside a loop, and every fmt formatting call in a hot function."
 source: "lint/rules/hotfmt"
 ---
 

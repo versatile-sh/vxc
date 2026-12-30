@@ -1,0 +1,145 @@
+main:has(.vxc-brim) {
+  overflow: clip visible;
+}
+.vxc-track:has(.vxc-brim) {
+  z-index: 4;
+}
+.vxc-brim {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.vxc-brim > * {
+  position: absolute;
+}
+.vxc-half {
+  top: calc(-42 * var(--px));
+  right: -1px;
+  width: 130vw;
+  height: calc(96 * var(--px));
+  overflow: clip visible;
+}
+.vxc-half + .vxc-half {
+  right: auto;
+  left: 0;
+}
+.vxc-half > i {
+  position: absolute;
+  inset-block: 0;
+  left: calc(100% - 1px - 228 * var(--px));
+  width: 130vw;
+  border: 0 solid;
+  border-left-width: calc(110 * var(--px));
+  border-image: url('./hat-brim.webp') 0 0 96 110 fill;
+  translate: calc(var(--left) * -456 * var(--px));
+}
+.vxc-half + .vxc-half > i {
+  right: calc(100% - 228 * var(--px));
+  left: auto;
+  border-width: 0 calc(110 * var(--px)) 0 0;
+  border-image-slice: 0 110 96 0 fill;
+  translate: calc(var(--right) * 456 * var(--px));
+}
+.vxc-crown {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.vxc-teeth,
+.vxc-gleam {
+  display: none;
+}
+[data-saw] .vxc-teeth {
+  top: calc(-71.5 * var(--px));
+  left: -130vw;
+  display: block;
+  width: 260vw;
+  height: calc(48 * var(--px));
+  background: url('./hat-brim.webp') 0 calc(-96 * var(--px)) / calc(1260 * var(--px)) auto repeat-x;
+  transform-origin: 50% 100%;
+}
+[data-saw] .vxc-teeth + .vxc-teeth {
+  --way: 70;
+  top: calc(23.5 * var(--px));
+  background-position-y: calc(-144 * var(--px));
+  transform-origin: 50% 0;
+}
+
+.paper-void,
+.paper-sheet {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  pointer-events: none;
+}
+.paper-void {
+  background: var(--ground);
+}
+.paper-sheet {
+  filter: drop-shadow(0 -1px 0 var(--line-strong)) drop-shadow(0 -3px 6px var(--clay-shade));
+}
+.paper-page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ground);
+}
+.paper-page :not(.vxc-teeth),
+.paper-page ::before,
+.paper-page ::after {
+  animation: none !important;
+  transition: none !important;
+}
+.paper-page .vxc-gleam {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vxc-half > i {
+    transition: translate 0.42s cubic-bezier(0.2, 0.85, 0.3, 1.22);
+  }
+  [data-saw] .vxc-teeth {
+    animation:
+      vxc-saws 0.145s linear infinite,
+      vxc-bares 0.2s var(--settle);
+  }
+  .paper-page .vxc-teeth {
+    animation-delay: -1s;
+  }
+  [data-saw] .vxc-gleam {
+    top: calc(-34 * var(--px));
+    left: calc(-100 * var(--px));
+    display: block;
+    width: calc(200 * var(--px));
+    height: calc(66 * var(--px));
+    background: linear-gradient(104deg, transparent 12%, rgb(255 255 255 / 0.42) 46%, rgb(255 255 255 / 0.16) 60%, transparent 88%);
+    animation: vxc-gleams 0.7s var(--glide) infinite both;
+  }
+}
+@keyframes vxc-saws {
+  to {
+    translate: calc(var(--way, -70) * var(--px));
+  }
+}
+@keyframes vxc-bares {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes vxc-gleams {
+  from {
+    opacity: 0;
+    translate: calc((var(--left) + 0.5) * -456 * var(--px));
+  }
+  18%,
+  82% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: calc((var(--right) + 0.5) * 456 * var(--px));
+  }
+}

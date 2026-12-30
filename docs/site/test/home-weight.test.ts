@@ -1,55 +1,47 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 
 const site = join(import.meta.dir, "..");
-const app = join(site, "app");
-const read = (name: string) => readFileSync(join(app, name), "utf8");
+const read = (name: string) => readFileSync(join(site, "app", name), "utf8");
 const built = join(site, "build/client");
-const MAX_MODULEPRELOADS = 17;
+const MAX = { modulepreloads: 14, scriptGzip: 178_000, styleGzip: 27_500, fontBytes: 36_000 };
 
 describe("the home page weight (issue 822)", () => {
   test("the root route reaches search only through the lazy gate", () => {
     const root = read("root.tsx");
     expect(root).toContain("@/components/search-gate");
-    expect(root).not.toMatch(/from '@\/components\/search'/);
-    expect(read("components/search-gate.tsx")).toMatch(/lazy\(\(\) => import\('\.\/search'\)\)/);
+    expect(root).not.toContain("@/kit/docs/search");
+    expect(read("components/search-gate.tsx")).toMatch(/lazy\(\(\) => import\('@\/kit\/docs\/search'\)\)/);
   });
 
-  test("the docs-only sidebar trigger stays out of the shared header", () => {
-    expect(read("components/site-header.tsx")).not.toContain("notebook/slots/sidebar");
-    expect(read("components/docs-header.tsx")).toContain("notebook/slots/sidebar");
-  });
-
-  test("the festive artwork is only requested after the page has loaded", () => {
-    const css = read("christmas.css");
-    const rules = css.split("}").filter((rule) => /url\(/.test(rule));
-    expect(rules.length).toBeGreaterThan(0);
-    for (const rule of rules) expect(rule).toContain("[data-christmas-art]");
-    const slot = read("components/christmas-slot.tsx");
-    expect(slot).toContain("'load'");
-    expect(slot).toContain("data-christmas-art");
-  });
-
-  test("the hat platypus images are lazy", () => {
-    expect(read("components/platypus.tsx")).toContain('loading="lazy"');
-    expect(read("frame.css")).not.toContain("vx-platypus-hat");
+  test("the docs menu stays out of the header the other pages share", () => {
+    expect(read("components/site-header.tsx")).not.toContain("@/kit/docs/");
+    expect(read("components/docs-header.tsx")).toContain("@/kit/docs/docs-menu");
   });
 
   describe.skipIf(!existsSync(join(built, "index.html")))("the built index.html", () => {
     const html = existsSync(join(built, "index.html")) ? readFileSync(join(built, "index.html"), "utf8") : "";
-    const preloads = [...html.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)].map((match) => match[1]!);
+    const linked = (pattern: RegExp) => [...new Set([...html.matchAll(pattern)].map((match) => match[1]!))];
+    const scripts = linked(/<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g);
+    const styles = linked(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g);
+    const fonts = linked(/<link[^>]*rel="preload"[^>]*href="([^"]+\.woff2)"/g);
+    const bytes = (href: string) => readFileSync(join(built, href.split("#")[0]!));
+    const gzipped = (hrefs: string[]) => hrefs.reduce((sum, href) => sum + gzipSync(bytes(href)).length, 0);
 
     test("does not preload the search or orama chunks", () => {
-      expect(preloads.filter((href) => /search|orama/.test(href))).toEqual([]);
-    });
-
-    test("does not preload or reference the festive assets", () => {
-      expect(html).not.toMatch(/christmas-train|(?:snow|holly|festive-hat|wreath|treeline|lights)[\w-]*\.(?:svg|webp|js|css)/);
+      expect(scripts.filter((href) => /search|orama/.test(href))).toEqual([]);
     });
 
     test("keeps the modulepreload count from growing", () => {
-      expect(preloads.length).toBeLessThanOrEqual(MAX_MODULEPRELOADS);
+      expect(scripts.length).toBeLessThanOrEqual(MAX.modulepreloads);
+    });
+
+    test("keeps its scripts, styles and fonts within the budget", () => {
+      expect(gzipped(scripts)).toBeLessThanOrEqual(MAX.scriptGzip);
+      expect(gzipped(styles)).toBeLessThanOrEqual(MAX.styleGzip);
+      expect(fonts.reduce((sum, href) => sum + bytes(href).length, 0)).toBeLessThanOrEqual(MAX.fontBytes);
     });
   });
 });
