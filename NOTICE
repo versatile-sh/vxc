@@ -1162,3 +1162,6 @@ fmt/internal/swaggo is a port of the formatter of github.com/golangci/swaggoswag
 github.com/swaggo/swag that golangci-lint v2.15.0 embeds, MIT License, Copyright (c) 2017 Eason Lin). The attribute
 matching, the tab alignment and the field splitting follow formatter.go and parser.go. The analyzer replays edits in place.
 The imports pass uses the vendored goimports of fmt/internal/goimports.
+
+docs/assets/src/icons holds unchanged icons of lucide-static v1.96.0 (ISC License, Copyright (c) 2026 Lucide Icons and
+Contributors; the parts from Feather are MIT, see docs/assets/src/icons/LICENSE). The README images draw them.

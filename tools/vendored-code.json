@@ -2,6 +2,12 @@
  "note": "Upstream code copied or ported into this repository, one entry per folder that keeps the upstream licence file, with the upstream module and version NOTICE names for it (also: further upstreams of the same folder). null marks what NOTICE does not state; NOTICE stays the human-readable record. tools/licence-gate.ts checks that this list and the folders match.",
  "components": [
   {
+   "path": "docs/assets/src/icons",
+   "module": "lucide-static",
+   "version": "1.96.0",
+   "licence": "ISC"
+  },
+  {
    "path": "fmt/internal/align",
    "module": "std",
    "version": "go1.27.3",
