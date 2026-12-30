@@ -94,7 +94,7 @@ function useDocsReady(lang: string) {
   }, [lang]);
 }
 
-function Content({ path, url, status, lang, bench, grid, acceptance }: { path: string; url: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null; grid: Grid | null; acceptance: Acceptance | null }) {
+function Content({ path, url, description, status, lang, bench, grid, acceptance }: { path: string; url: string; description: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null; grid: Grid | null; acceptance: Acceptance | null }) {
   const page = docs.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
@@ -108,7 +108,7 @@ function Content({ path, url, status, lang, bench, grid, acceptance }: { path: s
     <DocsPage toc={toc} full={page.full} breadcrumb={{ enabled: false }}>
       {piece ? <Clay className="k-doc-clay" piece={piece} first /> : null}
       <DocsTitle id="main">{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsDescription>{description}</DocsDescription>
       {agentScope ? (
         <div className="agent-prompt-row">
           <AgentPromptButton lang={lang} scope={agentScope} />
@@ -139,7 +139,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <DocsLayout {...docsOptions(lang)} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
-        <Content path={path} url={url} status={status} lang={lang} bench={bench} grid={grid} acceptance={acceptance} />
+        <Content path={path} description={loaderData.description} url={url} status={status} lang={lang} bench={bench} grid={grid} acceptance={acceptance} />
       </DocsLayout>
       <SiteFooter lang={lang} />
     </>
