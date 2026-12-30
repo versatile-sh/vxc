@@ -1,6 +1,6 @@
 # Design of the vxc docs site
 
-The look comes from the UI kit of the Versatile sites, copied into `app/kit` (`kit.json`): tokens, type, corners, header, footer, buttons, fields, popups and the clay pieces. vxc keeps the kit's default accent, lime. This file holds only what the site adds. Never edit `app/kit`; a site rule in `app/site.css` or beside its component wins over the kit.
+The look comes from the UI kit of the Versatile sites, copied into `app/kit` (`kit.config.json`): tokens, type, corners, header, footer, buttons, fields, popups and the clay pieces. vxc keeps the kit's default accent, lime. This file holds only what the site adds. Never edit `app/kit`; a site rule in `app/site.css` or beside its component wins over the kit.
 
 ## Rules
 
@@ -13,6 +13,10 @@ The look comes from the UI kit of the Versatile sites, copied into `app/kit` (`k
 ## Site values
 
 `app/site.css` names what the kit has no token for: three line heights (`--leading-display`, `--leading-title`, `--leading-text`), `--gap-hair`, `--gap-column`, `--round-bar` for chart bars and `--clay-seat`. A benchmark bar is `BarLine`, a list of names and values is the kit's `Facts`.
+
+## The hat
+
+The platypus of the race never takes his hat off. Its brim grows 1.3 times each time the visitor comes back to the tab (`app/home/hat.ts`), and once both tips meet the edges of the window a saw cuts the page along it: the part below falls like a sheet of paper and the page fades back in. It happens once in a visit. `app/home/wears-hat.ts` is the only part of it that the home page loads; the rest is fetched the first time the tab is left. With reduced motion the brim takes its width at once and nothing falls. `test/hat.test.ts` guards all of it.
 
 ## Short pages
 

@@ -36,7 +36,7 @@ The rule pages come from `lint/rules` (package and `Rule` doc comments, the opti
 
 ## The look
 
-The site uses the UI kit of the Versatile sites, copied into `app/kit` as `kit.json` asks. Never edit the copy: `node app/kit/verify.mjs`, part of `site:check`, fails when somebody does. `DESIGN.md` says what this site adds to the kit.
+The site uses the UI kit of the Versatile sites, copied into `app/kit` as `kit.config.json` asks. Never edit the copy: `node app/kit/verify.mjs`, part of `site:check`, fails when somebody does. `DESIGN.md` says what this site adds to the kit.
 
 ## Pages outside the docs
 

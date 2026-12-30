@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
-if (!GlobalRegistrator.isRegistered) GlobalRegistrator.register({ url: "http://vxc.test/playground" });
+beforeAll(() => GlobalRegistrator.register({ url: "http://vxc.test/playground" }));
+afterAll(() => GlobalRegistrator.unregister());
 
 describe("the state of the playground", () => {
   test("is restored from the URL fragment and then follows what the reader changes", async () => {
