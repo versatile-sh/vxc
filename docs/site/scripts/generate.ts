@@ -4,7 +4,7 @@ import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 import { hiddenTools, isToolShown } from "../src/visibility";
 import { withoutBenchName } from "../src/hidden-names";
-import { escapeMdx, goOnly, neutralNames, rewriteLinks, sections, stripTitle, stripComments } from "../src/markdown";
+import { escapeMdx, goOnly, neutralNames, outsideFences, rewriteLinks, sections, stripTitle, stripComments } from "../src/markdown";
 import { usageTable } from "./vxlint-usage";
 import { releasesPage, writePartials } from "./changes";
 import { linterMeta, linterReferences } from "./linter-reference";
@@ -16,7 +16,9 @@ const out = join(import.meta.dir, "../content/docs");
 const read = (path: string) => readFileSync(join(repo, path), "utf8");
 const written: string[] = [];
 
-type Fields = { title: string; description: string; status?: string; draft?: boolean };
+type Fields = { title: string; seoTitle?: string; description: string; status?: string; draft?: boolean };
+
+const front = (fm: Fields) => (["title", "seoTitle", "description"] as const).flatMap((key) => (fm[key] ? [`${key}: ${JSON.stringify(fm[key])}`] : []));
 
 const hiddenName = new RegExp(`\\b(${hiddenTools.join("|")})\\b`, "i");
 const hiddenListed = new RegExp(`(,| and| or)\\s*(\`(${hiddenTools.join("|")})[^\`]*\`|\\b(${hiddenTools.join("|")})\\b)(?![\\w'-])(\\s*\\([^)]*\\))?|\`[^\`]*(${hiddenTools.join("|")})[^\`]*\`,\\s*|\\b(${hiddenTools.join("|")}),\\s*`, "gi");
@@ -130,7 +132,7 @@ function dropHidden(body: string, path: string): string {
 }
 
 function page(path: string, fm: Fields, body: string, from: string, pt?: { fm: Fields; body: string }) {
-  const lines = ["---", `title: ${JSON.stringify(fm.title)}`, `description: ${JSON.stringify(fm.description)}`];
+  const lines = ["---", ...front(fm)];
   if (fm.status) lines.push(`status: ${fm.status}`);
   if (fm.draft) lines.push("draft: true");
   lines.push(`source: ${JSON.stringify(from)}`, "---", "", dropHidden(body, path).trim(), "");
@@ -145,7 +147,7 @@ function page(path: string, fm: Fields, body: string, from: string, pt?: { fm: F
 
 function twin(en: string, pt: { fm: Fields; body: string }, path: string, from: string): string {
   const source = readSource(en);
-  const ptLines = ["---", `title: ${JSON.stringify(pt.fm.title)}`, `description: ${JSON.stringify(pt.fm.description)}`, `source: ${JSON.stringify(from)}`, "---", "", pt.body.trim(), ""];
+  const ptLines = ["---", ...front(pt.fm), `source: ${JSON.stringify(from)}`, "---", "", pt.body.trim(), ""];
   const translated = readSource(ptLines.join("\n"));
   if (translated.sections.length !== source.sections.length) fail(`${path}: the pt-br text has ${translated.sections.length} sections, the English ${source.sections.length}`);
   const done = new Map<string, string>([[source.meta.hash, translated.meta.text]]);
@@ -155,6 +157,11 @@ function twin(en: string, pt: { fm: Fields; body: string }, path: string, from: 
 
 function fromRepo(source: string, text: string): string {
   return escapeMdx(rewriteLinks(stripComments(text), source));
+}
+
+/** Lifts every heading one level, for a section that stands on its page without its own heading. */
+function lift(text: string): string {
+  return outsideFences(text, (line) => line.replace(/^#(#{2,5} )/, "$1"));
 }
 
 const config = read("docs/configuration.md");
@@ -200,7 +207,7 @@ const internal = /\b(vlint|go-lint)\b/;
 
 page(
   "contribute/adding-rules",
-  { title: "Adding rules", description: "Write a vxlint rule: the SyntaxRule contract, the folder layout and the four kinds of test." },
+  { title: "Adding rules", seoTitle: "Write a Go lint rule for vxlint · vxc", description: "How to write a vxlint rule in Go: the SyntaxRule contract, the folder layout, and the golden, bite, fuzz and parity tests that prove it." },
   fromRepo("docs/rules/authoring.md", stripTitle(read("docs/rules/authoring.md"))),
   "docs/rules/authoring.md",
 );
@@ -216,21 +223,21 @@ function contributingBody(): string {
 
 page(
   "contribute/index",
-  { title: "Contributing", description: "The check every change passes, the code rules, the commit style and how a pull request is merged." },
+  { title: "Contributing", seoTitle: "Contribute to vxc: checks, commits, pull requests · vxc", description: "How to contribute to vxc: the check every change passes, the code rules, the commit style, the issue to open first and how a pull request is merged." },
   fromRepo("CONTRIBUTING.md", contributingBody()),
   "CONTRIBUTING.md",
 );
 
 page(
   "contribute/security",
-  { title: "Security policy", description: "How to report a vulnerability in vxc, and what vxc runs on your machine." },
+  { title: "Security policy", seoTitle: "Security policy: report a vulnerability in vxc · vxc", description: "How to report a vulnerability in vxc in private, how long an answer and a fix take, how to verify a release, and what vxc runs on your machine." },
   fromRepo("SECURITY.md", stripTitle(read("SECURITY.md"))),
   "SECURITY.md",
 );
 
 page(
   "learn/architecture",
-  { title: "Architecture", description: "The tiers, the Tier S engine and the code layout of vxc." },
+  { title: "Architecture", seoTitle: "vxc architecture: tiers, engine and code layout · vxc", description: "How vxc is built: syntax rules run on one parsed file at a time, typed rules on one checked package at a time, and where each part of the code is." },
   fromRepo("ARCHITECTURE.md", neutralNames(stripTitle(read("ARCHITECTURE.md")))),
   "ARCHITECTURE.md",
 );
@@ -257,7 +264,7 @@ const benchHeadline = (re: RegExp) => [...results].filter(([name, body]) => name
 
 page(
   "guide/benchmarks",
-  { title: "Benchmarks", description: "Measured results of vxlint, vxfmt and the package loader against their peers, with corpus and method. A ratio appears only after the same result is proven." },
+  { title: "Benchmarks", seoTitle: "Go linter and formatter benchmarks · vxc", description: "Measured results of vxlint, vxfmt and the package loader against their peers, with corpus and method. A ratio appears only after the same result is proven." },
   [
     fromRepo(
       "docs/benchmarks/results.md",
@@ -288,11 +295,11 @@ page(
 
 page(
   "guide/usecases",
-  { title: "Use cases & savings", description: "vxlint against golangci-lint where companies pay for linting: the inner loop, pull-request CI, the monorepo full run, nightlies and the merge queue, then the money and energy." },
+  { title: "Use cases & savings", seoTitle: "What Go linting costs in CI: use cases and savings · vxc", description: "vxlint against golangci-lint where companies pay for linting: the inner loop, pull-request CI and the merge queue, then the money and the energy." },
   fromRepo(
     "docs/benchmarks/results.md",
     [
-      (sections(read("docs/benchmarks/results.md"), 2).get("Market use cases and savings") ?? fail("docs/benchmarks/results.md has no section \"Market use cases and savings\"")).replace(/^## .*\n/, ""),
+      lift((sections(read("docs/benchmarks/results.md"), 2).get("Market use cases and savings") ?? fail("docs/benchmarks/results.md has no section \"Market use cases and savings\"")).replace(/^## .*\n/, "")),
       "",
       "## Method",
       "",
@@ -304,7 +311,7 @@ page(
 
 page(
   "learn/benchmark-methodology",
-  { title: "Benchmark methodology", description: "The procedure every published number follows: equal work, pinned cores, warm-up, medians and the statistics." },
+  { title: "Benchmark methodology", seoTitle: "How to benchmark Go linters: the methodology · vxc", description: "The procedure every published number of vxc follows: equal work proven first, pinned cores, warm-up runs, medians and the statistics behind a ratio." },
   fromRepo("docs/benchmarks/methodology.md", goOnly(stripTitle(read("docs/benchmarks/methodology.md"))) + "\n\n## Cases\n\nThe same-work cases (each one job, its peers, five corpora and two scenarios, with their parity and statistics) are written out in [`methodology.md`](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md#same-work-cases)."),
   "docs/benchmarks/methodology.md",
 );
@@ -376,7 +383,7 @@ const noTitle = (t: string) => t.replace(/^## .*\n+/, "");
 
 page(
   "guide/linter/configuration",
-  { title: "Configuration", description: "Configure vxlint with a .vxlint.yml: rule levels, options, overrides and excluded files.", status: "available" },
+  { title: "Configuration", seoTitle: "vxlint configuration: .vxlint.yml and vxc.yml · vxc", description: "Configure vxlint with a .vxlint.yml or the lint section of vxc.yml: where the file goes, rule levels, options, overrides and excluded files.", status: "available" },
   fromRepo(
     "docs/configuration.md",
     [
@@ -408,8 +415,8 @@ page(
 
 page(
   "guide/linter/ignore-comments",
-  { title: "Inline ignore comments", description: "Silence a finding with a //nolint comment, with the semantics of golangci-lint.", status: "available" },
-  fromRepo("docs/configuration.md", slim(noTitle(take("nolint directives")), 1)) +
+  { title: "Inline ignore comments", seoTitle: "nolint comments in Go: what //nolint silences · vxc", description: "Silence a finding with a //nolint comment, with the semantics of golangci-lint: on one line, on a block or a declaration, or in a whole file.", status: "available" },
+  fromRepo("docs/configuration.md", slim(lift(noTitle(take("nolint directives"))), 1)) +
     "\n\n" +
     [
       "## Example",
@@ -437,7 +444,7 @@ page(
 
 page(
   "guide/linter/migrate",
-  { title: "Migrate", description: "vxlint migrate reads a golangci-lint, revive or staticcheck config and writes the .vxlint.yml that reproduces it.", status: "available" },
+  { title: "Migrate", seoTitle: "vxlint migrate: convert a .golangci.yml · vxc", description: "vxlint migrate reads a golangci-lint, revive or staticcheck config and writes the .vxlint.yml that reproduces it.", status: "available" },
   fromRepo(
     "docs/configuration.md",
     slim(
@@ -475,7 +482,7 @@ page(
 
 page(
   "guide/linter/new-code",
-  { title: "New code only", description: "Report only the findings on lines a change adds, so a team can adopt vxlint on a codebase with old findings.", status: "available" },
+  { title: "New code only", seoTitle: "Lint only new code in Go: -new-from-rev · vxc", description: "Report only the findings on lines a change adds, so a team can adopt vxlint on a codebase with old findings and block only the new ones.", status: "available" },
   fromRepo("docs/configuration.md", slim(noTitle(take("New code only")), 2).replace("(see Keys)", "(see [Keys](/docs/guide/linter/configuration#keys))")),
   "docs/configuration.md",
 );
@@ -509,7 +516,7 @@ const limitBullets = typedPart("Limits");
 const gen = (text: string) => fromRepo("docs/configuration.md", text);
 page(
   "guide/linter/cache",
-  { title: "Cache", description: "How vxlint caches findings and typed packages, what a key holds, how to share the cache between machines, and where the typed engine runs.", status: "available" },
+  { title: "Cache", seoTitle: "vxlint cache: what is cached and how to share it · vxc", description: "How vxlint caches findings and typed packages, what a key holds, how to share the cache between machines, and where the typed engine runs.", status: "available" },
   [
     "`vxlint` replays the findings of unchanged files instead of parsing them. A run where nothing changed costs the folder walk and one `stat` per file. Output is byte-identical with and without the cache.",
     "",
@@ -570,7 +577,7 @@ const formatParts = paras(formats);
 const codeParts = paras(codes);
 page(
   "guide/linter/exit-codes",
-  { title: "Exit codes", description: "What each exit status of vxlint means, and what counts as a failure." },
+  { title: "Exit codes", seoTitle: "vxlint exit codes and what fails a CI run · vxc", description: "What each exit status of vxlint means: 0 when no error is found, 1 for findings, 2 for a failure, and 3, 4, 5 and 7 as golangci-lint has them." },
   [
     "Read the exit status to decide pass or fail.",
     "",
@@ -614,7 +621,7 @@ const sarifExcerpt = (() => {
 })();
 page(
   "guide/linter/output-formats",
-  { title: "Output formats", description: "Text, JSON, SARIF 2.1.0 and GitHub Actions annotations: what -format prints, with real output." },
+  { title: "Output formats", seoTitle: "Go lint output: JSON, SARIF, GitHub annotations · vxc", description: "What vxlint -format prints, with real output of each format: text, JSON, SARIF 2.1.0 for code scanning and annotations for GitHub Actions." },
   [
     "`-format` selects the output on standard output; the totals go to standard error.",
     "",
@@ -682,7 +689,7 @@ page(
 
 page(
   "guide/linter/cli",
-  { title: "CLI reference", description: "Every flag of vxlint, read from the binary's own help." },
+  { title: "CLI reference", seoTitle: "vxlint CLI: every flag and golangci-lint command · vxc", description: "Every flag of vxlint and vxlint migrate, read from the binary's own help, with the golangci-lint command lines and the variables it reads." },
   fromRepo(
     "README.md",
     [
@@ -779,7 +786,7 @@ const keyExamples: Record<string, string> = {
 
 page(
   "guide/linter/config-file-reference",
-  { title: "Config file reference", description: "Every key of .vxlint.yml with its type and an example, read from the JSON Schema that editors use." },
+  { title: "Config file reference", seoTitle: ".vxlint.yml reference: every key with an example · vxc", description: "Every key of .vxlint.yml, or of the lint section of vxc.yml, with its type and an example, read from the JSON Schema that editors use." },
   fromRepo(
     "docs/vxlint.schema.json",
     [
@@ -994,13 +1001,37 @@ function ruleBody(r: Rule, lang: RuleLang): string {
   ].join("\n");
 }
 
+/** What a rule reports, in fewer words than its Go comment, where that does not fit a search result. */
+const shortReports: Record<string, string> = {
+  "fmt-on-hot-path": "Reports fmt.Sprintf, Fprintf and Appendf with nothing to format, and fmt.Sprintf of one value, inside a loop, and every fmt formatting call in a hot function.",
+  "max-line-length": "Reports every line longer than line-length characters, except lines that start with //go: or import and the lines of an import block.",
+};
+
+const ruleSearch = {
+  en: { kind: "Go lint rule", names: (id: string, up?: string) => [...(up ? [`The vxlint rule ${id}, ${up} in golangci-lint, `] : []), `The vxlint rule ${id} `, `The rule ${id} `] },
+  pt: { kind: "regra de lint para Go", names: (id: string, up?: string) => [...(up ? [`A regra ${id} do vxlint, ${up} no golangci-lint, `] : []), `A regra ${id} do vxlint `, `A regra ${id} `] },
+};
+
+/** The titles and the answer of a rule page: its name here and in golangci-lint and what it reports, as much of it as a search result shows whole. */
+function ruleHead(id: string, reports: string, lang: RuleLang): Fields {
+  const up = upstream[id]?.name;
+  const { kind, names } = ruleSearch[lang];
+  const sentence = reports.replaceAll("`", "");
+  const answers = [...names(id, up).map((name) => `${name}r${sentence.slice(1)}`), sentence];
+  return {
+    title: id,
+    seoTitle: `${id}${up ? ` (${up})` : ""}: ${kind} · vxc`,
+    description: answers.find((text) => text.length >= 110 && text.length <= 160) ?? fail(`no answer of 110 to 160 characters for the rule ${id}: ${sentence}`),
+  };
+}
+
 for (const r of rules) {
   page(
     `guide/linter/rules/${r.id}`,
-    { title: r.id, description: r.detail },
+    ruleHead(r.id, shortReports[r.id] ?? r.detail, "en"),
     fromRepo(`lint/rules/${r.pkg}`, ruleBody(r, "en")),
     `lint/rules/${r.pkg}`,
-    { fm: { title: r.id, description: rulesPt[r.id]!.description }, body: fromRepo(`lint/rules/${r.pkg}`, ruleBody(r, "pt")) },
+    { fm: ruleHead(r.id, rulesPt[r.id]!.description, "pt"), body: fromRepo(`lint/rules/${r.pkg}`, ruleBody(r, "pt")) },
   );
 }
 
@@ -1070,10 +1101,10 @@ function nolintUnusedBody(lang: RuleLang): string {
 
 page(
   "guide/linter/rules/nolint-unused",
-  { title: "nolint-unused", description: "Reports a //nolint directive that silences nothing. Off by default." },
+  ruleHead("nolint-unused", nolintUnusedText.en.detail, "en"),
   fromRepo("docs/configuration.md", nolintUnusedBody("en")),
   "docs/configuration.md",
-  { fm: { title: "nolint-unused", description: "Reporta uma diretiva //nolint que não silencia nada. Desligada por padrão." }, body: fromRepo("docs/configuration.md", nolintUnusedBody("pt")) },
+  { fm: ruleHead("nolint-unused", nolintUnusedText.pt.detail, "pt"), body: fromRepo("docs/configuration.md", nolintUnusedBody("pt")) },
 );
 
 const ordered = [...rules].sort((a, b) => ruleIds.indexOf(a.id) - ruleIds.indexOf(b.id));
@@ -1130,10 +1161,10 @@ function rulesIndexBody(lang: RuleLang): string {
 
 page(
   "guide/linter/rules/index",
-  { title: "Rules", description: "Every rule vxlint ships: category, default level, options and what it reports." },
+  { title: "Rules", seoTitle: "vxlint rules: every Go lint rule it ships · vxc", description: "Every rule vxlint ships on its own, with its category, its default level, its options, its name in golangci-lint and what it reports." },
   fromRepo("lint/rules", rulesIndexBody("en")),
   "lint/rules",
-  { fm: { title: "Regras", description: "Todas as regras que o vxlint traz: categoria, nível padrão, opções e o que reporta." }, body: fromRepo("lint/rules", rulesIndexBody("pt")) },
+  { fm: { title: "Regras", seoTitle: "Regras do vxlint: cada regra de lint para Go · vxc", description: "Todas as regras próprias do vxlint, com a categoria, o nível padrão, as opções, o nome no golangci-lint e o que cada uma reporta." }, body: fromRepo("lint/rules", rulesIndexBody("pt")) },
 );
 
 const rulesMeta = { title: "Rules", pages: [...ordered.map((r) => r.id), "nolint-unused"] };
@@ -1168,7 +1199,7 @@ page(
 
 page(
   "learn/performance",
-  { title: "Performance", description: "Every optimization tried on vxlint, kept or reverted, with the numbers, and the design patterns behind the engine." },
+  { title: "Performance", seoTitle: "How vxlint is optimized: what worked, what did not · vxc", description: "Every optimization tried on vxlint, kept or reverted, with the numbers, and the design patterns behind the engine." },
   fromRepo(
     "docs/benchmarks/src/data.json",
     [

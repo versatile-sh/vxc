@@ -1,18 +1,19 @@
 ---
 title: "Casos de uso e economia"
-description: "vxlint contra o golangci-lint onde as empresas pagam por lint: o ciclo interno, o CI de pull request, a execução completa do monorepo, as execuções noturnas e a fila de merge, e depois o dinheiro e a energia."
+seoTitle: "Quanto custa o lint de Go no CI: casos e economia · vxc"
+description: "vxlint contra o golangci-lint onde as empresas pagam por lint: o ciclo interno, o CI de pull request e a fila de merge, e depois o dinheiro e a energia."
 source: "docs/benchmarks/results.md"
 ---
 
-{/* i18n-meta:6462d1c692ce */}
+{/* i18n-meta:1122ec8d108b */}
 
 {/* i18n-section:6c7ac0ca1b73 */}
 
 O par de trabalho igual dos benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` contra o golangci-lint 2.15.0 com apenas `gochecknoinits`, `forbidigo`, `depguard`) cronometrado onde uma empresa paga por lint, pelos scripts de `bench/usecases/` e pelo procedimento de [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Apenas a etapa de lint: checkout, download de módulos, build e testes ficam fora de todos os números. Sessão `usecases-2026-11-22`; a máquina era compartilhada com builds e fuzzers de outras sessões (load average de 39 a 58 em 16 threads), o que atrasa os dois lados. Esta passada mediu só o par de lint; o vxfmt é medido na sua própria seção.
 
-{/* i18n-section:e212ed3e4c72 */}
+{/* i18n-section:c644a9902ead */}
 
-### Medido
+## Medido
 
 | Caso de uso | Corpus | Commit | Achados | golangci-lint s | golangci-lint min s | vxlint s | vxlint min s | Razão | IC 95% | p | golangci-lint CPU s | vxlint CPU s | golangci-lint RSS MB | vxlint RSS MB | Execuções | Registro |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -34,18 +35,18 @@ As mesmas edições pelos formatadores atuais, cada execução depois de uma edi
 | 1 arquivo | 0.025 s, 8 MB | 0.041 s, 12 MB |
 | 10 arquivos | 0.051 s, 10 MB | 0.091 s, 13 MB|
 
-{/* i18n-section:48bd89b92b3d */}
+{/* i18n-section:597fb21575ee */}
 
-### Derivado das linhas medidas
+## Derivado das linhas medidas
 
 | Caso de uso | golangci-lint | vxlint |
 |---|---|---|
 | 5. Fila de merge, prometheus, PRs por hora que um runner valida, etapa de lint, caches restaurados | 59 | cerca de 32,600 |
 | 5. Fila de merge, prometheus, runner novo por PR | 16 | cerca de 31,700 |
 
-{/* i18n-section:37748e392f9f */}
+{/* i18n-section:4ca97ac724b1 */}
 
-### Projeções
+## Projeções
 
 Todo número aqui é uma projeção a partir de uma linha medida, com as fórmulas e os preços do [modelo de economia](/docs/learn/benchmark-methodology#the-economics-model) (GitHub `linux_4_core` 0.012 USD por minuto, Azure `Standard_D4s_v5` 0.048 USD por vCPU-hora, 3.76 W por vCPU ocupada, lidos em 2026-11-22).
 

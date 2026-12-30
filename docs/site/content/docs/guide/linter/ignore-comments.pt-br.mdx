@@ -1,11 +1,12 @@
 ---
 title: "Comentários de ignore inline"
-description: "Silencie um achado com um comentário //nolint, com a semântica do golangci-lint."
+seoTitle: "Comentários nolint em Go: o que //nolint silencia · vxc"
+description: "Silencie um achado com um comentário //nolint, com a semântica do golangci-lint: em uma linha, em um bloco, em uma declaração ou no arquivo todo."
 status: available
 source: "docs/configuration.md"
 ---
 
-{/* i18n-meta:eed0350b4076 */}
+{/* i18n-meta:6050ef3a6a19 */}
 
 {/* i18n-section:be973f835e62 */}
 
@@ -24,9 +25,9 @@ Uma explicação ao final é permitida: `//nolint:forbidigo // motivo`.
 
 O `doc-comment` já trata `//nolint:rule` como diretiva, não como texto de documentação.
 
-{/* i18n-section:dc6e75d44afb */}
+{/* i18n-section:a97256325056 */}
 
-### Diretivas não usadas
+## Diretivas não usadas
 
 `rules: {nolint-unused: warn}` é o `nolintlint`: reporta um comentário `//nolint` malformado, um escrito com espaços depois das barras e um que não silencia nada, com as palavras do nolintlint (``directive `//nolint:x` is unused for linter "x"``), uma vez por nome de linter não usado.
 

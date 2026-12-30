@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/sortslice.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/sortslice.go
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -11,13 +11,13 @@ import (
 	"go/token"
 	"go/types"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
+	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/typeindex"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/refactor"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
-	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal/typeindex"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 )

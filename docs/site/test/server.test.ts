@@ -102,7 +102,7 @@ test("no page, image or data file is sent with max-age=0, so the CDN serves it",
   for (const path of ["/pet/vx-platypus-peek5-480.webp", "/vx-platypus.png", "/favicon.svg", "/og.png"]) {
     expect(cacheControl(path)).toBe("public, max-age=86400");
   }
-  for (const path of ["/index.html", "/docs/guide/index.html", "/docs/guide.data", "/platform.js", "/install"]) {
+  for (const path of ["/index.html", "/docs/guide/index.html", "/docs/guide.data", "/install"]) {
     expect(cacheControl(path)).toBe("public, max-age=300, must-revalidate");
   }
 });

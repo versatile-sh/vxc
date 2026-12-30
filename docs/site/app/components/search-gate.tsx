@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type ComponentProps } from 'react';
 
-const Dialog = lazy(() => import('./search'));
+const Dialog = lazy(() => import('@/kit/docs/search'));
 
 /** Downloads the search engine and its index code the first time the dialog opens, not with the page. */
 export default function SearchGate(props: ComponentProps<typeof Dialog>) {

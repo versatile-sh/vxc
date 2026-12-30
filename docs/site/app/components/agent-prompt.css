@@ -1,0 +1,40 @@
+.agent-prompt-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-3);
+  margin-block: var(--gap-4) var(--gap-2);
+}
+.agent-prompt-wrap {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+.agent-prompt-wrap > .k-button {
+  min-width: 0;
+}
+.agent-prompt-words {
+  display: grid;
+  justify-items: center;
+}
+.agent-prompt-words > span {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.agent-prompt-words > .done,
+.agent-prompt-wrap [data-copied] .idle {
+  visibility: hidden;
+}
+.agent-prompt-wrap [data-copied] .done {
+  visibility: visible;
+}
+.agent-prompt-manual {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + var(--gap-2));
+  left: 0;
+  width: min(36rem, 100vw - 2 * var(--side));
+  box-shadow: var(--shade-popup);
+  font-size: var(--size-small);
+}

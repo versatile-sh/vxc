@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
 )
 
 var docSections = sync.OnceValue(func() []string {

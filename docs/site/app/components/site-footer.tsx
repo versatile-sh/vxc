@@ -1,79 +1,38 @@
-import { Link } from '@/components/site-link';
+import { Family, SiteFooter as Footer } from '@/kit';
+import { clay } from '@/kit/clay-pieces';
 import { prefix, type Lang } from '@/lib/i18n';
+import { PHRASE } from '@/lib/phrase';
 import { org, repoUrl } from '@/lib/shared';
 import { ui } from '@/lib/ui';
 import { isToolShown } from '../../src/visibility';
-import { FooterWordmark } from './footer-wordmark';
-import { BlueskyMark, DiscordMark, GitHubMark, XMark } from './logo';
-import { iconButton } from '@/lib/skin';
 
-/** The foot of every page: the brand and its links in framed columns, and on the landing page the oversized wordmark. */
-export function SiteFooter({ lang, wordmark = false }: { lang: Lang; wordmark?: boolean }) {
-  const t = ui[lang];
-  const p = prefix(lang);
-  const tools = t.tools.filter((tool) => isToolShown(tool.id));
+/** The foot of every page: who makes it, where everything is, the other products and the phrase of the site. */
+export function SiteFooter({ lang }: { lang: Lang }) {
+  const { footer, nav, tools, race } = ui[lang];
+  const way = (path: string, label: string) => ({ href: path.startsWith('http') ? path : `${prefix(lang)}${path}`, label });
   return (
-    <footer className="site-footer band">
-      <div className="frame">
-        <div className="cells footer-cells">
-          <div className="cell footer-brand">
-            <p className="footer-by">
-              {t.footer.by} <a href={org.url}>versatile.sh</a>
-            </p>
-            <p className="footer-by footer-credit">
-              {t.footer.gopher}{' '}
-              <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">
-                CC BY 4.0
-              </a>
-            </p>
-            <div className="socials">
-              <a className={iconButton()} href={org.github} aria-label="GitHub" title="GitHub">
-                <GitHubMark />
-              </a>
-              <a className={iconButton()} href={org.discord} aria-label="Discord" title="Discord">
-                <DiscordMark />
-              </a>
-              <a className={iconButton()} href={org.x} aria-label="X" title="X">
-                <XMark />
-              </a>
-              <a className={iconButton()} href={org.bluesky} aria-label="Bluesky" title="Bluesky">
-                <BlueskyMark />
-              </a>
-            </div>
-          </div>
-          <nav className="cell" aria-label={t.footer.docs}>
-            <p>{t.footer.docs}</p>
-            <Link to={`${p}/docs/guide`}>{t.nav.guide}</Link>
-            <Link to={`${p}/docs/learn/architecture`}>{t.nav.learn}</Link>
-            <Link to={`${p}/docs/contribute`}>{t.nav.contribute}</Link>
-          </nav>
-          <nav className="cell" aria-label={t.footer.tools}>
-            <p>{t.footer.tools}</p>
-            {tools.map((tool) => (
-              <Link key={tool.id} to={`${p}${tool.href}`}>
-                {tool.name}
-              </Link>
-            ))}
-          </nav>
-          <nav className="cell" aria-label={t.footer.resources}>
-            <p>
-              <Link to={`${p}/resources`}>{t.footer.resources}</Link>
-            </p>
-            <Link to={`${p}/docs/guide/benchmarks`}>{t.nav.benchmarks}</Link>
-            <Link to={`${p}/docs/guide/benchmark-grid`}>{t.race.gridLink}</Link>
-            <Link to={`${p}/docs/guide/releases`}>{t.footer.changelog}</Link>
-          </nav>
-          <nav className="cell" aria-label={t.footer.project}>
-            <p>{t.footer.project}</p>
-            <a href={repoUrl}>GitHub</a>
-            <Link to={`${p}/sponsor`}>{t.nav.sponsor}</Link>
-            <a href={org.discord}>Discord</a>
-            <Link to={`${p}/docs/contribute/security`}>{t.footer.security}</Link>
-            <a href={`${repoUrl}/blob/main/LICENSE`}>{t.footer.license}</a>
-          </nav>
-        </div>
-        {wordmark ? <FooterWordmark /> : null}
-      </div>
-    </footer>
+    <Footer
+      say={
+        <p>
+          {footer.by.replace('versatile.sh.', '')}
+          <a href={org.url}>versatile.sh</a>
+        </p>
+      }
+      round={[
+        { href: org.github, icon: 'github-logo', label: 'GitHub' },
+        { href: org.discord, icon: 'discord-logo', label: 'Discord' },
+        { href: org.x, icon: 'x-logo', label: 'X' },
+        { href: org.bluesky, icon: 'butterfly', label: 'Bluesky' },
+      ]}
+      columns={[
+        { title: footer.docs, ways: [way('/docs/guide', nav.guide), way('/docs/learn/architecture', nav.learn), way('/docs/contribute', nav.contribute)] },
+        { title: footer.tools, ways: tools.filter(({ id }) => isToolShown(id)).map(({ href, name }) => way(href, name)) },
+        { title: footer.resources, ways: [way('/resources', nav.resources), way('/docs/guide/benchmarks', nav.benchmarks), way('/docs/guide/benchmark-grid', race.gridLink), way('/docs/guide/releases', footer.changelog)] },
+        { title: footer.project, ways: [way(`${repoUrl}/blob/main/LICENSE`, footer.license), way('/sponsor', nav.sponsor), way('/docs/contribute/security', footer.security)] },
+      ]}
+      outline={PHRASE.site}
+    >
+      <Family lang={lang === 'en' ? 'en' : 'pt'} pieces={{ versatile: clay.ballTiny, live: clay.cameraTiny, mitoshi: clay.binocularsTiny }} />
+    </Footer>
   );
 }

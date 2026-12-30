@@ -15,10 +15,10 @@ import (
 	"slices"
 
 	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/analysis/analyzerutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/edge"

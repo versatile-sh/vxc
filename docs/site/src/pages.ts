@@ -2,6 +2,7 @@ import { Glob } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { outsideFences } from "./markdown";
+import { searchWordsOf } from "./search-words";
 import { isHiddenFile } from "./visibility";
 
 export type Page = { lang: "en" | "pt-br"; slug: string; url: string; title: string; description: string; body: string };
@@ -24,7 +25,8 @@ export function readPages(root: string): Page[] {
       return v.startsWith('"') ? (JSON.parse(v) as string) : v;
     };
     const body = text.slice(fm?.[0].length ?? 0).replace(MARKER, "").replace(/\\([{}<>])/g, "$1").trim();
-    pages.push({ lang, slug, url: `${lang === "en" ? "" : "/pt-br"}/docs${slug ? `/${slug}` : ""}`, title: field("title"), description: field("description"), body });
+    const url = `${lang === "en" ? "" : "/pt-br"}/docs${slug ? `/${slug}` : ""}`;
+    pages.push({ lang, slug, url, title: field("title"), description: searchWordsOf(url).description ?? field("description"), body });
   }
   return pages;
 }

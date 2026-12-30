@@ -13,3 +13,8 @@ test("the fallback, loader 404 and catch-all render the same search metadata onc
     expect(html.match(/<meta name="robots" content="noindex"\/>/g)).toHaveLength(1);
   }
 });
+
+test("a page that shows only what happened has no footer to scroll to", () => {
+  const router = createMemoryRouter([{ path: "*", element: <NotFound /> }]);
+  expect(renderToString(<RouterProvider router={router} />)).not.toContain("k-footer");
+});

@@ -1,0 +1,33 @@
+#nd-page [role='tablist']:has(> .code-tab) {
+  position: relative;
+  gap: var(--gap-1);
+  padding-inline: var(--gap-3) 6rem;
+  border-bottom: 1px solid var(--line);
+}
+#nd-page .code-tab {
+  position: static;
+  gap: var(--gap-2);
+  min-height: 2.75rem;
+  padding-inline: var(--gap-2);
+  color: var(--muted);
+  font-family: var(--face-code);
+  font-size: var(--size-meta);
+}
+#nd-page .code-tab > div:first-child {
+  display: none;
+}
+#nd-page .code-tab[data-active] {
+  color: var(--fg);
+  box-shadow: inset 0 -2px 0 var(--accent-stroke);
+}
+#nd-page .code-tab-lang {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  right: var(--gap-4);
+  align-items: center;
+  color: var(--muted);
+}
+#nd-page .code-tab[data-active] .code-tab-lang {
+  display: flex;
+}

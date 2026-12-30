@@ -1,4 +1,5 @@
 import type { Lang } from './i18n';
+import { format, num } from './shared';
 import { project, type Measured, type Projection, type SavingStep, type Team } from './race-model';
 
 export type FieldId = keyof Team;
@@ -67,23 +68,6 @@ export function viewOf(team: Team, chosen: Measured[], wattsPerCpu: number): Sav
   const afterMinutes = (projection.pipelines * chosen.reduce((sum, m) => sum + Math.min(m.ours.s, m.peer.s), 0)) / 60;
   return { projection, beforeMinutes, afterMinutes, beforeShare: beforeMinutes > 0 ? 1 : 0, afterShare: beforeMinutes > 0 ? afterMinutes / beforeMinutes : 0, yearUsd: projection.usd * 12 };
 }
-
-const locale = (lang: Lang) => (lang === 'en' ? 'en-US' : 'pt-BR');
-
-const formats = new Map<string, Intl.NumberFormat>();
-
-function format(lang: Lang, options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const key = `${lang}:${JSON.stringify(options)}`;
-  let known = formats.get(key);
-  if (!known) {
-    known = new Intl.NumberFormat(locale(lang), options);
-    formats.set(key, known);
-  }
-  return known;
-}
-
-/** A number with a fixed count of decimals, in the language's separators. */
-export const num = (lang: Lang, value: number, digits = 0) => format(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 
 /** A figure of a stat tile: one decimal below ten, whole above. */
 export const stat = (lang: Lang, value: number) => num(lang, value, value < 10 ? 1 : 0);

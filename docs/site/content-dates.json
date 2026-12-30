@@ -1,0 +1,882 @@
+{
+  "/": {
+    "updated": "2026-12-29",
+    "hash": "bbb5194d453b"
+  },
+  "/resources": {
+    "updated": "2026-12-29",
+    "hash": "6548938bffb5"
+  },
+  "/sponsor": {
+    "updated": "2026-12-29",
+    "hash": "8b690f83fb00"
+  },
+  "/playground": {
+    "updated": "2026-12-29",
+    "hash": "ee3878bc8f67"
+  },
+  "/pt-br": {
+    "updated": "2026-12-29",
+    "hash": "9dcbf91b111b"
+  },
+  "/pt-br/resources": {
+    "updated": "2026-12-29",
+    "hash": "703a7b1e2ffc"
+  },
+  "/pt-br/sponsor": {
+    "updated": "2026-12-29",
+    "hash": "73607ea6a3c5"
+  },
+  "/pt-br/playground": {
+    "updated": "2026-12-29",
+    "hash": "ff53f4f5f228"
+  },
+  "/docs/contribute/adding-rules": {
+    "updated": "2026-12-29",
+    "hash": "58564288f31e"
+  },
+  "/pt-br/docs/contribute/adding-rules": {
+    "updated": "2026-12-29",
+    "hash": "a6f6368c84c3"
+  },
+  "/docs/contribute/development": {
+    "updated": "2026-12-29",
+    "hash": "56812f7a3106"
+  },
+  "/pt-br/docs/contribute/development": {
+    "updated": "2026-12-29",
+    "hash": "a1a16b93c6b0"
+  },
+  "/docs/contribute/docs": {
+    "updated": "2026-12-29",
+    "hash": "cb8438ac7a71"
+  },
+  "/pt-br/docs/contribute/docs": {
+    "updated": "2026-12-29",
+    "hash": "b4cf604f6e30"
+  },
+  "/docs/contribute": {
+    "updated": "2026-12-29",
+    "hash": "41cfb9bf5835"
+  },
+  "/pt-br/docs/contribute": {
+    "updated": "2026-12-29",
+    "hash": "40f3e689c86f"
+  },
+  "/docs/contribute/profiling": {
+    "updated": "2026-12-29",
+    "hash": "488e1cc289f0"
+  },
+  "/pt-br/docs/contribute/profiling": {
+    "updated": "2026-12-29",
+    "hash": "87811353d31c"
+  },
+  "/docs/contribute/security": {
+    "updated": "2026-12-29",
+    "hash": "fadbb22af980"
+  },
+  "/pt-br/docs/contribute/security": {
+    "updated": "2026-12-29",
+    "hash": "fef6bfdad50b"
+  },
+  "/docs/contribute/testing": {
+    "updated": "2026-12-29",
+    "hash": "e71bf1b94530"
+  },
+  "/pt-br/docs/contribute/testing": {
+    "updated": "2026-12-29",
+    "hash": "c393cf9630cb"
+  },
+  "/docs/guide/about": {
+    "updated": "2026-12-29",
+    "hash": "f348db9d5972"
+  },
+  "/pt-br/docs/guide/about": {
+    "updated": "2026-12-29",
+    "hash": "1f8194c1f065"
+  },
+  "/docs/guide/adopting": {
+    "updated": "2026-12-29",
+    "hash": "b67d98aa5cd7"
+  },
+  "/pt-br/docs/guide/adopting": {
+    "updated": "2026-12-29",
+    "hash": "6ff094775fdc"
+  },
+  "/docs/guide/benchmark-grid": {
+    "updated": "2026-12-29",
+    "hash": "df24976ff470"
+  },
+  "/pt-br/docs/guide/benchmark-grid": {
+    "updated": "2026-12-29",
+    "hash": "7818d48e7d90"
+  },
+  "/docs/guide/benchmarks": {
+    "updated": "2026-12-29",
+    "hash": "8f494994d767"
+  },
+  "/pt-br/docs/guide/benchmarks": {
+    "updated": "2026-12-29",
+    "hash": "60026ce985eb"
+  },
+  "/docs/guide/ci-month": {
+    "updated": "2026-12-10",
+    "hash": "89ae9f232555"
+  },
+  "/pt-br/docs/guide/ci-month": {
+    "updated": "2026-12-29",
+    "hash": "47a7109efa22"
+  },
+  "/docs/guide/formatter/beyond-gofmt": {
+    "updated": "2026-12-29",
+    "hash": "0a557a9e443c"
+  },
+  "/pt-br/docs/guide/formatter/beyond-gofmt": {
+    "updated": "2026-12-29",
+    "hash": "0b1a6443f16d"
+  },
+  "/docs/guide/formatter/ci": {
+    "updated": "2026-12-29",
+    "hash": "6e8f03a5e06f"
+  },
+  "/pt-br/docs/guide/formatter/ci": {
+    "updated": "2026-12-29",
+    "hash": "9df08acf17b7"
+  },
+  "/docs/guide/formatter/cli": {
+    "updated": "2026-12-29",
+    "hash": "48b40f9a9755"
+  },
+  "/pt-br/docs/guide/formatter/cli": {
+    "updated": "2026-12-29",
+    "hash": "0c8173b2dbe1"
+  },
+  "/docs/guide/formatter/coding-agents": {
+    "updated": "2026-12-29",
+    "hash": "5cdcfd7c1ff6"
+  },
+  "/pt-br/docs/guide/formatter/coding-agents": {
+    "updated": "2026-12-29",
+    "hash": "7b4fc28c81fe"
+  },
+  "/docs/guide/formatter/config-file-reference": {
+    "updated": "2026-12-29",
+    "hash": "bfde4866ee33"
+  },
+  "/pt-br/docs/guide/formatter/config-file-reference": {
+    "updated": "2026-12-29",
+    "hash": "a37b1275bdce"
+  },
+  "/docs/guide/formatter/configuration": {
+    "updated": "2026-12-29",
+    "hash": "fdb5ccae4369"
+  },
+  "/pt-br/docs/guide/formatter/configuration": {
+    "updated": "2026-12-29",
+    "hash": "93fac0b73302"
+  },
+  "/docs/guide/formatter/editors": {
+    "updated": "2026-12-29",
+    "hash": "12d4f5e51493"
+  },
+  "/pt-br/docs/guide/formatter/editors": {
+    "updated": "2026-12-29",
+    "hash": "2226483df75e"
+  },
+  "/docs/guide/formatter/formatters": {
+    "updated": "2026-12-29",
+    "hash": "7d5f42287622"
+  },
+  "/pt-br/docs/guide/formatter/formatters": {
+    "updated": "2026-12-29",
+    "hash": "dfbd6258c63e"
+  },
+  "/docs/guide/formatter/ignore-files": {
+    "updated": "2026-12-29",
+    "hash": "d3d54e358c81"
+  },
+  "/pt-br/docs/guide/formatter/ignore-files": {
+    "updated": "2026-12-29",
+    "hash": "89450be02bda"
+  },
+  "/docs/guide/formatter": {
+    "updated": "2026-12-29",
+    "hash": "14fe982e95af"
+  },
+  "/pt-br/docs/guide/formatter": {
+    "updated": "2026-12-29",
+    "hash": "dcf71a1e6e3b"
+  },
+  "/docs/guide/formatter/language-support": {
+    "updated": "2026-12-29",
+    "hash": "e3a3bb29b8ec"
+  },
+  "/pt-br/docs/guide/formatter/language-support": {
+    "updated": "2026-12-29",
+    "hash": "5e8d34514b23"
+  },
+  "/docs/guide/formatter/migrate": {
+    "updated": "2026-12-29",
+    "hash": "484f1ea058c9"
+  },
+  "/pt-br/docs/guide/formatter/migrate": {
+    "updated": "2026-12-29",
+    "hash": "f22c4925fb55"
+  },
+  "/docs/guide/formatter/quickstart": {
+    "updated": "2026-12-29",
+    "hash": "1fd9fca0c76f"
+  },
+  "/pt-br/docs/guide/formatter/quickstart": {
+    "updated": "2026-12-29",
+    "hash": "4cdec3219c49"
+  },
+  "/docs/guide/formatter/sorting": {
+    "updated": "2026-12-29",
+    "hash": "cebcd7891070"
+  },
+  "/pt-br/docs/guide/formatter/sorting": {
+    "updated": "2026-12-29",
+    "hash": "562f309c5cbb"
+  },
+  "/docs/guide/formatter/unsupported-features": {
+    "updated": "2026-12-29",
+    "hash": "ae0d80cabff5"
+  },
+  "/pt-br/docs/guide/formatter/unsupported-features": {
+    "updated": "2026-12-29",
+    "hash": "96941b882a3d"
+  },
+  "/docs/guide/formatter/vs-gofmt-and-goimports": {
+    "updated": "2026-12-21",
+    "hash": "6234144085c0"
+  },
+  "/pt-br/docs/guide/formatter/vs-gofmt-and-goimports": {
+    "updated": "2026-12-29",
+    "hash": "df47632f38b0"
+  },
+  "/docs/guide/getting-started": {
+    "updated": "2026-12-29",
+    "hash": "ea5dbf0b6f4c"
+  },
+  "/pt-br/docs/guide/getting-started": {
+    "updated": "2026-12-29",
+    "hash": "9d5f4c016492"
+  },
+  "/docs/guide": {
+    "updated": "2026-12-29",
+    "hash": "c21fd536b4cd"
+  },
+  "/pt-br/docs/guide": {
+    "updated": "2026-12-29",
+    "hash": "45d2ca93fe43"
+  },
+  "/docs/guide/linter/automatic-fixes": {
+    "updated": "2026-12-29",
+    "hash": "88c3beddab70"
+  },
+  "/pt-br/docs/guide/linter/automatic-fixes": {
+    "updated": "2026-12-29",
+    "hash": "ea80d508fa6c"
+  },
+  "/docs/guide/linter/benchmarks": {
+    "updated": "2026-12-29",
+    "hash": "94e0ece0ef0f"
+  },
+  "/pt-br/docs/guide/linter/benchmarks": {
+    "updated": "2026-12-29",
+    "hash": "d2a2c6a728fb"
+  },
+  "/docs/guide/linter/cache": {
+    "updated": "2026-12-29",
+    "hash": "7448ac268265"
+  },
+  "/pt-br/docs/guide/linter/cache": {
+    "updated": "2026-12-29",
+    "hash": "01d18737b0e9"
+  },
+  "/docs/guide/linter/ci": {
+    "updated": "2026-12-21",
+    "hash": "e375ec012c34"
+  },
+  "/pt-br/docs/guide/linter/ci": {
+    "updated": "2026-12-21",
+    "hash": "17f5e5ef0f0b"
+  },
+  "/docs/guide/linter/cli": {
+    "updated": "2026-12-29",
+    "hash": "e9589be8abec"
+  },
+  "/pt-br/docs/guide/linter/cli": {
+    "updated": "2026-12-29",
+    "hash": "ad3ac5b2717e"
+  },
+  "/docs/guide/linter/coding-agents": {
+    "updated": "2026-12-29",
+    "hash": "db1e68176d7d"
+  },
+  "/pt-br/docs/guide/linter/coding-agents": {
+    "updated": "2026-12-29",
+    "hash": "4fbfc6b9df06"
+  },
+  "/docs/guide/linter/config-file-reference": {
+    "updated": "2026-12-29",
+    "hash": "7f8fcc6c1147"
+  },
+  "/pt-br/docs/guide/linter/config-file-reference": {
+    "updated": "2026-12-29",
+    "hash": "b27d08a1a334"
+  },
+  "/docs/guide/linter/configuration": {
+    "updated": "2026-12-29",
+    "hash": "511ec87d14b8"
+  },
+  "/pt-br/docs/guide/linter/configuration": {
+    "updated": "2026-12-29",
+    "hash": "2f4d2ae62add"
+  },
+  "/docs/guide/linter/custom-rules": {
+    "updated": "2026-12-29",
+    "hash": "54ec21cb4b17"
+  },
+  "/pt-br/docs/guide/linter/custom-rules": {
+    "updated": "2026-12-29",
+    "hash": "684b84b759e7"
+  },
+  "/docs/guide/linter/editors": {
+    "updated": "2026-12-29",
+    "hash": "3ac566ebe101"
+  },
+  "/pt-br/docs/guide/linter/editors": {
+    "updated": "2026-12-29",
+    "hash": "e32526f9f607"
+  },
+  "/docs/guide/linter/exit-codes": {
+    "updated": "2026-12-29",
+    "hash": "d80820452a1a"
+  },
+  "/pt-br/docs/guide/linter/exit-codes": {
+    "updated": "2026-12-29",
+    "hash": "0997ceb11b81"
+  },
+  "/docs/guide/linter/false-positives": {
+    "updated": "2026-12-29",
+    "hash": "7e475cd014f1"
+  },
+  "/pt-br/docs/guide/linter/false-positives": {
+    "updated": "2026-12-29",
+    "hash": "010555523e6f"
+  },
+  "/docs/guide/linter/ignore-comments": {
+    "updated": "2026-12-29",
+    "hash": "1528d0fec101"
+  },
+  "/pt-br/docs/guide/linter/ignore-comments": {
+    "updated": "2026-12-29",
+    "hash": "8bd2ce979365"
+  },
+  "/docs/guide/linter/ignore-files": {
+    "updated": "2026-12-29",
+    "hash": "58ffc3f2ed71"
+  },
+  "/pt-br/docs/guide/linter/ignore-files": {
+    "updated": "2026-12-29",
+    "hash": "3bdb60e9a23d"
+  },
+  "/docs/guide/linter": {
+    "updated": "2026-12-29",
+    "hash": "9162b2b14925"
+  },
+  "/pt-br/docs/guide/linter": {
+    "updated": "2026-12-29",
+    "hash": "da966b7e3647"
+  },
+  "/docs/guide/linter/linters/gocritic": {
+    "updated": "2026-12-29",
+    "hash": "223ee2cf5e56"
+  },
+  "/pt-br/docs/guide/linter/linters/gocritic": {
+    "updated": "2026-12-29",
+    "hash": "5313686f0312"
+  },
+  "/docs/guide/linter/linters/gosec": {
+    "updated": "2026-12-29",
+    "hash": "a4f819d966d9"
+  },
+  "/pt-br/docs/guide/linter/linters/gosec": {
+    "updated": "2026-12-29",
+    "hash": "128bcde57e72"
+  },
+  "/docs/guide/linter/linters/govet": {
+    "updated": "2026-12-29",
+    "hash": "60836935ed33"
+  },
+  "/pt-br/docs/guide/linter/linters/govet": {
+    "updated": "2026-12-29",
+    "hash": "fee20a72b8ad"
+  },
+  "/docs/guide/linter/linters": {
+    "updated": "2026-12-29",
+    "hash": "22c6a5825290"
+  },
+  "/pt-br/docs/guide/linter/linters": {
+    "updated": "2026-12-29",
+    "hash": "9b086b8990e7"
+  },
+  "/docs/guide/linter/linters/revive": {
+    "updated": "2026-12-29",
+    "hash": "ac86c85adece"
+  },
+  "/pt-br/docs/guide/linter/linters/revive": {
+    "updated": "2026-12-29",
+    "hash": "ba37eb190474"
+  },
+  "/docs/guide/linter/linters/staticcheck": {
+    "updated": "2026-12-29",
+    "hash": "a471b06a52dd"
+  },
+  "/pt-br/docs/guide/linter/linters/staticcheck": {
+    "updated": "2026-12-29",
+    "hash": "0c84e519831b"
+  },
+  "/docs/guide/linter/migrate-from-golangci-lint": {
+    "updated": "2026-12-29",
+    "hash": "13581d67f933"
+  },
+  "/pt-br/docs/guide/linter/migrate-from-golangci-lint": {
+    "updated": "2026-12-29",
+    "hash": "533dcc8f3f97"
+  },
+  "/docs/guide/linter/migrate": {
+    "updated": "2026-12-29",
+    "hash": "460d096e2312"
+  },
+  "/pt-br/docs/guide/linter/migrate": {
+    "updated": "2026-12-29",
+    "hash": "28ae1a8f7401"
+  },
+  "/docs/guide/linter/multi-file-analysis": {
+    "updated": "2026-12-29",
+    "hash": "a88be8bbe2bb"
+  },
+  "/pt-br/docs/guide/linter/multi-file-analysis": {
+    "updated": "2026-12-29",
+    "hash": "f277a53f8d8e"
+  },
+  "/docs/guide/linter/nested-configs": {
+    "updated": "2026-12-29",
+    "hash": "230c6e0ff43b"
+  },
+  "/pt-br/docs/guide/linter/nested-configs": {
+    "updated": "2026-12-29",
+    "hash": "219f71d0e2aa"
+  },
+  "/docs/guide/linter/new-code": {
+    "updated": "2026-12-29",
+    "hash": "739b8316a690"
+  },
+  "/pt-br/docs/guide/linter/new-code": {
+    "updated": "2026-12-29",
+    "hash": "f9071efebb10"
+  },
+  "/docs/guide/linter/output-formats": {
+    "updated": "2026-12-29",
+    "hash": "2b62129cffbc"
+  },
+  "/pt-br/docs/guide/linter/output-formats": {
+    "updated": "2026-12-29",
+    "hash": "0500360365bf"
+  },
+  "/docs/guide/linter/quickstart": {
+    "updated": "2026-12-29",
+    "hash": "0370ed90a1dc"
+  },
+  "/pt-br/docs/guide/linter/quickstart": {
+    "updated": "2026-12-29",
+    "hash": "5bc3cf47a277"
+  },
+  "/docs/guide/linter/rules/adr-ref": {
+    "updated": "2026-12-29",
+    "hash": "43d25ce2114f"
+  },
+  "/pt-br/docs/guide/linter/rules/adr-ref": {
+    "updated": "2026-12-29",
+    "hash": "0b2688739e3e"
+  },
+  "/docs/guide/linter/rules/blank-assign": {
+    "updated": "2026-12-29",
+    "hash": "3318295a7bd4"
+  },
+  "/pt-br/docs/guide/linter/rules/blank-assign": {
+    "updated": "2026-12-29",
+    "hash": "a9ebc676d91a"
+  },
+  "/docs/guide/linter/rules/clock-seam": {
+    "updated": "2026-12-29",
+    "hash": "972c7d61281d"
+  },
+  "/pt-br/docs/guide/linter/rules/clock-seam": {
+    "updated": "2026-12-29",
+    "hash": "9bde43233ffd"
+  },
+  "/docs/guide/linter/rules/decl-groups": {
+    "updated": "2026-12-29",
+    "hash": "6a9ee923a7af"
+  },
+  "/pt-br/docs/guide/linter/rules/decl-groups": {
+    "updated": "2026-12-29",
+    "hash": "452c6ad357d9"
+  },
+  "/docs/guide/linter/rules/deny-import": {
+    "updated": "2026-12-29",
+    "hash": "fd0e7edf235b"
+  },
+  "/pt-br/docs/guide/linter/rules/deny-import": {
+    "updated": "2026-12-29",
+    "hash": "8c562533bb32"
+  },
+  "/docs/guide/linter/rules/doc-comment": {
+    "updated": "2026-12-29",
+    "hash": "6fd634703885"
+  },
+  "/pt-br/docs/guide/linter/rules/doc-comment": {
+    "updated": "2026-12-29",
+    "hash": "4a557edc8718"
+  },
+  "/docs/guide/linter/rules/env-root": {
+    "updated": "2026-12-29",
+    "hash": "d8cf78be7070"
+  },
+  "/pt-br/docs/guide/linter/rules/env-root": {
+    "updated": "2026-12-29",
+    "hash": "95ac65f0ea65"
+  },
+  "/docs/guide/linter/rules/file-header": {
+    "updated": "2026-12-29",
+    "hash": "0f25cfad22f5"
+  },
+  "/pt-br/docs/guide/linter/rules/file-header": {
+    "updated": "2026-12-29",
+    "hash": "fa4c0d09faf3"
+  },
+  "/docs/guide/linter/rules/fmt-on-hot-path": {
+    "updated": "2026-12-29",
+    "hash": "879c4d26680a"
+  },
+  "/pt-br/docs/guide/linter/rules/fmt-on-hot-path": {
+    "updated": "2026-12-29",
+    "hash": "707f1178cfd0"
+  },
+  "/docs/guide/linter/rules/forbid-call": {
+    "updated": "2026-12-29",
+    "hash": "457d1ee09ad6"
+  },
+  "/pt-br/docs/guide/linter/rules/forbid-call": {
+    "updated": "2026-12-29",
+    "hash": "3a3b6f6aff25"
+  },
+  "/docs/guide/linter/rules/import-policy": {
+    "updated": "2026-12-29",
+    "hash": "7c97dd8337d8"
+  },
+  "/pt-br/docs/guide/linter/rules/import-policy": {
+    "updated": "2026-12-29",
+    "hash": "f724dd3818a4"
+  },
+  "/docs/guide/linter/rules": {
+    "updated": "2026-12-29",
+    "hash": "b3c97d0ae010"
+  },
+  "/pt-br/docs/guide/linter/rules": {
+    "updated": "2026-12-29",
+    "hash": "9b88fbf90417"
+  },
+  "/docs/guide/linter/rules/layout": {
+    "updated": "2026-12-29",
+    "hash": "da03c7bfb0e1"
+  },
+  "/pt-br/docs/guide/linter/rules/layout": {
+    "updated": "2026-12-29",
+    "hash": "69c7bf3801a6"
+  },
+  "/docs/guide/linter/rules/max-line-length": {
+    "updated": "2026-12-29",
+    "hash": "b693fd2f6ea2"
+  },
+  "/pt-br/docs/guide/linter/rules/max-line-length": {
+    "updated": "2026-12-29",
+    "hash": "646c614ddf83"
+  },
+  "/docs/guide/linter/rules/named-result": {
+    "updated": "2026-12-29",
+    "hash": "bb83e1155e63"
+  },
+  "/pt-br/docs/guide/linter/rules/named-result": {
+    "updated": "2026-12-29",
+    "hash": "f6e2491c167f"
+  },
+  "/docs/guide/linter/rules/no-init": {
+    "updated": "2026-12-29",
+    "hash": "c0264f730449"
+  },
+  "/pt-br/docs/guide/linter/rules/no-init": {
+    "updated": "2026-12-29",
+    "hash": "bb6277349bf9"
+  },
+  "/docs/guide/linter/rules/nolint-unused": {
+    "updated": "2026-12-29",
+    "hash": "e792c5550539"
+  },
+  "/pt-br/docs/guide/linter/rules/nolint-unused": {
+    "updated": "2026-12-29",
+    "hash": "451387177d21"
+  },
+  "/docs/guide/linter/rules/regexp-on-hot-path": {
+    "updated": "2026-12-29",
+    "hash": "d23e98e1cbd7"
+  },
+  "/pt-br/docs/guide/linter/rules/regexp-on-hot-path": {
+    "updated": "2026-12-29",
+    "hash": "e6418b0ca2e6"
+  },
+  "/docs/guide/linter/rules/silent-skip": {
+    "updated": "2026-12-29",
+    "hash": "473b6ba3593c"
+  },
+  "/pt-br/docs/guide/linter/rules/silent-skip": {
+    "updated": "2026-12-29",
+    "hash": "46134e44935c"
+  },
+  "/docs/guide/linter/rules/slice-remove-in-loop": {
+    "updated": "2026-12-29",
+    "hash": "84e8f97c401e"
+  },
+  "/pt-br/docs/guide/linter/rules/slice-remove-in-loop": {
+    "updated": "2026-12-29",
+    "hash": "77bee3cddf38"
+  },
+  "/docs/guide/linter/type-aware": {
+    "updated": "2026-12-29",
+    "hash": "50f5c419a2b7"
+  },
+  "/pt-br/docs/guide/linter/type-aware": {
+    "updated": "2026-12-29",
+    "hash": "71d6cd4cfef2"
+  },
+  "/docs/guide/linter/versioning": {
+    "updated": "2026-12-29",
+    "hash": "018076e8e7e0"
+  },
+  "/pt-br/docs/guide/linter/versioning": {
+    "updated": "2026-12-29",
+    "hash": "ec57b2c06ae6"
+  },
+  "/docs/guide/linter/vs-golangci-lint": {
+    "updated": "2026-12-29",
+    "hash": "fed341705fe9"
+  },
+  "/pt-br/docs/guide/linter/vs-golangci-lint": {
+    "updated": "2026-12-29",
+    "hash": "e34dc31b46a6"
+  },
+  "/docs/guide/parity": {
+    "updated": "2026-12-29",
+    "hash": "ba73056c4e90"
+  },
+  "/pt-br/docs/guide/parity": {
+    "updated": "2026-12-29",
+    "hash": "b1575112360e"
+  },
+  "/docs/guide/projects": {
+    "updated": "2026-12-29",
+    "hash": "772e7cd6ac26"
+  },
+  "/pt-br/docs/guide/projects": {
+    "updated": "2026-12-29",
+    "hash": "a9d12937211f"
+  },
+  "/docs/guide/releases": {
+    "updated": "2026-12-29",
+    "hash": "4716e8f250e3"
+  },
+  "/pt-br/docs/guide/releases": {
+    "updated": "2026-12-29",
+    "hash": "78644c47023a"
+  },
+  "/docs/guide/test-runner/ci": {
+    "updated": "2026-12-29",
+    "hash": "c14d3dfd1773"
+  },
+  "/pt-br/docs/guide/test-runner/ci": {
+    "updated": "2026-12-29",
+    "hash": "55da11c0fdcc"
+  },
+  "/docs/guide/test-runner/cli": {
+    "updated": "2026-12-29",
+    "hash": "e236e4823be6"
+  },
+  "/pt-br/docs/guide/test-runner/cli": {
+    "updated": "2026-12-29",
+    "hash": "856d4a3bce59"
+  },
+  "/docs/guide/test-runner/coding-agents": {
+    "updated": "2026-12-29",
+    "hash": "7ca475fdbecd"
+  },
+  "/pt-br/docs/guide/test-runner/coding-agents": {
+    "updated": "2026-12-29",
+    "hash": "86882ff6c5b6"
+  },
+  "/docs/guide/test-runner/compatibility": {
+    "updated": "2026-12-29",
+    "hash": "c42497f8cba9"
+  },
+  "/pt-br/docs/guide/test-runner/compatibility": {
+    "updated": "2026-12-29",
+    "hash": "280e1957c4cb"
+  },
+  "/docs/guide/test-runner": {
+    "updated": "2026-12-29",
+    "hash": "7f834fc76a3a"
+  },
+  "/pt-br/docs/guide/test-runner": {
+    "updated": "2026-12-29",
+    "hash": "9f22149f2f6b"
+  },
+  "/docs/guide/test-runner/migrate": {
+    "updated": "2026-12-29",
+    "hash": "36d585ee50f5"
+  },
+  "/pt-br/docs/guide/test-runner/migrate": {
+    "updated": "2026-12-29",
+    "hash": "afd7d69bbea0"
+  },
+  "/docs/guide/test-runner/quickstart": {
+    "updated": "2026-12-29",
+    "hash": "b53231d3488d"
+  },
+  "/pt-br/docs/guide/test-runner/quickstart": {
+    "updated": "2026-12-29",
+    "hash": "1104f2ad9e5a"
+  },
+  "/docs/guide/test-runner/resources": {
+    "updated": "2026-12-29",
+    "hash": "739438d65d0f"
+  },
+  "/pt-br/docs/guide/test-runner/resources": {
+    "updated": "2026-12-29",
+    "hash": "03b6715b5276"
+  },
+  "/docs/guide/test-runner/result-cache": {
+    "updated": "2026-12-29",
+    "hash": "823bfdfdf9d5"
+  },
+  "/pt-br/docs/guide/test-runner/result-cache": {
+    "updated": "2026-12-29",
+    "hash": "8012c8b876cb"
+  },
+  "/docs/guide/test-runner/safety": {
+    "updated": "2026-12-29",
+    "hash": "22c6dc844688"
+  },
+  "/pt-br/docs/guide/test-runner/safety": {
+    "updated": "2026-12-29",
+    "hash": "8e57d54c2e35"
+  },
+  "/docs/guide/test-runner/selection": {
+    "updated": "2026-12-29",
+    "hash": "ae47676fe62c"
+  },
+  "/pt-br/docs/guide/test-runner/selection": {
+    "updated": "2026-12-29",
+    "hash": "6589c7bf68b0"
+  },
+  "/docs/guide/test-runner/sharding": {
+    "updated": "2026-12-29",
+    "hash": "2be323291de2"
+  },
+  "/pt-br/docs/guide/test-runner/sharding": {
+    "updated": "2026-12-29",
+    "hash": "7514f3ea789f"
+  },
+  "/docs/guide/test-runner/stats": {
+    "updated": "2026-12-29",
+    "hash": "bfd88e244b7f"
+  },
+  "/pt-br/docs/guide/test-runner/stats": {
+    "updated": "2026-12-29",
+    "hash": "3f680ca3fae0"
+  },
+  "/docs/guide/test-runner/telemetry": {
+    "updated": "2026-12-29",
+    "hash": "352f83fb4692"
+  },
+  "/pt-br/docs/guide/test-runner/telemetry": {
+    "updated": "2026-12-29",
+    "hash": "cf5e10aebebb"
+  },
+  "/docs/guide/troubleshooting": {
+    "updated": "2026-12-29",
+    "hash": "264b5ed7e60a"
+  },
+  "/pt-br/docs/guide/troubleshooting": {
+    "updated": "2026-12-29",
+    "hash": "7d054a3aab8c"
+  },
+  "/docs/guide/type-checker": {
+    "updated": "2026-12-29",
+    "hash": "28f7359bb485"
+  },
+  "/pt-br/docs/guide/type-checker": {
+    "updated": "2026-12-29",
+    "hash": "718878114e85"
+  },
+  "/docs/guide/usecases": {
+    "updated": "2026-12-29",
+    "hash": "33985d017605"
+  },
+  "/pt-br/docs/guide/usecases": {
+    "updated": "2026-12-29",
+    "hash": "fc14797f126f"
+  },
+  "/docs/learn/architecture": {
+    "updated": "2026-12-29",
+    "hash": "e49fb1ed8f92"
+  },
+  "/pt-br/docs/learn/architecture": {
+    "updated": "2026-12-29",
+    "hash": "d749c3c08326"
+  },
+  "/docs/learn/benchmark-methodology": {
+    "updated": "2026-12-29",
+    "hash": "d98084069d5e"
+  },
+  "/pt-br/docs/learn/benchmark-methodology": {
+    "updated": "2026-12-29",
+    "hash": "14a7d52dd659"
+  },
+  "/docs/learn/conformance": {
+    "updated": "2026-12-29",
+    "hash": "d46d20fa7313"
+  },
+  "/pt-br/docs/learn/conformance": {
+    "updated": "2026-12-29",
+    "hash": "a51ff873aa31"
+  },
+  "/docs/learn/performance": {
+    "updated": "2026-12-29",
+    "hash": "9a1677da6c02"
+  },
+  "/pt-br/docs/learn/performance": {
+    "updated": "2026-12-29",
+    "hash": "6511cc36fd94"
+  },
+  "/docs/learn/terminology": {
+    "updated": "2026-12-29",
+    "hash": "3aafbcde2a6a"
+  },
+  "/pt-br/docs/learn/terminology": {
+    "updated": "2026-12-29",
+    "hash": "831fa852e397"
+  }
+}

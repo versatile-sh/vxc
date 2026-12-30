@@ -1,10 +1,11 @@
 ---
 title: "Arquitetura"
-description: "As camadas, o engine da Camada S e o layout de código do vxc."
+seoTitle: "Arquitetura do vxc: camadas, engine e código · vxc"
+description: "Como o vxc é construído: as regras de sintaxe rodam em um arquivo por vez, as tipadas em um pacote por vez, e onde fica cada parte do código."
 source: "ARCHITECTURE.md"
 ---
 
-{/* i18n-meta:d5a532c3de36 */}
+{/* i18n-meta:d9f3e2cb520a */}
 
 {/* i18n-section:038b0c32f076 */}
 
@@ -228,7 +229,7 @@ Um workspace Go (`go.work`) com seis módulos; as dependências apontam para den
 
 {/* i18n-section:24f10c7b571d */}
 
-## Carregamento de pacotes
+## Carregamento de pacotes [#package-loading]
 
 `kit/load` lista os pacotes que os padrões casam e tudo o que eles importam, com os campos de `go list -e -deps -test -json` que uma camada tipada lê: caminho de import, nome, diretório, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, `Imports` resolvidos, módulo, `ForTest`, `DepOnly`, `Standard` e o erro. Ele não executa nenhum comando go; quem chama passa as configurações em `load.Config`, montado a partir de `go env -json` por `load.FromGoEnv`, então o pacote não lê o ambiente.
 
