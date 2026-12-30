@@ -11,6 +11,7 @@ import { docsTree, markPreview } from '@/lib/sections';
 import { previewTools } from '../../src/visibility';
 import { clearDocsReload, resolveDocsData } from '../../src/docs-data';
 import { pageResults } from '../../src/page-data';
+import { searchWordsOf } from '../../src/search-words';
 import { clayOf } from '@/lib/doc-clay';
 import { preloadDocsPath } from '@/lib/docs-preload';
 import { results } from 'virtual:vxc-data-pages';
@@ -47,6 +48,7 @@ function pageData(params: { '*'?: string; lang?: string }) {
     title: page.data.title,
     seoTitle: page.data.seoTitle,
     description: page.data.description ?? '',
+    ...searchWordsOf(page.url),
     status: (page.data.status ?? null) as Status | null,
     updated: updated.get(page.path) ?? '',
     crumbs,

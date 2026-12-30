@@ -46,7 +46,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#f8f8f9" suppressHydrationWarning />
-        <script dangerouslySetInnerHTML={{ __html: themeScript + ';' + platformScript }} />
+        <script>{`${themeScript};${platformScript}`}</script>
         <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
         <Meta />
         <Links />

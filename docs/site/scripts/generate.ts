@@ -320,7 +320,7 @@ writePartials();
 
 page(
   "guide/releases",
-  { title: "Releases", seoTitle: "vxc changelog: every release of vxlint and vxfmt · vxc", description: "Every notable change to vxc, newest first: what each release added, changed and fixed in vxlint and vxfmt, in the Keep a Changelog format." },
+  { title: "Releases", description: "Every notable change to vxc, newest first, in the Keep a Changelog format." },
   releasesPage(read("CHANGELOG.md")),
   "CHANGELOG.md",
 );

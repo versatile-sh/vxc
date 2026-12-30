@@ -36,7 +36,7 @@ export function makeHat() {
     const brims = fell ? [] : (['rides', 'waits'] as const).map((name) => putOn(runner.querySelector(`.vxc-${name} > span`)!, poses[name]));
     let next: ReturnType<typeof setTimeout> | undefined;
     let clearPaper: (() => void) | undefined;
-    const room = () => roomOf(poses.waits, runner.getBoundingClientRect(), runner.closest('main')!.getBoundingClientRect());
+    const room = () => roomOf(poses.waits, runner.getBoundingClientRect(), (runner.closest('main') ?? document.body).getBoundingClientRect());
     const roll = () => {
       const reach = reachOf(wide, room());
       runner.style.setProperty('--left', `${reach.left}`);
