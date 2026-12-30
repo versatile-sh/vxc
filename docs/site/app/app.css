@@ -8,7 +8,6 @@
 @import './savings.css';
 @import './rail.css';
 @import './tool-stack.css';
-@import './christmas.css';
 
 @theme {
   --font-sans: 'Noto Sans', 'Noto Sans Fallback', ui-sans-serif, system-ui, sans-serif;

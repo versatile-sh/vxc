@@ -10,7 +10,6 @@ import { langOf, prefix, type Lang } from '@/lib/i18n';
 import { seo, softwareApplication, website } from '@/lib/seo';
 import { installCommand, org, repoUrl, withGo } from '@/lib/shared';
 import { ui } from '@/lib/ui';
-import { ChristmasSlot } from '@/components/christmas-slot';
 import { Gopher } from '@/components/gopher';
 import { InlineProduct, isProduct } from '@/components/product-glyph';
 import { markWord } from '@/components/mark';
@@ -197,10 +196,8 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, 'loaderD
 
   return (
     <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader, container: PageShell }} className="landing landing-home">
-      <ChristmasSlot part="train" lang={lang} />
       <main id="main">
         <Band className="hero">
-          <ChristmasSlot part="ornaments" lang={lang} />
           <div className="hero-copy lit-by">
             <HeroTitle lang={lang} />
             <p className="lead">

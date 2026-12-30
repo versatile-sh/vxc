@@ -21,16 +21,6 @@ describe("the home page weight (issue 822)", () => {
     expect(read("components/docs-header.tsx")).toContain("notebook/slots/sidebar");
   });
 
-  test("the festive artwork is only requested after the page has loaded", () => {
-    const css = read("christmas.css");
-    const rules = css.split("}").filter((rule) => /url\(/.test(rule));
-    expect(rules.length).toBeGreaterThan(0);
-    for (const rule of rules) expect(rule).toContain("[data-christmas-art]");
-    const slot = read("components/christmas-slot.tsx");
-    expect(slot).toContain("'load'");
-    expect(slot).toContain("data-christmas-art");
-  });
-
   test("the hat platypus images are lazy", () => {
     expect(read("components/platypus.tsx")).toContain('loading="lazy"');
     expect(read("frame.css")).not.toContain("vx-platypus-hat");
@@ -42,10 +32,6 @@ describe("the home page weight (issue 822)", () => {
 
     test("does not preload the search or orama chunks", () => {
       expect(preloads.filter((href) => /search|orama/.test(href))).toEqual([]);
-    });
-
-    test("does not preload or reference the festive assets", () => {
-      expect(html).not.toMatch(/christmas-train|(?:snow|holly|festive-hat|wreath|treeline|lights)[\w-]*\.(?:svg|webp|js|css)/);
     });
 
     test("keeps the modulepreload count from growing", () => {

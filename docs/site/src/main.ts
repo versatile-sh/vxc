@@ -1,5 +1,4 @@
 import { join, normalize } from "node:path";
-import { platformScript } from "./platform";
 import { contentType } from "./content-type";
 
 const root = join(import.meta.dir, "../build/client");
@@ -32,8 +31,7 @@ async function file(path: string, status = 200, brotli = false): Promise<Respons
   if (!(await f.exists())) return null;
   const cache = cacheControl(path);
   const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : path === "/install" ? "text/plain; charset=utf-8" : f.type);
-  const body = path === "/platform.js" ? platformScript(await f.text(), process.env.VXC_CHRISTMAS) : f;
-  return new Response(body, { status, headers: { ...security, "cache-control": cache, ...edgeCache(path, status), "content-type": type, ...canonical(path), ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
+  return new Response(f, { status, headers: { ...security, "cache-control": cache, ...edgeCache(path, status), "content-type": type, ...canonical(path), ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
 }
 
 function moved(pathname: string, search: string): Response {
