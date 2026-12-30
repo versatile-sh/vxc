@@ -1,7 +1,9 @@
 <p align="center">
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/banner-hero-phone-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/assets/banner-hero-phone-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-hero-dark.svg">
-    <img src="docs/assets/banner-hero-light.svg" alt="vxc: High-performance Go tools: lint and format in milliseconds. vxlint lints and vxfmt formats today." width="100%">
+    <img src="docs/assets/banner-hero-light.svg" alt="vxc: High-performance Go tools. Same output. Lint and format in milliseconds, with the findings of the tools you run today." width="100%">
   </picture>
 </p>
 
@@ -101,15 +103,19 @@ It ships the five syntax rules of [go-lint](https://github.com/versatile-sh/go-l
   <img src="docs/assets/section-how-it-works-light.svg" alt="How it works" width="100%">
 </picture>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagram-architecture-dark.svg">
-  <img src="docs/assets/diagram-architecture-light.svg" alt="vxc architecture. vxlint reads the Go files the go tool would build, parses each file once with vxc_parser, lazily for function bodies, runs the syntax rules on it, and merges the findings of the typed tier, which loads packages with kit/load and runs the analyzers one package at a time against a persistent cache, through levels and nolint directives into text, JSON or SARIF. vxfmt checks a stat and content cache and runs a single pass or the gofmt, gofumpt, goimports, swaggo, gci and golines chain, then writes the output. vxtest, in preview, takes the changed files from git, selects the packages whose tests they reach through the reverse import closure, schedules them longest first within a memory budget and runs go test with a result cache. All three share the parser, the loader, the worker pool and the content-addressed cache of the kit module." width="100%">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/diagram-system-phone-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/assets/diagram-system-phone-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagram-system-dark.svg">
+    <img src="docs/assets/diagram-system-light.svg" alt="How vxlint works. It takes the Go files that go list would see. Each file is parsed once, by vxc_parser or by go/parser when a rule needs function bodies, and every syntax rule runs on that tree. With -typed, the loader in kit/load lists the packages and the typed analyzers run one package at a time against a cache. Every finding of both tiers passes the same levels of .vxlint.yml and the same nolint directives, and leaves sorted as text, JSON, SARIF or GitHub annotations, with an exit code. vxfmt, the formatter, is a separate binary." width="100%">
+  </picture>
+</p>
 
 1. The walker lists the files `go list ./...` would see: it stops at nested modules and skips `testdata`, `vendor` and hidden folders.
 2. A pool of workers, one per core, loads each file under the build constraints of the current platform and parses it once.
-3. Every syntax rule runs on that tree. A rule never sees types, so nothing is compiled.
-4. Findings are sorted by file, line and column, so the output is the same on every run.
+3. Every syntax rule runs on that tree. A rule never sees types, so nothing is compiled. With `-typed`, `kit/load` lists the packages and the typed analyzers run one package at a time.
+4. Findings of both tiers pass the levels of `.vxlint.yml` and `//nolint`, and are sorted by file, line and column, so the output is the same on every run.
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 

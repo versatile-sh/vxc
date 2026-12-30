@@ -1,24 +1,249 @@
 {
   "name": "vxc",
-  "pitch": ["High-performance Go tools: lint and format ", "in milliseconds", "."],
+  "pitch": [
+    "High-performance Go tools: lint and format ",
+    "in milliseconds",
+    "."
+  ],
   "sub": "vxlint lints and vxfmt formats today.",
   "badge": "MIT",
-  "tags": ["vxlint: 15x warm, ~1,500x cold", "Same findings as vlint", "vxfmt: byte-identical", "Go"],
-  "heroLabel": "vxc: High-performance Go tools: lint and format in milliseconds. vxlint lints and vxfmt formats today.",
-  "mascot": {"src": "../mascot/vx-platypus-hat-01.png", "height": 0.4, "top": 14, "right": 24},
-  "sections": [
-    ["what-it-is", "overview", "What it ", "is", "../mascot/vx-platypus-hat-02.png"],
-    ["how-it-works", "overview", "How it ", "works", "../mascot/vx-platypus-hat-03.png"],
-    ["results", "measured", "", "Results", "../mascot/vx-platypus-hat-03.png"],
-    ["install", "start here", "", "Install", "../mascot/vx-platypus-hat-04.png"],
-    ["quick-start", "start here", "Quick ", "start", "../mascot/vx-platypus-hat-04.png"],
-    ["usage", "start here", "", "Usage", "../mascot/vx-platypus-hat-05.png"],
-    ["configuration", "reference", "", "Configuration", "../mascot/vx-platypus-hat-06.png"],
-    ["development-and-tests", "develop", "Development and ", "tests", "../mascot/vx-platypus-hat-07.png"],
-    ["security", "project", "", "Security", "../mascot/vx-platypus-hat-07.png"],
-    ["contributing", "project", "", "Contributing", "../mascot/vx-platypus-hat-08.png"],
-    ["sponsors", "project", "Sponsored ", "by", "../mascot/vx-platypus-hat-08.png"],
-    ["license", "project", "", "License", "../mascot/vx-platypus-hat-09.png"]
+  "tags": [
+    "vxlint: 15x warm, ~1,500x cold",
+    "Same findings as vlint",
+    "vxfmt: byte-identical",
+    "Go"
   ],
-  "diagramsWhy": "The architecture diagram is a blueprint of components and data flow, built from architecture.json by build-architecture.mjs (kind: map, shipped as diagram-architecture-dark.svg and diagram-architecture-light.svg)."
+  "heroLabel": "vxc: High-performance Go tools. Same output. Lint and format in milliseconds, with the findings of the tools you run today.",
+  "mascot": {
+    "src": "../mascot/vx-platypus-hat-01.png",
+    "height": 0.4,
+    "top": 14,
+    "right": 24
+  },
+  "sections": [
+    [
+      "what-it-is",
+      "overview",
+      "What it ",
+      "is",
+      "../mascot/vx-platypus-hat-02.png"
+    ],
+    [
+      "how-it-works",
+      "overview",
+      "How it ",
+      "works",
+      "../mascot/vx-platypus-hat-03.png"
+    ],
+    [
+      "results",
+      "measured",
+      "",
+      "Results",
+      "../mascot/vx-platypus-hat-03.png"
+    ],
+    [
+      "install",
+      "start here",
+      "",
+      "Install",
+      "../mascot/vx-platypus-hat-04.png"
+    ],
+    [
+      "quick-start",
+      "start here",
+      "Quick ",
+      "start",
+      "../mascot/vx-platypus-hat-04.png"
+    ],
+    [
+      "usage",
+      "start here",
+      "",
+      "Usage",
+      "../mascot/vx-platypus-hat-05.png"
+    ],
+    [
+      "configuration",
+      "reference",
+      "",
+      "Configuration",
+      "../mascot/vx-platypus-hat-06.png"
+    ],
+    [
+      "development-and-tests",
+      "develop",
+      "Development and ",
+      "tests",
+      "../mascot/vx-platypus-hat-07.png"
+    ],
+    [
+      "security",
+      "project",
+      "",
+      "Security",
+      "../mascot/vx-platypus-hat-07.png"
+    ],
+    [
+      "contributing",
+      "project",
+      "",
+      "Contributing",
+      "../mascot/vx-platypus-hat-08.png"
+    ],
+    [
+      "sponsors",
+      "project",
+      "Sponsored ",
+      "by",
+      "../mascot/vx-platypus-hat-08.png"
+    ],
+    [
+      "license",
+      "project",
+      "",
+      "License",
+      "../mascot/vx-platypus-hat-09.png"
+    ]
+  ],
+  "clay": {
+    "accent": "lime",
+    "scene": "scene-vxc",
+    "lines": [
+      "High-performance",
+      "Go tools."
+    ],
+    "last": "Same output.",
+    "say": "Lint and format in milliseconds, with the findings of the tools you run today."
+  },
+  "look": "clay.mjs",
+  "diagrams": [
+    {
+      "slug": "system",
+      "kind": "flow",
+      "why": "Shows the path a run takes.",
+      "says": [
+        "Two tiers, ",
+        "one list of findings."
+      ],
+      "lede": "vxlint parses each file once for the syntax rules. With -typed, it also type checks package by package.",
+      "label": "How vxlint works. It takes the Go files that go list would see. Each file is parsed once, by vxc_parser or by go/parser when a rule needs function bodies, and every syntax rule runs on that tree. With -typed, the loader in kit/load lists the packages and the typed analyzers run one package at a time against a cache. Every finding of both tiers passes the same levels of .vxlint.yml and the same nolint directives, and leaves sorted as text, JSON, SARIF or GitHub annotations, with an exit code. vxfmt, the formatter, is a separate binary.",
+      "zones": [
+        {
+          "label": "One vxlint run",
+          "rows": [
+            0,
+            2
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "nodes": [
+            {
+              "id": "files",
+              "icon": "folder-tree",
+              "title": "Your Go files",
+              "sub": "the set go list ./... would see",
+              "tone": "strong",
+              "weight": 2
+            },
+            {
+              "id": "loader",
+              "icon": "network",
+              "title": "kit/load",
+              "sub": "lists packages without go list",
+              "code": true
+            }
+          ]
+        },
+        {
+          "nodes": [
+            {
+              "id": "parse",
+              "icon": "braces",
+              "title": "vxc_parser",
+              "sub": "go/parser takes over when bodies are needed",
+              "code": true
+            },
+            {
+              "id": "rules",
+              "icon": "list-checks",
+              "title": "Syntax rules",
+              "sub": "run per file, nothing is compiled"
+            },
+            {
+              "id": "typed",
+              "icon": "shapes",
+              "title": "Typed analyzers",
+              "sub": "one package at a time, cached by content"
+            }
+          ]
+        },
+        {
+          "bar": {
+            "id": "policy",
+            "icon": "filter",
+            "title": ".vxlint.yml",
+            "sub": "and //nolint",
+            "notes": [
+              "sets each level",
+              "drops what you silenced",
+              "sorts"
+            ]
+          }
+        },
+        {
+          "nodes": [
+            {
+              "id": "out",
+              "icon": "file-text",
+              "title": "Findings",
+              "sub": "text, JSON, SARIF or GitHub annotations",
+              "tone": "accent",
+              "weight": 2
+            },
+            {
+              "id": "exit",
+              "icon": "log-out",
+              "title": "Exit code",
+              "sub": "tells CI whether the run passed"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "files",
+          "to": "parse"
+        },
+        {
+          "from": "parse",
+          "to": "rules"
+        },
+        {
+          "from": "loader",
+          "to": "typed",
+          "dash": true,
+          "label": "with -typed"
+        },
+        {
+          "from": "rules",
+          "to": "policy"
+        },
+        {
+          "from": "typed",
+          "to": "policy"
+        },
+        {
+          "from": "policy",
+          "to": "out"
+        },
+        {
+          "from": "out",
+          "to": "exit"
+        }
+      ]
+    }
+  ]
 }
