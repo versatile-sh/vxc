@@ -2,16 +2,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "../build/client");
-const pages = ["index.html", "docs/guide/index.html", "docs/guide/linter/quickstart/index.html", "pt-br/index.html", "pt-br/docs/guide/index.html"];
+const pages = ["docs/guide/index.html", "docs/guide/linter/quickstart/index.html", "playground/index.html", "resources/index.html", "pt-br/docs/guide/index.html", "pt-br/playground/index.html"];
 
 function header(file: string): string {
   const html = readFileSync(join(root, file), "utf8");
-  const start = html.indexOf('<header class="site-header"');
+  const start = html.search(/<header[^>]*class="k-header/);
   if (start < 0) throw new Error(`${file}: no site header`);
   return html
     .slice(start, html.indexOf("</header>", start))
-    .replace(/ data-docs="true"| data-active="true"/g, "")
-    .replace(/<button[^>]*site-sidebar-trigger[\s\S]*?<\/button>/, "")
+    .replace(/<header[^>]*>/, "<header>")
+    .replace(/ aria-current="[^"]*"| style="--at:[^"]*"/g, "")
+    .replace(/<button[^>]*k-docs-menu[\s\S]*?<\/button>/, "")
     .replace(/href="[^"]*"/g, "href");
 }
 

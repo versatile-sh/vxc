@@ -1,4 +1,4 @@
-// adapted from golang.org/x/tools@v0.52.0/go/analysis/passes/modernize/forvar.go
+// adapted from golang.org/x/tools@v0.53.0/go/analysis/passes/modernize/forvar.go
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -10,9 +10,9 @@ import (
 	"go/ast"
 	"go/token"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/refactor"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 )

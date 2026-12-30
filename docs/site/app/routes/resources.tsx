@@ -1,84 +1,65 @@
-import { HomeLayout } from 'fumadocs-ui/layouts/home';
-import type { ReactNode } from 'react';
-import { ExternalLink } from 'lucide-react';
 import { useParams } from 'react-router';
-import { Link } from '@/components/site-link';
 import type { Route } from './+types/resources';
-import { Band } from '@/components/band';
-import { PageHead, PageShell } from '@/components/page-shell';
-import { SiteFooter } from '@/components/site-footer';
-import { SiteHeader } from '@/components/site-header';
+import { PageShell } from '@/components/page-shell';
+import { Clay, Icon, KitLink, PageHead } from '@/kit';
+import { clay } from '@/kit/clay-pieces';
 import { corpora } from '@/lib/corpora';
 import { langOf, prefix, type Lang } from '@/lib/i18n';
-import { baseOptions } from '@/lib/layout.shared';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
 
 export function meta({ params }: Route.MetaArgs) {
   const lang: Lang = langOf(params.lang);
   const t = ui[lang].resources;
-  return seo({ lang, path: '/resources', title: `${t.title} · vxc`, description: t.description, crumbs: [{ name: t.title, path: '/resources' }] });
+  return seo({ lang, path: '/resources', title: t.seoTitle, description: t.description, crumbs: [{ name: t.title, path: '/resources' }] });
 }
 
-function Anchor({ href, lang, children }: { href: string; lang: Lang; children: ReactNode }) {
-  const t = ui[lang].resources;
-  if (href.startsWith('http')) {
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer">
-        {children}
-        <ExternalLink aria-hidden="true" className="resource-out" />
-        <span className="sr-only"> ({t.external})</span>
-      </a>
-    );
-  }
-  return <Link to={`${prefix(lang)}${href}`}>{children}</Link>;
+type Item = { name: string; what: string; href: string };
+
+function Shelf({ title, say, items, lang }: { title: string; say?: string; items: Item[]; lang: Lang }) {
+  const { external } = ui[lang].resources;
+  return (
+    <section className="vxc-shelf">
+      <h2>{title}</h2>
+      {say ? <p>{say}</p> : null}
+      <ul>
+        {items.map(({ name, what, href }) => {
+          const outside = href.startsWith('http');
+          return (
+            <li key={href}>
+              <KitLink href={outside ? href : `${prefix(lang)}${href}`}>
+                <b>
+                  {name}
+                  {outside ? <Icon name="arrow-up-right" /> : null}
+                  {outside ? <span className="k-hidden"> ({external})</span> : null}
+                </b>
+                <span>{what}</span>
+              </KitLink>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 export default function Resources() {
   const lang = langOf(useParams().lang);
   const t = ui[lang].resources;
   return (
-    <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader, container: PageShell }} className="landing">
-      <main id="main">
-        <PageHead lines={t.lines} lead={t.lead} />
-        <Band id="links" labelledBy="links-title">
-          <h2 id="links-title" className="sr-only">
-            {t.title}
-          </h2>
-          <ul className="cells resource-cells">
-            {t.groups.map((group) => (
-              <li key={group.title} className="cell resource-cell">
-                <h3>{group.title}</h3>
-                <ul className="resource-list">
-                  {group.items.map((item) => (
-                    <li key={item.href}>
-                      <Anchor href={item.href} lang={lang}>
-                        {item.name}
-                      </Anchor>
-                      <span>{item.what}</span>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-            <li className="cell resource-cell">
-              <h3>{t.repositories.title}</h3>
-              <p className="resource-note">{t.repositories.what}</p>
-              <ul className="resource-list">
-                {corpora.map((corpus) => (
-                  <li key={corpus.id}>
-                    <Anchor href={corpus.repo} lang={lang}>
-                      {corpus.name}
-                    </Anchor>
-                    <span>{corpus.description[lang]}</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          </ul>
-        </Band>
-      </main>
-      <SiteFooter lang={lang} />
-    </HomeLayout>
+    <PageShell>
+      <div className="k-wide">
+        <div className="vxc-sign">
+          <Clay piece={clay.signpost} size="clamp(6rem, 10vw, 8rem)" first arrives />
+          <PageHead name={t.lines.join(' ')} say={t.lead} />
+        </div>
+        <div className="vxc-shelves">
+          {t.groups.map(({ title, items }) => (
+            <Shelf key={title} title={title} items={items} lang={lang} />
+          ))}
+          <Shelf title={t.repositories.title} say={t.repositories.what} items={corpora.map(({ name, repo, description }) => ({ name, what: description[lang], href: repo }))} lang={lang} />
+        </div>
+      </div>
+    </PageShell>
   );
 }

@@ -9,7 +9,7 @@ type Lang = "en" | "pt";
 type Check = { id: string; description?: string; tags?: string[] };
 type Linter = { name: string; kind: string; module: string; license: string; deprecated: boolean; status: string; vxlint: string };
 export type Reference = { path: string; en: Fields; pt: Fields };
-type Fields = { title: string; description: string; body: string };
+type Fields = { title: string; seoTitle?: string; description: string; body: string };
 
 const inventory = JSON.parse(readFileSync(join(repo, "lint/coverage/golangci.json"), "utf8")) as { peer: string; linters: Linter[] };
 const checks = JSON.parse(readFileSync(join(repo, "lint/coverage/checks.json"), "utf8")) as Record<string, Check[]>;
@@ -45,12 +45,13 @@ const rules = new Set(
   readFileSync(join(repo, "docs/site/content/docs/guide/linter/rules/meta.json"), "utf8").match(/"([a-z-]+)"/g)!.map((s) => s.slice(1, -1)),
 );
 
-type Family = { linter: string; title: Record<Lang, string>; intro: Record<Lang, string>; groups?: { prefix: string; title: Record<Lang, string> }[]; columns: ("description" | "tags")[]; upstream: string; licence: string };
+type Family = { linter: string; title: Record<Lang, string>; answer: Record<Lang, (checks: number) => string>; intro: Record<Lang, string>; groups?: { prefix: string; title: Record<Lang, string> }[]; columns: ("description" | "tags")[]; upstream: string; licence: string };
 
 const families: Family[] = [
   {
     linter: "staticcheck",
     title: { en: "staticcheck checks", pt: "Verificações do staticcheck" },
+    answer: { en: (n) => `The ${n} staticcheck checks that vxlint runs, one line each: SA for bugs, S for simplifications, ST for style and QF for quick fixes.`, pt: (n) => `As ${n} verificações do staticcheck que o vxlint executa, uma linha cada: SA para bugs, S para simplificações, ST para estilo e QF para correções rápidas.` },
     intro: { en: "Every Staticcheck check runs: `SA` bugs, `S` simplifications, `ST` style and `QF` quick fixes. A check marked off by default needs a config that enables it.", pt: "Todas as verificações do Staticcheck rodam: `SA` bugs, `S` simplificações, `ST` estilo e `QF` correções rápidas. Uma verificação marcada como desligada por padrão precisa de uma configuração que a ligue." },
     groups: [
       { prefix: "SA", title: { en: "SA: bugs and suspicious code", pt: "SA: bugs e código suspeito" } },
@@ -65,6 +66,7 @@ const families: Family[] = [
   {
     linter: "govet",
     title: { en: "govet analyzers", pt: "Analisadores do govet" },
+    answer: { en: (n) => `The ${n} go vet analyzers that vxlint runs under govet, one line each, and the golangci-lint settings that turn each one on or off.`, pt: (n) => `Os ${n} analisadores do go vet que o vxlint executa como govet, uma linha cada, e as opções do golangci-lint que ligam ou desligam cada um.` },
     intro: { en: "Every `go vet` analyzer runs; the `govet` settings `enable`, `disable`, `enable-all` and `disable-all` choose which.", pt: "Todos os analisadores do `go vet` rodam; as opções do `govet` `enable`, `disable`, `enable-all` e `disable-all` escolhem quais." },
     columns: ["description"],
     upstream: "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes",
@@ -73,6 +75,7 @@ const families: Family[] = [
   {
     linter: "gocritic",
     title: { en: "gocritic checkers", pt: "Verificadores do gocritic" },
+    answer: { en: (n) => `The ${n} gocritic checkers that vxlint runs, one line each, with their tags: diagnostic, style, opinionated, performance and experimental.`, pt: (n) => `Os ${n} verificadores do gocritic que o vxlint executa, uma linha cada, com as etiquetas diagnostic, style, opinionated, performance e experimental.` },
     intro: { en: "Every go-critic checker runs. Tags: `diagnostic` likely bugs, `style` and `opinionated` taste, `performance` slow code, `experimental` may change. The `gocritic` settings `enabled-checks`, `disabled-checks`, `enabled-tags` and `disabled-tags` choose which.", pt: "Todos os verificadores do go-critic rodam. Etiquetas: `diagnostic` prováveis bugs, `style` e `opinionated` gosto, `performance` código lento, `experimental` pode mudar. As opções do `gocritic` `enabled-checks`, `disabled-checks`, `enabled-tags` e `disabled-tags` escolhem quais." },
     columns: ["description", "tags"],
     upstream: "https://github.com/go-critic/go-critic",
@@ -81,6 +84,7 @@ const families: Family[] = [
   {
     linter: "gosec",
     title: { en: "gosec rules", pt: "Regras do gosec" },
+    answer: { en: (n) => `The ${n} gosec security rules that vxlint runs, one line each, from G1xx to G7xx, and the golangci-lint settings that choose among them.`, pt: (n) => `As ${n} regras de segurança do gosec que o vxlint executa, uma linha cada, de G1xx a G7xx, e as opções do golangci-lint que escolhem entre elas.` },
     intro: { en: "Every gosec rule runs, `G1xx` to `G6xx`, plus the taint analyzers `G7xx`; the `gosec` settings `includes` and `excludes` choose which.", pt: "Todas as regras do gosec rodam, de `G1xx` a `G6xx`, mais os analisadores de fluxo contaminado `G7xx`; as opções do `gosec` `includes` e `excludes` escolhem quais." },
     columns: ["description"],
     upstream: "https://github.com/securego/gosec",
@@ -89,6 +93,7 @@ const families: Family[] = [
   {
     linter: "revive",
     title: { en: "revive rules", pt: "Regras do revive" },
+    answer: { en: (n) => `The ${n} revive rules that vxlint runs, one line each, and the golangci-lint settings that turn on one rule or all of them at once.`, pt: (n) => `As ${n} regras do revive que o vxlint executa, uma linha cada, e as opções do golangci-lint que ligam uma regra ou todas de uma vez.` },
     intro: { en: "Every revive rule runs when the `revive` settings list it or `enable-all-rules` is on.", pt: "Toda regra do revive roda quando as opções do `revive` a listam ou `enable-all-rules` está ligado." },
     columns: ["description"],
     upstream: "https://github.com/mgechev/revive",
@@ -176,16 +181,16 @@ export function linterReferences(): Reference[] {
   const out: Reference[] = [
     {
       path: `${base}/index`,
-      en: { title: "Linters", description: "Every golangci-lint linter vxlint runs, with its upstream and licence.", body: indexPage("en") },
-      pt: { title: "Linters", description: "Todos os linters do golangci-lint que o vxlint executa, com o projeto de origem e a licença.", body: indexPage("pt") },
+      en: { title: "Linters", seoTitle: "All golangci-lint linters that vxlint runs · vxc", description: "Every golangci-lint linter that vxlint runs: what it checks, whether it is native, how many checks it has and the licence of its upstream.", body: indexPage("en") },
+      pt: { title: "Linters", seoTitle: "Todos os linters do golangci-lint no vxlint · vxc", description: "Todos os linters do golangci-lint que o vxlint executa: o que cada um verifica, se é nativo, quantas verificações tem e a licença do projeto de origem.", body: indexPage("pt") },
     },
   ];
   for (const f of families) {
     const n = checks[f.linter]!.length;
     out.push({
       path: `${base}/${f.linter}`,
-      en: { title: f.title.en, description: `Every ${f.linter} check vxlint runs: ${n} checks with one line each.`, body: familyPage(f, "en") },
-      pt: { title: f.title.pt, description: `Todas as verificações do ${f.linter} que o vxlint executa: ${n} verificações com uma linha cada.`, body: familyPage(f, "pt") },
+      en: { title: f.title.en, description: f.answer.en(n), body: familyPage(f, "en") },
+      pt: { title: f.title.pt, description: f.answer.pt(n), body: familyPage(f, "pt") },
     });
   }
   return out;

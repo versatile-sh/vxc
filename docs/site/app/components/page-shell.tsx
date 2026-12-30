@@ -1,25 +1,17 @@
-import type { ComponentProps, ReactNode } from 'react';
-import { Band } from '@/components/band';
-import { noOrphan } from '@/lib/headline';
-import { markWord } from './mark';
+import { Suspense, type ReactNode } from 'react';
+import { useParams } from 'react-router';
+import { SiteFooter } from '@/components/site-footer';
+import { SiteHeader } from '@/components/site-header';
+import { langOf } from '@/lib/i18n';
 
-/** The container of a page outside the docs: a plain element, so the page's own main is the only main landmark and the header and the footer stay outside it. */
-export function PageShell({ ref: _ref, className, ...props }: ComponentProps<'main'>) {
-  return <div id="nd-home-layout" {...props} className={className ? `flex flex-1 flex-col ${className}` : 'flex flex-1 flex-col'} />;
-}
-
-/** The first band of a page outside the docs: one headline in two lines, a lead and whatever acts on it. */
-export function PageHead({ lines, lead, mark, children }: { lines: [string, string]; lead: string; mark?: string; children?: ReactNode }) {
+/** A page outside the docs: the header, its content as the main landmark, and what stands at its foot. */
+export function PageShell({ children, foot }: { children: ReactNode; foot?: ReactNode }) {
+  const lang = langOf(useParams().lang);
   return (
-    <Band className="page-head">
-      <div className="page-copy">
-        <h1 className="headline page-title">
-          <span className="roman">{markWord(noOrphan(lines[0]), mark)}</span>
-          <span className="answer">{markWord(noOrphan(lines[1]), mark)}</span>
-        </h1>
-        <p className="lead">{lead}</p>
-        {children}
-      </div>
-    </Band>
+    <div className="site">
+      <SiteHeader />
+      <main id="main">{children}</main>
+      <Suspense>{foot === undefined ? <SiteFooter lang={lang} /> : foot}</Suspense>
+    </div>
   );
 }

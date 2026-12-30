@@ -1,3 +1,5 @@
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+
 export type Shared = { code: string; mode: 'format' | 'lint'; simplify: boolean; fumpt: boolean; imports: boolean; rules?: string[] };
 
 function toBase64(text: string): string {
@@ -35,4 +37,15 @@ export function decode(hash: string): Shared | undefined {
   } catch {
     return undefined;
   }
+}
+
+const never = () => () => {};
+
+/** The playground state: what the reader typed, else what the URL fragment restores, else `start`. The server and the first client render see no fragment. */
+export function useShared(start: Shared): [Shared, (patch: Partial<Shared>) => void] {
+  const hash = useSyncExternalStore(never, () => window.location.hash, () => '');
+  const [edited, setEdited] = useState<Shared>();
+  const restored = useMemo(() => decode(hash), [hash]);
+  const set = useCallback((patch: Partial<Shared>) => setEdited((current) => ({ ...(current ?? restored ?? start), ...patch })), [restored, start]);
+  return [edited ?? restored ?? start, set];
 }

@@ -1,5 +1,5 @@
 import { brotliCompressSync, constants } from "node:zlib";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const repo = join(import.meta.dir, "../../..");
@@ -12,6 +12,7 @@ if (go?.exitCode === 0) {
   const root = go.stdout.toString().trim();
   const shim = [join(root, "lib/wasm/wasm_exec.js"), join(root, "misc/wasm/wasm_exec.js")].find(existsSync);
   if (!shim) throw new Error(`playground: wasm_exec.js not found under ${root}`);
+  rmSync(join(out, "wasm_exec.js"), { force: true });
   copyFileSync(shim, join(out, "wasm_exec.js"));
   const build = Bun.spawnSync(["go", "build", "-trimpath", "-ldflags=-s -w", "-o", wasm, "./cmd/vxplay"], {
     cwd: join(repo, "lint"),

@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import type { Bench, Case, CaseRow } from '@/lib/bench-model';
+import { duration, upTo } from '@/lib/format';
 import type { Lang } from '@/lib/i18n';
+import { BenchTitle } from './bench-title';
 import { CorpusButton, CorpusLink } from './corpus-link';
-import { Segmented } from './segmented';
+import { Facts, Fold } from '@/kit';
+import { Select } from '@/kit/form';
+import { Segmented } from '@/kit/segmented';
+import { Bars, type BarRow } from './ranked-chart';
 
-const copy: Record<Lang, { cases: string; caseN: string; scenarioLabel: string; measured: string; none: string; identical: string; differs: string; fromCase: string; scenario: Record<string, string>; corpus: string; all: string; pending: string; faster: string; rules: string; vxlintRules: string; peerRules: string; parity: string; peers: string; ci: string; runs: string; lead: string; findings: string }> = {
+const copy: Record<Lang, { cases: string; caseN: string; scenarioLabel: string; measured: string; none: string; identical: string; differs: string; fromCase: string; scenario: Record<string, string>; corpus: string; all: string; pending: string; faster: string; rules: string; vxlintRules: string; peerRules: string; parity: string; peers: string; ci: string; runs: string; lead: string; findings: string; how: string }> = {
   en: {
-    cases: 'Cases',
+    cases: 'Case',
     caseN: 'Case',
     scenarioLabel: 'Scenario',
     measured: 'measured',
@@ -28,9 +33,10 @@ const copy: Record<Lang, { cases: string; caseN: string; scenarioLabel: string; 
     runs: 'runs',
     lead: 'Each case is one piece of work done by vxlint and by its peers, with the same findings checked before any timing. The biggest gaps come first.',
     findings: 'findings in both',
+    how: 'How this case is run',
   },
   'pt-br': {
-    cases: 'Casos',
+    cases: 'Caso',
     caseN: 'Caso',
     scenarioLabel: 'Cenário',
     measured: 'medidos',
@@ -52,16 +58,9 @@ const copy: Record<Lang, { cases: string; caseN: string; scenarioLabel: string; 
     runs: 'execuções',
     lead: 'Cada caso é um mesmo trabalho feito pelo vxlint e pelos pares, com os mesmos achados conferidos antes de qualquer medição. As maiores diferenças vêm primeiro.',
     findings: 'achados nos dois',
+    how: 'Como este caso é rodado',
   },
 };
-
-function n(v: number, lang: Lang, d = 1) {
-  return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(v);
-}
-
-function seconds(s: number, lang: Lang) {
-  return s < 1 ? `${n(s * 1000, lang, 0)} ms` : `${n(s, lang, s < 10 ? 2 : 1)} s`;
-}
 
 type Measured = CaseRow & { ratio: number; peer_s: number; vxlint_s: number };
 
@@ -69,6 +68,8 @@ const isMeasured = (r: CaseRow): r is Measured => !r.pending && r.ratio != null 
 
 /** The topic of a case: its name without the "Case N ·" prefix data.json writes. */
 const topic = (c: Case) => c.name.replace(/^[^·]*·\s*/, '');
+
+const ticked = (text: string) => text.split('`').map((part, at) => (at % 2 ? <code key={at}>{part}</code> : part));
 
 /** The same-work cases: Case 1…N in id order, scenario and repository filters, and one bar pair per peer and repository, the biggest gap first, then the rows still pending. */
 export function CasesView({ bench, lang }: { bench: Pick<Bench, 'cases' | 'refs'>; lang: Lang }) {
@@ -89,107 +90,97 @@ export function CasesView({ bench, lang }: { bench: Pick<Bench, 'cases' | 'refs'
   const max = Math.max(1, ...measured.map((r) => r.peer_s));
   const key = (r: CaseRow) => `${r.source ?? 0}-${r.peer}-${r.corpus}`;
   const origin = (r: CaseRow) => (r.source ? ` · ${t.fromCase} ${r.source}` : '');
+  const note = (r: CaseRow) => (
+    <>
+      <CorpusLink refs={bench.refs} id={r.corpus} lang={lang} />
+      {r.peerVersion ? ` · ${r.peerVersion}` : ''}
+      {origin(r)}
+      {r.findings != null ? ` · ${upTo(lang, r.findings, 0)} ${t.findings}` : ''}
+    </>
+  );
+  const bars: BarRow[] = [
+    ...measured.map((r) => ({
+      key: key(r),
+      name: r.peer,
+      note: note(r),
+      lines: [
+        { name: r.peer, value: r.peer_s, text: duration(lang, r.peer_s) },
+        { name: 'vxlint', value: r.vxlint_s, text: duration(lang, r.vxlint_s), ours: true },
+      ],
+      aside: (
+        <>
+          <strong>{upTo(lang, r.ratio, r.ratio >= 100 ? 0 : 1)}×</strong>
+          <span>{t.faster}</span>
+          <span>
+            {r.ratio_ci95 ? `${t.ci} ${upTo(lang, r.ratio_ci95[0], 1)}–${upTo(lang, r.ratio_ci95[1], 1)}×` : ''}
+          </span>
+          <span>{r.runs ? `${r.runs} ${t.runs}` : ''}</span>
+        </>
+      ),
+    })),
+  ];
   return (
-    <section className="cases-view bubble" aria-label={t.cases}>
-      <div data-group="case" className="case-pills">
-        <Segmented label={t.cases} value={current.id} options={cases.map((c) => c.id)} names={Object.fromEntries(cases.map((c, i) => [c.id, `${t.caseN} ${i + 1}`]))} onChange={setCaseId} tabs />
+    <section className="cases-view bx k-card bx-box not-prose" aria-label={t.cases}>
+      <div className="bx-head">
+        <BenchTitle className="case-topic">{topic(current)}</BenchTitle>
+        <p className="case-description">{ticked(current.description)}</p>
       </div>
-      <div className="case-head">
-        <h3 className="case-topic">{topic(current)}</h3>
-        <p className="case-description">{current.description}</p>
-      </div>
-      <div className="results-controls">
+      <div className="bx-controls results-controls">
+        <div data-group="case">
+          <Select label={t.cases} value={current.id} items={cases.map((c, i) => ({ value: c.id, label: `${t.caseN} ${i + 1}: ${topic(c)}` }))} onChange={setCaseId} />
+        </div>
+        <div data-group="corpus">
+          <Select label={t.corpus} value={shown} items={[{ value: 'all', label: t.all }, ...current.corpora.map((c) => ({ value: c, label: c }))]} onChange={setCorpus} />
+        </div>
         {scenarios.length > 1 ? (
           <div data-group="scenario">
-            <Segmented label={t.scenarioLabel} value={sc} options={scenarios} names={{ ...Object.fromEntries(scenarios.map((x) => [x, x])), ...t.scenario }} onChange={setScenario} />
+            <Segmented label={t.scenarioLabel} value={sc} choices={scenarios.map((x) => ({ value: x, label: t.scenario[x] ?? x }))} onChange={setScenario} />
           </div>
         ) : null}
-        <div data-group="corpus">
-          <Segmented label={t.corpus} value={shown} options={['all', ...current.corpora]} names={{ all: t.all, ...Object.fromEntries(current.corpora.map((c) => [c, c])) }} onChange={setCorpus} mono />
-          {shown === 'all' ? null : <CorpusButton refs={bench.refs} id={shown} lang={lang} />}
-        </div>
       </div>
-      <p className="ranked-note">
-        {t.lead} <span className="case-count">{n(measured.length, lang, 0)}/{n(rows.length, lang, 0)} {t.measured}.</span>
+      <p className="bx-muted">
+        {t.lead} <span className="case-count">{upTo(lang, measured.length, 0)}/{upTo(lang, rows.length, 0)} {t.measured}.</span>
       </p>
-      <ol className="case-rows">
-        {measured.length === 0 ? <li className="bubble" data-empty>{t.none}</li> : null}
-        {measured.map((r) => (
-          <li key={key(r)} className="bubble">
-            <span className="case-label">
-              <span className="ranked-name">{r.peer}</span>
-              <span className="ranked-setup">
-                <CorpusLink refs={bench.refs} id={r.corpus} lang={lang} />
-                {r.peerVersion ? ` · ${r.peerVersion}` : ''}
-                {origin(r)}
-                {r.findings != null ? ` · ${n(r.findings, lang, 0)} ${t.findings}` : ''}
-              </span>
-            </span>
-            <span className="case-bars">
-              <span className="case-bar-line">
-                <span className="lin-bar" style={{ ['--w' as string]: `${(r.peer_s / max) * 100}%` }} />
-                <span className="ranked-time">{seconds(r.peer_s, lang)}</span>
-              </span>
-              <span className="case-bar-line" data-ours>
-                <span className="lin-bar" style={{ ['--w' as string]: `max(4px, ${(r.vxlint_s / max) * 100}%)` }} />
-                <span className="ranked-time">vxlint {seconds(r.vxlint_s, lang)}</span>
-              </span>
-            </span>
-            <span className="case-ratio">
-              <strong>
-                {n(r.ratio, lang, r.ratio >= 100 ? 0 : 1)}× {t.faster}
-              </strong>
-              <span className="ranked-setup">
-                {r.ratio_ci95 ? `${t.ci} ${n(r.ratio_ci95[0], lang)}–${n(r.ratio_ci95[1], lang)}× · ` : ''}
-                {r.runs ? `${r.runs} ${t.runs}` : ''}
-              </span>
-            </span>
-          </li>
-        ))}
-        {pending.map((r) => (
-          <li key={`${key(r)}-pending`} className="bubble" data-pending>
-            <span className="case-label">
-              <span className="ranked-name">{r.peer}</span>
-              <span className="ranked-setup">
-                <CorpusLink refs={bench.refs} id={r.corpus} lang={lang} />
-                {r.peerVersion ? ` · ${r.peerVersion}` : ''}
-                {origin(r)}
-              </span>
-            </span>
-            <span className="missing">{t.pending}</span>
-            <span />
-          </li>
-        ))}
-      </ol>
-      <dl className="case-facts">
-        <div>
-          <dt>{t.vxlintRules}</dt>
-          <dd className="mono">{current.rules.vxlint.join(', ')}</dd>
-        </div>
-        <div>
-          <dt>{t.peerRules}</dt>
-          <dd className="mono">{current.rules.peer.join(', ')}</dd>
-        </div>
-        <div>
-          <dt>{t.peers}</dt>
-          <dd>{current.peers.map((p) => `${p.tool} ${p.version} (${p.config})`).join(' · ')}</dd>
-        </div>
-        <div>
-          <dt>{t.parity}</dt>
-          <dd>
-            {current.parity.note ?? null}
-            {current.parity.rows.length ? (
-              <ul className="case-parity">
-                {current.parity.rows.map((p) => (
-                  <li key={`${p.corpus}-${p.peer}`}>
-                    <span className="mono"><CorpusLink refs={bench.refs} id={p.corpus} lang={lang} /></span> · {p.peer}: {n(p.findings, lang, 0)} {p.identical ? t.identical : t.differs}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </dd>
-        </div>
-      </dl>
+      {measured.length === 0 ? <p data-empty="">{t.none}</p> : null}
+      <Bars rows={bars} max={max} className="case-rows" />
+      {shown === 'all' ? null : <CorpusButton refs={bench.refs} id={shown} lang={lang} />}
+      <div>
+        {pending.length ? (
+          <Fold title={`${upTo(lang, pending.length, 0)} ${t.pending}`}>
+            <ul className="case-pending">
+              {pending.map((r) => (
+                <li key={key(r)}>
+                  {r.peer} · {note(r)}
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        ) : null}
+        <Fold title={t.how}>
+          <Facts
+            items={[
+              [t.vxlintRules, <code>{current.rules.vxlint.join(', ')}</code>],
+              [t.peerRules, <code>{current.rules.peer.join(', ')}</code>],
+              [t.peers, current.peers.map((p) => `${p.tool} ${p.version} (${p.config})`).join(' · ')],
+              [
+                t.parity,
+                <>
+                  {current.parity.note ?? null}
+                  {current.parity.rows.length ? (
+                    <ul className="case-parity">
+                      {current.parity.rows.map((p) => (
+                        <li key={`${p.corpus}-${p.peer}`}>
+                          <CorpusLink refs={bench.refs} id={p.corpus} lang={lang} /> · {p.peer}: {upTo(lang, p.findings, 0)} {p.identical ? t.identical : t.differs}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>,
+              ],
+            ]}
+          />
+        </Fold>
+      </div>
     </section>
   );
 }

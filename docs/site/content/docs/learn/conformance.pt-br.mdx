@@ -1,13 +1,24 @@
 ---
 title: "Conformidade"
+seoTitle: "Conformidade com o golangci-lint e o gofmt · vxc"
 description: "Como o vxc prova que cada ferramenta se comporta como a que ela substitui: centenas de cenários pequenos, rodados nas duas, comparados byte a byte."
 ---
 
-{/* i18n-meta:c92cf4f20aeb */}
+{/* i18n-meta:b16d9da2c604 */}
 
 {/* i18n-section:d7e0067864c4 */}
 
 Uma ferramenta mais rápida só vale a pena se der a mesma resposta que a ferramenta que ela substitui. O vxc verifica isso com uma suíte de conformidade: cenários pequenos, cada um rodado na ferramenta do vxc e em cada par que ela afirma igualar, com as saídas comparadas. Uma diferença quebra o build, a menos que esteja escrita, com o motivo, no `DIVERGENCES.md` da ferramenta.
+
+{/* i18n-section:7c87104a84b4 */}
+
+## Provado em repositórios públicos
+
+Um ganho de velocidade só conta onde as duas ferramentas deram o mesmo resultado. Cada par abaixo é checado por um teste de paridade em repositórios públicos, e o comando roda de novo.
+
+<ProvenPairs />
+
+<AcceptanceParity />
 
 {/* i18n-section:894b1be3e289 */}
 

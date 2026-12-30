@@ -1,6 +1,7 @@
 ---
 title: "Inline ignore comments"
-description: "Silence a finding with a //nolint comment, with the semantics of golangci-lint."
+seoTitle: "nolint comments in Go: what //nolint silences · vxc"
+description: "Silence a finding with a //nolint comment, with the semantics of golangci-lint: on one line, on a block or a declaration, or in a whole file."
 status: available
 source: "docs/configuration.md"
 ---
@@ -20,7 +21,7 @@ A trailing explanation is allowed: `//nolint:forbidigo // reason`.
 
 `doc-comment` already treats `//nolint:rule` as a directive, not as documentation text.
 
-### Unused directives
+## Unused directives
 
 `rules: {nolint-unused: warn}` is `nolintlint`: it reports a `//nolint` comment that is malformed, one written with blanks after the slashes, and one that silences nothing, in nolintlint's wording (``directive `//nolint:x` is unused for linter "x"``), once per unused linter name.
 

@@ -1,6 +1,7 @@
 ---
 title: "Parity on 100 repositories"
-description: "golangci-lint and vxc on the same pinned commits of 100 public Go repositories, with every golangci-lint linter native in vxc: 91 give the same findings, 8 differ only on a package that does not load, 1 fails the same way under both tools, and no linter finding differs."
+seoTitle: "golangci-lint parity on 100 Go repositories · vxc"
+description: "golangci-lint and vxc on the same commits of 100 public Go repositories: 91 give the same findings, and no finding of an enabled linter differs."
 ---
 
 On 100 public Go repositories, with every golangci-lint linter native in vxc, vxc gives the same findings as golangci-lint 2.15.0 on 91. Of the other 9, 8 differ only on a package that does not load at the pinned commit, and on 1 both tools fail the same way. No linter finding differs. 62 of the repositories have a `.golangci.yml` and 38 run golangci-lint's default linters; 57 of the 62 are identical.

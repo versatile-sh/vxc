@@ -1,12 +1,13 @@
 ---
 title: "Use cases & savings"
-description: "vxlint against golangci-lint where companies pay for linting: the inner loop, pull-request CI, the monorepo full run, nightlies and the merge queue, then the money and energy."
+seoTitle: "What Go linting costs in CI: use cases and savings · vxc"
+description: "vxlint against golangci-lint where companies pay for linting: the inner loop, pull-request CI and the merge queue, then the money and the energy."
 source: "docs/benchmarks/results.md"
 ---
 
 The equal-work pair of the benchmarks (vxlint `no-init`, `forbid-call`, `deny-import` against golangci-lint 2.15.0 with only `gochecknoinits`, `forbidigo`, `depguard`) timed where a company pays for linting, by the scripts of `bench/usecases/` and the procedure of [methodology.md](/docs/learn/benchmark-methodology#market-use-cases). Lint stage only: checkout, module download, build and tests are outside every number. Session `usecases-2026-11-22`; the machine was shared with other sessions' builds and fuzzers (load average 39 to 58 on 16 threads), which slows both sides. This pass measured the lint pair only; vxfmt is measured in its own section.
 
-### Measured
+## Measured
 
 | Use case | Corpus | Commit | Findings | golangci-lint s | golangci-lint min s | vxlint s | vxlint min s | Ratio | 95% CI | p | golangci-lint CPU s | vxlint CPU s | golangci-lint RSS MB | vxlint RSS MB | Runs | Record |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -28,14 +29,14 @@ The same edits through the formatter incumbents, every run after a fresh edit, m
 | 1 file | 0.025 s, 8 MB | 0.041 s, 12 MB |
 | 10 files | 0.051 s, 10 MB | 0.091 s, 13 MB |
 
-### Derived from the measured rows
+## Derived from the measured rows
 
 | Use case | golangci-lint | vxlint |
 |---|---|---|
 | 5. Merge queue, prometheus, PRs per hour one runner validates, lint stage, caches restored | 59 | about 32,600 |
 | 5. Merge queue, prometheus, fresh runner per PR | 16 | about 31,700 |
 
-### Projections
+## Projections
 
 Every figure here is a projection from a measured row, with the formulas and prices of [the economics model](/docs/learn/benchmark-methodology#the-economics-model) (GitHub `linux_4_core` 0.012 USD a minute, Azure `Standard_D4s_v5` 0.048 USD a vCPU-hour, 3.76 W a busy vCPU, read on 2026-11-22).
 

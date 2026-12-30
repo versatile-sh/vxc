@@ -3,7 +3,7 @@ export function needsData(text: string, kind?: 'bench' | 'grid' | 'acceptance'):
   if (!kind) return needsData(text, 'bench') || needsData(text, 'acceptance');
   if (kind === 'acceptance') return text.includes('<Acceptance');
   if (kind === 'grid') return text.includes('<BenchGrid');
-  return needsData(text, 'grid') || text.includes('<ToolBenchmarks') || text.includes('<UseCases');
+  return needsData(text, 'grid') || text.includes('<ToolBenchmarks') || text.includes('<UseCases') || text.includes('<ProvenPairs');
 }
 
 const reloadKey = (version: string) => `vxc:docs-reload:${version}`;

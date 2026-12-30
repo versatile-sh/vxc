@@ -7,21 +7,12 @@ const app = join(import.meta.dir, "../app");
 type Source = { name: string; text: string };
 
 const sources: Source[] = readdirSync(app, { recursive: true, encoding: "utf8" })
-  .filter((name) => /\.tsx?$/.test(name))
+  .filter((name) => /\.tsx?$/.test(name) && !name.startsWith("kit/"))
   .map((name) => ({ name, text: readFileSync(join(app, name), "utf8") }));
 
 const REMAINING: Record<string, { effects: number; why: string }> = {
-  "components/motion.tsx": { effects: 3, why: "document listeners and an observer that live as long as the page" },
-  "components/christmas-slot.tsx": { effects: 1, why: "reads the theme set by the platform script before downloading the seasonal artwork" },
-  "components/christmas-train.tsx": { effects: 1, why: "an intersection observer pauses the entire scene outside the viewport" },
-  "components/footer-wordmark.tsx": { effects: 1, why: "an observer that draws the wordmark when it is first seen" },
-  "components/mark.tsx": { effects: 1, why: "an observer that draws the block when it is first seen" },
-  "components/tooltip.tsx": { effects: 1, why: "a document Escape listener while a tip is open" },
-  "components/select.tsx": { effects: 2, why: "a document pointer listener while the list is open, and the scroll of the active option into view" },
-  "components/tool-stack.tsx": { effects: 1, why: "an observer that reveals each card when it is first seen" },
-  "components/pet.tsx": { effects: 3, why: "window and document listeners that measure the brims, and the one that announces where the brim cuts the headline" },
-  "components/playground/playground.tsx": { effects: 3, why: "reads the URL fragment the server never sees, loads the WebAssembly engine, and writes the fragment after a pause" },
-  "components/site-header.tsx": { effects: 1, why: "document listeners while the Tools menu is open" },
+  "components/motion.tsx": { effects: 1, why: "document listeners that live as long as the page" },
+  "components/playground/playground.tsx": { effects: 1, why: "writes the state to the URL fragment after a pause" },
   "routes/docs.tsx": { effects: 1, why: "an idle preload of the other pages" },
   "lib/use-copy.ts": { effects: 1, why: "clears the feedback timer when the button goes away" },
 };

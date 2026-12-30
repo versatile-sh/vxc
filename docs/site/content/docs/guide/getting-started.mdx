@@ -1,7 +1,10 @@
 ---
 title: "Getting started"
-description: "Install vxc, optionally migrate a golangci-lint config, and lint a module."
+seoTitle: "Install vxc: one line, go install, GitHub Actions · vxc"
+description: "Install vxc on Linux or macOS with one line, with go install or in GitHub Actions, then lint a Go module or migrate a golangci-lint config."
 ---
+
+vxc is a Go toolkit. Its linter reads your golangci-lint config and its formatter writes what gofmt writes, in a fraction of the time.
 
 Install vxc, then run it in a Go module. `vxc lint` runs the typed analyzers in a second binary, `vxc-typed`, found next to `vxc` or on `PATH`. Install both.
 
@@ -99,10 +102,15 @@ vxc migrate -write   # write vxc.yml
 vxc migrate -strict  # exit 3 and write nothing if vxc.yml would not carry everything
 ```
 
-Keep golangci-lint only for what the report says vxc does not carry, and for `--fix`, which vxlint does not have yet. Every mapping: [Migrate](/docs/guide/linter/migrate).
+Keep golangci-lint only for what the report says vxc does not carry. In place of `--fix`, use [`vxc lint -fix`](/docs/guide/linter/automatic-fixes). Every mapping: [Migrate](/docs/guide/linter/migrate).
 
 ## Next
 
 - [Quickstart](/docs/guide/linter/quickstart): pick rules and levels.
 - [Configuration](/docs/guide/linter/configuration): the `.vxlint.yml` file.
 - [CI](/docs/guide/linter/ci): run it on every pull request.
+
+## Works well with
+
+- [vtc](https://vtc.versatile.sh) splits a test suite into parts that end together and proves that no test was lost. The vxc repository runs its own Go tests through it in CI, so go there when the tests, and not the lint, are what you wait for.
+- [Mitoshi](https://mitoshi.versatile.sh) shows every GitHub Actions run with its jobs, steps and tests, why it is slow and why it failed. Open it to see how much of a pipeline the lint job takes, before and after you change it.

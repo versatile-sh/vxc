@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { platformScript } from './src/platform.ts';
 import { dataPages, sourceFiles } from './src/data-pages.ts';
 import { pageResults } from './src/page-data.ts';
 import { reactRouter } from '@react-router/dev/vite';
@@ -12,6 +10,7 @@ const resultsPrefix = 'virtual:vxc-page-results/';
 const stem = (path: string) => path.replace(/\.mdx?$/, '');
 
 export default defineConfig({
+  build: { assetsInlineLimit: (file: string) => (file.endsWith('.webp') ? false : undefined) },
   plugins: [
     fumadocsMdx(), tailwindcss(), reactRouter(),
     {
@@ -40,17 +39,6 @@ export default defineConfig({
         const stale = [...graph.idToModuleMap].filter(([id]) => id === dataPagesId || id.startsWith(`\0${resultsPrefix}`)).map(([, mod]) => mod);
         for (const mod of stale) graph.invalidateModule(mod);
         return [...modules, ...stale];
-      },
-    },
-    {
-      name: 'vxc-platform',
-      configureServer(server) {
-        if (!process.env.VXC_CHRISTMAS) return;
-        server.middlewares.use('/platform.js', (_req, res) => {
-          res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
-          res.setHeader('Cache-Control', 'no-cache');
-          res.end(platformScript(readFileSync('public/platform.js', 'utf8'), process.env.VXC_CHRISTMAS));
-        });
       },
     },
   ],
