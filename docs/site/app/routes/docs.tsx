@@ -1,9 +1,9 @@
 import type { Route } from './+types/docs';
+import '@/docs.css';
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page';
-import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
-import { docs, source, type Status } from '@/lib/source';
-import { baseOptions } from '@/lib/layout.shared';
+import { docs, source, updated, type Status } from '@/lib/source';
+import { docsOptions } from '@/lib/layout.shared';
 import { DocsHeader } from '@/components/docs-header';
 import { SiteFooter } from '@/components/site-footer';
 import { langOf, prefix } from '@/lib/i18n';
@@ -11,17 +11,18 @@ import { docsTree, markPreview } from '@/lib/sections';
 import { previewTools } from '../../src/visibility';
 import { clearDocsReload, resolveDocsData } from '../../src/docs-data';
 import { pageResults } from '../../src/page-data';
+import { clayOf } from '@/lib/doc-clay';
 import { preloadDocsPath } from '@/lib/docs-preload';
 import { results } from 'virtual:vxc-data-pages';
 import { seo } from '@/lib/seo';
 import { ui } from '@/lib/ui';
-import { badge } from '@/lib/skin';
 import { AgentPromptButton } from '@/components/agent-prompt';
 import { agentScopeOf } from '@/lib/agent-prompt';
 import { useMDXComponents } from '@/components/mdx';
 import { BenchContext } from '@/components/tool-benchmarks';
-import { GridContext } from '@/components/bench-grid';
+import { GridContext } from '@/components/grid-context';
 import { AcceptanceContext } from '@/components/acceptance-board';
+import { Badge, Clay } from '@/kit';
 import type { Acceptance } from '@/lib/acceptance-model';
 import type { Grid } from '@/lib/grid-model';
 import type { Bench } from '@/lib/bench-model';
@@ -33,19 +34,21 @@ function pageData(params: { '*'?: string; lang?: string }) {
   const slugs = (params['*'] ?? '').split('/').filter((v) => v.length > 0);
   const page = source.getPage(slugs, lang);
   if (!page) throw new Response('Not found', { status: 404 });
-  const tree = source.getPageTree(lang);
-  const crumbs = getBreadcrumbItems(page.url, tree, { includePage: true, includeRoot: true })
-    .filter((c) => typeof c.name === 'string' && c.url)
-    .map((c) => ({ name: c.name as string, path: c.url!.slice(prefix(lang).length) }));
+  const pathOf = (url: string) => url.slice(prefix(lang).length);
+  const crumbs = slugs.flatMap((_, depth) => {
+    const step = source.getPage(slugs.slice(0, depth + 1), lang);
+    return step ? [{ name: step.data.title, path: pathOf(step.url) }] : [];
+  });
 
   return {
     path: page.path,
-    url: page.url.slice(prefix(lang).length),
+    url: pathOf(page.url),
     lang,
     title: page.data.title,
     seoTitle: page.data.seoTitle,
     description: page.data.description ?? '',
     status: (page.data.status ?? null) as Status | null,
+    updated: updated.get(page.path) ?? '',
     crumbs,
   };
 }
@@ -73,7 +76,8 @@ export async function clientLoader({ params, request }: Route.ClientLoaderArgs) 
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
   if (!data) return [{ title: 'vxc' }];
-  return seo({ lang: data.lang, path: data.url, title: data.seoTitle ?? `${data.title} · vxc`, description: data.description, crumbs: data.crumbs });
+  const { lang, url, title, seoTitle = `${title} · vxc`, description, crumbs, updated: day } = data;
+  return seo({ lang, path: url, title: seoTitle, description, crumbs, doc: { headline: title, updated: day } });
 }
 
 function useDocsReady(lang: string) {
@@ -88,7 +92,7 @@ function useDocsReady(lang: string) {
   }, [lang]);
 }
 
-function Content({ path, status, lang, bench, grid, acceptance }: { path: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null; grid: Grid | null; acceptance: Acceptance | null }) {
+function Content({ path, url, status, lang, bench, grid, acceptance }: { path: string; url: string; status: Status | null; lang: 'en' | 'pt-br'; bench: Bench | null; grid: Grid | null; acceptance: Acceptance | null }) {
   const page = docs.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
@@ -96,10 +100,12 @@ function Content({ path, status, lang, bench, grid, acceptance }: { path: string
   useDocsReady(lang);
   const Mdx = page.body;
   const agentScope = agentScopeOf(path);
+  const piece = clayOf(url);
 
   return (
-    <DocsPage toc={toc} full={page.full}>
-      <DocsTitle>{page.title}</DocsTitle>
+    <DocsPage toc={toc} full={page.full} breadcrumb={{ enabled: false }}>
+      {piece ? <Clay className="k-doc-clay" piece={piece} first /> : null}
+      <DocsTitle id="main">{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
       {agentScope ? (
         <div className="agent-prompt-row">
@@ -108,8 +114,7 @@ function Content({ path, status, lang, bench, grid, acceptance }: { path: string
       ) : null}
       {status === 'preview' ? (
         <p className="page-status">
-          <span className={`${badge('planned')} status-badge`}>{ui[lang].status.preview}</span>
-          {ui[lang].preview}
+          <Badge tone="wait">{ui[lang].status.preview}</Badge> {ui[lang].preview}
         </p>
       ) : null}
       <BenchContext value={bench ? { bench, lang } : null}>
@@ -128,12 +133,11 @@ function Content({ path, status, lang, bench, grid, acceptance }: { path: string
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, lang, status, url, bench, grid, acceptance } = loaderData;
   const pageTree = useMemo(() => markPreview(docsTree(source.getPageTree(lang), prefix(lang), ui[lang].sidebar), previewTools, ui[lang].status.preview), [lang]);
-  const base = baseOptions(lang);
 
   return (
     <>
-      <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
-        <Content path={path} status={status} lang={lang} bench={bench} grid={grid} acceptance={acceptance} />
+      <DocsLayout {...docsOptions(lang)} slots={{ header: DocsHeader }} tabs={false} tree={pageTree}>
+        <Content path={path} url={url} status={status} lang={lang} bench={bench} grid={grid} acceptance={acceptance} />
       </DocsLayout>
       <SiteFooter lang={lang} />
     </>

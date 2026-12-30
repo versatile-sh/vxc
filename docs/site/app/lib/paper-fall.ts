@@ -1,62 +1,69 @@
+import type { Point } from './brim';
+
+/** A cut across the window, from its left edge to its right one. */
+export type Cut = readonly Point[];
+
 const FALL_MS = 1700;
 const BACK_MS = 2600;
 const STAGGER_MS = 110;
 
-/** Split the visible page at the brim heights, starting with the piece nearest the ground. */
-export function paperBands(lines: readonly number[], height: number) {
-  const tops = [...new Set(lines.map((y) => Math.max(0, y)))].filter((y) => y < height).sort((a, b) => b - a);
-  return tops.map((top, index) => ({ top, bottom: tops[index - 1] ?? height }));
+/** The pieces the cuts make of the page, starting with the one nearest the ground; a cut below the window makes none. */
+export function paperBands(cuts: readonly Cut[], width: number, height: number): { top: Cut; bottom: Cut }[] {
+  const ground: Cut = [[0, height], [width, height]];
+  const seen = cuts.filter((cut) => cut.some(([, y]) => y < height)).sort((a, b) => b[0]![1] - a[0]![1]);
+  return seen.map((top, index) => ({ top, bottom: seen[index - 1] ?? ground }));
 }
 
-function snapshot(hero: Element | null) {
-  const page = document.createElement('div');
-  page.className = 'paper-page';
-  if (hero) {
-    const rect = hero.getBoundingClientRect();
-    page.style.top = `${rect.top}px`;
-    page.style.left = `${rect.left}px`;
-    page.style.width = `${rect.width}px`;
-    page.append(hero.cloneNode(true));
-  } else {
-    page.style.translate = `0 ${-window.scrollY}px`;
-    for (const child of document.body.children) {
-      if (child.matches('script, .paper-sheet, .paper-void')) continue;
-      page.append(child.cloneNode(true));
-    }
-  }
+const outline = (top: Cut, bottom: Cut) => `polygon(${[...top, ...[...bottom].reverse()].map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ')})`;
+
+const element = (name: string) => {
+  const node = document.createElement('div');
+  node.className = name;
+  return node;
+};
+
+function copyOfPage() {
+  const page = element('paper-page');
+  for (const child of document.body.children) if (!child.matches('script')) page.append(child.cloneNode(true));
+  for (const link of ['id', 'name', 'for']) for (const node of page.querySelectorAll(`[${link}]`)) node.removeAttribute(link);
+  for (const image of page.querySelectorAll('img')) image.decoding = 'sync';
   return page;
 }
 
-/** Drop the page and the narrow strips between successive blades, then fade the page back in. */
-export function paperFall(lines: readonly number[]): void {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const bands = paperBands(lines, window.innerHeight);
-  if (!bands.length) return;
-  const hero = document.querySelector('.hero');
-  const blank = document.createElement('div');
-  blank.className = 'paper-void';
-  blank.style.top = `${bands.at(-1)!.top}px`;
-  document.body.append(blank);
-  bands.forEach(({ top, bottom }, index) => {
-    const sheet = document.createElement('div');
-    sheet.className = 'paper-sheet';
-    sheet.setAttribute('aria-hidden', 'true');
+/** Drops the page below the cuts like sheets of paper, then fades it back in. Gives a way to take the paper away, or nothing when no cut is in sight. */
+export function paperFall(cuts: readonly Cut[]): (() => void) | undefined {
+  const bands = paperBands(cuts, window.innerWidth, window.innerHeight);
+  if (!bands.length) return undefined;
+  const sheets = bands.map(({ top, bottom }) => {
+    const sheet = element('paper-sheet');
+    const page = copyOfPage();
     sheet.inert = true;
-    sheet.append(snapshot(index ? hero : null));
-    sheet.style.clipPath = `inset(${top}px 0 ${window.innerHeight - bottom}px 0)`;
-    const direction = index % 2 ? -1 : 1;
-    sheet.style.transformOrigin = `${index % 2 ? 100 : 0}% ${top}px`;
-    document.body.append(sheet);
-    sheet.animate(
-      [
-        { transform: 'translate(0, 0) rotate(0deg)' },
-        { transform: `translate(0, 0.5vh) rotate(${1.8 * direction}deg)`, offset: 0.18 },
-        { transform: `translate(1vw, 12vh) rotate(${-2.5 * direction}deg)`, offset: 0.45 },
-        { transform: `translate(3vw, 115vh) rotate(${8 * direction}deg)` },
-      ],
-      { delay: index * STAGGER_MS, duration: FALL_MS, easing: 'cubic-bezier(0.55, 0, 0.9, 0.45)', fill: 'both' },
-    ).finished.then(() => sheet.remove());
+    sheet.setAttribute('aria-hidden', 'true');
+    sheet.style.transformOrigin = `0 ${top[0]![1]}px`;
+    page.style.clipPath = outline(top, bottom);
+    sheet.append(page);
+    return sheet;
   });
-  const duration = BACK_MS + FALL_MS + STAGGER_MS * (bands.length - 1);
-  blank.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration, fill: 'forwards' }).finished.then(() => blank.remove());
+  const blank = element('paper-void');
+  blank.style.clipPath = outline(bands.at(-1)!.top, bands[0]!.bottom);
+  document.body.append(blank, ...sheets);
+  sheets.forEach((sheet, index) => {
+    const turn = index % 2 ? -1 : 1;
+    sheet.firstElementChild!.scrollTop = window.scrollY;
+    sheet
+      .animate(
+        [
+          { transform: 'translate(0, 0) rotate(0deg)' },
+          { transform: `translate(0, 0.5vh) rotate(${1.8 * turn}deg)`, offset: 0.18 },
+          { transform: `translate(1vw, 12vh) rotate(${-2.5 * turn}deg)`, offset: 0.45 },
+          { transform: `translate(3vw, 115vh) rotate(${8 * turn}deg)` },
+        ],
+        { delay: index * STAGGER_MS, duration: FALL_MS, easing: 'cubic-bezier(0.55, 0, 0.9, 0.45)', fill: 'both' },
+      )
+      .finished.then(() => sheet.remove());
+  });
+  blank
+    .animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: BACK_MS + FALL_MS + STAGGER_MS * (bands.length - 1), fill: 'forwards' })
+    .finished.then(() => blank.remove());
+  return () => [blank, ...sheets].forEach((node) => node.remove());
 }

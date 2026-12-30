@@ -49,5 +49,9 @@ export function thirdPartyLicences(root: string): string {
       .map((f) => readFileSync(join(pkg.dir, f), "utf8").trim());
     parts.push([`${pkg.name} ${pkg.version} (${pkg.license ?? "see below"})`, ...texts].join("\n\n"));
   }
+  const fonts = join(root, "app/kit/fonts");
+  for (const file of readdirSync(fonts).filter((f) => /^OFL-.*\.txt$/.test(f)).sort()) {
+    parts.push([file.replace(/^OFL-(.*)\.txt$/, "$1"), readFileSync(join(fonts, file), "utf8").trim()].join("\n\n"));
+  }
   return parts.join("\n\n----------------------------------------\n\n") + "\n";
 }

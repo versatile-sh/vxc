@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 export type FormatOptions = { simplify: boolean; fumpt: boolean; imports: boolean };
 export type FormatResult = { out: string; err: string; line: number; col: number };
 export type Finding = { rule: string; message: string; line: number; col: number };
@@ -59,4 +61,35 @@ export function loadEngine(): Promise<Engine> {
     loading = undefined;
   });
   return loading;
+}
+
+type Loaded = { engine?: Engine; failed: boolean };
+
+const waiting: Loaded = { failed: false };
+let loaded: Loaded = waiting;
+const listeners = new Set<() => void>();
+
+function publish(next: Loaded) {
+  loaded = next;
+  for (const listener of listeners) listener();
+}
+
+/** Loads the engine, or tries again after a failure. */
+export function startEngine(): void {
+  publish(loaded.engine ? loaded : waiting);
+  void loadEngine().then(
+    (engine) => publish({ engine, failed: false }),
+    () => publish({ failed: true }),
+  );
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (!loaded.engine) startEngine();
+  return () => void listeners.delete(listener);
+}
+
+/** The engine once it has loaded; the first component that asks starts the download. */
+export function useEngine(): Loaded {
+  return useSyncExternalStore(subscribe, () => loaded, () => waiting);
 }

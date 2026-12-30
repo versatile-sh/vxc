@@ -1,12 +1,10 @@
 import type { ComponentProps } from 'react';
 import { useParams } from 'react-router';
-import { SidebarTrigger } from 'fumadocs-ui/layouts/notebook/slots/sidebar';
-import { SiteHeader, words } from '@/components/site-header';
+import { docsMenuLabel, SiteHeader } from '@/components/site-header';
+import { DocsMenu } from '@/kit/docs/docs-menu';
 import { langOf } from '@/lib/i18n';
-import { iconButton } from '@/lib/skin';
 
-/** The header slot of the docs layout. */
+/** The header slot of the docs layout: the site header with the button of the docs menu, kept apart so the other pages do not load the sidebar. */
 export function DocsHeader(props: ComponentProps<'header'>) {
-  const w = words[langOf(useParams().lang)];
-  return <SiteHeader {...props} docs leading={<SidebarTrigger className={`${iconButton()} site-icon site-sidebar-trigger`} aria-label={w.sidebar} />} />;
+  return <SiteHeader {...props} leading={<DocsMenu label={docsMenuLabel(langOf(useParams().lang))} />} />;
 }

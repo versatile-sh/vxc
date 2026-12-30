@@ -10,6 +10,7 @@ const resultsPrefix = 'virtual:vxc-page-results/';
 const stem = (path: string) => path.replace(/\.mdx?$/, '');
 
 export default defineConfig({
+  build: { assetsInlineLimit: (file: string) => (file.endsWith('.webp') ? false : undefined) },
   plugins: [
     fumadocsMdx(), tailwindcss(), reactRouter(),
     {

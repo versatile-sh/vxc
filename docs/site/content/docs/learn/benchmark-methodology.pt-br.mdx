@@ -1,10 +1,11 @@
 ---
 title: "Metodologia de benchmark"
-description: "O procedimento que todo número publicado segue: trabalho igual, núcleos fixados, aquecimento, medianas e estatística."
+seoTitle: "Como medir linters Go: metodologia de benchmark · vxc"
+description: "O procedimento que todo número publicado do vxc segue: trabalho igual provado antes, núcleos fixados, aquecimento, medianas e a estatística da razão."
 source: "docs/benchmarks/methodology.md"
 ---
 
-{/* i18n-meta:7ec84a9c4931 */}
+{/* i18n-meta:f863d484de41 */}
 
 {/* i18n-section:cb721b5fb9a2 */}
 
@@ -94,7 +95,7 @@ Um cenário com `pending` está definido mas ainda não é mensurável: o execut
 
 {/* i18n-section:d07051744565 */}
 
-## Metas do veredito
+## Metas do veredito [#verdict-targets]
 
 Cada veredito traz metas ao lado da sua medição. Uma meta é atingida quando a menor razão entre os corpora do seu escopo a alcança; a diferença é a meta sobre essa menor razão. Tamanhos dos corpora: cobra pequeno; etcd, prometheus e hugo médios; kubernetes grande. Uma meta bloqueante deve ser atingida antes de a ferramenta ser lançada. Gerado a partir de `src/verdict-spec.json`.
 
@@ -111,8 +112,6 @@ Cada veredito traz metas ao lado da sua medição. Uma meta é atingida quando a
 | kit/load | go list (todos os campos) | a quente \>= 5x | corpora grandes | A mesma meta que com os campos do loader: o custo que uma ferramenta tipada paga em um módulo grande. |
 
 `warm`, `cold` e `rerun` são razões de tempo de parede do par sobre o vxc; `cpu` é a razão de segundos de CPU; `ram` a razão de memória de pico, então `ram >= 1x` significa que o vxc usa no máximo o que o par usa.
-
-Acima de toda meta fica o piso: a meta do vxc é pelo menos 10x contra todo par em todo cenário, em tempo de parede, tempo de CPU, memória de pico e, onde os dois registros as têm, instruções. Um par ou métrica sem registro é não medido, o que não é atingido. A memória de pico é julgada como o conjunto de trabalho acima do processo ocioso de cada lado (idle_rss_mb, o mesmo binário sem trabalho, medido no mesmo registro; o RSS bruto segue registrado e mostrado; decisão I1 do dono, 2026-11-22). [O piso de 10x](/docs/guide/benchmarks#the-10x-floor) lista cada par, corpus, cenário e métrica abaixo dele, e `mise run bench:verdict` falha enquanto qualquer um estiver listado. Uma execução em cache do vxc só conta contra um par sob a regra de justiça do cache: o par não tem cache equivalente, ou roda com o cache que os seus usuários têm.
 
 Acima de toda meta fica o piso: a meta do vxc é ser pelo menos 10x melhor que todo par em todo cenário, em tempo de parede, tempo de CPU, pico de memória e, onde os dois registros os têm, instruções. Um par ou métrica sem registro está sem medição, o que não conta como atingido. A memória de pico é julgada como o conjunto de trabalho acima do processo ocioso de cada lado (idle_rss_mb, o mesmo binário sem trabalho, medido no mesmo registro; o RSS bruto segue registrado e mostrado; decisão I1 do dono, 2026-11-22). A seção "The 10x floor" de `docs/benchmarks/results.md` lista cada par, corpus, cenário e métrica abaixo dele, e `mise run bench:verdict` falha enquanto houver algum na lista. Uma execução do vxc com cache só conta contra um par sob a regra de justiça de cache: o par não tem cache equivalente, ou roda com o cache que seus usuários têm. Uma linha só fica verde por registros: quando os dois lados de um cenário de `scenarios.json` são registrados com `mise run bench`, esse par substitui a linha de sessão do mesmo par, corpus e modo.
 
@@ -160,7 +159,7 @@ Cada execução é isolada da mesma forma:
 
 {/* i18n-section:5a5c28b738a7 */}
 
-## A execução de 100 repositórios: o que ela cobre
+## A execução de 100 repositórios: o que ela cobre [#the-100-repository-run-what-it-covers]
 
 A execução de CI em 100 repositórios Go públicos cronometra o golangci-lint e o vxlint em commits fixados, cada repositório com a própria config (ou nenhuma, e então os linters padrão do golangci-lint e as mesmas regras no vxlint). A execução de 2026-12-08 é a execução de CI 48100731112, vxc `9ccb1ec9`, golangci-lint 2.15.0 compilado com Go 1.27.3; todos os números dela estão commitados em `acceptance/2026-12-08/bench-summary.json`, o relatório em `bench-report.md` da mesma pasta, e a execução de paridade da mesma versão (execução de CI 48100708524) em `accept/results/2026-12-08-gha/`.
 
@@ -279,7 +278,7 @@ A sonda parser lê todo arquivo `.go` dentro do diretório para a memória, faz 
 
 {/* i18n-section:56c587395c43 */}
 
-## Casos de uso de mercado
+## Casos de uso de mercado [#market-use-cases]
 
 As tabelas acima cronometram uma ferramenta em um corpus. Os casos de uso cronometram o mesmo par de trabalho igual nas situações em que uma empresa paga por lint, e transformam os segundos medidos em dinheiro e energia. Cada um é um script em `bench/usecases/`, executado sob o isolamento acima (`flock` no bloqueio de medição, a comparação pareada com `taskset -c 0-3`, `nice 19`, `GOMAXPROCS=4` e um escopo `systemd-run` com `MemoryMax=8G`, `MemorySwapMax=0`). Os scripts trabalham em clones dos corpora em `~/.cache/gvl-bench/usecases/work`; os próprios corpora nunca são gravados.
 
@@ -301,7 +300,7 @@ Fora de todo número: o clone, o download de módulos (o cache de módulos conti
 
 {/* i18n-section:8bc2d8f7b749 */}
 
-### O modelo de economia
+### O modelo de economia [#the-economics-model]
 
 Todo número de dinheiro ou energia é uma projeção a partir de uma linha medida, marcada como tal e mantida à parte das medições. Os preços foram lidos das páginas oficiais em 2026-11-22:
 

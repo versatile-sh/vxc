@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { acceptanceRun, readAcceptance } from "../app/lib/acceptance";
-import { aheadOnAll, fill, metrics, phases, provenAhead, runTokens, type Acceptance } from "../app/lib/acceptance-model";
+import { aheadOnAll, metrics, phases, provenAhead, runTokens, type Acceptance } from "../app/lib/acceptance-model";
+import { fill } from "../app/lib/shared";
 import { ui } from "../app/lib/ui";
 
 const dir = join(import.meta.dir, "../../benchmarks");

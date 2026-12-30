@@ -1,9 +1,18 @@
 ---
 title: "Conformance"
+seoTitle: "Conformance with golangci-lint and gofmt · vxc"
 description: "How vxc proves that each tool behaves like the tool it replaces: hundreds of small scenarios, run on both, compared byte for byte."
 ---
 
 A faster tool is only worth using if it gives the same answer as the tool it replaces. vxc checks that with a conformance suite: small scenarios, each run on the vxc tool and on every peer it claims to match, with the outputs compared. A difference fails the build unless it is written down, with its reason, in the tool's `DIVERGENCES.md`.
+
+## Proven on public repositories
+
+A speed claim counts only where both tools gave the same result. Each pair below is checked by a parity test on public repositories, and the command runs it again.
+
+<ProvenPairs />
+
+<AcceptanceParity />
 
 ## The matrix
 

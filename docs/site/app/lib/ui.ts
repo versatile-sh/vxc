@@ -1,4 +1,5 @@
 import type { Lang } from './i18n';
+import { member } from '../../src/family';
 import { isToolListed, isToolShown } from '../../src/visibility';
 import type { Status } from './source';
 import { org, repoUrl } from './shared';
@@ -25,14 +26,15 @@ type Strings = {
   footer: { docs: string; tools: string; resources: string; project: string; by: string; gopher: string; changelog: string; license: string; security: string };
   notFound: { title: string; back: string };
   family: { more: string; items: { id: string; name: string; what: string; href: string; preview: boolean }[] };
-  resources: { title: string; description: string; lines: [string, string]; lead: string; groups: { title: string; items: { name: string; what: string; href: string }[] }[]; repositories: { title: string; what: string }; external: string };
-  sponsor: { title: string; description: string; lines: [string, string]; mark: string; lead: string; why: { title: string; text: string }[]; ask: string; wall: string; empty: string; slot: string };
+  resources: { title: string; seoTitle: string; description: string; lines: [string, string]; lead: string; groups: { title: string; items: { name: string; what: string; href: string }[] }[]; repositories: { title: string; what: string }; external: string };
+  sponsor: { title: string; seoTitle: string; description: string; lines: [string, string]; mark: string; lead: string; why: { title: string; text: string }[]; ask: string; wall: string; empty: string; slot: string };
   playground: PlaygroundStrings;
   preview: string;
 };
 
 type PlaygroundStrings = {
   title: string;
+  seoTitle: string;
   description: string;
   lines: [string, string];
   lead: string;
@@ -87,8 +89,7 @@ const en: Strings = {
   ],
   meta: {
     title: 'vxc by Versatile: fast Go linter, golangci-lint alternative',
-    description:
-      'Fast, open-source Go tools by versatile.sh. vxlint lints with your golangci-lint config; vxfmt formats like gofmt, gofumpt and goimports.',
+    description: member('vxc').sentence.en,
   },
   hero: {
     lines: ['High-performance Go tools.', 'Lint and format. Same output.'],
@@ -239,6 +240,7 @@ const en: Strings = {
   },
   resources: {
     title: 'Resources',
+    seoTitle: 'vxc resources: benchmarks, guides, changelog and logos',
     description: 'The proof behind every number, the guides for your editor and CI, the changelog, the logos and the community of vxc.',
     lines: ['Everything around the tools.', 'In one place.'],
     lead: 'The proof behind each number, the setup guides for your editor and your CI, the releases, the artwork, and where to talk to us.',
@@ -290,7 +292,8 @@ const en: Strings = {
   },
   sponsor: {
     title: 'Sponsor vxc',
-    description: 'vxc is built in the open and stays MIT. Sponsoring pays for the maintenance and the benchmark hardware.',
+    seoTitle: 'Sponsor vxc: open-source Go tools',
+    description: 'vxc is built in the open and stays under the MIT licence. Sponsoring it pays for the maintenance and for the hardware of the benchmarks.',
     lines: ['Keep vxc fast.', 'Keep it open.'],
     mark: 'open',
     lead: 'vxc is built in the open and stays MIT. If your team runs Go in CI and wants faster lint, format and test runs, sponsoring pays for the maintenance and the benchmark hardware, and puts your logo here.',
@@ -306,6 +309,7 @@ const en: Strings = {
   },
   playground: {
     title: 'Playground',
+    seoTitle: 'Format and lint Go online: the vxc playground',
     description: 'Paste Go code and run vxfmt and the syntax rules of vxlint in your browser. Nothing is uploaded: both tools run as WebAssembly on your machine.',
     lines: ['Try vxfmt and vxlint', 'right here.'],
     lead: 'Paste Go code. vxfmt shows the diff it would apply and vxlint lists its findings with line and column. Both run as WebAssembly in this tab, so your code never leaves the page.',
@@ -366,8 +370,7 @@ const ptBr: Strings = {
   ],
   meta: {
     title: 'vxc da Versatile: linter Go, alternativa ao golangci-lint',
-    description:
-      'Ferramentas Go rápidas e abertas da versatile.sh. O vxlint usa a sua configuração do golangci-lint; o vxfmt formata como gofmt e goimports.',
+    description: member('vxc').sentence.pt,
   },
   hero: {
     lines: ['Ferramentas Go rápidas.', 'Lint e formatação. Mesma saída.'],
@@ -518,6 +521,7 @@ const ptBr: Strings = {
   },
   resources: {
     title: 'Recursos',
+    seoTitle: 'Recursos do vxc: benchmarks, guias, changelog e logos',
     description: 'A prova por trás de cada número, os guias para o seu editor e o seu CI, o changelog, os logos e a comunidade do vxc.',
     lines: ['Tudo em volta das ferramentas.', 'Num só lugar.'],
     lead: 'A prova por trás de cada número, os guias de configuração do seu editor e do seu CI, as versões, a arte e onde falar com a gente.',
@@ -569,7 +573,8 @@ const ptBr: Strings = {
   },
   sponsor: {
     title: 'Patrocine o vxc',
-    description: 'O vxc é feito em aberto e continua MIT. O patrocínio paga a manutenção e o hardware dos benchmarks.',
+    seoTitle: 'Patrocine o vxc: ferramentas Go de código aberto',
+    description: 'O vxc é feito em aberto e continua sob a licença MIT. O patrocínio paga a manutenção e o hardware em que os benchmarks rodam.',
     lines: ['Mantenha o vxc rápido.', 'Mantenha aberto.'],
     mark: 'aberto',
     lead: 'O vxc é feito em aberto e continua MIT. Se o seu time roda Go no CI e quer lint, formatação e testes mais rápidos, patrocinar paga a manutenção e o hardware dos benchmarks, e coloca o seu logo aqui.',
@@ -585,6 +590,7 @@ const ptBr: Strings = {
   },
   playground: {
     title: 'Playground',
+    seoTitle: 'Formatar e checar Go online: o playground do vxc',
     description: 'Cole código Go e rode o vxfmt e as regras de sintaxe do vxlint no navegador. Nada é enviado: as duas ferramentas rodam como WebAssembly na sua máquina.',
     lines: ['Experimente o vxfmt e o vxlint', 'aqui mesmo.'],
     lead: 'Cole código Go. O vxfmt mostra o diff que aplicaria e o vxlint lista os achados com linha e coluna. As duas rodam como WebAssembly nesta aba, então o código nunca sai da página.',

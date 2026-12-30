@@ -1,10 +1,11 @@
 ---
 title: "Benchmarks"
-description: "Resultados medidos do vxlint, do vxfmt e do carregador de pacotes contra seus pares, com corpus e método. Uma razão só aparece depois que o mesmo resultado é provado."
+seoTitle: "Benchmarks de linters e formatadores Go · vxc"
+description: "Resultados do vxlint, do vxfmt e do carregador de pacotes contra seus pares, com corpus e método. Só há razão depois de provado o mesmo resultado."
 source: "docs/benchmarks/results.md"
 ---
 
-{/* i18n-meta:77333c3ca983 */}
+{/* i18n-meta:ee5c8fea5056 */}
 
 {/* i18n-section:6403a9cfe267 */}
 
@@ -130,7 +131,7 @@ O vxfmt contra gofmt, gofumpt, goimports, gci e golangci-lint fmt: o mesmo perfi
 
 {/* i18n-section:c19326a8327f */}
 
-## vxfmt contra seus pares
+## vxfmt contra seus pares [#vxfmt-against-its-peers]
 
 O vxfmt e cada par formatam os mesmos arquivos com as mesmas configurações e reportam o mesmo conjunto de arquivos não formatados (`equal.sh`: as listas são idênticas em cobra, etcd, prometheus e hugo; no kubernetes o perfil do golangci-lint reporta 4.645 arquivos para o vxfmt contra 4.641 para o golangci-lint fmt, os 4 arquivos a mais importam `crypto/mldsa`, que o binário 0.1.0 do vxfmt das primeiras linhas deixava fora da seção padrão como o gci avulso; verificado nos 4 arquivos, o vxfmt 0.1.1-dev e o golangci-lint fmt não apontam nenhum, então os outros 24 pares e este são trabalho igual). Cada lado recebe a lista explícita de arquivos da seleção do próprio golangci-lint, em modo de listagem (`-l`, `golangci-lint fmt --diff`), quatro threads (`GOMAXPROCS=4`). Perfis: `gofmt` (sem `-s`), `gofumpt`, `goimports`, `gci` (seções padrão) e `all`, os quatro na ordem do golangci-lint contra `golangci-lint fmt`. Sessão `vxfmt-v1-2026-11-22`; a comparação pareada, intercalado, 3 a 10 execuções conforme o custo (3 ou 5 no kubernetes e nos perfis lentos), núcleos 4-7 e 12-15, 8 GB. Pares: gofmt Go 1.27.3, gofumpt v0.12.0, goimports x/tools v0.53.0, gci v0.14.0, golangci-lint 2.15.0.
 
@@ -256,7 +257,7 @@ O kit/load, o carregador de pacotes dentro do vxlint, contra o go list: os mesmo
 
 {/* i18n-section:babb6c2ad343 */}
 
-## Carregamento de pacotes: kit/load contra go list
+## Carregamento de pacotes: kit/load contra go list [#package-loading-kitload-against-go-list]
 
 O `kit/load` é o loader de pacotes próprio do vxc (veja [ARCHITECTURE.md](/docs/learn/architecture#package-loading)). Antes de qualquer medição de tempo, `mise run parity-load` o comparou com `go list -e -deps -test -json ./...` nos cinco corpora para a build padrão, `GOOS=windows` e `-tags=withdeploy,providerless,integration`, com e sem o seu cache: o conjunto de pacotes (cobra 155, etcd 686, prometheus 1,876, hugo 3,462, kubernetes 5,665 na build padrão, variantes de teste incluídas) e, por pacote, o nome, o diretório, `GoFiles`, `CgoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles`, `Imports`, módulo, `ForTest`, `DepOnly`, `Standard` e a presença de erro são idênticos: 0 diferenças em 15 comparações.
 

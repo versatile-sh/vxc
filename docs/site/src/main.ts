@@ -1,5 +1,7 @@
 import { join, normalize } from "node:path";
 import { contentType } from "./content-type";
+import { member } from "./family";
+import { twinHeaders } from "./find";
 
 const root = join(import.meta.dir, "../build/client");
 const security = {
@@ -7,6 +9,8 @@ const security = {
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-frame-options": "DENY",
 };
+
+const twin = twinHeaders(member("vxc").url);
 
 const media = /\.(png|webp|avif|jpe?g|gif|svg|ico|woff2?)$/;
 
@@ -31,15 +35,11 @@ async function file(path: string, status = 200, brotli = false): Promise<Respons
   if (!(await f.exists())) return null;
   const cache = cacheControl(path);
   const type = contentType(full) ?? (path === "/api/search" ? "application/json; charset=utf-8" : path === "/install" ? "text/plain; charset=utf-8" : f.type);
-  return new Response(f, { status, headers: { ...security, "cache-control": cache, ...edgeCache(path, status), "content-type": type, ...canonical(path), ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
+  return new Response(f, { status, headers: { ...security, "cache-control": cache, ...edgeCache(path, status), "content-type": type, ...twin({ path, status }), ...(f === packed ? { "content-encoding": "br", vary: "accept-encoding" } : {}) } });
 }
 
 function moved(pathname: string, search: string): Response {
   return new Response(null, { status: 301, headers: { ...security, location: `${pathname.replace(/^\/+/, "/")}${search}` } });
-}
-
-function canonical(pathname: string): Record<string, string> {
-  return /^\/(pt-br\/)?docs\/.+\.md$/.test(pathname) ? { link: `<https://vxc.versatile.sh${pathname.slice(0, -3)}>; rel="canonical"` } : {};
 }
 
 const repo = "https://github.com/versatile-sh/vxc";

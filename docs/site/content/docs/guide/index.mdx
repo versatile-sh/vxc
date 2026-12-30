@@ -1,9 +1,10 @@
 ---
 title: "What is vxc?"
-description: "A suite of fast Go tools in one binary: a linter, a formatter and a golangci-lint migrator."
+seoTitle: "What is vxc? A Go linter and formatter in one · vxc"
+description: "vxc is a set of Go tools in one binary: a linter that reads your golangci-lint config, a formatter, and a command that migrates the config."
 ---
 
-vxc is a suite of Go tools in one binary. The linter and the formatter also ship alone as `vxlint` and `vxfmt`.
+vxc is a Go toolkit. Its linter reads your golangci-lint config and its formatter writes what gofmt writes, in a fraction of the time. Everything is in one binary; the linter and the formatter also ship alone as `vxlint` and `vxfmt`.
 
 ```sh
 vxc lint      # the linter
@@ -16,4 +17,4 @@ vxc migrate   # one vxc.yml from a .golangci.yml
 | [vxlint](/docs/guide/linter) | Syntax rules per file in parallel, typed analyzers with `-typed` |
 | [vxfmt](/docs/guide/formatter) | gofmt, gofumpt, goimports, swaggo, gci and golines in one pass |
 
-vxlint replaces golangci-lint for checking: all 115 golangci-lint linters run natively, and on 100 public repositories no finding of an enabled linter differs ([Parity](/docs/guide/parity)). Not in this release: `--fix` and a language server. Speed: [Benchmarks](/docs/guide/benchmarks). Start: [Getting started](/docs/guide/getting-started).
+vxlint replaces golangci-lint for checking: all 115 golangci-lint linters run natively, and on 100 public repositories no finding of an enabled linter differs ([Parity](/docs/guide/parity)). `vxc lint -fix` applies the [automatic fixes](/docs/guide/linter/automatic-fixes). Not in this release: a language server for the linter. Speed: [Benchmarks](/docs/guide/benchmarks). Start: [Getting started](/docs/guide/getting-started).

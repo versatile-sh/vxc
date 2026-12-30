@@ -1,10 +1,11 @@
 ---
 title: "fmt-on-hot-path"
-description: "Reporta fmt.Sprintf, Fprintf e Appendf com formato constante e sem argumento, e fmt.Sprintf(\"%d\" ou \"%s\", x), dentro de um laço, e toda chamada de formatação do fmt em uma função quente."
+seoTitle: "fmt-on-hot-path: regra de lint para Go · vxc"
+description: "Reporta fmt.Sprintf, Fprintf e Appendf sem nada a formatar, e fmt.Sprintf de um só valor, dentro de um laço, e toda formatação do fmt em uma função quente."
 source: "lint/rules/hotfmt"
 ---
 
-{/* i18n-meta:431f06b735a6 */}
+{/* i18n-meta:0a02d18bf503 */}
 
 {/* i18n-section:f8e0ef0e1a91 */}
 

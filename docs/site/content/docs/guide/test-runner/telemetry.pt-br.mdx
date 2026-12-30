@@ -1,10 +1,11 @@
 ---
 title: "Telemetria e relatórios"
+seoTitle: "Relatórios de testes Go: OpenTelemetry, JUnit e JSON · vxc"
 description: "Exporte uma execução do vxtest como traces e métricas OpenTelemetry via OTLP/HTTP, como JUnit XML para painéis de CI, ou como um relatório JSON versionado."
 status: preview
 ---
 
-{/* i18n-meta:9b30d426d5e5 */}
+{/* i18n-meta:9f37bcdf1891 */}
 
 {/* i18n-section:40db370a3fa2 */}
 
@@ -18,7 +19,7 @@ As três opções são opcionais. Sem elas, o vxtest imprime e sai exatamente co
 
 {/* i18n-section:401aa979b738 */}
 
-## Enviar uma execução a um backend OTLP
+## Enviar uma execução a um backend OTLP [#send-a-run-to-an-otlp-backend]
 
 O vxtest fala OTLP/HTTP com corpo JSON e não precisa de SDK do OpenTelemetry. Defina as variáveis padrão, ou passe `--otlp URL` (vence a variável).
 

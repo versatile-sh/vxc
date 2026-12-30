@@ -1,8 +1,9 @@
-import { ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { corpusTitle, corpusUrl, mentions, opensInNewTab, refOf, type Refs } from '@/lib/corpora';
 import type { Lang } from '@/lib/i18n';
-import { button } from '@/lib/skin';
+import { Button } from '@/kit/button';
+import { Icon } from '@/kit/icon';
+import './corpus-link.css';
 
 type Props = { href: string; title: string; lang: Lang; children: ReactNode };
 
@@ -11,7 +12,7 @@ export function CorpusAnchor({ href, title, lang, children }: Props) {
   return (
     <a className="corpus-link" href={href} title={title} target="_blank" rel="noopener noreferrer">
       {children}
-      <ExternalLink className="corpus-link-icon" aria-hidden="true" />
+      <Icon name="arrow-up-right" className="corpus-link-icon" />
       <span className="sr-only"> ({opensInNewTab[lang]})</span>
     </a>
   );
@@ -40,20 +41,20 @@ export function CorpusText({ refs, lang, text }: { refs: Refs; lang: Lang; text:
   );
 }
 
-/** An explicit button-like link to the selected corpus: its name, the repository path at the pinned commit and an external-link icon. */
+/** An explicit link to the selected corpus: its name, the repository path at the pinned commit and an external-link icon. */
 export function CorpusButton({ refs, id, lang, commit }: { refs: Refs; id: string; lang: Lang; commit?: string | null }) {
   const ref = refOf(refs, id);
   if (!ref) return null;
   const at = commit === undefined ? ref.commit : commit;
   return (
-    <a className={`${button({ variant: 'secondary', size: 'xs' })} corpus-button`} href={corpusUrl(ref, at)} title={corpusTitle(ref, lang, at)} target="_blank" rel="noopener noreferrer">
+    <Button size="small" className="corpus-button" href={corpusUrl(ref, at)} title={corpusTitle(ref, lang, at)} target="_blank" rel="noopener noreferrer">
       <span className="corpus-button-name">{ref.name}</span>
-      <ExternalLink className="corpus-link-icon" aria-hidden="true" />
+      <Icon name="arrow-up-right" className="corpus-link-icon" />
       <span className="corpus-button-path">
         {ref.repo.replace('https://github.com/', 'github.com/')}
         {at ? `@${at.slice(0, 9)}` : ''}
       </span>
       <span className="sr-only"> ({opensInNewTab[lang]})</span>
-    </a>
+    </Button>
   );
 }

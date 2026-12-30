@@ -1,13 +1,9 @@
-import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { useParams } from 'react-router';
-import { Link } from '@/components/site-link';
-import { baseOptions } from '@/lib/layout.shared';
-import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
 import { PageShell } from '@/components/page-shell';
-import { Platypus } from '@/components/platypus';
+import { Problem } from '@/components/problem';
+import { Button } from '@/kit';
+import { clay } from '@/kit/clay-pieces';
 import { langOf, prefix } from '@/lib/i18n';
-import { button } from '@/lib/skin';
 import { ui } from '@/lib/ui';
 
 /** Search metadata shared by the SPA fallback and every rendered 404. */
@@ -24,16 +20,13 @@ export default function NotFound() {
   const lang = langOf(useParams().lang);
   const t = ui[lang].notFound;
   return (
-    <HomeLayout {...baseOptions(lang)} slots={{ header: SiteHeader, container: PageShell }}>
+    <PageShell foot={null}>
       <NotFoundMeta />
-      <main id="main" className="not-found">
-        <Platypus stage={1} className="not-found-platypus" />
-        <h1>{t.title}</h1>
-        <Link className={button({ variant: 'primary' })} to={`${prefix(lang)}/docs/guide`}>
+      <Problem piece={clay.unplugged} name={t.title}>
+        <Button main size="large" href={`${prefix(lang)}/docs/guide`}>
           {t.back}
-        </Link>
-      </main>
-      <SiteFooter lang={lang} />
-    </HomeLayout>
+        </Button>
+      </Problem>
+    </PageShell>
   );
 }

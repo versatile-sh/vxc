@@ -37,9 +37,6 @@ export type Acceptance = {
   parity: { run: string; data: string; repos: number; excluded: number; paths: ParityPath[] };
 };
 
-/** The n repositories with the highest wall-time ratio with empty caches, the best first; the medians of a run stay computed over every comparable repository, never over this list. */
-export const fastest = (rows: readonly Row[], n: number): Row[] => sortBy(rows, { key: 'cold', dir: 'desc' }, (row) => row.cells.cold.wall.ratio).slice(0, n);
-
 /** Whether every comparable repository finished ahead in a phase and metric: no ratio at or below 1, none slower beyond the noise band, none within it. */
 export const aheadOnAll = (s: Spread) => s.min > 1 && s.count.slower === 0 && s.count.tie === 0;
 
@@ -60,6 +57,3 @@ export const runTokens = (a: Acceptance, decimal: '.' | ',' = '.'): Record<strin
     lowest: (Math.floor(Math.min(...claimed.map((s) => s.min)) * 10) / 10).toFixed(1).replace('.', decimal),
   };
 };
-
-/** Fills each {name} of text from tokens; an unknown name stays as written, so a test can find it. */
-export const fill = (text: string, tokens: Record<string, string>) => text.replace(/\{(\w+)\}/g, (all, key: string) => tokens[key] ?? all);
