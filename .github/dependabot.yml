@@ -65,6 +65,10 @@ updates:
     schedule:
       interval: weekly
     ignore:
+      - dependency-name: "fumadocs-core"
+        versions: [">=17.0.0"]
+      - dependency-name: "fumadocs-ui"
+        versions: [">=17.0.0"]
       - dependency-name: "opentype.js"
         versions: [">=2.0.0"]
     cooldown:
